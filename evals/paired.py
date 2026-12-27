@@ -7,9 +7,10 @@ import math
 import random
 from collections.abc import Sequence
 
-DRAWS, SEED, SHARE = 10_000, 20261227, 0.95
+DRAWS, SEED, SHARE = 2_000, 20261227, 0.95
 
 Range = tuple[float, float]
+Floor = tuple[int, float, float]                                       # items, passed before, passed after
 
 
 def binom_p(lost: int, won: int) -> float:
@@ -25,24 +26,19 @@ def least_p(units: int) -> float:
     return binom_p(0, units)
 
 
-def bootstrap(units: Sequence[tuple[int, float, float]], draws: int = DRAWS, seed: int = SEED) -> dict[str, Range] | None:
-    """95% ranges of the pass rate before, after, and of its change. units: one (items, passed before, passed after) for
-    each job, or each floor, drawn whole and with replacement. None with fewer than two units: nothing to draw from."""
-    if len(units) < 2:
+def margin(jobs: Sequence[Sequence[Floor]], draws: int = DRAWS, seed: int = SEED) -> Range | None:
+    """The middle 95% of the change in the pass rate over the redraws. Groups first: whole jobs are drawn with replacement,
+    then whole floors within each job drawn, never single items. None with one floor in all: nothing to draw from."""
+    if sum(map(len, jobs)) < 2:
         return None
-    if any(n <= 0 for n, _, _ in units):
-        raise ValueError("a unit with no item cannot be drawn")
+    if any(not floors or any(n <= 0 for n, _, _ in floors) for floors in jobs):
+        raise ValueError("a job with no floor, or a floor with no item, cannot be drawn")
     rng = random.Random(seed)
-    before, after, change = [], [], []
+    change = []
     for _ in range(draws):
-        drawn = rng.choices(units, k=len(units))
-        n, a, b = (sum(column) for column in zip(*drawn))
-        before.append(a / n)
-        after.append(b / n)
-        change.append((b - a) / n)
+        drawn = [f for floors in rng.choices(jobs, k=len(jobs)) for f in rng.choices(floors, k=len(floors))]
+        n, before, after = (sum(column) for column in zip(*drawn))
+        change.append((after - before) / n)
+    change.sort()
     cut = int(draws * (1 - SHARE) / 2)
-
-    def middle(values: list[float]) -> Range:
-        values.sort()
-        return values[cut], values[-1 - cut]
-    return {"before": middle(before), "after": middle(after), "change": middle(change)}
+    return change[cut], change[-1 - cut]

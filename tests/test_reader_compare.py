@@ -41,132 +41,169 @@ def test_the_old_comparison_uses_the_same_p():
     assert old.binom_p is paired.binom_p
 
 
-def test_bootstrap_of_equal_sides_is_zero_and_of_a_balanced_change_is_round_zero():
-    assert paired.bootstrap([(10, 5, 5), (20, 8, 8), (5, 1, 1)])["change"] == (0, 0)
-    low, high = paired.bootstrap([(10, 5, 7), (10, 7, 5), (10, 4, 5), (10, 5, 4)])["change"]
+def alone(*floors):
+    """Each floor is a job of its own."""
+    return [[f] for f in floors]
+
+
+def test_margin_of_equal_sides_is_zero_and_of_a_balanced_change_is_round_zero():
+    assert paired.margin(alone((10, 5, 5), (20, 8, 8), (5, 1, 1))) == (0, 0)
+    low, high = paired.margin(alone((10, 5, 7), (10, 7, 5), (10, 4, 5), (10, 5, 4)))
     assert low < 0 < high
 
 
-def test_bootstrap_by_hand_on_two_units():
+def test_margin_by_hand_on_two_jobs_and_on_two_floors_of_one_job():
     # Drawn: both the first (1/4), both the second (1/4), one of each (1/2). Changes: 0, 0.4 and 0.2.
-    got = paired.bootstrap([(10, 5, 5), (10, 5, 9)])
-    assert got["change"] == (0, 0.4) and got["before"] == (0.5, 0.5) and got["after"] == (0.5, 0.9)
+    assert paired.margin(alone((10, 5, 5), (10, 5, 9))) == (0, 0.4)
+    assert paired.margin([[(10, 5, 5), (10, 5, 9)]]) == (0, 0.4)
 
 
-def test_bootstrap_of_one_job_with_the_whole_gain_touches_zero():
+def test_margin_draws_jobs_first_then_floors_within_them():
+    # Job 1 gains 4 of 10 on each of ten floors, job 2 nothing on its one. Both draws are job 2 with chance 1/4: low is 0.
+    # If all 11 floors were drawn alike, a draw with no gain at all would have chance (1/11)^11, and low would be over 0.2.
+    low, high = paired.margin([[(10, 5, 9)] * 10, [(10, 5, 5)]])
+    assert low == 0 and high == 0.4
+
+
+def test_margin_of_one_job_with_the_whole_gain_touches_zero():
     # That job is in no draw of 8 with chance (7/8)^8 = 34%, far over 2.5%.
-    low, high = paired.bootstrap([(10, 5, 9)] + [(10, 5, 5)] * 7)["change"]
+    low, high = paired.margin(alone((10, 5, 9), *[(10, 5, 5)] * 7))
     assert low == 0 < high
 
 
-def test_bootstrap_seed_is_fixed():
-    many = [(10 + n, n, n + n % 3) for n in range(8)]
-    assert paired.bootstrap(many) == paired.bootstrap(many) == paired.bootstrap(many, seed=paired.SEED)
-    assert paired.bootstrap(many) != paired.bootstrap(many, seed=1)
+def test_margin_seed_is_fixed():
+    many = alone(*[(10 + n, n, n + n % 3) for n in range(8)])
+    assert paired.margin(many) == paired.margin(many, seed=paired.SEED) and paired.DRAWS == 2000
+    assert len({paired.margin(many, seed=n) for n in range(5)}) > 1
 
 
-def test_bootstrap_needs_two_units():
-    assert paired.bootstrap([(10, 5, 9)]) is None and paired.bootstrap([]) is None
-    with pytest.raises(ValueError, match="no item"):
-        paired.bootstrap([(10, 5, 9), (0, 0, 0)])
+def test_margin_needs_two_floors_with_items():
+    assert paired.margin(alone((10, 5, 9))) is None and paired.margin([]) is None
+    for bad in ([[(10, 5, 9)], [(0, 0, 0)]], [[(10, 5, 9), (10, 5, 9)], []]):
+        with pytest.raises(ValueError, match="cannot be drawn"):
+            paired.margin(bad)
 
 
 # ---- the verdict
 
-def w1267(fourth):
-    """19 floors of 8 jobs, 347 rooms: B-004's fourth floor 42 rooms, its four others 111 (97 sure), 7 jobs' 14 floors 194 (128)."""
-    out = floor("B-004", "4", fourth, 42)
-    for n, (sure, rooms) in enumerate([(25, 28), (24, 28), (24, 28), (24, 27)]):
-        out += floor("B-004", f"other{n}", sure, rooms)
-    sizes = [14] * 12 + [13] * 2
-    sure = [9] * 12 + [10] * 2
-    for n, (k, rooms) in enumerate(zip(sure, sizes)):
-        out += floor(f"F-{101 + n // 2}", f"f{n % 2}", k, rooms)
+def w1267(sure, elsewhere=(97, 128)):
+    """19 floors of 8 jobs, 347 rooms. `sure`: the numbers of the sure rooms on B-004's fourth floor, 42 rooms. `elsewhere`: how
+    many are sure on its four others (111 rooms), and on the 14 floors of the 7 other jobs (194 rooms)."""
+    out = [Record("rooms", "B-004", "B-004_4", f"R{n}", n in sure) for n in range(42)]
+    left, rest = elsewhere
+    for n, (k, rooms) in enumerate([(left - 72, 28), (24, 28), (24, 28), (24, 27)]):
+        out += floor("B-004", f"other{n}", k, rooms)
+    for n in range(14):
+        out += floor(f"F-{101 + n // 2}", f"f{n % 2}", 9 if n else rest - 117, 14 if n < 12 else 13)
     return out
 
 
-def test_w1267_looks_proved_by_room_and_is_not_by_floor():
-    r = one([w1267(23)], [w1267(30)])
+def test_w1267_one_reading_looks_proved_by_room_and_is_not():
+    r = one([w1267(range(23))], [w1267(range(30))])
     assert (r.all.items, r.all.passed_before, r.all.passed_after) == (347, (248,), (255,))
-    assert (r.all.lost, r.all.won, r.all.p) == (0, 7, 2 / 128)              # 0.016
+    assert (r.all.won, r.all.lost, r.all.p) == (7, 0, 2 / 128)              # 0.016
     assert (r.floors.count, r.floors.better, r.floors.worse, r.floors.p) == (19, 1, 0, 1)
     assert (r.jobs.count, r.jobs.better, r.jobs.worse, r.jobs.p) == (8, 1, 0, 1)
-    assert r.floors.ranges["change"][0] == r.jobs.ranges["change"][0] == 0
-    assert r.verdict == C.UNCLEAR
-    assert C.kept_words(r) == "not proved on more than 1 floor of 1 job"
-    assert "not proved on more than 1 floor of 1 job" in C.to_text([r])
 
 
-def test_better_needs_six_jobs_better_and_none_worse():
-    five, six = [7] * 5 + [5] * 3, [7] * 6 + [5] * 2
-    assert one([jobs([5] * 8)], [jobs(five)]).verdict == C.UNCLEAR          # 5 to 0: p = 0.0625
-    r = one([jobs([5] * 8)], [jobs(six)])                                   # 6 to 0: p = 0.031
-    assert r.verdict == C.BETTER and r.jobs.p == 2 / 64 and C.kept_words(r) is None
-    assert one([jobs([5] * 8)], [jobs([7] * 7 + [4])]).verdict == C.UNCLEAR  # 7 to 1: p = 0.070
+def test_w1267_two_readings_is_not_proven_one_job_only():
+    # Fourth floor, reading 1: 23 sure to 30, reading 2: 25 to 32. Rooms 25 to 30 are the 6 won in both; 23 and 24 flipped before,
+    # 24 and 31 flip after. Elsewhere reading 2 has 2 fewer, on both sides, and those flip too.
+    here, there = (97, 128), (96, 127)
+    before = [w1267(range(23), here), w1267(range(25), there)]
+    after = [w1267([*range(24), *range(25, 31)], here), w1267(range(32), there)]
+    r = one(before, after)
+    assert (r.all.passed_before, r.all.passed_after) == ((248, 248), (255, 255))
+    assert (r.all.won, r.all.lost, r.all.p) == (6, 0, 2 / 64) and r.all.noise_before == r.all.noise_after == 4
+    assert r.gain == pytest.approx(7 / 347) and r.margin[0] == 0
+    assert r.verdict == C.NOT_PROVEN and r.why == "one job only; the margin holds 0"
+    text = C.to_text([r], "walls of several layers")
+    assert "## rooms: not proven: one job only" in text and "Change: walls of several layers" in text
+    assert 'Then say: "not proven; not proved on more than 1 floor of 1 job"' in text
 
 
-def test_four_jobs_of_eight_move_the_range_off_zero_but_prove_nothing():
-    # None of the four is drawn with chance (4/8)^8 = 0.4%, under 2.5%: the range alone would say proved. By job p = 2 / 16.
+def test_better_needs_p_the_margin_and_two_jobs():
+    r = one([jobs([5] * 8)], [jobs([7] * 6 + [5] * 2)])                     # 12 to 0
+    assert r.verdict == C.BETTER and C.kept_words(r) is None and not r.few_jobs
+    # 5 to 0 over items is p = 0.0625, though the margin is above 0.
+    r = one([jobs([5] * 8)], [jobs([6] * 5 + [5] * 3)])
+    assert r.margin[0] > 0 and r.verdict == C.NOT_PROVEN and r.why == "p is not under 0.05 for it"
+    # Two of 8 jobs, 8 to 0: neither is drawn with chance (6/8)^8 = 10%.
+    r = one([jobs([5] * 8)], [jobs([9] * 2 + [5] * 6)])
+    assert r.verdict == C.NOT_PROVEN and r.why == "the margin holds 0"
+    # One job of many floors.
+    many = [[x for n in range(6) for x in floor("F-100", f"f{n}", k, 10)] for k in (5, 7)]
+    r = one([many[0]], [many[1]])
+    assert r.margin == pytest.approx((0.2, 0.2)) and r.verdict == C.NOT_PROVEN and r.why == "too few jobs: 1"
+    # Every job won on, and only one of two won on: with both margins clear of 0 the second still stops.
+    r = one([floor("F-100", "g", 5, 100) + floor("F-101", "g", 5, 100)], [floor("F-100", "g", 25, 100) + floor("F-101", "g", 5, 100)])
+    assert r.why.startswith("one job only")
+
+
+def test_judge_one_job_only_stops_a_clear_margin():
+    t = C.tally(C.pair([jobs([1, 5])], [jobs([9, 5])]))
+    by_job = {"F-100": C.tally(C.pair([jobs([1])], [jobs([9])])), "F-101": C.tally(C.pair([jobs([5])], [jobs([5])]))}
+    assert C.judge(t, by_job, (0.1, 0.5)) == (C.NOT_PROVEN, "one job only")
+
+
+def test_better_on_known_floors_is_never_said_alone():
+    r = one([jobs([5] * 8)], [jobs([7] * 8)])
+    assert C.words(r, unseen=False) == "better on known floors: helps us decide, not proof" and C.words(r, unseen=True) == "better"
+    known, unseen = C.to_text([r]), C.to_text([r], unseen=True)
+    assert "Verdict: **better on known floors: helps us decide, not proof**." in known and "seen before" in known
+    assert "Verdict: **better**." in unseen and "8 jobs, unseen" in unseen
+
+
+def test_the_warning_when_few_jobs_take_the_margin_off_zero():
+    # None of the four is drawn with chance (4/8)^8 = 0.4%, under 2.5%: the margin leaves 0. By job p = 2 / 16.
     r = one([jobs([5] * 8)], [jobs([9] * 4 + [5] * 4)])
-    assert r.jobs.ranges["change"][0] > 0 and r.jobs.p == 2 / 16 and r.verdict == C.UNCLEAR
+    assert r.margin[0] > 0 and r.jobs.p == 2 / 16 and r.few_jobs and r.verdict == C.BETTER
+    assert "by job p = 0.125. With few jobs it does that too easily" in C.to_text([r])
+    assert "too easily" not in C.to_text([one([jobs([5] * 8)], [jobs([7] * 6 + [5] * 2)])])
 
 
-def test_enough_jobs_better_but_a_range_across_zero_is_not_better():
-    # 9 small jobs win 1 each, a large one loses 5 (p = 2 / 32 there): by job 9 to 1, p = 22 / 1024 = 0.021. The large job
-    # is drawn twice or more with chance 26%, and then 8 won stand against 10 lost.
+def test_a_large_job_that_loses_holds_the_margin_on_zero():
+    # 9 small jobs win 1 each, a large one loses 5. It is drawn twice or more with chance 26%, and then at most 8 won stand
+    # against 10 lost. Over items 9 to 5 is no p.
     before = jobs([5] * 9) + floor("F-200", "ground", 60, 100)
-    after = jobs([6] * 9) + floor("F-200", "ground", 55, 100)
-    r = one([before], [after])
-    assert r.jobs.p == 22 / 1024 and (r.all.won, r.all.lost) == (9, 5)
-    assert r.jobs.ranges["change"][0] < 0 and r.verdict == C.UNCLEAR
+    r = one([before], [jobs([6] * 9) + floor("F-200", "ground", 55, 100)])
+    assert (r.all.won, r.all.lost) == (9, 5) and r.margin[0] < 0 < r.margin[1]
+    assert r.verdict == C.NOT_PROVEN and r.why == "p is not under 0.05 for it; the margin holds 0"
+    assert C.harmed(r) == ["F-200 F-200_ground: 5 lost, 0 won"]
 
 
-def test_too_few_jobs():
-    r = one([jobs([5] * 5)], [jobs([9] * 5)])                               # all five better: p = 0.0625
-    assert r.verdict == C.TOO_FEW and r.all.p < 0.05
-    assert one([jobs([5] * 5)], [jobs([5] * 5)]).verdict == C.UNCLEAR       # nothing moved: no test is needed
+def test_worse_by_p_and_by_the_margin():
+    r = one([jobs([8, 5])], [jobs([2, 5])])                                 # 0 to 6: p = 2 / 64; the margin holds 0
+    assert r.verdict == C.WORSE and r.why == "p under 0.05 against it"
+    r = one([jobs([5] * 5)], [jobs([4] * 5)])                               # 0 to 5: p = 0.0625, every draw loses 1 of 10
+    assert r.verdict == C.WORSE and r.why == "the whole margin is below 0" and r.margin == pytest.approx((-0.1, -0.1))
+    r = one([jobs([5] * 8)], [jobs([4] + [5] * 7)])
+    assert r.verdict == C.NOT_PROVEN and r.why.startswith("nothing won")
 
 
-def test_worse_by_job_by_items_and_by_sign():
-    # One job loses 6, none won: 2 / 64. Few jobs do not hide it.
-    r = one([jobs([8, 5])], [jobs([2, 5])])
-    assert r.verdict == C.WORSE and "F-100" in r.why
-    # Six jobs lose 1 each: no job alone, 2 / 64 over items.
-    r = one([jobs([5] * 6)], [jobs([4] * 6)])
-    assert r.verdict == C.WORSE and "over all items" in r.why
-    # Six jobs lose 1 each, a seventh wins 5, an eighth is still: over items 6 to 5, by job 6 to 1 is p = 0.125.
-    assert one([jobs([5] * 8)], [jobs([4] * 6 + [10, 5])]).verdict == C.UNCLEAR
-    # Eight jobs lose 1 each, a ninth wins 5: over items 8 to 5, by job 8 to 1.
-    r = one([jobs([5] * 9)], [jobs([4] * 8 + [10])])
-    assert r.verdict == C.WORSE and "more jobs worse" in r.why
+def test_nothing_won_or_lost():
+    r = one([jobs([5] * 5)], [jobs([5] * 5)])
+    assert r.verdict == C.NOT_PROVEN and r.why == "no item is won or lost" and "Where it got worse: nowhere." in C.to_text([r])
 
 
 def test_a_new_wrong_with_no_flag_is_worse_whatever_is_won():
     before = jobs([5] * 8)
     after = jobs([9] * 7) + floor("F-107", "ground", 9, 10, wrong=(9,))
     r = one([before], [after])
-    assert r.jobs.p < 0.05 and r.verdict == C.WORSE and (r.all.wrong_before, r.all.wrong_after, r.all.new_wrong) == (0, 1, 1)
+    assert r.verdict == C.WORSE and (r.all.wrong_before, r.all.wrong_after, r.all.new_wrong) == (0, 1, 1)
+    assert C.harmed(r) == ["F-107 F-107_ground: 0 lost, 4 won, 1 new wrong with no flag"]
     # One gone and another new is still a new one.
     r = one([floor("F-100", "g", 5, 10, wrong=(8,))], [floor("F-100", "g", 5, 10, wrong=(9,))])
     assert (r.all.wrong_before, r.all.wrong_after, r.all.new_wrong) == (1, 1, 1) and r.verdict == C.WORSE
     # One gone, none new.
-    assert one([floor("F-100", "g", 5, 10, wrong=(8,))], [floor("F-100", "g", 5, 10)]).verdict == C.UNCLEAR
+    assert one([floor("F-100", "g", 5, 10, wrong=(8,))], [floor("F-100", "g", 5, 10)]).verdict == C.NOT_PROVEN
 
 
 def test_two_readings_a_flip_is_noise_and_not_won_or_lost():
     # Before: items 0-4 pass, then 0-6: items 5 and 6 flip. After: 0-7 in both. Only item 7 is won.
     r = one([floor("F-100", "g", 5, 10), floor("F-100", "g", 7, 10)], [floor("F-100", "g", 8, 10)] * 2)
     assert (r.all.lost, r.all.won, r.all.noise_before, r.all.noise_after) == (0, 1, 2, 0)
-    assert r.by_reading == ((0, 3), (0, 1)) and "lost / won: 1: 0 / 3, 2: 0 / 1." in C.to_text([r])
-
-
-def test_a_job_is_worse_only_beyond_its_own_noise():
-    # Items 0-5 lost in both readings, p = 2 / 64. Six flips before: 6 is not more than 6. Five: worse.
-    def side(k, top):
-        return floor("F-100", "g", k, 30), floor("F-100", "g", top, 30)
-    noisy = one(side(6, 12), side(0, 0))
-    assert (noisy.all.lost, noisy.all.noise_before) == (6, 6) and not noisy.by_job["F-100"].worse
-    assert one(side(6, 11), side(0, 0)).by_job["F-100"].worse
+    assert r.by_reading == ((3, 0), (1, 0)) and "b / c: 1: 3 / 0, 2: 1 / 0." in C.to_text([r])
 
 
 def test_one_reading_measures_no_noise():
@@ -229,8 +266,8 @@ def test_nothing_to_compare_stops():
 def test_a_piece_with_nothing_scored_and_one_job_print_without_a_range():
     watched = [Record("doors", "F-100", "g", "false-doors", None, 1)]
     r = one([watched], [watched])
-    assert (r.all.items, r.jobs.count, r.verdict) == (0, 0, C.UNCLEAR) and r.all.wrong_after == 1
-    assert "No range: it needs two jobs or more." in C.to_text([r])
+    assert (r.all.items, r.jobs.count, r.verdict) == (0, 0, C.NOT_PROVEN) and r.all.wrong_after == 1
+    assert "95% margin none, one floor only" in C.to_text([r]) and "not measured" in C.to_text([r])
 
 
 def test_no_words_for_keeping_a_change_that_loses_as_much_as_it_wins():
@@ -245,7 +282,7 @@ def test_pieces_apart_then_together_and_one_worse_makes_it_worse():
     rooms = [jobs([k] * 8) for k in (5, 9)]
     doors = [[Record("doors", r.job, r.floor, r.item, r.passed, w) for r in jobs([5] * 8)] for w in (0, 1)]
     got = {r.piece: r.verdict for r in C.compare([rooms[0] + doors[0]], [rooms[1] + doors[0]])}
-    assert got == {"doors": C.UNCLEAR, "rooms": C.BETTER, "together": C.BETTER}
+    assert got == {"doors": C.NOT_PROVEN, "rooms": C.BETTER, "together": C.BETTER}
     got = {r.piece: r.verdict for r in C.compare([rooms[0] + doors[0]], [rooms[1] + doors[1]])}
     assert got == {"doors": C.WORSE, "rooms": C.BETTER, "together": C.WORSE}
 
@@ -255,7 +292,7 @@ def test_a_piece_that_is_worse_is_not_hidden_by_another_that_gains():
     def side(rooms, doors):
         return [floor("F-100", "g", rooms, 10) + floor("F-100", "g", doors, 10, "doors")]
     doors, rooms, whole = C.compare(side(2, 8), side(8, 2))
-    assert (doors.verdict, rooms.verdict, whole.all.p) == (C.WORSE, C.TOO_FEW, 1)
+    assert (doors.verdict, rooms.verdict, whole.all.p) == (C.WORSE, C.NOT_PROVEN, 1)
     assert whole.verdict == C.WORSE and whole.why == "worse for doors"
 
 
@@ -344,7 +381,7 @@ def test_a_door_not_held_has_no_doubts_in_the_file():
 def test_more_false_doors_with_no_flag_is_worse():
     def side(n):
         return [S.door_records({"false_no_flag": n, "rows": [door(0)]}, "F-100_ground")]
-    assert one(side(1), side(2)).verdict == C.WORSE and one(side(2), side(1)).verdict == C.UNCLEAR
+    assert one(side(1), side(2)).verdict == C.WORSE and one(side(2), side(1)).verdict == C.NOT_PROVEN
 
 
 def test_a_record_holds_ids_only():
@@ -368,11 +405,12 @@ def test_the_command_on_saved_folders(tmp_path):
         for reading in ("r1", "r2"):
             save(tmp_path / side, reading, passes)
     args = [f"{tmp_path}/{side}/*/{r}" for side in ("before", "after") for r in ("r1", "r2")]
-    done = subprocess.run([sys.executable, "-m", "evals.reader_compare", "--before", *args[:2], "--after", *args[2:]],
+    done = subprocess.run([sys.executable, "-m", "evals.reader_compare", "--before", *args[:2], "--after", *args[2:],
+                           "--change", "a made-up change", "--unseen"],
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert "## rooms: better" in done.stdout and "## doors: no clear change" in done.stdout and "## together: better" in done.stdout
-    assert "| all | 80 | 40 / 40 | 52 / 52 | 0 | 12 | 0 | 0 |" in done.stdout and "made-up name" not in done.stdout
+    assert "## rooms: better\n" in done.stdout and "Change: a made-up change" in done.stdout and "## doors: not proven: no item" in done.stdout and "## together: better" in done.stdout
+    assert "| all | 80 | 40 / 40 | 52 / 52 | 12 | 0 | 0 | 0 | 0 |" in done.stdout and "made-up name" not in done.stdout
 
 
 def test_a_folder_with_both_readings_or_none_stops(tmp_path, capsys):

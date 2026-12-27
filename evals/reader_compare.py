@@ -1,10 +1,10 @@
 """Is a change to the drawing reader better, worse, or not told apart from noise? (W1.269; design:
-architecture/design/evals.md, "Comparing two versions of the drawing reader"; why: ADR 0118.)
+architecture/design/evals.md, "Comparing two versions of the drawing reader"; the standard: evals-standard.md; why: ADR 0118.)
 
 Plain code, no model. It never reads a firm's take-off: only saved scores of our own reader against our own counts.
 
     python -m evals.reader_compare --before READING [READING ...] --after READING [READING ...]
-                                   [--rooms sure|found] [--doors found|sure|width]
+                                   [--change TEXT] [--unseen] [--rooms sure|found] [--doors found|sure|width]
 
 One argument is one reading of every floor: a folder with its score.json and door_score.json files at any depth, a quoted
 pattern ('BASE/*/r1'), or a .json file, a list of {piece, job, floor, item, passed, wrong}. Reading 1 before is held
@@ -23,7 +23,8 @@ from evals import reader_scores as S
 from evals.reader_scores import BadScores, Record
 
 ALPHA = 0.05
-BETTER, WORSE, UNCLEAR, TOO_FEW = "better", "worse", "no clear change", "too few jobs to tell"
+BETTER, WORSE, NOT_PROVEN = "better", "worse", "not proven"
+KNOWN = "better on known floors: helps us decide, not proof"
 Passes = tuple[bool | None, ...]                                       # one a reading; None: reading not made, or item not scored
 
 
@@ -68,11 +69,6 @@ class Tally:
     def p(self) -> float:
         return paired.binom_p(self.lost, self.won)
 
-    @property
-    def worse(self) -> bool:
-        """ADR 0036: the loss is significant, and larger than the side's own noise."""
-        return self.lost > self.won and self.p < ALPHA and self.lost > (self.noise_before or 0)
-
 
 @dataclass(frozen=True)
 class Units:
@@ -80,7 +76,6 @@ class Units:
     count: int
     better: int
     worse: int
-    ranges: dict[str, paired.Range] | None
 
     @property
     def p(self) -> float:
@@ -92,12 +87,20 @@ class Result:
     piece: str
     all: Tally
     by_job: dict[str, Tally]
+    by_floor: dict[tuple[str, str], Tally]
     floors: Units
     jobs: Units
-    by_reading: tuple[tuple[int, int], ...]                            # (lost, won), reading i against reading i
+    gain: float                                                        # the change in the pass rate
+    margin: paired.Range | None
+    by_reading: tuple[tuple[int, int], ...]                            # (won, lost), reading i against reading i
     part_read: int                                                     # floors not read in every reading
     verdict: str
     why: str
+
+    @property
+    def few_jobs(self) -> bool:
+        """The margin leaves 0 though the jobs, one by one, do not say so: with few jobs it does that too easily."""
+        return clear(self.margin) != 0 and self.jobs.p >= ALPHA
 
 
 def settled(passes: Passes) -> bool | None:
@@ -175,47 +178,62 @@ def rate(passes: Passes) -> float:
     return sum(made) / len(made)
 
 
-def units(items: Sequence[Item], unit: Callable[[Item], tuple]) -> Units:
-    groups: dict[tuple, list[Item]] = {}
+def units(tallies: Sequence[Tally]) -> Units:
+    net = [t.won - t.lost for t in tallies if t.items]
+    return Units(len(net), sum(n > 0 for n in net), sum(n < 0 for n in net))
+
+
+def gain(items: Sequence[Item]) -> tuple[float, paired.Range | None]:
+    """The change in the pass rate, and its margin over redraws of whole jobs, then whole floors."""
+    floors: dict[str, dict[str, list[Item]]] = {}
     for i in items:
         if i.scored:
-            groups.setdefault(unit(i), []).append(i)
-    net = [sum(i.won for i in g) - sum(i.lost for i in g) for g in groups.values()]
-    drawn = [(len(g), sum(rate(i.before) for i in g), sum(rate(i.after) for i in g)) for _, g in sorted(groups.items())]
-    return Units(len(groups), sum(n > 0 for n in net), sum(n < 0 for n in net), paired.bootstrap(drawn))
+            floors.setdefault(i.job, {}).setdefault(i.floor, []).append(i)
+    jobs = [[(len(f), sum(rate(i.before) for i in f), sum(rate(i.after) for i in f)) for f in job.values()] for job in floors.values()]
+    n, before, after = (sum(column) for column in zip((0, 0, 0), *(f for job in jobs for f in job)))
+    return (after - before) / n if n else 0.0, paired.margin(jobs)
 
 
-def judge(everything: Tally, by_job: dict[str, Tally], jobs: Units) -> tuple[str, str]:
-    """(verdict, why). Worse is easy to say and better is hard: the test over items is too hopeful, so it may stop a
-    change and never prove one."""
-    t = everything
-    if t.new_wrong:
-        return WORSE, f"{t.new_wrong} new wrong with no flag"
-    if bad := [j for j, x in by_job.items() if x.worse]:
-        return WORSE, f"{', '.join(bad)} lost more than its own noise, p under {ALPHA} over items"
-    if t.lost > t.won and t.p < ALPHA:
-        return WORSE, f"more lost than won over all items, p under {ALPHA}"
-    if jobs.worse > jobs.better and jobs.p < ALPHA:
-        return WORSE, f"more jobs worse than better, p under {ALPHA}"
-    if not t.lost and not t.won:
-        return UNCLEAR, "no item is won or lost"
-    if paired.least_p(jobs.count) >= ALPHA:
-        return TOO_FEW, f"with {jobs.count} jobs no result can reach p under {ALPHA}"
-    if jobs.better > jobs.worse and jobs.p < ALPHA and jobs.ranges and jobs.ranges["change"][0] > 1e-9:
-        return BETTER, f"by job p under {ALPHA}, and the range by job is above zero"
-    return UNCLEAR, "by job it is not told apart from chance"
+def clear(margin: paired.Range | None) -> int:
+    """1: the whole margin is above 0. -1: below. 0: it holds 0, or there is none."""
+    if margin is None:
+        return 0
+    return 1 if margin[0] > 1e-9 else -1 if margin[1] < -1e-9 else 0
+
+
+def judge(t: Tally, by_job: dict[str, Tally], margin: paired.Range | None) -> tuple[str, str]:
+    """(verdict, why)."""
+    against = [w for w, true in ((f"{t.new_wrong} new wrong with no flag", t.new_wrong),
+                                 (f"p under {ALPHA} against it", t.lost > t.won and t.p < ALPHA),
+                                 ("the whole margin is below 0", clear(margin) < 0)) if true]
+    if against:
+        return WORSE, "; ".join(against)
+    if not t.won and not t.lost:
+        return NOT_PROVEN, "no item is won or lost"
+    jobs, won_on = sum(x.items > 0 for x in by_job.values()), sum(x.won > 0 for x in by_job.values())
+    missing = [w for w, true in ((f"too few jobs: {jobs}", jobs < 2),
+                                 ("one job only", jobs > 1 and won_on == 1),
+                                 ("nothing won", not won_on),
+                                 (f"p is not under {ALPHA} for it", not (t.won > t.lost and t.p < ALPHA)),
+                                 ("no margin from one floor", margin is None),
+                                 ("the margin holds 0", margin is not None and clear(margin) == 0)) if true]
+    if missing:
+        return NOT_PROVEN, "; ".join(missing)
+    return BETTER, f"p under {ALPHA}, the whole margin above 0, items won on {won_on} jobs"
 
 
 def result(piece: str, items: Sequence[Item]) -> Result:
     everything = tally(items)
     by_job = {j: tally([i for i in items if i.job == j]) for j in sorted({i.job for i in items})}
-    jobs = units(items, lambda i: (i.job,))
+    by_floor = {f: tally([i for i in items if (i.job, i.floor) == f]) for f in sorted({(i.job, i.floor) for i in items})}
+    change, margin = gain(items)
     by_reading = []
     for n in range(len(items[0].before)):
         moved = Counter((i.before[n], i.after[n]) for i in items if i.scored)
-        by_reading.append((moved[True, False], moved[False, True]))
-    return Result(piece, everything, by_job, units(items, lambda i: (i.job, i.floor)), jobs, tuple(by_reading),
-                  len({(i.job, i.floor) for i in items if i.readings < len(i.before)}), *judge(everything, by_job, jobs))
+        by_reading.append((moved[False, True], moved[True, False]))
+    return Result(piece, everything, by_job, by_floor, units(list(by_floor.values())), units(list(by_job.values())), change, margin,
+                  tuple(by_reading), len({(i.job, i.floor) for i in items if i.readings < len(i.before)}),
+                  *judge(everything, by_job, margin))
 
 
 def compare(before: Sequence[Sequence[Record]], after: Sequence[Sequence[Record]]) -> list[Result]:
@@ -245,56 +263,79 @@ def _noise(n: int | None) -> str:
     return "not measured" if n is None else str(n)
 
 
-def _range(r: paired.Range, sign: str = "") -> str:
-    return f"{100 * r[0]:{sign}.1f}% to {100 * r[1]:{sign}.1f}%"
+def _p(p: float) -> str:
+    return f"{p:.3f}" if p >= 0.001 else f"{p:.1g}"
 
 
 def _units_line(name: str, u: Units) -> str:
-    line = (f"- By {name}: {u.better} better, {u.worse} worse, {u.count - u.better - u.worse} unmoved of {u.count}; sign test "
-            f"p = {u.p:.3g}. The smallest p {_count(u.count, name)} can give is {paired.least_p(u.count):.3g}, if every one moves "
-            "the same way.")
-    if u.ranges is None:
-        return line + f" No range: it needs two {name}s or more."
-    r = u.ranges
-    return line + (f" 95% range, whole {name}s drawn: change {_range(r['change'], '+')}; pass rate before {_range(r['before'])}, "
-                   f"after {_range(r['after'])}.")
+    return (f"by {name} {u.better} better, {u.worse} worse of {u.count}, sign test p = {_p(u.p)} "
+            f"(smallest possible {_p(paired.least_p(u.count))})")
+
+
+def words(r: Result, unseen: bool) -> str:
+    """The verdict as it is said. On known floors "better" never stands alone."""
+    if r.verdict == BETTER:
+        return BETTER if unseen else KNOWN
+    return f"{r.verdict}: {r.why}"
 
 
 def kept_words(r: Result) -> str | None:
-    """What a change kept without "better" must say (ADR 0033 point 3)."""
-    if r.verdict in (BETTER, WORSE) or r.all.won <= r.all.lost:
+    """What a change kept though not proven must say (ADR 0033 point 3)."""
+    if r.verdict != NOT_PROVEN or r.all.won <= r.all.lost:
         return None
     return f"not proved on more than {_count(r.floors.better, 'floor')} of {_count(r.jobs.better, 'job')}"
 
 
-def to_text(results: Sequence[Result]) -> str:
+def harmed(r: Result) -> list[str]:
+    """Every floor that lost an item or has a new one wrong with no flag."""
+    return [f"{job} {floor}: {t.lost} lost, {t.won} won" + (f", {t.new_wrong} new wrong with no flag" if t.new_wrong else "")
+            for (job, floor), t in r.by_floor.items() if t.lost or t.new_wrong]
+
+
+def warnings(r: Result) -> list[str]:
     out = []
+    if r.few_jobs:
+        out.append(f"the margin leaves 0, but by job p = {_p(r.jobs.p)}. With few jobs it does that too easily: 4 of 8 jobs gaining is "
+                   "enough, at p = 0.125 by job.")
+    if len(r.by_reading) == 1:
+        out.append("one reading a side: noise is not measured. The standard asks for two.")
+    if r.part_read:
+        out.append(f"{_count(r.part_read, 'floor')} not read in every reading: counted on the readings made.")
+    return out
+
+
+def to_text(results: Sequence[Result], change: str = "", unseen: bool = False) -> str:
+    """The report, in the order of the template in evals-standard.md."""
+    out = [f"Change: {change or 'not stated (--change)'}", ""]
     for r in results:
         t = r.all
-        out += [f"## {r.piece}: {r.verdict}", "", f"Why: {r.why}.", "",
-                "| Job | Items | Passed before | Passed after | Lost | Won | Noise before | Noise after | McNemar p over items, too "
-                "hopeful | Wrong with no flag, before | after | new |", "|" + "---|" * 12]
+        spread = "none, one floor only" if r.margin is None else f"{100 * r.margin[0]:+.1f} to {100 * r.margin[1]:+.1f} points"
+        out += [f"## {r.piece}: {words(r, unseen)}", "",
+                f"- Inputs: {t.items} {'items' if r.piece == 'together' else r.piece} on "
+                f"{_count(r.floors.count, 'floor')} of {_count(r.jobs.count, 'job')}, {'unseen' if unseen else 'seen before'}, "
+                f"{_count(len(r.by_reading), 'reading')} a side.",
+                f"- b (only new passes) {t.won}, c (only old passes) {t.lost}, McNemar p = {_p(t.p)}.",
+                f"- Gain: {100 * r.gain:+.1f} points in the pass rate; 95% margin {spread} (whole jobs redrawn, then floors).",
+                f"- Flips between readings: before {_noise(t.noise_before)}, after {_noise(t.noise_after)}. Each reading alone, b / c: "
+                + ", ".join(f"{n}: {won} / {lost}" for n, (won, lost) in enumerate(r.by_reading, 1)) + ".",
+                f"- Wrong with no flag, added up over the readings: before {t.wrong_before}, after {t.wrong_after}, new {t.new_wrong}.",
+                "- Where it got worse: " + ("; ".join(harmed(r)) or "nowhere") + ".",
+                f"- For information: {_units_line('floor', r.floors)}; {_units_line('job', r.jobs)}.",
+                *(f"- Careful: {w}" for w in warnings(r)),
+                f"- Verdict: **{words(r, unseen)}**." + (f" ({r.why}.)" if r.verdict == BETTER else "")]
+        if said := kept_words(r):
+            out.append(f"- Kept all the same, because it fixes a known, named fault and harms nothing (ADR 0033 point 3)? Then say: "
+                       f"\"not proven; {said}\".")
+        out += ["", "| Job | Items | Passed before | Passed after | b | c | Flips before | Flips after | New wrong with no flag |",
+                "|" + "---|" * 9]
         for name, x in [*r.by_job.items(), ("all", t)]:
-            out.append(f"| {name} | {x.items} | {_slash(x.passed_before)} | {_slash(x.passed_after)} | {x.lost} | {x.won} | "
-                       f"{_noise(x.noise_before)} | {_noise(x.noise_after)} | {x.p:.3g} | {x.wrong_before} | {x.wrong_after} | "
-                       f"{x.new_wrong} |")
-        out += ["", _units_line("floor", r.floors), _units_line("job", r.jobs)]
-        if len(r.by_reading) > 1:
-            out.append("- Reading by reading, lost / won: " + ", ".join(
-                f"{n}: {lost} / {won}" for n, (lost, won) in enumerate(r.by_reading, 1)) + ".")
-        else:
-            out.append("- One reading a side: noise is not measured (ADR 0036 asks for two).")
-        if r.part_read:
-            out.append(f"- {_count(r.part_read, 'floor')} not read in every reading: counted on the readings made.")
-        if words := kept_words(r):
-            out.append(f"- Kept all the same, because it fixes a known, named failure and harms nothing (ADR 0033 point 3)? "
-                       f"Then the result says: \"{words}\".")
+            out.append(f"| {name} | {x.items} | {_slash(x.passed_before)} | {_slash(x.passed_after)} | {x.won} | {x.lost} | "
+                       f"{_noise(x.noise_before)} | {_noise(x.noise_after)} | {x.new_wrong} |")
         out.append("")
-    out += ["Lost and won count an item only when every reading of a side agrees on it. Noise: items that flip between the readings "
-            "of one side. Wrong with no flag is added up over the readings.",
-            "The p over items is too hopeful: items on one floor are not independent. It may say worse, never better.",
-            "What this cannot do: known floors are not blind, and many looks at the same floors make a small p easy to hit by "
-            "luck. A fresh job is the real proof."]
+    out += ["b and c count an item only when every reading of a side agrees on it. p treats items as if they did not depend on each "
+            "other; items on one floor do.",
+            "What this cannot do: known floors are not blind, many looks at the same floors make a small p easy to hit by luck, and the "
+            "count it is held against was made by an AI. A job never seen is the real proof."]
     return "\n".join(out)
 
 
@@ -302,6 +343,8 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.reader_compare", description=__doc__.split("\n")[0])
     ap.add_argument("--before", required=True, nargs="+", metavar="READING", help="one folder, quoted pattern or file a reading")
     ap.add_argument("--after", required=True, nargs="+", metavar="READING", help="the same readings with the change, same order")
+    ap.add_argument("--change", default="", help="the change, in a few words, for the report")
+    ap.add_argument("--unseen", action="store_true", help="only when no version of the reader has read these jobs before")
     ap.add_argument("--rooms", choices=S.ROOM_QUESTIONS, default="sure", help="what counts as a pass for a room (default sure)")
     ap.add_argument("--doors", choices=S.DOOR_QUESTIONS, default="found", help="what counts as a pass for a door (default found)")
     a = ap.parse_args(argv)
@@ -311,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
     except (BadScores, OSError) as e:
         print(f"cannot compare: {e}", file=sys.stderr)
         return 2
-    print(f"A pass: rooms {a.rooms}, doors {a.doors}.\n\n{to_text(results)}")
+    print(f"A pass: rooms {a.rooms}, doors {a.doors}.\n\n{to_text(results, a.change, a.unseen)}")
     return 0
 
 
