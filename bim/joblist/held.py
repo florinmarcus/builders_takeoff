@@ -243,7 +243,8 @@ def _rooms(h: Held, r: Reading, stacked: bool, none: Value) -> None:
     asks = {x.number: x for x in h.asks}
     rooms_of = {x.number: tuple({i for s, ref in refs if s == st for i in _find(r, ref)} for refs in (x.rooms, x.units)) for x in h.asks}
     region = {i: x.get("was", x["region"]) for i, x in a["rooms"].items()}        # as the reading's questions call it, parted since or not
-    mine = [(*of_reader(_named(q["cause"], r)), q["elements"], _place(q["cause"])) for q in a["questions"]]
+    ends = {x["id"]: tuple(x["start"]) for x in a["gaps"] if x.get("start") and x.get("to") is None}       # a wall's end that stands open
+    mine = [(*of_reader(_named(q["cause"], r)), q["elements"], _place(q["cause"]) or next((ends[e] for e in q["elements"] if e in ends), None)) for q in a["questions"]]
     drawn = {i: c for c in reversed([x for x in r.seen if isinstance(x, eye.Ceiling)]) for ref in c.rooms for i in _find(r, ref)}
     for c in (x for x in r.seen if isinstance(x, eye.Ceiling)):
         for ref in (ref for ref in c.rooms if not _find(r, ref)):

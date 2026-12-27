@@ -43,7 +43,7 @@ class Spot:
     text: str
     choices: tuple[qs.Choice, ...]
     about: tuple[tuple[str, ...], tuple[str, ...]]            # the elements held, in the first reading and in the second
-    at: tuple[float, float] | None
+    at: tuple[tuple[float, float], ...]   # where to look, when no element held says it
     lines: tuple[int, ...]                # the numbers of the lines it touches, from 1
     moves: tuple[int, ...]                # those whose number or state it can change; beside the others it is only named
     answer: str = ""
@@ -134,7 +134,7 @@ class Work:
         else:
             options = next((s.choices for s in self.seen if s.choices and s.place == k), None) or (qs.choices(d) if d.asks in qs.ASKED else ())
         said = told_from(k, options, self.said)
-        return Spot(k, d.storey, d.text, options, (about[0], about[1]), d.at, lines, moves, said.words if said else d.answer)
+        return Spot(k, d.storey, d.text, options, (about[0], about[1]), tuple(dict.fromkeys(x.at for x in (first or second or [d]) if x.at)), lines, moves, said.words if said else d.answer)
 
 
 def told_from(place: str, options: Sequence[qs.Choice], said: Mapping[str, str]) -> qs.Choice | None:

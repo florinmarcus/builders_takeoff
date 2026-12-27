@@ -103,6 +103,13 @@ def test_a_wall_goes_by_one_name_in_both_readings_whatever_each_calls_it():
     assert not any(q.id == "open_end" for q in run(read(a), read(b), {f"open_end|{G}|P": "nothing"}).open)
 
 
+def test_an_open_end_says_where_it_is():
+    a = d.ground()
+    a["gaps"] = [{"id": "G1", "from": "P", "to": None, "start": [5.05, 2.0], "end": None}]
+    a["questions"] = asked(END, "G1")
+    assert [s.at for q in run(read(a)).open if q.id == "open_end" for s in q.spots] == [((5.05, 2.0),)]
+
+
 # ---- the order --------------------------------------------------------------------------------------------------
 
 def test_the_question_that_can_change_most_lines_comes_first_and_one_that_changes_none_last():
