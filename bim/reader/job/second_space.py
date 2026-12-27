@@ -5,7 +5,7 @@ both sides, a flight of stairs in a room the sheet does not call one. Plain geom
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -62,6 +62,18 @@ def signs(spaces: Mapping[str, Space], stairs: frozenset[str], walls: Sequence[H
     return out
 
 
+def ask(spaces: Mapping[str, Space], names: Mapping[str, Sequence[str]], walls: Sequence[Host], drawn: Sequence[Line], found: Sequence[Swing], ink: Ink,
+        question: Callable[[str, str], str]) -> tuple[list[Sign], dict[str, str]]:
+    """The signs in the spaces the sheet gives one room's name, each asked about, and the first question of each such space. No name, or two,
+    is a question already. `question`: from its text and the space's id, its own id."""
+    one = {i: names[i][0] for i in spaces if len(names[i]) == 1}
+    got = [s for s in signs(spaces, frozenset(i for i, n in one.items() if "stair" in n.casefold()), walls, drawn, found, ink) if s.space in one]
+    first: dict[str, str] = {}
+    for s in got:
+        first.setdefault(s.space, question(f"{s.space} ({one[s.space]}): {s.what}. Is there a second space in it?", s.space))
+    return got, first
+
+
 def _host(i: str, s: Screen) -> Host:
     v = _left((s.start, s.end))
 
@@ -113,4 +125,4 @@ def _flight(lines: Sequence[Screen]) -> Pt | None:
     return runs[0][1]
 
 
-__all__ = ["DOOR", "SAME", "STAIR", "Sign", "signs"]
+__all__ = ["DOOR", "SAME", "STAIR", "Sign", "ask", "signs"]

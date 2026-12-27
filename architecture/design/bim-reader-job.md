@@ -2,10 +2,10 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for twelve pieces: the level finders
+openings. **Designed, not built, but for thirteen pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
-([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
+([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
 their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 **a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](#second-space), W1.265), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
 **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240) and **inside doors** ([as built](#inside-doors), W1.254, prototype step). It is written from what the outside-wall prototype proved on
@@ -13,7 +13,7 @@ their corners** ([as built](#outside-corners), W1.247), **how far an open line g
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -323,6 +323,46 @@ flowchart TD
   still lies on one drawn line, never on an average.
 - **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
   scratch reading. The BIM model holds no curved wall.
+
+<a id="one-wall-of-layers"></a>
+### One wall of several layers (built, W1.266, W1.267)
+
+An outside wall is often drawn as layers: an outer leaf, insulation or a cavity, an inner leaf. Code finds each filled or hatched layer as a strip of its own, and the AI calls each one "outside wall". It should also trace the whole wall; where it does not,
+one layer alone was held, and the rooms behind ran into each other through the rest of the thickness. This step makes the one wall from the layers. Used today by the rough [rooms reading](bim-model-inside.md#result-of-layered-walls), just before
+[pieces and traces are settled](#pieces-and-traces-settled). No AI call.
+
+```mermaid
+flowchart TD
+    strips["strips code found that the AI<br/>calls an outside wall, by id"] --> beside{"side by side: parallel,<br/>160 mm apart or less,<br/>along 80% of the shorter one?"}
+    beside -- no --> own["walls of their own, as before"]
+    beside -- yes --> need{"did the AI's traces leave<br/>one of the layers standing by itself?"}
+    need -- no --> traced["the AI's trace of the whole wall stands;<br/>nothing is joined, nothing is asked"]
+    need -- yes --> between{"does an inside wall<br/>stand between them?"}
+    between -- yes --> ask["a question; nothing is joined"]
+    between -- no --> lie{"does each layer stand beside the next,<br/>not half on it?"}
+    lie -- no --> ask
+    lie -- yes --> long{"do they run together along<br/>80% of the longest one?"}
+    long -- "no: where does the<br/>thicker wall stop?" --> ask
+    long -- yes --> thick{"600 mm or less in all?"}
+    thick -- no --> ask
+    thick -- yes --> one["one wall, from the outermost face<br/>to the innermost one"]
+    one --> settle{"settled last, after the AI's own traces:<br/>would it have to move more than 25 mm<br/>on to a trace of the same wall?"}
+    settle -- yes --> ask
+    settle -- "no: a layer in it gives way,<br/>a trace is only filled up" --> add["offered to the BIM model validator"]
+```
+
+- **What makes parallel lines one wall.** Three things together: the AI calls each strip an outside wall; code finds them side by side; nothing the AI calls an inside wall stands between. Lines alone never make a wall.
+- **Which face is the room's.** The outermost line of the last layer on the room's side; the open air has the outermost line on the other. Both are faces of strips, measured on drawn lines; no face is worked out from a thickness. Which side the room is on is not decided here: the empty
+  space that touches a face is.
+- **When it is a question.** An inside wall between two layers; two strips that lie on each other by more than half of the thinner one, neither inside the other, for that is one layer read twice, not two layers; a layer that runs along less than 80% of the longest one, so the wall is thicker on a stretch nobody has said; layers that make more than 600 mm; a trace of the AI's of the same wall on other lines, more than a drawn line (25 mm) away. Then nothing is joined, the strips are held as before, and the question names them.
+- **A layer in pieces is one layer,** over one unbroken stretch (pieces a join, 10 mm, apart at most, `JOIN_M`): pieces on the same two lines are counted together, whichever layer they are of. Where every layer stops, at a window, the wall is parted: one wall on each side, and each side is looked at by itself. A layer that runs on under the window holds the stretch together.
+- **Its ends.** Layers stop at different places in a corner. Ends no further apart than the wall is thick are one end, at the longest layer; [the settling](#pieces-and-traces-settled) stops it at a wall it runs into. Further apart, the wall ends where the first layer does.
+- **One wall of layers leaves the rest of the floor alone** (W1.267). The strips and the AI's traces settle first, as on a floor with no layers. Then only the joined walls are settled against that result, and each trace that runs into one stops at it. The result is not settled against itself again, for a second settling can move what the first one left. What gave way in any of these steps is listed.
+- **The AI's own trace of the whole wall comes first.** No trace gives way to a joined wall: it fills only what the traces leave open. Where the traces left no layer standing alone, for more than a scrap in a corner (600 mm), nothing is joined and nothing is asked.
+- **Where the limits come from.** 160 mm, 80% of the shorter and 600 mm are the [leaf pairing](bim-reader.md#rules-and-tolerances-first-values-set-before-any-finder-each-goes-into-the-rules-register) of the drawing reader's design, written on 18 Dec, before any of these floors was read for rooms; its least gap of 40 mm is left out, for layers may touch. 600 mm is also the most the BIM model takes for a new outside wall (`THICK_M`); an old wall may be thicker there, never here. Parallel is `PARALLEL_DEG`, the same
+  line `TYPE_THICK_M`; more than half is `SHARE`, as for [one wall read twice](#pieces-and-traces-settled). The 80% of the longest one is the same number, used the other way round. None comes from a wall on a firm's sheet.
+- **No check and no tolerance of the BIM model changed.** The wall is offered like any other and may be refused.
+- **Limits.** A layer no finder finds, or the AI does not call an outside wall, is not in the wall: a lining, a render line. A wall in layers with only one layer found is held by that one. Layers of a curved wall are not joined. A question about layers marks no room: the rooms beside are as sure as the strips they rest on, as before (P304).
 
 <a id="pieces-and-traces-settled"></a>
 ### Pieces and traces settled (built, W1.237)
@@ -1204,7 +1244,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
+## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
 
 | Planned | What |
 |---|---|
@@ -1219,6 +1259,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
+| `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |

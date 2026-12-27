@@ -36,11 +36,13 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
+from bim.reader.job import second_space
 from bim.reader.job.corners import corners
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, swings
 from bim.reader.job.ends import CLOSED, run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
+from bim.reader.job.layers import join, layered
 from bim.reader.job.left_open import left_open
 from bim.reader.job.open_lines import (
     Printed,
@@ -51,7 +53,6 @@ from bim.reader.job.open_lines import (
 )
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.screens import one_side_unnamed
-from bim.reader.job.second_space import signs
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
 
@@ -234,6 +235,8 @@ def main(config: Path, run: Path) -> None:
                                   status="existing", height=Value(None, Basis.MISSING, q), face_a=a, face_b=b))
     how, pieces, traces, alone = {}, [Strip(w.id, w.face_a, w.face_b, kept=True) for w in model.walls.values()], [], []
     new_walls = {p.id for p in pieces}
+    # W1.266: an outside wall drawn in layers, each found as a strip of its own, is one wall. As found: a layer is not cut by the layer beside it
+    layers = layered(*([Strip(s["id"], tuple(map(up, a)), tuple(map(up, b))) for s, a, b, outside in strips if outside is side] for side in (True, False)))
     for s, a, b, outside in strips:
         a, b = square_cut(a, b, [list(map(down, body_of(w))) for w in trial.walls.values()])
         strip = Strip(s["id"], tuple(map(up, a)), tuple(map(up, b)))
@@ -252,7 +255,13 @@ def main(config: Path, run: Path) -> None:
         for n, wall in enumerate(measured, 1):                # a wall cut at a step: T3.1, T3.2
             strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
             (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside").accepted else alone).append(strip)
-    done = settle(pieces, traces)
+    whole = join(layers, pieces, traces, lambda w: tried(deepcopy(empty), w.face_a, w.face_b, True).accepted)
+    done, layers = whole.settled, whole.layers
+    alone += [wall for wall, _ in whole.refused]
+    for wall, ids in (*layers.walls, *whole.refused):
+        how[wall.id] = ("found", f"one wall of the layers {', '.join(ids)}, found by code side by side; scaled at 1:{found['scale']}", True, "")
+    for u in layers.unclear:
+        ask(f"{', '.join(u.strips)}, strips of an outside wall side by side: {u.why}. Are they one wall?", *u.strips)
     where = {t["id"]: t["where"] for t in trace["walls"]}
     settled = sorted((x for x in (*done.pieces, *alone) if x.id not in new_walls and how[stem(x.id)][0] == "found"),
                      key=lambda x: -g.length(x.face_a)) + [*done.traces, *(x for x in alone if how[stem(x.id)][0] == "traced")]
@@ -363,14 +372,13 @@ def main(config: Path, run: Path) -> None:
     # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
     # large the whole is, not that it is one room. No name, or two, is a question already
     sheet = read_door_sheet(Path(cfg["plan"]))
-    one_name = {i: read_in(r)[1][0].name for i, r in enumerate(regions) if len(read_in(r)[1]) == 1}
-    second = [s for s in signs({f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)},
-                               frozenset(f"RG{i + 1}" for i, n in one_name.items() if "stair" in n.casefold()),
-                               [Host(w.id, w.face_a, w.face_b) for w in walls.values()], sheet.lines(found["scale"]),
-                               swings(sheet.lines(found["scale"])), sheet.ink(found["scale"])) if int(s.space[2:]) - 1 in one_name]
-    for s in second:
-        q = ask(f"{s.space} ({one_name[int(s.space[2:]) - 1]}): {s.what}. Is there a second space in it?", s.space)
-        unproven.setdefault(int(s.space[2:]) - 1, q)
+    drawn = sheet.lines(found["scale"])
+    second, asked = second_space.ask({f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)},
+                                     {f"RG{i + 1}": [n.name for n in read_in(r)[1]] for i, r in enumerate(regions)},
+                                     [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, swings(drawn), sheet.ink(found["scale"]), ask)
+    for i in range(len(regions)):
+        if f"RG{i + 1}" in asked:
+            unproven.setdefault(i, asked[f"RG{i + 1}"])
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -447,7 +455,7 @@ def main(config: Path, run: Path) -> None:
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),
                        "corners": [vars(c) for c in ring.corners], "covered": ring.covered, "loose": [vars(x) for x in ring.loose]},
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
-           "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
+           "layers": {"walls": {w.id: ids for w, ids in layers.walls}, "unclear": [vars(u) for u in layers.unclear]}, "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
            "floor_check": {**{f: getattr(check, f) for f in ("space_checked", "open_checked", "why_not", "space",
                                                              "rooms", "bodies", "held", "with_area", "with_name", "with_dimension", "names_read",

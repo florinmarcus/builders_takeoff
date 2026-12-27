@@ -9,7 +9,7 @@ import pytest
 
 from bim.bimmodel import geometry as g
 from bim.reader.job.doors import FACE_M, Host, swings
-from bim.reader.job.second_space import DOOR, SAME, STAIR, signs
+from bim.reader.job.second_space import DOOR, SAME, STAIR, ask, signs
 
 ROOM = [[(0, 0), (5, 0), (5, 4), (0, 4)]]
 
@@ -165,3 +165,37 @@ def test_a_floor_of_tiles_is_no_flight():
     one_way = treads([0.3 * i for i in range(1, 17)], (0, 4))
     assert [x[:2] for x in said(one_way)] == [("RG1", STAIR)]                              # the limit: boards as wide as a tread
     assert said(one_way + [((0, 0.3 * i), (5, 0.3 * i)) for i in range(1, 14)]) == []
+
+
+# ---- the question -----------------------------------------------------------------------------------------------
+
+def asked(names, drawn, spaces=None):
+    book = []
+
+    def question(cause, *ids):
+        book.append((cause, ids))
+        return f"Q{len(book)}"
+    got, first = ask(spaces or {"RG1": ROOM}, names, [], drawn, swings(drawn), lambda p: any(g.distance_to_segment(p, s) <= FACE_M for s in drawn), question)
+    return [s.space for s in got], first, book
+
+
+def test_a_sign_becomes_the_question_of_its_own_room():
+    away = [[(x + 9, y) for x, y in ROOM[0]]]
+    got, first, book = asked({"RG1": ["Bedroom"], "RG2": ["Hall"]}, front(1.5, 0.04) + door(1.54), {"RG2": away, "RG1": ROOM})
+    assert (got, first) == (["RG1"], {"RG1": "Q1"})
+    assert book == [(f"RG1 (Bedroom): {DOOR}. Is there a second space in it?", ("RG1",))]
+
+
+def test_each_sign_is_asked_and_the_room_keeps_the_first():
+    got, first, book = asked({"RG1": ["Bedroom"]}, front(1.0, 0.04) + door(1.04) + front(2.4, 0.04) + door(2.44))
+    assert (got, first, len(book)) == (["RG1", "RG1"], {"RG1": "Q1"}, 2)
+
+
+@pytest.mark.parametrize("names", [[], ["Bedroom", "Hall"]])
+def test_a_space_with_no_name_or_two_is_a_question_already(names):
+    assert asked({"RG1": names}, front(1.5, 0.04) + door(1.54)) == ([], {}, [])
+
+
+@pytest.mark.parametrize("name, want", [("Hall", ["RG1"]), ("STAIRCASE", [])])
+def test_a_flight_is_a_sign_only_where_the_sheet_names_no_stair(name, want):
+    assert asked({"RG1": [name]}, treads([2 + 0.24 * i for i in range(4)]), NARROW)[0] == want
