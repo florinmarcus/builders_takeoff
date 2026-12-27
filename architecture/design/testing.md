@@ -29,6 +29,9 @@ A flavour is a switch on the drawing generator (`bim/firm_sheet.py` for the Dupl
 box and the L) that draws one thing real plans draw: today `floor_pattern`, `site_line`, `cavity_leaves`,
 `second_plan` and `frame_lines`, plus the three wall styles (hatch, fill, two-line). Flavours combine. The tiny sheets stay as unit tests (`tests/test_reader_causes.py`).
 
+<a id="made-up-values"></a>
+**Values are invented, never copied from a sheet:** names, notes, tags, numbers, areas and sizes in every drawn case, comment and example. Common words such as Kitchen may stay.
+
 ## The full circle, two modes
 
 ```mermaid

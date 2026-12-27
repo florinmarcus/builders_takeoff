@@ -47,11 +47,11 @@ def house():
     return m
 
 
-def leaf(w, h=2.040, basis=SCHEDULE, q=None):
+def leaf(w, h=2.060, basis=SCHEDULE, q=None):
     return LeafSize(Value(w, basis, q), Value(h, basis, q))
 
 
-def door(offset=1.0, width=0.910, height=2.090, *, wall="W2", kind="door", status="new", hole=SCHEDULE, **kw):
+def door(offset=1.0, width=0.890, height=2.110, *, wall="W2", kind="door", status="new", hole=SCHEDULE, **kw):
     return OpeningIn(wall=wall, kind=kind, offset=Value(offset, SCALED), sill=Value(0.0, SCALED),
                      width=Value(width, hole), height=Value(height, hole), source=SRC, status=status, **kw)
 
@@ -91,13 +91,13 @@ def test_door_and_window_in_an_outside_wall_need_no_status():
 # ---- leaf-size ------------------------------------------------------------------------------------------------
 
 def test_leaf_refuses_a_926_mm_leaf_in_an_826_mm_hole():
-    r = refuse(house(), door(width=0.826, leaf="single", leaf_size=leaf(0.926)), "leaf-size")
-    assert r.numbers == {"leaf_width": 0.926, "width": 0.826} and r.nearby == ("W2",)
+    r = refuse(house(), door(width=0.810, leaf="single", leaf_size=leaf(0.910)), "leaf-size")
+    assert r.numbers == {"leaf_width": 0.910, "width": 0.810} and r.nearby == ("W2",)
 
 
 def test_leaf_refuses_one_taller_than_the_hole():
-    r = refuse(house(), door(height=2.0, leaf="single", leaf_size=leaf(0.826, 2.040)), "leaf-size")
-    assert r.numbers == {"leaf_height": 2.040, "height": 2.0}
+    r = refuse(house(), door(height=2.0, leaf="single", leaf_size=leaf(0.810, 2.060)), "leaf-size")
+    assert r.numbers == {"leaf_height": 2.060, "height": 2.0}
 
 
 @pytest.mark.parametrize("hole, over, fits", [
@@ -117,14 +117,14 @@ def test_leaf_may_be_10_mm_over_a_printed_hole_and_25_mm_over_a_scaled_one(hole,
 def test_leaf_each_side_has_its_own_tolerance():
     """The hole's width is printed and its height scaled: the 25 mm is the height's only."""
     m = house()
-    o = {**door(width=0.9, leaf="single", leaf_size=leaf(0.915, 2.0)).__dict__, "height": Value(2.1, SCALED)}
+    o = {**door(width=0.9, leaf="single", leaf_size=leaf(0.920, 2.0)).__dict__, "height": Value(2.1, SCALED)}
     refuse(m, OpeningIn(**o), "leaf-size")
     o["leaf_size"] = leaf(0.9, 2.12)
     assert isinstance(m.add_opening(OpeningIn(**o)), Accepted)
 
 
 def test_leaf_a_sliding_one_may_be_wider_than_its_hole():
-    assert house().add_opening(door(width=0.826, leaf="sliding", leaf_size=leaf(0.926))) == Accepted("O1")
+    assert house().add_opening(door(width=0.810, leaf="sliding", leaf_size=leaf(0.910))) == Accepted("O1")
 
 
 @pytest.mark.parametrize("kind_of_leaf", ["single", "pair", "sliding", "not said"])
@@ -134,19 +134,19 @@ def test_leaf_refuses_a_side_not_above_zero(kind_of_leaf, size):
 
 
 def test_leaf_a_pair_and_one_not_said_are_checked_too():
-    refuse(house(), door(width=1.339, leaf="pair", leaf_size=leaf(1.452)), "leaf-size")
-    refuse(house(), door(width=0.826, leaf_size=leaf(0.926)), "leaf-size")                  # leaf "not said"
+    refuse(house(), door(width=1.370, leaf="pair", leaf_size=leaf(1.480)), "leaf-size")
+    refuse(house(), door(width=0.810, leaf_size=leaf(0.910)), "leaf-size")                  # leaf "not said"
 
 
 def test_leaf_a_number_missing_waits_and_the_other_is_still_checked():
     m = house()
     q = m.ask("door size not printed", "00", ("K1",)).id
     gone = Value(None, Basis.MISSING, q)
-    half = LeafSize(Value(0.826, SCHEDULE), gone)
+    half = LeafSize(Value(0.810, SCHEDULE), gone)
     refuse(m, door(width=0.7, leaf="single", leaf_size=half), "leaf-size")
     assert isinstance(m.add_opening(door(leaf="single", leaf_size=half)), Accepted)
-    refuse(m, door(3.0, height=2.0, leaf_size=LeafSize(gone, Value(2.04, SCHEDULE))), "leaf-size")   # the height alone
-    no_width = {**door(3.0, leaf="single", leaf_size=leaf(0.826)).__dict__, "width": gone}
+    refuse(m, door(3.0, height=2.0, leaf_size=LeafSize(gone, Value(2.06, SCHEDULE))), "leaf-size")   # the height alone
+    no_width = {**door(3.0, leaf="single", leaf_size=leaf(0.810)).__dict__, "width": gone}
     assert isinstance(m.add_opening(OpeningIn(**no_width)), Accepted)
 
 
@@ -163,7 +163,7 @@ def test_door_refuses_a_word_off_its_list_and_a_bad_leaf_number(bad):
 
 
 @pytest.mark.parametrize("kind", ["window", "opening"])
-@pytest.mark.parametrize("more", [{"leaf": "single"}, {"leaf_size": leaf(0.826)}])
+@pytest.mark.parametrize("more", [{"leaf": "single"}, {"leaf_size": leaf(0.810)}])
 def test_door_only_a_door_has_a_leaf(kind, more):
     r = refuse(house(), door(kind=kind, **more), "bad-geometry")
     assert kind in r.message
@@ -171,7 +171,7 @@ def test_door_only_a_door_has_a_leaf(kind, more):
 
 def test_door_refuses_an_assumed_or_missing_leaf_number_with_no_question():
     m = house()
-    for basis, n in (Basis.ASSUMED, 0.826), (Basis.MISSING, None):
+    for basis, n in (Basis.ASSUMED, 0.810), (Basis.MISSING, None):
         for q in (None, "Q9"):
             v = Value(n, basis, q)
             refuse(m, door(leaf_size=LeafSize(v, Value(2.0, SCHEDULE))), "basis-unanswered")
@@ -180,7 +180,7 @@ def test_door_refuses_an_assumed_or_missing_leaf_number_with_no_question():
 
 def test_door_holds_every_field_it_was_offered_with():
     m = house()
-    size = leaf(0.826)
+    size = leaf(0.810)
     assert m.add_opening(door(mark="D01", leaf="single", leaf_size=size, fire="FD30S")) == Accepted("O1")
     o = m.openings["O1"]
     assert (o.mark, o.leaf, o.leaf_size, o.fire, o.status) == ("D01", "single", size, "FD30S", "new")
@@ -196,7 +196,7 @@ def test_door_one_offered_as_before_says_nothing_of_its_leaf():
 # ---- the hole from the leaf -------------------------------------------------------------------------------------
 
 def test_hole_height_is_the_leafs_plus_50_mm_assumed_with_its_question():
-    assert hole_height_from_leaf(Value(2.040, SCHEDULE), "Q1") == Value(pytest.approx(2.090), Basis.ASSUMED, "Q1")
+    assert hole_height_from_leaf(Value(2.060, SCHEDULE), "Q1") == Value(pytest.approx(2.110), Basis.ASSUMED, "Q1")
     assert hole_height_from_leaf(Value(None, Basis.MISSING, "Q2"), "Q1") == Value(None, Basis.MISSING, "Q2")
 
 
@@ -209,37 +209,37 @@ def put(m, *openings):
 
 def test_door_count_by_leaf_size_leaf_fire_and_status():
     m = house()
-    put(m, door(0.1, leaf="single", leaf_size=leaf(0.826), fire="FD30"),
-        door(1.2, leaf="single", leaf_size=leaf(0.826), fire="FD30"),
-        door(2.3, leaf="single", leaf_size=leaf(0.826), fire="none"),
-        door(3.4, leaf="single", leaf_size=leaf(0.826), fire="FD30", status="existing"),
-        door(4.5, 1.339, leaf="pair", leaf_size=leaf(1.252), fire="FD30"))
+    put(m, door(0.1, leaf="single", leaf_size=leaf(0.810), fire="FD30"),
+        door(1.2, leaf="single", leaf_size=leaf(0.810), fire="FD30"),
+        door(2.3, leaf="single", leaf_size=leaf(0.810), fire="none"),
+        door(3.4, leaf="single", leaf_size=leaf(0.810), fire="FD30", status="existing"),
+        door(4.5, 1.370, leaf="pair", leaf_size=leaf(1.240), fire="FD30"))
     assert [(t.size_of, t.width, t.height, t.leaf, t.fire, t.status, t.doors) for t in qty.inside_doors_by_size(m)] == [
-        ("leaf", 0.826, 2.04, "single", "FD30", "new", ("O1", "O2")),
-        ("leaf", 0.826, 2.04, "single", "none", "new", ("O3",)),
-        ("leaf", 0.826, 2.04, "single", "FD30", "existing", ("O4",)),
-        ("leaf", 1.252, 2.04, "pair", "FD30", "new", ("O5",))]
+        ("leaf", 0.810, 2.06, "single", "FD30", "new", ("O1", "O2")),
+        ("leaf", 0.810, 2.06, "single", "none", "new", ("O3",)),
+        ("leaf", 0.810, 2.06, "single", "FD30", "existing", ("O4",)),
+        ("leaf", 1.240, 2.06, "pair", "FD30", "new", ("O5",))]
 
 
 def test_door_count_falls_back_to_the_printed_hole_then_to_not_printed():
     m = house()
     q = m.ask("door size not printed", "00", ("K1",)).id
-    put(m, door(0.1, 0.910, 2.1, hole=PRINTED),
+    put(m, door(0.1, 0.890, 2.1, hole=PRINTED),
         door(1.2, 0.853, 2.1, hole=SCALED),
         door(2.3, 0.771, 2.1, hole=SCALED, leaf_size=leaf(0.72, basis=SCALED)),             # a leaf read off the plan
-        door(3.4, 0.910, 2.1, hole=SCALED, leaf_size=LeafSize(Value(None, Basis.MISSING, q), Value(2.04, SCHEDULE))))
+        door(3.4, 0.890, 2.1, hole=SCALED, leaf_size=LeafSize(Value(None, Basis.MISSING, q), Value(2.06, SCHEDULE))))
     got = qty.inside_doors_by_size(m)
     assert [(t.size_of, t.width, t.height, t.doors) for t in got] == [
-        ("hole", 0.91, 2.1, ("O1",)), ("not printed", None, None, ("O2", "O3", "O4"))]
-    assert [v.number for v in got[1].measured_widths] == [0.853, 0.771, 0.910]
+        ("hole", 0.89, 2.1, ("O1",)), ("not printed", None, None, ("O2", "O3", "O4"))]
+    assert [v.number for v in got[1].measured_widths] == [0.853, 0.771, 0.890]
     assert got[0].measured_widths == ()
 
 
 def test_door_count_a_printed_width_with_no_printed_height_keeps_its_width():
     m = house()
-    size = LeafSize(Value(0.826, SCHEDULE), hole_height_from_leaf(Value(2.0, SCHEDULE), m.ask("h", "00", ()).id))
+    size = LeafSize(Value(0.810, SCHEDULE), hole_height_from_leaf(Value(2.0, SCHEDULE), m.ask("h", "00", ()).id))
     put(m, door(leaf_size=size))
-    assert [(t.size_of, t.width, t.height) for t in qty.inside_doors_by_size(m)] == [("leaf", 0.826, None)]
+    assert [(t.size_of, t.width, t.height) for t in qty.inside_doors_by_size(m)] == [("leaf", 0.810, None)]
 
 
 def test_door_count_holds_inside_doors_only():
@@ -254,4 +254,4 @@ def test_opening_totals_count_an_opening_with_no_door_when_one_is_held():
     assert qty.opening_totals(m).count == {"window": 0, "door": 1}
     put(m, door(3.0, kind="opening"))
     t = qty.opening_totals(m)
-    assert t.count == {"window": 0, "door": 1, "opening": 1} and t.area["opening"].number == pytest.approx(0.91 * 2.09)
+    assert t.count == {"window": 0, "door": 1, "opening": 1} and t.area["opening"].number == pytest.approx(0.89 * 2.11)

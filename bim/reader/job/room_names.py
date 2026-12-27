@@ -28,7 +28,7 @@ AREA = re.compile(r"(?<![\w.,/+\-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\
 AREA_SAID = re.compile(r"\bfloor\s+area\b|\barea\s*[:=]|^\W*area\W*$|\b(?:approx\.?|approximately|gia|nia)\b|[:=()\[\]~]",
                        re.IGNORECASE)                # words that label the number; "area" alone may be the name's: Dining Area
 AREA_SEEN = re.compile(r"\d\s*(?:m\s?²|m\s?2(?!\d)|sq\.?\s?m(?:et(?:er|re)s?)?\b|sqm\b)", re.IGNORECASE)     # an area, read or not
-STRENGTH = re.compile(r"\d+\.\d+N")        # 10.4N, a block's strength
+STRENGTH = re.compile(r"\d+\.\d+N")        # 7.3N, a block's strength
 SCALE = re.compile(r"(?<![\d:])1\s*:\s*\d{1,4}(?!\d)|\bscale\b|\bnts\b", re.IGNORECASE)
 IMPERIAL = re.compile(r"[\d.,]+\s*(?:sq\.?\s?ft|ft²|ft2|sqft)\b\.?", re.IGNORECASE)
 SIZE = re.compile(r"(?<![\w.,])(\d+(?:\.\d+)?)\s*(mm|m)?\s*[x×X]\s*(\d+(?:\.\d+)?)\s*(mm|m)?(?![\w.,])")
@@ -135,7 +135,7 @@ class _Part:
 
 def _part(t: Text, known: Collection[str] = ()) -> _Part | None:
     """What one line may add to a room's label; None when it is a dimension, a tag, a level or a note. `known`: the numbers the
-    sheet's room list gives, so G12 is a room's there and a door's elsewhere."""
+    sheet's room list gives, so K52 is a room's there and a door's elsewhere."""
     left = IMPERIAL.sub(" ", " ".join(t.text.split()))
     areas = {float(m[1].replace(",", "")) for m in AREA.finditer(left)}
     sizes = [_size(m) for m in SIZE.finditer(left)]

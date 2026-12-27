@@ -256,7 +256,7 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `room-hides-wall` | room | no held wall or lining body lies inside the outline without an edge naming it | two rooms offered as one across a partition |
 | `room-label` | room | `label_at` lies inside the outline; the label is in no other room; two names or none carry `names_question` | a WC's name in the corridor's outline |
 | `rooms-overlap` | room | two outlines share under 0.01 m2 | the same room twice |
-| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's) | 11.8 m2 measured, 15.6 printed: a wall missed |
+| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's) | 12.0 m2 measured, 15.2 printed: a wall missed |
 | `room-height` | room | 1.8 to 6.0 m, not over its storey's height | a 24.0 m ceiling (a scale or unit slip) |
 
 After three refusals on `room-area` alone, the room is held with its outline `assumed` and a question that gives both
