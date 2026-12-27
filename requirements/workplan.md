@@ -104,3 +104,4 @@ rooms on B-004, then on the first firm's jobs, code unchanged; the causes counte
 | ID | Item | Who | State |
 |---|---|---|---|
 | W4.4 | The roles written down: manager, developer, reviewer; developers are separate sessions ([ADR 0117](../decisions/0117-three-roles-developers-are-separate-sessions.md)). Documents only, nothing enforces them | developer | done (27 Dec): [brief](briefs/W4.4.md). Waits for Florin's yes: the start hook prints the role, and a developer cannot merge (a gates change) |
+| W4.5 | The task contract written down: hand-off, develop, test and evaluate, verify with one fresh review ([ADR 0119](../decisions/0119-the-task-contract.md)). Documents only | developer | done (27 Dec): [brief](briefs/W4.5.md). Waits for Florin's yes: any new automatic check (a gates change). |

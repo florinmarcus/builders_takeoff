@@ -1,17 +1,24 @@
 # Brief <item ID>: <short title>
 
-Copy this file to `requirements/briefs/<item ID>.md`. Keep it under a page. Private locations (test drawings,
-take-off outputs) never go here: the manager gives them in the session's first message.
+Copy this file to `requirements/briefs/<item ID>.md`. Keep it under a page. It is the hand-off: part 1 of
+[the task contract](../../AGENTS.md). The developer checks every heading before any code, and asks the manager if one is missing.
 
-## Goal
-One or two sentences: what changes for the user or for us.
+- **It must stand on its own.** The developer starts in a new container: no memory, no scratch files, no AWS login.
+- **The first message states the role** ("You are a developer, your job is ...") and carries this brief or names it.
+  Private locations (test drawings, take-off outputs) go in that message, never here.
+- **Short tasks stay short.** A docs-only or gates task may answer "none, because ..." under Inputs, Method, and Marks and
+  evaluation. A docs-only task may do so under Principles too; a gates task may not, because it changes code and the
+  commit gate wants a principle by number.
 
-## Branch and hand-over
-- Your branch: `claude/<role>-<item-id>` (gates work: `claude/gates-<item-id>`).
-- Your session: role, model, and any rule on independence (for example: the tester uses a different prompt and never
+## Goal, and why
+One or two sentences: what changes for the user or for us. Then why now.
+
+## Role, branch and hand-over
+- Role: developer (or reviewer), and any rule on independence (for example: the tester uses a different prompt and never
   reads the builder's outputs).
-- You push to your branch only and open a PR to `main`. The manager merges a PR that is green and has a `ship`
-  push review; Florin merges a PR that changes the checks (gates, hooks, review, CI).
+- Your branch: `claude/<role>-<item-id>` (gates work: `claude/gates-<item-id>`).
+- You push to your branch only and open a PR to `main`. The manager verifies and merges it; Florin merges a PR that
+  changes the checks (gates, hooks, review, CI) or the drawing reader's core.
 
 ## Read first
 The files you need, in order. Usually AGENTS.md, then 2-4 named files.
@@ -21,14 +28,16 @@ Name by number the ones this task must keep, and say in a sentence how ([the lis
 The worker checks and completes this before any code; a code commit without it is refused, and the review checks it is true.
 - Principle <number>: <how this task keeps it>.
 
-## Inputs
-What you get and where it is (repo paths; private paths only "as given in your first message").
-
-## Outputs
-What you make and where it goes. Anything from a real job goes outside the repo. Values in drawn cases are invented, never copied from a sheet.
+## In scope
+What you make and where it goes. Anything from a real job goes outside the repo. Values in drawn cases are invented,
+never copied from a sheet.
 
 ## Out of scope
 What not to touch.
+
+## Inputs, and how you reach them
+Each input and where it is: a repo path, an S3 prefix, or "in your first message". Say if an AWS login is needed and who
+gives it. Never "from the last session".
 
 ## Design first
 Designs are the source of truth; ADRs are history.
@@ -40,10 +49,25 @@ flow; data; states; rules and tolerances; tests that prove each rule; code map.
 ## Method
 Which method rules (NRM sections) does this step apply? Name them, or say why none.
 
+## Marks and evaluation
+Fixed before the work and pushed before the first run ([the eval standard](../../architecture/design/evals-standard.md)). Or one
+line: "No score can change, because ...".
+- **Who has the problem**: <n> jobs, <n> floors, and how they were counted.
+- **Eval**: <which steps, and with what command>.
+- **Decision rule**: <what result means keep, drop, or stop>.
+- **Marks**, as numbers: <what, how much, on which floors>.
+- **Compared on**: <jobs and floors>, before and after, two readings a side.
+- **Known**: <jobs and floors this was built on, or that the builder has seen>. **Fresh**: <the rest, or none>.
+
 ## Done means (testable)
 1. ...
-2. Tests pass; docs and diagrams updated in the same commit; shortcuts in the parking lot with new IDs.
+2. All four parts of the task contract hold: tested, evaluated or "no score can change", docs and diagrams in the same
+   commit, shortcuts in the parking lot with new IDs.
+
+## When to stop
+The point where this piece ends, and what ends it early (two "fix first"; a mark missed after <n> tries). Stuck: say
+`BLOCKED: <reason>` and stop.
 
 ## Report
-Send to the manager (session id given in your first message), plain English:
-what changed (commits), tests, what is left, questions. If stuck, say `BLOCKED: <reason>` and stop.
+Send to the manager (session id given in your first message), plain English: what changed (commits, PR); tests; the
+verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not run and why; what is left; questions.

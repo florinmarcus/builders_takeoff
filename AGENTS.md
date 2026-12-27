@@ -102,15 +102,40 @@ take-offs; B-004 has no such score yet (P252). The scorers that take `--golden` 
 `totals` and the rest) read the firm's lines: the hook refuses them, and they run only from Florin's own terminal until
 P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row wait for him.
 
-## Done means
-
-1. Tests pass: `uv run pytest -q`. 2. The flow doc and diagrams change in the same commit as the code (sync gate,
-[flows.md](architecture/flows.md)), or the commit says `Docs: no change, because <reason>`. 3. Commit messages start
-with the item ID (`W1.2: ...`). 4. A decision made or changed is a new ADR (`python tools/next_id.py adr`); an
-accepted ADR is never edited. 5. Shortcuts go into the parking lot with a new ID and a priority. 6. The commit says
-which NRM sections the step applies, or why none. 7. A prompt changed is a new `*.vN.md`, never an edit. Every push
-runs the tests and a headless review (sonnet; verdict `ship` or `fix first`). Blocked by a gate you cannot fix:
-report `BLOCKED: <reason>`.
+## The task contract ([ADR 0119](decisions/0119-the-task-contract.md), [loop](architecture/design/loop.md#the-loop-for-one-work-item))
+**Done = all four parts hold. "Tests pass" alone is not done.**
+### 1. Hand-off (manager): the [brief](requirements/briefs/TEMPLATE.md) says all of this, or the developer asks before any code
+1. the role, the item ID, the goal and why (one or two sentences), what is in and out of scope, when to stop;
+2. the inputs, and that the developer can reach them: a new container has no memory, scratch files or AWS login;
+3. the principles that apply; how many jobs and floors have the problem, and which were built on or seen (never blind);
+4. the eval, the marks (as numbers) and the decision rule, fixed before the work; or "no score can change, because ...".
+### 2. Develop (developer)
+1. Design page first, then a failing small case (drawn, invented values), then the code. One change at a time.
+2. The flow doc and diagrams change in the same commit as the code (sync gate, [flows.md](architecture/flows.md)), or
+   the commit says `Docs: no change, because <reason>`.
+3. A commit message starts with the item ID (`W1.2: ...`) and says which NRM sections the step applies, or why none.
+4. A decision made or changed is a new ADR (`python tools/next_id.py adr`); an accepted ADR is never edited. A prompt
+   changed is a new `*.vN.md`, never an edit. Shortcuts go into the parking lot with a new ID and a priority.
+### 3. Test and evaluate (developer): two different things, both needed
+1. **Test**: does the code do what the design says? `uv run pytest -q`, all of it, after the last change; `uv sync
+   --group bim` first, or drawing reader tests skip. Every push runs the tests and a headless review (sonnet).
+2. **Evaluate**: is the product better on real drawings, by more than luck? For any change that can alter what the
+   drawing reader finds, [five steps](architecture/design/evals-standard.md), stop at the first failure: count who has
+   the problem; made-up drawings; three floors from three jobs; all known floors, before and after, two readings a side
+   (`python -m evals.reader_compare`); a job never seen (milestones only). Any new item wrong with no flag means worse.
+   Output identical: show it, no eval. Cannot run it here? Say so; the manager arranges it; not done until then.
+3. **Report** the verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not
+   run and why; "helps one job only" if so. Keep "not proven", so labelled, only if a known named fault goes, no harm.
+### 4. Verify (manager), before a merge
+1. CI green, push review `ship` on the last commit; the diff read, not only the report; scope kept; the tests would fail
+   without the change; no firm data; docs match the code; new parking rows make sense.
+2. The evaluation is there, its totals add up, its marks are the brief's, its claims are no wider than its jobs.
+3. **Fresh eyes**, once per task, if it changes what the drawing reader finds, a number, or how we score (never for
+   documents only). After `ship`, the manager starts a separate reviewer with the goal, the design page and the code, not
+   the report, the PR text or earlier reviews. A finding needs proof. The manager rules on each: fix now, park or reject,
+   with a reason; the developer fixes once. No second fresh review: a "fix now" still open means stop, new brief.
+4. Then merge, update the grid, archive the session, tell Florin the result in business terms. Two "fix first" in a row
+   on a branch: stop, new brief, new branch.
 
 ## Cloud sessions and S3
 
@@ -124,8 +149,8 @@ What each prefix holds, who writes and reads it, and the code that reads it: [da
 ## Branches
 
 Work on a branch; fetch and merge the remote branch before every push. Then a PR into `main`: the manager merges it
-when its checks are green and its push review says `ship`; a PR that changes the checks (`.github/`, gate files)
-or the drawing reader's core (`bim/reader/core/`, `tools/layers.json`) Florin merges. No integration branch.
+once part 4 of the task contract holds; a PR that changes the checks (`.github/`, gate files) or the drawing reader's
+core (`bim/reader/core/`, `tools/layers.json`) Florin merges. No integration branch.
 
 ## Commands
 

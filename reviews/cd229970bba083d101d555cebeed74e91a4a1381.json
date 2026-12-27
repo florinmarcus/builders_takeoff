@@ -1,0 +1,87 @@
+{
+  "tree": "cd229970bba083d101d555cebeed74e91a4a1381",
+  "head": "92ce4780138cbd1ce2ec6d6715b983248a2cece2",
+  "base": "5d77d9066c4c511b513bb72f66758a294eafb21a",
+  "branch": "claude/docs-w4.5",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T13:12:34Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.5.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "AGENTS.md",
+      "problem": "Part 3 links to architecture/design/evals-standard.md and tells the developer to run `python -m evals.reader_compare`. Neither exists in this commit, because W1.269 is not merged here. A fresh session cannot follow the five steps. The W4.5 brief says this is pushed only once W1.269 is merged.",
+      "fix": "Wait until W1.269 is merged into main. Then merge main into this branch and check that the link resolves and the command runs as written."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "The 'Evaluate' section links to evals-standard.md as the full text of the steps and names `evals.reader_compare`. Neither exists in this commit.",
+      "fix": "Merge main after W1.269 lands, then check the link, the command and that the five-step table matches the standard."
+    },
+    {
+      "file": "requirements/briefs/TEMPLATE.md",
+      "problem": "'Marks and evaluation' links to ../../architecture/design/evals-standard.md, which does not exist. Every new brief would copy a dead link to the rule it must follow.",
+      "fix": "Merge main after W1.269 lands and check that the link resolves."
+    },
+    {
+      "file": "decisions/0119-the-task-contract.md",
+      "problem": "The ADR says the five steps are written in full in evals-standard.md and that W1.269 goes into main first. The linked file is not in this commit, so the statement is not true of this tree. The brief requires the links to be checked after the merge.",
+      "fix": "Merge W1.269 into main first, merge main into this branch, and confirm the link to the eval standard resolves before pushing."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0119-the-task-contract.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W4.5.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "AGENTS.md",
+          "problem": "Part 3 links to architecture/design/evals-standard.md and tells the developer to run `python -m evals.reader_compare`. Neither exists in this commit, because W1.269 is not merged here. A fresh session cannot follow the five steps. The W4.5 brief says this is pushed only once W1.269 is merged.",
+          "fix": "Wait until W1.269 is merged into main. Then merge main into this branch and check that the link resolves and the command runs as written."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "The 'Evaluate' section links to evals-standard.md as the full text of the steps and names `evals.reader_compare`. Neither exists in this commit.",
+          "fix": "Merge main after W1.269 lands, then check the link, the command and that the five-step table matches the standard."
+        },
+        {
+          "file": "requirements/briefs/TEMPLATE.md",
+          "problem": "'Marks and evaluation' links to ../../architecture/design/evals-standard.md, which does not exist. Every new brief would copy a dead link to the rule it must follow.",
+          "fix": "Merge main after W1.269 lands and check that the link resolves."
+        },
+        {
+          "file": "decisions/0119-the-task-contract.md",
+          "problem": "The ADR says the five steps are written in full in evals-standard.md and that W1.269 goes into main first. The linked file is not in this commit, so the statement is not true of this tree. The brief requires the links to be checked after the merge.",
+          "fix": "Merge W1.269 into main first, merge main into this branch, and confirm the link to the eval standard resolves before pushing."
+        }
+      ],
+      "seconds": 14.4,
+      "tokens": {
+        "input": 63975,
+        "output": 1928
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 14.4,
+  "tokens": {
+    "input": 63975,
+    "output": 1928
+  }
+}
