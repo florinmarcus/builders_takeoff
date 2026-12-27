@@ -7,11 +7,11 @@ from dataclasses import replace
 
 import pytest
 
-from bim.bimmodel import Basis, HoleIn, Source, StoreyIn, Told, Under, Value
+from bim.bimmodel import Basis, BimModel, HoleIn, Source, StoreyIn, Told, Under, Value
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.elements import Edge
 from tests.test_bim_model import refuse
-from tests.test_bim_rooms import EAST, PARTITION, SRC, WEST, new, room, shell
+from tests.test_bim_rooms import EAST, PARTITION, SRC, WEST, closed, new, room, shell
 
 EYE = Source("S-1", 1, "read by eye: the joist plan")
 DX = 20.0
@@ -139,3 +139,67 @@ def test_a_ceiling_is_known_no_better_than_what_told_us_it_is_flat():
     assert qty.ceiling_area(m, "R1") == Value(pytest.approx(12.0), Basis.ASSUMED, q) and qty.floor_area(m, "R1").basis is Basis.CALCULATED
     assert qty.ceiling_area(m, "R2") == Value(pytest.approx(11.6), Basis.BY_EYE)
     assert qty.rooms_by_storey(m)[0].ceiling.total.basis is Basis.ASSUMED
+
+
+def test_a_ceiling_is_known_no_better_than_where_the_hole_stands_over_it():
+    m = house()
+    q = m.ask("How do the two storeys stand over each other?", "01", ("R3",)).id
+    assert m.add_hole(replace(STAIR, under=Under("00", (-DX, 0.0), Basis.ASSUMED, q))).accepted
+    assert qty.ceiling_area(m, "R1") == Value(pytest.approx(9.5), Basis.ASSUMED, q)
+    assert qty.floor_area(m, "R3") == Value(pytest.approx(9.5), Basis.BY_EYE)
+
+
+def test_a_hole_comes_after_its_rooms_and_before_the_storey_is_closed():
+    m = new(*shell(), PARTITION)
+    alone = HoleIn("00", box(0, 0, 1, 1), EYE, Basis.BY_EYE)
+    refuse(m, add(alone), "hole-in-storey")
+    assert m.add_room(room()).accepted and m.add_hole(alone).accepted
+    m = closed(PARTITION)
+    assert m.close_storey("00").accepted
+    refuse(m, add(alone), "storey-closed")
+
+
+def test_holes_at_one_place_on_two_storeys_are_two_holes():
+    m = new(*shell(), PARTITION, *shell("01"), replace(PARTITION, storey="01"))
+    ids = {"W1": "W6", "W2": "W7", "W3": "W8", "W4": "W9", "W5": "W10"}
+    assert m.add_room(room()).accepted and m.add_room(room(tuple(replace(e, id=ids[e.id]) for e in WEST), storey="01")).accepted
+    assert all(m.add_hole(HoleIn(st, box(0, 0, 1, 1), EYE, Basis.BY_EYE)).accepted for st in ("00", "01"))
+    assert [qty.floor_area(m, r).number for r in ("R1", "R2")] == [pytest.approx(11.0)] * 2
+
+
+def test_a_level_not_read_waits():
+    m = new(*shell(), PARTITION)
+    q = m.ask("Floor levels?", "00", ("00",)).id
+    none = Value(None, Basis.MISSING, q)
+    assert m.add_storey(StoreyIn("up", none, none, SRC)).accepted and m.add_room(room()).accepted
+    assert m.add_hole(HoleIn("00", box(0, 0, 1, 1), EYE, Basis.BY_EYE, under=Under("up", (0.0, 0.0), Basis.CALCULATED))).accepted
+
+
+def test_a_storey_with_no_level_is_not_below_itself():
+    m = BimModel()
+    q = m.ask("Floor levels?", "00", ("00",)).id
+    none = Value(None, Basis.MISSING, q)
+    assert m.add_storey(StoreyIn("00", none, none, SRC)).accepted
+    assert all(m.add_wall(w).accepted for w in (*shell(), PARTITION)) and m.add_room(room()).accepted
+    refuse(m, add(HoleIn("00", box(1, 1, 2, 2), EYE, Basis.BY_EYE, under=Under("00", (0.0, 0.0), Basis.CALCULATED))), "hole-under")
+
+
+def test_a_hole_of_next_to_no_area_is_refused_and_a_held_one_is_in_the_snapshot():
+    m = house()
+    refuse(m, add(replace(STAIR, outline=box(20.0, 0.0, 20.05, 0.05))), "bad-geometry")
+    before = m.snapshot()
+    assert m.add_hole(STAIR).accepted
+    assert m.holes["H1"] in [x for part in m.snapshot() if isinstance(part, tuple) for pair in part if isinstance(pair, tuple) for x in pair] and m.snapshot() != before
+
+
+def test_what_the_estimator_said_is_carried_and_read_by_eye_is_weaker():
+    n = new(*shell(), PARTITION)
+    q = n.ask("Is it flat?", "00", ("00",)).id
+    assert n.answer(q, "Flat").accepted
+    assert n.add_room(room(ceiling="flat", ceiling_told=Told(Basis.SAID, SRC, q))).accepted
+    assert qty.ceiling_area(n, "R1") == Value(pytest.approx(12.0), Basis.SAID, q)
+    assert n.add_hole(HoleIn("00", box(0, 0, 1, 1), EYE, Basis.BY_EYE)).accepted and qty.ceiling_area(n, "R1").basis is Basis.SAID
+    eye = new(*shell(), replace(PARTITION, basis=Basis.BY_EYE, source=EYE))
+    q = eye.ask("Is it flat?", "00", ("00",)).id
+    assert eye.answer(q, "Flat").accepted and eye.add_room(room(ceiling="flat", ceiling_told=Told(Basis.SAID, SRC, q))).accepted
+    assert qty.ceiling_area(eye, "R1").basis is Basis.BY_EYE
