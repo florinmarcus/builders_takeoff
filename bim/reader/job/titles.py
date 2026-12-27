@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from bim.reader.job.storeys import STOREY_WORDS, WORDS, said_twice, storeys_in
 
 KINDS = tuple(k for k, _ in WORDS["kinds"])
-CODED = re.compile(r"-([A-Z0-9]{1,6})-([A-Z0-9]{2})-(?:DR|M2|M3|SH|SK|DWG|D)-", re.IGNORECASE)      # a sheet number by ISO 19650: building, level, kind of file
+CODED = re.compile(r"([A-Z0-9]{1,6})-([A-Z0-9]{1,6})-([A-Z0-9]{2})-(?:DR|M2|M3|SH|SK|DWG|D)-([A-Z]?)", re.IGNORECASE)      # a sheet number by ISO 19650: maker, building, level, kind of file, trade
 DATE = re.compile(r"\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b")
 ONE_PART = 4                    # the rank of a plan of one flat or one room: "type 10" there is no building
 MOST_WORDS = 10                  # a longer line is a sentence, not a title
@@ -31,6 +31,7 @@ class Said:
     rank: int = 0                  # 0: the plan to measure from, first; 9: never
     status: str = ""               # existing, proposed
     building: str = ""
+    maker: str = ""                # where the building comes off the sheet's number: who drew it
     part: str = ""
     parts: int = 0                 # "part 1 of 2": two
     twice: tuple[int, str] | None = None      # a level's number and its floor, where the title says both
@@ -56,7 +57,7 @@ def said(text: str) -> Said:
     if has(low, WORDS["status"]["proposed"]):
         status = "proposed"
     b, p = BUILDING.search(low), PART.search(low)
-    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", (p[1] or p[3] or "") if p else "", int(p[2] or p[4] or 0) if p else 0, said_twice(low))
+    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "") if p else "", int(p[2] or p[4] or 0) if p else 0, said_twice(low))
 
 
 def _known() -> set[str]:
@@ -71,6 +72,11 @@ def _known() -> set[str]:
 KNOWN = _known()
 
 
+def known(text: str) -> bool:
+    """A name of a kind of drawing and nothing else: "Steelwork"."""
+    return bool(said(text).kind) and all(w in KNOWN for w in re.findall(r"[^\W\d_]{2,}[\w&'-]*", plain(text)))
+
+
 def is_title(text: str) -> bool:
     """Whether a printed line reads as a drawing's title: short, names a kind, few words that no list knows."""
     low = plain(text)
@@ -82,13 +88,30 @@ def is_title(text: str) -> bool:
     return bool(said(text).kind) and sum(w not in KNOWN for w in words) <= MOST_STRANGE
 
 
-def coded(number: str) -> tuple[str, str]:
-    """(building, storey) out of a sheet number that is built the ISO 19650 way, '' where it does not say."""
+def coded(number: str) -> tuple[str, str, str, str]:
+    """(building, storey, who drew it, trade) out of a sheet number that is built the ISO 19650 way, '' where it does not say."""
     m = CODED.search(number)
     if not m:
-        return "", ""
-    house = m[1].lower()
-    return "" if house in WORDS["no_volume"] else house, WORDS["level_codes"].get(m[2].lower(), "")
+        return "", "", "", ""
+    house = m[2].lower()
+    return "" if house in WORDS["no_volume"] else house, WORDS["level_codes"].get(m[3].lower(), ""), f"{m[1]}-{m[4]}".lower(), WORDS["trades"].get(m[4].lower(), "")
+
+
+def kinds_in(text: str) -> tuple[str, ...]:
+    """Every kind of drawing a title names: "Ground Floor Plan and Sections" two, "Reflected Ceiling Plan" one."""
+    got = [next((k for k, ps in WORDS["kinds"] if has(s, ps)), "") for s in re.split(r"\s*(?:&|\band\b|[,/+;])\s*", plain(text))]
+    return tuple(dict.fromkeys(k for k in got if k))
+
+
+def joined_title(a: str, b: str) -> str:
+    """Two lines, one under the other, as one title: "FIRST FLOOR" and "CEILING PLAN". '' where they are not: each names a kind of drawing, or one is no name."""
+    both = f"{a} {b}"
+    noun = [has(plain(s), WORDS["title_nouns"]) for s in (a, b)]
+    words = [set(re.findall(r"[^\W\d_]{2,}[\w&'-]*", plain(s))) for s in (a, b)]
+    status = {w for ps in WORDS["status"].values() for p in ps for w in p.split()}
+    if all(words) and all(w <= KNOWN for w in words) and is_title(both) and (noun[0] != noun[1] or any(w <= status for w in words)):
+        return both
+    return ""
 
 
 def scales_in(text: str) -> list[tuple[int, str]]:
@@ -96,4 +119,4 @@ def scales_in(text: str) -> list[tuple[int, str]]:
     return [(int(m[1]), (m[2] or "").upper()) for m in SCALE.finditer(text) if int(m[1]) in SCALES]
 
 
-__all__ = ["KINDS", "NOT_TO_SCALE", "WORDS", "Said", "coded", "is_title", "plain", "said", "scales_in"]
+__all__ = ["KINDS", "NOT_TO_SCALE", "WORDS", "Said", "coded", "has", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in"]

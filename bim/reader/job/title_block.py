@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, hull
-from bim.reader.job.titles import WORDS, is_title, plain, scales_in
+from bim.reader.job.titles import WORDS, is_title, known, plain, scales_in
 
 ZONE_LABELS = 3                 # so many different labels together are a title block
 ZONE_MM = 60.0                  # a label this near another belongs to the same block
@@ -130,7 +130,7 @@ def _title(texts, block, names, zone) -> str:
                 break
             lines.append(v.text)
             low = max(low, v.box[3])
-        if lines and any(is_title(s) for s in [*lines, " ".join(lines)]):
+        if lines and any(is_title(s) or known(s) for s in [*lines, " ".join(lines)]):
             return " ".join(lines)
     if zone:
         inside = [t.text for t in texts if within(t.box, zone) and is_title(t.text) and t.id not in names]

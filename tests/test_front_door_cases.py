@@ -235,3 +235,94 @@ def test_ceilings_and_sections_go_by_the_same_numbering(go):
 def test_ceilings_of_a_job_that_counts_from_nought(go):
     got = go(**{f"f{k}": one(t, f"QX/30{k}") for k, t in enumerate(("Level 00 Plan", "Level 01 Plan", "Level 00 Ceiling Plan", "Level 01 Ceiling Plan"))})
     assert [(p["storey"], got.drawing[p["ceiling"]]["file"]) for p in got.rec["plans"]] == [("ground", "f2.pdf"), ("first", "f3.pdf")]
+
+
+# ---- 3. titles are joined, then combined with the sheet's ------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("own,kind,storey,status", [
+    ("FIRST FLOOR|CEILING PLAN", "ceiling plan", "first", ""), ("GROUND FLOOR PLAN|AS EXISTING", "floor plan", "ground", "existing"), ("GENERAL ARRANGEMENT|GROUND FLOOR", "floor plan", "ground", ""),
+    ("PROPOSED|GROUND FLOOR|FLOOR PLAN", "floor plan", "ground", "proposed"), ("FLOOR PLAN|FIRST FLOOR", "floor plan", "first", ""),
+])
+def test_a_title_on_two_lines(go, own, kind, storey, status):
+    got = go(a=one("Plans", own=own))
+    d, = got.drawing.values()
+    assert (d["said"]["kind"], d["storey"], d["said"]["status"]) == (kind, storey, status) and d["box"]
+    assert set(got.asked) <= {"a floor with no plan", "only an existing plan of a floor"}
+
+
+def test_two_titles_one_over_the_other_stay_two(go):
+    s = Sheet()
+    s.plan(80, 100, 240, 260)
+    s.text(80, 400, "Ground Floor Plan", 6.5)
+    s.text(80, 408, "Section A-A", 6.5)
+    s.block("Drawings")
+    assert [d["title"] for d in go(a=s).drawing.values()][:2] == ["Ground Floor Plan", "Section A-A"]
+
+
+@pytest.mark.parametrize("sheet,own,floor", [("Steelwork", "First Floor Plan", "first"), ("Structural Layouts", "First Floor Plan", "first"), ("Reflected Ceiling Plan", "First Floor", "first")])
+def test_the_sheet_says_what_kind_of_plan(go, sheet, own, floor):
+    got = go(a=one(sheet, "QX/100", own=own), b=ground())
+    assert got.plans == {"ground": "b.pdf"} and floor in got.asked["a floor with no plan"]
+
+
+def test_a_demolition_plan_on_two_lines_is_not_measured(go):
+    got = go(a=one("Plans", "QX/100", own="FIRST FLOOR|DEMOLITION PLAN"), b=first())
+    assert got.plans == {"first": "b.pdf"} and not got.asked
+
+
+def test_a_sheet_of_a_plan_and_a_section(go):
+    got = go(a=one("Ground Floor Plan and Sections"), b=one("Ground Floor Furniture Plan", "QX/302"))
+    assert got.plans == {"ground": "a.pdf"}
+
+
+def extra(title="", x=450, y=100, w=150, h=120, scale="1 : 20"):
+    def after(s):
+        s.wall(x, y, x + w, y + h)
+        if title:
+            s.titled(x, y + h + 40, title, scale)
+    return after
+
+
+def test_the_sheets_title_names_the_large_drawing_without_one(go):
+    for more in (extra("Section A-A"), extra("Key Plan", 600, 400, 15, 10, "1 : 500")):
+        got = go(a=ground(after=more), b=one("Ground Floor Furniture Plan", "QX/309"))
+        assert got.plans == {"ground": "a.pdf"} and not got.asked and got.box()[0] < 90
+
+
+def test_a_tables_title_over_a_plan_does_not_hide_it(go):
+    for own in ("", "Ground Floor Plan"):
+        got = go(a=ground(own=own, after=lambda s: s.text(150, 96, "Window Schedule", 4)))
+        assert got.plans == {"ground": "a.pdf"} and not got.asked
+
+
+@pytest.mark.parametrize("room", ["Garage", "Zork"])
+def test_a_second_drawing_with_no_title_is_asked_about(go, room):
+    got = go(a=ground(own="Ground Floor Plan", after=lambda s: s.plan(480, 100, 110, 150, (room,), dims=False)))
+    assert got.plans == {"ground": "a.pdf"} and set(got.asked) == {"drawings nobody has named"} and got.box()[2] < 340
+
+
+def test_a_number_out_of_the_files_name(go):
+    def sheet(rev):
+        s = one("Ground Floor Plan", "", rev)
+        s.text(300, 560, "ZQ-1234", 4)
+        return s
+    got = go(**{"ZQ-1234 A.pdf": sheet("A"), "ZQ-1234 B.pdf": sheet("B")})
+    assert {(p["number"], p["number_how"]) for p in got.rec["pages"]} == {("ZQ-1234", "printed on the sheet and in the file's name")} and got.plans == {"ground": "ZQ-1234 B.pdf"}
+    other, = go(**{"ZQ-9999.pdf": sheet("A")}).rec["pages"]
+    assert (other["number"], other["number_how"]) == ("", "")
+
+
+@pytest.mark.parametrize("a,b", [("9999-AR-MB-00-DR-A-2000", "9999-ST-B1-00-DR-S-2000")])
+def test_an_engineers_volume_is_no_second_building(go, a, b):
+    got = go(a=ground(a), b=one("Ground Floor Plan", b, rooms=()))
+    assert got.plans == {"ground": "a.pdf"}
+
+
+def test_a_title_of_the_whole_sheet_is_no_lost_plan(go):
+    s = Sheet()
+    s.plan(80, 100, 240, 260)
+    s.titled(80, 400, "Ground Floor Plan")
+    s.text(500, 60, "Proposed Floor Plans", 10)
+    s.block("Proposed Floor Plans")
+    got = go(a=s, c=one("Reflected Ceiling Plan", "QX/319"))
+    assert got.plans == {"ground": "a.pdf"} and not got.asked and "c.pdf" in got.ends["left out"]

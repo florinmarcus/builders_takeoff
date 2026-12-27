@@ -29,9 +29,9 @@ from bim.reader.job.drawing_list import (
     drop_old,
     nameless,
     one_a_cause,
-    one_numbering,
     read_page,
     renamed,
+    settled,
 )
 from bim.reader.job.ledger import ENDS, Lost, balance
 from bim.reader.job.level_sheet import read_level_sheet
@@ -232,11 +232,11 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
     job.look(minutes)
     job.step(f"looked at {len(job.pages)} pages, {sum(len(p.drawings) for p in job.pages)} drawings", t)
     t = time.time()
-    job.pages, asks = drop_old(one_numbering(job.pages))
+    job.pages, asks = drop_old(settled(job.pages))
     if ai and nameless(job.pages):
         job.step(f"the AI named {job.name(model, minutes)} drawings", t)
         t = time.time()
-    job.pages = one_numbering(job.pages)
+    job.pages = settled(job.pages)
     first = choose(job.pages)
     rivals = {i for p in first.plans if (alike := [o for o in p.others if job.drawing(o).said.rank == job.drawing(p.drawing).said.rank]) for i in (p.drawing, *alike)}
     values = {i: job.dimensions(i) for i in rivals}

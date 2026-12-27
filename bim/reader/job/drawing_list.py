@@ -10,14 +10,15 @@ from dataclasses import dataclass, replace
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, PageView, hull
 from bim.reader.job.room_names import is_room
-from bim.reader.job.storeys import floor_of, ground_level, number_of, storeys_in
+from bim.reader.job.storeys import floor_of, ground_level, number_of
 from bim.reader.job.title_block import Block, read_block, strips, within
 from bim.reader.job.titles import (
     NOT_TO_SCALE,
     Said,
     coded,
-    has,
     is_title,
+    joined_title,
+    kinds_in,
     plain,
     said,
     scales_in,
@@ -26,8 +27,11 @@ from bim.reader.job.titles import (
 BIG_LETTERS = 1.4               # a title with no scale by it is written so much larger than most of the page
 NEAR_TITLE = 1.5                # a scale so many letter heights from a title is its own
 ROUND_MM = 8.0                  # the box: the drawing's patch and this round it
-LARGE = 0.3                     # an unnamed patch is a drawing when it is so large beside the largest one named
-UNNAMED_MM = 60.0
+UNNAMED_MM = 60.0               # a patch so large both ways is a drawing, whether a title names it or not
+LARGE = 0.3                     # a patch near a plan is a part of it (a garage) when it is no larger beside it
+NEAR_MM = 60.0
+SERVICES = 3                    # the rank of a plan of pipes and wires
+OF_ITS_SHEET = ("ceiling plan", "structure plan", "foundation plan")      # a "First Floor Plan" on a sheet of these is one of these
 ROW_MM = 60.0
 MIXED = "more than one drawing here"
 NAME_WORDS = 4                  # a room's name is no longer
@@ -69,8 +73,12 @@ class Page:
 def sheet_said(block: Block) -> Said:
     """What the sheet says: its title, and its number where that is built the ISO 19650 way (building and level)."""
     s = said(block.title)
-    house, level = coded(block.number)
-    return _on(replace(s, building=s.building or house), (level,) if level else ())
+    house, level, maker, trade = coded(block.number)
+    if trade == "structure" and s.kind in ("", "floor plan"):         # an engineer's "Ground Floor Plan"
+        s = replace(s, kind="structure plan")
+    elif trade == "services" and s.rank < SERVICES:
+        s = replace(s, purpose="services", rank=SERVICES)
+    return _on(replace(s, building=s.building or house, maker=maker if house and not s.building else ""), (level,) if level else ())
 
 
 def _on(s: Said, storeys: tuple[str, ...]) -> Said:
@@ -144,65 +152,83 @@ def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tu
 
 
 def _lines_joined(texts: Sequence[TextItem]) -> list[TextItem]:
-    """The lines, and a title written on two lines made one."""
-    out, used = [], set()
-    for a in texts:
-        if a.id in used or a.turned or is_title(a.text) or not (storeys_in(a.text) or has(plain(a.text), ["proposed", "existing"])):
-            continue
-        for b in texts:
+    """The lines, and a title written on two lines or three made one."""
+    left = sorted((t for t in texts if not t.turned), key=lambda t: (t.box[1], t.box[0], t.id))
+    out = []
+    while left:
+        a = left.pop(0)
+        for b in list(left):
             low = b.box[1] - a.box[3]
-            if b.id not in used and not b.turned and -0.5 * a.height <= low <= 0.8 * a.height and abs(b.height - a.height) < 0.1 * a.height and b.id != a.id and (
-                    abs(b.box[0] - a.box[0]) < a.height or abs(b.box[0] + b.box[2] - a.box[0] - a.box[2]) < 2 * a.height) and is_title(f"{a.text} {b.text}"):
-                out.append(replace(a, text=f"{a.text} {b.text}", box=hull([a.box, b.box])))
-                used |= {a.id, b.id}
-                break
-    return out + [t for t in texts if t.id not in used]
+            if -0.5 * a.height <= low <= 0.8 * a.height and abs(b.height - a.height) < 0.1 * a.height and (
+                    abs(b.box[0] - a.box[0]) < a.height or abs(b.box[0] + b.box[2] - a.box[0] - a.box[2]) < 2 * a.height) and (both := joined_title(a.text, b.text)):
+                a = replace(a, text=both, box=hull([a.box, b.box]))
+                left.remove(b)
+        out.append(a)
+    return out + [t for t in texts if t.turned]
 
 
 def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Drawing]:
+    """The titles with their patches; then the sheet's title for the largest patch left; then every other large patch, with no name."""
     sheet = sheet_said(block)
     titles = _titles(view, block)
     tables = [t for t, s, _ in titles if s.kind == "schedule"]
     drawn = [x for x in titles if x[1].kind != "schedule"]
     rooms = [t for t in view.texts if is_room(t.text)]
     of_a_drawing = {t.id for t, _, own in drawn if own} | {t.id for t in rooms if len(t.text.split()) <= NAME_WORDS}      # "The Studio, 5 Some Road" is an address
-    patches = [p for p in view.patches(strips(block.zone, view.texts, view.width, view.height, lambda t: t.id in of_a_drawing)) if not any(_holds(p, t.box) for t in tables)]
+    found = view.patches(strips(block.zone, view.texts, view.width, view.height, lambda t: t.id in of_a_drawing))
+    held = [p for p in found if any(_holds(p, t.box) for t in tables)]
+    patches = [p for p in found if p not in held]
+
+    def named(p: Box) -> int:
+        return sum(within(t.box, p) for t in rooms)
+    plan_named = any(s.kind == "floor plan" for _, s, _ in drawn) or not drawn and "floor plan" in kinds_in(block.title)
+    if plan_named and not any(_is_large(p) for p in patches):          # a table's title stands over the only plan there is
+        patches = sorted([*patches, *(p for p in held if _is_large(p) and named(p) >= 2)], key=lambda p: -area(p))
     given = _whose(drawn, patches)
+    left = [p for p in patches if p not in given.values()]
     out: list[Drawing] = []
 
     def add(title, s, by, patch, scales, scale_by, sketch=False):
-        box = _grown(patch, view) if patch else None
-        out.append(Drawing(f"D{first_id + len(out)}", page, title, s, by, box, scales, scale_by, not sketch, sum(within(t.box, box) for t in rooms) if box else 0))
-    left = [p for p in patches if p not in given.values()]
+        near = [p for p in left if patch and named(p) and _apart(p, patch) <= NEAR_MM and area(p) < LARGE * area(patch) and patch == min((*given.values(), patch), key=lambda o: _apart(p, o))]
+        for p in near:                                              # a garage by the house
+            left.remove(p)
+        box = _grown(hull([patch, *near]), view) if patch else None
+        out.append(Drawing(f"D{first_id + len(out)}", page, title, s, by, box, scales, scale_by, not sketch, named(box) if box else 0))
+    by_block = (block.scales, "title block" if block.scales else "")
     for i, (t, s, own) in enumerate(drawn):
-        patch = given.get(i)
-        if patch:                                                   # a garage apart from the house: named rooms in a patch nobody took
-            more = [p for p in left if any(within(r.box, p) for r in rooms) and _nearest(p, given) == i and _apart(p, patch) <= 60]
-            left = [p for p in left if p not in more]
-            patch = hull([patch, *more])
-        add(t.text, _with_sheet(s, sheet), "its own title", patch, own or block.scales, "by its title" if own else "title block" if block.scales else "",
+        add(t.text, _with_sheet(s, sheet, block.title), "its own title", given.get(i), own or block.scales, "by its title" if own else by_block[1],
             any(NOT_TO_SCALE.search(o.text) and _apart(o.box, t.box) <= 2 * t.height for o in view.texts))
     for t in tables:
         add(t.text, said(t.text), "its own title", None, (), "")
-    large = [p for p in left if min(p[2] - p[0], p[3] - p[1]) >= UNNAMED_MM]
-    if not drawn and large:                                          # one drawing on the sheet: the sheet's title is its title
-        patch = large[0]
-        near = [p for p in left if p != patch and any(within(r.box, p) for r in rooms)]
-        add(block.title, sheet, "the sheet's title" if sheet.kind else "", hull([patch, *near]), block.scales, "title block" if block.scales else "")
-    elif large:
-        most = max((area(p) for p in given.values()), default=0.0)
-        for p in large:
-            if area(p) >= LARGE * most:
-                add("", Said(""), "", p, block.scales, "title block" if block.scales else "")
+    several = len(kinds_in(block.title)) > 1
+    said_already = any(d.box and d.said.kind == sheet.kind and set(sheet.storeys) <= set(d.said.storeys) for d in out)
+    if sheet.kind and not said_already and (one := next((p for p in left if _is_large(p)), None)):
+        if not several:
+            left.remove(one)
+            add(block.title, sheet, "the sheet's title", one, *by_block)
+        elif "floor plan" in kinds_in(block.title) and named(one) >= 2 and sum(map(_is_large, left)) == 1:      # "Ground Floor Plan and Sections", one drawing found: the one with rooms
+            left.remove(one)
+            add(block.title, replace(sheet, kind="floor plan"), "the sheet's title", one, *by_block)
+    rest = replace(sheet, text="", kind="", storeys=sheet.storeys if len(sheet.storeys) == 1 else ())
+    for p in [p for p in left if _is_large(p)]:
+        if p in left:
+            left.remove(p)
+            add("", rest, "", p, *by_block)
     if not out:
-        add(block.title, sheet, "the sheet's title" if sheet.kind else "", None, block.scales, "title block" if block.scales else "")
+        add(block.title, sheet, "the sheet's title" if sheet.kind else "", None, *by_block)
     return out
 
 
-def _with_sheet(own: Said, sheet: Said) -> Said:
-    """What a drawing's own title leaves out, the sheet's title says: "Ground Floor Plan" on a sheet called "Electric Plans"."""
+def _is_large(p: Box) -> bool:
+    return min(p[2] - p[0], p[3] - p[1]) >= UNNAMED_MM
+
+
+def _with_sheet(own: Said, sheet: Said, title: str) -> Said:
+    """What a drawing's own title leaves out, the sheet's title says: "Ground Floor Plan" on a sheet called "Electric Plans", or "Steelwork"."""
     worse = sheet if sheet.rank > own.rank else own
-    return replace(_on(own, sheet.storeys), purpose=worse.purpose, rank=worse.rank, status=own.status or sheet.status, building=own.building or sheet.building, part=own.part or sheet.part)
+    kind = sheet.kind if own.kind == "floor plan" and sheet.kind in OF_ITS_SHEET and kinds_in(title) in ((), (sheet.kind,)) else own.kind
+    return replace(_on(own, sheet.storeys), kind=kind, purpose=worse.purpose, rank=worse.rank, status=own.status or sheet.status, building=own.building or sheet.building, maker="" if own.building else sheet.maker,
+                   part=own.part or sheet.part)
 
 
 def _whose(titles, patches: list[Box]) -> dict[int, Box]:
@@ -216,6 +242,8 @@ def _whose(titles, patches: list[Box]) -> dict[int, Box]:
                 if off < -0.25 * (p[3] - p[1]):
                     continue
                 aside = max(0.0, p[0] - t.box[2], t.box[0] - p[2])
+                if aside > NEAR_MM:
+                    continue
                 pairs.append(((abs(off) + 2 * aside) / area(p) ** 0.5, i, p))
         got: dict[int, Box] = {}
         cost = 0.0
@@ -235,10 +263,6 @@ def area(p: Box) -> float:
 
 def _apart(a: Box, b: Box) -> float:
     return max(0.0, a[0] - b[2], b[0] - a[2]) + max(0.0, a[1] - b[3], b[1] - a[3])
-
-
-def _nearest(p: Box, given: dict[int, Box]) -> int:
-    return min(given, key=lambda i: _apart(p, given[i]))
 
 
 def _holds(p: Box, title: Box) -> bool:
@@ -314,11 +338,20 @@ def _later(a: str, b: str) -> bool | None:
     return None
 
 
-def one_numbering(pages: Sequence[Page]) -> list[Page]:
-    """Every level's number turned into its floor, the same for plans, ceilings and all others."""
+def settled(pages: Sequence[Page]) -> list[Page]:
+    """What only the whole job can tell: which floor a level's number is, the same for plans, ceilings and all others; and whether the buildings in the sheet
+    numbers are buildings: only where one maker's sheets name two (else each maker has a code of its own for the one there is)."""
     said_ = [d.said for p in pages for d in p.drawings]
     zero = ground_level((s for x in said_ for s in x.storeys), (x.twice for x in said_ if x.twice))
-    return [replace(p, ground=zero, drawings=tuple(replace(d, said=replace(d.said, storeys=tuple(dict.fromkeys(floor_of(s, zero) for s in d.said.storeys)))) for d in p.drawings)) for p in pages]
+    houses: dict[str, set[str]] = {}
+    for x in said_:
+        if x.maker:
+            houses.setdefault(x.maker, set()).add(x.building)
+    one = len(houses) > 1 and all(len(h) == 1 for h in houses.values())
+
+    def told(s: Said) -> Said:
+        return replace(s, storeys=tuple(dict.fromkeys(floor_of(x, zero) for x in s.storeys)), building="" if one and s.maker else s.building, maker="" if one else s.maker)
+    return [replace(p, ground=zero, drawings=tuple(replace(d, said=told(d.said)) for d in p.drawings)) for p in pages]
 
 
 def renamed(page: Page, words: dict[str, tuple[str, str, str]]) -> Page:
@@ -327,7 +360,7 @@ def renamed(page: Page, words: dict[str, tuple[str, str, str]]) -> Page:
     for d in page.drawings:
         if d.id in words:
             kind, storey, status = words[d.id]
-            d = replace(d, said=replace(d.said, kind=kind, storeys=(storey,) if storey else (), status=status or d.said.status), named_by="the AI")
+            d = replace(d, said=replace(d.said, kind=kind, storeys=(storey,) if storey else d.said.storeys, status=status or d.said.status), named_by="the AI")
         out.append(d)
     return replace(page, drawings=tuple(out))
 
@@ -337,4 +370,4 @@ def nameless(pages: Iterable[Page]) -> list[Drawing]:
     return [d for p in pages if not p.instead for d in p.drawings if not d.said.kind and (d.box or p.view.paper != "A4" or not p.view.texts) or d.said.kind == "floor plan" and not d.storey and d.box]
 
 
-__all__ = ["CODE", "MIXED", "Drawing", "Page", "Question", "area", "drop_old", "nameless", "one_a_cause", "one_numbering", "read_page", "renamed"]
+__all__ = ["CODE", "MIXED", "Drawing", "Page", "Question", "area", "drop_old", "nameless", "one_a_cause", "read_page", "renamed", "settled"]

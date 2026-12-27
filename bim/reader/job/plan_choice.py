@@ -17,7 +17,7 @@ from bim.reader.job.drawing_list import (
     area,
     nameless,
     one_a_cause,
-    one_numbering,
+    settled,
 )
 from bim.reader.job.page_view import Box
 from bim.reader.job.storeys import (
@@ -83,7 +83,7 @@ def _where(drawings: Iterable[Drawing]) -> dict:
 
 def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -> Choice:
     """One plan for each floor. `dimensions`: printed dimensions on a drawing, where they were counted."""
-    pages, dims, out = one_numbering(pages), dimensions or {}, Choice()
+    pages, dims, out = settled(pages), dimensions or {}, Choice()
     byp = {p.id: p for p in pages}
     for p in pages:
         if p.instead:
@@ -137,7 +137,8 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
         out.questions.append(Question("drawings nobody has named", f"{len(none)} drawing(s) have no title we can read, and were not looked at in time or could not be told.", ("look at them", "carry on without them"),
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(none)))
     out.left_out += [(d.id, "a page of words, no drawing on it") for d in drawings if not d.said.kind and d.id not in unnamed]
-    unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None]
+    unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None
+                and (d.said.storeys or has(plain(d.title), ["floor", "floors"]) and not any(o.page == d.page and o.said.kind == "floor plan" and o.box for o in drawings))]      # "Floor Plans" over them all; "Tree Plan"
     if unplaced:
         out.questions.append(Question("a plan we cannot find on its sheet", f"{', '.join(d.title or d.id for d in unplaced)}: the sheet says so, and we find no drawing there that is one plan.",
                                       ("show us where it is", "leave it out"), "Whether the right plan is measured.", "It is left out.", **_where(unplaced)))
@@ -145,6 +146,7 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
     if mixed:
         out.questions.append(Question("a sheet of several drawings we cannot tell apart", f"{len(mixed)} sheet(s) or parts of one show several drawings, with no title we can read by each.", ("show us the floor plans on them", "carry on without them"),
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(mixed)))
+    out.left_out += [(d.id, "a ceiling plan that does not say which one floor it is of") for d in drawings if d.said.kind == "ceiling plan" and not d.storey]
     lost = [d for d in plans if not d.storey]
     if lost:
         out.questions.append(Question("which floor a plan shows", f"{len(lost)} plan(s) do not say which one floor they show.", (*STOREYS, "more than one", "no floor of this job"),
