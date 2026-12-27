@@ -273,7 +273,7 @@ numbers, and one numbering holds for the job: a title that says both ("Ground Fl
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 
 **5. Revisions** (`revisions.py`). Two sheets are one where the number is the same and they show the same floors, or have the same title and most of their ink in the same places. All revisions of a sheet are put in order at once: letters among letters, numbers among numbers, S before P, T and C. One that is later than all the others
-stays, and the others are left out, listed. Where two are not in order, or a revision is printed that we cannot read, or one revision is there twice with different words or ink, it is a question; the one with most on it is used, never the first in the folder. The same page twice (the same words within 1 mm, and ink that differs in no more than one 2 mm square in a thousand) is one, no question.
+stays, and the others are left out, listed. Where two are not in order, or a revision is printed that we cannot read, or one revision is there twice with different words or ink, it is a question; the one with most on it is used, never the first in the folder. The same page twice (the same words within 2 mm, and ink that differs in no more than one 2 mm square in a thousand) is one, no question.
 
 **6. Scale check.** Printed dimensions first:
 

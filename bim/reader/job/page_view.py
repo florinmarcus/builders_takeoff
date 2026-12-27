@@ -26,6 +26,7 @@ DRAWING_MM = 60.0               # a drawing is so large both ways
 PAPERS = {"A0": (841, 1189), "A1": (594, 841), "A2": (420, 594), "A3": (297, 420), "A4": (210, 297)}
 PAPER_PCT = 2.0
 MOVED = 0.3                     # of a 2 mm square, more ink or less: something moved there
+WORD_MM = 2.0                   # the same word in two files of one sheet: their letters stand a little apart
 FEW = 0.001                     # of the squares with ink
 OVERLAP = 0.1                   # two drawings of a sheet never lie over one another: patches whose boxes do are one
 
@@ -95,7 +96,7 @@ class PageView:
         for t in self.texts:
             there = left.get(t.text, [])
             near = min(there, key=lambda b: abs(b[0] - t.box[0]) + abs(b[1] - t.box[1]), default=None)
-            if near is None or abs(near[0] - t.box[0]) > 1 or abs(near[1] - t.box[1]) > 1:
+            if near is None or max(abs(near[0] - t.box[0]), abs(near[1] - t.box[1])) > WORD_MM:
                 return False
             there.remove(near)
         return all((np.abs(x - y) > MOVED).sum() <= FEW * max(1, ((x > 0) | (y > 0)).sum()) for x, y in ((self.share, other.share), (self.pale, other.pale)))
