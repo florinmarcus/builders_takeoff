@@ -775,6 +775,23 @@ def test_no_total_of_any_list_is_better_than_a_line_in_it(seed):
     assert li.with_totals(got) == got
 
 
+@pytest.mark.parametrize(("total", "room", "want"), [
+    ("question", "readings agree", "Of it 0.0 m2 is a question and 0.0 m2 rests on something read by eye. The total itself is a question: see line 3 of the Quantities sheet, question 6."),
+    ("question", "question", "Of it 12.0 m2 is a question and 0.0 m2 rests on something read by eye. The total itself is a question: see line 3 of the Quantities sheet, question 6."),
+    ("read by eye", "read by eye", "Of it 0.0 m2 is a question and 12.0 m2 rests on something read by eye."),
+    ("readings agree", "readings agree", "Of it 0.0 m2 is a question and 0.0 m2 rests on something read by eye.")])
+def test_the_first_sheet_says_when_a_house_total_is_itself_a_question(total, room, want):
+    pytest.importorskip("pymupdf")
+    pytest.importorskip("numpy")
+    from proto.w1272.house import total_in_words
+
+    def line(n, storey, what, m2, status, apart=False):
+        return {"n": n, "storey": storey, "item": li.FLOOR, "what": what, "quantity": m2, "unit": "m2", "status": status, "apart": apart, "questions": [DIFFER] if status == "question" else []}
+    got = [line(1, G, "Hall", 12.0, room), line(2, G, "Shed", 5.0, "question", True), line(3, li.HOUSE, li.TOTAL, 12.0, total)]
+    assert total_in_words(got, li.FLOOR, {DIFFER: 6}) == f"Floor area, whole house: 12.0 m2. {want} Not in it: shed, 5.0 m2."
+    assert total_in_words(got[:2], li.FLOOR, {}) is None
+
+
 def test_a_house_is_no_better_than_the_total_of_one_storey():
     got = [replace(x, basis=Basis.CALCULATED, questions=()) for x in lines(readings())[1] if x.what != li.TOTAL and x.item == li.FLOOR]
     got = li.doubted(li.with_totals(got), lambda x: ("the second reading gave 50.00 m2", DIFFER) if (x.storey, x.what) == (F, li.TOTAL) else None)

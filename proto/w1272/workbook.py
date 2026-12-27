@@ -13,7 +13,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
-from proto.w1272.house import shown
+from proto.w1272.house import shown, total_in_words
 
 FONT = "Arial"
 HEAD, TOTAL, BAND = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "E8ECF2", "F4F6F9"))
@@ -117,20 +117,11 @@ def main(out: Path) -> None:
     page(gone, "Not measured", "What a house needs and this list does not hold. Nothing here is a zero: it is not known.", "A4", "D")
     table(gone, 3, ("What", "Storey", "Why not", "Where to look"), (58, 16, 60, 60), [(x["name"], x["storey"] or "Whole house", x["why"], x["where"]) for x in got["not_measured"]])
 
-    def total(storey, item):
-        return next((x for x in lines if x["storey"] == storey and x["item"] == item and x["what"] == "All rooms listed"), None)
     count = {k: sum(x["status"] == k for x in lines) for k in STATUS}
     text = [("h", f"{got['job']}: first list from the drawings"), ("p", "Nobody has checked these numbers. It is a draft for an estimator to check. No prices. Do not order or quote from it."), ("", ""),
             ("h2", "What is in it"), ("p", f"{len(lines)} lines: floors, ceilings, skirting lengths, doors and wall lengths, room by room. " + "; ".join(f"{STATUS[k][0].lower()}: {n}" for k, n in count.items() if n) + "."),
             ("p", f"{sum(bool(x['waits']) for x in lines)} lines also wait for an answer from you: {len(waiting)} question{'s' if len(waiting) > 1 else ''}, on the Questions sheet. They stand on a guess until then, and the sheet says which.")]
-    for i in ("Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"):
-        t = total("Whole house", i)
-        rooms = [x for x in lines if x["item"] == i and x["what"] != "All rooms listed"]
-        inside = {k: sum(x["quantity"] for x in rooms if x["status"] == k and not x["apart"]) for k in ("question", "read by eye")}
-        apart = [x for x in rooms if x["apart"]]
-        if t:
-            text.append(("p", f"{i}, whole house: {t['quantity']:.1f} {t['unit']}. Of it {inside['question']:.1f} {t['unit']} is a question and {inside['read by eye']:.1f} {t['unit']} rests on something read by eye."
-                         + "".join(f" Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in apart)))
+    text += [("p", t) for i in ("Floor area", "Ceiling area", "Room perimeter less doors (for skirting)") if (t := total_in_words(lines, i, number))]
     text += [("", ""), ("h2", "What the words mean"),
              ("p", "Two readings agree: our code measured or counted it twice, within 2%, and nothing we read speaks against it. Both can be wrong in the same way: it is not checked."),
              ("p", "Read by eye: a size or a flat ceiling was looked up on a sheet by eye, not measured by code. The Drawing column names the sheet. Please check it."),

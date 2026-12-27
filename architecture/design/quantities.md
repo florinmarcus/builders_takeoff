@@ -64,7 +64,7 @@ Its status is **two readings agree** (within 2%, nothing speaks against it; nobo
 
 **A total is never better than its worst line.** `lines.with_totals` alone gives a total its state, from the states of its rooms' lines; a
 room listed apart is in no total, only named. A doubt of a total's own (two readings differ) stays on it and joins theirs; the house takes its
-storeys' too. A later doubt goes on by `lines.doubted`, which works every total out anew.
+storeys' too. A later doubt goes on by `lines.doubted`, which works every total out anew. The workbook's first sheet says when a house total is a question.
 
 Only questions: a stair or void, a space under 0.25 m2.
 

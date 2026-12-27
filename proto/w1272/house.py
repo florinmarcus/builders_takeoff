@@ -147,6 +147,21 @@ def status(x: li.Line) -> str:
     return {Basis.ASSUMED: "question", Basis.BY_EYE: "read by eye", Basis.SAID: "said by the estimator"}.get(x.basis, "readings agree")
 
 
+def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str | None:
+    """The house's total of an item, for the first sheet: how much of it is in doubt, and whether the total is a question, also by itself.
+    `lines`: as `list.json` holds them; `number`: each question's number on the Questions sheet. None: there is no such total."""
+    t = next((x for x in lines if (x["storey"], x["item"], x["what"]) == (li.HOUSE, item, li.TOTAL)), None)
+    if t is None:
+        return None
+    rooms = [x for x in lines if x["item"] == item and x["what"] != li.TOTAL]
+    part = {k: sum(x["quantity"] for x in rooms if x["status"] == k and not x["apart"]) for k in ("question", "read by eye")}
+    out = [f"{item}, whole house: {t['quantity']:.1f} {t['unit']}.", f"Of it {part['question']:.1f} {t['unit']} is a question and {part['read by eye']:.1f} {t['unit']} rests on something read by eye."]
+    if t["status"] == "question":
+        see = sorted({number[c] for c in t["questions"]})
+        out.append(f"The total itself is a question: see line {t['n']} of the Quantities sheet" + (f", question{'s' if len(see) > 1 else ''} {', '.join(map(str, see))}" if see else "") + ".")
+    return " ".join([*out, *(f"Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in rooms if x["apart"])])
+
+
 def main(path: Path, out: Path, answers: Path | None = None) -> None:
     house = json.loads(path.read_text())
     told = {k: v["answer"] for k, v in json.loads(answers.read_text()).items()} if answers else {}
