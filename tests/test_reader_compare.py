@@ -202,6 +202,16 @@ def test_floors_read_once_are_counted_by_job_and_floor():
     assert r.part_read == 2 and r.floors.count == 3
 
 
+def test_an_item_not_scored_is_not_a_reading_not_made():
+    # Three floors with a stair each, which is never scored. Only F-102's is read once of twice.
+    def g(job):
+        return floor(job, "g", 5, 10) + [Record("rooms", job, f"{job}_g", "stair", None)]
+    r = one(*[[g("F-100") + g("F-101") + g("F-102"), g("F-100") + g("F-101")]] * 2)
+    assert r.part_read == 1 and r.floors.count == 3
+    r = one(*[[g("F-100"), g("F-100")]] * 2)
+    assert r.part_read == 0 and "not read in every reading" not in C.to_text([r])
+
+
 def test_an_item_scored_in_one_reading_only_stops():
     def g(passed):
         return [Record("walls", "F-100", "g", "W1", passed)]

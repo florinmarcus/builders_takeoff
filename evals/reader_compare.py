@@ -24,7 +24,7 @@ from evals.reader_scores import BadScores, Record
 
 ALPHA = 0.05
 BETTER, WORSE, UNCLEAR, TOO_FEW = "better", "worse", "no clear change", "too few jobs to tell"
-Passes = tuple[bool | None, ...]                                       # one a reading; None: that reading was not made
+Passes = tuple[bool | None, ...]                                       # one a reading; None: reading not made, or item not scored
 
 
 @dataclass(frozen=True)
@@ -39,6 +39,7 @@ class Item:
     after: Passes
     wrong_before: int
     wrong_after: int
+    readings: int                                                      # readings made of its floor, the same on both sides
 
     @property
     def lost(self) -> bool:
@@ -124,7 +125,8 @@ def pair(before: Sequence[Sequence[Record]], after: Sequence[Sequence[Record]]) 
         if len(scored) > 1:
             raise BadScores(f"{' '.join(key)}: scored in one reading and not in another")
         items.append(Item(*key, scored.pop(), tuple(r and r.passed for r in a), tuple(r and r.passed for r in b),
-                          sum(r.wrong for r in a if r), sum(r.wrong for r in b if r)))
+                          sum(r.wrong for r in a if r), sum(r.wrong for r in b if r),
+                          sum(r is not None for r in a)))
     return items
 
 
@@ -213,7 +215,7 @@ def result(piece: str, items: Sequence[Item]) -> Result:
         moved = Counter((i.before[n], i.after[n]) for i in items if i.scored)
         by_reading.append((moved[True, False], moved[False, True]))
     return Result(piece, everything, by_job, units(items, lambda i: (i.job, i.floor)), jobs, tuple(by_reading),
-                  len({(i.job, i.floor) for i in items if None in i.before}), *judge(everything, by_job, jobs))
+                  len({(i.job, i.floor) for i in items if i.readings < len(i.before)}), *judge(everything, by_job, jobs))
 
 
 def compare(before: Sequence[Sequence[Record]], after: Sequence[Sequence[Record]]) -> list[Result]:
