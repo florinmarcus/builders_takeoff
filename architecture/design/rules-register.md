@@ -65,7 +65,7 @@ coordinator's yes (ADR 0052).
 | Transition | a commit's lot is judged only if it or its first parent's has the Priority column (`parking_judged`) | ca06b7b (claude/ddd-measurement, older than W1.37) added an old-format row; its merge was refused for ever (W1.40) | seen | - |
 | Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
 
-## Big picture first (`tools/gates.py` `big_picture`, `brief_problem`; [loop](loop.md#big-picture-first-w42), ADR 0113)
+## Big picture first (`tools/gates.py` `big_picture`, `brief_problem`; [gates](gates.md#big-picture-first-w42), ADR 0113)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
@@ -75,7 +75,7 @@ coordinator's yes (ADR 0052).
 | Sentence in a brief (`BRIEF_WORDS`) | at least 5 words after "Principle N:" | stops a bare number or "yes"; the review judges the rest | guess | honest lines refused, or empty ones let through |
 | Exempt briefs (`grandfathered`) | on `main` before the merge that brought ADR 0113 | work already briefed is not stopped halfway | seen | - |
 
-## Push and CI range (`tools/gates.py` `not_on_main`, `main_merge`, `pr_brought`; [loop](loop.md), ADR 0011)
+## Push and CI range (`tools/gates.py` `not_on_main`, `main_merge`, `pr_brought`; [gates](gates.md), ADR 0011)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ coordinator's yes (ADR 0052).
 | CI on main (W1.157) | a gate change passes on `main` when a PR merge brought it in (off the first-parent chain), and a PR merge commit passes when each gate file it changes equals that file in one of its parents; a plain gate commit on the chain is refused | 17 Dec 2026: CI on `main` was red after PRs #97, #98 and #99 (every gate change wanted a `Principal-Review` merge on the old integration branch) | seen | a way to write `main` other than a PR merge |
 | Range on main (W1.157) | a CI range wholly on `origin/main` prints `range on main: skipped` and passes | review W1.155 (L10): it printed "checked 0 commit(s)", which reads like a pass with no checks | seen | - |
 
-## Push review (`tools/review.py`; [loop](loop.md))
+## Push review (`tools/review.py`; [gates](gates.md))
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|

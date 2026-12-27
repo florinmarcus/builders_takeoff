@@ -15,6 +15,7 @@ import where  # noqa: E402
 # A topic whose word is not on its page, and the word the page uses for it.
 SAME_AS = {
     "inside wall height": "own height", "inside wall heights": "own height", "model call": "calls", "navigation": "zoom in",
+    "push review": "headless review",
     "retry": "fix turns", "s3 paths": "s3paths", "synthetic": "invented", "ship to a firm": "ships to a firm",
 }
 # Links that broke before W4.9 inside accepted decisions, which are never edited. No new ones.

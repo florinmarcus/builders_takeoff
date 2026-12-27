@@ -10,7 +10,7 @@ Zoom in from here: every part links to its design page; every design page links 
 ## Principles
 
 The one list, taken from the designs. Every session starts with it, and every brief names the ones its task must keep
-([how it is enforced](design/loop.md#big-picture-first-w42)).
+([how it is enforced](design/gates.md#big-picture-first-w42)).
 
 The route: PDF drawings -> drawing reader -> BIM model validator -> BIM model -> quantities -> NRM mapping -> draft take-off.
 
@@ -33,14 +33,14 @@ flowchart LR
         r1["bim.md, the route"] --> r2["bim-reader.md"] --> r3["bim-model.md"]
     end
     subgraph dev["DEVELOPMENT TIME: how we build and test it"]
-        d1["loop.md"] --- d2["code-guidelines.md"] --- d3["testing.md"] --- d4["evals.md, tech-golden.md"]
+        d1["loop.md, gates.md"] --- d2["code-guidelines.md"] --- d3["testing.md"] --- d4["evals.md, tech-golden.md"]
     end
     dev -. "tests and gates" .-> run
 ```
 
 Runtime: [bim.md](design/bim.md), [bim-reader.md](design/bim-reader.md), [bim-model.md](design/bim-model.md),
 [model-calls.md](design/model-calls.md), [review-file.md](design/review-file.md). Development time:
-[loop.md](design/loop.md), [code-guidelines.md](design/code-guidelines.md), [testing.md](design/testing.md) (no fix
+[loop.md](design/loop.md), [gates.md](design/gates.md), [code-guidelines.md](design/code-guidelines.md), [testing.md](design/testing.md) (no fix
 without a failing flavour), [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md).
 
 ## Context
@@ -120,7 +120,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | The rest of the quantities, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
 | Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [golden-set.md](design/golden-set.md), [tech-golden.md](design/tech-golden.md) | yes |
-| Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [loop.md](design/loop.md) | yes |
+| Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [gates.md](design/gates.md); parking lot: [loop.md](design/loop.md) | yes |
 | Testing the reader: flavours, full circle, the two gates | `tests/`, `tools/real_run.py`, `tools/duplex_ai_run.py` | [testing.md](design/testing.md) | yes |
 | SQLite evidence and traces; IFC file from the BIM model | none | none: work plan W1.159, parking lot P221 | no |
 
@@ -157,6 +157,7 @@ flowchart TD
     evals --> tg["design/tech-golden.md"]
     evals --> bsplit["design/second-firm-split.md"]
     arch --> loop["design/loop.md"]
+    loop --> gt["design/gates.md"]
     arch --> testing["design/testing.md"]
     arch --> cg["design/code-guidelines.md"]
     cg --> ddd["design/domain-model.md"]
@@ -172,7 +173,8 @@ flowchart TD
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, level finders; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights, windows |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
-| [results/inside.md](results/inside.md), [results/evals.md](results/evals.md) | what each run found, inside the building and about our scoring; nobody has to read them, no rule lives only there |
+| [results/inside.md](results/inside.md), [results/evals.md](results/evals.md), [results/gates.md](results/gates.md) | what each run found: inside the building, our scoring, the gates; nobody has to read them, no rule lives only there |
+| [design/gates.md](design/gates.md) | every gate: what it checks, and how; for a session one has stopped, and for whoever changes one |
 | [design/golden-set.md](design/golden-set.md) | how the golden set and our calibrated take-offs are built, checked and changed; for the answer-key builder and the manager |
 | [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
