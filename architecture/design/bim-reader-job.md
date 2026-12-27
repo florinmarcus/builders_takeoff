@@ -892,7 +892,7 @@ flowchart LR
 - **A curve drawn dashed (W1.260).** The dashes are joined first; then every test above applies, as for a whole curve.
   - A dash is a piece, or a few joined end to end, 6 to 300 mm long, free at both ends: no other line ends there.
   - The next dash is the nearest one ahead, within 0.15 m, in line with the last and on the circle of those before it. So a line that crosses, or a second swing, does not lead it astray.
-  - Four dashes or more. Three quarters of the dashes, and of the gaps, are within 1.6 times of the middle one: even, but one may be hidden. Each dash runs along the circle, within 8 degrees and 1 mm at each end: a hatch or a stair's treads do not.
+  - Four dashes or more. Three quarters of the dashes, and of the gaps, are within 1.6 times of the middle one: even, but one may be hidden, and the first and the last may be cut short, never longer. Each dash runs along the circle, within 8 degrees and 1 mm at each end: a hatch or a stair's treads do not.
   - Dashes that go on for 0.5 m on no circle are a straight line. A curve that goes on, evenly dashed, in another size is no swing.
   - Limit: one dash over 0.15 m, drawn in four pieces or more, was carried on along its circle by the older rule before; there the two-sizes test does not hold.
 - **Its wall.** Hinge and shut edge stand within 0.12 m of a held wall and run along it. Where a leaf opens against a second wall, the wall that is open there wins.

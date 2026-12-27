@@ -1144,7 +1144,7 @@ By floor:
 | F-012 first | 9 | 8 / 8 | 8 / 8 (89%) | no schedule |
 
 - **The dashes are nearly all won:** 31 / 27 of the 34 / 30 doors missed for them. The mark of 80% over all eight floors is just missed: 76.7% and 79.7%.
-- **No false curve is held as a door.** The one new false door is a real door held twice, in the two walls that stand face to face there, with a question on it. New places at no counted door are mostly outside doors drawn dashed: code leaves out 7 / 7 more of them by itself, and the AI was asked about 2 / 3 more.
+- **No false curve is held as a door.** The one new false door is a real door held twice, in the two walls that stand face to face there, with a question on it. New places at no counted door are mostly outside doors drawn dashed: code leaves out 6 / 6 more of them by itself, and the AI was asked about 2 / 3 more.
 - **Two rounds.** The first gave the numbers above. The second changed one thing: a single long dash was also read as a curve of its own, so one door was offered two or three times (F-012, and there before this work). Found and widths off a schedule did not move; refused adds fell from 18 / 18 to 5 / 5. The rule was then made shorter and given more drawn cases, with the same numbers.
 - **16 AI calls,** 12 and then 4, for 165 and 10 places. The floors built on needed none.
 

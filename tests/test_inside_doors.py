@@ -194,7 +194,32 @@ def test_a_dash_past_the_end_of_a_dashed_swing(ahead, long, bend, is_door):
     a = (2.03 + ahead * math.cos(way), 0.94 + ahead * math.sin(way))
     stray = (a, (a[0] + long * math.cos(way), a[1] + long * math.sin(way)))
     got = swings([s for s in dashed((2.03, 0.1), 0.84, 0, 90, 0.05, 0.02934)] + [stray])
-    assert bool(got) == is_door
+    assert len(got) == is_door
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_dashes_in_any_order_and_drawn_either_way_round(dash):
+    d = dashed((2.03, 0.1), 0.84, 0, 90, *dash[:2])
+    mixed = [s[::-1] if i % 2 else s for i, s in enumerate(d)]
+    mixed = mixed[len(d) // 2:] + mixed[:len(d) // 2]                                                           # the first drawn is in the middle
+    assert len(swings(mixed)) == 1
+    assert found([W], GAP + mixed) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+def test_four_dashes_with_the_first_drawn_outwards():                                       # followed both ways from any of them
+    first, *rest = dashed((2.03, 0.1), 0.84, 0, 90, 0.25, 0.1065)
+    assert len(rest) == 3
+    assert found([W], GAP + [first[::-1], *rest]) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+def test_the_first_and_the_last_dash_may_be_cut_short():
+    d = [s for a, b in [(0, 4), (10, 28), (34, 52), (58, 76), (82, 90)] for s in arc((2.03, 0.1), 0.6, a, b, 1)]
+    assert found([W], level(0, 0.1, (0, 2), (2.66, 6)) + d) == [("W1", "swing", 1, 2.0, 2.6)]
+
+
+def test_short_dashes_with_ends_a_millimetre_off():                                         # as a sheet rounds them
+    d = [((a[0], a[1]), (b[0] + (0.001 if i % 2 else -0.001), b[1] - (0.001 if i % 3 else -0.001))) for i, (a, b) in enumerate(dashed((2.03, 0.1), 0.84, 0, 90, 0.008, 0.012))]
+    assert found([W], GAP + d) == [("W1", "swing", 1, 2.0, 2.9)]
 
 
 def turned(lines, by):
@@ -204,6 +229,26 @@ def turned(lines, by):
         m, n, t = g.midpoint(a, b), math.dist(a, b) / 2, math.atan2(b[1] - a[1], b[0] - a[0]) + math.radians(by)
         out.append(((m[0] - n * math.cos(t), m[1] - n * math.sin(t)), (m[0] + n * math.cos(t), m[1] + n * math.sin(t))))
     return out
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_a_dashed_swing_drawn_twice_is_one_door(dash):
+    d = dashed((2.03, 0.1), 0.84, 0, 90, *dash)
+    assert found([W], GAP + d + [s[::-1] for s in d]) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+@pytest.mark.parametrize("long", [0.03, 0.6])
+@pytest.mark.parametrize("ends", [(0,), (1,), (0, 1)])
+def test_short_lines_that_other_lines_run_to_are_no_dashes(long, ends):                     # the teeth of a comb, a front with ribs
+    teeth = dashed((3, 0.1), 0.84, 0, 90, 0.05, 0.03)
+    ribs = [(s[e], (3 + (s[e][0] - 3) * (1 + long / 0.84), 0.1 + (s[e][1] - 0.1) * (1 + long / 0.84))) for s in teeth for e in ends]
+    assert swings(teeth) and swings(teeth + ribs) == []
+
+
+def test_dashes_that_branch_are_no_dashes():                                                # two short lines run on from the end of each
+    teeth = dashed((3, 0.1), 0.84, 0, 90, 0.05, 0.03)
+    forks = [(b, (b[0] + 0.02 * math.cos(w), b[1] + 0.02 * math.sin(w))) for _, b in teeth for w in (0.3, 2.0)]
+    assert swings(teeth + forks) == []
 
 
 def test_a_long_dash_of_many_pieces_is_no_second_swing():                                   # its ends drawn a little off, as a sheet rounds them
@@ -289,8 +334,8 @@ def rows(x0, x1, y0, y1, on, off, step, lean=0.0):
     (dashed((3, 0.1), 1.3, 0, 90, 0.36, 0.05), "long lines, a front of many sides"),
     (dashed((3, 0.1), 0.6, 0, 90, 0.28, 0.05), "three dashes only"),
     (turned(dashed((3, 0.1), 0.84, 0, 90, 0.1, 0.05), 12), "dashes askew to the circle"),
-    ([s for i in range(12) for s in arc((3, 0.1), 0.84, 7.5 * i, 7.5 * i + (5 if i % 2 else 2.5), 1)], "every other dash half as long"),
-    ([s for i in range(12) for s in arc((3, 0.1), 0.84, 7.5 * i + (2 if i % 2 else 0), 7.5 * i + 4.5, 1)], "gaps by turns narrow and wide"),
+    ([s for i in range(8) for a, b in [(0, 2.5), (5, 10)] for s in arc((3, 0.1), 0.84, 12.5 * i + a, 12.5 * i + b, 1)], "every other dash half as long"),
+    ([s for i in range(7) for a, b in [(0, 4), (5.5, 9.5)] for s in arc((3, 0.1), 0.84, 13 * i + a, 13 * i + b, 1)], "gaps by turns narrow and wide"),
     ([s for i, s in enumerate(dashed((3, 0.1), 0.84, 0, 90, 0.03, 0.03)) if i % 7 in (0, 1, 3)], "gaps that are not even"),
     ([s for i in range(5) for s in arc((3, 0.1), 0.84, 18 * i, 18 * i + (4 if i % 2 else 14), 1)], "dashes of all lengths"),
 ])

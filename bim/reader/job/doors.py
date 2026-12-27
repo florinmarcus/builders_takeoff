@@ -191,7 +191,7 @@ def _dashed(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
         for e in (0, -1):
             at[_cell(d[e], HIDDEN_M)].append((i, e))
 
-    def ahead(chain: list[list[Pt]], mine: set[int]) -> list[tuple[float, int, list[Pt]]]:
+    def ahead(chain: list[list[Pt]]) -> list[tuple[float, int, list[Pt]]]:
         """The dashes that carry on in line with the last one, nearest first, each with the gap before it."""
         tip, way = chain[-1][-1], g.sub(chain[-1][-1], chain[-1][0])
         x, y = _cell(tip, HIDDEN_M)
@@ -199,7 +199,7 @@ def _dashed(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
         for i, e in (n for a in (-1, 0, 1) for b in (-1, 0, 1) for n in at.get((x + a, y + b), ())):
             d = dashes[i] if e == 0 else dashes[i][::-1]
             step = g.sub(d[0], tip)
-            if i not in mine and JOIN_M < (gap := math.hypot(*step)) <= HIDDEN_M and (
+            if JOIN_M < (gap := math.hypot(*step)) <= HIDDEN_M and (
                     max(abs(_turn(way, step)), abs(_turn(step, g.sub(d[-1], d[0])))) <= TURN_DEG):
                 near.append((gap, i, d))
         return sorted(near)
@@ -208,12 +208,12 @@ def _dashed(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
         """The run of dashes this one is in, both ways, as far as a door opens; empty: a straight line, or a curve that goes on in another size."""
         mine, chain, run = {i}, [dashes[i]], math.dist(dashes[i][0], dashes[i][-1])
         for _ in (0, 1):
-            while run <= RADIUS_M[1] * math.radians(SWEEP_DEG[1]):
+            while run <= RADIUS_M[1] * math.radians(SWEEP_DEG[1]):          # longer is no door: no need to go on
                 c = _circle([p for d in chain for p in d]) if len(chain) >= DASHES else None
                 r = math.dist(chain[-1][-1], c) if c else math.inf
                 if len(chain) >= DASHES and run > STRAIGHT_M and r > 2 * RADIUS_M[1]:
                     return [], mine                           # no door in any case: this only saves the walk
-                near = ahead(chain, mine)
+                near = ahead(chain)
                 on = next((n for n in near if c is None or all(abs(math.dist(p, c) - r) <= ROUND_M for p in n[2])), None)
                 if on is None:
                     if c and any(_bends_on(chain, c, gap, d) for gap, _, d in near):
@@ -231,8 +231,12 @@ def _dashed(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
         if i in used:
             continue
         chain, mine = grown(i)
-        if len(chain) >= DASHES and _regular([math.dist(d[0], d[-1]) for d in chain[1:-1]]) and (
-                _regular([math.dist(a[-1], b[0]) for a, b in zip(chain, chain[1:], strict=False)])) and _along_circle(chain):
+        if len(chain) < DASHES:
+            continue
+        sizes = [math.dist(d[0], d[-1]) for d in chain]
+        gaps = [math.dist(a[-1], b[0]) for a, b in zip(chain, chain[1:], strict=False)]
+        inner = sizes[1:-1]                                   # the first and the last may be cut short, never longer
+        if _regular(inner) and max(sizes) <= REGULAR * max(inner) and _regular(gaps) and _along_circle(chain):
             used |= mine
             out.append([p for d in chain for p in d])
     return out
