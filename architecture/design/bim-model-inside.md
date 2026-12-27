@@ -1037,7 +1037,13 @@ Planned, not built:
 
 ## Result of one room on both sides
 
-W1.251, 27 Dec 2026 ([as built](bim-reader-job.md#open-lines)). The 30 saved readings, 15 sheets twice. **All are known floors**, the four of W1.249 too, so nothing here says how it does on a new one. Reading 1 / 2:
+W1.251, finished in W1.252, 27 Dec 2026 ([as built](bim-reader-job.md#open-lines)). The 30 saved readings, 15 sheets twice. **All are known floors**, the four of W1.249 too, so nothing here says how it does on a new one. Reading 1 / 2 below.
+
+**What this shows, and what it does not:**
+- The gain is **two rooms** in each reading, on four known floors.
+- The rule was **fitted on a known floor** (F-005, round 2 below).
+- The false lines were judged by **one eye**, the tester's, on pictures. No second person looked.
+- **Only a fresh run can prove it.**
 
 | | Rooms | Found, before | Found, after | Sure, before | Sure, after | Rooms lost | Wrong area, no flag, before | After |
 |---|---|---|---|---|---|---|---|---|
@@ -1052,4 +1058,5 @@ W1.251, 27 Dec 2026 ([as built](bim-reader-job.md#open-lines)). The 30 saved rea
 - **The AI's words.** "one room" 28 / 26 times, all right by eye. A third of them took a line away; the rest had no evidence on the sheet. The false lines left are of many kinds, none of them most: beside a space with two names and no area (living room and kitchen, landing and void), between two named rooms, beside a piece that touches two named rooms, between two pieces with no name, across a stair, and where the printed area does not fit.
 - **Two rounds, same answers.** The prompt was frozen before any answer (hashes in the [brief](../../requirements/briefs/W1.251.md)). In round 1 a name reached through a piece with no name: the F-005 hall took in a space that holds three other rooms, was held as sure, and one room was lost. Round 2 changed code only, with that shape drawn first. So the rule of round 2 was made on a known floor.
 - **AI calls:** 25 for the lines (five readings have none to ask about), none refused, 13 to 59 s each; 8 to label the rooms made by joining, which changed no result.
+- **After the reviews** (two "fix first" on W1.251): a text code cannot place is never the one name, and keeps its piece apart. The 30 readings were built again and no result moved. W1.252 then added a drawn case for each guard and changed no code.
 - **The mark of 80% sure is not met** on the floors of W1.249: 73%.

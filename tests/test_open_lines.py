@@ -356,3 +356,31 @@ def test_a_stretch_with_no_word_at_its_place_stays():
     (s,) = stretches(first.regions)
     moved = ((s.start[0], s.start[1] + 0.05), (s.end[0], s.end[1] + 0.05))
     assert areas(one_room(walls, first, (), names, [moved])) == [4.6, 4.3]
+
+
+# ---- W1.252: the guards of W1.251, each with a plan that needs it ---------------------------------------------------------------
+
+ISLAND = (1, 2, 1.5, 1.6)     # a piece of wall in the middle of the room, touching no other: a line runs from each of its ends
+
+
+def test_two_lines_between_the_same_two_spaces_go_together_or_not_at_all():
+    names = [(2, 0.5, None)]
+    assert after(names, "one room", "one room", boxes=(ISLAND,)) == ([8.9], 2)
+    assert after(names, "one room", "two rooms", boxes=(ISLAND,)) == ([4.6, 4.3], 0)
+    assert after(names, "not sure", "one room", boxes=(ISLAND,)) == ([4.6, 4.3], 0)
+
+
+def test_two_pieces_beside_the_named_one_join_it_only_if_the_line_between_them_is_one_room_too():
+    three = dict(boxes=(ISLAND, (1.45, 1.55, 1.6, 2.3)))      # and a wall up from the island: every space touches both others
+    names = [(2, 0.5, None)]
+    assert after(names, "one room", "one room", "one room", **three) == ([8.83], 3)
+    assert after(names, "one room", "one room", "not sure", **three) == ([4.6, 2.12, 2.12], 0)
+
+
+def test_a_long_edge_that_faces_two_spaces_is_asked_about_as_two_stretches():
+    model, _ = held(*ring(3, 3))
+    lines = [ClosingLine((0, 1.5), (3, 1.5), "open", "G1"), ClosingLine((1, 1.5), (1, 3), "open", "G2")]
+    regions = open_lines(list(model.walls.values()), lines, (), sheet()).regions
+    assert [round(r.area, 2) for r in regions] == [4.5, 1.5, 3.0]                              # below, and the two above
+    assert [(s.line, s.start, s.end, s.sides) for s in stretches(regions)] == [
+        ("G1", (0, 1.5), (1, 1.5), (0, 1)), ("G1", (1, 1.5), (3, 1.5), (0, 2)), ("G2", (1, 1.5), (1, 3), (1, 2))]
