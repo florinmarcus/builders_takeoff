@@ -1001,7 +1001,10 @@ built on these five floors, and code was fitted while the count of doors was in 
 
 - **No false door, wrong size or wrong tag without a flag,** in either reading. One place that is no inside door was held in reading 1, with three questions on it. No size was wrong, flagged or not.
 - **91 of the 100 sizes came through the second sheet** (B-004's setting-out plans), in each reading. All 91 tags are the listed ones.
-- **The basement fails both marks.** At most 11 of its 19 doors have a held wall between the right two rooms (known before the build). Seven more doors stand at the right place, where the walls held do not show both rooms. Four of its doors print no tag on any sheet we read.
+- **The basement fails both marks.** At most 11 of its 19 doors have a held wall between the right two rooms (known before the build). Of the 9 not found, the same in both readings, **none is for want of the door's own wall**: that wall is held each time.
+  - 7 stand at the right place, but a counted room beside them is held in pieces, split at open stretches, and the door opens on a piece that is not matched to the room. For 6 of them it is one and the same big room.
+  - 2 are drawn closed with no swing (P292). One of the two opens on that same split room, so it would have failed too.
+  - Of its 16 printed widths 5 are not held: 4 doors print no tag on any sheet we read, 1 is a door drawn closed.
 - **Doors missed, 7:** 6 are drawn closed with no swing, so code marks no place (P292); 1 has no wall held.
 - **Widths missed, 11:** 5 of those closed doors; 4 with no tag printed; 2 tags too near to two doors.
 - **Found, not sure, 12 / 12:** the schedule names a room by another name than the plan, 6; no tag stands by it, 3; its tag stands as near to another door, 2; the wall is drawn right through, 1.
