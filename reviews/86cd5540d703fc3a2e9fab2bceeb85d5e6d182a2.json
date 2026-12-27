@@ -1,0 +1,44 @@
+{
+  "tree": "86cd5540d703fc3a2e9fab2bceeb85d5e6d182a2",
+  "head": "f8c839bd25e15abbcd5f0310c545e62a1ed9fc34",
+  "base": "f527e22dcb076e3b8c1f878d741ed225d82570b9",
+  "branch": "claude/docs-w4.4",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T12:41:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.4.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0117-three-roles-developers-are-separate-sessions.md",
+        "requirements/briefs/W4.4.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.6,
+      "tokens": {
+        "input": 70178,
+        "output": 2039
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 14.7,
+  "tokens": {
+    "input": 70178,
+    "output": 2039
+  }
+}

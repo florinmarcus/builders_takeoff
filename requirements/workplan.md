@@ -97,3 +97,9 @@ rooms on B-004, then on the first firm's jobs, code unchanged; the causes counte
 | ID | Item | Who | State |
 |---|---|---|---|
 | W3.1 | Eval: compare a draft with an estimator's own take-off, element by element | tester | later |
+
+## Area 4: how we work
+
+| ID | Item | Who | State |
+|---|---|---|---|
+| W4.4 | The roles written down: manager, developer, reviewer; developers are separate sessions ([ADR 0117](../decisions/0117-three-roles-developers-are-separate-sessions.md)). Documents only, nothing enforces them | developer | done (27 Dec): [brief](briefs/W4.4.md). Waits for Florin's yes: the start hook prints the role, and a developer cannot merge (a gates change) |

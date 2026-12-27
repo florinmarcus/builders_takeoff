@@ -1,0 +1,56 @@
+{
+  "tree": "97a076f489f52e7518988ddf4dc942c9b0a9c106",
+  "head": "5b1bedde007560b641803bcd5dbcc170cce74632",
+  "base": "f527e22dcb076e3b8c1f878d741ed225d82570b9",
+  "branch": "claude/docs-w4.4",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T12:40:21Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.4.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "The new line \"Older pages say 'stream session', 'builder' or 'worker': read developer\" is false for many current uses of 'builder'. In evals.md and data-map.md, 'answer-key builder', 'builder session' and 'builder login' mean the one restricted AWS role allowed to read the firms' take-offs. In review-file.md, 'builder' is the person who changes lines in step 2. A developer session following this line could read 'builder only' as 'developer only' and believe it may use the answer-key login and read firm data.",
+      "fix": "Narrow the sentence, for example: \"Where an older page says 'stream session', or 'builder' or 'worker' for a session that builds a work item, read developer. Not so for the 'answer-key builder' (also written 'builder session' or 'builder login'): that is a restricted AWS role, and being a developer does not give it. In review-file.md, 'builder' is the firm's builder.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0117-three-roles-developers-are-separate-sessions.md",
+        "requirements/briefs/W4.4.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "The new line \"Older pages say 'stream session', 'builder' or 'worker': read developer\" is false for many current uses of 'builder'. In evals.md and data-map.md, 'answer-key builder', 'builder session' and 'builder login' mean the one restricted AWS role allowed to read the firms' take-offs. In review-file.md, 'builder' is the person who changes lines in step 2. A developer session following this line could read 'builder only' as 'developer only' and believe it may use the answer-key login and read firm data.",
+          "fix": "Narrow the sentence, for example: \"Where an older page says 'stream session', or 'builder' or 'worker' for a session that builds a work item, read developer. Not so for the 'answer-key builder' (also written 'builder session' or 'builder login'): that is a restricted AWS role, and being a developer does not give it. In review-file.md, 'builder' is the firm's builder.\""
+        }
+      ],
+      "seconds": 19.6,
+      "tokens": {
+        "input": 69446,
+        "output": 2659
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 19.6,
+  "tokens": {
+    "input": 69446,
+    "output": 2659
+  }
+}
