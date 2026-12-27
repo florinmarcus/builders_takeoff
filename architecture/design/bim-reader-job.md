@@ -2,18 +2,18 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for ten pieces: the level finders
+openings. **Designed, not built, but for eleven pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
 their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 **a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
-and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
+**the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240) and **inside doors** ([as built](#inside-doors), W1.254, prototype step). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -864,6 +864,47 @@ flowchart LR
 
   How the list meets the net wall area is question 3 for Florin.
 
+<a id="inside-doors"></a>
+### Inside doors (built, W1.254)
+
+This shows how a door gets its wall, its kind and its size. Code does every step but one: the AI says, by id, what stands at each place.
+
+```mermaid
+flowchart LR
+    plan["the plan's lines<br/>and curves"] --> sw["door curves:<br/>hinge, width, leaves"]
+    held["walls held"] --> k{{"places K on a held wall:<br/>a curve that shuts in it,<br/>or a break in both faces"}}
+    sw --> k
+    ink["the page as seen:<br/>is the face drawn here?"] --> k
+    k --> ai["the AI, by id: single, pair, sliding,<br/>no door, outside, lift, not a door,<br/>cannot tell"]
+    sch["door schedule:<br/>headings name the numbers"] --> size["size, with every doubt"]
+    tags["tags on the plan"] --> near["the one door<br/>clearly nearest"]
+    two["another plan of the floor<br/>that prints the tags"] --> fit{{"do the sheets fit?"}}
+    fit -- yes --> near
+    fit -- no --> q["question"]
+    near --> size
+    ai --> add["opening add:<br/>BIM model validator"]
+    size --> add
+    size -- "any doubt" --> q
+```
+
+- **The curve** (`doors.py`). Short lines joined end to end, all turning one way, on one circle 0.35 to 1.4 m in radius and open 50 to 200 degrees. A true curve is cut into short pieces first
+  (`door_sheet.py`), so both are found alike. A part hidden by another leaf is bridged, up to 0.15 m.
+- **Its wall.** Hinge and shut edge stand within 0.12 m of a held wall and run along it. Where a leaf opens against a second wall, the wall that is open there wins.
+  Two leaves that hang on one side and shut against each other are a pair.
+- **Is the wall open there?** This is read off the page as it looks, not off the file's lines: a file may hold the wall right through, clipped or painted over. Label or threshold in the doorway: still open. Drawn right through: a question.
+- **A break with no curve** in both faces, 0.45 to 2.6 m wide, is a place too. The AI may call it a door; without a tag that stays a question.
+- **An outside wall** with a room held on one side only is not asked about: that is an outside door.
+- **The schedule** (`door_schedule.py`). A ruled table with a mark column and a word for doors. The heading alone says hole, frame, clear way or leaf (words in `door_words.json`). A number under no known heading, a mark with two different rows, or a
+  size wider than high is not trusted. A pair printed as one leaf is held as both. Leaves wider than the hole, or a printed width more than 15% off the drawn leaf, are a question.
+- **The tag** (`door_tags.py`). To the door clearly nearest: within 1.2 m, and the next door 0.3 m further and twice as far. The same holds the other way round, tag against tag. On the plan's own sheet a tag inside one door's swing is that door's.
+  Two tags for one door or one tag for two: a question. The rooms in the row are checked against the names on the door's two sides: disagree is a question; not readable is one too when the tag came from another sheet.
+- **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
+  the ground floor's sheet laid on the first floor, 17%.
+- **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
+- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold. A tag with no door is listed, never dropped.
+
+Result: [80% on four of five floors](bim-model-inside.md#result-of-inside-doors). The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
+
 ## The run report
 
 **Purpose:** a number from the BIM model is only as good as what is not in it. In the prototype a refused opening
@@ -1012,7 +1053,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py` and `room_names.py`)
+## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `room_names.py` and the inside doors)
 
 | Planned | What |
 |---|---|
@@ -1026,6 +1067,8 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
+| `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, breaks and their wall; a page's lines, words and ink, **built** (W1.254); tests in `tests/test_inside_doors.py` |
+| `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |

@@ -1,0 +1,19 @@
+{
+ "about": "What a door schedule's headings say (W1.254). A heading is read as small letters and digits, spaces between. The first kind that matches wins, in this order. A new firm's word is a line here, never code.",
+ "columns": [
+  ["clear", ["\\bclear\\b"]],
+  ["frame", ["\\bframe\\b"]],
+  ["leaf", ["\\bleaf\\b", "\\bleaves\\b", "\\bdoor size\\b"]],
+  ["hole", ["\\bstructural\\b", "\\bs o\\b", "\\bso\\b", "\\bopening\\b"]],
+  ["fire", ["\\bfire\\b"]],
+  ["room", ["\\broom\\b", "\\blocation\\b", "\\bfrom\\b", "\\bto\\b"]],
+  ["mark", ["\\bmark\\b", "\\bref\\b", "\\bdoor no\\b", "\\bdoor number\\b", "\\bnumber\\b", "\\bno\\b", "\\btag\\b"]]
+ ],
+ "not_mark": ["\\btype\\b"],
+ "width": ["\\bwidth\\b", "\\bw\\b"],
+ "height": ["\\bheight\\b", "\\bh\\b", "\\bht\\b"],
+ "both_leaves": ["\\bleaves\\b", "\\bboth\\b", "\\bpair\\b", "\\boverall\\b"],
+ "doors": ["\\bdoors?\\b"],
+ "windows": ["\\bwindows?\\b"],
+ "no_fire": ["n/a", "na", "-", "none", "no"]
+}
