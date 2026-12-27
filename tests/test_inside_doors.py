@@ -950,6 +950,19 @@ def test_no_page_the_reader_was_not_made_for_gives_a_sure_wrong_size_or_hides_a_
     assert ("question" if "question" in did else "right" if did else "no rows") == want
 
 
+@pytest.mark.parametrize("head, cell, hole", [("Structural Width", "912.5", 0.9125), ("Structural Width", "912.5 mm", 0.9125), ("Structural Size", "912.5 x 2100", 0.9125),
+                                              ("Structural Size", "900 x 2100.5", 0.9), ("Structural Size", "912.5x2100.5", 0.9125)])
+def test_a_size_may_end_in_half_a_millimetre(head, cell, hole):
+    r = read_schedule(*table(["Ref", head], [["D1", cell]])).rows["D1"]
+    assert (r.hole_w, r.unread) == (hole, "")
+
+
+@pytest.mark.parametrize("cell", ["912.4", "912.25", "912.50", "912,5", "91.5", "912.5.5", ".5", "912.", "912.5 x", "0.9125"])
+def test_other_decimals_are_a_question(cell):
+    assert read_schedule(*table(["Ref", "Structural Width"], [["D1", cell]])).rows["D1"].unread
+    assert read_schedule(*table(["Ref", "Structural Size"], [["D1", f"{cell} x 2100"]])).rows["D1"].unread
+
+
 # ---- every cell of the row is accounted for (W1.259): digits put in every cell, in many written forms -------------------
 
 WAYS = ["{n}", "{n}mm", "{n} mm", "({n})", "[{n}]", "{n},", "{n}.", ".{n}", ", {n}", "-{n}", "/{n}", "x{n}", "{n}x2050", "{n} x 2050", "{n}\u00d72050", "{n}*2050",
@@ -967,12 +980,12 @@ GOOD = [
 ]
 SIZED = {f"{n}{x}2050" for n in ("790",) for x in ("x", " x ")}
 MAY = {                                                                       # by heading: every cell of the sweep that is fully read; nothing else is
-    **dict.fromkeys(["Structural Width", "Frame Width", "Clear Width", "Leaf Width", "Structural Height", "Leaf Height"], {f"{n}{u}" for n in ("790",) for u in ("", "mm", " mm")}),
+    **dict.fromkeys(["Structural Width", "Frame Width", "Clear Width", "Leaf Width", "Structural Height", "Leaf Height"], {f"{n}{u}" for n in ("790",) for u in ("", "mm", " mm", ".5")}),
     **{h: SIZED | {f"{own} x{n}" for n in ("79", "30")} for h, own in
        (("Structural Size", "900 x 2100"), ("Leaf Size", "790 x 2050"), ("Frame Size", "830 x 2080"), ("Clear Opening Size", "750 x 2000"))},
     "Leaf": SIZED,
     "Fire Rating": {"30", "30 mins", "FD30", "FD30S"},
-    **dict.fromkeys(["Wall Thickness", "Thickness"], {f"{n}{u}" for n in ("79", "30") for u in ("", "mm", " mm")}),
+    **dict.fromkeys(["Wall Thickness", "Thickness"], {f"{n}{u}" for n in ("79", "30") for u in ("", "mm", " mm", ".5")}),
     **dict.fromkeys(["No of Hinges", "Quantity"], {"79", "30"}),
     **dict.fromkeys(["Location", "Room"], {c for n in ("79", "30") for c in (f"Study {n}", f"Study {n},", *(f"{a}{w}{b}" for w in (f"Store {n}", f"Flat {n} store")
                                                                                  for a, b in (("", ""), ("Study ", ""), ("", " Study"))))}),
@@ -993,7 +1006,7 @@ def test_no_sure_size_comes_out_of_a_row_with_a_cell_not_fully_read(heads, good)
                 assert cell in MAY.get(head, ()), f"{head!r} {cell!r} is not read, and the door is sure"
                 if head.startswith(("Structural", "Leaf")):                     # and the number held is the one printed
                     held = {"Structural": (r.hole_w, r.hole_h), "Leaf": r.leaves[0] if r.leaves else ()}[head.split()[0]]
-                    assert int(cell[:3]) / 1000 in held
+                    assert float(cell.split("x")[0].removesuffix("mm")) / 1000 in held
 
 
 @pytest.mark.parametrize("lines", [[["D1", "790", "30"], ["", "440", ""]], [["", "440", ""], ["D1", "790", "30"]], [["D1", "790", "30"], ["", "", "790"]]])

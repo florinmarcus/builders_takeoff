@@ -902,12 +902,12 @@ flowchart LR
 
       | Heading understood as | Read when the whole cell is |
       |---|---|
-      | hole, leaf | the size its heading names; words there ("to follow") are a question too |
+      | hole, leaf | the size its heading names, in mm, whole or ending in .5; words there ("to follow") are a question too |
       | frame, clear way | the size its heading names |
       | mark | one code: letters and numbers joined by a dot, a dash, a stroke or an underscore; or a letter or two and a number |
       | room | names, and a number of one or two digits right after a room word (`room_words`), with a room word or nothing after it |
       | fire | 20, 30, 60, 90, 120 or 240, with FD or E before it, S or minutes after it |
-      | thickness | one number under 300, with or without mm |
+      | thickness | one number under 300, whole or ending in .5, with or without mm |
       | count | one number of one or two digits |
 
     - A line with a number and no mark of its own may belong to the row above it or below it: both are questions.

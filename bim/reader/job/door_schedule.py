@@ -19,13 +19,13 @@ Word = tuple[str, Box]
 NEAR_MM = 0.3                 # rules this close are one
 SHARE = 0.5                   # a column's rule runs down at least this part of the table; so does a row's across it
 HEAD_MM = 25.0                # the heading stands this near above the first row, the title too
-SIZE = re.compile(r"(\d{3,4})\s*x\s*(?:(\d{3,4})|\(\s*(\d{3,4})\s*-\s*(\d{1,3})\s*\))(?:\s*x\s*\d{2})?(?!\s*x?\s*\d)", re.IGNORECASE)
-NUMBER = re.compile(r"(\d{3,4}|\d{1,2},\d{3})(?:\s*mm)?", re.IGNORECASE)
+SIZE = re.compile(r"(?<![\d.])(\d{3,4}(?:\.5)?)\s*x\s*(?:(\d{3,4}(?:\.5)?)|\(\s*(\d{3,4})\s*-\s*(\d{1,3})\s*\))(?:\s*x\s*\d{2})?(?!\s*x?\s*\.?\d)", re.IGNORECASE)
+NUMBER = re.compile(r"(\d{3,4}(?:\.5)?|\d{1,2},\d{3})(?:\s*mm)?", re.IGNORECASE)
 SIDE_M = (0.3, 4.0)
 FORMS = {k: re.compile(v, re.IGNORECASE) for k, v in {                # what a whole cell may be under a heading of this kind, and count as read
     "mark": r"(?:(?:[a-z]+\d*|\d+)[a-z]?(?:[._/-](?!$)|$))+|[a-z]{1,2} \d+[a-z]?",
     "fire": r"(?:FD|E)? ?(?:20|30|60|90|120|240) ?S?(?: ?(?:mins?|minutes))?",
-    "thick": r"[12]?\d{1,2}(?: ?mm)?",
+    "thick": r"[12]?\d{1,2}(?:\.5)?(?: ?mm)?",
     "count": r"\d{1,2}",
 }.items()}
 
@@ -353,7 +353,7 @@ def _number_in(text: str) -> bool:
 
 def _sizes(text: str) -> tuple[tuple[float, float], ...]:
     """The width by height sizes of a cell, one or two, when the cell holds nothing else."""
-    out = [(int(m[1]) / 1000, (int(m[2]) if m[2] else int(m[3]) - int(m[4])) / 1000) for m in SIZE.finditer(text)]
+    out = [(float(m[1]) / 1000, (float(m[2]) if m[2] else int(m[3]) - int(m[4])) / 1000) for m in SIZE.finditer(text)]
     rest = re.sub(r"mm|and|[\s,;&]", "", SIZE.sub("", text.lower()))
     ok = not rest and len(out) <= 2 and all(SIDE_M[0] <= v <= SIDE_M[1] for s in out for v in s)
     return tuple(out) if ok else ()
@@ -361,7 +361,7 @@ def _sizes(text: str) -> tuple[tuple[float, float], ...]:
 
 def _number(text: str) -> float | None:
     m = NUMBER.fullmatch(text.strip())
-    n = int(m[1].replace(",", "")) / 1000 if m else None
+    n = float(m[1].replace(",", "")) / 1000 if m else None
     return n if n is not None and SIDE_M[0] <= n <= SIDE_M[1] else None
 
 
