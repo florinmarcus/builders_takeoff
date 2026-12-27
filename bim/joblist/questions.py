@@ -67,7 +67,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "at_screen": ("Does skirting run along this glass screen?", (C("no", "No", SETTLES), C("yes", "Yes, along it"))),
     "room_lost": ("We found something here that may be a room, and could not use it. Is there a room we do not list?", (C("nothing", "No, none", SETTLES), C("there", "Yes, there is one"))),
     "no_rooms": ("We hold no room on this storey. Does it have any?", (C("nothing", "No, none", SETTLES), C("there", "Yes"))),
-    "space": ("The marked space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
+    "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),

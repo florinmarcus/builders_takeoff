@@ -113,6 +113,9 @@ class Work:
         return tuple(sorted(out, key=lambda q: q.order))
 
     def _question(self, i: str, who: str, words: str, spots: tuple[Spot, ...]) -> Question:
+        def much(s: Spot) -> float:
+            return sum(self._share(self.lines[n - 1]) for n in s.moves)
+        spots = tuple(sorted(spots, key=lambda s: (-round(much(s), 6), -len(s.moves))))          # the place with most in doubt first
         return Question(i, who, words, spots, sum(self._share(self.lines[n - 1]) for n in {n for s in spots for n in s.moves}))
 
     def _key(self, d: Doubt) -> str:

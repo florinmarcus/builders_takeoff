@@ -2,6 +2,7 @@
 architecture/design/quantities.md, "The picture" and "Doubts"). Each doubt is a question in the BIM model too. Nothing found is dropped."""
 from __future__ import annotations
 
+import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
@@ -292,13 +293,23 @@ def _rooms(h: Held, r: Reading, stacked: bool, none: Value) -> None:
                     h.asked[n][k].add(got)
     for x in h.asks:
         _asked(h, r, x)
-    held = {**{i: h.ids.get((st, i)) for i in a["walls"]}, **{x["id"]: h.ids.get((st, i)) for i, x in a["walls"].items()}, **{x["id"]: h.ids.get((st, x["from"])) for x in a["gaps"]}}
+    held = {**{i: h.ids.get((st, i)) for i in a["walls"]}, **{x["id"]: h.ids.get((st, i)) for i, x in a["walls"].items()}, }
+    at_gap = {x["id"]: [i for i, w in h.model.walls.items() if w.storey == st and min(math.dist(x["start"], w.start), math.dist(x["start"], w.end)) <= w.thickness]
+              for x in a["gaps"] if x.get("start")}                # by its place: the name it gives its wall is from before the last numbering
     for kind, said, on, at in mine:
+        if kind == "open_end" and any(_corner(h, at_gap.get(e, ())) for e in on):
+            continue                                          # the walls held meet there: nothing stands open, and nothing is asked
         if kind:
-            about = [y for e in on for y in (held.get(e), *(h.ids.get((st, i)) for i, was in region.items() if e in (i, was))) if y]
+            about = [y for e in on for y in (held.get(e), *at_gap.get(e, ()), *(h.ids.get((st, i)) for i, was in region.items() if e in (i, was))) if y]
             h.note(st, kind, about=about, said=said, at=at)
             if kind == "joined" and any(i in h.model.rooms and h.model.rooms[i].ceiling == "none" for i in about):
                 h.note(st, "stair_beside", about=[i for i in about if i in h.model.rooms and h.is_listed(i)])
+
+
+def _corner(h: Held, walls: Sequence[str]) -> bool:
+    """Do two of these walls end on one point?"""
+    ends = [{tuple(round(c, 2) for c in p) for p in (h.model.walls[i].start, h.model.walls[i].end)} for i in walls]
+    return any(a & b for n, a in enumerate(ends) for b in ends[:n])
 
 
 def _place(cause: str) -> tuple[float, float] | None:

@@ -43,6 +43,10 @@ rooms, doors and walls take the name of the first's in the same spot. A total th
 `Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its
 item), then the lines that only name it. A place no answer can bear on any more is not asked about. A question that touches no line (finishes, new
 work) is asked last, and says that it changes nothing yet.
+Inside a question, the place with most in doubt comes first.
+
+A wall's end that stands open is put on the plan by its place, never by the wall's name, which is from before the reading's last numbering. Where
+two walls held end on one point there, nothing stands open, and it is not asked.
 
 ## What an answer does
 

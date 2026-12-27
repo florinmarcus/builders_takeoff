@@ -110,6 +110,24 @@ def test_an_open_end_says_where_it_is():
     assert [s.at for q in run(read(a)).open if q.id == "open_end" for s in q.spots] == [((5.05, 2.0),)]
 
 
+def test_an_open_end_is_of_the_wall_that_ends_there():
+    a = d.ground()
+    for name in ("P", "U", "gone"):                           # a gap numbers the walls as they were before the last numbering: any name may stand there
+        end = [sum(a["walls"]["P"][face][1][k] for face in ("face_a", "face_b")) / 2 for k in (0, 1)]
+        a["gaps"] = [{"id": "G1", "from": name, "to": None, "start": list(end), "end": None}]
+        a["questions"] = asked(END, "G1")
+        w = run(read(a))
+        assert [s.place for q in w.open if q.id == "open_end" for s in q.spots] == [f"open_end|{G}|P"], name
+
+
+def test_an_open_end_where_two_walls_held_meet_is_not_asked():
+    a = d.ground()
+    a["gaps"] = [{"id": "G1", "from": "P", "to": None, "start": list(a["walls"]["S"]["face_b"][0]), "end": None}]
+    a["questions"] = asked(END, "G1")
+    w, clean = run(read(a)), run()
+    assert not any(q.id == "open_end" for q in w.questions) and state(w) == state(clean)
+
+
 # ---- the order --------------------------------------------------------------------------------------------------
 
 def test_the_question_that_can_change_most_lines_comes_first_and_one_that_changes_none_last():
