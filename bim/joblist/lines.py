@@ -19,6 +19,7 @@ FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less d
 INSIDE_DOOR, OUTSIDE_DOOR = "Inside door", "Outside door"
 INSIDE_WALL, OUTSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length along the middle", "Outside wall, length round the outside"
 TOTAL, HOUSE = "All rooms listed", "Whole house"
+QUESTION = (Basis.ASSUMED, Basis.MISSING)                     # a line of either is a question, and so is a total that holds it
 BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
 IN_M = 0.03                                                   # this far in from a wall, a hole that runs along it has begun
 BESIDE_M = (0.05, 0.1, 0.2, 0.3)                              # how far off a wall's face a door looks for the room it opens to
@@ -41,12 +42,13 @@ class Line:
     waits: tuple[int, ...] = ()           # the questions to the estimator it waits for, by number
     apart: bool = False                   # listed, and in no total
     doubt: bool = False                   # doors: the ones in doubt, a line of their own beside the clear ones of that size
+    own: tuple[tuple[str, str], ...] = ()  # a total's own doubts, beyond its lines': what was found, and the question
 
     @property
     def clear(self) -> bool:
         """Measured by code or said by the estimator, and nothing we know speaks against it: not that anyone checked it. What was read by eye is
         not clear; nor is what waits for an answer."""
-        return self.basis not in (Basis.ASSUMED, Basis.MISSING, Basis.BY_EYE) and not self.waits
+        return self.basis not in (*QUESTION, Basis.BY_EYE) and not self.waits
 
     @property
     def key(self) -> tuple[str, str, str, bool]:
@@ -77,8 +79,10 @@ def lines(m: BimModel, asks: Sequence[ak.Ask] = ()) -> list[Line]:
 
 
 def with_totals(lines: Sequence[Line]) -> list[Line]:
-    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end."""
+    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end. The one place
+    where a total gets its state: the worst of its lines', joined with the doubts of its own it had."""
     own = [x for x in lines if x.what != TOTAL]
+    had = {(x.storey, x.item): x.own for x in lines if x.what == TOTAL}
     out, storeys = [], list(dict.fromkeys(x.storey for x in own))
     for n, x in enumerate(own):
         out.append(x)
@@ -86,12 +90,26 @@ def with_totals(lines: Sequence[Line]) -> list[Line]:
         if x.room is not None and (after is None or after.room is None or after.storey != x.storey):
             for item in (FLOOR, CEILING, PERIMETER):
                 rooms = [y for y in own if y.item == item and y.storey == x.storey]
-                out += [_total(x.storey, item, rooms)] if any(not y.apart for y in rooms) else []
+                out += [_total(x.storey, item, rooms, had.get((x.storey, item), ()))] if any(not y.apart for y in rooms) else []
     if len(storeys) > 1:
         for item in (FLOOR, CEILING, PERIMETER):
             rooms = [x for x in own if x.item == item]
-            out += [_total(HOUSE, item, rooms)] if any(not y.apart for y in rooms) else []
+            of = tuple((f"the {x.storey} total is a question of its own", c) for x in out if x.what == TOTAL and x.item == item for _, c in x.own)
+            out += [_total(HOUSE, item, rooms, had.get((HOUSE, item), ()), of)] if any(not y.apart for y in rooms) else []
     return out
+
+
+def doubted(lines: Sequence[Line], found: Callable[[Line], tuple[str, str] | None]) -> list[Line]:
+    """The one way to doubt lines already made. `found`: what speaks against a line, and the question; None: nothing. Every total follows."""
+    out = []
+    for x in lines:
+        if (f := found(x)) is None:
+            out.append(x)
+        elif x.what == TOTAL:
+            out.append(replace(x, own=tuple(dict.fromkeys((*x.own, f)))))
+        else:
+            out.append(replace(x, basis=Basis.ASSUMED, how="; ".join(s for s in (x.how, f[0]) if s), questions=tuple(dict.fromkeys((*x.questions, f[1])))))
+    return with_totals(out)
 
 
 def is_listed(r: Room) -> bool:
@@ -230,22 +248,23 @@ def _scaled(x: Line, asks: Sequence[ak.Ask]) -> Line:
     return x if q.choice == "yes" else replace(x, basis=Basis.ASSUMED, questions=(*x.questions, SCALED_NO))
 
 
-def _total(st: str, item: str, rooms: Sequence[Line]) -> Line:
-    """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer."""
+def _total(st: str, item: str, rooms: Sequence[Line], own: tuple[tuple[str, str], ...] = (), of: tuple[tuple[str, str], ...] = ()) -> Line:
+    """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer. `own`: its own doubts; `of`: its storeys' own."""
     parts, unit = [x for x in rooms if not x.apart], rooms[0].unit
 
     def share(*bases: Basis) -> float:
         return sum(x.quantity for x in parts if x.basis in bases)
-    basis = next((b for b in (Basis.ASSUMED, Basis.BY_EYE, Basis.SAID) if any(x.basis is b for x in parts)), Basis.CALCULATED)
+    basis = Basis.ASSUMED if own or of or share(*QUESTION) else next((b for b in (Basis.BY_EYE, Basis.SAID) if share(b)), Basis.CALCULATED)
     said = [f"the {len(parts)} rooms added up"]
-    said += [f"{v:.2f} {unit} {name}" for name, v in (("is a question", share(Basis.ASSUMED)), ("was partly read by eye", share(Basis.BY_EYE)), ("rests on your answers", share(Basis.SAID))) if v]
+    said += [f"{v:.2f} {unit} {name}" for name, v in (("is a question", share(*QUESTION)), ("was partly read by eye", share(Basis.BY_EYE)), ("rests on your answers", share(Basis.SAID))) if v]
     waits = sorted({n for x in rooms for n in x.waits})
     for n in waits:
         some = [x for x in parts if n in x.waits]
         said.append(f"question {n}: " + ("all of it waits" if len(some) == len(parts) else f"{sum(x.quantity for x in some):.2f} {unit} of it waits" if some else "waits, listed apart"))
     said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in rooms if x.apart]
+    said += dict.fromkeys(f for f, _ in (*of, *own) if f)
     return Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, basis, tuple(dict.fromkeys(e for x in parts for e in x.elements)),
-                _once(s for x in parts for s in x.sources), "; ".join(said), tuple(dict.fromkeys(c for x in parts for c in x.questions)), waits=tuple(waits))
+                _once(s for x in parts for s in x.sources), "; ".join(said), tuple(dict.fromkeys([*(c for x in parts for c in x.questions), *(c for _, c in (*of, *own))])), waits=tuple(waits), own=own)
 
 
 def _along(r: Room) -> tuple[str, ...]:
@@ -352,4 +371,4 @@ def _once(sources) -> tuple[Source, ...]:
     return tuple(dict.fromkeys(sources))
 
 
-__all__ = ["Line", "called", "is_listed", "keyed", "lines", "no_skirting", "sides", "skirting", "with_totals"]
+__all__ = ["Line", "called", "doubted", "is_listed", "keyed", "lines", "no_skirting", "sides", "skirting", "with_totals"]

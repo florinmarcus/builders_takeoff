@@ -2,7 +2,7 @@
 
 Date: 2026-12-27. Status: points 1 to 3 **accepted** by Florin on 27 Dec 2026 (his yes came through the manager).
 **Point 4 is not approved**: it is the manager's, a trial for this one list, and waits for Florin.
-Brief: [W1.272](../requirements/briefs/W1.272.md). Design: the page of the list, `architecture/design/quantities.md` (W1.278).
+Brief: [W1.272](../requirements/briefs/W1.272.md). Design: the page of the list, `architecture/design/quantities.md` (W1.279).
 
 ## Context
 

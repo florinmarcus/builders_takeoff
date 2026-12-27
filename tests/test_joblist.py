@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 import math
+import random
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -684,8 +686,8 @@ def test_what_changed_names_only_the_lines_that_moved():
     assert {(y.storey, y.item, y.what) for _, y in got} == {(s, i, w) for i in (li.FLOOR, li.CEILING, li.PERIMETER) for s, w in ((G, "Garage"), (G, li.TOTAL), (li.HOUSE, li.TOTAL))}
 
 
-def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
-    # each storey has one door with no tag and no width read: the run goes through and says so
+def drawn_house(tmp_path: Path):
+    """The run, its settings, and what saves a file for it. Each storey has one door with no tag and no width read."""
     pymupdf = pytest.importorskip("pymupdf")
     pytest.importorskip("numpy")
     from proto.w1272 import house
@@ -701,6 +703,11 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
         for n, k, a in ((G, "g", d.ground()), (F, "f", d.upper()))],
         "asks": [{"number": 1, "kind": "scaling", "text": "May we?", "says": {"yes": "Yes", "no": "No"}, "meanwhile": "yes"},
                  {"number": 3, "kind": "apart", "text": "Does the garage count?", "says": {"in": "Yes", "apart": "Apart", "in, no skirting": "Floor only"}, "meanwhile": "apart", "rooms": [[G, "Garage"]]}]}
+    return house, setting, saved
+
+
+def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
+    house, setting, saved = drawn_house(tmp_path)
     path, said = saved("house.json", setting), saved("answers.json", {"3": {"answer": "in", "date": "2026-01-05"}})
 
     def run(out, *more):
@@ -712,3 +719,65 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
     assert (small, whole) == (pytest.approx(76.99), pytest.approx(94.39))
     assert [(x["number"], x["said"], x["date"]) for x in after["asks"]] == [(1, None, None), (3, "Yes", "2026-01-05")]
     assert any(x["what"] == "Garage" and x["before"].endswith("listed apart") for x in after["changes"]) and before["changes"] == []
+
+
+def test_a_doubt_from_the_marked_plans_reaches_every_total_its_room_is_in(tmp_path: Path):
+    house, setting, saved = drawn_house(tmp_path)
+    for x, room, size, at in zip(setting["storeys"], ("Utility", "Landing"), ([1.0, 1.0], [3.0, 2.0]), ([0.0, 4.0], [0.0, 0.0]), strict=True):      # a hole seen on each storey: no other floor is in doubt
+        x["by_eye"] = [{"kind": "hole", "room": room, "sides": size, "corner": at, "below": [], "sheet": "S-1", "page": 1, "how": "a stair"}]
+    setting["asks"] = []
+
+    def run(out, seen):
+        house.main(Path(saved("house.json", {**setting, "seen": seen})), tmp_path / out)
+        got = json.loads((tmp_path / out / "list.json").read_text())
+        assert got["missed_marks"] == []
+        return {(x["storey"], x["what"]): x for x in got["lines"] if x["item"] == li.FLOOR}, got["changes"]
+    (was, _), (now, changes) = run("one", []), run("two", [{"cause": "Is this one room?", "storey": G, "items": [li.FLOOR], "elements": ["R3"]}])
+    hit = {k for k in now if "Is this one room?" in now[k]["questions"]}
+    assert hit == {(G, "Garage"), (G, li.TOTAL), (li.HOUSE, li.TOTAL)} and all(now[k]["status"] == "question" for k in hit)
+    assert was[li.HOUSE, li.TOTAL]["status"] != "question" and all(now[k] == {**was[k], "questions": now[k]["questions"]} for k in now if k not in hit)
+    assert not any(x["what"] == "Garage" for x in changes)    # the doubt is on the line before and after: nothing changed it
+
+
+# ---- a total is never better than its worst line --------------------------------------------------------------
+
+def no_total_is_better(got) -> None:
+    """Said apart from the code: what a total holds, and the worst state among it."""
+    worst = {Basis.MISSING: 3, Basis.ASSUMED: 3, Basis.BY_EYE: 2, Basis.SAID: 1}
+    for t in (x for x in got if x.what == li.TOTAL):
+        within = [x for x in got if x.item == t.item and x is not t and not x.apart and (x.storey == t.storey or t.storey == li.HOUSE)]
+        assert within and worst.get(t.basis, 0) >= max(worst.get(x.basis, 0) for x in within), (t.storey, t.item)
+        assert {q for x in within for q in x.questions} <= set(t.questions) and {n for x in within for n in x.waits} <= set(t.waits)
+        assert t.quantity == pytest.approx(sum(x.quantity for x in within if x.what != li.TOTAL))
+
+
+@pytest.mark.parametrize("seed", range(60))
+def test_no_total_of_any_list_is_better_than_a_line_in_it(seed):
+    by = random.Random(seed)
+    m, base = lines(readings(g_doors=ONE_SIZE))
+    pair = {i: i for i in m.rooms}
+
+    def any_list():
+        return li.with_totals([replace(x, basis=by.choice([Basis.CALCULATED] * 5 + [Basis.SAID, Basis.BY_EYE, Basis.ASSUMED, Basis.MISSING]), questions=(), waits=by.choice([(), (), (2,)]),
+                                       apart=x.room is not None and by.random() < 0.15, quantity=x.quantity * by.choice([1.0, 1.0, 1.0, 1.01, 1.3])) for x in base if x.what != li.TOTAL and by.random() < 0.9])
+    one, two = any_list(), any_list()
+    no_total_is_better(one)
+    got, rows, _ = compare(one, two, pair)
+    no_total_is_better(got)
+    differ = {r.line.key for r in rows if not r.agrees}
+    assert all(x.basis is Basis.ASSUMED and DIFFER in x.questions for x in got if x.key in differ)
+    for n in range(by.randint(1, 4)):                         # doubts that come later, on any line or total, in any order
+        hit = {x.key for x in by.sample(got, min(2, len(got)))}
+        got = li.doubted(got, lambda x, n=n, hit=hit: ("a later look", f"Later {n}?") if x.key in hit else None)
+        no_total_is_better(got)
+        assert all(x.basis is Basis.ASSUMED and f"Later {n}?" in x.questions for x in got if x.key in hit)
+        assert all(DIFFER in x.questions for x in got if x.key in differ)
+    assert li.with_totals(got) == got
+
+
+def test_a_house_is_no_better_than_the_total_of_one_storey():
+    got = [replace(x, basis=Basis.CALCULATED, questions=()) for x in lines(readings())[1] if x.what != li.TOTAL and x.item == li.FLOOR]
+    got = li.doubted(li.with_totals(got), lambda x: ("the second reading gave 50.00 m2", DIFFER) if (x.storey, x.what) == (F, li.TOTAL) else None)
+    house = get(got, li.HOUSE, li.FLOOR)
+    assert house.basis is Basis.ASSUMED and house.questions == (DIFFER,) and "the First floor total is a question of its own" in house.how
+    assert get(got, G, li.FLOOR, li.TOTAL).clear and all(x.clear for x in got if x.what != li.TOTAL)

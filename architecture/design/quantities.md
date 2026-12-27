@@ -1,7 +1,7 @@
 # The list: quantities of a whole job, read from the BIM model (W1.272)
 
 **Purpose:** what the list holds, and where each number comes from. Run on one known house (F-007): no proof.
-A few words over the 1,500 its brief set: the rows on tags need them.
+About 1,700 words, over the 1,500 its brief set: the rows on door tags and the rule on totals need them.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/joblist/`. Reads:
 > [bim-model.md](bim-model.md), [rooms and inside doors](bim-model-inside.md).
@@ -62,6 +62,10 @@ Its status is **two readings agree** (within 2%, nothing speaks against it; nobo
 | Outside walls, length | along the middle: the closed ring; with no ring, the walls held, added up | there is no ring |
 | Outside walls, length round the outside | the ring moved out by half the thickness | with no ring it is not measured |
 
+**A total is never better than its worst line.** `lines.with_totals` alone gives a total its state, from the states of its rooms' lines; a
+room listed apart is in no total, only named. A doubt of a total's own (two readings differ) stays on it and joins theirs; the house takes its
+storeys' too. A later doubt goes on by `lines.doubted`, which works every total out anew.
+
 Only questions: a stair or void, a space under 0.25 m2.
 
 Thickness bands: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over, finishes included.
@@ -114,7 +118,7 @@ flowchart LR
 ## Two readings
 
 `compare.py` pairs rooms by the floor they share (over half of each), other lines by name, doors by their count of a size. Over 2% apart, or in one
-reading only: a question, with both numbers. Two lines with one key stop the run. The list prints reading 1.
+reading only: a question, with both numbers. What a look at the marked plans finds goes on after that, as a question. Two lines with one key stop the run. The list prints reading 1.
 
 ## Not measured
 

@@ -14,7 +14,6 @@ import json
 import re
 import sys
 from collections import Counter
-from dataclasses import replace
 from pathlib import Path
 
 import pymupdf
@@ -127,10 +126,14 @@ def flood(walls, piers, bridge: float = 0.15, cell: float = 0.02) -> float:
 
 
 def made(house: dict, asks, seen: bool = True):
-    """The list, start to end: both readings held, their lines, compared."""
+    """The list, start to end: both readings held, their lines, compared, and what a look at the marked plans found: a question, never a number.
+    Nothing changes a line after this."""
     both = [held.hold(reading(house, n, seen), asks) for n in (0, 1)]
     a, b = (x.model for x in both)
-    return both, compare(li.lines(a, asks), li.lines(b, asks), pair_rooms(a, b))
+    lines, rows, extra = compare(li.lines(a, asks), li.lines(b, asks), pair_rooms(a, b))
+    for x in house.get("seen", ()):
+        lines = li.doubted(lines, lambda y, x=x: ("", x["cause"]) if y.storey == x["storey"] and y.what != li.TOTAL and y.item in x["items"] and set(x["elements"]) & set(y.elements) else None)
+    return both, (lines, rows, extra)
 
 
 def said(x: li.Line | None) -> str:
@@ -173,6 +176,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     check("no number without a basis", all(isinstance(x.basis, Basis) and x.basis is not Basis.MISSING for x in lines))
     check("every line that is not clear says why", all(x.clear or x.questions or x.waits or x.basis is Basis.BY_EYE for x in lines),
           f"apart from what waits: {dict(Counter(status(x) for x in lines))}; waiting for an answer: {sum(bool(x.waits) for x in lines)}")
+    check("every total is as good as its worst line", li.with_totals(lines) == lines)
     check("what was read by eye names another sheet and is never clear", all("read by eye" in s.how for x in (*a.walls.values(), *a.rooms.values()) if getattr(x, "basis", None) is Basis.BY_EYE for s in [x.source])
           and not any(x.clear for x in lines if x.basis is Basis.BY_EYE))
     check("an answer is on its question in the BIM model", all(any(q.cause == x.text and q.answer == x.said for q in a.questions.values()) for x in asks if x.said), f"{sum(bool(x.said) for x in asks)} answered of {len(asks)}")
@@ -212,9 +216,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
         x = causes.setdefault(q.cause, {"cause": q.cause, "storeys": [], "elements": [], "lines": [], "by": "our code"})
         x["storeys"] += [q.storey] if q.storey not in x["storeys"] else []
         x["elements"] += [e for e in q.elements if e in known]
-    for x in house.get("seen", ()):                           # what a look at the marked plans found: a question, never a number
-        lines = [replace(y, basis=Basis.ASSUMED, questions=(*y.questions, x["cause"])) if y.storey == x["storey"] and y.item in x["items"] and set(x["elements"]) & set(y.elements) else y
-                 for y in lines]
+    for x in house.get("seen", ()):
         causes[x["cause"]] = {"cause": x["cause"], "storeys": [x["storey"]], "elements": x["elements"], "lines": [], "by": "a look at the marked plan"}
     for n, x in enumerate(lines, 1):
         for c in x.questions:

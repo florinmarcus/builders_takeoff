@@ -4,9 +4,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from bim.bimmodel import Basis, BimModel
+from bim.bimmodel import BimModel
 from bim.bimmodel import geometry as g
-from bim.joblist.lines import TOTAL, Line, is_listed, keyed, with_totals
+from bim.joblist.lines import Line, doubted, is_listed, keyed
 
 DIFFER = "Our two readings of the sheet are more than 2% apart here. Which is right? Both numbers are on the line."
 SAME = 0.02                               # of the first reading's quantity
@@ -44,11 +44,8 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str]) -> 
     """The first reading's lines, each one the second does not bear out turned into a question; the rows compared; the second's lines the first lacks."""
     ours, theirs = _sizes(keyed(one)), _sizes(keyed(two, lambda r: rooms.get(r, f"other {r}")))
     rows = [Row(x, theirs.get(k[:3]), ours[k[:3]].quantity) for k, x in keyed(one).items()]
-    apart = {r.line.key: r for r in rows if r.line.what == TOTAL and not r.agrees}
-    out = []
-    for r in rows:
-        out.append(r.line if r.agrees else _doubted(r.line, r))
-    return [_doubted(x, apart[x.key]) if x.key in apart else x for x in with_totals(out)], rows, [x for k, x in theirs.items() if k not in ours]
+    apart = {r.line.key: (_found(r), DIFFER) for r in rows if not r.agrees}
+    return doubted(one, lambda x: apart.get(x.key)), rows, [x for k, x in theirs.items() if k not in ours]
 
 
 def _sizes(lines: dict[tuple, Line]) -> dict[tuple, Line]:
@@ -60,10 +57,9 @@ def _sizes(lines: dict[tuple, Line]) -> dict[tuple, Line]:
     return out
 
 
-def _doubted(x: Line, r: Row) -> Line:
-    found = "the second reading did not find it" if r.other is None else f"the second reading gave {r.other.quantity:.2f} {x.unit}" + (
+def _found(r: Row) -> str:
+    return "the second reading did not find it" if r.other is None else f"the second reading gave {r.other.quantity:.2f} {r.line.unit}" + (
         f" of this size, where this one has {r.ours:.0f}" if r.ours != r.line.quantity else "")
-    return replace(x, basis=Basis.ASSUMED, how=f"{x.how}; {found}", questions=tuple(dict.fromkeys((*x.questions, DIFFER))))
 
 
 def changed(before: Sequence[Line], after: Sequence[Line], rooms: dict[str, str]) -> list[tuple[Line | None, Line | None]]:

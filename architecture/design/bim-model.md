@@ -254,7 +254,7 @@ classDiagram
   **It is not approved by Florin**: a known exception to [principle 3](../ARCHITECTURE.md#principles), on trial for the one F-007 list only, and it waits for him
   ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4). Use it nowhere else until he says yes. A room's ceiling may come from another
   sheet or from an answer: `RoomIn.ceiling_told` (basis, source, question). In a worked-out number the weakest basis wins: missing, assumed, read by eye,
-  said, then calculated. Used by the list of a whole job (W1.278).
+  said, then calculated. Used by the list of a whole job (W1.279).
 - **Levels before areas.** Storey levels, eaves and ridge are elements, read by code from the level marks on
   elevations and sections, each with its basis. Until a storey's height is read there is one question for that
   storey, never a default height; a wall quantity is a length (m) until then.
