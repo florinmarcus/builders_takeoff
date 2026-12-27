@@ -348,10 +348,32 @@ compared: [evals](evals.md#reader-compare).
 - **A sure room that fits its printed area proves little:** one that does not fit is not called sure. Where the printed area chose which line
   stays, it is no second opinion on that room.
 
-<a id="result-of-step-1"></a><a id="result-of-step-4"></a><a id="result-of-step-5"></a><a id="result-of-the-settling"></a><a id="result-of-one-line-faces"></a><a id="result-of-room-names"></a><a id="result-of-two-looks"></a><a id="result-of-the-open-lines"></a><a id="result-of-the-marks"></a><a id="result-of-ends-run-on"></a><a id="result-of-outside-corners"></a><a id="result-of-one-word-one-slit"></a><a id="result-of-the-fresh-run"></a><a id="result-of-no-silent-gap"></a><a id="result-of-inside-doors"></a><a id="result-of-inside-doors-on-five-more-jobs"></a><a id="result-of-the-schedule-reader"></a><a id="result-of-the-dashed-swings"></a><a id="result-of-the-second-fresh-run"></a><a id="result-of-a-second-space"></a><a id="result-of-layered-walls"></a><a id="result-of-the-walls"></a>
 ## Results
 
-What each run found is on [its own page](../results/inside.md), which nobody has to read. Links to a "result of" land here.
+What each run found is on [its own page](../results/inside.md), which nobody has to read. Old links land here:
+
+- <a id="result-of-step-1"></a>[step 1 (W1.228)](../results/inside.md#result-of-step-1)
+- <a id="result-of-step-4"></a>[step 4, rooms (W1.232)](../results/inside.md#result-of-step-4)
+- <a id="result-of-step-5"></a>[rooms on four jobs not seen before (W1.236)](../results/inside.md#result-of-step-5)
+- <a id="result-of-the-settling"></a>[settling pieces and traces first (W1.237)](../results/inside.md#result-of-the-settling)
+- <a id="result-of-one-line-faces"></a>[measuring each face on one drawn line (W1.239)](../results/inside.md#result-of-one-line-faces)
+- <a id="result-of-room-names"></a>[reading the names and areas a sheet prints (W1.240)](../results/inside.md#result-of-room-names)
+- <a id="result-of-two-looks"></a>[asking for whole walls, then looking again once (W1.242)](../results/inside.md#result-of-two-looks)
+- <a id="result-of-the-open-lines"></a>[ending open lines at the rooms the sheet prints (W1.244)](../results/inside.md#result-of-the-open-lines)
+- <a id="result-of-the-marks"></a>[marking the rooms that rest on an open line (W1.245)](../results/inside.md#result-of-the-marks)
+- <a id="result-of-ends-run-on"></a>[running wall ends on over a slit (W1.246)](../results/inside.md#result-of-ends-run-on)
+- <a id="result-of-outside-corners"></a>[running outside walls to their corners (W1.247)](../results/inside.md#result-of-outside-corners)
+- <a id="result-of-one-word-one-slit"></a>[a word counting only on its own slit, and of scraps in a corner (W1.248)](../results/inside.md#result-of-one-word-one-slit)
+- <a id="result-of-the-fresh-run"></a>[fresh run on floors nobody has looked at (W1.249)](../results/inside.md#result-of-the-fresh-run)
+- <a id="result-of-no-silent-gap"></a>[scorer that sees merged rooms, and of gaps left open (W1.250)](../results/inside.md#result-of-no-silent-gap)
+- <a id="result-of-inside-doors"></a>[inside doors on two jobs (W1.254)](../results/inside.md#result-of-inside-doors)
+- <a id="result-of-inside-doors-on-five-more-jobs"></a>[inside doors on five more jobs (W1.257)](../results/inside.md#result-of-inside-doors-on-five-more-jobs)
+- <a id="result-of-the-schedule-reader"></a>[schedule read whole, every cell accounted for, on all 13 known floors (W1.258 and W1.259)](../results/inside.md#result-of-the-schedule-reader)
+- <a id="result-of-the-dashed-swings"></a>[dashed swings (W1.260)](../results/inside.md#result-of-the-dashed-swings)
+- <a id="result-of-the-second-fresh-run"></a>[second fresh run, rooms and inside doors together, on six unread floors (W1.264)](../results/inside.md#result-of-the-second-fresh-run)
+- <a id="result-of-a-second-space"></a>[signs of a second space (W1.265)](../results/inside.md#result-of-a-second-space)
+- <a id="result-of-layered-walls"></a>[one wall of several layers (W1.266)](../results/inside.md#result-of-layered-walls)
+- <a id="result-of-the-walls"></a>[walls, measured (W1.268)](../results/inside.md#result-of-the-walls)
 
 ## What the documents in git cannot tell us
 

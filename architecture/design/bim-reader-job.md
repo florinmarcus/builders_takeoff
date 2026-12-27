@@ -342,7 +342,7 @@ flowchart TD
 ### One wall of several layers (built, W1.266, W1.267)
 
 An outside wall is often drawn as layers: an outer leaf, insulation or a cavity, an inner leaf. Code finds each filled or hatched layer as a strip of its own, and the AI calls each one "outside wall". It should also trace the whole wall; where it does not,
-one layer alone was held, and the rooms behind ran into each other through the rest of the thickness. This step makes the one wall from the layers. Used today by the rough [rooms reading](bim-model-inside.md#result-of-layered-walls), just before
+one layer alone was held, and the rooms behind ran into each other through the rest of the thickness. This step makes the one wall from the layers. Used today by the rough [rooms reading](../results/inside.md#result-of-layered-walls), just before
 [pieces and traces are settled](#pieces-and-traces-settled). No AI call.
 
 ```mermaid
@@ -383,7 +383,7 @@ flowchart TD
 
 Where the AI traces a wall that code found in part, the two are one wall read twice. Offered one after the other, the second is
 refused (`no-crossing`), and the doors and corners it would have filled stay open. So plain code settles them first. Used today by the
-rough [rooms reading](bim-model-inside.md#result-of-the-settling); the drawing reader proper has no traces, but its leaves need the same step.
+rough [rooms reading](../results/inside.md#result-of-the-settling); the drawing reader proper has no traces, but its leaves need the same step.
 
 This shows where the step sits and what it decides.
 
@@ -424,7 +424,7 @@ flowchart TD
 
 The AI traces two walls that meet, and code measures each on its own drawn lines. The end of one can then stop a slit short of the other: more than the 10 mm the BIM
 model calls a join. Two rooms run together through that slit, though the drawing shows a corner. The AI is already asked what stands in the gap at every free wall
-end, and it says "already closed". This shows what code does with that word. Used today by the rough [rooms reading](bim-model-inside.md#result-of-ends-run-on).
+end, and it says "already closed". This shows what code does with that word. Used today by the rough [rooms reading](../results/inside.md#result-of-ends-run-on).
 
 ```mermaid
 flowchart TD
@@ -459,7 +459,7 @@ flowchart TD
 ### Gaps left open (built, W1.250)
 
 The AI may call a gap "already closed" that no code step closes: it is wider than the 50 mm a wall may be run on, or no wall stands ahead. Such a gap once joined a bathroom and a hall with nobody told. This step asks. Used today by the rough
-[rooms reading](bim-model-inside.md#result-of-no-silent-gap), once the walls, piers and edges are held.
+[rooms reading](../results/inside.md#result-of-no-silent-gap), once the walls, piers and edges are held.
 
 ```mermaid
 flowchart TD
@@ -481,7 +481,7 @@ flowchart TD
 ### Signs of a second space (built, W1.265)
 
 A WC behind a thin screen, or a stair beyond a store, once stood inside a room held as sure, with nobody told: no wall is held between the two, and the second one has no name. This step asks. It parts nothing and adds no wall. Used today by the rough
-[rooms reading](bim-model-inside.md#result-of-a-second-space), as the last thing before the rooms are offered. No AI call.
+[rooms reading](../results/inside.md#result-of-a-second-space), as the last thing before the rooms are offered. No AI call.
 
 ```mermaid
 flowchart TD
@@ -509,7 +509,7 @@ flowchart TD
 
 The BIM model judges whether a floor's outside walls close by their middle lines: at every corner two of them must end at one point (`walls-close`). A drawing is read another way: one wall runs
 through the corner and the other stops at its side, so their middle lines end half a thickness apart. This step runs both to one point. Used today by the rough
-[rooms reading](bim-model-inside.md#result-of-outside-corners), after the ends are run on and before the walls are offered.
+[rooms reading](../results/inside.md#result-of-outside-corners), after the ends are run on and before the walls are offered.
 
 ```mermaid
 flowchart TD
@@ -542,7 +542,7 @@ flowchart TD
 
 Where the AI says a gap is "open between rooms", code draws a line from the wall's end straight ahead to the next wall. Where the gap is only a nib inside one
 room, that line cuts the room in two, and one half has no name. This shows how code decides. Used today by the rough
-[rooms reading](bim-model-inside.md#result-of-the-open-lines).
+[rooms reading](../results/inside.md#result-of-the-open-lines).
 
 ```mermaid
 flowchart TD
@@ -600,13 +600,13 @@ flowchart TD
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
 - **The prompts** are files with a version: `proto/w1232/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
 
-Result on nine floors, three of them jobs never run before: [rooms](bim-model-inside.md#result-of-two-looks).
+Result on nine floors, three of them jobs never run before: [rooms](../results/inside.md#result-of-two-looks).
 
 <a id="glass-screens"></a>
 ### Glass screens (built, W1.249)
 
 A thin glass screen parts two rooms, but it is no wall the BIM model can hold: it is thinner than any (P272), and the first look is told not to trace it. So two rooms ran together. The BIM model has a place for it already: an
-edge of kind `other` with the screen's id. This step finds such screens. Used today by the rough [rooms reading](bim-model-inside.md#result-of-the-fresh-run), once, after the look again.
+edge of kind `other` with the screen's id. This step finds such screens. Used today by the rough [rooms reading](../results/inside.md#result-of-the-fresh-run), once, after the look again.
 
 ```mermaid
 flowchart TD
@@ -634,7 +634,7 @@ flowchart TD
 ### Room names, areas and sizes (built, W1.240, W1.241)
 
 The sheet's own numbers are the only second opinion on a room. Before W1.240 code read a name only straight above a bare area, so on most sheets
-nothing checked a room. Used today by the rough [rooms reading](bim-model-inside.md#result-of-room-names).
+nothing checked a room. Used today by the rough [rooms reading](../results/inside.md#result-of-room-names).
 
 This shows how a line of text becomes a room's name, and where its number comes from.
 
@@ -1109,7 +1109,7 @@ flowchart LR
 **Limits.** The cost is sizes lost to questions, or whole tables unread. A firm's own word in a heading or a title (a job's name, "fire door schedule") needs a line in the words file; until then its rows are questions. The lists are ours: they show what we thought of, not every table, and list 2 shows that a list written with the reader
 proves little. Only two firms' real schedules have been read.
 
-Result: [80% on four of the five floors it was built on](bim-model-inside.md#result-of-inside-doors), [53% / 59% on eight others](bim-model-inside.md#result-of-inside-doors-on-five-more-jobs), [77% / 80% with dashed swings](bim-model-inside.md#result-of-the-dashed-swings), no longer blind. The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
+Result: [80% on four of the five floors it was built on](../results/inside.md#result-of-inside-doors), [53% / 59% on eight others](../results/inside.md#result-of-inside-doors-on-five-more-jobs), [77% / 80% with dashed swings](../results/inside.md#result-of-the-dashed-swings), no longer blind. The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
 
 ## The run report
 
