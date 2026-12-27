@@ -1,0 +1,162 @@
+{
+  "tree": "01c44d4530b8a5745539963e3dfea9a3165ea196",
+  "head": "9dbf006144351963c17c5e49e2a70f4778b03a40",
+  "base": "3788b4a76c18619a75f73771538f10cf2562f873",
+  "branch": "claude/bim-w1.274",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T18:43:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.274.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "`_all_left_out`, the check that no plan is dropped in silence, compares storeys only (`have = {p.storey for p in plans}`) and ignores building and part. If Plot 1's ground floor is measured and Plot 2's ground floor plan is left out (not to scale, say), no question is raised. A lost part of a floor is hidden the same way. The design says plans are chosen for each building, storey and part, and that a floor with a plan and none measured is a question.",
+      "fix": "Compare by building, storey and part. A drawing that names no building may still match the only one, as `choose` does, and a measured whole-floor plan covers its parts. Add a drawn two-building case where one building's ground floor plan is not to scale and a question is expected."
+    },
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "`_alike` ignores the building. Its second test compares only (kind, storeys, part). So 'Plot 1 Ground Floor Plan' rev A and 'Plot 2 Ground Floor Plan' rev B that read the same sheet number (a job number read as the sheet's, the case already tested for floors) count as revisions of one sheet. Plot 1 is left out with no question.",
+      "fix": "Include `d.said.building` in both comparisons in `_alike`, so that sheets of different buildings are never revisions of each other. Add a drawn case with one number, two plots and two revisions where both pages stay."
+    },
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "`ceilings = {d.storey: d ...}` in `choose` is keyed by storey only. In a job with several buildings, every building's floor gets the same ceiling plan, the last one read, which may belong to another house. That path goes into the reader's settings with no question.",
+      "fix": "Key ceiling plans by building and storey (and part where named). A ceiling plan with no building applies only where the job has one building. Leave `ceiling` empty when nothing matches. Add a drawn two-building case."
+    },
+    {
+      "file": "bim/reader/job/page_view.py",
+      "problem": "`same_as` compares words and `share` (ink darker by 30) but not `pale`. Two different pale plans with no words, or identical words, both have an empty `share`. `drop_old` then treats them as the same sheet and drops one before the AI can name it, with no question. Pale plans are a case the reader says it handles.",
+      "fix": "Require `pale` to agree as well as `share` in `same_as`. Add a drawn case with two different pale plans and the same words, where both pages stay."
+    },
+    {
+      "file": "tests/test_front_door.py",
+      "problem": "Untested: no drawn case has an existing plan and a proposed plan of one floor, or a floor with only an existing plan. `_one_floor` in bim/reader/job/drawing_list.py leaves the existing plan out when a proposed one exists, and asks \"only an existing plan of a floor\" otherwise. If either rule broke, an existing-state plan could be measured and every test would still pass. The brief asks for a drawn case for each rule, and no silent wrong plan.",
+      "fix": "Add a drawn case with \"Existing Floor Plans\" and \"Proposed Floor Plans\" sheets, giving the existing one more dimensions. Assert that the proposed drawings are chosen, the existing ones are left out with that reason, and there is no choice question. Add a second case with only the existing sheet and assert the plan is used and \"only an existing plan of a floor\" is asked."
+    },
+    {
+      "file": "tests/test_front_door.py",
+      "problem": "`test_a_pale_plan_is_found` does not draw a pale plan. `0.93 G` greys only the strokes in `s.ops` (hatching and dimension lines). The wall outlines come from `pg.draw_rect` in `Sheet.wall` and stay black, so they should show the plan on the first ink pass. The test would then still pass with the pale-line fallback in `PageView.patches` (page_view.py) removed, which leaves that behaviour with no test.",
+      "fix": "Draw the whole plan pale, wall outlines included (pass the grey colour to `draw_rect`). Also assert that the strong-ink pass alone, `patches_of(thick(v.share))`, finds no drawing of 60 mm or more, and that `v.patches()` finds it."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "\"No plan is dropped in silence ... A floor that has a plan in the folder and none that is measured is a question, whatever rule left it out\" is false for a job with more than one building. `_all_left_out` in bim/reader/job/drawing_list.py compares storey names only (`have = {p.storey for p in plans}`). If the house's ground floor is measured and a garage's or annex's only ground-floor plan is left out (for example marked not to scale, or a non-general plan with no box found), this check raises no question. That floor can then be missing from the quantities without anyone being told.",
+      "fix": "In `_all_left_out`, compare building and storey (and part), matching an unnamed building the way `choose` does, and add a drawn two-building case to tests/test_front_door.py. If the code is not changed now, narrow this bullet to say the check is by storey name only, so another building's left-out floor can go unasked, and add a parking-lot row for it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/scale_check.py",
+        "bim/reader/job/title_block.py",
+        "bim/reader/job/titles.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "`_all_left_out`, the check that no plan is dropped in silence, compares storeys only (`have = {p.storey for p in plans}`) and ignores building and part. If Plot 1's ground floor is measured and Plot 2's ground floor plan is left out (not to scale, say), no question is raised. A lost part of a floor is hidden the same way. The design says plans are chosen for each building, storey and part, and that a floor with a plan and none measured is a question.",
+          "fix": "Compare by building, storey and part. A drawing that names no building may still match the only one, as `choose` does, and a measured whole-floor plan covers its parts. Add a drawn two-building case where one building's ground floor plan is not to scale and a question is expected."
+        },
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "`_alike` ignores the building. Its second test compares only (kind, storeys, part). So 'Plot 1 Ground Floor Plan' rev A and 'Plot 2 Ground Floor Plan' rev B that read the same sheet number (a job number read as the sheet's, the case already tested for floors) count as revisions of one sheet. Plot 1 is left out with no question.",
+          "fix": "Include `d.said.building` in both comparisons in `_alike`, so that sheets of different buildings are never revisions of each other. Add a drawn case with one number, two plots and two revisions where both pages stay."
+        },
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "`ceilings = {d.storey: d ...}` in `choose` is keyed by storey only. In a job with several buildings, every building's floor gets the same ceiling plan, the last one read, which may belong to another house. That path goes into the reader's settings with no question.",
+          "fix": "Key ceiling plans by building and storey (and part where named). A ceiling plan with no building applies only where the job has one building. Leave `ceiling` empty when nothing matches. Add a drawn two-building case."
+        },
+        {
+          "file": "bim/reader/job/page_view.py",
+          "problem": "`same_as` compares words and `share` (ink darker by 30) but not `pale`. Two different pale plans with no words, or identical words, both have an empty `share`. `drop_old` then treats them as the same sheet and drops one before the AI can name it, with no question. Pale plans are a case the reader says it handles.",
+          "fix": "Require `pale` to agree as well as `share` in `same_as`. Add a drawn case with two different pale plans and the same words, where both pages stay."
+        }
+      ],
+      "seconds": 49.1,
+      "tokens": {
+        "input": 120190,
+        "output": 6653
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_front_door.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_front_door.py",
+          "problem": "Untested: no drawn case has an existing plan and a proposed plan of one floor, or a floor with only an existing plan. `_one_floor` in bim/reader/job/drawing_list.py leaves the existing plan out when a proposed one exists, and asks \"only an existing plan of a floor\" otherwise. If either rule broke, an existing-state plan could be measured and every test would still pass. The brief asks for a drawn case for each rule, and no silent wrong plan.",
+          "fix": "Add a drawn case with \"Existing Floor Plans\" and \"Proposed Floor Plans\" sheets, giving the existing one more dimensions. Assert that the proposed drawings are chosen, the existing ones are left out with that reason, and there is no choice question. Add a second case with only the existing sheet and assert the plan is used and \"only an existing plan of a floor\" is asked."
+        },
+        {
+          "file": "tests/test_front_door.py",
+          "problem": "`test_a_pale_plan_is_found` does not draw a pale plan. `0.93 G` greys only the strokes in `s.ops` (hatching and dimension lines). The wall outlines come from `pg.draw_rect` in `Sheet.wall` and stay black, so they should show the plan on the first ink pass. The test would then still pass with the pale-line fallback in `PageView.patches` (page_view.py) removed, which leaves that behaviour with no test.",
+          "fix": "Draw the whole plan pale, wall outlines included (pass the grey colour to `draw_rect`). Also assert that the strong-ink pass alone, `patches_of(thick(v.share))`, finds no drawing of 60 mm or more, and that `v.patches()` finds it."
+        }
+      ],
+      "seconds": 28.3,
+      "tokens": {
+        "input": 141140,
+        "output": 3858
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/front-door.md",
+        "proto/w1232/README.md",
+        "proto/w1232/find.py",
+        "proto/w1274/prompts/name_drawings.v1.md",
+        "proto/w1274/read.py",
+        "proto/w1274/start.py",
+        "requirements/briefs/W1.274.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "\"No plan is dropped in silence ... A floor that has a plan in the folder and none that is measured is a question, whatever rule left it out\" is false for a job with more than one building. `_all_left_out` in bim/reader/job/drawing_list.py compares storey names only (`have = {p.storey for p in plans}`). If the house's ground floor is measured and a garage's or annex's only ground-floor plan is left out (for example marked not to scale, or a non-general plan with no box found), this check raises no question. That floor can then be missing from the quantities without anyone being told.",
+          "fix": "In `_all_left_out`, compare building and storey (and part), matching an unnamed building the way `choose` does, and add a drawn two-building case to tests/test_front_door.py. If the code is not changed now, narrow this bullet to say the check is by storey name only, so another building's left-out floor can go unasked, and add a parking-lot row for it."
+        }
+      ],
+      "seconds": 50.9,
+      "tokens": {
+        "input": 158362,
+        "output": 7197
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 128.5,
+  "tokens": {
+    "input": 419692,
+    "output": 17708
+  }
+}
