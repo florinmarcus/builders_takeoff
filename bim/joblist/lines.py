@@ -104,12 +104,12 @@ def called(m: BimModel, r: Room) -> str:
     if r.names:
         return " + ".join(r.names) + (" (one open space)" if len(r.names) > 1 else "")
     prints = _prints(m, r)
-    return "Room with no name read" + (f' (sheet prints "{prints}")' if prints else "")
+    return "Room with no name read" + (f' (sheet prints "{", ".join(prints)}")' if prints else "")
 
 
-def _prints(m: BimModel, r: Room) -> str | None:
-    """What the sheet prints in a room with no name read."""
-    return next((c.split('"')[1] for c in _asked(m, r.id) if c.startswith(h.NO_NAME) and '"' in c), None)
+def _prints(m: BimModel, r: Room) -> tuple[str, ...]:
+    """The texts the sheet prints in a room with no name read: what a question may call it by, as when the BIM model was built."""
+    return next((h.texts_in(c) for c in _asked(m, r.id) if c.startswith(h.NO_NAME)), ())
 
 
 def _asked(m: BimModel, *ids: str) -> list[str]:
@@ -173,8 +173,8 @@ SCALED_NO = "This was scaled, and the sheet is not to be scaled from. Please che
 
 
 def _about(m: BimModel, r: Room, refs) -> bool:
-    prints = _prints(m, r)
-    return any(st == r.storey and eye.is_room(ref, (*r.names, *([prints] if prints else [])), r.points) for st, ref in refs)
+    known = r.names or _prints(m, r)
+    return any(st == r.storey and eye.is_room(ref, known, r.points) for st, ref in refs)
 
 
 def _parted(m: BimModel, r: Room, q: ak.Ask) -> bool:

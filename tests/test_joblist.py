@@ -127,6 +127,26 @@ def test_a_lift_printed_in_a_room_and_a_room_with_no_name():
     assert not x.clear and h.LIFT_IN in x.questions
 
 
+def test_a_scrap_between_drawn_lines_is_a_question_and_no_room():
+    a = d.upper()                                             # 0.4 x 0.5 = 0.20 m2 in the bathroom's corner, behind two walls 100 mm thick
+    a["walls"]["A"] = {**d.wall(((7.5, 0.0), (7.5, 0.6)), ((7.6, 0.0), (7.6, 0.5))), "id": "A"}
+    a["walls"]["B"] = {**d.wall(((7.5, 0.6), (8.0, 0.6)), ((7.6, 0.5), (8.0, 0.5))), "id": "B"}
+    a["rooms"]["R2"]["loops"] = [d.loop(((5.1, 0), "wall", "S", "b"), ((7.5, 0), "wall", "A", "a"), ((7.5, 0.6), "wall", "B", "a"), ((8.0, 0.6), "wall", "E", "b"), ((8.0, 6.0), "wall", "N", "b"), ((5.1, 6.0), "wall", "P", "b"))]
+    a["rooms"]["R2"]["outline_m2"] = 17.1
+    a["rooms"]["R9"] = d.room("RG9", [], d.loop(((7.6, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 0.5), "wall", "B", "b"), ((7.6, 0.5), "wall", "A", "b")), 0.2)
+    m, got = lines(readings(upper=a))
+    scrap = [e for q in m.questions.values() if q.cause == h.SCRAP for e in q.elements if e in m.rooms]
+    assert len(scrap) == 1 and m.rooms[scrap[0]].outline_area == pytest.approx(0.2)
+    assert not [x for x in got if x.room == scrap[0]] and get(got, F, li.FLOOR, li.TOTAL).quantity == pytest.approx(47.1)
+
+
+def test_a_void_printed_in_a_room_is_asked_about():
+    a = d.upper()
+    a["unsure_texts"] = [{"text": "Void", "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
+    x = get(lines(readings(upper=a))[1], F, li.FLOOR, "Bathroom")
+    assert not x.clear and h.VOID_IN in x.questions
+
+
 def test_the_stair_is_not_looked_for_in_a_house_of_one_storey():
     got = li.lines(h.hold([h.Reading(F, d.upper(), d.doors(), 50, "P-1")]).model)
     assert get(got, F, li.FLOOR, "Landing").clear
@@ -310,6 +330,8 @@ FOUND = {                                 # what a reading can hold, and what it
     "a tag by an outside wall": ("loose_tags", {**FAR, "at": [6.5, -0.5]}),
     "a tag by no wall": ("loose_tags", FAR),
     "a tag on a sheet that does not fit": ("tags_with_no_door", "D9"),
+    "a lift's door in an inside wall": ("said", "lift door"),
+    "an outside door or a window with rooms on both sides": ("said", "outside door or window"),
     "a hole": ("seen", eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))),
     "a hole in no room": ("seen", eye.Hole("Attic", (3.0, 2.0), SEEN, (0.0, 0.0))),
     "a bay": ("seen", eye.Bay("Landing", (2.5, -0.3), 2.0, 1.4, 0.6, SEEN)),
@@ -321,7 +343,7 @@ FOUND = {                                 # what a reading can hold, and what it
 
 def read(place, *things):
     """All a person can read of the list when the upper storey's reading holds these things: its lines, questions and "not measured"."""
-    a, doors, seen = d.upper(), {**d.doors(), "not_held": [], "tags_with_no_door": [], "places": {"K1": {"leaves": 1}}}, []
+    a, doors, seen = d.upper(), {**d.doors(), "not_held": [], "tags_with_no_door": [], "places": {"K1": {"leaves": 1}}, "said": {}}, []
     a["glass"] = []
     for n, x in enumerate(things):
         if place in ("walls", "rooms"):
@@ -330,6 +352,8 @@ def read(place, *things):
             a[place].append(x)
         elif place == "seen":
             seen.append(x)
+        elif place == "said":
+            doors["said"][f"K{n}"] = x
         else:
             doors[{"doors not held": "not_held"}.get(place, place)].append(x)
     held = h.hold(readings(upper=a, f_doors=doors, seen_f=seen))
@@ -344,7 +368,7 @@ def test_everything_the_reader_found_is_a_line_a_question_or_not_measured(name):
     assert read(place, thing) - read(place), f"{name}: nothing in the list tells of it"
 
 
-@pytest.mark.parametrize("name", [n for n in FOUND if "not hold" in n or "not held" in n or "refuses" in n or "no tag" in n])
+@pytest.mark.parametrize("name", [n for n in FOUND if "not hold" in n or "not held" in n or "refuses" in n or "no tag" in n or "lift" in n])
 def test_two_things_lost_the_same_way_are_said_to_be_two(name):
     place, thing = FOUND[name]
     assert read(place, thing, thing) - read(place, thing)
@@ -436,6 +460,13 @@ def test_a_room_all_open_above_has_no_ceiling_line_and_is_named():
     assert all("R2" not in q.elements for q in m.questions.values() if q.cause == h.CEILING)
 
 
+def test_a_floor_that_is_all_hole_has_no_line_and_is_named():
+    m, got = lines(readings(seen_f=[eye.Hole("Landing", (5.0, 6.0), SEEN, (0.0, 0.0))]))
+    assert not [x for x in got if x.item == li.FLOOR and x.what == "Landing"] and get(got, F, li.CEILING, "Landing").quantity == pytest.approx(30.0)
+    assert next(q.elements for q in m.questions.values() if q.cause == h.ALL_HOLE) == ("R4",)
+    assert ("Floor: Landing", F) in [(n.name, n.storey) for n in needs.left_out(m, ())]
+
+
 @pytest.mark.parametrize(("sides", "corner"), [((3.0, 2.0), None), ((9.0, 2.0), (0.0, 0.0))])
 def test_a_hole_that_cannot_be_held_is_a_question_on_both_storeys(sides, corner):
     held = h.hold(readings(seen_f=[eye.Hole("Landing", sides, SEEN, corner, ("Kitchen",))]))
@@ -504,6 +535,38 @@ def test_until_answered_each_line_stands_and_says_what_it_waits_for():
     assert garage.apart and total.quantity == pytest.approx(29.59) and garage.what in total.how
     assert "question 1: all of it waits" in total.how and "question 4: 25.59 m2 of it waits" in total.how
     assert not any(x.clear for x in got if x.unit != "nr")
+
+
+def nameless(*texts):
+    a = d.ground()
+    a["rooms"]["R3"]["names"] = []
+    a["names_read"].pop()
+    a["unsure_texts"] = [{"text": t, "box": [*d.at(6.0, y + 0.1), *d.at(6.2, y)]} for y, t in enumerate(texts, 1)]
+    return a
+
+
+@pytest.mark.parametrize("texts", [("Store",), ("Store", "2.9 x 6.0"), ("Shelf, by others", "Store")])
+def test_an_answer_finds_a_room_with_no_name_by_any_text_printed_in_it(texts):
+    asks = (ask(2, ak.SKIRTING, "all", rooms=((F, "Bathroom"),), units=((G, "Store"),), answer="not wet, not behind units"), ask(3, ak.APART, "in", rooms=((G, "Store"),), answer="apart"))
+    _, got = lines(readings(ground=nameless(*texts)), asks)
+    x = next(x for x in got if x.item == li.FLOOR and x.quantity == pytest.approx(17.4) and x.storey == G)
+    assert x.apart and get(got, G, li.FLOOR, li.TOTAL).quantity == pytest.approx(29.59)
+    assert li.UNITS in get(got, G, li.PERIMETER, x.what).questions
+
+
+@pytest.mark.parametrize("kind", [ak.SKIRTING, ak.APART, ak.CEILING, ak.SPLIT])
+def test_a_question_on_a_room_that_is_not_there_says_so(kind):
+    first = ak.CHOICES[kind][0]
+    more = {"corner": (0.0, 0.0)} if kind == ak.SPLIT else {}
+    m, _ = lines(readings(), (ask(7, kind, first, rooms=((G, "Attic"),), answer=first, **more),))
+    assert [q.storey for q in m.questions.values() if "Question 7 is about Attic, and no such room" in q.cause] == [G]
+    m, _ = lines(readings(), (ask(7, ak.SKIRTING, "all", rooms=((F, "Bathroom"),), units=((G, (50.0, 50.0)),)),))
+    assert [q.storey for q in m.questions.values() if "Question 7 is about the place (50.0, 50.0), and no such room" in q.cause] == [G]
+
+
+def test_a_question_on_a_storey_that_is_not_there_is_an_error():
+    with pytest.raises(ValueError, match="question 7: no storey Loft"):
+        h.hold(readings(), (ask(7, ak.APART, "in", rooms=(("Loft", "Garage"),)),))
 
 
 def test_i_dont_know_leaves_the_question_open():

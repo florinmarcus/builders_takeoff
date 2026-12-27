@@ -41,7 +41,7 @@ How doubts and oddities go in:
 | a text stands in a room with no name | "no name was read; the sheet prints ... there" |
 | a door schedule tag stands at an opening in an outside wall | an outside door, its hole as the schedule prints it; its leaf not said. No size printed: a question, and no count |
 | a door schedule tag stands at no one door, and the nearest wall is an outside wall at most 1.2 m away | the same, at the tag, its place assumed: "please check this door" |
-| any other tag, or a door's swing at an outside wall, with no door found | nothing: a question, and no count |
+| any other tag, or a door's swing at an outside wall, with no door found; a lift's door, or an outside door or window, in an inside wall | nothing: a question, and no count |
 | something found that no element holds: refused, in a wall not held, a glass screen, a ceiling of no known room | a question, with how many |
 | the sheet says not to scale from it | one question for the house |
 
@@ -105,6 +105,7 @@ flowchart LR
 
 - **An answer goes into an answers file, never into the list**; one command makes everything again:
   `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
+- A question about a room that was not read says so; one about a storey that is not there stops the run.
 - What it settles has the basis `said by the estimator` and the question's id.
 - Kept outside git: the answer and its date. **Never who.**
 

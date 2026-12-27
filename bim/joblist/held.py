@@ -45,10 +45,14 @@ VOID_IN = "A void is printed inside this area and is not taken off. How much sho
 SCRAP = "Is this a boxing or a gap in the drawn lines? It is a leftover space under 0.25 m2, and is not in the list as a room."
 OPEN_PLAN = "One open space has more than one name. Is it one floor finish throughout, or where does it change?"
 NO_NAME = "What is this room? No name was read for it."
+PRINTS, BETWEEN = (' The sheet prints "', '" there.'), '", "'       # what follows it, when a text stands in the room
 NO_RING = "The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?"
 LOOSE_DOOR = "Please check this door: its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints."
 NO_WALL = "stands on the plan in a wall that could not be held, so it is not counted."
 SWING = "What may be a door's swing is drawn at an outside wall, with no door tag by it. Is there an outside door? It is not counted."
+INSIDE_PLACES = {                         # what the AI saw in an inside wall that is no inside door; "not a door" is nothing found
+    "lift door": "A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?",
+    "outside door or window": "What may be an outside door or a window stands in a wall with rooms on both sides. It is not counted. What is it?"}
 SCREEN = "A glass screen stands between two spaces. It is in no wall length and not measured. What is it made of?"
 FLOOR_HOLE, CEILING_HOLE = "Not taken off the floor: ", "Not taken off the ceiling: "      # a hole seen by eye that could not be held
 OPEN_ABOVE = "The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?"
@@ -87,6 +91,10 @@ class Held:
 
 def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = ()) -> Held:
     """One BIM model of all the storeys, lowest first. An element the validator refuses is a question on its storey."""
+    known = {r.storey for r in readings}
+    for x in asks:
+        if lost := sorted({st for st, _ in (*x.rooms, *x.units)} - known):
+            raise ValueError(f"question {x.number}: no storey {', '.join(lost)}")
     m, refused, ids = BimModel(), [], {}
     held: list[Reading] = []                                  # as held, bays and splits put in
     for r in readings:
@@ -261,6 +269,7 @@ def _doors(m: BimModel, r: Reading, ids: dict, none: Value, q_status: str, ask, 
             gone.append(f"Outside door {d['mark']} {NO_WALL}")
         elif r.doors.get("places", {}).get(d["id"], {}).get("leaves"):
             gone.append(SWING)                                # a break with no tag and no swing: a window. "Not measured" says windows are not read
+    gone += [INSIDE_PLACES[what] for what in r.doors.get("said", {}).values() if what in INSIDE_PLACES]
     loose = {d["mark"] for d in r.doors.get("loose_tags", ())}
     for mark in r.doors.get("tags_with_no_door", ()):         # a tag of another sheet that does not fit this one has no place
         if mark not in loose:
@@ -320,7 +329,7 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
         if scrap:
             about = [SCRAP]
         elif not x["names"] and i not in stair_rooms:
-            about = [NO_NAME + (f' The sheet prints "{", ".join(inside)}" there.' if inside else "")]
+            about = [no_name(inside)]
         elif len(x["names"]) > 1:
             about = [next((q.text for q in mine if q.kind == ak.SPLIT), OPEN_PLAN)]
         doubt = by_number[x["asked"]].text if open_split else next((c for c in causes if c != STAIR), UNSURE_SIDE if x["outline_basis"] == "assumed" else None)
@@ -344,6 +353,10 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
             continue
         for c in dict.fromkeys((*causes, *([doubt] if doubt else []), *about, *(q.text for q in mine), *(() if scrap or i in stair_rooms else (FINISH,)))):
             ask(c, rid)
+    for x in asks:                                            # a question about a room no reading has would change nothing, in silence
+        for ref in (ref for s, ref in (*x.rooms, *x.units) if s == st):
+            if not any((st, i) in ids and eye.is_room(ref, known, loops) for i, (known, loops) in places.items()):
+                gone.append(f"Question {x.number} is about {ref if isinstance(ref, str) else f'the place {ref}'}, and no such room was read here: an answer changes nothing for it.")
     held = {**{i: ids.get((st, i)) for i in (*a["rooms"], *a["walls"])},
             **{x["id"]: ids.get((st, i)) for i, x in a["walls"].items()}, **{x["id"]: ids.get((st, x["from"])) for x in a["gaps"]}}
     for q in a["questions"]:                                  # what is left of the reading's own questions, its ids said as ours
@@ -351,6 +364,16 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
             continue
         on = [y for e in q["elements"] for y in (held.get(e), *(ids.get((st, i)) for i, was in region.items() if was == e)) if y]
         ask(_plain(q["cause"]), *(dict.fromkeys(on) or (st,)))
+
+
+def no_name(texts: Sequence[str]) -> str:
+    return NO_NAME + (f"{PRINTS[0]}{BETWEEN.join(texts)}{PRINTS[1]}" if texts else "")
+
+
+def texts_in(cause: str) -> tuple[str, ...]:
+    """The texts `no_name` put in its question."""
+    said = cause.removeprefix(NO_NAME)
+    return tuple(said.removeprefix(PRINTS[0]).removesuffix(PRINTS[1]).split(BETWEEN)) if said else ()
 
 
 def _check(doubt: str) -> str:

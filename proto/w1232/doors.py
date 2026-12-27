@@ -42,6 +42,7 @@ from bim.reader.job.door_sheet import read_door_sheet, read_door_sheets
 from bim.reader.job.door_tags import (
     Named,
     Tag,
+    at_no_door,
     give_tags,
     printed_size,
     rooms_agree,
@@ -222,7 +223,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     out = {"doors": doors, "not_held": not_held, "outside": [{"id": i, "wall": places[i].wall, "at": point_on(hosts[places[i].wall], places[i].middle), "mark": given.given.get(i),
                                                                 "hole": [rows[given.given[i]].hole_w, rows[given.given[i]].hole_h] if i in given.given else None} for i in outside],
            "loose_tags": [{"mark": t.mark, "at": t.at, "hole": [rows[t.mark].hole_w, rows[t.mark].hole_h], "why": sorted(
-               {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "})} for t in tags if t.mark not in given.given.values()],
+               {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "})} for t in at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *(given.given.get(i) for i in outside)})],
            "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
            "questions": len(m.questions), "ai_calls": calls, "asked_now": len(fresh) if calls else 0}
