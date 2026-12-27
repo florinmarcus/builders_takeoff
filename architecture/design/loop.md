@@ -19,12 +19,12 @@ flowchart LR
     s --> b[("branch")]
     m -->|"plans, briefs"| b
     b -->|"PR into main"| g{"changes .github/,<br/>a gate file or<br/>the reader core?"}
-    g -- "no: checks green,<br/>push review ship" --> mm["manager merges<br/>(ADR 0011)"] --> main[("main")]
+    g -- "no: verified,<br/>checks green, review ship" --> mm["manager merges<br/>(ADR 0011)"] --> main[("main")]
     g -- yes --> fm["Florin merges"] --> main
 ```
 
 **How work reaches `main`** (one story, the same in [AGENTS.md](../../AGENTS.md)): work goes on a `claude/*` branch,
-then a pull request into `main`. The manager merges a PR when its checks are green and its push review says `ship`.
+then a pull request into `main`. The manager merges a PR once it has verified it ([the loop](#the-loop-for-one-work-item), part 4).
 A PR that changes the checks themselves (`.github/` or a gate file), or the drawing reader's core
 (`bim/reader/core/`, `tools/layers.json`; [the layer gates](testing.md#gates-that-enforce-the-layers)), is merged by Florin. There is no integration
 branch. After the merge, CI deletes the head branch.
@@ -52,20 +52,76 @@ table does not say:
 
 ## The loop for one work item
 
+One loop, four parts: the task contract. Its rules are in [AGENTS.md, The task contract](../../AGENTS.md); this is the
+picture, and the detail that does not fit there. Why:
+[ADR 0119](../../decisions/0119-the-task-contract.md). Diamonds named "gate" are code; the others are people or sessions
+keeping a written rule.
+
 ```mermaid
-flowchart LR
-    b["Brief<br/>(item ID, principles<br/>that apply)"] --> d["1 diagram, doc"]
-    d --> c["2 skill or code<br/>3 tests"]
-    c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority,<br/>pages opened,<br/>principles in the brief"}
-    cm -- no --> x1["blocked, reason"]
-    cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
-    p -- no --> x2["blocked, reason"]
-    p -- yes --> wt["worktree at HEAD:<br/>pytest 1200 s,<br/>parallel (xdist);<br/>gate tests only if<br/>a gate file changed"]
-    wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
-    rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
-    rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
-    ci --> r["manager reads<br/>the diff"] --> mg["merge gate:<br/>test, actionlint green,<br/>head record ship<br/>(or skipped)"]
+flowchart TD
+    subgraph h["1. HAND-OFF: manager"]
+        b["brief, from the template"] --> rd{"developer: does it<br/>say every line of part 1?"}
+        rd -- "no: ask" --> b
+    end
+    subgraph d["2. DEVELOP: developer"]
+        dp["design page"] --> red["a small drawn case<br/>that fails"] --> c["code, one change"]
+    end
+    subgraph t["3. TEST AND EVALUATE: developer"]
+        te["test: uv run pytest -q,<br/>all of it"] --> can{"can it alter what the<br/>drawing reader finds?"}
+        can -- yes --> ev["evaluate: before and after,<br/>same floors, two readings a side,<br/>evals.reader_compare"]
+        can -- "no" --> no["say why no<br/>score can change"]
+    end
+    subgraph p["PUSH: the gates"]
+        cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority,<br/>pages opened,<br/>principles in the brief"} --> pu{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
+        pu --> wt["worktree at HEAD:<br/>pytest 1200 s,<br/>parallel (xdist);<br/>gate tests only if<br/>a gate file changed"]
+        wt --> rv{"review gate: tools/review.py<br/>claude -p, 240 s<br/>ship?"}
+        rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["PR; CI: gates.py ci<br/>same checks + record"]
+    end
+    subgraph v["4. VERIFY: manager"]
+        rp["reads the report, the diff<br/>and the evaluation"] --> ok{"part 4 holds?"}
+        ok -- yes --> mg{"merge gate:<br/>test, actionlint green,<br/>head record ship<br/>(or skipped)"}
+        mg -- yes --> dn["merged: grid updated,<br/>session archived, Florin told"]
+    end
+    rd -- yes --> dp
+    c --> te
+    ev -- "worse: back" --> c
+    ev -- "verdict, or not run and why" --> cm
+    no --> cm
+    ci -- report --> rp
+    rv -- "fix first, once" --> c
+    rv -- "fix first, twice in a row:<br/>branch refused" --> b
+    ok -- "no: back" --> c
+    ok -- "not evaluated yet:<br/>manager arranges it" --> ev
 ```
+
+A gate that says no blocks with its reason; the developer mends it, or reports `BLOCKED: <reason>`. Commits are made all
+the way along; the picture shows the last one.
+
+**Hand-off.**
+- The first message states the role and carries the brief or names it. [The template](../../requirements/briefs/TEMPLATE.md)
+  has a heading for every line of part 1. A docs-only task answers some with "none, because ...".
+- The marks come first, in a pushed commit, so the public order shows they were not fitted to the result.
+- "Seen" means a job or floor whose drawings, readings or scores the builder used or looked at before the work. Its result
+  is reported as known, never as blind. The holdout is not touched ([evals](evals.md)).
+
+**Develop.** For a miss on a real plan, the failing small case is a flavour: [testing](testing.md).
+
+**Test.** The drawing reader's PDF tests need the `bim` group (`uv sync --group bim`). Without it they skip and the run is
+still green. The push gate and CI run without it, so the developer's own run is the only one that covers them. Tests
+marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a public file).
+
+**Evaluate.** Tests run on drawings made by code. They cannot say whether real drawings are read better.
+- What counts: a change to a finder, a habit, the resolver, a tolerance, a prompt or a step the AI labels in. If in doubt, it
+  counts. A change to docs, gates or a scorer does not alter what is found: say so in one line.
+- `evals.reader_compare` comes with W1.269; what its words mean will be in [evals](evals.md). A change to a draft take-off is
+  judged by `evals.compare` instead ([one change at a time](evals.md#one-change-at-a-time-a-rung)).
+- A new container has no readings and no AWS login. Then the report says "not evaluated" and why. The PR may be open, but
+  the manager does not merge it until the comparison has been run.
+- Code changed after the comparison: test and compare again.
+
+**Verify.** The manager reads for what no gate can see: is the claim wider than the jobs it was run on, do the totals add
+up, would the tests fail with the change taken out. A push that changes only the work plan or the parking lot has the
+record `skipped` in place of `ship`; that is enough.
 
 ## The gates
 
@@ -358,7 +414,7 @@ flowchart LR
 
 ## Rungs and deep dives (the evals loop)
 
-The work loop above builds code; the evals loop decides whether a change to the take-off is better. It lives in
+The evaluate step above judges the drawing reader; the evals loop decides whether a change to the take-off is better. It lives in
 [evals](evals.md): a rung (one change, two drafts, McNemar), then a deep dive by stage, whose findings brief the next
 fix; every bug a run finds gets a technical golden case first. Never edit a prompt in place: each change is a new `*.vN.md`.
 
