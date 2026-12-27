@@ -329,12 +329,12 @@ def main(config: Path, run: Path) -> None:
         area = area_to_check(who)
         return Printed(len(who), area[0] if area else None, tuple(a[0] for n in who if (a := area_to_check([n]))))
     opened = open_lines(list(walls.values()), closing, piers, says)          # W1.244: a line cuts no room the sheet says is whole
-    # W1.251: a stretch the AI calls one room on both sides goes where the sheet shows one room. A text code cannot place may be a second name
+    # W1.251: a stretch the AI calls one room on both sides goes where the sheet shows one room. A text code cannot place stops that
     unsure_at = [up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2)) for _, t in printed.unsure]
 
     def shows(r):
         p = says(r)
-        return Printed(p.names + sum(g.point_in(x, r.points) for x in unsure_at), p.area, p.given)
+        return Printed(p.names, p.area, p.given, sum(g.point_in(x, r.points) for x in unsure_at))
     said_lines = json.loads((run / "lines.json").read_text()) if (run / "lines.json").exists() else []
     opened = one_room(list(walls.values()), opened, piers, shows, [
         (tuple(x["start"]), tuple(x["end"])) for x in said_lines if x["what"] == "one room"])

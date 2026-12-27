@@ -269,22 +269,23 @@ def test_rooms_held_as_assumed_by_the_bim_model_give_an_assumed_floor():
 
 # ---- W1.251: one room on both sides of an open line, said by the AI by id, and shown by the sheet -------------------------------
 
-def sheet(*names):
-    """What the sheet prints, as (x, y, area or None), with every area told apart."""
+def sheet(*names, unplaced=()):
+    """What the sheet prints, as (x, y, area or None), with every area told apart; `unplaced`: where texts stand that code cannot place."""
     def at(region):
         mine = [n for n in names if g.point_in(n[:2], region.points)]
         given = tuple(n[2] for n in mine if n[2] is not None)
-        return Printed(len(mine), sum(given) if mine and len(given) == len(mine) else None, given)
+        return Printed(len(mine), sum(given) if mine and len(given) == len(mine) else None, given,
+                       sum(g.point_in(p, region.points) for p in unplaced))
     return at
 
 
-def after(names, *words, boxes=(NIB,), size=(3, 3)):
+def after(names, *words, boxes=(NIB,), size=(3, 3), unplaced=()):
     """The spaces' areas once each stretch, in the order code lists them, has its word."""
     model, _ = held(*ring(*size), *boxes)
-    walls, first = list(model.walls.values()), open_lines(list(model.walls.values()), opened(model), (), sheet(*names))
+    walls, first = list(model.walls.values()), open_lines(list(model.walls.values()), opened(model), (), sheet(*names, unplaced=unplaced))
     asked = stretches(first.regions)
     assert len(asked) == len(words)
-    done = one_room(walls, first, (), sheet(*names), [(s.start, s.end) for s, w in zip(asked, words, strict=True) if w == "one room"])
+    done = one_room(walls, first, (), sheet(*names, unplaced=unplaced), [(s.start, s.end) for s, w in zip(asked, words, strict=True) if w == "one room"])
     return areas(done), len(done.gone) - len(first.gone)
 
 
@@ -308,6 +309,16 @@ def test_two_names_and_one_printed_area_that_the_whole_fits():
     assert after([(2, 0.5, 8.9), (2, 2.5, None)], "one room") == ([8.9], 1)
 
 
+@pytest.mark.parametrize("names, unplaced, why", [
+    ([(2, 0.5, None)], [(2, 2.5)], "it may be the name of the other side"),
+    ([(2, 0.5, None)], [(1, 0.5)], "it may be a second name on the room's own side"),
+    ([], [(2, 0.5)], "it is no name: the sheet shows none"),
+    ([(2, 0.5, 8.9), (2, 2.5, None)], [(1, 2.5)], "the area fits, and it may still be another room's name"),
+])
+def test_a_text_code_cannot_place_keeps_the_line(names, unplaced, why):
+    assert after(names, "one room", unplaced=unplaced) == ([4.6, 4.3], 0), why
+
+
 TWO_NIBS = ((0, 1.0, 1.5, 1.6), (0, 1.0, 3.1, 3.2))           # 3 x 4.7 m in three pieces: 1.55 x 3, 1.6 x 3 and 1.55 x 3, less the nibs
 
 
@@ -320,6 +331,12 @@ def test_a_room_cut_twice_is_whole_when_its_name_is_on_one_side_of_every_stretch
 def test_a_name_does_not_reach_through_a_piece_with_no_name():
     # F-005: a hall, a sliver and, past the sliver, a space of other rooms with no name read. Joined, they were one hall, held as sure
     assert after([(2, 0.5, None)], "one room", "one room", boxes=TWO_NIBS, size=(3, 4.7)) == ([9.3, 4.6], 1)
+
+
+def test_a_text_code_cannot_place_keeps_its_own_piece_apart_and_what_stands_beside_it():
+    three = dict(boxes=TWO_NIBS, size=(3, 4.7), unplaced=[(2, 4)])                             # the text stands in the last piece
+    assert after([(2, 2.3, None)], "one room", "one room", **three) == ([9.3, 4.6], 1)         # the name in the middle: the first joins it
+    assert after([(2, 0.5, None)], "one room", "one room", **three) == ([4.6, 4.7, 4.6], 0)    # the name in the first: the middle may be either's
 
 
 def test_an_area_printed_for_the_whole_takes_every_piece_beside_it_or_none():

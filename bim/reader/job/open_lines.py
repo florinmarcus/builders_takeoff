@@ -24,10 +24,12 @@ BESIDE_M = 0.01              # this far across an open edge is the space on its 
 
 @dataclass(frozen=True)
 class Printed:
-    """What the sheet prints inside a space: how many names, the area to check it against, if any, and each area printed there."""
+    """What the sheet prints inside a space: how many names, the area to check it against, if any, each area printed there, and how many texts
+    code cannot place, each of which may be a name or not."""
     names: int
     area: float | None = None
     given: tuple[float, ...] = ()
+    unsure: int = 0
 
 
 @dataclass(frozen=True)
@@ -105,7 +107,8 @@ def one_room(walls: Sequence[Wall], opened: Opened, piers: Sequence[Pier], print
              said: Sequence[Line]) -> Opened:
     """`said`: the stretches the AI calls one room on both sides. One goes only where the sheet shows it, on the spot: the room's one name,
     or the one area that the room and all such pieces beside it fit together, is printed on one side of that very stretch. A name does not
-    reach through a piece with no name: what stands beyond it was never compared with the name."""
+    reach through a piece with no name: what stands beyond it was never compared with the name. A text code cannot place stops the join
+    on both ways: it is no name to go by, and it may be another room's."""
     regions = opened.regions
     asked, prints = stretches(regions), [printed(r) for r in regions]
     agreed = {c.sides for c in asked} - {c.sides for c in asked if not any(_same((c.start, c.end), s) for s in said)}
@@ -113,9 +116,12 @@ def one_room(walls: Sequence[Wall], opened: Opened, piers: Sequence[Pier], print
     joined: set[int] = set()
     cut: list[Line] = []
 
+    def other(k: int) -> bool:
+        return bool(prints[k].names or prints[k].unsure)       # it has a name of its own, or may have
+
     def join(at: set[int]) -> None:
         inside = [c for c in asked if set(c.sides) <= at]
-        if len(at) > 1 and not at & joined and all(c.sides in agreed for c in inside):
+        if len(at) > 1 and not at & joined and not any(prints[i].unsure for i in at) and all(c.sides in agreed for c in inside):
             joined.update(at)
             cut.extend((c.start, c.end) for c in inside)
     for i, p in enumerate(prints):                             # an area printed for the whole: all the pieces beside it, or none
@@ -125,7 +131,7 @@ def one_room(walls: Sequence[Wall], opened: Opened, piers: Sequence[Pier], print
             join(at)
     for i, p in enumerate(prints):                             # one name and no area: the pieces with no name beside no other named space
         if p.names == 1 and not p.given:
-            join({i, *(k for k in beside[i] if not prints[k].names and not any(prints[n].names for n in beside[k] - {i}))})
+            join({i, *(k for k in beside[i] if not other(k) and not any(other(n) for n in beside[k] - {i}))})
     if not cut:
         return opened
     lines = [piece for c in opened.lines for piece in _without(c, cut)]

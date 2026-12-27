@@ -497,7 +497,7 @@ flowchart TD
   (`proto/w1232/one_room.py`): "one room", "two rooms" or "not sure". A stretch is the line as far as the same two spaces stand on both sides. One goes only where the sheet shows one room on the spot:
   - one side has the one printed name, no area, and the other is a piece with no name that stands beside no other named space by such a line; or
   - one side has the one printed area, and the space with **all** such pieces beside it fits it. The name of a second piece then stays, as a question ("two names").
-  - A stretch between them that is "two rooms" or "not sure" keeps them all apart. So does a printed text code cannot place: it may be a second name.
+  - A stretch between them that is "two rooms" or "not sure" keeps them all apart. A printed text code cannot place is never taken as the one name, and may be another room's: a piece that holds one counts as named, and where an area is printed for the whole, one such text in any of them stops it.
   - **A name does not reach through a piece with no name.** What stands beyond was never compared with the name: on F-005 a hall would have taken in, past a sliver, a space that holds other rooms, and been held as sure.
 - **The AI's word alone takes nothing away,** and neither does the sheet alone.
 - **Limits.** Without the AI's word only a room and one nameless space are tried at a time. A nameless piece beside a living room and kitchen in one space stays: two names, no area, so the sheet does not show one room.
