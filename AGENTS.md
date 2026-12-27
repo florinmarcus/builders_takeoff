@@ -21,25 +21,21 @@ message does not count, but for one case: the manager's first message makes a se
 
 ```mermaid
 flowchart LR
-    pdf["PDF drawings"] --> vecf["page as lines:<br/>vector finders"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
+    pdf["PDF drawings"] --> vecf["page as lines:<br/>vector finders"] --> reader["drawing reader<br/>bim/reader: outside walls<br/>proto/w1232: one floor's walls,<br/>rooms, inside doors (rough)"]
     pdf --> pixf["page as a picture (scan):<br/>pixel finder, tested on<br/>code-made pictures only"] --> reader
-    ai["the drawing expert (the AI)<br/>labels every candidate;<br/>code measures (W1.172)"] -.-> reader
-    reader -.-> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>fed by the drawing reader on<br/>generated firm-style sheets")]
-    bim -.-> ifc
-    bim -.-> qty["quantities<br/>code, NRM rules<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]
+    ai["the AI labels,<br/>code measures"] --> reader
+    reader --> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason<br/>(bim/bimmodel)")]
+    bim -.-> ifc[("IFC file")]
+    bim --> plain["plain quantities"] -.-> qty["NRM mapping<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]
     draft -.-> score["scorer: bands on the<br/>drawings-only golden set<br/>(evals/, built)"]
     classDef todo stroke-dasharray: 5 5
-    class ai,bim,qty,draft todo
+    class ifc,qty,draft todo
 ```
 
 Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). A page is
 lines (vector) or a picture (scan, image): two ways in, one flow, joined at the resolver
-([bim-reader.md](architecture/design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow), [drawing survey](architecture/design/drawing-survey.md)). Today
-the drawing reader writes the IFC file itself; the BIM model's add contract and wall checks 1 to 7 are built
-([bim model](architecture/design/bim-model.md)) and the drawing reader feeds them external walls from generated firm-style sheets
-(`bim/reader/offer.py`), not yet from real drawings. Storeys, wall heights and plain wall quantities (face areas, centre line, outer girth)
-are built ([bim model](architecture/design/bim-model.md#storeys-and-wall-heights-w1207)); NRM quantities have no code
-and no design doc.
+([bim-reader.md](architecture/design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow), [drawing survey](architecture/design/drawing-survey.md)). What is
+built, part by part: [ARCHITECTURE, Parts](architecture/ARCHITECTURE.md#parts). NRM quantities have no code and no design doc.
 
 Code goes first at every level: job, page, drawing, BIM model. Words: **BIM model** (the building we build),
 **IFC file** (its saved format), **drawing reader** (code that finds and measures elements on a drawing), **BIM
@@ -78,23 +74,23 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 6. **No personal data** in git or stored records. 7. **Secrets never printed**: keys live in AWS Parameter Store.
 8. **Plain English**, short sentences, diagrams first (Mermaid). **Replies to Florin: caveman style** (tiny words,
    facts, numbers and asks first; never drop a fact, risk or ask). Code, commits and docs stay plain English.
-9. **Small steps.** Florin decides product and scope. Every piece has a brief with an item ID (ADR 0005). The manager
-   owns git, gates and ADR numbers.
+9. **Small steps.** Florin decides product and scope. Every piece has a brief with an item ID (ADR 0005); no brief: the
+   developer asks the manager. The manager owns git and the gates, and settles a clash of ADR numbers.
 10. **Two environments, kept apart.** Ours builds and tests; the firm's uses the product. Nothing from the firm's
     comes into ours without their consent and a decision record (ADR 0001; consent: ADR 0043, 0051, 0092, 0093).
 
 ## Scoring ([evals](architecture/design/evals.md))
 
 Only on the drawings-only golden set (ADR 0073): firm lines of class DRAWN or IMPLIED (ADR 0079), and, in the plain
-judge on a v4 answer key only, our own lines ([ADR 0105](decisions/0105-answer-key-holds-firm-and-our-lines.md));
+judge on our calibrated take-offs only, our own lines ([ADR 0105](decisions/0105-answer-key-holds-firm-and-our-lines.md));
 every line with a number is scored, no holes ([ADR 0110](decisions/0110-no-holes-every-line-with-a-number-is-scored.md));
 the pair judge headline is unchanged. A
-job with no firm quantities (B-004) is scored on our full take-off, its scope from the job card
+job with no firm quantities (B-004) is scored on our calibrated take-off alone, its scope from the job card
 ([ADR 0108](decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md), proposed). The split is fixed
 (seed 20261203): work F-002 F-005 F-007 F-008 F-009 F-011 F-012 F-013, holdout F-003 F-006 F-010 (never tune on it). Second
 firm ([ADR 0101](decisions/0101-second-firm-split.md)): work B-002 B-004, holdout B-001 B-003.
 Scores are bands, by number only (ADR 0074): within 10%, 25%, 50%; >50%, unit mismatch, not found. Target: 100%
-within 10% (ADR 0083). The expected set is the static answer key (ADR 0085). One change at a time, two runs a side,
+within 10% (ADR 0083). The reference is our calibrated take-off, static (ADR 0085). One change at a time, two runs a side,
 `evals.compare` (ADR 0033, 0036; from Florin's terminal, below). Every bug a golden run finds gets a technical golden case first (ADR 0066).
 Never quote a full-set number. After each ledger run, upload `evals/scores.csv` to Florin's page "Take-off scores".
 **What a Claude session can run** (ADR 0104): `evals.expected_judge` without `--golden`, against our approved calibrated
@@ -114,7 +110,7 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
 2. The flow doc and diagrams change in the same commit as the code (sync gate, [flows.md](architecture/flows.md)), or
    the commit says `Docs: no change, because <reason>`.
 3. A commit message starts with the item ID (`W1.2: ...`) and says which NRM sections the step applies, or why none.
-4. A decision made or changed is a new ADR (`python tools/next_id.py adr`); an accepted ADR is never edited. A prompt
+4. A decision made or changed is a new ADR (the developer takes its number: `python tools/next_id.py adr`); an accepted ADR is never edited. A prompt
    changed is a new `*.vN.md`, never an edit. Shortcuts go into the parking lot with a new ID and a priority.
 ### 3. Test and evaluate (developer): two different things, both needed
 1. **Test**: does the code do what the design says? `uv run pytest -q`, all of it, after the last change; `uv sync
@@ -123,7 +119,9 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
    drawing reader finds, [five steps](architecture/design/evals-standard.md), stop at the first failure: count who has
    the problem; made-up drawings; three floors from three jobs; all known floors, before and after, two readings a side
    (`python -m evals.reader_compare`); a job never seen (milestones only). Any new item wrong with no flag means worse.
-   Output identical: show it, no eval. Cannot run it here? Say so; the manager arranges it; not done until then.
+   Output identical: show it, no eval. **Walls** have no
+   verdict from that tool yet (P308): what a change to walls runs instead, and when `real_run.py --check` applies, is in
+   [testing, which check](architecture/design/testing.md#which-check). Cannot run it here? Say so; the manager arranges it; not done until then.
 3. **Report** the verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not
    run and why; "helps one job only" if so. Keep "not proven", so labelled, only if a known named fault goes, no harm.
 ### 4. Verify (manager), before a merge
@@ -165,7 +163,7 @@ python tools/gates.py ci BASE..HEAD       # CI checks
 python tools/review.py [--model sonnet]   # headless review of your unpushed change
 /grill-me                                 # a relentless interview: one round of numbered questions with recommended answers
 python -m evals.drawn_set ...             # the drawings-only golden set (answer-key builder only)
-python -m evals.expected_set ...          # the expected set (answer-key builder only)
+python -m evals.expected_set ...          # a calibrated take-off, first step (answer-key builder only)
 python -m evals.expected_judge ...        # plain judge, on our calibrated take-offs: the one a Claude session runs
 # from Florin's own terminal only, until P238 (they read the firm's lines):
 python -m evals.judge_flow ...            # pair judge, count once: the headline
