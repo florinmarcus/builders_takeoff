@@ -1,0 +1,98 @@
+{
+  "tree": "878ffdc8caf29ee27503858cbb443e887d118ad2",
+  "head": "f0fe032ebf7a2c21f66a30242c6d548cc8076379",
+  "base": "1136bda966ba4d810bc7da83bfb36f0cf254e80d",
+  "branch": "claude/bim-w1.251",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T01:07:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.251.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "problem": "A printed text code cannot place does not stop the printed-area path. The design page (bim-reader-job.md, \"Open lines\") says such a text keeps the pieces apart, because it may be a second name. build.py only adds these texts to `Printed.names` (in `shows`), and the area loop in `one_room` never reads `names`. So a room with one printed area still takes in a neighbour that holds an unplaced text, when the AI says one room and the sum is within 5%. The two are then joined, and the whole can be held as sure.",
+      "fix": "Carry unplaced text separately, for example as `Printed.unsure: bool` set by build.py's `shows`. Make `join` refuse any set where a piece has it, which covers both the name path and the area path. Add a drawn case in tests/test_open_lines.py: a printed area that fits the whole, the AI says one room, one piece holds an unplaced text, and the line stays."
+    },
+    {
+      "file": "proto/w1232/build.py",
+      "problem": "`shows()` adds each unplaced text (`printed.unsure`) to the name count. A space with no printed name but one such text therefore gets `names == 1` and `given == ()`. `one_room` treats it as the room's one printed name. With the AI's \"one room\", it then takes the line away to join nameless pieces. The sheet shows no name there, which breaks the brief's evidence rule (Principle 4). The design says such a text only keeps spaces apart.",
+      "fix": "Make an unplaced text block only, never count as the one name. For example, with n unplaced texts in the space, pass `p.names + n if p.names else 2 * n`, or give `Printed` a separate blocking flag that `one_room` checks. Add a drawn case that fails first: only an unplaced text plus \"one room\" keeps the line. Re-run the saved readings and update the counts if they change."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The \"Open lines\" text says a printed text code cannot place keeps the spaces apart, listed under both ways a line can go. In the code this is false for the printed-area way: the area branch of `one_room` (`bim/reader/job/open_lines.py`) never reads `names`, so an unplaced text blocks nothing there.",
+      "fix": "Either make the area branch refuse a join when a space in it holds an unplaced text (with a drawn case), or change the sentence to say this block applies only to the one-printed-name way."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "tests/test_open_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "problem": "A printed text code cannot place does not stop the printed-area path. The design page (bim-reader-job.md, \"Open lines\") says such a text keeps the pieces apart, because it may be a second name. build.py only adds these texts to `Printed.names` (in `shows`), and the area loop in `one_room` never reads `names`. So a room with one printed area still takes in a neighbour that holds an unplaced text, when the AI says one room and the sum is within 5%. The two are then joined, and the whole can be held as sure.",
+          "fix": "Carry unplaced text separately, for example as `Printed.unsure: bool` set by build.py's `shows`. Make `join` refuse any set where a piece has it, which covers both the name path and the area path. Add a drawn case in tests/test_open_lines.py: a printed area that fits the whole, the AI says one room, one piece holds an unplaced text, and the line stays."
+        }
+      ],
+      "seconds": 35.7,
+      "tokens": {
+        "input": 102759,
+        "output": 5221
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/one_room.py",
+        "proto/w1232/prompts/open_lines.v1.md",
+        "requirements/briefs/W1.251.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/build.py",
+          "problem": "`shows()` adds each unplaced text (`printed.unsure`) to the name count. A space with no printed name but one such text therefore gets `names == 1` and `given == ()`. `one_room` treats it as the room's one printed name. With the AI's \"one room\", it then takes the line away to join nameless pieces. The sheet shows no name there, which breaks the brief's evidence rule (Principle 4). The design says such a text only keeps spaces apart.",
+          "fix": "Make an unplaced text block only, never count as the one name. For example, with n unplaced texts in the space, pass `p.names + n if p.names else 2 * n`, or give `Printed` a separate blocking flag that `one_room` checks. Add a drawn case that fails first: only an unplaced text plus \"one room\" keeps the line. Re-run the saved readings and update the counts if they change."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The \"Open lines\" text says a printed text code cannot place keeps the spaces apart, listed under both ways a line can go. In the code this is false for the printed-area way: the area branch of `one_room` (`bim/reader/job/open_lines.py`) never reads `names`, so an unplaced text blocks nothing there.",
+          "fix": "Either make the area branch refuse a join when a space in it holds an unplaced text (with a drawn case), or change the sentence to say this block applies only to the one-printed-name way."
+        }
+      ],
+      "seconds": 28.8,
+      "tokens": {
+        "input": 143801,
+        "output": 4244
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 64.5,
+  "tokens": {
+    "input": 246560,
+    "output": 9465
+  }
+}
