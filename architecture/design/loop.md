@@ -131,8 +131,7 @@ marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a p
   | 3 | three floors from three jobs |
   | 4 | all known floors, `python -m evals.reader_compare`, two readings a side |
   | 5 | a job never seen: milestones only |
-- **Three verdicts: better, worse, not proven.** The tool's "no clear change" and "too few jobs to tell" are both "not
-  proven". That is kept only if it fixes a known, named fault and harms nothing, and it is labelled so.
+- **Three verdicts: better, worse, not proven.** "Not proven" comes with its reason. Such a change is kept only if it fixes a known, named fault and harms nothing, and it is labelled so.
 - It must help on a second job. If not, the result says "helps one job only".
 - Output identical, before and after: no eval is needed. Show that it is identical.
 - A change to a draft take-off is
