@@ -122,7 +122,7 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
 2. **Evaluate**: is the product better on real drawings, by more than luck? For any change that can alter what the
    drawing reader finds, [five steps](architecture/design/evals-standard.md), stop at the first failure: count who has
    the problem; made-up drawings; three floors from three jobs; all known floors, before and after, two readings a side
-   (`python -m evals.reader_compare`); a job never seen (milestones only). Any new item wrong with no flag means worse.
+   (`python -m evals.reader_compare`); a job never seen (milestones only). New wrong with no flag in every reading: worse.
    Output identical: show it, no eval. Cannot run it here? Say so; the manager arranges it; not done until then.
 3. **Report** the verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not
    run and why; "helps one job only" if so. Keep "not proven", so labelled, only if a known named fault goes, no harm.
