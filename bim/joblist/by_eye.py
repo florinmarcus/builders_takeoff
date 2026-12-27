@@ -77,7 +77,7 @@ def with_bay(answers: dict, b: Bay) -> dict | None:
             new = [_on(y, e["id"], walls) for y in new]
             return {**answers, "walls": dict(old[:at] + list(walls.items()) + old[at + 1:]), "parted": {**answers.get("parted", {}), e["id"]: walls},
                     "rooms": {**others, rid: {**room, "loops": [new, *room["loops"][1:]], "outline_m2": _area(new) - sum(map(_area, room["loops"][1:])),
-                                                          "outline_basis": Basis.BY_EYE.value, "by_eye": b.source}}}
+                                                          "outline_basis": room["outline_basis"] if room["outline_basis"] == Basis.ASSUMED.value else Basis.BY_EYE.value, "by_eye": b.source}}}
     return None
 
 

@@ -4,7 +4,9 @@
 
 ANSWERS.json: {"3": {"answer": "apart", "date": "2026-12-27"}}: the question's number, one of its choices or "unknown", the date. Never who.
 
-HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json], [..]]}]}.
+HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json], [..]],
+"by_eye": [what a look at other sheets adds]}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
+"notes": [what a person must know of this one house, printed on the first sheet]}.
 """
 from __future__ import annotations
 
@@ -177,8 +179,8 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     counted = Counter(e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) for e in x.elements)
     doors = {i for i, o in a.openings.items() if o.kind == "door"}
     check("every door held is counted once", set(counted) == doors and set(counted.values()) <= {1}, f"{len(doors)} doors")
-    marks = Counter(o.mark for o in a.openings.values())
-    check("no door tag twice", max(marks.values(), default=1) == 1, f"{sorted(k or '-' for k in marks)}")
+    marks = Counter(o.mark for o in a.openings.values() if o.mark)
+    check("no door tag twice", max(marks.values(), default=1) == 1, f"{sorted(marks)}")
     roomed = {x.room for x in lines if x.item == li.FLOOR and x.room}
     asked = {e for q in a.questions.values() if q.cause in (held.STAIR, held.SCRAP, held.ALL_HOLE) for e in q.elements}
     check("every room held is a line or a question", set(a.rooms) == roomed | (asked & set(a.rooms)), f"{len(roomed)} lines, {len(asked & set(a.rooms))} asked only")
@@ -226,7 +228,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
         causes[c] = {"cause": c, "storeys": [x.storey], "elements": [], "lines": [], "by": "our code"}
     open_lines = made(house, open_asks)
     to = {v: k for k, v in pair_rooms(open_lines[0][0].model, a).items()}
-    waited = {(x.storey, x.item, to.get(x.room, x.room) if x.room else x.what): x.waits for x in open_lines[1][0]}
+    waited = {k: x.waits for k, x in li.keyed(open_lines[1][0], lambda r: to.get(r, f"before {r}")).items()}
     waiting = [waited.get(x.key, ()) for x in lines]          # what each line would wait for with no answer: the lines an answer touches
     for x in asks:
         n = sum(x.number in y for y in waiting) if x.said else 0
@@ -234,7 +236,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
             changes.append({"by": "your answers", "storey": "", "item": f"Question {x.number}: {x.said[0].lower() + x.said[1:]}", "what": f"{n} lines waited for it", "before": "waiting", "after": "no longer waiting", "number": None})
     out.mkdir(parents=True, exist_ok=True)
     (out / "list.json").write_text(json.dumps({
-        "job": house["job"], "sheet": house["sheet"],
+        "job": house["job"], "sheet": house["sheet"], "notes": house.get("notes", []),
         "lines": [{"n": n, "storey": x.storey, "item": x.item, "what": x.what, "quantity": x.quantity, "unit": x.unit, "status": status(x), "waits": x.waits, "apart": x.apart, "basis": x.basis.value, "elements": x.elements,
                    "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
         "asks": [{"number": x.number, "text": x.text, "says": dict(x.says), "meanwhile": x.says[x.meanwhile], "answer": x.answer, "said": x.said,
@@ -260,7 +262,7 @@ def _sheets(sources) -> list[str]:
 
 def _at(m, o):
     w = m.walls[o.wall]
-    t = (o.offset.number + o.width.number / 2) / w.length
+    t = (o.offset.number + (o.width.number or 0.0) / 2) / w.length
     return [p + (q - p) * t for p, q in zip(w.start, w.end, strict=True)]
 
 

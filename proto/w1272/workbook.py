@@ -138,9 +138,8 @@ def main(out: Path) -> None:
              ("p", "Waits for your answer: the number will stay or change with what you say."), ("", ""),
              ("h2", "Read this before you use a number"),
              ("p", next((f"A hole in a floor is still in our numbers, so the totals are too high. {q['cause']}" for q in got["questions"] if q["cause"].startswith("Not taken off the floor")), "")),
-             ("p", "Two sheets print slightly different sizes for the same rooms (under 1% apart): the floor plan and the joist plan. We measured the floor plan."),
-             ("p", "Walls are lengths only. There are no heights, so no brick, block, plaster or paint areas. Windows are not in it. See the Not measured sheet."),
-             ("p", "We know this house: our code was built with it in view. The list shows what can be done, not how right it will be on a new job.")]
+             *(("p", x) for x in got["notes"]),
+             ("p", "Walls are lengths only. There are no heights, so no brick, block, plaster or paint areas. Windows are not in it. See the Not measured sheet.")]
     first.sheet_view.showGridLines = False
     first.column_dimensions["A"].width = 120
     first.page_setup.orientation, first.page_setup.fitToHeight = "landscape", 0

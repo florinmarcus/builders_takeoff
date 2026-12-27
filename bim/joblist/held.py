@@ -5,6 +5,7 @@ What a reading knows and the BIM model has no place for goes in as a question on
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
@@ -25,6 +26,7 @@ from bim.bimmodel import (
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.room_rules import AREA_PCT
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 
@@ -45,6 +47,9 @@ OPEN_PLAN = "One open space has more than one name. Is it one floor finish throu
 NO_NAME = "What is this room? No name was read for it."
 NO_RING = "The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?"
 LOOSE_DOOR = "Please check this door: its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints."
+NO_WALL = "stands on the plan in a wall that could not be held, so it is not counted."
+SWING = "What may be a door's swing is drawn at an outside wall, with no door tag by it. Is there an outside door? It is not counted."
+SCREEN = "A glass screen stands between two spaces. It is in no wall length and not measured. What is it made of?"
 FLOOR_HOLE, CEILING_HOLE = "Not taken off the floor: ", "Not taken off the ceiling: "      # a hole seen by eye that could not be held
 OPEN_ABOVE = "The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?"
 NO_WIDTH = "The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured."
@@ -96,6 +101,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = ()) -> Held:
 
 def _storey(m: BimModel, r: Reading, low: Reading | None, stacked: bool, refused: list, ids: dict, asks: Sequence[ak.Ask]) -> Reading:
     st, k = r.storey, r.scale / 1000
+    gone: list[str] = []                                      # what was found and is not held, one entry each: two alike are said to be two
     a, lost = _changed(r, asks, k)
     r = replace(r, answers=a)
 
@@ -107,7 +113,7 @@ def _storey(m: BimModel, r: Reading, low: Reading | None, stacked: bool, refused
             ids[st, i] = result.id
             return result.id
         refused.append(f"{st} {i}: {result.rule}: {result.message}")
-        ask(f"{what} was found and could not be held, so it is in no quantity: {result.message}")
+        gone.append(f"{what} was found and could not be held, so it is in no quantity: {result.message}")
         return None
 
     none = Value(None, Basis.MISSING, ask(LEVEL))
@@ -134,11 +140,13 @@ def _storey(m: BimModel, r: Reading, low: Reading | None, stacked: bool, refused
         if got and inside:
             ask(TYPE, got)
     for d in a["not_held"]:
-        ask(f"A {d['what']} was found and could not be held, so it is in no quantity: {d.get('message') or d.get('rule')}")
-    _doors(m, r, ids, none, q_status, ask, answer)
-    _rooms(m, r, ids, k, stacked, none, ask, answer, asks)
+        gone.append(f"A {d['what']} was found and could not be held, so it is in no quantity: {d.get('message') or d.get('rule')}")
+    _doors(m, r, ids, none, q_status, ask, answer, gone)
+    _rooms(m, r, ids, k, stacked, none, ask, answer, asks, gone)
     for h in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(m, h, r, low, refused, ids)
+    for cause, n in Counter(gone).items():
+        ask(cause if n == 1 else f"{n} times: {cause}")
     closed = m.close_storey(st)
     if not closed.accepted:
         ask(NO_RING, *([w.id for w in m.walls.values() if w.storey == st and w.external] or [st]))
@@ -208,12 +216,12 @@ def _changed(r: Reading, asks: Sequence[ak.Ask], k: float) -> tuple[dict, list[s
     return a, lost
 
 
-def _doors(m: BimModel, r: Reading, ids: dict, none: Value, q_status: str, ask, answer) -> None:
+def _doors(m: BimModel, r: Reading, ids: dict, none: Value, q_status: str, ask, answer, gone: list[str]) -> None:
     st, parted = r.storey, r.answers.get("parted", {})
     for d in r.doors["doors"]:
         wall = ids.get((st, eye.wall_at(parted, d["wall"], d["at"])))
         if wall is None:
-            ask("A door was found in a wall that could not be held, so it is not counted.")
+            gone.append(f"Door {d['mark'] or 'with no tag'} {NO_WALL}")
             continue
         why = [ask(_check(x)) for x in d["doubts"]]
 
@@ -232,6 +240,9 @@ def _doors(m: BimModel, r: Reading, ids: dict, none: Value, q_status: str, ask, 
             leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=q_status)), d["id"], "A door")
         for c in (*map(_check, d["doubts"]), *unread) if got else ():
             ask(c, got)
+    for d in r.doors.get("not_held", ()):
+        gone.append(f"Door {d['mark'] or 'with no tag'} was found and could not be held, so it is not counted: {d.get('message') or d.get('rule')}")
+
     def outside(d: dict, wall: str, place: Basis, question: str | None) -> None:
         w, h = d["hole"]                                      # as the schedule prints it, metres; None: not printed
         if w is None:
@@ -241,9 +252,19 @@ def _doors(m: BimModel, r: Reading, ids: dict, none: Value, q_status: str, ask, 
             wall, "door", Value(_offset(m, wall, d["at"], w), place, question), Value(0.0, Basis.ASSUMED, none.question), Value(w, Basis.SCHEDULE),
             Value(h, Basis.SCHEDULE) if h else none, Source(r.sheet, r.page, "place from the plan; size of the hole from the door schedule by its tag"),
             mark=d["mark"], status_question=q_status)), f"tag {d['mark']}", "An outside door")
-    for d in r.doors["outside"]:                              # with no tag: a window, or not known. Windows are not measured, and the list says so
-        if d.get("mark") and (wall := ids.get((st, eye.wall_at(parted, d["wall"], d["at"])))):
+
+    for d in r.doors["outside"]:
+        wall = ids.get((st, eye.wall_at(parted, d["wall"], d["at"])))
+        if d.get("mark") and wall:
             outside(d, wall, Basis.SCALED, None)
+        elif d.get("mark"):
+            gone.append(f"Outside door {d['mark']} {NO_WALL}")
+        elif r.doors.get("places", {}).get(d["id"], {}).get("leaves"):
+            gone.append(SWING)                                # a break with no tag and no swing: a window. "Not measured" says windows are not read
+    loose = {d["mark"] for d in r.doors.get("loose_tags", ())}
+    for mark in r.doors.get("tags_with_no_door", ()):         # a tag of another sheet that does not fit this one has no place
+        if mark not in loose:
+            gone.append(f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?")
     for d in r.doors.get("loose_tags", ()):                   # tagged, and at no one place: held by the outside wall it stands at, as a question
         near = min((w for w in m.walls.values() if w.storey == st), key=lambda w: g.distance_to_segment(tuple(d["at"]), (w.start, w.end)), default=None)
         if near is None or not near.external or g.distance_to_segment(tuple(d["at"]), (near.start, near.end)) > TAG_M:
@@ -254,7 +275,7 @@ def _doors(m: BimModel, r: Reading, ids: dict, none: Value, q_status: str, ask, 
             ask(LOOSE_DOOR, ids[st, f"tag {d['mark']}"])
 
 
-def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Value, ask, answer, asks: Sequence[ak.Ask]) -> None:
+def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Value, ask, answer, asks: Sequence[ak.Ask], gone: list[str]) -> None:
     st, a = r.storey, r.answers
     by_number = {x.number: x for x in asks}
     ceilings, holes = [x for x in r.seen if isinstance(x, eye.Ceiling)], [x for x in r.seen if isinstance(x, eye.Hole)]
@@ -264,7 +285,12 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
     names = [_up(n["at"], k) for n in a["names_read"]]
     stair_rooms = {i for i, x in a["rooms"].items() if x["ceiling"] == "none" and x["outline_m2"] >= SCRAP_M2}
     halls = {i for i, x in a["rooms"].items() if x["is"] == "corridor"} or set(a["rooms"]) - stair_rooms
-    joined = {i: {n for q in a["questions"] if "an open line" in q["cause"] and x["region"] in q["elements"] for n in q["elements"]} for i, x in a["rooms"].items()}
+    region = {i: x.get("was", x["region"]) for i, x in a["rooms"].items()}        # as the reading's questions call it, parted since or not
+    joined = {i: {n for q in a["questions"] if "an open line" in q["cause"] and region[i] in q["elements"] for n in q["elements"]} for i, x in a["rooms"].items()}
+    for c in ceilings:
+        gone += [f"A ceiling was read by eye on {c.source.drawing}, page {c.source.page}, and no room for it was found: {ref}." for ref in c.rooms
+                 if not any(eye.is_room(ref, known, loops) for known, loops in places.values())]
+    gone += [SCREEN for x in a.get("glass", ()) if x["what"] == "glass screen"]
     for i, x in a["rooms"].items():
         inside = [t for t, p in texts if g.point_in(p, shapes[i])]
         known = places[i][0]
@@ -280,12 +306,16 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
             causes = [c for c in causes if c not in (STAIR_IN, LIFT_IN)]
         if joined[i]:
             causes.append(JOINED)
-            if i not in stair_rooms and any(a["rooms"][s]["region"] in joined[i] for s in stair_rooms):
+            if i not in stair_rooms and any(region[s] in joined[i] for s in stair_rooms):
                 causes.append(STAIR_BESIDE)
+        printed, both = x.get("printed_whole", (None, None))
+        if printed and abs(both - printed) / printed * 100 > AREA_PCT:
+            causes.append(f"The sheet prints {printed:.2f} m2 for this open space, and its two parts measure {both:.2f} m2 together. Which is right?")
         if any(e["kind"] == "assumed" for loop in x["loops"] for e in loop):
             causes.append(UNSURE_SIDE)
-        if x["outline_basis"] == "assumed" and not causes and "asked" not in x:
-            causes += [q["cause"] for q in a["questions"] if x["region"] in q["elements"] and not q["cause"].startswith(GENERIC)] or [UNSURE_SIDE]
+        open_split = "asked" in x and by_number[x["asked"]].waits
+        if x["outline_basis"] == "assumed" and not causes and not open_split:
+            causes += [q["cause"] for q in a["questions"] if region[i] in q["elements"] and not q["cause"].startswith(GENERIC)] or [UNSURE_SIDE]
         about = []                                            # what the space is, not how large
         if scrap:
             about = [SCRAP]
@@ -293,8 +323,7 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
             about = [NO_NAME + (f' The sheet prints "{", ".join(inside)}" there.' if inside else "")]
         elif len(x["names"]) > 1:
             about = [next((q.text for q in mine if q.kind == ak.SPLIT), OPEN_PLAN)]
-        open_split = "asked" in x and by_number[x["asked"]].waits
-        doubt = next((c for c in causes if c != STAIR), by_number[x["asked"]].text if open_split else UNSURE_SIDE if x["outline_basis"] == "assumed" else None)
+        doubt = by_number[x["asked"]].text if open_split else next((c for c in causes if c != STAIR), UNSURE_SIDE if x["outline_basis"] == "assumed" else None)
         assumed = ask(doubt) if doubt else None
         named = None if len(x["names"]) == 1 else ask((about or [STAIR])[0])
         word, told = x["ceiling"], None
@@ -315,12 +344,12 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
             continue
         for c in dict.fromkeys((*causes, *([doubt] if doubt else []), *about, *(q.text for q in mine), *(() if scrap or i in stair_rooms else (FINISH,)))):
             ask(c, rid)
-    held = {**{x["region"]: ids.get((st, i)) for i, x in a["rooms"].items()}, **{i: ids.get((st, i)) for i in (*a["rooms"], *a["walls"])},
+    held = {**{i: ids.get((st, i)) for i in (*a["rooms"], *a["walls"])},
             **{x["id"]: ids.get((st, i)) for i, x in a["walls"].items()}, **{x["id"]: ids.get((st, x["from"])) for x in a["gaps"]}}
     for q in a["questions"]:                                  # what is left of the reading's own questions, its ids said as ours
-        if q["cause"].startswith(GENERIC) or "an open line" in q["cause"] or "holds 2 names" in q["cause"]:
+        if q["cause"].startswith(GENERIC) or "holds 2 names" in q["cause"] or ("an open line" in q["cause"] and set(region.values()) & set(q["elements"])):
             continue
-        on = [held[e] for e in q["elements"] if held.get(e)]
+        on = [y for e in q["elements"] for y in (held.get(e), *(ids.get((st, i)) for i, was in region.items() if was == e)) if y]
         ask(_plain(q["cause"]), *(dict.fromkeys(on) or (st,)))
 
 

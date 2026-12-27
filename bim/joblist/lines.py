@@ -4,7 +4,7 @@ Every line names the elements it was read from, how, its basis and its questions
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from itertools import pairwise
 
@@ -40,6 +40,7 @@ class Line:
     room: str | None = None               # the room it is about, so two readings can be paired by place
     waits: tuple[int, ...] = ()           # the questions to the estimator it waits for, by number
     apart: bool = False                   # listed, and in no total
+    doubt: bool = False                   # doors: the ones in doubt, a line of their own beside the clear ones of that size
 
     @property
     def clear(self) -> bool:
@@ -48,8 +49,20 @@ class Line:
         return self.basis not in (Basis.ASSUMED, Basis.MISSING, Basis.BY_EYE) and not self.waits
 
     @property
-    def key(self) -> tuple[str, str, str]:
-        return self.storey, self.item, self.room or self.what
+    def key(self) -> tuple[str, str, str, bool]:
+        """What no other line of the list has: `keyed` raises when two share one."""
+        return self.storey, self.item, self.room or self.what, self.doubt
+
+
+def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple[str, str, str, bool], Line]:
+    """The lines by key, `room` naming each room as another reading does. Two with one key are an error: one would stand for the other."""
+    out = {}
+    for x in lines:
+        key = replace(x, room=room(x.room)).key if x.room else x.key
+        if key in out:
+            raise ValueError(f"two lines of the list have one key: {key}")
+        out[key] = x
+    return out
 
 
 def lines(m: BimModel, asks: Sequence[ak.Ask] = ()) -> list[Line]:
@@ -58,7 +71,9 @@ def lines(m: BimModel, asks: Sequence[ak.Ask] = ()) -> list[Line]:
     for st in m.storeys:
         listed = [r for r in m.rooms.values() if r.storey == st and is_listed(r)]
         out += _rooms(m, st, listed, asks) + _doors(m, st) + _walls(m, st)
-    return with_totals([_scaled(x, asks) for x in out])
+    out = with_totals([_scaled(x, asks) for x in out])
+    keyed(out)                                                # no two may share a key
+    return out
 
 
 def with_totals(lines: Sequence[Line]) -> list[Line]:
@@ -275,7 +290,7 @@ def _doors(m: BimModel, st: str) -> list[Line]:
         ids = tuple(o.id for o in doors)
         out.append(Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, len(doors), "nr", Basis.ASSUMED if doubt else Basis.CALCULATED, ids,
                         _once(o.source for o in doors), "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""),
-                        tuple(c for c in _asked(m, *ids) if c not in NOT_ON_LINES)))
+                        tuple(c for c in _asked(m, *ids) if c not in NOT_ON_LINES), doubt=doubt))
     return out
 
 
@@ -337,4 +352,4 @@ def _once(sources) -> tuple[Source, ...]:
     return tuple(dict.fromkeys(sources))
 
 
-__all__ = ["Line", "called", "is_listed", "lines", "no_skirting", "sides", "skirting", "with_totals"]
+__all__ = ["Line", "called", "is_listed", "keyed", "lines", "no_skirting", "sides", "skirting", "with_totals"]

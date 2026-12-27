@@ -111,6 +111,13 @@ def test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines():
     assert h.STAIR in causes and any("could not be held" in c for c in causes)
 
 
+def test_the_stair_is_looked_for_in_each_corridor_with_no_hole_seen_in_it():
+    a = d.upper()
+    a["rooms"]["R2"]["is"] = "corridor"
+    _, got = lines(readings(upper=a, seen_f=[eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))]))
+    assert h.STAIR_IN not in get(got, F, li.FLOOR, "Landing").questions and h.STAIR_IN in get(got, F, li.FLOOR, "Bathroom").questions
+
+
 def test_a_lift_printed_in_a_room_and_a_room_with_no_name():
     a = d.ground()
     a["unsure_texts"] = [{"text": "Lift", "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
@@ -167,6 +174,107 @@ def test_two_readings_over_two_percent_apart_are_a_question_and_the_total_says_s
     assert "is a question" in get(got, G, li.FLOOR, li.TOTAL).how
 
 
+ONE_SIZE = d.doors(d.door(1, "P", (5.05, 1.0)), d.door(2, "P", (5.05, 3.0)), d.door(3, "P", (5.05, 4.5), doubts=["two tags stand by it"]))
+
+
+def test_a_clear_and_a_doubted_door_of_one_size_are_two_lines_never_mixed():
+    (a, one), (b, two) = lines(readings(g_doors=ONE_SIZE)), lines(readings(g_doors=ONE_SIZE))
+    pairs = [(x.quantity, x.clear) for x in one if x.item == li.INSIDE_DOOR]
+    assert pairs == [(2, True), (1, False)] and len({x.key for x in one}) == len(one)
+    got, rows, extra = compare(one, two, pair_rooms(a, b))
+    assert got == one and extra == [] and all(r.agrees for r in rows)
+    assert changed(one, two, pair_rooms(a, b)) == []
+
+
+def test_doors_of_one_size_are_compared_by_their_count_and_a_doubt_that_goes_is_one_change():
+    fewer = d.doors(*ONE_SIZE["doors"][:2])
+    sure = d.doors(*({**x, "doubts": []} for x in ONE_SIZE["doors"]))
+    (a, one), (b, two), (c, three) = (lines(readings(g_doors=x)) for x in (ONE_SIZE, fewer, sure))
+    got = [x for x in compare(one, two, pair_rooms(a, b))[0] if x.item == li.INSIDE_DOOR]
+    assert all(DIFFER in x.questions and "gave 2.00 nr of this size, where this one has 3" in x.how for x in got) and len(got) == 2
+    assert not any(DIFFER in x.questions for x in compare(one, three, pair_rooms(a, c))[0] if x.unit == "nr")
+    doors = [(x and x.quantity, y and y.quantity) for x, y in changed(one, three, pair_rooms(a, c)) if (x or y).item == li.INSIDE_DOOR]
+    assert doors == [(2, 3), (1, None)]
+
+
+def test_two_lines_with_one_key_are_an_error():
+    x = get(lines(readings())[1], F, li.FLOOR, "Bathroom")
+    for made in (lambda: li.keyed([x, x]), lambda: compare([x, x], [x], {}), lambda: compare([x], [x, x], {}), lambda: changed([x], [x, x], {})):
+        with pytest.raises(ValueError, match="one key"):
+            made()
+
+
+# ---- nothing found is dropped in silence --------------------------------------------------------------------
+
+THIN = {**d.wall(((3.0, 1.0), (3.0, 2.0)), ((3.02, 1.0), (3.02, 2.0))), "id": "X"}
+OUT = {"id": "K1", "wall": "S", "at": [6.5, -0.15], "hole": [1.0, 2.1], "mark": "D9"}
+FAR = {"mark": "D9", "at": [4.0, 3.0], "hole": [1.0, 2.1]}
+FOUND = {                                 # what a reading can hold, and what it is: (where it is kept, the thing)
+    "a wall held": ("walls", {**d.wall(((3.0, 0.0), (3.0, 1.0)), ((3.1, 0.0), (3.1, 1.0))), "id": "X"}),
+    "a wall the validator refuses": ("walls", THIN),
+    "a wall the reading could not hold": ("not_held", {"id": "X", "what": "wall", "rule": "thickness", "message": "It is 20 mm thick."}),
+    "a room the validator refuses": ("rooms", d.east("RG9", "Store")),
+    "a room the reading could not hold": ("not_held", {"id": "RG9", "what": "room", "names": ["Store"], "rule": "rooms-overlap", "message": "It lies over another."}),
+    "a glass screen": ("glass", {"id": "S1", "start": [1.0, 1.0], "end": [2.0, 1.0], "what": "glass screen", "space": "RG1"}),
+    "an open line in no room": ("questions", {"id": "Q1", "cause": "G1, an open line: where does it stand? Nothing printed says", "elements": ["G1"]}),
+    "a question of the reading": ("questions", {"id": "Q1", "cause": "is it a glass screen between two rooms?", "elements": ["S1"]}),
+    "an inside door": ("doors", d.door(1, "P", (5.05, 1.0))),
+    "an inside door the validator refuses": ("doors", d.door(1, "P", (5.05, 1.0), 9.0)),
+    "an inside door in a wall not held": ("doors", d.door(1, "X", (3.0, 1.5))),
+    "an inside door the doors run could not hold": ("doors not held", {**d.door(1, "P", (5.05, 1.0)), "rule": "opening-in-wall", "message": "It runs past the wall's end."}),
+    "an open way": ("doors", d.door(1, "P", (5.05, 1.0), kind="opening", leaf="not said", leaf_w=None, leaf_h=None, mark=None)),
+    "an outside door": ("outside", OUT),
+    "an outside door with no size": ("outside", {**OUT, "hole": [None, None]}),
+    "an outside door in a wall not held": ("outside", {**OUT, "wall": "X"}),
+    "a door's swing at an outside wall with no tag": ("outside", {**OUT, "mark": None, "hole": None}),
+    "a tag by an outside wall": ("loose_tags", {**FAR, "at": [6.5, -0.5]}),
+    "a tag by no wall": ("loose_tags", FAR),
+    "a tag on a sheet that does not fit": ("tags_with_no_door", "D9"),
+    "a hole": ("seen", eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))),
+    "a hole in no room": ("seen", eye.Hole("Attic", (3.0, 2.0), SEEN, (0.0, 0.0))),
+    "a bay": ("seen", eye.Bay("Landing", (2.5, -0.3), 2.0, 1.4, 0.6, SEEN)),
+    "a bay in no room": ("seen", eye.Bay("Attic", (2.5, -0.3), 2.0, 1.4, 0.6, SEEN)),
+    "a ceiling": ("seen", eye.Ceiling(("Landing",), "flat", SEEN)),
+    "a ceiling in no room": ("seen", eye.Ceiling(("Attic",), "flat", SEEN)),
+}
+
+
+def read(place, *things):
+    """All a person can read of the list when the upper storey's reading holds these things: its lines, questions and "not measured"."""
+    a, doors, seen = d.upper(), {**d.doors(), "not_held": [], "tags_with_no_door": [], "places": {"K1": {"leaves": 1}}}, []
+    a["glass"] = []
+    for n, x in enumerate(things):
+        if place in ("walls", "rooms"):
+            a[place][f"X{n}" if n else "X"] = x
+        elif place in ("not_held", "glass", "questions"):
+            a[place].append(x)
+        elif place == "seen":
+            seen.append(x)
+        else:
+            doors[{"doors not held": "not_held"}.get(place, place)].append(x)
+    held = h.hold(readings(upper=a, f_doors=doors, seen_f=seen))
+    got = li.lines(held.model)
+    return ({(x.storey, x.item, x.what, round(x.quantity, 3), x.basis, x.questions) for x in got} | {(q.storey, q.cause) for q in held.model.questions.values()}
+            | {(x.name, x.storey, x.why) for x in (*needs.not_measured(got, (G, F)), *needs.left_out(held.model, ()))})
+
+
+@pytest.mark.parametrize("name", FOUND)
+def test_everything_the_reader_found_is_a_line_a_question_or_not_measured(name):
+    place, thing = FOUND[name]
+    assert read(place, thing) - read(place), f"{name}: nothing in the list tells of it"
+
+
+@pytest.mark.parametrize("name", [n for n in FOUND if "not hold" in n or "not held" in n or "refuses" in n or "no tag" in n])
+def test_two_things_lost_the_same_way_are_said_to_be_two(name):
+    place, thing = FOUND[name]
+    assert read(place, thing, thing) - read(place, thing)
+
+
+def test_what_we_find_and_never_measure_stands_on_the_not_measured_page():
+    said = " ".join(n.name for n in needs.not_measured(lines(readings())[1], (G, F)))
+    assert "Windows" in said and "boxings" in said                # a break in an outside wall with no tag and no swing; a pier
+
+
 # ---- read by eye from another sheet -------------------------------------------------------------------------
 
 BAY = eye.Bay("Kitchen", (2.5, -0.3), 2.0, 1.4, 0.6, SEEN)
@@ -185,6 +293,25 @@ def test_a_bay_read_by_eye_adds_its_floor_and_is_never_sure():
     assert p[1].quantity - p[0].quantity == pytest.approx(2 * 0.1757 + 2 * 0.6 + 1.1515 - 2.0, abs=1e-3) and not p[1].clear
     r = [get(x, G, li.ROUND).quantity for x in (was, now)]
     assert r[1] - r[0] == pytest.approx(1.4 + 2 * 0.6 * math.sqrt(2) - 2.6, abs=1e-6)       # the ring still closes
+
+
+def in_doubt(cause, basis="assumed"):
+    a = d.ground()
+    a["rooms"]["R1"]["outline_basis"] = basis
+    a["questions"] = [{"id": "Q1", "cause": cause, "elements": ["RG1"]}]
+    return a
+
+
+@pytest.mark.parametrize(("cause", "said"), [("is a side of this space open?", "is a side of this space open?"), ("G1, an open line: where does it stand?", h.JOINED)])
+def test_a_bay_or_an_answer_does_not_settle_another_doubt_on_the_outline(cause, said):
+    a = in_doubt(cause)
+    x = get(lines(readings(ground=a, seen_g=[BAY]))[1], G, li.FLOOR, "Kitchen + Dining Room (one open space)")
+    assert x.basis is Basis.ASSUMED and said in x.questions
+    two = (ask(4, ak.SPLIT, "one", rooms=((G, "Kitchen"),), corner=(2.1, 3.9), answer="two"),)
+    _, got = lines(readings(ground=a), two)
+    for name in ("Kitchen", "Dining Room"):
+        x = get(got, G, li.FLOOR, name)
+        assert x.basis is Basis.ASSUMED and said in x.questions and not x.waits
 
 
 def test_a_bay_with_no_such_room_is_said():
@@ -306,6 +433,18 @@ def test_a_space_parted_for_now_is_held_and_both_parts_wait(said):
         assert get(got, G, li.FLOOR, name).quantity == pytest.approx(m2) and h.UNSURE_SIDE not in get(got, G, li.FLOOR, name).questions
 
 
+@pytest.mark.parametrize(("said", "printed"), [(None, 25.59), ("two", 25.59), (None, 20.0), ("two", 20.0)])
+def test_two_halves_never_keep_the_printed_area_of_the_whole(said, printed):
+    a = d.ground()
+    a["rooms"]["R1"] |= {"printed_m2": printed, "outline_basis": "assumed" if printed == 20.0 else "calculated"}
+    m, got = lines(readings(ground=a), (ask(4, ak.SPLIT, "two", rooms=((G, "Kitchen"),), corner=(2.1, 3.9), answer=said),))
+    both = [get(got, G, li.FLOOR, x) for x in ("Kitchen", "Dining Room")]
+    assert [x.quantity for x in both] == [pytest.approx(8.19), pytest.approx(17.4)] and sum(x.quantity for x in both) == pytest.approx(25.59)
+    assert all(m.rooms[x.room].printed_area is None for x in both)
+    assert all(any("prints 20.00 m2" in q for q in x.questions) == (printed == 20.0) for x in both)        # the print is checked against their sum
+    assert all(x.waits == (() if said else (4,)) for x in both)
+
+
 @pytest.mark.parametrize("wrong", [{"along": "z"}, {"corner": None}, {"rooms": ()}])
 def test_a_split_that_does_not_say_where_is_an_error(wrong):
     with pytest.raises(ValueError, match="question 4"):
@@ -354,6 +493,7 @@ def test_what_changed_names_only_the_lines_that_moved():
 
 
 def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
+    # each storey has one door with no tag and no width read: the run goes through and says so
     pymupdf = pytest.importorskip("pymupdf")
     pytest.importorskip("numpy")
     from proto.w1272 import house
@@ -365,7 +505,7 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
         (tmp_path / name).write_text(json.dumps(x))
         return str(tmp_path / name)
     setting = {"job": "drawn", "sheet": "P-1", "page": 1, "storeys": [
-        {"name": n, "plan": str(tmp_path / "plan.pdf"), "box_mm": [0, 0, 200, 200], "scale": 50, "readings": [[saved(f"{k}.json", a), saved("doors.json", d.doors())]] * 2}
+        {"name": n, "plan": str(tmp_path / "plan.pdf"), "box_mm": [0, 0, 200, 200], "scale": 50, "readings": [[saved(f"{k}.json", a), saved("doors.json", d.doors(d.door(1, "P", (5.05, 3.0), mark=None, hole_w=[None, "missing"], leaf_w=[None, "missing"])))]] * 2}
         for n, k, a in ((G, "g", d.ground()), (F, "f", d.upper()))],
         "asks": [{"number": 1, "kind": "scaling", "text": "May we?", "says": {"yes": "Yes", "no": "No"}, "meanwhile": "yes"},
                  {"number": 3, "kind": "apart", "text": "Does the garage count?", "says": {"in": "Yes", "apart": "Apart", "in, no skirting": "Floor only"}, "meanwhile": "apart", "rooms": [[G, "Garage"]]}]}
