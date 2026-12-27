@@ -1,0 +1,120 @@
+{
+  "tree": "1f13d78c10d9ff8e31fc5da87bd1aedd49b1391a",
+  "head": "a3843a4133f083c4d954ebb8b99dc88f32d4b337",
+  "base": "5c72ff0e07385297e5d47e113e2fb824761946c0",
+  "branch": "claude/bim-w1.284",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T20:42:39Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.284.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/answers.py",
+      "problem": "A look-at-the-plan doubt (`Seen.elements`) holds opening ids as held before any answer. When an answer drops a door, `work` holds the house again without it. Opening ids are handed out in add order (`BimModel._take(\"O\")`), so every later door is renumbered. `_looked` then matches the old ids against the new lines. A doubt about door O2 moves to whichever door is now O2, or vanishes, and the real door can read as clear.",
+      "fix": "Before the second `hold`, turn each `Seen.elements` entry into its lasting name using the first `_names(both)`. After the second hold, map those names back to the new held ids, leaving out dropped doors, and pass the translated `Seen` to `_looked`. Add a test: a `Seen` on the second of two doors stays on that door after the first is answered \"no\"."
+    },
+    {
+      "file": "bim/joblist/answers.py",
+      "problem": "An answer that names no question or no place is silently accepted. This covers a mistyped key, or a stale answers file after a place name changed. `work` ignores the key, and `_in_words` falls back to `q.text if q else a.question` and to the raw value `v`. The run then records it under \"Your answers\" as given, changing nothing, while the real question stays open. `told_from` only raises for a bad choice at a known place. This is a silent default where an unknown value should raise (guideline rule 7).",
+      "fix": "In `play`, raise `ValueError` when an answer's question is not in `was.questions`, or a key in `a.spots` is not one of that question's spot places. Keep the existing `ak.answered` check for hand-written `ask N` keys. Add a test with an unknown place and one with an unknown question."
+    },
+    {
+      "file": "proto/w1272/workbook.py",
+      "problem": "The \"Read me first\" warning now picks any `floor_hole` question, including one already answered. `got[\"questions\"]` keeps settled places. After a person answers \"No, there is no hole\", the workbook still says \"A hole in a floor is still in our numbers, so the totals are too high\". That contradicts their answer and the lines marked as said by them.",
+      "fix": "Show the warning only for `floor_hole` places still open, meaning the answer is not \"No, there is no hole\". Use the matching entry in `q[\"says\"]` for that place, not always `says[0]`. `says` is de-duplicated in house.py, so pair each text with its answer there before de-duplicating."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/answers.py",
+          "problem": "A look-at-the-plan doubt (`Seen.elements`) holds opening ids as held before any answer. When an answer drops a door, `work` holds the house again without it. Opening ids are handed out in add order (`BimModel._take(\"O\")`), so every later door is renumbered. `_looked` then matches the old ids against the new lines. A doubt about door O2 moves to whichever door is now O2, or vanishes, and the real door can read as clear.",
+          "fix": "Before the second `hold`, turn each `Seen.elements` entry into its lasting name using the first `_names(both)`. After the second hold, map those names back to the new held ids, leaving out dropped doors, and pass the translated `Seen` to `_looked`. Add a test: a `Seen` on the second of two doors stays on that door after the first is answered \"no\"."
+        },
+        {
+          "file": "bim/joblist/answers.py",
+          "problem": "An answer that names no question or no place is silently accepted. This covers a mistyped key, or a stale answers file after a place name changed. `work` ignores the key, and `_in_words` falls back to `q.text if q else a.question` and to the raw value `v`. The run then records it under \"Your answers\" as given, changing nothing, while the real question stays open. `told_from` only raises for a bad choice at a known place. This is a silent default where an unknown value should raise (guideline rule 7).",
+          "fix": "In `play`, raise `ValueError` when an answer's question is not in `was.questions`, or a key in `a.spots` is not one of that question's spot places. Keep the existing `ak.answered` check for hand-written `ask N` keys. Add a test with an unknown place and one with an unknown question."
+        }
+      ],
+      "seconds": 86.6,
+      "tokens": {
+        "input": 571857,
+        "output": 11612
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.8,
+      "tokens": {
+        "input": 72693,
+        "output": 1457
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/flows.md",
+        "decisions/0123-a-look-at-the-plan-is-asked-for-too.md",
+        "proto/w1272/house.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.284.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1272/workbook.py",
+          "problem": "The \"Read me first\" warning now picks any `floor_hole` question, including one already answered. `got[\"questions\"]` keeps settled places. After a person answers \"No, there is no hole\", the workbook still says \"A hole in a floor is still in our numbers, so the totals are too high\". That contradicts their answer and the lines marked as said by them.",
+          "fix": "Show the warning only for `floor_hole` places still open, meaning the answer is not \"No, there is no hole\". Use the matching entry in `q[\"says\"]` for that place, not always `says[0]`. `says` is de-duplicated in house.py, so pair each text with its answer there before de-duplicating."
+        }
+      ],
+      "seconds": 38.7,
+      "tokens": {
+        "input": 141510,
+        "output": 5335
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 137.3,
+  "tokens": {
+    "input": 786060,
+    "output": 18404
+  }
+}
