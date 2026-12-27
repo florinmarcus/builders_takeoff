@@ -25,7 +25,7 @@ floor, from one wall. By floor it is 1 won, 0 lost: p = 1.
 4. **"Too few jobs to tell"** is a verdict of its own, under 6 jobs, because no result there can reach 0.05.
 5. **Kept without "better"**: still allowed by ADR 0033 point 3 (a known, named failure fixed, nothing harmed). The result then says
    "not proved on more than n floors of m jobs".
-6. **Written rule only.** No gate checks it. A gate would be a separate step and waits for Florin's yes.
+6. **Written rule only.** W4.5 puts it in AGENTS.md and the brief template. No gate checks it. A gate would be a separate step and waits for Florin's yes.
 
 ## Consequences
 

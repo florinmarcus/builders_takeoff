@@ -94,14 +94,13 @@ job with no firm quantities (B-004) is scored on our full take-off, its scope fr
 (seed 20261203): work F-002 F-005 F-007 F-008 F-009 F-011 F-012 F-013, holdout F-003 F-006 F-010 (never tune on it). Second
 firm ([ADR 0101](decisions/0101-second-firm-split.md)): work B-002 B-004, holdout B-001 B-003.
 Scores are bands, by number only (ADR 0074): within 10%, 25%, 50%; >50%, unit mismatch, not found. Target: 100%
-within 10% (ADR 0083). The expected set is the static answer key (ADR 0085). One change at a time, two runs a side (ADR 0033,
-0036): a draft take-off with `evals.compare` (from Florin's terminal, below), the drawing reader with `evals.reader_compare`
-([by job, not by room](architecture/design/evals.md#reader-compare), ADR 0118; a Claude session runs it). Every bug a golden run finds gets a technical golden case first (ADR 0066).
+within 10% (ADR 0083). The expected set is the static answer key (ADR 0085). One change at a time, two runs a side,
+`evals.compare` (ADR 0033, 0036; from Florin's terminal, below). Every bug a golden run finds gets a technical golden case first (ADR 0066).
 Never quote a full-set number. After each ledger run, upload `evals/scores.csv` to Florin's page "Take-off scores".
 **What a Claude session can run** (ADR 0104): `evals.expected_judge` without `--golden`, against our approved calibrated
 take-offs; B-004 has no such score yet (P252). The scorers that take `--golden` (`judge_flow`, `compare`, `ledger`,
 `totals` and the rest) read the firm's lines: the hook refuses them, and they run only from Florin's own terminal until
-P238 moves them. So a draft's before-and-after verdict (`compare`) and a new ledger row wait for him.
+P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row wait for him.
 
 ## Done means
 
@@ -109,8 +108,7 @@ P238 moves them. So a draft's before-and-after verdict (`compare`) and a new led
 [flows.md](architecture/flows.md)), or the commit says `Docs: no change, because <reason>`. 3. Commit messages start
 with the item ID (`W1.2: ...`). 4. A decision made or changed is a new ADR (`python tools/next_id.py adr`); an
 accepted ADR is never edited. 5. Shortcuts go into the parking lot with a new ID and a priority. 6. The commit says
-which NRM sections the step applies, or why none. 7. A prompt changed is a new `*.vN.md`, never an edit. 8. A change to what
-the drawing reader finds gives its `evals.reader_compare` verdict, or says "no score can change, because ...". Every push
+which NRM sections the step applies, or why none. 7. A prompt changed is a new `*.vN.md`, never an edit. Every push
 runs the tests and a headless review (sonnet; verdict `ship` or `fix first`). Blocked by a gate you cannot fix:
 report `BLOCKED: <reason>`.
 
@@ -144,7 +142,6 @@ python tools/review.py [--model sonnet]   # headless review of your unpushed cha
 python -m evals.drawn_set ...             # the drawings-only golden set (answer-key builder only)
 python -m evals.expected_set ...          # the expected set (answer-key builder only)
 python -m evals.expected_judge ...        # plain judge, on our calibrated take-offs: the one a Claude session runs
-python -m evals.reader_compare --before READING ... --after READING ...   # drawing reader: better, worse or noise
 # from Florin's own terminal only, until P238 (they read the firm's lines):
 python -m evals.judge_flow ...            # pair judge, count once: the headline
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]

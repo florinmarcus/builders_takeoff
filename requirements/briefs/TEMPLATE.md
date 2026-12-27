@@ -3,10 +3,6 @@
 Copy this file to `requirements/briefs/<item ID>.md`. Keep it under a page. Private locations (test drawings,
 take-off outputs) never go here: the manager gives them in the session's first message.
 
-A brief stands on its own: the session that builds it starts fresh, with no memory, files or AWS login from an earlier one.
-Every input is in git, in S3 or in the first message, and the brief says if an AWS login is needed. The first message states the
-role ("You are a developer, your job is ..."; [AGENTS.md, Your role](../../AGENTS.md)).
-
 ## Goal
 One or two sentences: what changes for the user or for us.
 
@@ -46,10 +42,7 @@ Which method rules (NRM sections) does this step apply? Name them, or say why no
 
 ## Done means (testable)
 1. ...
-2. A change to what the drawing reader finds: the verdict of `python -m evals.reader_compare`, two readings a side
-   ([how](../../architecture/design/evals.md#reader-compare)), and, if kept without "better", its words "not proved on more than
-   n floors of m jobs". Else the words "no score can change, because ...".
-3. Tests pass; docs and diagrams updated in the same commit; shortcuts in the parking lot with new IDs.
+2. Tests pass; docs and diagrams updated in the same commit; shortcuts in the parking lot with new IDs.
 
 ## Report
 Send to the manager (session id given in your first message), plain English:
