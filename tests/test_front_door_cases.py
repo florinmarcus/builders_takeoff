@@ -193,3 +193,45 @@ def folder(seed):
 @pytest.mark.parametrize("seed", range(12))
 def test_nothing_of_a_random_folder_is_lost(go, seed):
     go(**{f"n{k}": one(**s) for k, s in enumerate(folder(seed))})         # the ledger stops the run if anything is
+
+
+# ---- 4. one storey reader --------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("text,floors", [
+    ("Ground Floor Plan - Level 0", ("ground",)), ("Level 0 Ground Floor Plan", ("ground",)), ("L0 Plan", ("level 0",)), ("L00 Plan", ("level 0",)), ("Lvl 1 Plan", ("level 1",)), ("GF Plan", ("ground",)),
+    ("Level -1 Plan", ("level -1",)), ("Level G Plan", ("ground",)), ("Lower Ground Floor Level Plan", ("lower ground",)), ("Upper Ground Floor Plan", ("upper ground",)), ("Raised Ground Floor Plan", ("upper ground",)),
+    ("Lower Ground and Ground Floor Plans", ("lower ground", "ground")), ("Basement 2 Plan", ("basement 2",)), ("9th Floor Plan", ("floor 9",)), ("Ninth Floor Plan", ("floor 9",)), ("Level 1 to 3 Plan", ("level 1", "level 2", "level 3")),
+    ("Levels 1 & 2 Plan", ("level 1", "level 2")), ("Second Fix Electrical - Ground Floor Plan", ("ground",)), ("Loft Conversion - First Floor Plan", ("first",)), ("Loft Conversion Plan", ("attic",)),
+    ("Ground and Level 1 Plans", ("ground", "level 1")), ("Ground Floor Plan 1 : 50", ("ground",)), ("Plot 2 Level 1 Plan", ("level 1",)), ("Level 1 - 1:100", ("level 1",)),
+])
+def test_what_floor_a_line_names(text, floors):
+    from bim.reader.job.storeys import storeys_in
+
+    assert storeys_in(text) == floors
+
+
+@pytest.mark.parametrize("titles,floors", [
+    (("Ground Floor Plan - Level 0", "First Floor Plan - Level 1"), {"ground", "first"}),
+    (("L0 Plan", "L1 Plan"), {"ground", "first"}),
+    (("Level -1 Plan", "Ground Floor Plan", "Level 1 Plan"), {"basement", "ground", "first"}),
+    (("Level -1 Plan", "Level 0 Plan"), {"basement", "ground"}),
+    (("Basement Plan", "Lower Ground Floor Plan", "Ground Floor Plan"), {"basement", "lower ground", "ground"}),
+    (("Upper Ground Floor Plan", "Lower Ground Floor Plan", "Ground Floor Plan"), {"upper ground", "lower ground", "ground"}),
+    (("Ground Floor Plan - Level 1", "Level 2 Plan"), {"ground", "first"}),               # this job counts from one
+    (("Level 1 Plan", "Level 2 Plan"), {"level 1", "level 2"}),                           # nothing says where it counts from
+    (("Ground Floor Plan - Level 1", "First Floor Plan - Level 1", "Level 2 Plan"), {"ground", "first", "level 2"}),
+])
+def test_one_numbering_for_the_job(go, titles, floors):
+    got = go(**{f"f{k}": one(t, f"QX/30{k}") for k, t in enumerate(titles)})
+    assert set(got.plans) == floors and not got.asked and len({f["settings"] for f in got.rec["floors"]}) == len(titles)
+
+
+def test_ceilings_and_sections_go_by_the_same_numbering(go):
+    got = go(a=ground(), b=one("Level 1 Plan", "QX/302", rooms=UP), c=one("Level 01 Ceiling Plan", "QX/303"), s=section("First Floor FFL", "Level 0 FFL"))
+    assert not got.asked and [bool(p["ceiling"]) for p in got.rec["plans"]] == [False, True]
+    assert "second" in go(a=ground(), b=one("Level 1 Plan", "QX/302", rooms=UP), s=section("Level 2 FFL", "Level 1 FFL")).asked["a floor with no plan"]
+
+
+def test_ceilings_of_a_job_that_counts_from_nought(go):
+    got = go(**{f"f{k}": one(t, f"QX/30{k}") for k, t in enumerate(("Level 00 Plan", "Level 01 Plan", "Level 00 Ceiling Plan", "Level 01 Ceiling Plan"))})
+    assert [(p["storey"], got.drawing[p["ceiling"]]["file"]) for p in got.rec["plans"]] == [("ground", "f2.pdf"), ("first", "f3.pdf")]

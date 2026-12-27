@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, PageView, hull
 from bim.reader.job.room_names import is_room
+from bim.reader.job.storeys import floor_of, ground_level, number_of, storeys_in
 from bim.reader.job.title_block import Block, read_block, strips, within
 from bim.reader.job.titles import (
     NOT_TO_SCALE,
@@ -20,7 +21,6 @@ from bim.reader.job.titles import (
     plain,
     said,
     scales_in,
-    storeys_in,
 )
 
 BIG_LETTERS = 1.4               # a title with no scale by it is written so much larger than most of the page
@@ -59,6 +59,7 @@ class Page:
     block: Block
     drawings: tuple[Drawing, ...]
     instead: str = ""              # the page that stands for this one: a later revision, a copy
+    ground: int | None = None      # the number this job gives its ground floor
 
     @property
     def said(self) -> Said:
@@ -69,7 +70,14 @@ def sheet_said(block: Block) -> Said:
     """What the sheet says: its title, and its number where that is built the ISO 19650 way (building and level)."""
     s = said(block.title)
     house, level = coded(block.number)
-    return replace(s, building=s.building or house, storeys=(level,) if level and (not s.storeys or s.storeys[0].startswith("level ")) and len(s.storeys) < 2 else s.storeys)
+    return _on(replace(s, building=s.building or house), (level,) if level else ())
+
+
+def _on(s: Said, storeys: tuple[str, ...]) -> Said:
+    """`s` with the one floor another line gives it, where it names none, or only a level's number; then the two together say which floor that number is."""
+    if len(storeys) != 1 or len(s.storeys) > 1 or s.storeys and (n := number_of(s.storeys[0])) is None:
+        return s
+    return replace(s, storeys=storeys, twice=s.twice or ((n, storeys[0]) if s.storeys and number_of(storeys[0]) is None else None))
 
 
 @dataclass(frozen=True)
@@ -194,9 +202,7 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
 def _with_sheet(own: Said, sheet: Said) -> Said:
     """What a drawing's own title leaves out, the sheet's title says: "Ground Floor Plan" on a sheet called "Electric Plans"."""
     worse = sheet if sheet.rank > own.rank else own
-    one = sheet.storeys if len(sheet.storeys) == 1 else ()
-    return replace(own, storeys=one if one and (not own.storeys or own.storeys[0].startswith("level ")) and len(own.storeys) < 2 else own.storeys, purpose=worse.purpose, rank=worse.rank,
-                   status=own.status or sheet.status, building=own.building or sheet.building, part=own.part or sheet.part)
+    return replace(_on(own, sheet.storeys), purpose=worse.purpose, rank=worse.rank, status=own.status or sheet.status, building=own.building or sheet.building, part=own.part or sheet.part)
 
 
 def _whose(titles, patches: list[Box]) -> dict[int, Box]:
@@ -308,6 +314,13 @@ def _later(a: str, b: str) -> bool | None:
     return None
 
 
+def one_numbering(pages: Sequence[Page]) -> list[Page]:
+    """Every level's number turned into its floor, the same for plans, ceilings and all others."""
+    said_ = [d.said for p in pages for d in p.drawings]
+    zero = ground_level((s for x in said_ for s in x.storeys), (x.twice for x in said_ if x.twice))
+    return [replace(p, ground=zero, drawings=tuple(replace(d, said=replace(d.said, storeys=tuple(dict.fromkeys(floor_of(s, zero) for s in d.said.storeys)))) for d in p.drawings)) for p in pages]
+
+
 def renamed(page: Page, words: dict[str, tuple[str, str, str]]) -> Page:
     """The AI's words for the drawings code could not name: kind, storey, and existing or proposed, by id."""
     out = []
@@ -324,4 +337,4 @@ def nameless(pages: Iterable[Page]) -> list[Drawing]:
     return [d for p in pages if not p.instead for d in p.drawings if not d.said.kind and (d.box or p.view.paper != "A4" or not p.view.texts) or d.said.kind == "floor plan" and not d.storey and d.box]
 
 
-__all__ = ["CODE", "MIXED", "Drawing", "Page", "Question", "area", "drop_old", "nameless", "one_a_cause", "read_page", "renamed"]
+__all__ = ["CODE", "MIXED", "Drawing", "Page", "Question", "area", "drop_old", "nameless", "one_a_cause", "one_numbering", "read_page", "renamed"]

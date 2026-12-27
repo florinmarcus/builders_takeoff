@@ -29,6 +29,7 @@ from bim.reader.job.drawing_list import (
     drop_old,
     nameless,
     one_a_cause,
+    one_numbering,
     read_page,
     renamed,
 )
@@ -42,7 +43,8 @@ from bim.reader.job.plan_choice import (
     not_in_folder,
 )
 from bim.reader.job.scale_check import ScaleSaid, check, dimensions
-from bim.reader.job.titles import KINDS, STOREYS
+from bim.reader.job.storeys import STOREYS
+from bim.reader.job.titles import KINDS
 
 PROMPT = HERE / "prompts" / "name_drawings.v1.md"
 AT_ONCE = 12                     # pictures in one question to the AI
@@ -206,8 +208,9 @@ def settings(job: Job, choice: Choice, scales: dict[str, ScaleSaid]) -> list[dic
         d, s = job.drawing(p.drawing), scales[p.drawing]
         if not s.scale:
             continue
-        name = " ".join(x for x in (p.building.capitalize() if many else "", f"{p.storey} floor" if " " not in p.storey and p.storey not in ("mezzanine", "basement", "attic") else p.storey, f"part {p.part}" if p.part else "") if x)
-        to = job.out / "settings" / re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+        name = " ".join(x for x in (p.building.capitalize() if many else "", p.storey if re.match(r"level|floor|basement|mezzanine|attic", p.storey) else f"{p.storey} floor", f"part {p.part}" if p.part else "") if x)
+        folder = re.sub(r"[^a-z0-9]+", "-", name.lower().replace(" -", " minus ")).strip("-")
+        to = next(x for n in range(1, 99) if not (x := job.out / "settings" / (folder if n == 1 else f"{folder}-{n}")).exists())
         to.mkdir()
         plan = job.one_page(d.page)
         ceiling = job.drawing(p.ceiling) if p.ceiling else None
@@ -229,10 +232,11 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
     job.look(minutes)
     job.step(f"looked at {len(job.pages)} pages, {sum(len(p.drawings) for p in job.pages)} drawings", t)
     t = time.time()
-    job.pages, asks = drop_old(job.pages)
+    job.pages, asks = drop_old(one_numbering(job.pages))
     if ai and nameless(job.pages):
         job.step(f"the AI named {job.name(model, minutes)} drawings", t)
         t = time.time()
+    job.pages = one_numbering(job.pages)
     first = choose(job.pages)
     rivals = {i for p in first.plans if (alike := [o for o in p.others if job.drawing(o).said.rank == job.drawing(p.drawing).said.rank]) for i in (p.drawing, *alike)}
     values = {i: job.dimensions(i) for i in rivals}

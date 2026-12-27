@@ -114,7 +114,7 @@ def read(*files):
 
 
 def test_words_of_a_title():
-    assert said("Proposed Lower Ground Floor GA").storeys == ("basement",)
+    assert said("Proposed Lower Ground Floor GA").storeys == ("lower ground",)
     assert said("GROUND FLOOR").kind == "floor plan"
     assert said("First Floor Joist Layout").kind == "structure plan"
     assert (said("Level 02 Small Power Plan").storeys, said("Level 02 Small Power Plan").purpose) == (("level 2",), "services")

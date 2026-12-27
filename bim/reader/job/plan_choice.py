@@ -17,10 +17,20 @@ from bim.reader.job.drawing_list import (
     area,
     nameless,
     one_a_cause,
+    one_numbering,
 )
 from bim.reader.job.page_view import Box
+from bim.reader.job.storeys import (
+    STOREY_WORDS,
+    STOREYS,
+    WORDS,
+    floor_of,
+    height,
+    number_of,
+    storeys_in,
+)
 from bim.reader.job.title_block import within
-from bim.reader.job.titles import KINDS, STOREYS, WORDS, has, plain, storeys_in
+from bim.reader.job.titles import KINDS, has, plain
 
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
@@ -73,7 +83,7 @@ def _where(drawings: Iterable[Drawing]) -> dict:
 
 def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -> Choice:
     """One plan for each floor. `dimensions`: printed dimensions on a drawing, where they were counted."""
-    pages, dims, out = _levels(pages), dimensions or {}, Choice()
+    pages, dims, out = one_numbering(pages), dimensions or {}, Choice()
     byp = {p.id: p for p in pages}
     for p in pages:
         if p.instead:
@@ -91,7 +101,7 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
         for _, same in chosen:
             roofs.setdefault((house, storey), (same[0], at))
         out.left_out += [(d.id, "the reader takes one ceiling plan a floor: another is used") for _, same in chosen for d in same if d.id != roofs[house, storey][0].id]
-    for (house, storey), group in sorted(_floors(plans).items(), key=lambda f: (f[0][0], _height(f[0][1]))):
+    for (house, storey), group in sorted(_floors(plans).items(), key=lambda f: (f[0][0], height(f[0][1]))):
         _one_floor(house, storey, group, dims, roofs, out)
     used = {p.ceiling for p in out.plans}
     alone = [d for d, _ in roofs.values() if d.id not in used]
@@ -222,11 +232,8 @@ def _printed(p: Page, box: Box | None = None) -> dict[str, Box]:
         low = plain(t.text)
         if has(low, WORDS["level_words"]) or has(low, ["floor"]) and all(re.search(r"\d", w) or w in STOREY_WORDS for w in words):
             for s in storeys_in(t.text):
-                out.setdefault(s, t.box)
+                out.setdefault(floor_of(s, p.ground), t.box)
     return out
-
-
-STOREY_WORDS = {w for _, ps in WORDS["storeys"] for p in ps for w in p.split()} | {"floor", "level"}
 
 
 def _no_plan(pages: Sequence[Page], plans: Sequence[Plan], ceilings: Sequence[Drawing], asked: set[str]) -> list[Question]:
@@ -256,7 +263,7 @@ def _no_plan(pages: Sequence[Page], plans: Sequence[Plan], ceilings: Sequence[Dr
     for p in pages:
         if not p.instead and any(d.said.kind in ("section", "elevation") for d in p.drawings):
             for s, box in _printed(p).items():
-                if s in STOREYS and s not in there:
+                if number_of(s) is None and s not in there:
                     add(_floor(s), "a section or an elevation prints its level", (p.id, _round(box)))
     named = {d.id: d for p in pages for d in p.drawings}
     for p in plans:                                                  # "part 1 of 2", and no part 2
@@ -281,21 +288,6 @@ def much_smaller(chosen: Sequence[tuple[Plan, Drawing, float | None]]) -> list[Q
     names = ", ".join(_floor(p.storey, p.building, p.part) for p, _ in small)
     return [Question("a plan much smaller than the others", f"The plan of {names} is less than a third of the size of the largest plan.", ("it is the whole floor", "it is a detail, or one room or flat: leave it out"),
                      "Whether these are floors at all.", "They are measured.", **_where(d for _, d in small))]
-
-
-def _levels(pages: Sequence[Page]) -> list[Page]:
-    """"Level 2" is the second floor on a job that has a level 0, or a ground floor and another plan of a second floor (so the two are weighed, and
-    asked about); else it keeps its own name."""
-    named = {s for p in pages for d in p.drawings for s in d.said.storeys}
-    words = {f"level {int(c)}": s for c, s in WORDS["level_codes"].items() if c.isdigit() and ("level 0" in named or c != "00" and {"ground", s} <= named)}
-    return [replace(p, drawings=tuple(replace(d, said=replace(d.said, storeys=tuple(words.get(s, s) for s in d.said.storeys))) for d in p.drawings)) for p in pages]
-
-
-def _height(storey: str) -> tuple[int, str]:
-    if storey in STOREYS:
-        return STOREYS.index(storey), ""
-    n = CODE.search(storey)
-    return 100 + int(n[0]) if n else 999, storey
 
 
 def _round(b: Box) -> Box:
