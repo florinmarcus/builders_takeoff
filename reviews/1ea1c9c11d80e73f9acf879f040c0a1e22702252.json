@@ -1,0 +1,73 @@
+{
+  "tree": "1ea1c9c11d80e73f9acf879f040c0a1e22702252",
+  "head": "0cc15fdf60c7d62ca2216e78758c56b5faa118d7",
+  "base": "6e65b0038d7b111d9c3b81a1b53c4829dc7bfe87",
+  "branch": "claude/docs-w4.8",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:53:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.4,
+      "tokens": {
+        "input": 495795,
+        "output": 4949
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/inside.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.6,
+      "tokens": {
+        "input": 224414,
+        "output": 2350
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W4.8.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.6,
+      "tokens": {
+        "input": 54889,
+        "output": 1599
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 65.7,
+  "tokens": {
+    "input": 775098,
+    "output": 8898
+  }
+}
