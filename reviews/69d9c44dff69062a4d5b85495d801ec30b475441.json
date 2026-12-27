@@ -1,0 +1,75 @@
+{
+  "tree": "69d9c44dff69062a4d5b85495d801ec30b475441",
+  "head": "a43bf6a40a10f99e96941577fe96e5ba058b552f",
+  "base": "b085defec6bc5c6cc28ebc910d5264d4c7cf336a",
+  "branch": "claude/evals-w1.273",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:19:50Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.273.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/reader_compare.py",
+      "problem": "The new `Tally.sure_falls` (`self.sure_lost > 0 or total(self.after.sure) < total(self.before.sure)`) dropped the old `is not None` guards, so records that do not tell `sure` now crash the report. If the before records tell `sure` and the after records do not (for example a .json file of records without sure/found, which `Record` allows), `total(None)` is 0 and `sure_falls` is true. `sure_lines` then calls `_slash(t.after.sure)` on None and raises TypeError. It happens in `to_text`, outside `main`'s try block, so the run ends in a traceback instead of a report. `sure_lost > 0` can reach the same crash when only some after readings tell `sure`.",
+      "fix": "Make `sure_falls` return False when `self.before.sure` or `self.after.sure` is None, before looking at `sure_lost` or the totals. Add a test in tests/test_reader_compare_holes.py where the before records have sure/found and the after records do not, asserting that `to_text` returns and prints no \"Sure falls\" line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/reader_compare.py",
+        "evals/reader_scores.py",
+        "tests/test_reader_compare_holes.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/reader_compare.py",
+          "problem": "The new `Tally.sure_falls` (`self.sure_lost > 0 or total(self.after.sure) < total(self.before.sure)`) dropped the old `is not None` guards, so records that do not tell `sure` now crash the report. If the before records tell `sure` and the after records do not (for example a .json file of records without sure/found, which `Record` allows), `total(None)` is 0 and `sure_falls` is true. `sure_lines` then calls `_slash(t.after.sure)` on None and raises TypeError. It happens in `to_text`, outside `main`'s try block, so the run ends in a traceback instead of a report. `sure_lost > 0` can reach the same crash when only some after readings tell `sure`.",
+          "fix": "Make `sure_falls` return False when `self.before.sure` or `self.after.sure` is None, before looking at `sure_lost` or the totals. Add a test in tests/test_reader_compare_holes.py where the before records have sure/found and the after records do not, asserting that `to_text` returns and prints no \"Sure falls\" line."
+        }
+      ],
+      "seconds": 32.0,
+      "tokens": {
+        "input": 138211,
+        "output": 4092
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "decisions/0120-holes-closed-in-the-reader-comparison.md",
+        "requirements/briefs/W1.273.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.4,
+      "tokens": {
+        "input": 152394,
+        "output": 2962
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 52.4,
+  "tokens": {
+    "input": 290605,
+    "output": 7054
+  }
+}
