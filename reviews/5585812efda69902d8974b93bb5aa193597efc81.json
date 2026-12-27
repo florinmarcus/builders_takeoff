@@ -1,0 +1,89 @@
+{
+  "tree": "5585812efda69902d8974b93bb5aa193597efc81",
+  "head": "a4c70df1f2a1165f51ab4190a373b48dd82805ec",
+  "base": "e398f574543dbc53d22ee70aabc1a654c0dfedc8",
+  "branch": "claude/bim-w1.256",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T04:37:21Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.256.md",
+    "requirements/briefs/W1.254.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_offer.py",
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/door_words.json",
+        "bim/reader/job/doors.py",
+        "bim/reader/job/sheet_fit.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.7,
+      "tokens": {
+        "input": 210469,
+        "output": 5601
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.4,
+      "tokens": {
+        "input": 61636,
+        "output": 1177
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/prompts/doors.v1.md",
+        "proto/w1254/score.py",
+        "requirements/briefs/W1.254.md",
+        "requirements/briefs/W1.256.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 44.0,
+      "tokens": {
+        "input": 250969,
+        "output": 6331
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 95.3,
+  "tokens": {
+    "input": 523074,
+    "output": 13109
+  }
+}

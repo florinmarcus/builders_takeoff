@@ -156,8 +156,8 @@ erDiagram
 ## Next elements, in the order builders price (not built)
 
 This shows the elements after walls and levels, a to f in the order builders price, each tied to the route step
-that reads it; one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228). The rest of b and c, wall finish and
-skirting above all, and the inside doors of a are designed, not built: [inside the building](bim-model-inside.md) (W1.227).
+that reads it; one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228); of a, inside doors (W1.254, a
+prototype step). The rest of b and c, wall finish and skirting above all, is designed, not built: [inside the building](bim-model-inside.md) (W1.227).
 
 ```mermaid
 flowchart LR
@@ -399,7 +399,8 @@ black wall shape".
 - Built (W1.228): inside walls with a type, a status and their own height, and their length and gross area by type.
 - Built (W1.232): rooms between the walls held, their checks, floor and ceiling area by room, and the floor check
   ([inside the building](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds)); not yet fed by the drawing reader.
-- Designed, not built: linings and inside doors ([inside the building](bim-model-inside.md), W1.227).
+- Built (W1.254), a prototype step: inside doors, their size, tag and count ([as built](bim-reader-job.md#inside-doors)).
+- Designed, not built: linings ([inside the building](bim-model-inside.md), W1.227).
 - Not built yet, no design doc: the NRM quantities from the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
 

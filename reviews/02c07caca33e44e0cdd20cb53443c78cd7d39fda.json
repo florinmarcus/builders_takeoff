@@ -1,0 +1,147 @@
+{
+  "tree": "02c07caca33e44e0cdd20cb53443c78cd7d39fda",
+  "head": "6dc985f8843e60f81b09b4aa31452becb07d8ca0",
+  "base": "36c0cad847b3d7fc62e4fba1bcbd10a011fdabeb",
+  "branch": "claude/bim-w1.254-doors",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T03:41:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.254.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/door_schedule.py",
+      "problem": "A leaf-count column silently decides whether a printed width is one leaf or both. The heading \"No. of Leaves\" matches the `leaf` kind (\\bleaves\\b). `_row` then sets `leaf_is = \"both leaves\"` from `both_leaves`, although the column gives no width. A pair printed as \"Door Leaf Width 740\" is then held as 0.740 for both leaves, with no \"one leaf or both\" question, even when the hole is 1580. With no drawn width (a pair with no curves), no other check catches it, so a wrong size passes as sure.",
+      "fix": "Set `leaf_is` only from a leaf column that actually gives a width (a size pair, or a number under a width heading), not from any `leaf` column. Add a test with a \"No. of Leaves\" column beside \"Door Leaf Width\", for a pair with `drawn=None`."
+    },
+    {
+      "file": "bim/reader/job/door_schedule.py",
+      "problem": "`_kinds` says it needs a mark column and at least one more column it knows. The code checks `sum(bool(k) ...) >= 1`, which the mark column already satisfies. A ruled table such as \"No | Date | Description\" with the word \"door\" in or above it is read as a door schedule. Its row numbers 1, 2, ... become marks, and `tags_on` then finds them as door tags all over the plan.",
+      "fix": "Require at least one other heading cell with a known kind or a width/height side. Keeping the side counts means the Ref/Width/W2 case still reads as unread rows. Add a test that a table with only a mark column and unknown headings, under a title with \"door\", gives no rows."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "problem": "Line 170 still says inside doors are \"designed, not built, W1.227\". This change says they are built (bim-model-inside.md line 7, bim-reader-job.md \"Inside doors (built, W1.254)\"). The design docs now contradict each other, and a fresh session starting from the architecture page could plan the door finder again.",
+      "fix": "In the same change, say inside doors are built (W1.254, prototype step) and leave only linings as designed, not built. Check the diagram node at line 148, whose list of what is built (\"partitions, rooms built, rest designed\") also leaves out doors."
+    },
+    {
+      "file": "architecture/design/bim.md",
+      "problem": "Lines 159-160 and line 402 still say the inside doors are \"designed, not built\", which contradicts the W1.254 result and as-built text in this change.",
+      "fix": "Move inside doors to the built side in both places (W1.254, prototype step). Keep linings, wall finish and skirting as designed, not built."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "problem": "Lines 392-393 still say \"linings and inside doors are designed, not built\", which is now false.",
+      "fix": "Say inside doors are built (W1.254, prototype step) and only linings are designed, not built."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "Line 71 still lists \"inside doors\" among the things this design does not cover. The same page now has an \"Inside doors (built, W1.254)\" section, so the page contradicts itself.",
+      "fix": "Remove \"inside doors\" from that list, or say there that they are covered only by the Inside doors section."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_offer.py",
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/door_words.json",
+        "bim/reader/job/doors.py",
+        "bim/reader/job/sheet_fit.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/door_schedule.py",
+          "problem": "A leaf-count column silently decides whether a printed width is one leaf or both. The heading \"No. of Leaves\" matches the `leaf` kind (\\bleaves\\b). `_row` then sets `leaf_is = \"both leaves\"` from `both_leaves`, although the column gives no width. A pair printed as \"Door Leaf Width 740\" is then held as 0.740 for both leaves, with no \"one leaf or both\" question, even when the hole is 1580. With no drawn width (a pair with no curves), no other check catches it, so a wrong size passes as sure.",
+          "fix": "Set `leaf_is` only from a leaf column that actually gives a width (a size pair, or a number under a width heading), not from any `leaf` column. Add a test with a \"No. of Leaves\" column beside \"Door Leaf Width\", for a pair with `drawn=None`."
+        },
+        {
+          "file": "bim/reader/job/door_schedule.py",
+          "problem": "`_kinds` says it needs a mark column and at least one more column it knows. The code checks `sum(bool(k) ...) >= 1`, which the mark column already satisfies. A ruled table such as \"No | Date | Description\" with the word \"door\" in or above it is read as a door schedule. Its row numbers 1, 2, ... become marks, and `tags_on` then finds them as door tags all over the plan.",
+          "fix": "Require at least one other heading cell with a known kind or a width/height side. Keeping the side counts means the Ref/Width/W2 case still reads as unread rows. Add a test that a table with only a mark column and unknown headings, under a title with \"door\", gives no rows."
+        }
+      ],
+      "seconds": 55.4,
+      "tokens": {
+        "input": 211393,
+        "output": 7872
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.4,
+      "tokens": {
+        "input": 95917,
+        "output": 1919
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/prompts/doors.v1.md",
+        "proto/w1254/score.py",
+        "requirements/briefs/W1.254.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "problem": "Line 170 still says inside doors are \"designed, not built, W1.227\". This change says they are built (bim-model-inside.md line 7, bim-reader-job.md \"Inside doors (built, W1.254)\"). The design docs now contradict each other, and a fresh session starting from the architecture page could plan the door finder again.",
+          "fix": "In the same change, say inside doors are built (W1.254, prototype step) and leave only linings as designed, not built. Check the diagram node at line 148, whose list of what is built (\"partitions, rooms built, rest designed\") also leaves out doors."
+        },
+        {
+          "file": "architecture/design/bim.md",
+          "problem": "Lines 159-160 and line 402 still say the inside doors are \"designed, not built\", which contradicts the W1.254 result and as-built text in this change.",
+          "fix": "Move inside doors to the built side in both places (W1.254, prototype step). Keep linings, wall finish and skirting as designed, not built."
+        },
+        {
+          "file": "architecture/design/bim-model.md",
+          "problem": "Lines 392-393 still say \"linings and inside doors are designed, not built\", which is now false.",
+          "fix": "Say inside doors are built (W1.254, prototype step) and only linings are designed, not built."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "Line 71 still lists \"inside doors\" among the things this design does not cover. The same page now has an \"Inside doors (built, W1.254)\" section, so the page contradicts itself.",
+          "fix": "Remove \"inside doors\" from that list, or say there that they are covered only by the Inside doors section."
+        }
+      ],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 258576,
+        "output": 5167
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 104.3,
+  "tokens": {
+    "input": 565886,
+    "output": 14958
+  }
+}
