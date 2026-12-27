@@ -3,6 +3,9 @@
 Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#build-order), brief
 [W1.232](../../requirements/briefs/W1.232.md). No firm content here: paths and page names come from a config outside git.
 
+The config may be written by [`proto/w1274/start.py`](../w1274/start.py) from a folder of PDFs, and every step run by `proto/w1274/read.py` (W1.274). A config
+with a `scale` is read at that scale.
+
 1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI.
 2. `trace_walls.py`: a fresh AI session says what each H is and traces the walls and piers the strips do not give whole (W1.242: each strip is
    shaded from end to end in `pictures1`). A strip it does not label is not offered; the run lists it. The prompts are in `prompts/`, one file a version; `trace_walls.v1.md` is the wording up to W1.241.

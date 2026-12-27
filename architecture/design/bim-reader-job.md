@@ -2,7 +2,8 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for thirteen pieces: the level finders
+openings. **Designed, not built, but for fourteen pieces: the drawing list, the choice of plans and
+a first scale check** ([as built](#front-door), W1.274), **the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
@@ -13,7 +14,7 @@ their corners** ([as built](#outside-corners), W1.247), **how far an open line g
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the drawing list and the scale check, the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -179,10 +180,62 @@ flowchart LR
   never competes with a floor plan for a storey and nothing on it is measured; it is listed.
 - **Revisions and copies.** Of two rows with the same sheet number, the later revision is kept; the other is listed
   as superseded and not read. A combined set and its single sheets are one set, not two.
-- **Checks (code).** At most one floor plan per storey and building: two is a question, and neither is read until it
-  is answered. A gap in the storeys is allowed (a basement may not be drawn). A job with no floor plan stops here
+- **Checks (code).** At most one floor plan per storey and building: two is a question. As built (W1.274) the likelier
+  one goes ahead meanwhile, because nothing waits for an answer (P276). A gap in the storeys is allowed (a basement may not be drawn). A job with no floor plan stops here
   with a question.
 - **More than one building.** The row names its building where the titles do. See question 2 for Florin.
+
+<a id="front-door"></a>
+### The drawing list as built (W1.274)
+
+A folder of PDFs goes in; a job record, the settings of every floor and the questions come out. Command: `proto/w1274/start.py FOLDER OUT`.
+
+```mermaid
+flowchart TB
+    folder[("a folder of PDFs")] --> same["the same file twice: once"]
+    same --> page["each page as it is seen:<br/>its words, and where ink lies thick"]
+    page --> block["title block, by its labels:<br/>number, revision, scale, paper size, title"]
+    page --> titles["titles printed by the drawings:<br/>kind, storey, own scale (words are data)"]
+    page --> thick["patches of thick ink:<br/>walls, not dimension lines"]
+    block --> list["drawings D1 ...:<br/>one title, its patch, its box"]
+    titles --> list
+    thick --> list
+    list -. "no words that name it" .-> ai["the AI names it by id:<br/>kind and storey, closed sets"]
+    ai -.-> list
+    list --> old["an older revision of a sheet<br/>is left out, and listed"]
+    old --> pick{"one plan a storey"}
+    pick -- "one purpose is best" --> chk["scale check: paper size,<br/>printed dimensions"]
+    pick -- "nothing settles it" --> q["question, with a picture"]
+    chk -- "agrees" --> set["settings of the floor"]
+    chk -- "does not, or cannot" --> q
+    q --> set
+    set --> reader["the rough reader, floor by floor"]
+```
+
+- **A file's name is a hint.** It proves nothing: every kind, storey, number and revision comes off the page. A name is used in one way only: a code
+  printed on the sheet that also stands in the file's name is taken as the sheet number where no label says it. The record says so.
+- **Thick ink.** The page is drawn as a picture, its words painted out, and cut in 2 mm squares. Where 12% of the 6 mm round a square is ink,
+  something is built up there: walls, hatching. One dimension line or a table's rule is less. Squares up to 8 mm apart make one patch. So a page of
+  lines and a page that is a picture go the same way.
+- **Whose patch.** A title names the patch beside it, one to one. All titles of a sheet stand on the same side of their drawings: the side that gives the
+  smallest sum of distances. The box is the patch and 8 mm round it.
+- **Which plan is measured.** For each building, storey and part of a floor, the best purpose, by the words of the drawing's title and of the sheet's:
+  a plain, general or partition plan first; then furniture, finishes; then fire; then services (electrics, heating, drainage). Foundations, roofs, joists,
+  ceilings, demolition and site plans are never measured for rooms. Two plans of one purpose: the one with more printed dimensions goes ahead and
+  a question says so. An existing plan stands back where there is a proposed one.
+- **Nothing waits for an answer** (P276). A question says what was done meanwhile. A floor goes ahead with its question unless its box, storey or scale is not
+  known at all.
+
+**Scale check.** Two tests, and each that fails or cannot be made is a question.
+
+| Test | Passes when | Else |
+|---|---|---|
+| Paper | the page is the size the sheet states, within 2% | the sheet was printed at another size: ask |
+| Dimensions | 3 printed dimensions or more fit the stated scale within 1%, and no other scale fits more of them | the scale that most of them fit, if any, is used and asked about; with none the stated one is used and asked about |
+
+**Questions so far**, one record a cause: two plans of one floor; a floor named on a section and drawn on no plan; the scale; the paper; a drawing nobody
+can name; sheets the drawings refer to that are not in the folder; an order of revisions that cannot be told. Each has an id, the stage, what is
+unclear, the choices, what it changes, what we did meanwhile, and a picture.
 
 ## 2. The scale of every drawing
 
@@ -1248,8 +1301,8 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 
 | Planned | What |
 |---|---|
-| `bim/reader/job/drawing_list.py` | step 1: boxes, the crop, the list's checks; title-block readers as plug-ins beside it |
-| `bim/reader/job/scale_check.py` | step 2 |
+| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `title_block.py`, `front_words.json` | step 1: pages as seen, titles, title blocks, boxes, revisions, one plan a floor, questions, **built** (W1.274; the crop and plug-in title-block readers are not); tests in `tests/test_front_door.py` |
+| `bim/reader/job/scale_check.py` | step 2: paper size and printed dimensions, **built** (W1.274; vertical marks on elevations and `from the plan` are not); same tests |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |

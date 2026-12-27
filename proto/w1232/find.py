@@ -38,7 +38,7 @@ def main(config: Path, out: Path) -> None:
     plan = Path(cfg["plan"])
     page = pymupdf.open(plan)[0]
     show, vec = displayed(page), read_vectors(plan, 0)
-    scale, how = scale_of(vec.texts)
+    scale, how = (cfg["scale"], "from the settings") if "scale" in cfg else scale_of(vec.texts)      # W1.274: checked before
     k = scale / 1000
     d = Drawing(vec, scale, style_profile(vec, scale), read_pixels(plan))
     d, _, _ = run_seam("A", d, d, REGISTRY)

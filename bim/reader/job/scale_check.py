@@ -1,0 +1,76 @@
+"""Is a plan drawn at the scale its sheet states? The page against the paper size, and the printed dimensions against the lines they stand on
+(drawing reader, a whole job, step 2). Plain code, no AI. Design: architecture/design/bim-reader-job.md, "The drawing list as built".
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from bim.reader.job.level_finders.dimensions import dimension_marks
+from bim.reader.job.level_finders.runs import ACROSS, UP
+from bim.reader.job.level_sheet import LevelSheet
+from bim.reader.job.titles import SCALES
+
+FIT_PCT = 1.0
+FEWEST = 3                     # dimensions that must agree
+SHORT_MM = 10.0                # on paper: a shorter one cannot tell scales 1% apart
+STRANGE = 5                    # so many must agree on a scale nobody uses
+
+
+@dataclass(frozen=True)
+class ScaleSaid:
+    scale: float | None         # what the reader measures at
+    how: str                    # checked, stated, from the dimensions, none
+    stated: int | None
+    fit: int                    # dimensions that fit `scale`
+    of: int                     # dimensions long enough to tell
+    paper: str                  # what the page is
+    doubts: tuple[str, ...] = ()
+
+
+def implied(sheet: LevelSheet) -> list[float]:
+    """The scale each printed dimension gives: its number over the length of its line on paper."""
+    return [m.metres * 1000 / (m.hi - m.lo) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis) if m.hi - m.lo >= SHORT_MM and m.metres > 0]
+
+
+def fits(values: Sequence[float], scale: float) -> int:
+    return sum(abs(v / scale - 1) <= FIT_PCT / 100 for v in values)
+
+
+def stated_for(scales: Sequence[tuple[int, str]], paper: str) -> int | None:
+    """The one scale a sheet states; of '1:50 @ A1, 1:100 @ A3' the one for this page. None: none, or several."""
+    here = {n for n, size in scales if size and size == paper} or {n for n, _ in scales}
+    return next(iter(here)) if len(here) == 1 else None
+
+
+def check(values: Sequence[float], scales: Sequence[tuple[int, str]], paper: str, size: str) -> ScaleSaid:
+    """`size`: the paper size the sheet states."""
+    stated, doubts = stated_for(scales, paper), []
+    if len({n for n, _ in scales}) > 1 and stated is None:
+        doubts.append("the sheet states more than one scale for this drawing")
+    sizes = {s for n, s in scales if n == stated and s} or ({size} if size else set())
+    if sizes and paper not in sizes:
+        doubts.append(f"the sheet says {' or '.join(sorted(sizes))} and the page is {paper or 'no A size'}")
+    if not sizes and not paper:
+        doubts.append("the page is no A size and the sheet does not say what size it was drawn for")
+    usual = max(SCALES, key=lambda s: (fits(values, s), s == stated, -s))
+    odd, many = _most(values)
+    best, count = (usual, fits(values, usual))
+    if many >= STRANGE and many > 2 * count:
+        best, count = round(odd, 1), many
+    if stated and fits(values, stated) >= FEWEST and fits(values, stated) >= count:
+        return ScaleSaid(stated, "checked", stated, fits(values, stated), len(values), paper, tuple(doubts))
+    if count >= FEWEST:
+        doubts.append(f"{count} printed dimensions fit 1:{best}, and " + (f"{fits(values, stated)} fit the stated 1:{stated}" if stated else "the sheet states no one scale"))
+        return ScaleSaid(best, "from the dimensions", stated, count, len(values), paper, tuple(doubts))
+    doubts.append(f"the stated 1:{stated} could not be checked: {len(values)} dimensions read, {count} agree" if stated else "no scale is stated that we can read, and the dimensions do not give one")
+    return ScaleSaid(stated, "stated" if stated else "none", stated, fits(values, stated) if stated else 0, len(values), paper, tuple(doubts))
+
+
+def _most(values: Sequence[float]) -> tuple[float, int]:
+    """The scale most dimensions agree on, whatever it is."""
+    best = max(values, key=lambda v: fits(values, v), default=0.0)
+    return (best, fits(values, best)) if best else (0.0, 0)
+
+
+__all__ = ["ScaleSaid", "check", "fits", "implied", "stated_for"]

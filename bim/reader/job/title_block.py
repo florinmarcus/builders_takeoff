@@ -1,0 +1,149 @@
+"""A sheet's title block by its labels: sheet number, revision, scale, paper size, title (drawing reader, a whole job, step 1).
+Plain code, no AI. A value stands behind its label, below it or beside it, and must look like one. Design: architecture/design/bim-reader-job.md,
+"The drawing list as built".
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from bim.reader.job.level_sheet import TextItem
+from bim.reader.job.page_view import Box, hull
+from bim.reader.job.titles import WORDS, is_title, plain, scales_in
+
+ZONE_LABELS = 3                 # so many different labels together are a title block
+ZONE_MM = 60.0                  # a label this near another belongs to the same block
+MARGIN_MM = 6.0
+BELOW = 3.0                     # a value lies at most so many letter heights below its label
+BESIDE_MM = 45.0
+LOOKS = {"number": re.compile(r"^(?=.*\d)[\w][\w./\\() -]{1,40}$"), "revision": re.compile(r"^(?:[A-Z]{1,2}\d{0,2}|\d{1,2}|[A-Z]\d{1,2}[A-Z]?|-)$", re.IGNORECASE),
+         "size": re.compile(r"^A[0-4]\b", re.IGNORECASE)}
+
+
+@dataclass(frozen=True)
+class Block:
+    zone: Box | None = None
+    number: str = ""
+    number_how: str = ""
+    revision: str = ""
+    size: str = ""
+    scales: tuple[tuple[int, str], ...] = ()
+    title: str = ""
+
+
+def _label(t: TextItem) -> tuple[str, str] | None:
+    """(which label, what stands behind it on the same line), or None."""
+    low = plain(t.text)
+    for name, ps in WORDS["labels"].items():
+        if low.replace(".", "") in ps or low in ps:
+            return name, ""
+    m = re.match(r"^\s*([^:]{2,24})\s*:\s*(\S.*)$", t.text)
+    if m and plain(m[1]).replace(".", "") in {p for ps in WORDS["labels"].values() for p in ps}:
+        return next(n for n, ps in WORDS["labels"].items() if plain(m[1]).replace(".", "") in ps), m[2].strip()
+    return None
+
+
+def _gap(a: Box, b: Box) -> float:
+    return max(0.0, a[0] - b[2], b[0] - a[2]) + max(0.0, a[1] - b[3], b[1] - a[3])
+
+
+def _zone(labels: list[tuple[TextItem, str, str]]) -> list[tuple[TextItem, str, str]]:
+    """The labels of the title block: the group, each near another, with the most different ones, a sheet number or a scale among them."""
+    left, best = list(range(len(labels))), []
+    while left:
+        group, todo = [], [left.pop(0)]
+        while todo:
+            i = todo.pop()
+            group.append(i)
+            near = [j for j in left if _gap(labels[i][0].box, labels[j][0].box) <= ZONE_MM]
+            left = [j for j in left if j not in near]
+            todo += near
+        kinds = {plain(labels[i][0].text.split(":")[0]) for i in group}
+        if len(kinds) >= ZONE_LABELS and {labels[i][1] for i in group} & {"number", "scale", "title"} and len(kinds) > len(best):
+            best = [labels[i] for i in sorted(group)]
+    return best
+
+
+def _values(label: TextItem, texts: Sequence[TextItem], names: set[int]) -> list[TextItem]:
+    """The texts below or beside a label, nearest first."""
+    x0, y0, x1, y1 = label.box
+    out = []
+    for t in texts:
+        if t.id in names or t.turned != label.turned:
+            continue
+        a, b, c, d = t.box
+        high = max(label.height, t.height)
+        if a < x1 + 2 and c > x0 - 2 and -0.4 * high <= b - y1 <= BELOW * high:
+            out.append((abs(b - y1), t))
+        elif min(y1, d) - max(y0, b) > 0.4 * min(y1 - y0, d - b) and -1 <= a - x1 <= BESIDE_MM:
+            out.append((max(0.0, a - x1) / 3, t))
+    return [t for _, t in sorted(out, key=lambda o: (o[0], o[1].id))]
+
+
+def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
+    labels = [(t, *got) for t in texts if (got := _label(t))]
+    block = _zone(labels)
+    zone = None
+    found: dict[str, list[tuple[TextItem, str]]] = {}
+    names = {t.id for t, _, behind in labels if not behind}
+    for t, name, behind in block:
+        look = LOOKS.get(name)
+        if name in ("scale", "number", "revision", "size"):
+            vals = [behind] if behind else [v.text for v in _values(t, texts, names)]
+            vals = [v for v in vals if (scales_in(v) if name == "scale" else look.match(v.strip()))]
+            if vals:
+                found.setdefault(name, []).append((t, vals[0].strip()))
+    if block:
+        zone = hull([t.box for t, _, _ in block])
+        zone = (zone[0] - MARGIN_MM, zone[1] - MARGIN_MM, zone[2] + MARGIN_MM, zone[3] + MARGIN_MM)
+    number = found.get("number", [(None, "")])[0]
+    how = "by its label" if number[1] else ""
+    if not number[1]:
+        code = in_file_name(texts, file_name)
+        number, how = (None, code), "printed on the sheet and in the file's name" if code else ""
+
+    def nearest(name):                              # a table of revisions has a "Rev" of its own: the one beside the number counts
+        got = found.get(name, [])
+        return min(got, key=lambda g: _gap(g[0].box, number[0].box) if number[0] else 0, default=(None, ""))[1]
+    scale = next((v for _, v in found.get("scale", [])), "")
+    size = nearest("size")
+    return Block(zone, number[1], how, nearest("revision").upper().strip("-"), size[:2].upper(), tuple(scales_in(scale)), _title(texts, block, names, zone))
+
+
+def _title(texts, block, names, zone) -> str:
+    """The lines under the title's label; else every line in the block that reads as a drawing's title."""
+    for t, name, behind in block:
+        if name != "title" or t.turned:
+            continue
+        lines = [behind] if behind else []
+        under = sorted((v for v in texts if v.id not in names and not v.turned and v.box[1] >= t.box[1] - 1 and v.box[0] >= t.box[0] - 3 and v.box[0] <= t.box[2] + BESIDE_MM),
+                       key=lambda v: v.box[1])
+        low = t.box[3]
+        for v in under:
+            if v.box[1] - low > 1.6 * v.height or any(o.id in names and o.id != t.id and low - 1 <= o.box[1] <= v.box[1] + 0.5 and abs(o.box[0] - t.box[0]) < BESIDE_MM for o, _, _ in block):
+                break
+            lines.append(v.text)
+            low = max(low, v.box[3])
+        if lines and is_title(lines[-1]) or any(is_title(s) for s in lines) or is_title(" ".join(lines)):
+            return " ".join(lines)
+    if zone:
+        inside = [t.text for t in texts if within(t.box, zone) and is_title(t.text) and t.id not in names]
+        return " ".join(dict.fromkeys(inside))
+    return ""
+
+
+def within(b: Box, zone: Box) -> bool:
+    x, y = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+    return zone[0] <= x <= zone[2] and zone[1] <= y <= zone[3]
+
+
+def in_file_name(texts: Sequence[TextItem], file_name: str) -> str:
+    """The longest code with a digit, 5 signs or more, that is printed on the sheet and stands in the file's name too."""
+    name = re.sub(r"[^a-z0-9]", "", file_name.lower())
+    codes = [t.text.strip() for t in texts if " " not in t.text.strip() and re.search(r"\d", t.text)
+             and len(c := re.sub(r"[^a-z0-9]", "", t.text.lower())) >= 5 and c in name]
+    return max(codes, key=len, default="")
+
+
+__all__ = ["Block", "in_file_name", "read_block", "within"]
