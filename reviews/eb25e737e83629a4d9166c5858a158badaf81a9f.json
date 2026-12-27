@@ -1,0 +1,79 @@
+{
+  "tree": "eb25e737e83629a4d9166c5858a158badaf81a9f",
+  "head": "dabb9929117a7166a8e1ddcea54ab04ce773d893",
+  "base": "1136bda966ba4d810bc7da83bfb36f0cf254e80d",
+  "branch": "claude/bim-w1.252",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T01:43:21Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.252.md",
+    "requirements/briefs/W1.251.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "problem": "`one_room` can still join two spaces when the far side prints its own area with no name. `room_names` puts such a text in `lone_areas`, not in `unsure`, and `proto/w1232/build.py` builds `Printed.unsure` from `printed.unsure` only. It never reaches `Printed.given` either, so the piece looks blank. With one name and no area on the other side, the AI's \"one room\" removes the line, although the sheet prints something of its own for that piece. That room then has no named area to check it against. This breaks the docstring's rule that a text code cannot place stops the join. It also breaks the brief's rule that a line goes only with evidence of one room. This is from reading the code; I did not run it.",
+      "fix": "Count the on-plan `printed.lone_areas` positions with the unplaced texts that stop a join, on both the name path and the area path. In `build.py`, add them to `unsure_at`. Update the docstrings and `bim-reader-job.md` to say so. Add drawn cases, ideally through a small helper in `bim/reader` so the wiring itself is tested: a name in one piece and a lone area in the other must keep the line. Then rebuild the 30 saved readings and update the result if anything moves."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "tests/test_open_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "problem": "`one_room` can still join two spaces when the far side prints its own area with no name. `room_names` puts such a text in `lone_areas`, not in `unsure`, and `proto/w1232/build.py` builds `Printed.unsure` from `printed.unsure` only. It never reaches `Printed.given` either, so the piece looks blank. With one name and no area on the other side, the AI's \"one room\" removes the line, although the sheet prints something of its own for that piece. That room then has no named area to check it against. This breaks the docstring's rule that a text code cannot place stops the join. It also breaks the brief's rule that a line goes only with evidence of one room. This is from reading the code; I did not run it.",
+          "fix": "Count the on-plan `printed.lone_areas` positions with the unplaced texts that stop a join, on both the name path and the area path. In `build.py`, add them to `unsure_at`. Update the docstrings and `bim-reader-job.md` to say so. Add drawn cases, ideally through a small helper in `bim/reader` so the wiring itself is tested: a name in one piece and a lone area in the other must keep the line. Then rebuild the 30 saved readings and update the result if anything moves."
+        }
+      ],
+      "seconds": 32.1,
+      "tokens": {
+        "input": 116639,
+        "output": 4669
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/one_room.py",
+        "proto/w1232/prompts/open_lines.v1.md",
+        "requirements/briefs/W1.251.md",
+        "requirements/briefs/W1.252.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.0,
+      "tokens": {
+        "input": 167585,
+        "output": 3989
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 59.1,
+  "tokens": {
+    "input": 284224,
+    "output": 8658
+  }
+}
