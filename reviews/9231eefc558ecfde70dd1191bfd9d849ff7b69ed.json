@@ -1,0 +1,78 @@
+{
+  "tree": "9231eefc558ecfde70dd1191bfd9d849ff7b69ed",
+  "head": "1167de855c799d986604a3efb371a8242cbb7718",
+  "base": "9fe17bdbeb1f873edc4b1f54de17cefcc79b3515",
+  "branch": "claude/bim-w1.258",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T05:43:40Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.258.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/door_schedule.py",
+      "problem": "A printed leaf can stay unread while the door is sure on its hole alone. In a sure column with no size word (room/location, fire), `_may_hold_a_leaf` uses `LONE`, which rejects a number that touches a letter or `. , / -`. So `790x2050`, `Leaf 790, store` and `790.` do not match. The room and fire branches of `_row` take the cell before any size check. For example, `Structural Opening Width` = `900` with `Location` = `790x2050` gives hole 0.9, no leaves and empty `unread`. This breaks the brief's goal and the design line in bim-reader-job.md: \"a number the size of a door in any cell that does not say what it measures: a question\". The same cell written `790 x 2050` is a question.",
+      "fix": "Make `_may_hold_a_leaf` also catch a width-by-height written without spaces (e.g. test `SIZE.search(text)` as well as `LONE`). Let `LONE` accept a number followed or preceded by sentence punctuation, while still ignoring numbers inside marks and room numbers such as `D-301` or `1.101`. Add test rows for a room cell and a fire cell holding `790x2050` and `790,` beside a hole with no leaf; each must be a question."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/door_words.json",
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/door_schedule.py",
+          "problem": "A printed leaf can stay unread while the door is sure on its hole alone. In a sure column with no size word (room/location, fire), `_may_hold_a_leaf` uses `LONE`, which rejects a number that touches a letter or `. , / -`. So `790x2050`, `Leaf 790, store` and `790.` do not match. The room and fire branches of `_row` take the cell before any size check. For example, `Structural Opening Width` = `900` with `Location` = `790x2050` gives hole 0.9, no leaves and empty `unread`. This breaks the brief's goal and the design line in bim-reader-job.md: \"a number the size of a door in any cell that does not say what it measures: a question\". The same cell written `790 x 2050` is a question.",
+          "fix": "Make `_may_hold_a_leaf` also catch a width-by-height written without spaces (e.g. test `SIZE.search(text)` as well as `LONE`). Let `LONE` accept a number followed or preceded by sentence punctuation, while still ignoring numbers inside marks and room numbers such as `D-301` or `1.101`. Add test rows for a room cell and a fire cell holding `790x2050` and `790,` beside a hole with no leaf; each must be a question."
+        }
+      ],
+      "seconds": 48.4,
+      "tokens": {
+        "input": 110077,
+        "output": 6462
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "proto/w1254/score.py",
+        "requirements/briefs/W1.258.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.8,
+      "tokens": {
+        "input": 174134,
+        "output": 5306
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 84.3,
+  "tokens": {
+    "input": 284211,
+    "output": 11768
+  }
+}
