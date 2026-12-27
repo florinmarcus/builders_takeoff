@@ -42,7 +42,7 @@ flowchart LR
         api --> checks
         checks -- "Accepted: id" --> state
     end
-    subgraph ai["The AI: names only, never a number"]
+    subgraph ai["The AI, as designed: names only, never a number"]
         direction TB
         aijob["unclear or picture<br/>title blocks"]
         ailabel["stage 2: label every<br/>candidate by id"]
@@ -74,8 +74,11 @@ flowchart LR
   `close_storey`. Every call is checked; the
   answer is **Accepted** (an id) or **Refused** (rule, numbers, nearby ids, hint), and a refusal leaves the BIM model
   unchanged. Built: the contract and the checks on each of these ([bim model](bim-model.md)).
-- **The AI lane.** Three jobs only: title blocks code cannot read (not built), labels (stage 2 below: built, run by a Claude
+- **The AI lane, as designed.** Three jobs: title blocks code cannot read (not built), labels (stage 2 below: built, run by a Claude
   session, never by our server), and the optional reviewer, who raises questions and changes no number (not built).
+  Today there is a fourth: the rough rooms reading (`proto/w1232/`) also asks the AI to trace walls and piers no finder gives whole.
+  Code measures on the drawn lines near each trace, and where an end or a pier's side has none, the AI's own place is kept:
+  [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception).
 - **Evidence.** SQLite keeps why we believe each element: page, mark, crop, how measured (ADR 0094 decision 3).
 
 ## What it holds
@@ -225,8 +228,8 @@ flowchart TD
         s3["3. measure<br/>metres + source"]
         s4["4. offer: one add call<br/>add_wall, add_opening, add_room"]
     end
-    subgraph ai["The AI: names only"]
-        s2a["2. label by id<br/>only when code cannot;<br/>never a number"]
+    subgraph ai["The AI, as designed: names only"]
+        s2a["2. label by id;<br/>never a number"]
     end
     subgraph bimbox["The BIM model: the BIM model validator"]
         s5{"5. check<br/>element rules now;<br/>storey rules at close_storey"}
@@ -247,8 +250,9 @@ flowchart TD
 ```
 
 1. **Find candidates.** Code pulls shapes from the drawing's vectors. Each candidate gets an id.
-2. **Label.** Code says what each candidate is where it can. The AI labels a candidate by its id only when code
-   cannot (a wall or a lining, a door or a window). The AI never makes a number.
+2. **Label.** The AI labels candidates by id from a closed set: every wall candidate ([W1.172](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)),
+   other things only when code cannot say what they are. By design the AI never makes a number or a position; the rough rooms
+   reading's traces are [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception).
 3. **Measure.** Code measures the candidate in metres and records its source: drawing, page, how measured.
 4. **Offer to the BIM model validator.** One add call per element.
 5. **Check.** The BIM model validator runs the element's own rules at once. Rules about the whole storey (the walls close, the

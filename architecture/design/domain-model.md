@@ -70,7 +70,7 @@ classDiagram
 
 | Form | Lives in | Units | How many per real wall | Who makes it | Who may change it |
 |---|---|---|---|---|---|
-| wall candidate | Drawings (`bim/reader/`) | paper mm, the drawing's own frame | 0 to many (finders overlap; a cavity wall gives two leaves) | a finder (plug-in); never the AI, which only labels | nobody: immutable; the resolver makes new ones |
+| wall candidate | Drawings (`bim/reader/`) | paper mm, the drawing's own frame | 0 to many (finders overlap; a cavity wall gives two leaves) | a finder (plug-in); never the AI. A wall the AI traces is no candidate: [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception) | nobody: immutable; the resolver makes new ones |
 | wall | BIM model (`bim/bimmodel/`) | metres, the storey's plan frame | exactly 1 | the BIM model validator, from a resolved candidate | only the BIM model validator |
 | take-off line | Take-off (`takeoff/`) | the rule card's unit | 1 per quantity rule | a quantity rule, from walls | nobody after the draft is written |
 

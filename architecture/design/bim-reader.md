@@ -42,7 +42,8 @@ or section (W1.230); nothing uses them yet.
 Code first at every level ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md), decisions 8 and 9):
 code measures (geometry, scale, lengths, joins, sums, checks); the AI (Claude reading drawings) only labels what code
 cannot (wall or lining, door or window, legends, notes, tags, odd joins). Code proposes candidates with ids, the AI
-labels them by id, code measures and checks; the AI never makes a number. A code rule that needs a third special case
+labels them by id, code measures and checks; the AI never makes a number. The rough rooms reading departs from this, with
+walls and piers the AI traces: [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception). A code rule that needs a third special case
 goes to the AI instead.
 
 Where the drawing reader sits in the top-down flow (job, page, drawing, BIM model):
