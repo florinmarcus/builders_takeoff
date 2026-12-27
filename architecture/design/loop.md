@@ -481,6 +481,8 @@ flowchart LR
   skills, tests and the names they use, the flow map. Same files, same bytes.
   A contract topic (`TOPICS` in `where.py`: bim, ifc, reader, validator, wall height, room, door, quantities, score, bands,
   judge, expected set, model calls, review file, tech golden) lists its contract files first, under "Start here".
+- **Every pointer lands (W4.9,** `tests/test_doc_pointers.py`**).** A link, a section named in quotes after a page, or a topic whose word is not on
+  the page it starts at: the test fails. A moved section takes its pointers with it.
 - **Speed (W1.34).** Every session runs where.py first, so it must be quick (timings: experiment E83).
 
     ```mermaid
