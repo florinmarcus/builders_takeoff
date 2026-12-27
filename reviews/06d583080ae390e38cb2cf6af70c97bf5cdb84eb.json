@@ -1,0 +1,82 @@
+{
+  "tree": "06d583080ae390e38cb2cf6af70c97bf5cdb84eb",
+  "head": "c53a3a4569d3c4b4f6d9a8b389949049ab40bf1c",
+  "base": "3ff9694a38fdc5bf0f66a75624c9137a859ee4f8",
+  "branch": "claude/bim-w1.264",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T08:07:53Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.264.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_list_widths.py",
+      "problem": "The brief says a floor refused twice has no list, and that this is said. No test covers that path, and it breaks. `ask_floor` writes no `ID.json` for such a floor, but the command line calls `freeze(list(floors), out)` for every floor. `freeze` creates `frozen/` and then raises FileNotFoundError on the missing file. This leaves a partial folder with no SHA256SUMS, and every rerun fails with FileExistsError. The other floors' lists cannot be frozen.",
+      "fix": "In proto/w1254/list_widths.py `freeze`, skip a floor with no `ID.json` and print that it has no list. Add a test that freezes two floors, one with no `ID.json`: the other is frozen and listed in SHA256SUMS, and the missing one is named in the output. Update the list_widths.py hash in the freeze table of requirements/briefs/W1.264.md."
+    },
+    {
+      "file": "tests/test_list_widths.py",
+      "problem": "The brief's rule that a refused answer is asked once more, unchanged, and that a second refusal gives no list, has no test. `ask_floor` is never exercised, so a change to the number of tries or to the prompt on retry, or writing a list from a refused answer, would pass.",
+      "fix": "Add tests that call `ask_floor` with `subprocess.run` monkeypatched. First: a refused answer then a good one gives two calls with identical input, and `ID.json` has `tries` 2. Second: two refused answers give exactly two calls and no `ID.json`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_list_widths.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_list_widths.py",
+          "problem": "The brief says a floor refused twice has no list, and that this is said. No test covers that path, and it breaks. `ask_floor` writes no `ID.json` for such a floor, but the command line calls `freeze(list(floors), out)` for every floor. `freeze` creates `frozen/` and then raises FileNotFoundError on the missing file. This leaves a partial folder with no SHA256SUMS, and every rerun fails with FileExistsError. The other floors' lists cannot be frozen.",
+          "fix": "In proto/w1254/list_widths.py `freeze`, skip a floor with no `ID.json` and print that it has no list. Add a test that freezes two floors, one with no `ID.json`: the other is frozen and listed in SHA256SUMS, and the missing one is named in the output. Update the list_widths.py hash in the freeze table of requirements/briefs/W1.264.md."
+        },
+        {
+          "file": "tests/test_list_widths.py",
+          "problem": "The brief's rule that a refused answer is asked once more, unchanged, and that a second refusal gives no list, has no test. `ask_floor` is never exercised, so a change to the number of tries or to the prompt on retry, or writing a list from a refused answer, would pass.",
+          "fix": "Add tests that call `ask_floor` with `subprocess.run` monkeypatched. First: a refused answer then a good one gives two calls with identical input, and `ID.json` has `tries` 2. Second: two refused answers give exactly two calls and no `ID.json`."
+        }
+      ],
+      "seconds": 23.3,
+      "tokens": {
+        "input": 121022,
+        "output": 3292
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1236/prompts/count_rooms_doors.v1.md",
+        "proto/w1254/list_widths.py",
+        "proto/w1254/prompts/list_widths.v1.md",
+        "requirements/briefs/W1.264.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.6,
+      "tokens": {
+        "input": 108500,
+        "output": 2372
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 41.0,
+  "tokens": {
+    "input": 229522,
+    "output": 5664
+  }
+}
