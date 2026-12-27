@@ -20,7 +20,7 @@ flowchart LR
   If several rows of the same kind match, changing any one of their docs is enough.
 - Paths not in the table are not checked. A new part gets a flow doc and a row here.
 - Before editing any path here, run `python tools/where.py <topic>`: the edit hook blocks until you have (W1.34).
-- The same row names the design page to open before an edit or a commit of that path; the longest row wins ([big picture first](design/loop.md#big-picture-first-w42)).
+- The same row names the design page to open before an edit or a commit of that path; the longest row wins ([big picture first](design/gates.md#big-picture-first-w42)).
 
 | Code path | Flow doc |
 |---|---|
@@ -56,13 +56,13 @@ flowchart LR
 | `method/` | `architecture/design/evals.md` |
 | `tools/aws/` | `architecture/design/evals.md` |
 | `takeoff/` | `architecture/design/review-file.md` |
-| `tools/gates.py` | `architecture/design/loop.md` |
-| `tools/gates_boot.py` | `architecture/design/loop.md` |
-| `tools/review.py` | `architecture/design/loop.md` |
-| `tools/review/` | `architecture/design/loop.md` |
-| `tools/index.py` | `architecture/design/loop.md` |
-| `tools/where.py` | `architecture/design/loop.md` |
+| `tools/gates.py` | `architecture/design/gates.md` |
+| `tools/gates_boot.py` | `architecture/design/gates.md` |
+| `tools/review.py` | `architecture/design/gates.md` |
+| `tools/review/` | `architecture/design/gates.md` |
+| `tools/index.py` | `architecture/design/gates.md` |
+| `tools/where.py` | `architecture/design/gates.md` |
 | `tools/parking.py` | `architecture/design/loop.md` |
 | `tools/next_id.py` | `architecture/design/loop.md` |
-| `.claude/settings.json` | `architecture/design/loop.md` |
-| `.github/workflows/` | `architecture/design/loop.md` |
+| `.claude/settings.json` | `architecture/design/gates.md` |
+| `.github/workflows/` | `architecture/design/gates.md` |
