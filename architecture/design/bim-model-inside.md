@@ -1158,6 +1158,87 @@ Why the doors still missed are missed (31 / 27), and why a printed width is not 
 | the curve is found, and goes to another wall or to none (P299) | 3 / 3 | | the plan prints no tag at the door (F-012) | 7 / 7 |
 | drawn shut, no swing (P292) | 1 / 1 | | two tags as near (F-008, F-011) | 5 / 5 |
 
+<a id="result-of-the-second-fresh-run"></a>
+### Result of the second fresh run, rooms and inside doors together, on six unread floors (W1.264, 27 Dec 2026)
+
+**The marks are not met.** Two areas are wrong with no flag, both on F-009, the same two in both readings. No door is wrong with no flag.
+**No job here is wholly new to the reader, except F-002, and F-002 gave nothing:** its plan is a picture. The other four floors have a sister floor scored before, which is a softer test. Doors were built on F-007 and B-004.
+
+Code as merged at `3ff9694`; marks, rules and hashes [written and pushed first](../../requirements/briefs/W1.264.md); nothing changed after. The count is W1.234's of 26 Dec: an AI count, not a human one, made blind. Reading 1 / 2:
+
+| | Mark | **All six floors** | The four floors with lines |
+|---|---|---|---|
+| Rooms counted | | 98 | 81 |
+| Rooms found | - | 61 / 64 (62% / 65%) | 61 / 64 (75% / 79%) |
+| **Rooms sure** | 80% | **47 / 49 (48% / 50%)** | 47 / 49 (58% / 60%) |
+| **Wrong area with no flag** | 0 | **2 / 2** | 2 / 2 |
+| Doors counted | | 93 | 76 |
+| **Doors found, in the right wall** | 80% | **62 / 59 (67% / 63%)** | 62 / 59 (82% / 78%) |
+| Doors sure | - | 10 / 10 | 10 / 10 |
+| **Printed widths within 10%, read off a schedule** | 80% | **47 / 47 of 59 (79.7%)** | the same |
+| Doors, sizes and tags wrong with no flag | 0 | **0 / 0: met** | 0 / 0 |
+
+| Floor | Rooms | Found | Sure | Doors | Found | Sure | Widths off a schedule |
+|---|---|---|---|---|---|---|---|
+| F-002 ground (new job, a picture) | 8 | 0 / 0 | 0 / 0 | 9 | 0 / 0 | 0 / 0 | no schedule |
+| F-002 first (new job, a picture) | 9 | 0 / 0 | 0 / 0 | 8 | 0 / 0 | 0 / 0 | no schedule |
+| F-009 first | 17 | 15 / 15 | 9 / 9 | 17 | 13 / 13 | 0 / 0 | no schedule |
+| F-005 first | 11 | 9 / 9 | 4 / 4 | 10 | 2 / 2 | 0 / 0 | 0 / 0 of 10; 6 / 6 of 8 measured on the plan fit |
+| F-007 first (doors built on this job) | 11 | 11 / 11 | 11 / 11 | 10 | 10 / 10 | 10 / 10 | 10 / 10 of 10 |
+| B-004 fourth (doors built on this job) | 42 | 26 / 29 | 23 / 25 | 39 | 37 / 34 | 0 / 0 | 37 / 37 of 39 |
+
+- **By group.** On the two jobs doors were built on: 47 / 44 of 49 doors, 47 / 47 of 49 widths. On the other two with lines: **15 / 15 of 27 doors (56%), and 0 of 10 widths.** So nearly all that is good about doors here is on jobs we built on.
+- **B-004's fourth floor** stood by the rule: 46% of its drawn line length lies on the third floor's lines, 10% on the fifth's.
+- Sure in both readings: 44 rooms; in either: 52. All 23 / 25 sure rooms with a printed area are within 5% of it, which proves little: one that does not fit is not called sure.
+- The outside ring closes on one floor, F-005, in both readings.
+
+**The two areas wrong with no flag,** seen on the drawing; the count is right in both:
+
+| What | Why nobody was told |
+|---|---|
+| An en-suite holds the WC in it, behind a thin screen with a door | No wall is held there and the finder of glass screens saw no line to ask about. The WC has no name on the sheet, so one name stands in one closed space. The sheet's own length runs through both, so its author may count them as one; the frozen count parts them, and the count decides |
+| A store holds the stair above it | Between them the sheet draws only a stair's break line, no wall. The stair has a door of its own and no name |
+
+**Seen by eye beside the scores,** none over the 10% mark: the sure outline of one F-007 bedroom stops at the wall line and leaves out its bay window, about 6% of the room, with no flag. The other sure rooms are right by eye. All 10 sure doors have the right tag, leaf and hole.
+
+**Why a room is not sure,** the 34 / 32 on floors with lines (F-002's 17 / 17 are the picture page):
+
+| Cause | Reading 1 / 2 | Where |
+|---|---|---|
+| An outside wall made of several layers is held by one of them, or read wrong, so rooms run into each other through its thickness | **11 / 12** | B-004. **One wall, 28.7 m long and held 157 mm thick, costs 10 / 9 rooms** |
+| A line of our own across a room where nothing parts it (P280) | 6 / 9 | F-009 2 / 2 (one is a landing whose edge to a void is really open), F-005 3 / 3, B-004 1 / 4 |
+| A curved wall, which nothing can hold | 6 / 6 | F-009 4, F-005 2 |
+| A gap said to be closed, or a wall not held, between two rooms (P279) | 8 / 2 | B-004 6 / 0, F-005 2 / 2: all asked about |
+| Merged with no flag, above | 2 / 2 | F-009 |
+| A cupboard 9% off its printed area | 1 / 1 | B-004 |
+
+**Why a door is not found,** the 31 / 34:
+
+| Cause | Reading 1 / 2 |
+|---|---|
+| The page is a picture: F-002 | 17 / 17 |
+| Found at its place, but a room beside it is split or merged, so the wall is not between its two rooms | 9 / 12 |
+| The wall there is not held | 2 / 2 |
+| No swing drawn: doors of risers, drawn shut (P292) | 2 / 2 |
+| Held as an opening with no door; its tag is asked about | 1 / 1 |
+
+- **Rooms are what holds doors back.** On floors with lines, 71 / 71 of 76 doors (93%) are held at the right place. All but five of the misses come from the room beside the door.
+- **The 12 / 12 widths not read:** F-005's ten wait on a heading for size that is not understood, as on its ground floor; B-004's two are the doors with no swing.
+- **F-002.** Its page is 81 pictures side by side, with only sizes and notes as lines. Code held 4 walls on the ground floor in the one reading made, 13 / 13 on the first, and no room; it asked. One reading of the ground floor was not made: the second look was refused twice. This is the gap for picture pages (P219): the route promises them, and the pixel finder made for them (W1.174) is not joined to this reading.
+- **Cost:** 33 / 34 AI calls for six floors, 26 / 25 minutes of AI. Width lists: 3 calls.
+
+**Floors left that no run has read,** from file facts only, no plan opened for this:
+
+| Job of the work set | Floors left | Pages |
+|---|---|---|
+| F-013, rooms and doors never scored | ground, first, attic | lines, 260,000 to 513,000 a page, no picture and **no readable word**: names and sizes are drawn as strokes, so code would find no name |
+| B-002, one floor used to build on | two, each another building | lines and words; one has pictures under part of it |
+| F-002 | second | the same picture page |
+| F-005, F-008, F-009, F-011, F-012 | the second or attic floor of each | sister floors |
+| B-004 | second and third | sister floors |
+
+**So no wholly new job with lines and words is left in the work set.** A true blind test of rooms and doors needs a new job.
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only

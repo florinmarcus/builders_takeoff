@@ -1,0 +1,54 @@
+{
+  "tree": "7f4e1304dba173acedc062d01df9f3ecbf6d39dc",
+  "head": "ce33adba7d53dc10d0ee8072f5bd315c31a92fcf",
+  "base": "3ff9694a38fdc5bf0f66a75624c9137a859ee4f8",
+  "branch": "claude/bim-w1.262",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T08:03:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.262.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.262.md",
+      "problem": "The listing prompt gives each door's place as `where` {tile, x, y}, measured on a close-up picture. The unchanged scorer `proto/w1254/score.py` (line 73) reads `centre`, a fraction of the page, from each listed door whenever a counted door has no tag. Neither the brief nor any script in the repo says how one becomes the other. A fresh tester would hit a KeyError or write the conversion without a rule, and that step decides which printed width is tied to an untagged door.",
+      "fix": "Before the first reading, state in the brief that code turns `where` (close-up name, x, y) into `centre` [x, y] as fractions of the page, using that close-up's box, and that a null `where` gives `centre: null`. This is done before the list is hashed and frozen. Commit the script that does it (and cuts the close-ups), or give the exact formula, and add its hash to the freeze table."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1254/prompts/list_widths.v1.md",
+        "requirements/briefs/W1.262.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.262.md",
+          "problem": "The listing prompt gives each door's place as `where` {tile, x, y}, measured on a close-up picture. The unchanged scorer `proto/w1254/score.py` (line 73) reads `centre`, a fraction of the page, from each listed door whenever a counted door has no tag. Neither the brief nor any script in the repo says how one becomes the other. A fresh tester would hit a KeyError or write the conversion without a rule, and that step decides which printed width is tied to an untagged door.",
+          "fix": "Before the first reading, state in the brief that code turns `where` (close-up name, x, y) into `centre` [x, y] as fractions of the page, using that close-up's box, and that a null `where` gives `centre: null`. This is done before the list is hashed and frozen. Commit the script that does it (and cuts the close-ups), or give the exact formula, and add its hash to the freeze table."
+        }
+      ],
+      "seconds": 36.7,
+      "tokens": {
+        "input": 267351,
+        "output": 5058
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 36.7,
+  "tokens": {
+    "input": 267351,
+    "output": 5058
+  }
+}
