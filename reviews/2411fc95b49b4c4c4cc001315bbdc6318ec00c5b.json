@@ -1,0 +1,55 @@
+{
+  "tree": "2411fc95b49b4c4c4cc001315bbdc6318ec00c5b",
+  "head": "0991ceb2976db7b43ea4d01efe37df36b6cad59b",
+  "base": "3df113524ec104e888b13521f2c6e6c109f0d0c3",
+  "branch": "claude/docs-w4.8d",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T15:34:09Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "problem": "The rule \"every run saves its walls one by one\" came out of the wall-table results and is now stated only in the handover and in results/first-lists.md (\"Rules from it\"). No page in architecture/design/ states it. The handover is overwritten at each handover and developers do not read it, so the rule can be lost. W4.8 requires that a rule that keeps a principle (here principle 2) stays on a design page, and that a rule found only inside a result moves up first.",
+      "fix": "In this change, add the rule to the design page that covers runs of the drawing reader into the BIM model (for example architecture/design/bim.md or testing.md): \"Every run saves its walls one by one, so lengths can be compared wall by wall (principle 2).\" The handover line can stay or link to it. List it in the pull request as a rule moved up."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/results/first-lists.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "problem": "The rule \"every run saves its walls one by one\" came out of the wall-table results and is now stated only in the handover and in results/first-lists.md (\"Rules from it\"). No page in architecture/design/ states it. The handover is overwritten at each handover and developers do not read it, so the rule can be lost. W4.8 requires that a rule that keeps a principle (here principle 2) stays on a design page, and that a rule found only inside a result moves up first.",
+          "fix": "In this change, add the rule to the design page that covers runs of the drawing reader into the BIM model (for example architecture/design/bim.md or testing.md): \"Every run saves its walls one by one, so lengths can be compared wall by wall (principle 2).\" The handover line can stay or link to it. List it in the pull request as a rule moved up."
+        }
+      ],
+      "seconds": 23.7,
+      "tokens": {
+        "input": 116165,
+        "output": 3507
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 23.7,
+  "tokens": {
+    "input": 116165,
+    "output": 3507
+  }
+}
