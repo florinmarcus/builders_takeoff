@@ -384,3 +384,44 @@ def test_a_long_edge_that_faces_two_spaces_is_asked_about_as_two_stretches():
     assert [round(r.area, 2) for r in regions] == [4.5, 1.5, 3.0]                              # below, and the two above
     assert [(s.line, s.start, s.end, s.sides) for s in stretches(regions)] == [
         ("G1", (0, 1.5), (1, 1.5), (0, 1)), ("G1", (1, 1.5), (3, 1.5), (0, 2)), ("G2", (1, 1.5), (1, 3), (1, 2))]
+
+
+@pytest.mark.parametrize("names, why", [
+    ([(2, 0.5, None), (1, 0.5, None)], "two names in one piece: which of them reaches over the line?"),
+    ([(2, 0.5, 8.9), (1, 0.5, 3.0)], "two areas in one piece: neither is known to be the whole"),
+    ([(2, 0.5, 8.9), (2, 2.5, 4.3)], "the piece beside it prints its own area, though the first fits both together"),
+])
+def test_two_prints_are_never_one_room(names, why):
+    assert after(names, "one room") == ([4.6, 4.3], 0), why
+
+
+THREE_NIBS = (*TWO_NIBS, (0, 1.0, 4.7, 4.8))                   # 3 x 6.3 m in four pieces
+
+
+def test_an_area_that_fits_does_not_take_a_piece_which_another_printed_area_may_claim():
+    four, says = dict(boxes=THREE_NIBS, size=(3, 6.3)), ["one room"] * 3
+    assert after([(2, 2.3, 14.0)], *says, **four) == ([14.0, 4.6], 2)                          # the second piece's area fits the first three
+    assert after([(2, 2.3, 14.0), (2, 5.5, 4.6)], *says, **four) == ([4.6, 4.7, 4.7, 4.6], 0)  # the last prints its own, beside the third
+
+
+@pytest.mark.parametrize("move, cut", [
+    (lambda p, q: (q, p), 1),                                  # the same stretch, its ends the other way round
+    (lambda p, q: (p, (q[0] - 0.5, q[1])), 0),                 # one end the same, the other not: another stretch
+    (lambda p, q: ((p[0] - 0.5, p[1]), q), 0),
+])
+def test_a_word_is_for_the_stretch_with_both_its_ends(move, cut):
+    model, _ = held(*ring(3, 3), NIB)
+    walls, names = list(model.walls.values()), sheet((2, 0.5, None))
+    first = open_lines(walls, opened(model), (), names)
+    (s,) = stretches(first.regions)
+    assert len(one_room(walls, first, (), names, [move(s.start, s.end)]).gone) == cut
+
+
+def test_what_went_before_stays_listed_and_what_is_left_is_told():
+    model, _ = held(*ring(3, 6.3), *THREE_NIBS)                # the area takes the first line, the word the third
+    walls, names = list(model.walls.values()), sheet((2, 0.5, 9.3), (2, 4, None))
+    first = open_lines(walls, opened(model), (), names)
+    done = one_room(walls, first, (), names, [(s.start, s.end) for s in stretches(first.regions)][1:])
+    assert (len(first.gone), len(done.gone)) == (1, 2) and done.gone[0] == first.gone[0]
+    (left,) = done.lines
+    assert (left.start, left.end) == (pytest.approx((1, 3.15)), pytest.approx((3, 3.15)))
