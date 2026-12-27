@@ -19,7 +19,6 @@ from bim.reader.job.titles import (
     is_title,
     joined_title,
     kinds_in,
-    plain,
     said,
     scales_in,
 )
@@ -63,6 +62,7 @@ class Page:
     block: Block
     drawings: tuple[Drawing, ...]
     instead: str = ""              # the page that stands for this one: a later revision, a copy
+    why: str = ""                  # why that one stands for it
     ground: int | None = None      # the number this job gives its ground floor
 
     @property
@@ -274,70 +274,6 @@ def _grown(p: Box, view: PageView) -> Box:
     return (max(0.0, p[0] - ROUND_MM), max(0.0, p[1] - ROUND_MM), min(view.width, p[2] + ROUND_MM), min(view.height, p[3] + ROUND_MM))
 
 
-# ---- the job ---------------------------------------------------------------------------------------------------------------------------------
-
-def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
-    """Of sheets with one number and one content, the latest revision stays; the others name the page that stands for them."""
-    out, asks = {p.id: p for p in pages}, []
-    alike: dict[tuple, list[Page]] = {}
-    for p in pages:                                                # one sheet under several file names, or in a set and by itself
-        key = (round(p.view.width), round(p.view.height), len(p.view.texts), p.view.texts[0].text if p.view.texts else "")
-        first = next((o for o in alike.get(key, []) if p.view.same_as(o.view)), None)
-        if first:
-            out[p.id] = replace(p, instead=first.id)
-        else:
-            alike.setdefault(key, []).append(p)
-    pages = [p for p in out.values() if not p.instead]
-    groups: dict[str, list[list[Page]]] = {}
-    for p in pages:
-        if p.block.number:                                         # one number, and the same title or the same drawings: a later revision may show more
-            same = groups.setdefault(re.sub(r"[^a-z0-9]", "", p.block.number.lower()), [])
-            mine = [g for g in same if any(_alike(p, o) for o in g)]
-            same[:] = [g for g in same if g not in mine] + [[*(o for g in mine for o in g), p]]
-    for group in (g for same in groups.values() for g in same if len(g) > 1):
-        best = group[0]
-        for p in group[1:]:
-            later = _later(p.block.revision, best.block.revision)
-            if later is None:
-                if any(d.said.kind for d in p.drawings) and {t.text for t in p.view.texts} != {t.text for t in best.view.texts}:      # pages of a report are no sheets
-                    asks.append(Question("which revision is the latest", f"Sheet {p.block.number} is in the folder twice, as \"{best.block.revision or 'no revision'}\" and \"{p.block.revision or 'no revision'}\", and "
-                                         "the two are not the same.", (f"{best.view.file}, page {best.view.page}", f"{p.view.file}, page {p.view.page}"),
-                                         "Everything measured from this sheet.", "The first of the two is used.", ((best.id, None), (p.id, None))))
-            elif later:
-                best = p
-        for p in group:
-            if p is not best:
-                out[p.id] = replace(p, instead=best.id)
-    return list(out.values()), one_a_cause(asks)
-
-
-def _alike(a: Page, b: Page) -> bool:
-    x, y = ({(s, d.said.part, d.said.building.lower()) for d in p.drawings if d.said.kind == "floor plan" for s in d.said.storeys} for p in (a, b))
-    if a.block.title and is_title(a.block.title) and plain(a.block.title) == plain(b.block.title) and (x <= y or y <= x):      # never one floor for another
-        return True
-    p, q = (sorted((d.said.kind, d.said.storeys, d.said.part, d.said.building.lower()) for d in o.drawings) for o in (a, b))
-    return p == q
-
-
-def _later(a: str, b: str) -> bool | None:
-    """Whether revision a comes after b; None when the two cannot be put in order."""
-    if a == b:
-        return None
-    if not a or not b:
-        return bool(a)
-    x, y = (re.fullmatch(r"([A-Z]*)(\d*)[A-Z]?", r) for r in (a, b))
-    if not x or not y:
-        return None
-    if x[2] and y[2]:
-        if x[1] == y[1]:
-            return int(x[2]) > int(y[2]) if x[2] != y[2] else a > b
-        order = {"S": -1, "P": 0, "T": 1, "C": 2}                     # shared before any issue, preliminary, tender, construction
-        return order[x[1]] > order[y[1]] if x[1] in order and y[1] in order else None
-    if not x[2] and not y[2] and len(a) == len(b):
-        return a > b
-    return None
-
-
 def settled(pages: Sequence[Page]) -> list[Page]:
     """What only the whole job can tell: which floor a level's number is, the same for plans, ceilings and all others; and whether the buildings in the sheet
     numbers are buildings: only where one maker's sheets name two (else each maker has a code of its own for the one there is)."""
@@ -370,4 +306,4 @@ def nameless(pages: Iterable[Page]) -> list[Drawing]:
     return [d for p in pages if not p.instead for d in p.drawings if not d.said.kind and (d.box or p.view.paper != "A4" or not p.view.texts) or d.said.kind == "floor plan" and not d.storey and d.box]
 
 
-__all__ = ["CODE", "MIXED", "Drawing", "Page", "Question", "area", "drop_old", "nameless", "one_a_cause", "read_page", "renamed", "settled"]
+__all__ = ["CODE", "MIXED", "Drawing", "Page", "Question", "area", "nameless", "one_a_cause", "read_page", "renamed", "settled"]

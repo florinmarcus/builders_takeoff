@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, hull
-from bim.reader.job.titles import WORDS, is_title, known, plain, scales_in
+from bim.reader.job.titles import DATE, WORDS, is_title, known, plain, scales_in
 
 ZONE_LABELS = 3                 # so many different labels together are a title block
 ZONE_MM = 60.0                  # a label this near another belongs to the same block
@@ -18,8 +18,10 @@ MARGIN_MM = 6.0
 BELOW = 3.0                     # a value lies at most so many letter heights below its label
 BESIDE_MM = 45.0
 ASIDE_MM = 30.0                 # below, a value may start so far to the right of its label: both stand in one box
+UNREAD = "? "
+MOST_WORDS = 5                  # more by the label "revision" is a note
 SIDE = 0.3                      # a title block takes at most this share of the page across, or down
-LOOKS = {"number": re.compile(r"^(?=.*\d)[\w][\w./\\() -]{1,40}$"), "revision": re.compile(r"^(?:[A-Z]{1,2}\d{0,2}|\d{1,2}|[A-Z]\d{1,2}[A-Z]?|-)$", re.IGNORECASE),
+LOOKS = {"number": re.compile(r"^(?=.*\d)[\w][\w./\\() -]{1,40}$"), "revision": re.compile(r"^((?:[A-Z]{1,2}|\d{1,2}|[A-Z]{1,2}\d{1,2}(?:\.\d+)?[A-Z]?|-)$|[A-Z]\d{1,2}(?:\.\d+)?(?=[\s:-])|[A-Z](?=\s*[:-]\s))", re.IGNORECASE),
          "size": re.compile(r"^A[0-4]\b", re.IGNORECASE)}
 
 
@@ -29,6 +31,7 @@ class Block:
     number: str = ""
     number_how: str = ""
     revision: str = ""
+    unread: str = ""                # what stands by the label "revision" and reads as none
     size: str = ""
     scales: tuple[tuple[int, str], ...] = ()
     title: str = ""
@@ -96,7 +99,12 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
         look = LOOKS.get(name)
         if name in ("scale", "number", "revision", "size"):
             vals = [behind] if behind else [v.text for v in _values(t, texts, names)]
+            near = [v.strip() for v in vals]
             vals = [v for v in vals if (scales_in(v) if name == "scale" else look.match(v.strip()))]
+            if name == "revision" and vals:
+                vals = [look.match(vals[0].strip())[1]]
+            elif name == "revision":                                  # something is printed there: not read is not none
+                vals = [UNREAD + v for v in near[:1] if re.search(r"[^\W\d_]", v) and not DATE.search(v) and not scales_in(v) and len(v.split()) <= MOST_WORDS]
             if vals:
                 found.setdefault(name, []).append((t, vals[0].strip()))
     if block:
@@ -112,8 +120,9 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
         got = found.get(name, [])
         return min(got, key=lambda g: _gap(g[0].box, number[0].box) if number[0] else 0, default=(None, ""))[1]
     scale = next((v for _, v in found.get("scale", [])), "")
-    size = nearest("size")
-    return Block(zone, number[1], how, nearest("revision").upper().strip("-"), size[:2].upper(), tuple(scales_in(scale)), _title(texts, block, names, zone))
+    size, revision = nearest("size"), nearest("revision")
+    unread = revision[len(UNREAD):] if revision.startswith(UNREAD) else ""
+    return Block(zone, number[1], how, "" if unread else revision.upper().strip("-"), unread, size[:2].upper(), tuple(scales_in(scale)), _title(texts, block, names, zone))
 
 
 def _title(texts, block, names, zone) -> str:

@@ -11,7 +11,6 @@ import pytest
 pymupdf = pytest.importorskip("pymupdf")
 
 from bim.reader.job.drawing_list import (
-    drop_old,
     nameless,
     read_page,
     renamed,
@@ -19,6 +18,7 @@ from bim.reader.job.drawing_list import (
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.page_view import patches_of, thick, view
 from bim.reader.job.plan_choice import choose, much_smaller, not_in_folder
+from bim.reader.job.revisions import drop_old
 from bim.reader.job.scale_check import check, dimensions
 from bim.reader.job.titles import is_title, said, scales_in
 

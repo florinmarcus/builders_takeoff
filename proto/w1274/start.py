@@ -26,7 +26,6 @@ from trace_walls import ask
 from bim.reader.job.drawing_list import (
     Page,
     Question,
-    drop_old,
     nameless,
     one_a_cause,
     read_page,
@@ -42,6 +41,7 @@ from bim.reader.job.plan_choice import (
     much_smaller,
     not_in_folder,
 )
+from bim.reader.job.revisions import drop_old
 from bim.reader.job.scale_check import ScaleSaid, check, dimensions
 from bim.reader.job.storeys import STOREYS
 from bim.reader.job.titles import KINDS
@@ -127,7 +127,7 @@ class Job:
             items |= {p.id: f"page {p.view.page} of {p.view.file}"} | {d.id: f"{d.said.kind or 'a drawing'} \"{d.title}\" on {p.id}" for d in p.drawings}
             of = [ends[d.id][0] for d in p.drawings if d.id in ends]
             if p.instead:
-                ends[p.id] = ("left out", f"{p.instead} stands for it")
+                ends[p.id] = ("left out", p.why)
             elif of:                                                  # a page ends as the best of its drawings; each has a line of its own
                 ends[p.id] = (min(of, key=ENDS.index), "see its drawings")
         return balance(items, ends)

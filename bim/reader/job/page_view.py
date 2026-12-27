@@ -6,6 +6,7 @@ Design: architecture/design/bim-reader-job.md, "The drawing list as built".
 """
 from __future__ import annotations
 
+import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -50,6 +51,11 @@ class PageView:
             if any(min(b[2] - b[0], b[3] - b[1]) >= DRAWING_MM for b in got):
                 return got
         return got
+
+    def weight(self) -> tuple[int, float, str]:
+        """How much is on the page: words, then ink; and last its content, so that two pages are always in one order, whatever file they came in."""
+        mark = hashlib.sha256(repr([(t.text, [round(v, 1) for v in t.box]) for t in self.texts]).encode() + self.share.tobytes() + self.pale.tobytes())
+        return len(self.texts), round(float(self.share.sum()), 1), mark.hexdigest()
 
     def same_as(self, other: PageView) -> bool:
         """The same words in the same places, and the same ink."""

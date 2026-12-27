@@ -326,3 +326,60 @@ def test_a_title_of_the_whole_sheet_is_no_lost_plan(go):
     s.block("Proposed Floor Plans")
     got = go(a=s, c=one("Reflected Ceiling Plan", "QX/319"))
     assert got.plans == {"ground": "a.pdf"} and not got.asked and "c.pdf" in got.ends["left out"]
+
+
+# ---- 5. revisions ----------------------------------------------------------------------------------------------------------------------------
+
+def note(text):
+    return lambda s: s.text(60, 500, text)
+
+
+def test_a_later_revision_settles_two_older_ones(go):
+    got = go(a=ground(after=note("one")), b=ground(after=note("two")), c=ground(rev="B"))
+    assert got.plans == {"ground": "c.pdf"} and not got.asked
+
+
+@pytest.mark.parametrize("old,new", [("P02", "P03.1"), ("P03.1", "P03.2"), ("P04", "C02 Construction"), ("A", "B - Construction"), ("P02", "C01")])
+def test_a_revision_written_another_way(go, old, new):
+    got = go(a=ground(rev=new, after=note("new")), b=ground(rev=old))
+    assert set(got.plans.values()) == {"a.pdf"} and not got.asked
+
+
+def test_a_revision_nobody_can_read_is_not_none(go):
+    got = go(a=ground(rev="B"), b=ground(rev="Issued for works", after=note("new")))
+    assert list(got.asked) == ["which revision is the latest"] and "Issued for works" in got.asked["which revision is the latest"]
+
+
+def test_three_revisions_of_two_kinds_are_one_question(go):
+    names = ("a", "b", "c")
+    for order in (names, names[::-1]):
+        got = go(**dict(zip(order, (ground(rev="3", after=note("1 and a few words more")), ground(rev="B", after=note("2"))), strict=False)), **{order[2]: ground(rev="C", after=note("3"))})
+        assert got.asked["which revision is the latest"].count("Sheet") == 1 and '"B"' not in got.asked["which revision is the latest"]
+        assert got.plans == {"ground": f"{order[0]}.pdf"}                 # the one with most on it, wherever it stands in the folder
+
+
+def test_a_new_revision_with_a_section_more(go):
+    got = go(a=one("Ground Floor Plan"), b=one("Ground Floor GA Plan", rev="B", own="Ground Floor Plan", after=extra("Section A-A")))
+    assert got.plans == {"ground": "b.pdf"} and not got.asked
+
+
+def test_moved_walls_under_one_revision_are_a_question(go):
+    a, b = (ground(w=w, dims=False) for w in (240, 280))                  # the same words, the same number and revision
+    got = go(a=a, b=b)
+    assert "which revision is the latest" in got.asked and len(got.ends["asked"]) == 1
+
+
+def test_a_job_number_is_no_sheet_number(go):
+    got = go(a=one("Proposed Layout", "2431-1"), b=one("Proposed Layout", "2431-1", rev="B", w=500, h=120))
+    assert len(got.ends["asked"]) == 2 and not got.ends.get("left out")
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_the_order_and_the_names_of_the_files_change_nothing(go, seed):
+    sheets, seen = folder(seed), []
+    for turn in (1, -1):
+        names = [f"n{k}" for k in range(len(sheets))][::turn]
+        got = go(**{n: one(**s) for n, s in zip(names, sheets, strict=True)})
+        which = {f"{n}.pdf": k for k, n in enumerate(names)}
+        seen.append((sorted((floor, which[f]) for floor, f in got.plans.items()), sorted(got.asked), sorted((end, which[f]) for end, fs in got.ends.items() for f in fs if f in which)))
+    assert seen[0] == seen[1]

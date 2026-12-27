@@ -85,11 +85,7 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
     """One plan for each floor. `dimensions`: printed dimensions on a drawing, where they were counted."""
     pages, dims, out = settled(pages), dimensions or {}, Choice()
     byp = {p.id: p for p in pages}
-    for p in pages:
-        if p.instead:
-            o = byp[p.instead]
-            why = "the same sheet as" if o.block.revision == p.block.revision else f"revision {p.block.revision or 'none'} of sheet {p.block.number}; revision {o.block.revision or 'none'} is used:"
-            out.left_out += [(d.id, f"{why} {p.instead}") for d in p.drawings]
+    out.left_out += [(d.id, p.why) for p in pages if p.instead for d in p.drawings]
     drawings = [d for p in pages if not p.instead for d in p.drawings]
     plans, ceilings = _usable(drawings, "floor plan", out), _usable(drawings, "ceiling plan", out)
     _not_usable(pages, drawings, plans, out)
@@ -97,12 +93,12 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
     roofs: dict[tuple[str, str], tuple[Drawing, str]] = {}
     for (house, storey), group in _floors(ceilings, plans).items():
         at = _floor(storey, house)
-        chosen, _ = _pick(at, group, dims, out)
+        chosen, _ = _pick(at, group, dims, byp, out)
         for _, same in chosen:
             roofs.setdefault((house, storey), (same[0], at))
         out.left_out += [(d.id, "the reader takes one ceiling plan a floor: another is used") for _, same in chosen for d in same if d.id != roofs[house, storey][0].id]
     for (house, storey), group in sorted(_floors(plans).items(), key=lambda f: (f[0][0], height(f[0][1]))):
-        _one_floor(house, storey, group, dims, roofs, out)
+        _one_floor(house, storey, group, dims, byp, roofs, out)
     used = {p.ceiling for p in out.plans}
     alone = [d for d, _ in roofs.values() if d.id not in used]
     out.questions += _no_plan(pages, out.plans, alone, asked)
@@ -177,7 +173,7 @@ def _floors(drawings: Iterable[Drawing], rivals: Iterable[Drawing] = ()) -> dict
     return out
 
 
-def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], out: Choice) -> tuple[list[tuple[str, list[Drawing]]], list[Drawing]]:
+def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mapping[str, Page], out: Choice) -> tuple[list[tuple[str, list[Drawing]]], list[Drawing]]:
     """For each part of a floor its drawings of the best purpose, the one to use first; and those of a poorer purpose. For floor plans and ceiling plans alike."""
     if any(d.said.status != "existing" for d in group):
         out.left_out += [(d.id, f"existing, and there is a proposed plan of {where}") for d in group if d.said.status == "existing"]
@@ -193,13 +189,19 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], out: Choice
     got = []
     for part, same in sorted(parts.items()):
         most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none
-        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), 2 * d.rooms < most, -dims.get(d.id, 0), int(d.id[1:])))))
+        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
     return got, spare
 
 
-def _one_floor(house: str, storey: str, group: list[Drawing], dims: Mapping[str, int], roofs: Mapping[tuple[str, str], tuple[Drawing, str]], out: Choice) -> None:
+def _weight(d: Drawing, pages: Mapping[str, Page]) -> tuple:
+    """The last word between two drawings: how much is on the page, and its content; never the file's name or place in the folder."""
+    words, ink, mark = pages[d.page].view.weight()
+    return -words, -ink, mark, d.box
+
+
+def _one_floor(house: str, storey: str, group: list[Drawing], dims: Mapping[str, int], byp: Mapping[str, Page], roofs: Mapping[tuple[str, str], tuple[Drawing, str]], out: Choice) -> None:
     where = _floor(storey, house)
-    chosen, spare = _pick(where, group, dims, out)
+    chosen, spare = _pick(where, group, dims, byp, out)
     for part, same in chosen:
         one = same[0]
         why = f"the only plan of {where}" if len(group) == 1 else f"{one.said.purpose}, against {', '.join(sorted({d.said.purpose for d in spare}))}" if spare and len(same) == 1 else f"the most printed dimensions ({dims.get(one.id, 0)})"
