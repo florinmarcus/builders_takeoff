@@ -125,6 +125,11 @@ def give_tags(tags: Sequence[Tag], doors: Mapping[str, Pt], swept: Mapping[str, 
     return Given(given, doubts, tuple(dict.fromkeys(tags[n].mark for n in sorted(lost) if tags[n].mark not in held)))
 
 
+def at_no_door(tags: Sequence[Tag], saved: Collection[str | None]) -> list[Tag]:
+    """The tags whose mark is on none of the doors saved: given to none, or to a place that turned out to be no door (a lift's, say)."""
+    return [t for t in tags if t.mark not in saved]
+
+
 def _close(near: Mapping) -> list:
     """The nearest, and those not clearly further."""
     least = min(near.values(), default=0.0)
@@ -198,4 +203,4 @@ def _middle(b) -> Pt:
     return (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
 
 
-__all__ = ["Given", "Named", "Size", "Tag", "give_tags", "printed_size", "rooms_agree", "tags_on"]
+__all__ = ["Given", "Named", "Size", "Tag", "at_no_door", "give_tags", "printed_size", "rooms_agree", "tags_on"]

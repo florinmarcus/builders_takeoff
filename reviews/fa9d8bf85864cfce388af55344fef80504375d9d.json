@@ -1,0 +1,116 @@
+{
+  "tree": "fa9d8bf85864cfce388af55344fef80504375d9d",
+  "head": "3b1ab32ed7786d52cdf5335eaa269f97000657fa",
+  "base": "3788b4a76c18619a75f73771538f10cf2562f873",
+  "branch": "claude/bim-w1.281",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T19:48:45Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.281.md",
+    "requirements/briefs/W1.280.md",
+    "requirements/briefs/W1.279.md",
+    "requirements/briefs/W1.278.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 85.2,
+      "tokens": {
+        "input": 418205,
+        "output": 11839
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "bim/joblist/places.py",
+        "bim/reader/job/door_tags.py",
+        "tests/joblist_house.py",
+        "tests/test_inside_doors.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.0,
+      "tokens": {
+        "input": 303138,
+        "output": 4095
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.0,
+      "tokens": {
+        "input": 88386,
+        "output": 1139
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "decisions/0122-no-limit-on-the-number-of-questions.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.272.md",
+        "requirements/briefs/W1.278.md",
+        "requirements/briefs/W1.279.md",
+        "requirements/briefs/W1.280.md",
+        "requirements/briefs/W1.281.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.3,
+      "tokens": {
+        "input": 253166,
+        "output": 4732
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 159.7,
+  "tokens": {
+    "input": 1062895,
+    "output": 21805
+  }
+}
