@@ -213,15 +213,15 @@ flowchart TB
     page --> titles["titles printed by the drawings:<br/>lines joined first, then kind, storey, own scale"]
     block --> list["drawings D1 ...: one title, its patch, its box;<br/>the sheet's title fills what its own leaves out;<br/>every other large patch is a drawing with no name"]
     titles --> list
-    list --> old["older revisions and copies of a sheet left out;<br/>an order nobody can tell: question"]
+    list --> box["the box: rooms of this plan outside it?<br/>lines join them: it grows; else noted"]
+    box --> old["older revisions and copies of a sheet left out;<br/>an order nobody can tell: question"]
     old -. "no words that name it" .-> ai["the AI names it by id: kind, storey,<br/>existing or proposed, closed sets"]
     old --> level["one numbering of the levels for the job"]
     ai -.-> level
     level --> pick{"one plan a floor;<br/>one ceiling plan a floor,<br/>by the same chooser"}
     pick -- "nothing settles it" --> q["questions, one a cause,<br/>with a picture of every place"]
-    pick --> box["the box: rooms or walls<br/>of this plan outside it?"]
-    box -- "widened, or asked" --> q
-    box --> chk["scale check:<br/>printed dimensions, then paper size"]
+    pick -- "rooms still outside the boxes<br/>of a plan's sheet" --> q
+    pick --> chk["scale check:<br/>printed dimensions, then paper size"]
     chk -- "not settled" --> q
     chk --> led["the ledger: every file, page and drawing is<br/>used, handed on, asked about, or left out with a reason;<br/>one that is not: the run fails"]
     q --> led
@@ -240,6 +240,8 @@ flowchart TB
 A line with no end is a fault of ours, and the run stops with an error that names it: no kind of drawing has a silent way out. A file that is no PDF, does not open, is locked or has no
 page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name.
 
+A page with three titles or more and no drawing is a list of the job's drawings, not a sheet whose plans we lost.
+
 **A floor with no plan** is one question, whatever shows that the floor is there: a plan that was left out, a ceiling or joist plan, a level on a section or an elevation, one part of a floor
 where its title counts two.
 
@@ -247,11 +249,12 @@ where its title counts two.
 
 - **Thick ink.** The page is drawn as a picture, its words painted out, and cut in 2 mm squares. Where 12% of the 6 mm round a square is ink, something is built up there: walls, hatching. One
   dimension line or a table's rule is less. Squares up to 8 mm apart make one patch. Ink is what is darker than the paper by 30 of 255; a drawing of 60 mm that shows only at 10 counts too, where no
-  darker one lies. So lines and pictures, dark and pale, go one way.
-- **The title block is not looked at**, nor the strip along the side or foot of the page it stands in, unless a drawing reaches into that strip.
+  darker one lies. Two patches whose boxes lie over one another by a tenth of the smaller are one drawing. So lines and pictures, dark and pale, go one way.
+- **The title block is not looked at**, nor the strip along the side or foot of the page it stands in, unless a drawing reaches into that strip: its title, a room of it, or its lines, which end 15 mm or more short of the page's edge.
 - **One patch, one drawing.** A small patch with room names close to a plan (a garage) goes into its box. A large one never does: it is a drawing with no name, so the AI names it or it is
   asked about.
-- **Checked from outside.** A room's name that stands outside every box, and in no table, belongs to a plan we cut. Where lines join it to a plan, the box grows round it; else it is asked about.
+- **Checked from outside.** A room's name that stands outside every box, and in no table or list, belongs to a plan we cut. Where the lines round it hang together with a plan, or lie within 12 mm of it, the box grows
+  to that side; never over another drawing. Two names or more that no lines join, on the sheet of a plan we measure, are a question. One is a note, and so is a name within 45 mm of a box that says again a room in it.
 
 **3. Titles.**
 
@@ -270,7 +273,7 @@ numbers, and one numbering holds for the job: a title that says both ("Ground Fl
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 
 **5. Revisions** (`revisions.py`). Two sheets are one where the number is the same and they show the same floors, or have the same title and most of their ink in the same places. All revisions of a sheet are put in order at once: letters among letters, numbers among numbers, S before P, T and C. One that is later than all the others
-stays, and the others are left out, listed. Where two are not in order, or a revision is printed that we cannot read, or one revision is there twice with different words or ink, it is a question; the one with most on it is used, never the first in the folder. The same page twice (words, places, ink) is one, no question.
+stays, and the others are left out, listed. Where two are not in order, or a revision is printed that we cannot read, or one revision is there twice with different words or ink, it is a question; the one with most on it is used, never the first in the folder. The same page twice (the same words within 1 mm, and ink that differs in no more than one 2 mm square in a thousand) is one, no question.
 
 **6. Scale check.** Printed dimensions first:
 
@@ -283,6 +286,8 @@ stays, and the others are left out, listed. Where two are not in order, or a rev
 
 A dimension fits within 1%, or falls short by the same bit of paper as at least half of them (lines that stop short of the walls). A clear share is 3 or more, 15% of all, and twice as many as fit any other scale; to believe another
 scale than the stated one, or one nobody uses, 5 and half of all.
+
+**Ceiling plans** are chosen by the same code. The reader takes one a floor, so two that nothing tells apart, or a ceiling plan in parts, are a question.
 
 **Which plan is measured.** For each building, storey and part of a floor, the best purpose: a plain, general or partition plan first; then furniture, finishes; then fire; then services; last a plan of
 one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of two that are still level, one that names its rooms goes first
