@@ -10,7 +10,6 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Basis
 from bim.reader.job.door_offer import doubts, kind_and_leaf, offset, sizes
 from bim.reader.job.door_schedule import Row, read_schedule
-from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.door_tags import (
     Named,
     Size,
@@ -475,6 +474,7 @@ def test_sheets_that_do_not_fit_carry_nothing(grid, walls, why):
 @pytest.mark.parametrize("turn", [0, 90])
 def test_a_true_curve_on_a_page_is_a_swing_as_joined_lines_are(tmp_path, turn):
     pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheet
     page = (doc := pymupdf.open()).new_page(width=600, height=600)
     pt = 72 / 25.4
     k = 0.05                                                                               # 1:50, so 1 mm of paper is 50 mm
@@ -499,6 +499,7 @@ def test_a_true_curve_on_a_page_is_a_swing_as_joined_lines_are(tmp_path, turn):
 def test_a_doorway_painted_over_a_solid_wall_is_a_break(tmp_path):
     """A wall is one dark bar; a room's colour is painted over the doorway, and another colour beside the wall, up to its face."""
     pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheet
     page = (doc := pymupdf.open()).new_page(width=600, height=600)
     pt = 72 / 25.4
 
@@ -573,6 +574,7 @@ def test_the_leaves_a_size_covers():
 
 def test_a_table_ruled_with_thin_bars_has_one_rule_for_each(tmp_path):
     pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheet
     page = (doc := pymupdf.open()).new_page(width=600, height=600)
     page.draw_rect(pymupdf.Rect(100, 100, 101, 300), color=None, fill=(0, 0, 0))
     page.draw_rect(pymupdf.Rect(100, 100, 300, 101), color=None, fill=(0, 0, 0))
