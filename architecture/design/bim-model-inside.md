@@ -248,7 +248,7 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `lining-is-wall` | wall | a new inside wall does not run beside a wall that is existing, outside or not said, along more than half its length, with a gap of 150 mm or less. Over 10 mm it passes with `own_wall`. Runs both ways: also when such a wall is added beside a new inside wall already held | the 120 mm lining offered as a wall, above; a stud lining 40 mm off the wall, no `own_wall`; the same two walls added in the other order |
 | `linings-overlap` | lining | no overlap along the same face | one lining read from two drawings |
 | `opening-in-wall`, `-height`, `openings-overlap` (built) | opening | as today | as today |
-| `leaf-size` | opening, not `sliding` | the leaf is not wider or taller than the hole, within 10 mm, or 25 mm where that side of the hole is `scaled`; its sides are above 0, for a sliding leaf too | a 926 mm leaf in an 826 mm hole |
+| `leaf-size` | opening, not `sliding` | the leaf is not wider or taller than the hole, within 10 mm, or 25 mm where that side of the hole is `scaled`; its sides are above 0, for a sliding leaf too | a 910 mm leaf in an 810 mm hole |
 | `rooms-held` | wall, lining | none added to a storey whose walls a held room uses | a partition added after its rooms: it would cut one in two |
 | `room-closed` | room | each loop has 3 or more edges, ends meet, no edge crosses another; inner loops lie inside the first | an outline with a 0.9 m gap; a figure of eight |
 | `room-edge` | room | an edge lies on the face, room face or end it names; it may run past a lining's end only to the next lining's room face; where a lining covers the face, the edge names the lining | an edge 50 mm off its wall; an edge naming the wall behind a lining |
@@ -256,7 +256,7 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `room-hides-wall` | room | no held wall or lining body lies inside the outline without an edge naming it | two rooms offered as one across a partition |
 | `room-label` | room | `label_at` lies inside the outline; the label is in no other room; two names or none carry `names_question` | a WC's name in the corridor's outline |
 | `rooms-overlap` | room | two outlines share under 0.01 m2 | the same room twice |
-| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's) | 11.8 m2 measured, 15.6 printed: a wall missed |
+| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's) | 12.0 m2 measured, 15.2 printed: a wall missed |
 | `room-height` | room | 1.8 to 6.0 m, not over its storey's height | a 24.0 m ceiling (a scale or unit slip) |
 
 After three refusals on `room-area` alone, the room is held with its outline `assumed` and a question that gives both

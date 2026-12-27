@@ -1,0 +1,81 @@
+{
+  "tree": "b70159f06c965a1108ebcb3fffcf30abeb418448",
+  "head": "8b06301ccb03dea37374e1d940f01301af84ea13",
+  "base": "36c0cad847b3d7fc62e4fba1bcbd10a011fdabeb",
+  "branch": "claude/bim-drawn-cases",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T03:58:59Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.255.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_bim_doors.py",
+      "problem": "The test is still named `test_leaf_refuses_a_926_mm_leaf_in_an_826_mm_hole`, but it now offers a 0.910 m leaf in a 0.810 m hole. The name states sizes the case no longer uses, and it keeps the old sizes in the repo. The brief and the new rule in testing.md require invented values in every drawn case, comment and example. The `leaf-size` row in architecture/design/bim-model-inside.md (line 251) also still gives \"a 926 mm leaf in an 826 mm hole\".",
+      "fix": "Rename the test to `test_leaf_refuses_a_910_mm_leaf_in_an_810_mm_hole`. Change the example in the `leaf-size` row of architecture/design/bim-model-inside.md to \"a 910 mm leaf in an 810 mm hole\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/room_names.py",
+        "evals/alt_units.py",
+        "tests/test_alt_units.py",
+        "tests/test_bim_doors.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_judge_flow.py",
+        "tests/test_qty_groups.py",
+        "tests/test_room_names.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_bim_doors.py",
+          "problem": "The test is still named `test_leaf_refuses_a_926_mm_leaf_in_an_826_mm_hole`, but it now offers a 0.910 m leaf in a 0.810 m hole. The name states sizes the case no longer uses, and it keeps the old sizes in the repo. The brief and the new rule in testing.md require invented values in every drawn case, comment and example. The `leaf-size` row in architecture/design/bim-model-inside.md (line 251) also still gives \"a 926 mm leaf in an 826 mm hole\".",
+          "fix": "Rename the test to `test_leaf_refuses_a_910_mm_leaf_in_an_810_mm_hole`. Change the example in the `leaf-size` row of architecture/design/bim-model-inside.md to \"a 910 mm leaf in an 810 mm hole\"."
+        }
+      ],
+      "seconds": 25.4,
+      "tokens": {
+        "input": 129439,
+        "output": 3501
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/testing.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.241.md",
+        "requirements/briefs/W1.255.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.6,
+      "tokens": {
+        "input": 46778,
+        "output": 1023
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 34.1,
+  "tokens": {
+    "input": 176217,
+    "output": 4524
+  }
+}

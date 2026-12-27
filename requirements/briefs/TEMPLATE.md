@@ -25,7 +25,7 @@ The worker checks and completes this before any code; a code commit without it i
 What you get and where it is (repo paths; private paths only "as given in your first message").
 
 ## Outputs
-What you make and where it goes. Anything from a real job goes outside the repo.
+What you make and where it goes. Anything from a real job goes outside the repo. Values in drawn cases are invented, never copied from a sheet.
 
 ## Out of scope
 What not to touch.

@@ -6,7 +6,7 @@ scores as a miss though neither side is wrong. Here our draft line gets a second
 numbers give it; a conversion we cannot source is not made (never invent a quantity, AGENTS.md rule 4):
 
     count    m2 or m line whose expression is a count times the size printed in its own words
-             ("6 * 1.023 * 1.95" for "... 1023 x 1950 ..."): nr = the count (a literal, or a measured quantity in nr)
+             ("6 * 1.1 * 1.8" for "... 1100 x 1800 ..."): nr = the count (a literal, or a measured quantity in nr)
     size     nr line whose own words print one size "W x H" in mm: m2 = count x W x H
     base     line whose expression is a sum of measured quantities (house.json) of one other unit times literal factors
              ("(q:trench_a + q:trench_b) * 0.6 * 0.225"): that unit = the sum (the length or area the layer is laid on)
@@ -23,7 +23,7 @@ EPS = 1e-6
 
 
 def sizes(text: str) -> list[tuple[float, float]]:
-    """Two-number sizes in mm printed in the words ("1023 x 1950"); three-number sections (RHS250x100x10) are not."""
+    """Two-number sizes in mm printed in the words ("1100 x 1800"); three-number sections (RHS250x100x10) are not."""
     return [(float(a), float(b)) for a, b in SIZE.findall(str(text or ""))]
 
 
