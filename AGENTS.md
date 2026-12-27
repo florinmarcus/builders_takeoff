@@ -129,8 +129,12 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
 1. CI green, push review `ship` on the last commit; the diff read, not only the report; scope kept; the tests would fail
    without the change; no firm data; docs match the code; new parking rows make sense.
 2. The evaluation is there, its totals add up, its marks are the brief's, its claims are no wider than its jobs.
-3. Then merge, update the grid, archive the session, tell Florin the result in business terms.
-4. Two "fix first" on a branch: stop, new brief, new branch.
+3. **Fresh eyes**, once per task, if it changes what the drawing reader finds, a number, or how we score (never for
+   documents only). After `ship`, the manager starts a separate reviewer with the goal, the design page and the code, not
+   the report, the PR text or earlier reviews. A finding needs proof. The manager rules on each: fix now, park or reject,
+   with a reason; the developer fixes once. No second fresh review: a "fix now" still open means stop, new brief.
+4. Then merge, update the grid, archive the session, tell Florin the result in business terms.
+5. Two "fix first" in a row on a branch: stop, new brief, new branch.
 
 ## Cloud sessions and S3
 

@@ -40,6 +40,7 @@ table does not say:
   left. Its container starts fresh: no memory, no scratch files and no AWS login from earlier sessions. So **a brief must
   stand on its own**: every input is in git, in S3 or in the first message, and it says if an AWS login is needed.
 - **Reviewer**: a session or a sub-agent that did not write the work. The headless review in the push gate is one too.
+  A fresh-eyes reviewer is given less than the table says: the goal in place of the brief, and no report ([verify](#the-loop-for-one-work-item)).
 - **Sub-agent** (also called a helper agent or a fork): still fine inside any session for a short look-up or check: web
   research, searching stored documents, a blind review. It does not build a piece. Whoever started it checks its answer
   before use.
@@ -78,7 +79,11 @@ flowchart TD
         rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["PR; CI: gates.py ci<br/>same checks + record"]
     end
     subgraph v["4. VERIFY: manager"]
+        fr{"changes what the reader finds,<br/>a number, or how we score?"} -- "yes, once per task" --> fe["fresh eyes: a separate reviewer;<br/>goal, design page, code only"]
+        fe -- findings with proof --> ru{"manager rules on each:<br/>fix now, park, reject"}
         rp["reads the report, the diff<br/>and the evaluation"] --> ok{"part 4 holds?"}
+        fr -- "no, or already had it" --> rp
+        ru -- "none to fix now" --> rp
         ok -- yes --> mg{"merge gate:<br/>test, actionlint green,<br/>head record ship<br/>(or skipped)"}
         mg -- yes --> dn["merged: grid updated,<br/>session archived, Florin told"]
     end
@@ -87,10 +92,12 @@ flowchart TD
     ev -- "worse: back" --> c
     ev -- "verdict, or not run and why" --> cm
     no --> cm
-    ci -- report --> rp
+    ci -- report --> fr
+    ru -- "fix now: developer,<br/>once" --> c
     rv -- "fix first, once" --> c
     rv -- "fix first, twice in a row:<br/>branch refused" --> b
     ok -- "no: back" --> c
+    ok -- "a fix now still open:<br/>stop, new brief" --> b
     ok -- "not evaluated yet:<br/>manager arranges it" --> ev
 ```
 
@@ -122,6 +129,24 @@ marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a p
 **Verify.** The manager reads for what no gate can see: is the claim wider than the jobs it was run on, do the totals add
 up, would the tests fail with the change taken out. A push that changes only the work plan or the parking lot has the
 record `skipped` in place of `ship`; that is enough.
+
+**Fresh eyes** (part of verify). A new look at the code by someone who has not been told what to think of it, and an end
+to it by count, so it cannot go round for ever.
+- **When**: once per task, for a change to what the drawing reader finds, to a number, or to how we score. Not for
+  documents only.
+- **Who**: a separate reviewer session, started by the manager after the push review says `ship`. It gets the goal, the
+  design page and the code. It does not get the developer's report, the PR text or the earlier review records, and is
+  told not to open them.
+- **May**: run code and tests, and write scratch cases outside the repo. It changes nothing in the branch.
+- **Three questions**: is it wrong (show it)? Does the evaluation carry the claim (jobs, floors, noise, known or fresh)? What
+  has nobody looked at (blind spots)? For the second, the manager gives it the claim and the comparison's own output, not
+  the developer's words about them.
+- **A finding counts only with proof**: a failing example, a wrong number, or the line and the rule it breaks. Anything else
+  is a note.
+- **It ends**: the manager rules on each finding: fix now, park, or reject with a reason. The developer fixes once. The
+  ordinary push review and the manager check the fix. There is no second fresh review. A "fix now" still open after
+  that: stop, and a new brief.
+- The push review stays as it is: automatic, reads only, two "fix first" in a row stop the branch.
 
 ## The gates
 
