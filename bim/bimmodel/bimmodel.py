@@ -1,18 +1,20 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_room`, `add_dimensions` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_room`, `add_hole`, `add_dimensions`, `ask`, `answer` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
-from dataclasses import fields
+from dataclasses import fields, replace
 
 from bim.bimmodel import geometry as g
-from bim.bimmodel import room_rules, rules
+from bim.bimmodel import hole_rules, room_rules, rules
 from bim.bimmodel.elements import (
     Accepted,
     Basis,
     DimensionString,
+    Hole,
+    HoleIn,
     Line,
     Opening,
     OpeningIn,
@@ -42,11 +44,12 @@ class BimModel:
         self._dimensions: dict[str, DimensionString] = {}
         self._openings: dict[str, Opening] = {}
         self._rooms: dict[str, Room] = {}
+        self._holes: dict[str, Hole] = {}
         self._closed: set[str] = set()
         self._areas: dict[str, float] = {}
         self._loops: dict[str, tuple[tuple[Pt, str], ...]] = {}
         self._questions: dict[str, Question] = {}
-        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1}
+        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1}
 
     # ---- reads ----------------------------------------------------------------------------------------------
     @property
@@ -68,6 +71,10 @@ class BimModel:
     @property
     def rooms(self) -> dict[str, Room]:
         return dict(self._rooms)
+
+    @property
+    def holes(self) -> dict[str, Hole]:
+        return dict(self._holes)
 
     @property
     def dimensions(self) -> dict[str, DimensionString]:
@@ -95,7 +102,7 @@ class BimModel:
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
                 tuple(self._questions.items()), tuple(self._wall_types.items()),
-                tuple(self._rooms.items()), tuple(sorted(self._next.items())))
+                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
     def add_storey(self, s: StoreyIn) -> Result:
@@ -104,7 +111,7 @@ class BimModel:
                    or rules.storey_twice(s.name, self._storeys)
                    or rules.basis_unanswered([("floor level", s.floor_level.basis, s.floor_level.question),
                                               ("storey height", s.height.basis, s.height.question)],
-                                             set(self._questions))
+                                             self._questions)
                    or rules.storey_height(s.height.number) or rules.storeys_stack(s, list(self._storeys.values()))
                    or rules.storey_under_feet(s, self._storeys, list(self._walls.values()),
                                               list(self._openings.values())))
@@ -117,7 +124,7 @@ class BimModel:
         """A row of the wall legend, before the walls drawn as it (bim-model-inside.md)."""
         thick = [] if t.thickness is None else [("type's thickness", t.thickness.basis, t.thickness.question)]
         refused = (rules.source_missing(t.source) or rules.bad_wall_type(t)
-                   or rules.basis_unanswered(thick, set(self._questions))
+                   or rules.basis_unanswered(thick, self._questions)
                    or rules.type_twice(t, list(self._wall_types.values())))
         if refused:
             return refused
@@ -126,7 +133,7 @@ class BimModel:
         return Accepted(tid)
 
     def add_wall(self, w: WallIn) -> Result:
-        questions = set(self._questions)
+        questions = self._questions
         refused = (rules.source_missing(w.source) or rules.storey_unknown(w.storey, self._storeys)
                    or rules.storey_closed(w.storey, self._closed)
                    or room_rules.rooms_held(w.storey, list(self._rooms.values())) or rules.bad_wall_geometry(w)
@@ -173,7 +180,7 @@ class BimModel:
         if refused:
             return refused
         w = self._walls[o.wall]
-        questions = set(self._questions)
+        questions = self._questions
         refused = (rules.storey_closed(w.storey, self._closed) or rules.bad_opening_geometry(o)
                    or rules.size_judged(o) or rules.basis_unanswered(_measured_opening(o), questions)
                    or rules.arched_head(o, questions) or rules.opening_status_unanswered(o, w, questions)
@@ -192,13 +199,13 @@ class BimModel:
     def add_room(self, r: RoomIn) -> Result:
         """A room between walls held (bim-model-inside.md, "Rooms"): its edges lie on what they name, no wall and no
         other room lies in it. Every wall of its storeys comes before it."""
-        refused = rules.source_missing(r.source)
+        refused = rules.source_missing(r.source) or (rules.source_missing(r.ceiling_told.source) if r.ceiling_told else None)
         for name in r.storeys:
             refused = refused or rules.storey_unknown(name, self._storeys) or rules.storey_closed(name, self._closed)
         if refused:
             return refused
         storeys = [self._storeys[n] for n in r.storeys]
-        questions = set(self._questions)
+        questions = self._questions
         refused = (rules.parts_apart(storeys) or rules.floor_levels(storeys) or room_rules.bad_room_geometry(r)
                    or room_rules.room_assumed(r) or rules.basis_unanswered(_measured_room(r), questions)
                    or room_rules.room_closed(r))
@@ -217,11 +224,27 @@ class BimModel:
         self._rooms[rid] = Room(**{f.name: getattr(r, f.name) for f in fields(RoomIn)}, id=rid, outline_area=area)
         return Accepted(rid)
 
+    def add_hole(self, h: HoleIn) -> Result:
+        """A hole in a storey's floor (bim-model-inside.md, "A hole in a floor"): inside the rooms held on it, over no other hole."""
+        refused = rules.source_missing(h.source) or rules.storey_unknown(h.storey, self._storeys) or rules.storey_closed(h.storey, self._closed)
+        if refused:
+            return refused
+        measured = [("hole's outline", h.basis, h.question)] + ([("hole's place over the storey below", h.under.basis, h.under.question)] if h.under else [])
+        refused = (hole_rules.bad_hole_geometry(h) or rules.basis_unanswered(measured, self._questions)
+                   or hole_rules.hole_in_storey(h, [r for r in self._rooms.values() if h.storey in r.storeys], self._on(h.storey))
+                   or hole_rules.holes_overlap(h, [o for o in self._holes.values() if o.storey == h.storey])
+                   or hole_rules.hole_under(h, self._storeys))
+        if refused:
+            return refused
+        hid = self._take("H")
+        self._holes[hid] = Hole(**{f.name: getattr(h, f.name) for f in fields(HoleIn)}, id=hid)
+        return Accepted(hid)
+
     def add_dimensions(self, d: DimensionString) -> Result:
         refused = (rules.source_missing(d.source) or rules.storey_unknown(d.storey, self._storeys)
                    or rules.storey_closed(d.storey, self._closed)
                    or rules.bad_dimension_geometry(d)
-                   or rules.basis_unanswered(_measured_dimensions(d), set(self._questions)) or rules.chain_sum(d))
+                   or rules.basis_unanswered(_measured_dimensions(d), self._questions) or rules.chain_sum(d))
         if refused:
             return refused
         did = self._take("D")
@@ -237,11 +260,19 @@ class BimModel:
         for q in self._questions.values():
             if q.cause == cause and q.storey == storey:
                 more = tuple(e for e in dict.fromkeys(elements) if e not in q.elements)
-                self._questions[q.id] = Question(q.id, cause, storey, q.elements + more)
+                self._questions[q.id] = replace(q, elements=q.elements + more)
                 return Accepted(q.id)
         qid = self._take("Q")
         self._questions[qid] = Question(qid, cause, storey, tuple(dict.fromkeys(elements)))
         return Accepted(qid)
+
+    def answer(self, question: str, said: str) -> Result:
+        """The estimator's answer, kept on its question (bim-model.md). One answer a question: another is a new run."""
+        refused = rules.bad_answer(question, said, self._questions)
+        if refused:
+            return refused
+        self._questions[question] = replace(self._questions[question], answer=said)
+        return Accepted(question)
 
     def close_storey(self, storey: str, with_parts: tuple[str, ...] = ()) -> Result:
         """Checks 1 and 5 on the storey's external walls; once closed, the storey takes no more elements.
@@ -332,6 +363,8 @@ def _measured_room(r: RoomIn) -> list[tuple[str, Basis, str | None]]:
     out = [("room's outline", r.outline_basis, r.outline_question), ("room's height", r.height.basis, r.height.question)]
     if r.printed_area is not None:
         out.append(("printed area", r.printed_area.basis, r.printed_area.question))
+    if r.ceiling_told is not None:
+        out.append(("room's ceiling", r.ceiling_told.basis, r.ceiling_told.question))
     return out
 
 
