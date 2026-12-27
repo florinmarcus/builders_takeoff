@@ -1,0 +1,72 @@
+{
+  "tree": "9317d91dee6a92ef174e30dabebf35482545a296",
+  "head": "446a2884fd055083a6e6a32c5c1c4fdf0eafd8e6",
+  "base": "04dda7c584d3fdfaf17f652e7443d2df8a2765d3",
+  "branch": "claude/bim-w1.277",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T16:30:21Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.277.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/hole_rules.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "tests/test_bim_answers.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_model.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 47.6,
+      "tokens": {
+        "input": 142098,
+        "output": 6704
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/flows.md",
+        "decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md",
+        "requirements/briefs/W1.272.md",
+        "requirements/briefs/W1.276.md",
+        "requirements/briefs/W1.277.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.1,
+      "tokens": {
+        "input": 143846,
+        "output": 3154
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 70.8,
+  "tokens": {
+    "input": 285944,
+    "output": 9858
+  }
+}
