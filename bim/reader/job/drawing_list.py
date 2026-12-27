@@ -270,11 +270,13 @@ def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
         else:
             alike.setdefault(key, []).append(p)
     pages = [p for p in out.values() if not p.instead]
-    groups: dict[tuple, list[Page]] = {}
+    groups: dict[str, list[list[Page]]] = {}
     for p in pages:
-        if p.block.number:
-            groups.setdefault((re.sub(r"[^a-z0-9]", "", p.block.number.lower()), tuple(sorted((d.said.kind, d.said.storeys, d.said.part) for d in p.drawings))), []).append(p)
-    for group in (g for g in groups.values() if len(g) > 1):
+        if p.block.number:                                         # one number, and the same title or the same drawings: a later revision may show more
+            same = groups.setdefault(re.sub(r"[^a-z0-9]", "", p.block.number.lower()), [])
+            mine = [g for g in same if any(_alike(p, o) for o in g)]
+            same[:] = [g for g in same if g not in mine] + [[*(o for g in mine for o in g), p]]
+    for group in (g for same in groups.values() for g in same if len(g) > 1):
         best = group[0]
         for p in group[1:]:
             later = _later(p.block.revision, best.block.revision)
@@ -291,6 +293,12 @@ def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
     return list(out.values()), one_a_cause(asks)
 
 
+def _alike(a: Page, b: Page) -> bool:
+    if a.block.title and is_title(a.block.title) and plain(a.block.title) == plain(b.block.title):
+        return True
+    return sorted((d.said.kind, d.said.storeys, d.said.part) for d in a.drawings) == sorted((d.said.kind, d.said.storeys, d.said.part) for d in b.drawings)
+
+
 def _later(a: str, b: str) -> bool | None:
     """Whether revision a comes after b; None when the two cannot be put in order."""
     if a == b:
@@ -303,7 +311,7 @@ def _later(a: str, b: str) -> bool | None:
     if x[2] and y[2]:
         if x[1] == y[1]:
             return int(x[2]) > int(y[2]) if x[2] != y[2] else a > b
-        order = {"P": 0, "T": 1, "C": 2}                              # preliminary, tender, construction
+        order = {"S": -1, "P": 0, "T": 1, "C": 2}                     # shared before any issue, preliminary, tender, construction
         return order[x[1]] > order[y[1]] if x[1] in order and y[1] in order else None
     if not x[2] and not y[2] and len(a) == len(b):
         return a > b
@@ -392,7 +400,7 @@ def _one_floor(house: str, storey: str, group: list[Drawing], dims: dict[str, in
         parts = {"": best}
     for part, same in parts.items():
         most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none
-        same = sorted(same, key=lambda d: (2 * d.rooms < most, -dims.get(d.id, 0), int(d.id[1:])))
+        same = sorted(same, key=lambda d: (bool(d.said.part), 2 * d.rooms < most, -dims.get(d.id, 0), int(d.id[1:])))
         one = same[0]
         why = f"the only plan of {where}" if len(group) == 1 else f"{one.said.purpose}, against {', '.join(sorted({d.said.purpose for d in spare}))}" if spare and len(same) == 1 else f"the most printed dimensions ({dims.get(one.id, 0)})"
         if len(same) > 1:
@@ -400,7 +408,7 @@ def _one_floor(house: str, storey: str, group: list[Drawing], dims: dict[str, in
                                           f"Every quantity of {where}.", f"{one.id} is used: {'of those that name their rooms ' if most else ''}it prints the most dimensions ({', '.join(f'{d.id} {dims.get(d.id, 0)}' for d in same)}).", tuple((d.page, d.box) for d in same)))
             out.left_out += [(d.id, f"{one.id} is used for {where}; asked") for d in same[1:]]
         if least > 1:
-            out.questions.append(Question("only a services plan of a floor", f"The only plan of {where} is one for {one.said.purpose}.", ("measure from it", "a general plan will be sent"),
+            out.questions.append(Question("only a poorer plan of a floor", f"The only plan of {where} is one for {one.said.purpose}.", ("measure from it", "a general plan will be sent"),
                                           f"Every quantity of {where}: such a plan may leave walls and doors out.", "It is measured from.", ((one.page, one.box),)))
         if one.said.status == "existing":
             out.questions.append(Question("only an existing plan of a floor", f"The only plan of {where} is marked existing.", ("no work on this floor", "measure from it", "a proposed plan will be sent"),

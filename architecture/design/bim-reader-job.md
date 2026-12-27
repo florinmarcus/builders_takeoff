@@ -236,11 +236,12 @@ flowchart TB
   lines and a page that is a picture go the same way. Ink is what is darker than the paper by 30 of 255; where that shows no drawing of 60 mm, by 10,
   for plans in pale grey. The title block, and the strip along the side or foot of the page it stands in, are not looked at.
 - **The same sheet twice**, under two names or in a set and by itself: same words in the same places, same ink. One stays, no question.
+- **An older revision** of a sheet is one with the same number and the same title, or the same drawings; it is left out and listed. S comes before P, T and C.
 - **Whose patch.** A title names the patch beside it, one to one. All titles of a sheet stand on the same side of their drawings: the side that gives the
   smallest sum of distances. The box is the patch and 8 mm round it.
 - **Which plan is measured.** For each building, storey and part of a floor, the best purpose, by the words of the drawing's title and of the sheet's:
-  a plain, general or partition plan first; then furniture, finishes; then fire; then services (electrics, heating, drainage). Foundations, roofs, joists,
-  ceilings, demolition and site plans are never measured for rooms. Of two plans of one purpose, one that names its
+  a plain, general or partition plan first; then furniture, finishes; then fire; then services (electrics, heating, drainage); last a plan of one flat or one room. Foundations, roofs, joists,
+  ceilings, demolition and site plans are never measured for rooms. Of two plans of one purpose, the whole floor goes before a part of it; then one that names its
   rooms goes before one that does not (an engineer's plan), then the one with more printed dimensions; and a question says so. An existing plan stands
   back where there is a proposed one. "Level 1" is the first floor where the job has a level 0, or a ground floor and another plan of a first floor.
 - **A plan that is named and not found is a question**, never a line in the list of what was left out.

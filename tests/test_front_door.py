@@ -165,7 +165,7 @@ def test_the_plan_beats_the_electric_plan(tmp_path):
 def test_only_an_electric_plan_is_asked_about(tmp_path):
     s, f = two_plans(tmp_path, title="Electric Plans")
     got = choose(read(s.save(f)))
-    assert len(got.plans) == 2 and [q.cause for q in got.questions] == ["only a services plan of a floor"]
+    assert len(got.plans) == 2 and [q.cause for q in got.questions] == ["only a poorer plan of a floor"]
 
 
 def test_two_plans_nothing_tells_apart_are_a_question(tmp_path):
@@ -188,7 +188,21 @@ def test_a_plan_that_names_its_rooms_goes_first(tmp_path):
     assert [q.cause for q in got.questions] == ["which plan of a floor to measure"]
 
 
-@pytest.mark.parametrize("a,b,kept", [("A", "B", "B"), ("P2", "P10", "P10"), ("P4", "C1", "C1"), ("", "A", "A")])
+def test_a_plan_of_one_flat_or_one_room_is_no_floor(tmp_path):
+    a, fa = two_plans(tmp_path)
+    files = [a.save(fa)]
+    for k, title in enumerate(("First Floor Flat Layout - Type 10", "First Floor En-suite 2 Plan")):
+        s = Sheet()
+        s.plan(80, 100, 240, 260)
+        s.block(title, f"QX/60{k}")
+        files.append(s.save(tmp_path / f"{k}.pdf"))
+    got = choose(read(*files), {"D3": 9, "D4": 9})
+    assert [(p.building, p.storey, p.drawing) for p in got.plans] == [("", "ground", "D1"), ("", "first", "D2")] and not got.questions
+    alone = choose(read(files[1]))                            # nothing better in the folder: used, and asked about
+    assert len(alone.plans) == 1 and "only a poorer plan of a floor" in {q.cause for q in alone.questions}
+
+
+@pytest.mark.parametrize("a,b,kept", [("A", "B", "B"), ("P2", "P10", "P10"), ("P4", "C1", "C1"), ("S0", "P1", "P1"), ("", "A", "A")])
 def test_an_older_revision_is_left_out(tmp_path, a, b, kept):
     files = []
     for rev in (a, b):
@@ -199,6 +213,30 @@ def test_an_older_revision_is_left_out(tmp_path, a, b, kept):
     got = choose(pages)
     assert len(got.plans) == 2 and not got.questions
     assert any(f"revision {kept} is used" in why for _, why in got.left_out)
+
+
+def test_an_older_revision_that_shows_more_drawings_is_left_out(tmp_path):
+    a, b = Sheet(), Sheet()
+    for s, rev in ((a, "C01"), (b, "C04")):
+        s.plan(80, 100, 240, 260)
+        s.titled(80, 400, "GA Plan - Ground Floor")
+        s.block("GA Ground Floor Plan", "QX/300", rev)
+    b.wall(450, 100, 600, 300)
+    b.titled(450, 340, "Section A-A")
+    pages, asks = drop_old(read(a.save(tmp_path / "a.pdf"), b.save(tmp_path / "b.pdf")))
+    assert [p.block.revision for p in pages if not p.instead] == ["C04"] and not asks
+
+
+def test_a_plan_of_the_whole_floor_goes_before_its_parts(tmp_path):
+    files = []
+    for k, title in enumerate(("GA Ground Floor Plan", "GA Part Plan - Ground Floor 1of2", "GA Part Plan - Ground Floor 2of2")):
+        s = Sheet()
+        s.plan(80, 100, 240, 260)
+        s.block(title, f"QX/30{k}")
+        files.append(s.save(tmp_path / f"{k}.pdf"))
+    got = choose(read(*files), {"D1": 3, "D2": 9, "D3": 9})
+    assert [p.drawing for p in got.plans] == ["D1"] and [q.cause for q in got.questions] == ["which plan of a floor to measure"]
+    assert sorted(p.part for p in choose(read(*files[1:])).plans) == ["1", "2"]
 
 
 def test_revisions_no_rule_can_order_are_a_question(tmp_path):

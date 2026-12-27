@@ -13,13 +13,14 @@ KINDS = tuple(k for k, _ in WORDS["kinds"])
 STOREYS = tuple(s for s, _ in WORDS["storeys"])
 CODED = re.compile(r"-([A-Z0-9]{1,6})-([A-Z0-9]{2})-(?:DR|M2|M3|SH|SK|DWG|D)-", re.IGNORECASE)      # a sheet number by ISO 19650: building, level, kind of file
 DATE = re.compile(r"\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b")
+ONE_PART = 4                    # the rank of a plan of one flat or one room: "type 10" there is no building
 MOST_WORDS = 10                  # a longer line is a sentence, not a title
 MOST_STRANGE = 4                 # words of a title that no list knows
 SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,4})(?![\d.:/])(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)
 SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 200, 250, 500, 1000, 1250, 2500}
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
 BUILDING = re.compile(r"\b(plots?|block|house|type|house type|unit|building|villa|flat|apartment)\s+((?:\d+[a-z]?|[a-z])(?:\s*(?:-|&|and|to|,)\s*\d+[a-z]?)*)\b", re.IGNORECASE)
-PART = re.compile(r"\b(?:part|sheet|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*\d+)?\b|\b(\d+)\s+of\s+\d+\b", re.IGNORECASE)
+PART = re.compile(r"\b(?:part|sheet|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*\d+)?\b|\b(\d+)\s*of\s*\d+\b", re.IGNORECASE)
 LEVEL = re.compile(r"\b(?:level|floor|lvl)\s+(-?\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)\s+(?:floor|level)\b", re.IGNORECASE)
 
 
@@ -69,7 +70,7 @@ def said(text: str) -> Said:
     if has(low, WORDS["status"]["proposed"]):
         status = "proposed"
     b, p = BUILDING.search(low), PART.search(low)
-    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b else "", (p[1] or p[2] or "") if p else "")
+    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", (p[1] or p[2] or "") if p else "")
 
 
 def _storey_words() -> set[str]:

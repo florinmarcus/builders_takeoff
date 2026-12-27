@@ -15,6 +15,7 @@
  ],
  "purposes": [
   ["demolition", 9, ["demolition", "demolitions", "strip out", "soft strip", "removals"]],
+  ["one flat or one room", 4, ["flat layout", "flat layouts", "flat type", "apartment layout", "apartment layouts", "apartment type", "typical", "en-suite", "en suite", "ensuite", "wc", "wcs", "shower", "shower room", "bathroom", "railing", "railings", "stair", "stairs", "staircase", "cycle store", "bin store"]],
   ["services", 3, ["electric", "electrics", "electrical", "lighting", "power", "small power", "socket", "sockets", "heating", "plumbing", "drainage", "mechanical", "ventilation", "hvac", "services", "fire alarm", "data", "containment", "sprinkler", "sprinklers", "underfloor heating", "above ground drainage", "below ground drainage", "service"]],
   ["fire", 2, ["fire", "fire strategy", "escape", "compartmentation"]],
   ["finishes or furniture", 1, ["finishes", "finish", "furniture", "ff&e", "flooring", "door plan", "door", "signage"]],
