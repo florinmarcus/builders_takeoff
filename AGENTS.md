@@ -107,8 +107,8 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
 ### 1. Hand-off (manager): the [brief](requirements/briefs/TEMPLATE.md) says all of this, or the developer asks before any code
 1. the role, the item ID, the goal and why (one or two sentences), what is in and out of scope, when to stop;
 2. the inputs, and that the developer can reach them: a new container has no memory, scratch files or AWS login;
-3. the principles that apply; which jobs were built on or seen, so nothing known is called blind;
-4. the marks, as numbers, fixed before the work, or "no score can change, because ...".
+3. the principles that apply; how many jobs and floors have the problem, and which were built on or seen (never blind);
+4. the eval, the marks (as numbers) and the decision rule, fixed before the work; or "no score can change, because ...".
 ### 2. Develop (developer)
 1. Design page first, then a failing small case (drawn, invented values), then the code. One change at a time.
 2. The flow doc and diagrams change in the same commit as the code (sync gate, [flows.md](architecture/flows.md)), or
@@ -120,11 +120,12 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
 1. **Test**: does the code do what the design says? `uv run pytest -q`, all of it, after the last change; `uv sync
    --group bim` first, or drawing reader tests skip. Every push runs the tests and a headless review (sonnet).
 2. **Evaluate**: is the product better on real drawings, by more than luck? For any change that can alter what the
-   drawing reader finds: before and after on the same floors, two readings a side, every practice job it applies to, by
-   `python -m evals.reader_compare` (comes with W1.269). Any new item wrong with no flag means worse. Cannot run it
-   where you are? Say so; the manager arranges it; the task is not done until it is.
-3. **Report** the verdict word for word, per job, known and fresh floors apart, and what was not run and why. Say
-   "better" only if the comparison says it.
+   drawing reader finds, [five steps](architecture/design/evals-standard.md), stop at the first failure: count who has
+   the problem; made-up drawings; three floors from three jobs; all known floors, before and after, two readings a side
+   (`python -m evals.reader_compare`); a job never seen (milestones only). Any new item wrong with no flag means worse.
+   Output identical: show it, no eval. Cannot run it here? Say so; the manager arranges it; not done until then.
+3. **Report** the verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not
+   run and why; "helps one job only" if so. Keep "not proven", so labelled, only if a known named fault goes, no harm.
 ### 4. Verify (manager), before a merge
 1. CI green, push review `ship` on the last commit; the diff read, not only the report; scope kept; the tests would fail
    without the change; no firm data; docs match the code; new parking rows make sense.
@@ -133,8 +134,8 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
    documents only). After `ship`, the manager starts a separate reviewer with the goal, the design page and the code, not
    the report, the PR text or earlier reviews. A finding needs proof. The manager rules on each: fix now, park or reject,
    with a reason; the developer fixes once. No second fresh review: a "fix now" still open means stop, new brief.
-4. Then merge, update the grid, archive the session, tell Florin the result in business terms.
-5. Two "fix first" in a row on a branch: stop, new brief, new branch.
+4. Then merge, update the grid, archive the session, tell Florin the result in business terms. Two "fix first" in a row
+   on a branch: stop, new brief, new branch.
 
 ## Cloud sessions and S3
 

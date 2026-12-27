@@ -69,8 +69,8 @@ flowchart TD
     end
     subgraph t["3. TEST AND EVALUATE: developer"]
         te["test: uv run pytest -q,<br/>all of it"] --> can{"can it alter what the<br/>drawing reader finds?"}
-        can -- yes --> ev["evaluate: before and after,<br/>same floors, two readings a side,<br/>evals.reader_compare"]
-        can -- "no" --> no["say why no<br/>score can change"]
+        can -- yes --> ev["evaluate, five steps, stop at<br/>the first failure: count who has it;<br/>made-up drawings; 3 floors of 3 jobs;<br/>all known floors; a job never seen<br/>(milestones only)"]
+        can -- "no" --> no["say why no score can change,<br/>or show the output is identical"]
     end
     subgraph p["PUSH: the gates"]
         cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority,<br/>pages opened,<br/>principles in the brief"} --> pu{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
@@ -89,7 +89,7 @@ flowchart TD
     end
     rd -- yes --> dp
     c --> te
-    ev -- "worse: back" --> c
+    ev -- "a step fails, or worse: back" --> c
     ev -- "verdict, or not run and why" --> cm
     no --> cm
     ci -- report --> fr
@@ -107,7 +107,9 @@ the way along; the picture shows the last one.
 **Hand-off.**
 - The first message states the role and carries the brief or names it. [The template](../../requirements/briefs/TEMPLATE.md)
   has a heading for every line of part 1. A docs-only task answers some with "none, because ...".
-- The marks come first, in a pushed commit, so the public order shows they were not fitted to the result.
+- The brief says how many jobs and floors have the problem (step 1 of evaluate), so nobody builds for one drawing without
+  knowing it.
+- The eval, the marks and the decision rule come first, in a pushed commit, so the public order shows they were not fitted to the result.
 - "Seen" means a job or floor whose drawings, readings or scores the builder used or looked at before the work. Its result
   is reported as known, never as blind. The holdout is not touched ([evals](evals.md)).
 
@@ -120,7 +122,20 @@ marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a p
 **Evaluate.** Tests run on drawings made by code. They cannot say whether real drawings are read better.
 - What counts: a change to a finder, a habit, the resolver, a tolerance, a prompt or a step the AI labels in. If in doubt, it
   counts. A change to docs, gates or a scorer does not alter what is found: say so in one line.
-- `evals.reader_compare` comes with W1.269; what its words mean will be in [evals](evals.md). A change to a draft take-off is
+- **Five steps, cheapest first; stop at the first failure.** In full: [the eval standard](evals-standard.md).
+
+  | Step | What |
+  |---|---|
+  | 1 | count who has the problem: jobs and floors |
+  | 2 | made-up drawings |
+  | 3 | three floors from three jobs |
+  | 4 | all known floors, `python -m evals.reader_compare`, two readings a side |
+  | 5 | a job never seen: milestones only |
+- **Three verdicts: better, worse, not proven.** The tool's "no clear change" and "too few jobs to tell" are both "not
+  proven". That is kept only if it fixes a known, named fault and harms nothing, and it is labelled so.
+- It must help on a second job. If not, the result says "helps one job only".
+- Output identical, before and after: no eval is needed. Show that it is identical.
+- A change to a draft take-off is
   judged by `evals.compare` instead ([one change at a time](evals.md#one-change-at-a-time-a-rung)).
 - A new container has no readings and no AWS login. Then the report says "not evaluated" and why. The PR may be open, but
   the manager does not merge it until the comparison has been run.

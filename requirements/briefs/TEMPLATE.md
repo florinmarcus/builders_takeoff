@@ -50,7 +50,11 @@ flow; data; states; rules and tolerances; tests that prove each rule; code map.
 Which method rules (NRM sections) does this step apply? Name them, or say why none.
 
 ## Marks and evaluation
-Fixed before the work and pushed before the first run. Or one line: "No score can change, because ...".
+Fixed before the work and pushed before the first run ([the eval standard](../../architecture/design/evals-standard.md)). Or one
+line: "No score can change, because ...".
+- **Who has the problem**: <n> jobs, <n> floors, and how they were counted.
+- **Eval**: <which steps, and with what command>.
+- **Decision rule**: <what result means keep, drop, or stop>.
 - **Marks**, as numbers: <what, how much, on which floors>.
 - **Compared on**: <jobs and floors>, before and after, two readings a side.
 - **Known**: <jobs and floors this was built on, or that the builder has seen>. **Fresh**: <the rest, or none>.
@@ -66,4 +70,4 @@ The point where this piece ends, and what ends it early (two "fix first"; a mark
 
 ## Report
 Send to the manager (session id given in your first message), plain English: what changed (commits, PR); tests; the
-comparison's verdict word for word, per job, known and fresh floors apart; what was not run and why; what is left; questions.
+verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not run and why; what is left; questions.

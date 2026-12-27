@@ -26,7 +26,9 @@ be green and still read real drawings worse.
 1. **One contract, four parts**, in AGENTS.md in place of "Done means". Every rule of "Done means" is kept in it.
 2. **Done means all four parts hold.** "Tests pass" alone is not done.
 3. **Testing and evaluating are two things.** A change that can alter what the drawing reader finds is also compared on
-   real floors, before and after, two readings a side. "Better" is said only when the comparison says it.
+   real floors, before and after, two readings a side. "Better" is said only when the comparison says it. Florin said yes on
+   27 Dec 2026 to five steps, cheapest first, and to stopping at the first failure; they are written in full in
+   [the eval standard](../architecture/design/evals-standard.md) (W1.269). The words are better, worse and not proven.
 4. **A task that cannot be evaluated where it was built is not done.** The developer says so; the manager arranges it.
 5. The brief template has a heading for every line of the hand-off.
 6. **Fresh eyes, once per task**, as part of verify. Florin, 27 Dec 2026: "I want a completely new perspective of the code,
@@ -46,7 +48,7 @@ Most of the contract is kept because people and sessions keep it. Read from `too
 
 | Part | A gate enforces | Nothing enforces |
 |---|---|---|
-| 1. Hand-off | A commit that changes code (`bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `evals/`) needs a brief for its item that names a principle by number and says how it is kept | Every other line of the brief: goal, scope, inputs, marks, jobs seen, when to stop. That marks came before the work. A docs-only commit needs no brief at all |
+| 1. Hand-off | A commit that changes code (`bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `evals/`) needs a brief for its item that names a principle by number and says how it is kept | Every other line of the brief: goal, scope, inputs, who has the problem, the eval, marks and decision rule, jobs seen, when to stop. That marks came before the work. A docs-only commit needs no brief at all |
 | 2. Develop | The design page was opened before an edit or a commit (opened, not understood). The flow doc changed with its code, or the commit says why not. The commit starts with an item ID. An open parking row has a priority, at most 10 `ship`. A change to the drawing reader's core has a reason line and a hand-built test | A failing case first (but for the core's hand-built test, and that need not have failed). One change at a time. Invented values. The NRM line. A new ADR for a decision, no edit to an accepted one. A new file for a changed prompt. That a shortcut was parked |
 | 3. Test | The push gate and CI run pytest; red blocks. The gates' own tests run in the push gate only when a gate file changed, in CI always | The drawing reader's PDF tests: they skip in both places, because neither installs the `bim` group |
 | 3. Evaluate | Nothing | All of it: that a comparison was run, on which floors, how often, and what the report says |
@@ -72,4 +74,4 @@ Florin's yes is to the written rules. He has not approved any of these; each cha
 - Briefs take longer to write, and a change to the drawing reader takes longer to finish.
 - A pull request can be green and wait, because its comparison or its fresh review has not been run.
 - One fresh review can miss things a second would find. That is the price of an end.
-- The contract names `evals.reader_compare`, built by W1.269. That goes into `main` first.
+- The contract names `evals.reader_compare` and the eval standard, both from W1.269, which goes into `main` first.
