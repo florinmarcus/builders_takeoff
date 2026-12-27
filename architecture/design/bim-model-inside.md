@@ -1008,7 +1008,11 @@ built on these five floors, and code was fitted while the count of doors was in 
 - **Doors missed, 7:** 6 are drawn closed with no swing, so code marks no place (P292); 1 has no wall held.
 - **Widths missed, 11:** 5 of those closed doors; 4 with no tag printed; 2 tags too near to two doors.
 - **Found, not sure, 12 / 12:** the schedule names a room by another name than the plan, 6; no tag stands by it, 3; its tag stands as near to another door, 2; the wall is drawn right through, 1.
-- **Net areas: none has a number.** Each partition with a door names what is missing: its height, which these readings do not have.
+- **Net areas: none has a number.** Each partition with a door names what is missing: its height, which these readings do not have. This is the next gap for a firm's list (P294).
+  - On the five floors all 321 / 337 inside walls held lack a height, the 98 / 96 with a door in them included.
+  - The sheets we hold do print heights, but no step reads them (looked up as text, 27 Dec, a count only). B-004: 3 wall type sheets print a greatest height by type and floor, for all four floors; 8 ceiling plans print some floor to ceiling heights; 3 sections print floor levels.
+    F-007: 2 section sheets name floor to ceiling and floor to floor heights. A type's greatest height is a limit, not each wall's own height.
+- **After W1.256** (the schedule reader's rules made strict) the ten saved answers were run again: the same doors, tags, sizes and doubts, so the table stands.
 - Lift doors (6) are not in the numbers; none was held as a door.
 
 ## What the documents in git cannot tell us

@@ -17,6 +17,8 @@ REACH_M = 1.2                 # a tag stands this near the middle of its door
 CLEAR_M = 0.3                 # and the next door is at least this much further,
 CLEAR = 2.0                   # and this many times as far
 DRAWN = 0.15                  # a printed leaf this far off the drawn one is another door's
+LEAF_M = 1.4                  # no one leaf is wider, where the plan draws no leaf to compare with
+ROOM_M = 0.2                  # a hole wider than its leaves by more than this has more in it than the frame
 HOLE_M = 0.010                # leaves are never wider than their hole by more than this
 SPLIT = 1.5                   # the two parts of one tag stand this near each other, in heights of its letters
 
@@ -49,6 +51,7 @@ class Size:
     hole_w: float | None
     hole_h: float | None
     doubts: tuple[str, ...]
+    how: str = ""                         # what settled whether the printed width is one leaf or both, where the heading does not say
 
 
 def tags_on(words: Sequence[Word], marks: Collection[str]) -> list[Tag]:
@@ -129,6 +132,7 @@ def printed_size(row: Row, leaves: int, drawn: float | None) -> Size:
     """The row's size for a door drawn with this many leaves and this shut width (both leaves together), metres."""
     doubts = [row.unread] if row.unread else []
     w = h = None
+    how = ""
     if row.leaves:
         widths = [x[0] for x in row.leaves]
         h = row.leaves[0][1]
@@ -139,8 +143,8 @@ def printed_size(row: Row, leaves: int, drawn: float | None) -> Size:
         elif leaves == 2 and row.leaf_is == "one leaf":
             w = 2 * widths[0]
         elif leaves == 2 and row.leaf_is == "not told":
-            w, sure = _one_or_both(widths[0], [x for x in (row.hole_w, drawn) if x is not None])
-            if not sure:
+            w, how = _one_or_both(widths[0], row.hole_w, drawn)
+            if not how:
                 doubts.append("the schedule does not say whether its width is one leaf or both")
         else:
             w = widths[0]
@@ -150,19 +154,24 @@ def printed_size(row: Row, leaves: int, drawn: float | None) -> Size:
         doubts.append("the schedule row prints no size that can be read")
     if w is not None and row.hole_w is not None and w > row.hole_w + HOLE_M:
         doubts.append("the printed leaf is wider than the printed hole")
+    if w is not None and row.hole_w is not None and row.hole_w - w > ROOM_M:
+        doubts.append("the printed hole is much wider than the printed leaf")
+    if drawn is None and any(x[0] > LEAF_M for x in row.leaves):
+        doubts.append("the printed leaf is wider than any one leaf, and the plan draws none to compare")
     size = w if w is not None else row.hole_w
     if size is not None and drawn is not None and abs(size - drawn) > DRAWN * drawn:
         doubts.append(f"the printed width is {size:.3f} m, the door drawn is {drawn:.2f} m")
-    return Size(w, h, row.hole_w, row.hole_h, tuple(doubts))
+    return Size(w, h, row.hole_w, row.hole_h, tuple(doubts), how)
 
 
-def _one_or_both(width: float, seen: Sequence[float]) -> tuple[float, bool]:
-    """A pair's whole width when its heading does not say whether `width` is one leaf or both: the reading that each width `seen` (the printed
-    hole, the pair as drawn) bears out. With none seen, or not borne out by all, it is as printed and not sure."""
-    for whole in (width, 2 * width):
-        if seen and all(abs(whole - s) <= DRAWN * s for s in seen):
-            return whole, True
-    return width, False
+def _one_or_both(width: float, hole: float | None, drawn: float | None) -> tuple[float, str]:
+    """A pair's whole width when its heading does not say whether `width` is one leaf or both, and what settled it: the reading that the printed
+    hole and the pair as drawn both bear out. With one of them missing, or not agreeing, it stays as printed and nothing is settled."""
+    if hole is not None and drawn is not None:
+        for whole, says in ((width, "both leaves"), (2 * width, "one leaf")):
+            if all(abs(whole - s) <= DRAWN * s for s in (hole, drawn)):
+                return whole, f"the printed width is {says}, by the printed hole and the pair as drawn"
+    return width, ""
 
 
 def _key(text: str) -> str:

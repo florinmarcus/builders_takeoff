@@ -14,6 +14,7 @@ import json
 import math
 import shutil
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -36,7 +37,7 @@ from bim.reader.job.door_offer import (
     offset,
     sizes,
 )
-from bim.reader.job.door_schedule import read_schedule
+from bim.reader.job.door_schedule import read_schedule, together
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.door_tags import (
     Named,
@@ -122,10 +123,8 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         raise SystemExit("the answer is refused: ids missing or unknown, or a word outside the set")
 
     # the tags: on this sheet first, then on the others that line up with it
-    rows: dict = {}
-    for f in more["schedules"]:
-        s = read_door_sheet(Path(f))
-        rows |= read_schedule(s.words, s.rules).rows
+    printed = [read_door_sheet(Path(f)) for f in more["schedules"]]
+    rows = together(r for s in printed for r in read_schedule(s.words, s.rules).rows.values())
     x0, y0, x1, y1 = cfg["plan_box_mm"]
     tags = [Tag(t.mark, (t.at[0] * k, -t.at[1] * k), own=True) for t in tags_on(page.words, rows) if x0 <= t.at[0] <= x1 and y0 <= t.at[1] <= y1]
     here = {t.mark for t in tags}
@@ -172,10 +171,10 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         ids = [m.ask(d, st, (i, c.wall)).id for d in why]
         start, end = c.hole or (c.start, c.end)
 
-        def offered(s, ids=ids, c=c, n=n, kind=kind, leaf=leaf, mark=mark, start=start, end=end):
+        def offered(s, ids=ids, c=c, n=n, kind=kind, leaf=leaf, mark=mark, start=start, end=end, how=s.how if s else ""):
             width, height, size = sizes(s, ids[0] if ids else None, end - start, q["head"], q["frame"])
             return OpeningIn(wall=c.wall, kind=kind, offset=Value(offset(n, (start + end) / 2, width.number), Basis.SCALED), sill=Value(0.0, Basis.ASSUMED, q["sill"]),
-                             width=width, height=height, source=src, mark=mark, leaf=leaf, leaf_size=size, fire=rows[mark].fire if mark else "not said",
+                             width=width, height=height, source=replace(src, how=f"{src.how}; {how}") if how else src, mark=mark, leaf=leaf, leaf_size=size, fire=rows[mark].fire if mark else "not said",
                              status_question=q["status"])
         r = m.add_opening(offered(s))
         if not r.accepted and s is not None:                  # the printed size does not go into this wall: the door is there, its size is a question
@@ -183,7 +182,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             m.ask(why[-1], st, (i, c.wall))
             r = m.add_opening(offered(None))
         row = {"id": i, "wall": c.wall, "at": point_on(h, c.middle), "kind": kind, "what": what, "how": c.how, "curves": c.leaves, "leaf": leaf, "mark": mark,
-               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "sides": beside[i], "doubts": why}
+               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why}
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],
