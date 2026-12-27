@@ -1,0 +1,67 @@
+{
+  "tree": "5a5ba059e2a8d51965ea2539309bb63dd8500440",
+  "head": "36bcd9aaf7624b943875135ba58cbd7adbf2437f",
+  "base": "f4eb344dad992a7c1f9cf8a80e5335d7be47de96",
+  "branch": "claude/docs-w4.8c",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T15:24:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_doc_pointers.py",
+        "tests/test_gates.py",
+        "tests/test_sync.py",
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.5,
+      "tokens": {
+        "input": 116605,
+        "output": 2311
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/gates.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/gates.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.5,
+      "tokens": {
+        "input": 231303,
+        "output": 2894
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 39.1,
+  "tokens": {
+    "input": 347908,
+    "output": 5205
+  }
+}
