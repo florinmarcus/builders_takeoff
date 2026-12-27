@@ -1,0 +1,82 @@
+# The questions of the list, one at a time, and what an answer does (W1.284)
+
+**Purpose:** ask a person what a list of a job still needs, never the same thing twice, and measure how many questions that is and what each was worth.
+Run on one known house; no person has answered yet.
+
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers.py`.
+
+```mermaid
+flowchart LR
+    d[("doubts of both readings<br/>+ where they differ")] --> q["one question a kind,<br/>showing every place it is in"]
+    q --> who{"who can<br/>answer it?"}
+    who -- "we have not<br/>built it yet" --> nm["never asked:<br/>'not measured'"]
+    who -- "the estimator, or<br/>a look at the plan" --> o["the one that can change<br/>most lines comes first"]
+    o --> a["an answer,<br/>place by place"]
+    a --> run["the whole list again,<br/>by the same code"]
+    run -- "what is still open" --> o
+    run --> rec[("which lines changed,<br/>from what to what")]
+    rec --> re["the job as if we had<br/>stopped after 0, 5, 10 ..."]
+```
+
+Principles 1, 2 and 4. The number of questions is measured, not limited ([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)).
+
+## Who can answer
+
+One column of the table of doubts, `doubts.KINDS`:
+
+| `who` | What it is | Examples |
+|---|---|---|
+| `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, skirting beside a hole |
+| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a space in no room, two readings apart |
+| `us` | we have not built it | heights, the size of a stair, how steep a ceiling is, kitchen units |
+
+What is ours is never asked. It stands on the "not measured" page.
+
+## One cause, one question
+
+A kind of doubt is one question; its **places** (`Spot`) are the parts of the plan it is about. Each place takes its own answer, or one answer serves
+all. A place has one lasting name in every run and in both readings: the kind, the storey, and the first reading's own ids. The second reading's
+rooms, doors and walls take the name of the first's in the same spot. A total that is off by its rooms alone is asked about at the rooms.
+
+## The order
+
+`Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its
+item), then the lines that only name it. A place no answer can bear on any more is not asked about. A question that touches no line (finishes, new
+work) is asked last, and says that it changes nothing yet.
+
+## What an answer does
+
+`questions.ASKED`: each question in plain words, two to four choices, and always "I don't know". Each choice has one of these effects, and the person
+reads it in the same words (`THEN`):
+
+| Effect | What the code does |
+|---|---|
+| `settles` | the doubt goes. The line is "said by the estimator", never better, and still "read by eye" if it was |
+| `drops` | the door or open way goes from both readings: count and skirting are worked out again |
+| `other` | the second reading's number is taken, for each line of that room |
+| `shorter` | the length beside the hole comes off the skirting |
+| `less` | the walls named come off the outside length, where it is a sum of walls |
+| `names` | the room gets its name; no number changes |
+| `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
+
+"I don't know" changes nothing and is not asked again. An answer that is no choice stops the run. Questions written by hand for one job (`asks.py`) take part
+in the same order.
+
+## What it changed, and stopping sooner
+
+`play` runs the list after each answer and keeps the lines whose number or state changed, before and after, with the seconds it took. **Never who.**
+`replay` sets the list after 0, 5, 10 ... answers, the rest on our guesses, against the list with all of them: lines nothing speaks against, lines
+off by up to 10, 25, 50% and more, the line furthest off. **All the answers are the measure here, not the truth.**
+
+## Tests
+
+`tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none
+that is settled, the replay of all answers is the full list, of none today's.
+
+## Code map
+
+| File | What |
+|---|---|
+| `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
+| `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
+| `proto/w1272/` | scratch: the answers file, the sheets "Questions" and "Your answers" |

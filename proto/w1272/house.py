@@ -2,7 +2,8 @@
 
     python proto/w1272/house.py HOUSE.json OUT_DIR [ANSWERS.json]       # the one command: list, checks, marked plans, workbook
 
-ANSWERS.json: {"3": {"answer": "apart", "date": "2026-12-27"}}: the question's number, one of its choices or "unknown", the date. Never who.
+ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "date"}, ..]}, in the order they were given, as the page of questions saves it;
+a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
 HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json], [..]],
 "by_eye": [what a look at other sheets adds]}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
@@ -21,13 +22,14 @@ import pymupdf
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.bimmodel import Basis, Source
 from bim.bimmodel.floor_check import floor_check
+from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import held, needs, nrm
 from bim.joblist import lines as li
 from bim.joblist import places as pl
-from bim.joblist.compare import changed, compare, only_second, pair_rooms
-from bim.joblist.doubts import Doubt
+from bim.joblist import questions as qs
+from bim.joblist.compare import changed, only_second, pair_rooms
 
 NO_SCALING = re.compile(r"(do not scale|not to be scaled|no dimensions (are|is) to be scaled)", re.IGNORECASE)
 
@@ -127,15 +129,21 @@ def flood(walls, piers, bridge: float = 0.15, cell: float = 0.02) -> float:
     return float((~out & ~outer).sum()) * cell * cell
 
 
-def made(house: dict, asks, seen: bool = True):
-    """The list, start to end: both readings held, their lines, compared, and what a look at the marked plans found: a question, never a number.
-    Nothing changes a line after this."""
-    both = [held.hold(reading(house, n, seen), asks) for n in (0, 1)]
-    a, b = (x.model for x in both)
-    lines, rows, extra = compare(*map(li.lines, both), pair_rooms(a, b))
-    for x in house.get("seen", ()):
-        lines = li.doubted(lines, lambda y, x=x: [Doubt("looked", x["storey"], x["cause"], tuple(x["elements"]))] if y.storey == x["storey"] and y.what != li.TOTAL and y.item in x["items"] and set(x["elements"]) & set(y.elements) else ())
-    return both, (lines, rows, extra)
+def pair(house: dict, seen: bool = True) -> list[list[held.Reading]]:
+    return [reading(house, n, seen) for n in (0, 1)]
+
+
+def looks(house: dict) -> tuple[an.Seen, ...]:
+    """What a look at the marked plans found: a question, never a number. `choices`: [key, words, the walls that come off]."""
+    return tuple(an.Seen(x["storey"], x["cause"], tuple(x["items"]), tuple(x["elements"]), tuple(
+        qs.Choice(k, words, qs.LESS if less else qs.KEPT, less=tuple(less)) for k, words, less in x.get("choices", ()))) for x in house.get("seen", ()))
+
+
+def given(path: Path | None) -> tuple[list[an.Answer], dict[str, str]]:
+    """The answers in the order they came, and each one's date. The first shape, {"3": {"answer", "date"}}, still reads."""
+    got = json.loads(path.read_text()) if path else {}
+    rows = got["answers"] if "answers" in got else [{"question": an.ASK + k, "spots": {an.ASK + k: v["answer"]}, **v} for k, v in got.items()]
+    return [an.Answer(x["question"], x["spots"], x.get("seconds")) for x in rows], {x["question"]: x.get("date") for x in rows}
 
 
 def said(x: li.Line | None) -> str:
@@ -159,23 +167,22 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
     part = {k: sum(x["quantity"] for x in rooms if x["status"] == k and not x["apart"]) for k in ("question", "read by eye")}
     out = [f"{item}, whole house: {t['quantity']:.1f} {t['unit']}.", f"Of it {part['question']:.1f} {t['unit']} is a question and {part['read by eye']:.1f} {t['unit']} rests on something read by eye."]
     if t["status"] == "question":
-        see = sorted({number[c] for c in t["questions"]})
+        see = sorted({number[c] for c in t["asked"]})
         out.append(f"The total itself is a question: see line {t['n']} of the Quantities sheet" + (f", question{'s' if len(see) > 1 else ''} {', '.join(map(str, see))}" if see else "") + ".")
     return " ".join([*out, *(f"Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in rooms if x["apart"])])
 
 
 def main(path: Path, out: Path, answers: Path | None = None) -> None:
     house = json.loads(path.read_text())
-    told = {k: v["answer"] for k, v in json.loads(answers.read_text()).items()} if answers else {}
-    asks, open_asks = questions(house, told), questions(house, {})
-    both, (lines, rows, extra) = made(house, asks)
+    told, dates = given(answers)
+    open_asks, read, looked = questions(house, {}), pair(house), looks(house)
+    first, steps = an.play(read, open_asks, looked, told)
+    now = steps[-1].work if steps else first
+    asks, both, (lines, rows, extra) = now.asks, now.both, (now.lines, now.rows, now.extra)
     a = both[0].model
     changes = []
-    for name, (was, (old, *_)) in (("read by eye from the other sheets", made(house, open_asks, False)), ("your answers", made(house, open_asks))):
-        if name == "your answers" and not any(x.said for x in asks):
-            continue
-        now = made(house, open_asks) if name != "your answers" else (both, (lines, rows, extra))
-        for x, y in changed(old, now[1][0], pair_rooms(was[0].model, now[0][0].model)):
+    for name, was, after in (("read by eye from the other sheets", an.work(pair(house, False), open_asks, looked), first), ("your answers", first, now)):
+        for x, y in changed(was.lines, after.lines, pair_rooms(was.both[0].model, after.both[0].model)) if was is not after else ():
             z = y or x
             changes.append({"by": name, "storey": z.storey, "item": z.item, "what": z.what, "before": said(x), "after": said(y), "number": None if not x or not y else [x.quantity, y.quantity]})
     storeys = [s["name"] for s in house["storeys"]]
@@ -205,8 +212,9 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     roomed = {x.room for x in lines if x.item == li.FLOOR and x.room}
     asked = {e for d in both[0].doubts if d.kind in ("stair", "scrap", "all_hole") for e in d.about}
     check("every room held is a line or a question", set(a.rooms) == roomed | (asked & set(a.rooms)), f"{len(roomed)} lines, {len(asked & set(a.rooms))} asked only")
+    taken = {i for x in looked for c in x.choices if now.said.get(x.place) == c.key for i in c.less}
     walls = {e for x in lines if x.item in (li.INSIDE_WALL, li.OUTSIDE_WALL) for e in x.elements}
-    check("every wall held is in a length", walls == set(a.walls), str(sorted(set(a.walls) - walls)))
+    check("every wall held is in a length", walls == set(a.walls) - taken, str(sorted(set(a.walls) - walls)))
     check("each need is a line or not measured", all(any(x.item == n.met_by and x.storey == s for x in lines) or any(
         z.name == n.name and z.storey in (None, s) for z in missing) for n in needs.NEEDS for s in storeys), f"{len(needs.NEEDS)} needs, {len(missing)} not measured")
     for s in house["storeys"]:
@@ -225,28 +233,14 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     print(f"two readings: {len(rows)} lines, {len(rows) - len(bad)} within 2%, {len(bad)} not; only in the second: {[(x.storey, x.item, x.what, round(x.quantity, 2)) for x in extra]}")
     for r in rows:
         print("     ", "  " if r.agrees else "<>", r.line.storey, "|", r.line.item, "|", r.line.what, "|", round(r.line.quantity, 2), "|", round(r.other.quantity, 2) if r.other else None)
-    texts = {x.text for x in asks}
-    causes: dict[str, dict] = {}
-    for q in a.questions.values():
-        if q.cause in texts:
-            continue
-        x = causes.setdefault(q.cause, {"cause": q.cause, "storeys": [], "elements": [], "lines": [], "by": "our code"})
-        x["storeys"] += [q.storey] if q.storey not in x["storeys"] else []
-        x["elements"] += [e for e in q.elements if e in known]
-    for x in house.get("seen", ()):
-        causes[x["cause"]] = {"cause": x["cause"], "storeys": [x["storey"]], "elements": x["elements"], "lines": [], "by": "a look at the marked plan"}
-    for n, x in enumerate(lines, 1):
-        for c in x.questions:
-            q = causes.setdefault(c, {"cause": c, "storeys": [], "elements": [], "lines": [], "by": "our code"})
-            q["lines"].append(n)
-            if c not in {z.cause for z in a.questions.values()} and x.storey != li.HOUSE and q["by"] == "our code":      # raised here, not in the BIM model: say where
-                q["storeys"] += [x.storey] if x.storey not in q["storeys"] else []
-                q["elements"] += [e for e in ((x.room,) if x.room else x.elements if x.unit == "nr" else ()) if e not in q["elements"]]
-    for x in extra:
-        causes.setdefault(only_second(x), {"cause": only_second(x), "storeys": [x.storey], "elements": [], "lines": [], "by": "our code"})
-    open_lines = made(house, open_asks)
-    to = {v: k for k, v in pair_rooms(open_lines[0][0].model, a).items()}
-    waited = {k: x.waits for k, x in li.keyed(open_lines[1][0], lambda r: to.get(r, f"before {r}")).items()}
+    causes = [{"id": q.id, "cause": q.text, "who": q.who, "storeys": list(dict.fromkeys(s.storey for s in q.spots)), "elements": [e for e in dict.fromkeys(e for s in q.spots for e in s.about[0]) if e in known],
+               "lines": q.lines, "places": len(q.spots), "spots": [s.place for s in q.spots], "says": list(dict.fromkeys(s.text for s in q.spots)), "answers": [s.answer for s in q.spots]} for q in now.questions if not q.id.startswith(an.ASK)]
+    asked_on = {n: [q["id"] for q in causes if n in q["lines"]] for n in range(1, len(lines) + 1)}
+    causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""]}
+               for x in extra if not any(only_second(x) in q["says"] for q in causes)]
+    check("every question on a line is on the questions page", all(asked_on[n] for n, x in enumerate(lines, 1) if x.questions))
+    to = {v: k for k, v in pair_rooms(first.both[0].model, a).items()}
+    waited = {k: x.waits for k, x in li.keyed(first.lines, lambda r: to.get(r, f"before {r}")).items()}
     waiting = [waited.get(x.key, ()) for x in lines]          # what each line would wait for with no answer: the lines an answer touches
     for x in asks:
         n = sum(x.number in y for y in waiting) if x.said else 0
@@ -257,13 +251,13 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     (out / "list.json").write_text(json.dumps({
         "job": house["job"], "sheet": house["sheet"], "notes": house.get("notes", []),
         "lines": [{"n": n, "storey": x.storey, "item": x.item, "what": x.what, "quantity": x.quantity, "unit": x.unit, "status": status(x), "waits": x.waits, "apart": x.apart, "basis": x.basis.value, "elements": x.elements,
-                   "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
+                   "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
         "asks": [{"number": x.number, "text": x.text, "says": dict(x.says), "meanwhile": x.says[x.meanwhile], "answer": x.answer, "said": x.said,
-                  "date": json.loads(answers.read_text())[str(x.number)].get("date") if answers and str(x.number) in told else None,
+                  "date": dates.get(f"{an.ASK}{x.number}"),
                   "elements": [e for q in a.questions.values() if q.cause == x.text for e in q.elements if e in known],
                   "lines": [n for n, (y, z) in enumerate(zip(lines, waiting, strict=True), 1) if x.number in y.waits or x.number in z]} for x in asks],
-        "changes": changes, "questions": list(causes.values()), "not_measured": [vars(x) for x in missing],
-        "rooms": {i: {"storey": r.storey, "name": li.called(a, r), "loops": r.points, "listed": li.is_listed(r), "clear": i in roomed and next(
+        "changes": changes, "questions": causes, "steps": [_step(x) for x in steps], "stops": [_stop(x) for x in an.replay(first, steps)] if steps else [], "not_measured": [vars(x) for x in missing],
+        "rooms": {i: {"storey": r.storey, "name": li.called(both[0], r), "loops": r.points, "listed": li.is_listed(r), "clear": i in roomed and next(
             status(x) in ("readings agree", "said by the estimator") for x in lines if x.item == li.FLOOR and x.room == i), "eye": any(status(x) == "read by eye" for x in lines if x.item == li.FLOOR and x.room == i)} for i, r in a.rooms.items()},
         "walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in a.walls.items()},
         "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
@@ -271,7 +265,25 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
         "missed_marks": fault}, indent=1))
     for x in changes:
         print("      changed by", x["by"], "|", x["storey"], "|", x["item"], "|", x["what"], "|", x["before"], "->", x["after"])
-    print("missed:", fault or "none", "| our questions", len(causes), "| to the estimator", len(asks))
+    print("missed:", fault or "none", "| questions to ask now:", len(now.open), "in", sum(len(q.spots) for q in now.open), "places")
+    for n, q in enumerate(now.open, 1):
+        print(f"      {n}. {q.id} ({q.who}), {len(q.spots)} places, {len(q.lines)} lines: {q.text}")
+    for x in an.replay(first, steps) if steps else ():
+        print("      stopped after", x.after, "|", x)
+
+
+def _step(x: an.Step) -> dict:
+    return {"question": x.answer.question, "answers": dict(x.answer.spots), "seconds": x.answer.seconds, "changes": [
+        {"storey": (y or z).storey, "item": (y or z).item, "what": (y or z).what, "before": _waits(y), "after": _waits(z)} for y, z in x.changes]}
+
+
+def _waits(x: li.Line | None) -> str:
+    return said(x) + (", waits for an answer" if x and x.waits else "")
+
+
+def _stop(x: an.Stop) -> dict:
+    return {"after": x.after, "lines": x.lines, "clear": x.clear, "same": x.same, "bands": x.bands, "missing": x.missing,
+            "worst": {"line": f"{x.worst[0].storey}, {x.worst[0].item.lower()}, {x.worst[0].what}", "then": x.worst[1], "all": x.worst[2], "unit": x.worst[0].unit} if x.worst else None}
 
 
 def _sheets(sources) -> list[str]:

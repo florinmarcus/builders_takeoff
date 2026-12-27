@@ -739,7 +739,7 @@ def test_a_doubt_from_the_marked_plans_reaches_every_total_its_room_is_in(tmp_pa
     (was, _), (now, changes) = run("one", []), run("two", [{"cause": "Is this one room?", "storey": G, "items": [li.FLOOR], "elements": ["R3"]}])
     hit = {k for k in now if "Is this one room?" in now[k]["questions"]}
     assert hit == {(G, "Garage"), (G, li.TOTAL), (li.HOUSE, li.TOTAL)} and all(now[k]["status"] == "question" for k in hit)
-    assert was[li.HOUSE, li.TOTAL]["status"] != "question" and all(now[k] == {**was[k], "questions": now[k]["questions"]} for k in now if k not in hit)
+    assert was[li.HOUSE, li.TOTAL]["status"] != "question" and all(now[k] == {**was[k], "questions": now[k]["questions"], "asked": now[k]["asked"]} for k in now if k not in hit)
     assert not any(x["what"] == "Garage" for x in changes)    # the doubt is on the line before and after: nothing changed it
 
 
@@ -790,9 +790,9 @@ def test_the_first_sheet_says_when_a_house_total_is_itself_a_question(total, roo
     from proto.w1272.house import total_in_words
 
     def line(n, storey, what, m2, status, apart=False):
-        return {"n": n, "storey": storey, "item": li.FLOOR, "what": what, "quantity": m2, "unit": "m2", "status": status, "apart": apart, "questions": [DIFFER] if status == "question" else []}
+        return {"n": n, "storey": storey, "item": li.FLOOR, "what": what, "quantity": m2, "unit": "m2", "status": status, "apart": apart, "asked": ["differ"] if status == "question" else []}
     got = [line(1, G, "Hall", 12.0, room), line(2, G, "Shed", 5.0, "question", True), line(3, li.HOUSE, li.TOTAL, 12.0, total)]
-    assert total_in_words(got, li.FLOOR, {DIFFER: 6}) == f"Floor area, whole house: 12.0 m2. {want} Not in it: shed, 5.0 m2."
+    assert total_in_words(got, li.FLOOR, {"differ": 6}) == f"Floor area, whole house: 12.0 m2. {want} Not in it: shed, 5.0 m2."
     assert total_in_words(got[:2], li.FLOOR, {}) is None
 
 

@@ -1,4 +1,4 @@
-# The list: quantities of a whole job, read from the BIM model (W1.281)
+# The list: quantities of a whole job, read from the BIM model (W1.284)
 
 **Purpose:** what the list holds, where each number comes from, and what makes a line a question. Run on one known house: no proof.
 
@@ -41,7 +41,7 @@ questions as words, and there they become kinds. Words we do not know may change
 | a door or swing found, not held; a tag with no door | | the count; skirting on both sides, or the storey's total when it has no place |
 | the two readings differ | over 2% apart, or in one only | that line |
 
-**The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it. `lines._reached` says which
+**The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
 **Clear** does not mean checked.
 
@@ -83,9 +83,8 @@ it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its tw
 
 ## Questions put to the estimator
 
-Only what the drawings cannot answer, as soon as the BIM model exists. **We ask what the job needs: the number is measured, not limited**
-([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)). One at a time: an answer can settle others. Never the same thing twice: one cause in
-several places is one question that shows them all. The one that changes most comes first. Today a person writes them, in that order. Until an answer comes the list stands on a named guess and its lines say they wait.
+Which questions, in what order, and what an answer does: [questions.md](questions.md). Below, those written by hand for one job. **We ask what the job
+needs: the number is measured, not limited** ([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)). Until an answer comes the list stands on a named guess and its lines say they wait.
 
 | Kind | Choices, and what the code does |
 |---|---|
@@ -122,4 +121,5 @@ apart, in one only, other doors in a room, or in doubt in the second reading mak
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections |
+| `bim/joblist/questions.py`, `answers.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |

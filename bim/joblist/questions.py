@@ -1,0 +1,130 @@
+"""The questions a person is asked, in plain words, and what each can be answered with (design: architecture/design/questions.md).
+
+One kind of doubt is one question, however many places it is in. Every choice says what the code does with it, and no more than that.
+"""
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from bim.joblist.doubts import KINDS, US, Doubt
+
+UNKNOWN = "unknown"
+SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS = "settles", "kept", "drops", "names", "shorter", "other", "less"
+THEN = {                                  # what the code does with an answer, as the person reads it
+    SETTLES: "The number stands, on your word.",
+    KEPT: "We write it down. We cannot work it into the numbers yet, so what was open stays open.",
+    DROPS: "The door comes off the count, and the skirting beside it is worked out again.",
+    NAMES: "The room gets that name in the list. No number changes.",
+    SHORTER: "That length comes off the skirting.",
+    OTHER: "The list takes the second number.",
+    LESS: "The other one comes off the length.",
+}
+
+
+@dataclass(frozen=True)
+class Choice:
+    key: str
+    words: str
+    does: str = KEPT
+    name: str = ""                        # NAMES: what the room is called
+    less: tuple[str, ...] = ()            # LESS: the walls that come off
+    settles: tuple[str, ...] = ()         # other kinds of question that this answers too, for the same rooms
+
+
+C = Choice
+DONT_KNOW = Choice(UNKNOWN, "I don't know")
+DOOR = (C("yes", "Yes, that door", SETTLES), C("size", "A door, but of another size"), C("no", "No door there", DROPS))
+LOST_DOOR = (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))
+LOST = (C("nothing", "Nothing is there", SETTLES), C("there", "Yes, it is there"))
+OFF = (C("nothing", "Nothing: the floor runs on", SETTLES), C("some", "Some of it comes off"))
+ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
+    "status": ("Is all of this new work?", (C("new", "Yes, all new"), C("mixed", "No, some of it is there already"))),
+    "finish": ("Which finishes go in the rooms: floor, walls, ceiling?", (C("one", "The same in every room"), C("rooms", "It changes from room to room"), C("out", "Finishes are not in our price"))),
+    "type": ("Is each thickness of inside wall one type of wall?", (C("one", "Yes, one type for each thickness"), C("more", "No, it is more mixed than that"))),
+    "open_plan": ("This open space has more than one name. Is it one floor finish throughout?", (C("one", "Yes, one finish"), C("more", "No, it changes"))),
+    "no_name": ("What is this room?", (C("cupboard", "A cupboard", NAMES, "Cupboard"), C("hall", "A hall or landing", NAMES, "Hall"), C("part", "Part of the space beside it"), C("other", "Something else"))),
+    "words": ("We did not use these words on the plan. Is one of them a room's name?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, one is"))),
+    "screen": ("What is this glass screen made of?", (C("frame", "Glass in a frame"), C("plain", "Glass with no frame"), C("out", "It is not in our price"))),
+    "scrap": ("What is this small space?", (C("boxing", "A boxing, or nothing: leave it out", SETTLES), C("room", "A cupboard, or part of a room"))),
+    "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
+    "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (
+        C("yes", "Yes, about there", SETTLES), C("one", "They are one space: add them together", SETTLES, settles=("no_name",)), C("no", "No, the line is somewhere else"))),
+    "stair_beside": ("Does the stair take up some of the marked floor?", (C("none", "No, the stair is outside it", SETTLES), C("some", "Yes, some of it is stair"))),
+    "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here"))),
+    "lift_in": ("A lift is printed here. Does the floor run on under it?", (C("on", "Yes: count the floor and ceiling as they are", SETTLES), C("stops", "No, there is a hole for the lift"))),
+    "void_in": ("A void is printed here. Does some of this floor come off for it?", OFF),
+    "hole_lost": ("A stair, lift or void is printed where we hold no room. Does floor or ceiling come off for it?", (C("nothing", "No, nothing", SETTLES), C("some", "Yes, some of it"))),
+    "floor_hole": ("There is a hole in the floor here that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
+    "ceiling_hole": ("There is a hole above this ceiling that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
+    "open_above": ("Is the ceiling here open to the floor above?", (C("no", "No, all of it is ceiling", SETTLES), C("yes", "Yes, some of it is open"))),
+    "all_hole": ("Is the floor of this space all open, with nothing to walk on?", (C("yes", "Yes, no floor here", SETTLES), C("no", "No, there is some floor"))),
+    "all_open": ("Is there any ceiling to do here, such as under a stair?", (C("no", "No ceiling here", SETTLES), C("yes", "Yes, there is some"))),
+    "ceiling": ("Is the ceiling flat here?", (C("flat", "Yes, flat", SETTLES), C("slopes", "No, it slopes or steps"))),
+    "two_parts": ("The printed area and our two parts do not agree. Which is right?", (C("ours", "Our two parts", SETTLES), C("printed", "The printed area"))),
+    "at_hole": ("Is there skirting beside the hole in the floor?", (C("yes", "Yes, all along it", SETTLES), C("no", "No: a stair string, or nothing", SHORTER))),
+    "at_screen": ("Does skirting run along this glass screen?", (C("no", "No", SETTLES), C("yes", "Yes, along it"))),
+    "room_lost": ("We found something here that may be a room, and could not use it. Is there a room we do not list?", (C("nothing", "No, none", SETTLES), C("there", "Yes, there is one"))),
+    "no_rooms": ("We hold no room on this storey. Does it have any?", (C("nothing", "No, none", SETTLES), C("there", "Yes"))),
+    "space": ("The marked space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
+    "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
+    "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
+    "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
+    "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
+    "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
+    "door": ("Is this door right?", DOOR),
+    "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),
+    "no_width": ("We could not read how wide this door is. Is there a door here?", (C("yes", "Yes, a door"), C("no", "No door there", DROPS))),
+    "inside_door_lost": ("Is there an inside door here that we do not list?", LOST_DOOR),
+    "outside_door_lost": ("Is there an outside door here that we do not list?", LOST_DOOR),
+    "door_lost": ("Is there a door that we do not list?", LOST_DOOR),
+    "lift_door": ("Is the lift, with its doors, in your price?", (C("no", "No", SETTLES), C("yes", "Yes, it is"))),
+    "scale": ("The sheet says not to scale from it. May we still measure off it, for a draft?", (C("yes", "Yes, for a draft", SETTLES), C("no", "No, only printed sizes count"))),
+    "differ": ("Our two readings are a little apart here. Which one follows the plan?", (C("first", "The first, in blue", SETTLES), C("second", "The second, in red", OTHER), C("neither", "Neither"))),
+    "second": ("Only our second reading doubts this. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
+    "only_second": ("Only our second reading found this. Is it there?", (C("no", "No", SETTLES), C("yes", "Yes, it is there"))),
+    "looked": ("Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
+}
+PRINTED = re.compile(r'The sheet prints "(.*)" there\.$')
+
+
+def choices(d: Doubt) -> tuple[Choice, ...]:
+    """What this one place can be answered with. A room with no name may be called what is printed in it."""
+    out = ASKED[d.asks][1]
+    if d.asks == "no_name" and (m := PRINTED.search(d.text)):
+        return (C("printed", f'"{m[1]}", as printed there', NAMES, m[1]), *out[2:])
+    return out
+
+
+def reached(kind: str) -> bool:
+    """Whether the table lets this kind touch any line at all."""
+    k = KINDS[kind]
+    return bool(k.changes or k.adds or k.named_on)
+
+
+def is_asked(d: Doubt) -> bool:
+    return KINDS[d.asks].who != US
+
+
+def place(d: Doubt, name) -> str:
+    """The place a doubt is about, as every run and both readings call it. `name`: an element held to its lasting name."""
+    ways = [i for i in d.about if i.startswith("O")]
+    on = [] if d.asks in WHOLE else sorted({name(i) for i in ways or d.about})
+    said = [re.sub(r"\b[WROH]\d+\b", "", d.text)] if d.asks.endswith("_lost") or d.asks in ("reader", "looked", "only_second", "second") or not on and d.asks not in WHOLE else []
+    return "|".join((d.asks, "" if d.asks in ONCE else d.storey, ",".join(on), *said))
+
+
+ONCE = ("status", "finish", "type", "scale")                  # asked of the whole house
+WHOLE = (*ONCE, "no_ring", "no_rooms")                        # or of a storey
+
+
+def pick(options: Sequence[Choice], key: str) -> Choice:
+    """The choice an answer names. An answer that is no choice is an error."""
+    for c in (*options, DONT_KNOW):
+        if c.key == key:
+            return c
+    raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
+
+
+__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "choices", "is_asked", "pick", "place", "reached"]
