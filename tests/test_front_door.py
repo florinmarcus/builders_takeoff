@@ -319,7 +319,7 @@ def test_a_sheet_printed_at_half_size(tmp_path):
     s = Sheet(A3)
     s.plan(60, 80, 160, 130, scale=100)
     got = scale_of(s.save(tmp_path / "a.pdf"), "A1")
-    assert (got.scale, got.how) == (100, "from the dimensions") and len(got.doubts) == 2 and "A1" in got.doubts[0]
+    assert (got.scale, got.how, got.stated, got.doubts) == (100, "from the dimensions", 50, ())
 
 
 def test_a_wrong_stated_scale_and_one_that_cannot_be_checked(tmp_path):
@@ -334,7 +334,8 @@ def test_a_wrong_stated_scale_and_one_that_cannot_be_checked(tmp_path):
 def test_one_scale_for_each_paper_size():
     dims = [(100.0 * n, n) for n in (20, 30, 40, 50, 60)]
     assert check(dims, ((50, "A1"), (100, "A3")), "A3", "").doubts == ()
-    assert check(dims, ((50, ""), (100, "")), "A3", "A3").doubts
+    assert check(dims, ((50, ""), (100, "")), "A3", "A3").doubts == ()      # the dimensions say which
+    assert check(dims[:2], ((50, ""), (100, "")), "A3", "A3").doubts
 
 
 def test_a_line_of_the_revision_table_is_no_title(tmp_path):

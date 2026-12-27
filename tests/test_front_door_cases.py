@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proto/w1274"))
 
 import start
 
-from tests.test_front_door import A1, MM, Sheet
+from tests.test_front_door import A1, A3, MM, Sheet
 
 UP = ("Bedroom", "Landing", "Bathroom")
 
@@ -493,3 +493,31 @@ def test_one_sheet_in_two_files_that_are_not_alike_to_the_byte(go, tmp_path):
     f, g = (ground(after=a).save(tmp_path / n) for n, a in (("x.pdf", lambda s: (s.text(60, 500, "one"), s.text(60, 520, "two"))), ("y.pdf", lambda s: (s.text(60, 520, "two"), s.text(60.2, 500, "one"), s.line((400, 400), (402, 400), 0.4)))))
     assert view(f, 0).same_as(view(g, 0))
     assert not view(f, 0).same_as(view(ground(after=lambda s: (s.text(60, 500, "one"), s.text(60, 520, "two"), s.wall(150, 200, 153, 260))).save(tmp_path / "z.pdf"), 0))
+
+
+# ---- 6. the scale ----------------------------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("more,scale,how", [
+    ({"bscale": "As shown"}, 50, "from the dimensions"), ({"size": A3, "w": 160, "h": 110, "scale": 100}, 100, "from the dimensions"), ({"size": (900, 650), "bsize": ""}, 50, "checked"),
+    ({"bscale": "1 : 50, 1 : 20"}, 50, "from the dimensions"), ({"bscale": "1 : 150", "scale": 150}, 150, "checked"), ({"bsize": "A3"}, 50, "checked"), ({"scale": 100}, 100, "from the dimensions"),
+])
+def test_dimensions_that_settle_the_scale_end_the_question(go, more, scale, how):
+    got = go(a=ground(**more))
+    d, = got.drawing.values()
+    assert (d["scale_check"]["scale"], d["scale_check"]["how"]) == (scale, how) and not got.asked
+
+
+@pytest.mark.parametrize("more", [{"size": A3, "w": 160, "h": 110}, {"size": (900, 650), "bsize": ""}, {"bscale": "NTS"}, {}])
+def test_no_dimensions_leave_the_question(go, more):
+    got = go(a=ground(dims=False, **more))
+    assert list(got.asked) == ["the scale of a plan"] and ("A1" in got.asked["the scale of a plan"]) == (more.get("size") == A3)
+
+
+def test_a_few_dimensions_of_many_settle_nothing():
+    from bim.reader.job.scale_check import check
+
+    values = [(100.0 * n * k, float(n)) for n, k in zip(range(20, 60), [1.0] * 3 + [1.13 + 0.04 * j for j in range(37)], strict=True)]
+    got = check(values, ((100, ""),), "A1", "A1")
+    assert got.how == "stated" and got.doubts                            # three of forty fit by chance
+    got = check([(100.0 * n * k, float(n)) for n, k in zip(range(20, 60), [1.0] * 9 + [1.13 + 0.04 * j for j in range(31)], strict=True)], ((100, ""),), "A3", "A1")
+    assert (got.how, got.doubts) == ("checked", ())                      # nine do, and no other scale has more than one or two
