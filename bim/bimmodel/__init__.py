@@ -10,6 +10,7 @@ from bim.bimmodel.elements import (
     Basis,
     DimensionString,
     Edge,
+    LeafSize,
     Opening,
     OpeningIn,
     Question,
@@ -25,5 +26,5 @@ from bim.bimmodel.elements import (
     WallTypeIn,
 )
 
-__all__ = ["Accepted", "Basis", "BimModel", "DimensionString", "Edge", "Opening", "OpeningIn", "Question", "Refused",
+__all__ = ["Accepted", "Basis", "BimModel", "DimensionString", "Edge", "LeafSize", "Opening", "OpeningIn", "Question", "Refused",
            "Room", "RoomIn", "Source", "StoreyIn", "Value", "Wall", "WallIn", "WallType", "WallTypeIn"]
