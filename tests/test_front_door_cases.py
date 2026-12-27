@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proto/w1274"))
 
 import start
 
-from tests.test_front_door import A1, Sheet
+from tests.test_front_door import A1, MM, Sheet
 
 UP = ("Bedroom", "Landing", "Bathroom")
 
@@ -369,6 +369,11 @@ def test_moved_walls_under_one_revision_are_a_question(go):
     assert "which revision is the latest" in got.asked and len(got.ends["asked"]) == 1
 
 
+def test_the_pages_of_a_report_with_drawings_are_no_revisions(go):
+    pages = [one("Report", "2431-1", rev="", rooms=(), dims=False, after=note(f"Page {k}")) for k in (1, 2)]
+    assert "which revision is the latest" not in go(a=pages[0], b=pages[1]).asked
+
+
 def test_a_job_number_is_no_sheet_number(go):
     got = go(a=one("Proposed Layout", "2431-1"), b=one("Proposed Layout", "2431-1", rev="B", w=500, h=120))
     assert len(got.ends["asked"]) == 2 and not got.ends.get("left out")
@@ -383,3 +388,108 @@ def test_the_order_and_the_names_of_the_files_change_nothing(go, seed):
         which = {f"{n}.pdf": k for k, n in enumerate(names)}
         seen.append((sorted((floor, which[f]) for floor, f in got.plans.items()), sorted(got.asked), sorted((end, which[f]) for end, fs in got.ends.items() for f in fs if f in which)))
     assert seen[0] == seen[1]
+
+
+# ---- 2. the box is checked -------------------------------------------------------------------------------------------------------------------
+
+def house_in_single_lines(grey, w):
+    """The old house, in thin or grey single lines, against the new part."""
+    def after(s):
+        for x0, y0, x1, y1 in ((330, 100, 560, 103), (330, 357, 560, 360), (557, 100, 560, 360)):
+            s.pg.draw_rect((x0 / MM, y0 / MM, x1 / MM, y1 / MM), color=(grey,) * 3, width=w / MM)
+        for x, y, room in ((360, 160, "Dining Room"), (460, 160, "Study"), (430, 250, "Bedroom")):
+            s.text(x, y, room)
+    return after
+
+
+@pytest.mark.parametrize("grey,w", [(0.8, 0.1), (0.8, 0.18), (0.8, 0.25), (0.8, 0.35), (0.0, 0.1), (0.9, 0.25)])
+def test_rooms_outside_the_box_widen_it_or_are_asked_about(go, grey, w):
+    got = go(a=ground(after=house_in_single_lines(grey, w)))              # the double lines of its walls can be thick enough for a drawing of their own
+    assert got.box()[2] >= 555 or any(d["box"] and d["box"][2] >= 555 for d in got.drawing.values()) and set(got.asked) == {"drawings nobody has named"}
+
+
+def test_rooms_outside_that_nothing_joins_are_asked_about(go):
+    got = go(a=ground(after=lambda s: [s.text(x, 480, r) for x, r in ((90, "Dining Room"), (200, "Study"), (310, "Bedroom"))]))
+    assert "rooms outside every drawing" in got.asked and got.box()[2] < 340
+
+
+def test_a_list_of_rooms_is_no_room_outside(go):
+    def table(s):
+        for k, room in enumerate(("Kitchen", "Hall", "Lounge", "Bathroom", "Bedroom")):
+            s.text(500, 100 + 6 * k, room)
+            s.text(560, 100 + 6 * k, "Paint")
+    assert not go(a=ground(after=table)).asked
+
+
+def test_a_plan_that_reaches_into_the_strip_of_the_title_block(go):
+    side = Sheet()
+    side.plan(80, 60, 700, 380)
+    side.block("Ground Floor Plan")
+    assert go(a=side).box()[2] >= 780
+    assert go(a=ground(w=500, h=460)).box()[3] >= 560
+
+
+def test_two_large_drawings_never_share_a_box(go):
+    beside = lambda *rooms: lambda s: s.plan(420, 100, 230, 250, rooms, dims=False)
+    for title, rooms in (("Existing and Proposed Ground Floor Plan", ("Kitchen", "Hall")), ("Ground Floor Plan", ("Bedroom", "Bathroom")), ("Ground Floor Plan", ("Zork",))):
+        got = go(a=one(title, after=beside(*rooms)))
+        assert "drawings nobody has named" in got.asked and got.box()[2] < 340
+
+
+def test_a_pale_plan_beside_a_dark_drawing(go):
+    s = Sheet(grey=0.93)
+    s.plan(80, 100, 240, 260, dims=False)
+    s.titled(80, 400, "Ground Floor Plan")
+    s.pg.draw_rect((450 / MM, 100 / MM, 560 / MM, 200 / MM), color=(0, 0, 0), fill=(0.2, 0.2, 0.2))
+    s.titled(450, 240, "Section A-A")
+    s.block("Plans")
+    got = go(a=s)
+    assert got.plans == {"ground": "a.pdf"} and got.box()[0] < 90 and "a plan we cannot find on its sheet" not in got.asked
+
+
+def test_a_plan_smaller_than_any_floor(go):
+    got = go(a=ground(own="Ground Floor Plan", note="1 : 5", w=200, h=200, scale=5))
+    assert "a plan much smaller than the others" in got.asked
+
+
+def test_a_store_in_single_lines_at_the_foot_of_the_plan(go):
+    """Half its name stands in the plan too."""
+    def foot(s):
+        for a, b in (((120, 360), (120, 400)), ((120, 400), (220, 400)), ((220, 400), (220, 360))):
+            s.line(a, b, 0.2)
+        s.text(150, 384, "Bin Store")
+    got = go(a=ground(rooms=("Kitchen", "Store", "Lounge"), after=foot))
+    assert got.box()[3] >= 400 and not got.asked
+
+
+def test_untitled_drawings_on_a_sheet_of_elevations(go):
+    s = Sheet()
+    for x in (60, 260, 460):
+        s.wall(x, 100, x + 150, 220)
+    s.block("Elevations", "QX/500")
+    got = go(a=ground(), e=s)
+    assert not got.asked and got.ends["handed on"] == ["e.pdf"] * 3
+
+
+def test_a_bare_word_with_no_drawing_by_it(go):
+    """"GROUND FLOOR" over a list: no plan we lost, where the floor has one."""
+    s = Sheet()
+    s.wall(80, 100, 280, 220)
+    s.titled(80, 260, "Section A-A")
+    s.text(600, 60, "GROUND FLOOR", 6.5)
+    s.block("Sections", "QX/500")
+    assert not go(a=ground(), s=s).asked
+    assert "First" in go(a=first(plan=False), b=ground()).asked["a plan we cannot find on its sheet"]
+
+
+def test_one_type_of_flat_is_not_the_name_of_the_building(go):
+    got = go(a=ground(), b=first(), c=one("Type 4 First Floor Plan", "QX/309"))
+    assert set(got.plans) == {"ground", "first"} and list(got.asked) == ["which plan of a floor to measure"]
+
+
+def test_one_sheet_in_two_files_that_are_not_alike_to_the_byte(go, tmp_path):
+    from bim.reader.job.page_view import view
+
+    f, g = (ground(after=a).save(tmp_path / n) for n, a in (("x.pdf", lambda s: (s.text(60, 500, "one"), s.text(60, 520, "two"))), ("y.pdf", lambda s: (s.text(60, 520, "two"), s.text(60.2, 500, "one"), s.line((400, 400), (402, 400), 0.4)))))
+    assert view(f, 0).same_as(view(g, 0))
+    assert not view(f, 0).same_as(view(ground(after=lambda s: (s.text(60, 500, "one"), s.text(60, 520, "two"), s.wall(150, 200, 153, 260))).save(tmp_path / "z.pdf"), 0))

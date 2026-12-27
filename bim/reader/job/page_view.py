@@ -25,6 +25,9 @@ SMALL_MM = 25.0                 # a patch smaller than this both ways is no draw
 DRAWING_MM = 60.0               # a drawing is so large both ways
 PAPERS = {"A0": (841, 1189), "A1": (594, 841), "A2": (420, 594), "A3": (297, 420), "A4": (210, 297)}
 PAPER_PCT = 2.0
+MOVED = 0.3                     # of a 2 mm square, more ink or less: something moved there
+FEW = 0.001                     # of the squares with ink
+OVERLAP = 0.1                   # two drawings of a sheet never lie over one another: patches whose boxes do are one
 
 Box = tuple[float, float, float, float]
 
@@ -45,22 +48,51 @@ class PageView:
         return paper_of(self.width, self.height)
 
     def patches(self, blank: Sequence[Box] = ()) -> tuple[Box, ...]:
-        """Where ink lies thick, largest first; `blank`: parts of the page that are not looked at (the title block)."""
-        for share in (self.share, self.pale):
-            got = patches_of(thick(share, blank))
-            if any(min(b[2] - b[0], b[3] - b[1]) >= DRAWING_MM for b in got):
-                return got
-        return got
+        """Where ink lies thick, largest first; `blank`: parts of the page that are not looked at (the title block). A pale drawing counts where no dark one lies."""
+        dark, pale = (patches_of(thick(share, blank)) for share in (self.share, self.pale))
+        if not any(min(b[2] - b[0], b[3] - b[1]) >= DRAWING_MM for b in dark):
+            return pale
+        more = [b for b in pale if min(b[2] - b[0], b[3] - b[1]) >= DRAWING_MM and all(_shared(b, d) == 0 for d in dark)]
+        return tuple(sorted([*dark, *more], key=_size))
 
-    def weight(self) -> tuple[int, float, str]:
-        """How much is on the page: words, then ink; and last its content, so that two pages are always in one order, whatever file they came in."""
+    def joined(self, pale: bool) -> list[Box]:
+        """The boxes of all ink that hangs together, in paper mm."""
+        runs, parent, above = [], [], []
+
+        def root(i: int) -> int:
+            while parent[i] != i:
+                parent[i] = parent[parent[i]]
+                i = parent[i]
+            return i
+        for r, row in enumerate((self.pale if pale else self.share) > 0):
+            ends, here = np.flatnonzero(np.diff(np.concatenate(([0], row.astype(np.int8), [0])))).tolist(), []
+            for a, b in zip(ends[::2], ends[1::2], strict=True):
+                i = len(parent)
+                parent.append(i)
+                runs.append((a * CELL_MM, r * CELL_MM, b * CELL_MM, (r + 1) * CELL_MM))
+                here.append((a, b, i))
+                for a2, b2, k in above:
+                    if a2 <= b and a <= b2:
+                        parent[root(k)] = root(i)
+            above = here
+        out: dict[int, Box] = {}
+        for i, b in enumerate(runs):
+            out[root(i)] = hull([out.get(root(i), b), b])
+        return list(out.values())
+
+    def weight(self) -> tuple[float, int, str]:
+        """How much is on the page: ink, then words; and last its content, so that two pages are always in one order, whatever file they came in."""
         mark = hashlib.sha256(repr([(t.text, [round(v, 1) for v in t.box]) for t in self.texts]).encode() + self.share.tobytes() + self.pale.tobytes())
-        return len(self.texts), round(float(self.share.sum()), 1), mark.hexdigest()
+        return round(float(self.share.sum())), len(self.texts), mark.hexdigest()
 
     def same_as(self, other: PageView) -> bool:
-        """The same words in the same places, and the same ink."""
-        return [(t.text, t.box) for t in self.texts] == [(t.text, t.box) for t in other.texts] and self.share.shape == other.share.shape and all(
-            np.abs(x - y).max(initial=0) < 0.02 for x, y in ((self.share, other.share), (self.pale, other.pale)))
+        """The same words in the same places, and the same ink but for a square in a thousand: one sheet printed twice, or taken out of a set."""
+        if self.share.shape != other.share.shape or len(self.texts) != len(other.texts):
+            return False
+        a, b = (sorted((t.text, round(t.box[0]), round(t.box[1]), t.box[0], t.box[1]) for t in v.texts) for v in (self, other))
+        if any(x[0] != y[0] or abs(x[3] - y[3]) > 1 or abs(x[4] - y[4]) > 1 for x, y in zip(a, b, strict=True)):
+            return False
+        return all((np.abs(x - y) > MOVED).sum() <= FEW * max(1, ((x > 0) | (y > 0)).sum()) for x, y in ((self.share, other.share), (self.pale, other.pale)))
 
 
 def paper_of(w: float, h: float) -> str:
@@ -106,19 +138,33 @@ def patches_of(cells: np.ndarray) -> tuple[Box, ...]:
         rs, cs = [r for r, _ in seen], [c for _, c in seen]
         boxes.append((min(cs) * CELL_MM, min(rs) * CELL_MM, (max(cs) + 1) * CELL_MM, (max(rs) + 1) * CELL_MM))
     boxes = _joined(boxes)
-    return tuple(sorted((b for b in boxes if max(b[2] - b[0], b[3] - b[1]) >= SMALL_MM), key=lambda b: -(b[2] - b[0]) * (b[3] - b[1])))
+    return tuple(sorted((b for b in boxes if max(b[2] - b[0], b[3] - b[1]) >= SMALL_MM), key=_size))
+
+
+def _size(b: Box) -> float:
+    """To sort by, the largest first."""
+    return -(b[2] - b[0]) * (b[3] - b[1])
+
+
+def _shared(a: Box, b: Box) -> float:
+    """How much of the smaller one lies in the other."""
+    w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+    return max(0.0, w) * max(0.0, h) / min(-_size(a), -_size(b))
 
 
 def _joined(boxes: list[Box]) -> list[Box]:
-    """A box whose middle lies in a larger one is a part of it."""
-    out: list[Box] = []
-    for b in sorted(boxes, key=lambda b: -(b[2] - b[0]) * (b[3] - b[1])):
-        mid = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
-        i = next((i for i, o in enumerate(out) if o[0] <= mid[0] <= o[2] and o[1] <= mid[1] <= o[3]), None)
-        if i is None:
-            out.append(b)
-        else:
-            out[i] = hull([out[i], b])
+    """A box whose middle lies in a larger one, or that lies over it by a tenth, is a part of it."""
+    out = sorted(boxes, key=_size)
+    again = True
+    while again:
+        again, boxes, out = False, out, []
+        for b in boxes:
+            mid = ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+            i = next((i for i, o in enumerate(out) if o[0] <= mid[0] <= o[2] and o[1] <= mid[1] <= o[3] or _shared(b, o) >= OVERLAP), None)
+            if i is None:
+                out.append(b)
+            else:
+                again, out[i] = True, hull([out[i], b])
     return out
 
 

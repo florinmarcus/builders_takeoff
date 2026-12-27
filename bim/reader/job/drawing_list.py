@@ -7,6 +7,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
+from bim.reader.job.box_check import outside, reaches_into, widened
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, PageView, hull
 from bim.reader.job.room_names import is_room
@@ -63,6 +64,7 @@ class Page:
     drawings: tuple[Drawing, ...]
     instead: str = ""              # the page that stands for this one: a later revision, a copy
     why: str = ""                  # why that one stands for it
+    stray: tuple[Box, ...] = ()    # rooms named outside every drawing, that no lines join to one
     ground: int | None = None      # the number this job gives its ground floor
 
     @property
@@ -113,7 +115,21 @@ def one_a_cause(asks: Iterable[Question]) -> list[Question]:
 
 def read_page(n: int, view: PageView, first_id: int) -> Page:
     block = read_block(view.texts, view.file)
-    return Page(f"P{n}", view, block, tuple(_drawings(f"P{n}", view, block, first_id)))
+    drawings, stray = _boxes_checked(view, block, _drawings(f"P{n}", view, block, first_id))
+    return Page(f"P{n}", view, block, drawings, stray=stray)
+
+
+def _boxes_checked(view: PageView, block: Block, drawings: list[Drawing]) -> tuple[tuple[Drawing, ...], tuple[Box, ...]]:
+    """Rule 2: a room's name outside every box belongs to a plan we cut, or to one we did not see."""
+    rooms = [t for t in view.texts if is_room(t.text)]
+    boxed = [d for d in drawings if d.box]
+    if not any(d.said.kind in ("", "floor plan") for d in boxed):
+        return tuple(drawings), ()
+    names, blank = [t for t in rooms if len(t.text.split()) <= NAME_WORDS and not t.turned], [block.zone] if block.zone else []
+    boxes = widened(view, [d.box for d in boxed], outside(names, [d.box for d in boxed], blank))
+    left = outside(names, boxes, blank, 0.5)                          # "Kitchen appliances" by a plan with a kitchen is a note: lines alone make it a room
+    new = {d.id: _grown(b, view) if b != d.box else b for d, b in zip(boxed, boxes, strict=True)}
+    return tuple(replace(d, box=new[d.id], rooms=sum(within(t.box, new[d.id]) for t in rooms)) if d.box else d for d in drawings), tuple(t.box for t in left)
 
 
 def _own_scale(t: TextItem, texts: Sequence[TextItem]) -> tuple[tuple[int, str], ...]:
@@ -175,7 +191,11 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
     drawn = [x for x in titles if x[1].kind != "schedule"]
     rooms = [t for t in view.texts if is_room(t.text)]
     of_a_drawing = {t.id for t, _, own in drawn if own} | {t.id for t in rooms if len(t.text.split()) <= NAME_WORDS}      # "The Studio, 5 Some Road" is an address
-    found = view.patches(strips(block.zone, view.texts, view.width, view.height, lambda t: t.id in of_a_drawing))
+    blank = strips(block.zone, view.texts, view.width, view.height, lambda t: t.id in of_a_drawing)
+    found = view.patches(blank)
+    clear = [s for s in blank if s == block.zone or not any(reaches_into(view, p, s) for p in found if _is_large(p))]
+    if clear != blank:
+        found = view.patches(clear)
     held = [p for p in found if any(_holds(p, t.box) for t in tables)]
     patches = [p for p in found if p not in held]
 
@@ -204,8 +224,10 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
     said_already = any(d.box and d.said.kind == sheet.kind and set(sheet.storeys) <= set(d.said.storeys) for d in out)
     if sheet.kind and not said_already and (one := next((p for p in left if _is_large(p)), None)):
         if not several:
-            left.remove(one)
-            add(block.title, sheet, "the sheet's title", one, *by_block)
+            for p in [one] if sheet.kind == "floor plan" else [p for p in left if _is_large(p)]:      # every drawing on a sheet of elevations is one
+                if p in left:
+                    left.remove(p)
+                    add(block.title, sheet, "the sheet's title", p, *by_block)
         elif "floor plan" in kinds_in(block.title) and named(one) >= 2 and sum(map(_is_large, left)) == 1:      # "Ground Floor Plan and Sections", one drawing found: the one with rooms
             left.remove(one)
             add(block.title, replace(sheet, kind="floor plan"), "the sheet's title", one, *by_block)

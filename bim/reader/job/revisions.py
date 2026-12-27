@@ -59,7 +59,10 @@ def one_sheet(a: Page, b: Page) -> bool:
     if a.block.title and plain(a.block.title) == plain(b.block.title) and is_title(a.block.title) and a.said.kind != "floor plan":
         return True
     p, q = (sorted((d.said.kind, d.said.storeys, d.said.part, d.said.building.lower()) for d in o.drawings) for o in (a, b))
-    return p == q and any(s for _, s, *_ in p) or _same_ink(a, b)
+    if p == q and any(s for _, s, *_ in p):
+        return True
+    issued = any(o.block.revision or o.block.unread for o in (a, b)) and all(any(d.box for d in o.drawings) for o in (a, b))      # the pages of a report have one number too
+    return issued and _same_ink(a, b)
 
 
 def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
@@ -67,7 +70,7 @@ def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
     out, asks = {p.id: p for p in pages}, []
     alike: dict[tuple, list[Page]] = {}
     for p in sorted(pages, key=lambda p: not p.block.number):          # one sheet under several file names, or in a set and by itself
-        key = (round(p.view.width), round(p.view.height), len(p.view.texts), p.view.texts[0].text if p.view.texts else "")
+        key = (round(p.view.width), round(p.view.height), len(p.view.texts), min((t.text for t in p.view.texts), default=""))
         first = next((o for o in alike.get(key, []) if p.view.same_as(o.view)), None)
         if first:
             out[p.id] = replace(p, instead=first.id, why=f"the same sheet as {first.id}")

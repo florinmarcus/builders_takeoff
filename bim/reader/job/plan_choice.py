@@ -19,7 +19,7 @@ from bim.reader.job.drawing_list import (
     one_a_cause,
     settled,
 )
-from bim.reader.job.page_view import Box
+from bim.reader.job.page_view import Box, hull
 from bim.reader.job.storeys import (
     STOREY_WORDS,
     STOREYS,
@@ -32,13 +32,15 @@ from bim.reader.job.storeys import (
 from bim.reader.job.title_block import within
 from bim.reader.job.titles import KINDS, has, plain
 
+STRAY = 2                       # one name alone is a note
+LEAST_M2 = 10.0                 # no floor of a building is smaller
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
 NEVER = 9
 LEVEL_WORDS = 5                 # a level printed on a section has no more words
 HANDED = ("section", "elevation", "schedule", "roof plan", "structure plan", "foundation plan", "detail")      # for the steps after this one
 OTHER = ("site plan", "3d view", "other")                                                                      # no floor in them
-FLAT = re.compile(r"^(?:flat|apartment|unit)\b")
+FLAT = re.compile(r"^(?:flat|apartment|unit|type)\b")            # never the name of the only building there is
 SHOWN = ("floor plan", "ceiling plan", "structure plan")                                                        # a storey in such a title: that floor is there
 
 
@@ -99,6 +101,12 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
         out.left_out += [(d.id, "the reader takes one ceiling plan a floor: another is used") for _, same in chosen for d in same if d.id != roofs[house, storey][0].id]
     for (house, storey), group in sorted(_floors(plans).items(), key=lambda f: (f[0][0], height(f[0][1]))):
         _one_floor(house, storey, group, dims, byp, roofs, out)
+    drawing = {d.id: d for d in drawings}
+    stray = [(p, byp[drawing[p.drawing].page]) for p in out.plans]
+    cut = {page.id: page for _, page in stray if len(page.stray) >= STRAY and not any((page.id, None) in q.where for q in out.questions)}
+    if cut:
+        out.questions.append(Question("rooms outside every drawing", f"{sum(len(p.stray) for p in cut.values())} room name(s) stand on the sheets of the plans we measure, outside every drawing we found.", ("they are part of the plan", "they are of no floor"),
+                                      "Rooms may be missing from the plan.", "They are left out.", tuple((p.id, _round(hull(p.stray))) for p in cut.values())))
     used = {p.ceiling for p in out.plans}
     alone = [d for d, _ in roofs.values() if d.id not in used]
     out.questions += _no_plan(pages, out.plans, alone, asked)
@@ -134,6 +142,7 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(none)))
     out.left_out += [(d.id, "a page of words, no drawing on it") for d in drawings if not d.said.kind and d.id not in unnamed]
     unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None
+                and (d.named_by == "the sheet's title" or d.scale_by == "by its title")            # else a bare word: a floor that has no plan shows below
                 and (d.said.storeys or has(plain(d.title), ["floor", "floors"]) and not any(o.page == d.page and o.said.kind == "floor plan" and o.box for o in drawings))]      # "Floor Plans" over them all; "Tree Plan"
     if unplaced:
         out.questions.append(Question("a plan we cannot find on its sheet", f"{', '.join(d.title or d.id for d in unplaced)}: the sheet says so, and we find no drawing there that is one plan.",
@@ -195,8 +204,8 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mappin
 
 def _weight(d: Drawing, pages: Mapping[str, Page]) -> tuple:
     """The last word between two drawings: how much is on the page, and its content; never the file's name or place in the folder."""
-    words, ink, mark = pages[d.page].view.weight()
-    return -words, -ink, mark, d.box
+    ink, words, mark = pages[d.page].view.weight()
+    return -ink, -words, mark, d.box
 
 
 def _one_floor(house: str, storey: str, group: list[Drawing], dims: Mapping[str, int], byp: Mapping[str, Page], roofs: Mapping[tuple[str, str], tuple[Drawing, str]], out: Choice) -> None:
@@ -286,11 +295,11 @@ def _no_plan(pages: Sequence[Page], plans: Sequence[Plan], ceilings: Sequence[Dr
 def much_smaller(chosen: Sequence[tuple[Plan, Drawing, float | None]]) -> list[Question]:
     """A detail or one flat taken for a whole floor shows in its real size, against the largest plan of the job."""
     real = [(p, d, area(d.box) * s * s) for p, d, s in chosen if s and d.box]
-    small = [(p, d) for p, d, a in real if a < SMALL * max(x for *_, x in real)]
+    small = [(p, d) for p, d, a in real if a < max(SMALL * max(x for *_, x in real), LEAST_M2 * 1e6)]
     if not small:
         return []
     names = ", ".join(_floor(p.storey, p.building, p.part) for p, _ in small)
-    return [Question("a plan much smaller than the others", f"The plan of {names} is less than a third of the size of the largest plan.", ("it is the whole floor", "it is a detail, or one room or flat: leave it out"),
+    return [Question("a plan much smaller than the others", f"The plan of {names} is less than a third of the size of the largest plan, or under {LEAST_M2:.0f} m2.", ("it is the whole floor", "it is a detail, or one room or flat: leave it out"),
                      "Whether these are floors at all.", "They are measured.", **_where(d for _, d in small))]
 
 
