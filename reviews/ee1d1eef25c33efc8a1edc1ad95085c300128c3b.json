@@ -1,0 +1,60 @@
+{
+  "tree": "ee1d1eef25c33efc8a1edc1ad95085c300128c3b",
+  "head": "98616e92ee31afb671cd32aa0c23cdbef4e5444f",
+  "base": "3ff9694a38fdc5bf0f66a75624c9137a859ee4f8",
+  "branch": "claude/bim-w1.264",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T08:10:19Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.264.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_list_widths.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.5,
+      "tokens": {
+        "input": 69772,
+        "output": 1297
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1236/prompts/count_rooms_doors.v1.md",
+        "proto/w1254/list_widths.py",
+        "proto/w1254/prompts/list_widths.v1.md",
+        "requirements/briefs/W1.264.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.4,
+      "tokens": {
+        "input": 77512,
+        "output": 2431
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 29.9,
+  "tokens": {
+    "input": 147284,
+    "output": 3728
+  }
+}
