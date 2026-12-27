@@ -1,6 +1,6 @@
 # 0120. Holes closed in the comparison of two versions of the drawing reader
 
-Date: 2026-12-27. Status: **the manager's decision**, from a red team's findings; Florin can change any point. Changes parts of
+Date: 2026-12-27. Status: **the manager's decision**, from a red team's findings, not yet seen by Florin, who can change any point. It changes parts of steps 1, 3 and 5, which he had accepted. Changes parts of
 [ADR 0118](0118-a-reader-change-is-compared-by-job.md), which stands for the rest. The tool:
 [evals.md](../architecture/design/evals.md#reader-compare). The standard: [evals-standard.md](../architecture/design/evals-standard.md).
 Brief: [W1.271](../requirements/briefs/W1.271.md).
@@ -19,7 +19,7 @@ What ADR 0118 said, and what holds now:
 | Decision 3: anything new wrong with no flag is worse | only if every reading after has it and none before; the others are shown. With one reading a side any new one still counts, and the reason says so |
 | (not said) | an item wrong with no flag is no pass. One that is cured is a win, also when it becomes a question |
 | The verdict for rooms and doors together | none; one for each piece |
-| (not said) | no "better" while a floor of the committed list is missing, unless a reason is typed |
+| (not said) | no "better", for rooms or for doors, while any floor of the committed list is missing for either, unless a reason is typed |
 | Decision 4: plain "better" is for jobs never seen, on the caller's word | `--unseen` is refused for any job in the list, also for another floor of it |
 | The margin is drawn over all jobs | jobs where nothing passes on either side are left out of the gain and the margin, and named |
 | Decision 2, step 1: stop when only one job has the problem | allowed, and labelled "helps one job only" |

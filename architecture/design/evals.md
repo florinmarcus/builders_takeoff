@@ -442,7 +442,7 @@ A result, a size or a question the adapter does not know stops the run; so does 
 Two readings of a side that share a file, or where one holds nothing the other does not, stop it too: one reading is not two. Single floors with the same content are named.
 
 **Floors, printed first.** `evals/reader_floors.json` lists the counted rooms and doors of every floor the reader has been scored on, 19 floors of 8 jobs, numbers only.
-The report says which are here, how many items each holds, and what is missing. While a listed floor is missing nothing is "better", unless `--missing-because "..."` says why.
+The report says which are here, how many items each holds, and what is missing. While any listed floor is missing, of rooms or of doors, nothing is "better", for either, unless `--missing-because "..."` says why.
 A floor is matched within its job by its number of items, so a floor short of a room is a missing one. A floor of a new job goes into the list once it has been read.
 
 | Piece | A pass (default) | Other questions | Wrong with no flag |
@@ -472,7 +472,7 @@ Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but 
 | Verdict | When |
 |---|---|
 | **worse**, any one is enough | anything new wrong with no flag, as above; McNemar p < 0.05 against; the whole margin below 0 |
-| **better**, all are needed | McNemar p < 0.05 for; the whole margin above 0; items won on at least two jobs; no listed floor missing without a reason; not worse |
+| **better**, all are needed | McNemar p < 0.05 for; the whole margin above 0; items won on at least two jobs; no listed floor, of rooms or doors, missing without a reason; not worse |
 | **not proven** | all else, with each reason: one job only, too few jobs, p, the margin holds 0, nothing won, nothing moved |
 
 On known floors "better" is printed as "better on known floors: helps us decide, not proof". Plain "better" needs `--unseen`,

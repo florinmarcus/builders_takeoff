@@ -352,6 +352,12 @@ def missing(r: Result, known: Known) -> tuple[dict[str, list[int]], list[str]]:
     return {job: sorted(c.elements()) for job, c in left.items() if +c}, odd
 
 
+def any_missing(results: Sequence[Result], known: Known) -> bool:
+    """A listed floor of any piece is not here: a piece with no scores at all is every floor of it missing."""
+    here = {r.piece: r for r in results}
+    return any(piece not in here or missing(here[piece], known)[0] for piece in known)
+
+
 def compare(before: Sequence[Sequence[Record]], after: Sequence[Sequence[Record]], known: Known | None = None,
             because: str = "") -> list[Result]:
     """One result for each piece, and none for all together: rooms that gain would hide doors that lose. With the list of known floors
@@ -360,10 +366,10 @@ def compare(before: Sequence[Sequence[Record]], after: Sequence[Sequence[Record]
     if not items:
         raise BadScores("no item to compare")
     out = [result(p, [i for i in items if i.piece == p]) for p in sorted({i.piece for i in items})]
-    if known is None or because.strip():
+    if known is None or because.strip() or not any_missing(out, known):
         return out
     return [replace(r, verdict=NOT_PROVEN, why="listed floors are missing and no reason is given (--missing-because)")
-            if r.verdict == BETTER and missing(r, known)[0] else r for r in out]
+            if r.verdict == BETTER else r for r in out]
 
 
 def _count(n: int, what: str) -> str:
@@ -427,12 +433,11 @@ def floors_text(results: Sequence[Result], known: Known | None, because: str = "
         floors = {floor: t.counted for (_, floor), t in r.by_floor.items() if t.counted}
         listed = [n for counts in (known or {}).get(r.piece, {}).values() for n in counts]
         items, lack, odd = sum(floors.values()), *(missing(r, known) if listed else ({}, []))
-        fit = f"{len(floors) - len(odd)} of {len(listed)} listed floors, {items} of {sum(listed)} items" if listed else (
+        fit = f"{len(floors) - len(odd)} of {len(listed)} listed floors, {sum(listed) - sum(map(sum, lack.values()))} of {sum(listed)} items" if listed else (
             f"{_count(len(floors), 'floor')}, {_count(items, 'item')}")
         out.append(f"- {r.piece}: {fit}. " + ", ".join(f"{floor} {n}" for floor, n in floors.items()) + ".")
         if lack:
-            said = f"Reason given: \"{because.strip()}\"." if because.strip() else f"No reason given, so nothing here can be \"better\" for {r.piece}."
-            out.append(f"- **Missing, {r.piece}:** " + "; ".join(f"{job} {', '.join(map(str, n))} items" for job, n in sorted(lack.items())) + f". {said}")
+            out.append(f"- **Missing, {r.piece}:** " + "; ".join(f"{job} {', '.join(map(str, n))} items" for job, n in sorted(lack.items())) + ".")
         if odd:
             out.append(f"- Not in the list, {r.piece}: " + "; ".join(odd) + ".")
         if known is not None and not listed:
@@ -441,6 +446,9 @@ def floors_text(results: Sequence[Result], known: Known | None, because: str = "
         if piece not in here:
             counts = [n for c in jobs.values() for n in c]
             out.append(f"- **Missing, {piece}:** all {len(counts)} listed floors, {sum(counts)} items: {piece} are not compared.")
+    if known is not None and any_missing(results, known):
+        out.append(f"- Reason given: \"{because.strip()}\"." if because.strip() else
+                   "- **No reason given for what is missing (--missing-because), so nothing here can be \"better\".**")
     if known is None:
         out.append("- Said to be unseen: none of these jobs is in the list of known floors.")
     return "\n".join(out)

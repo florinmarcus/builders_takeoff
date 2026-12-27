@@ -1,7 +1,7 @@
 # Evals standard: is the output better? (W1.269)
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [evals](evals.md) → **this page**. The standard and its five steps are Florin's
-> ([ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md), [0120](../../decisions/0120-holes-closed-in-the-reader-comparison.md)). The tool for step 4:
+> ([ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md)); parts of steps 1, 3 and 5 are changed by the manager ([ADR 0120](../../decisions/0120-holes-closed-in-the-reader-comparison.md)). Step 4's tool:
 > [evals.md](evals.md#reader-compare).
 
 **Tests prove the code runs. Evals prove the output is better.** A change to a prompt, a model setting, a tool, a reading step or a
@@ -33,7 +33,7 @@ A fix that helps no second job is never "better". Each try on the same floors is
 
 - **McNemar.** b = items only the NEW version passes. c = items only the OLD version passes. The rest say nothing.
   p: how often a split this uneven comes by luck.
-- **Bootstrap.** Redraw the results 2,000 times and take the mean difference each time. The margin is the middle 95%. Whole jobs
+- **Bootstrap.** Redraw the results 2,000 times and take the mean difference. The margin is the middle 95%. Whole jobs
   first, then floors within them: rooms on one floor rise and fall together.
 
 ## What fools us
@@ -45,7 +45,7 @@ A fix that helps no second job is never "better". Each try on the same floors is
 | Judge | the count we score against is wrong here and there | see below |
 | Judge bias | the count is wrong the same way each time | see below |
 
-Our judge is **an AI count that no person has checked**. To know how far to trust it: plant known mistakes and see if they are found; have a person check a sample. **Neither is done yet.**
+Our judge is **an AI count that no person has checked**. To test it: plant known mistakes in it; have a person check a sample. **Neither is done yet.**
 
 ## Rules
 

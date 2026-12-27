@@ -141,16 +141,28 @@ def test_the_floors_are_printed_with_what_is_missing():
     r = C.compare([three(2)] * 2, [three(8)] * 2, known=KNOWN)
     text = C.floors_text(r, {**KNOWN, "doors": {"F-100": [4, 3]}})
     assert "- rooms: 3 of 4 listed floors, 30 of 38 items. F-100_f 10, F-100_g 10, F-101_g 10." in text
-    assert "- **Missing, rooms:** F-102 8 items. No reason given, so nothing here can be \"better\" for rooms." in text
+    assert "- **Missing, rooms:** F-102 8 items." in text and "**No reason given for what is missing (--missing-because), so nothing here can be \"better\".**" in text
     assert "- **Missing, doors:** all 2 listed floors, 7 items: doors are not compared." in text
-    assert "Reason given: \"a picture\"" in C.floors_text(r, KNOWN, "a picture")
+    assert "Reason given: \"a picture\"" in C.floors_text(r, KNOWN, "a picture") and "No reason" not in C.floors_text(r, KNOWN, "a picture")
+    whole = {"rooms": {"F-100": [10, 10], "F-101": [10]}}
+    assert "eason given" not in C.floors_text(r, whole) and "Missing" not in C.floors_text(r, whole)
+
+
+def test_missing_doors_stop_better_for_rooms_too():
+    rooms, known = [[three(k)] * 2 for k in (2, 8)], {"rooms": {"F-100": [10, 10], "F-101": [10]}, "doors": {"F-100": [4], "F-101": [3]}}
+    assert one(*rooms, known=known).verdict == C.NOT_PROVEN                 # no door scores at all
+    short, full = floor("F-100", 2, 4, "doors"), floor("F-100", 2, 4, "doors") + floor("F-101", 2, 3, "doors")
+    for doors, verdict in ((short, C.NOT_PROVEN), (full, C.BETTER)):
+        got = {r.piece: r.verdict for r in C.compare(*[[s + doors for s in side] for side in rooms], known)}
+        assert got == {"rooms": verdict, "doors": C.NOT_PROVEN}
+    assert one(*rooms, known=known, because="rooms only: no door code changed").verdict == C.BETTER
 
 
 def test_items_missing_from_a_floor_on_both_sides_are_said():
     short = [r for r in three(2) if (r.job, r.item) != ("F-101", "R9")]
     r = C.compare([short], [short], known=KNOWN)
     text = C.floors_text(r, KNOWN)
-    assert "F-101 10 items; F-102 8 items" in text and "Not in the list, rooms: F-101_g 9 items." in text
+    assert "- rooms: 2 of 4 listed floors, 20 of 38 items." in text and "F-101 10 items; F-102 8 items" in text and "Not in the list, rooms: F-101_g 9 items." in text
 
 
 def test_doors_with_no_printed_width_are_still_counted():
