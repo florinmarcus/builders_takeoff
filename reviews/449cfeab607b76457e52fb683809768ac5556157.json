@@ -1,0 +1,99 @@
+{
+  "tree": "449cfeab607b76457e52fb683809768ac5556157",
+  "head": "616a33e07d5d516e013fb5b767eefe417735522a",
+  "base": "b121f07e6c655ecf4d13ff368a6987ae05eeffc5",
+  "branch": "claude/evals-w1.271",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T13:57:05Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.271.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/reader_compare.py",
+      "problem": "`floors_text` builds `floors = {floor: t.counted for (_, floor), t in r.by_floor.items() ...}`, keyed by floor name alone. The tool identifies a floor by (job, floor), and `.json` record files may use the same floor id in two jobs (for example \"ground\" or \"g\"). Those floors then overwrite each other. The \"Floors compared\" section, printed first, shows too few floors and items, and `len(floors) - len(odd)` can be wrong or negative. The missing-floor gate still counts them separately, so the header can disagree with the verdict. The brief (point 4, principle 4) requires the floors compared and the items on each.",
+      "fix": "Keep one entry per (job, floor), for example `floors = [(job, floor, t.counted) for (job, floor), t in r.by_floor.items() if t.counted]`. Take the floor and item totals from that list, and print the job with the floor when the floor id does not already start with it. Add a test in tests/test_reader_compare_holes.py where two jobs both have a floor \"g\" and `floors_text` reports 2 floors with the sum of their items."
+    },
+    {
+      "file": "AGENTS.md",
+      "problem": "Line 125 still says \"Any new item wrong with no flag means worse.\" The new rules in evals-standard.md, evals.md and ADR 0120 say otherwise. At step 4 an item counts as new only if it is wrong with no flag in every reading after and in none before (any new one counts only with one reading a side). At step 3 it stops only when seen in both readings. A fresh developer reading AGENTS.md would stop or report \"worse\" where the standard and tool do not. ADR 0120 notes the clash and leaves it open (\"or not\").",
+      "fix": "The brief puts AGENTS.md out of scope, so the manager should widen the brief or add the edit. Replace the sentence with: \"A new item wrong with no flag in every reading after means worse (with one reading a side, any new one).\" Then update the last bullet of ADR 0120, still unmerged, to match."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "The step 1 row of the five-steps table (line 129) says \"Only one job: stop, unless the fault is serious\". This change makes evals-standard.md and ADR 0120 say a one-job problem is allowed, labelled \"helps one job only\". loop.md sends sessions to that standard, so there are now two rules for the same step.",
+      "fix": "Change the row to: \"count who has the problem: jobs and floors. One job only: allowed, labelled \\\"helps one job only\\\"\". The brief puts other design pages out of scope, so the manager should widen it for this one line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/reader_compare.py",
+        "evals/reader_floors.json",
+        "evals/reader_rules_sim.py",
+        "evals/reader_scores.py",
+        "tests/test_reader_compare.py",
+        "tests/test_reader_compare_holes.py",
+        "tests/test_reader_rules_sim.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/reader_compare.py",
+          "problem": "`floors_text` builds `floors = {floor: t.counted for (_, floor), t in r.by_floor.items() ...}`, keyed by floor name alone. The tool identifies a floor by (job, floor), and `.json` record files may use the same floor id in two jobs (for example \"ground\" or \"g\"). Those floors then overwrite each other. The \"Floors compared\" section, printed first, shows too few floors and items, and `len(floors) - len(odd)` can be wrong or negative. The missing-floor gate still counts them separately, so the header can disagree with the verdict. The brief (point 4, principle 4) requires the floors compared and the items on each.",
+          "fix": "Keep one entry per (job, floor), for example `floors = [(job, floor, t.counted) for (job, floor), t in r.by_floor.items() if t.counted]`. Take the floor and item totals from that list, and print the job with the floor when the floor id does not already start with it. Add a test in tests/test_reader_compare_holes.py where two jobs both have a floor \"g\" and `floors_text` reports 2 floors with the sum of their items."
+        }
+      ],
+      "seconds": 47.8,
+      "tokens": {
+        "input": 124647,
+        "output": 6383
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "decisions/0120-holes-closed-in-the-reader-comparison.md",
+        "requirements/briefs/W1.271.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "AGENTS.md",
+          "problem": "Line 125 still says \"Any new item wrong with no flag means worse.\" The new rules in evals-standard.md, evals.md and ADR 0120 say otherwise. At step 4 an item counts as new only if it is wrong with no flag in every reading after and in none before (any new one counts only with one reading a side). At step 3 it stops only when seen in both readings. A fresh developer reading AGENTS.md would stop or report \"worse\" where the standard and tool do not. ADR 0120 notes the clash and leaves it open (\"or not\").",
+          "fix": "The brief puts AGENTS.md out of scope, so the manager should widen the brief or add the edit. Replace the sentence with: \"A new item wrong with no flag in every reading after means worse (with one reading a side, any new one).\" Then update the last bullet of ADR 0120, still unmerged, to match."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "The step 1 row of the five-steps table (line 129) says \"Only one job: stop, unless the fault is serious\". This change makes evals-standard.md and ADR 0120 say a one-job problem is allowed, labelled \"helps one job only\". loop.md sends sessions to that standard, so there are now two rules for the same step.",
+          "fix": "Change the row to: \"count who has the problem: jobs and floors. One job only: allowed, labelled \\\"helps one job only\\\"\". The brief puts other design pages out of scope, so the manager should widen it for this one line."
+        }
+      ],
+      "seconds": 32.9,
+      "tokens": {
+        "input": 187958,
+        "output": 4949
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 80.7,
+  "tokens": {
+    "input": 312605,
+    "output": 11332
+  }
+}
