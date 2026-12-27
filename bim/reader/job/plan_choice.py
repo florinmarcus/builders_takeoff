@@ -33,7 +33,7 @@ from bim.reader.job.title_block import within
 from bim.reader.job.titles import KINDS, has, plain
 
 STRAY = 2                       # one name alone is a note
-LIST = 3                        # so many titles on a page with no drawing are a list
+LIST = 3                        # so many titles on a page with no drawing, or a table round them, are a list
 LEAST_M2 = 10.0                 # no floor of a building is smaller
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
@@ -145,7 +145,7 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
         out.questions.append(Question("drawings nobody has named", f"{len(none)} drawing(s) have no title we can read, and were not looked at in time or could not be told.", ("look at them", "carry on without them"),
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(none)))
     out.left_out += [(d.id, "a page of words, no drawing on it") for d in drawings if not d.said.kind and d.id not in unnamed]
-    lists = {p.id for p in pages if sum(d.box is None for d in p.drawings) >= LIST and not any(d.box for d in p.drawings)}       # a list of the job's drawings; a floor it names that has no plan shows below
+    lists = {p.id for p in pages if sum(d.box is None for d in p.drawings) >= LIST and all(d.said.kind == "other" for d in p.drawings if d.box)}       # a list of the job's drawings; a floor it names that has no plan shows below
     unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None and d.page not in lists
                 and (d.named_by == "the sheet's title" or d.scale_by == "by its title")            # else a bare word: a floor that has no plan shows below
                 and (d.said.storeys or has(plain(d.title), ["floor", "floors"]) and not any(o.page == d.page and o.said.kind == "floor plan" and o.box for o in drawings))]      # "Floor Plans" over them all; "Tree Plan"

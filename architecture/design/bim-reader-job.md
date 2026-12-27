@@ -240,7 +240,7 @@ flowchart TB
 A line with no end is a fault of ours, and the run stops with an error that names it: no kind of drawing has a silent way out. A file that is no PDF, does not open, is locked or has no
 page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name.
 
-A page with three titles or more and no drawing is a list of the job's drawings, not a sheet whose plans we lost.
+A page with three titles or more and no drawing, or only a table the AI calls "other", is a list of the job's drawings, not a sheet whose plans we lost.
 
 **A floor with no plan** is one question, whatever shows that the floor is there: a plan that was left out, a ceiling or joist plan, a level on a section or an elevation, one part of a floor
 where its title counts two.

@@ -450,12 +450,16 @@ def test_a_bare_word_with_no_drawing_by_it(go):
 def test_a_list_of_the_drawings_is_no_sheet_of_plans(go):
     s = Sheet()
     for k, name in enumerate(("Ground Floor Plan", "First Floor Plan", "Second Floor Plan")):
-        s.text(60, 100 + 20 * k, name, 6.5)
+        s.text(60, 180 + 20 * k, name, 6.5)
         for x in (300, 400, 500):
-            s.text(x, 100 + 20 * k, "sent by post")
+            s.text(x, 180 + 20 * k, "sent by post")
     assert not go(a=ground(), b=first(), c=one("Second Floor Plan", "QX/303"), s=s).asked
     got = go(a=ground(), b=first(), s=s)
     assert list(got.asked) == ["a floor with no plan"] and "second" in got.asked["a floor with no plan"]
+    for box in ((40, 30, 46, 460), (600, 30, 606, 460), (40, 30, 606, 36), (40, 454, 606, 460)):             # a frame round it, which the AI calls no drawing
+        s.wall(*box)
+    other = {"kind": "other", "storey": "", "status": "", "why": "a table"}
+    assert list(go(ai=other, a=ground(), b=first(), s=s).asked) == ["a floor with no plan"]
 
 
 def test_one_type_of_flat_is_not_the_name_of_the_building(go):
