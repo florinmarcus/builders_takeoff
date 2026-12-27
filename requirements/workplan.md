@@ -39,7 +39,8 @@ Next, in order (27 Dec):
    from folder to list, with the questions asked as they arise (P276);
 2. bays left out in silence (P303), and other wrong areas with no question;
 3. the same whole run on the second firm's two practice jobs (ADR 0116's order again);
-4. wall heights, design first (P294);
+4. wall heights, design first (P294); with it, matching each height the level finders find to its wall ([whole job,
+   heights](../architecture/design/bim-reader-job.md#5-heights), left open by W1.230);
 5. a job never seen, once Florin has one. Scanned plans (P219) come after.
 
 ## Area 1: the BIM-model route and its scoring
