@@ -1,0 +1,77 @@
+{
+  "tree": "b2eeb52dd7854e2687ee7621300f2d50ac6d258f",
+  "head": "7746bbae7f620edd08701818d91f11048ce51f23",
+  "base": "22c0bd289963ff9eb2880f97da72afece30c8fb7",
+  "branch": "claude/bim-w1.266",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T11:53:44Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.266.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/layers.py",
+      "problem": "In `join`, every AI trace is set to `kept=True` while the joined walls are settled. `settle` also uses `kept` between traces (`leaves` skips kept strips), so traces stop giving way to each other whenever any layered wall exists on the floor, even one far away. Example: a thin trace T1 (0.10 m) comes before the whole-wall trace T2 (0.35 m) on the same stretch. Without layers, T1 gives way and T2 stands. With an unrelated layered wall, T1 stays and T2 is cut around it, or vanishes if both are the same length, so the wall is held by the thin trace only. The design says the joined walls are settled after the AI's own traces and only fill what those leave open.",
+      "fix": "Settle the pieces and traces exactly as before (`done = settle(pieces, traces)`). Then settle only the joined walls against that result, for example `settle(done.pieces, [*(replace(t, kept=True) for t in done.traces), *joined])`, keeping both `gave_way` lists, reset `kept` afterwards and keep the split ids stable. Add a test with a layered wall plus a separate thin-then-whole pair of traces elsewhere, asserting that the pair settles the same as without the layered wall."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/layers.py",
+        "bim/reader/job/second_space.py",
+        "tests/test_rooms_step.py",
+        "tests/test_second_space.py",
+        "tests/test_wall_layers.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/layers.py",
+          "problem": "In `join`, every AI trace is set to `kept=True` while the joined walls are settled. `settle` also uses `kept` between traces (`leaves` skips kept strips), so traces stop giving way to each other whenever any layered wall exists on the floor, even one far away. Example: a thin trace T1 (0.10 m) comes before the whole-wall trace T2 (0.35 m) on the same stretch. Without layers, T1 gives way and T2 stands. With an unrelated layered wall, T1 stays and T2 is cut around it, or vanishes if both are the same length, so the wall is held by the thin trace only. The design says the joined walls are settled after the AI's own traces and only fill what those leave open.",
+          "fix": "Settle the pieces and traces exactly as before (`done = settle(pieces, traces)`). Then settle only the joined walls against that result, for example `settle(done.pieces, [*(replace(t, kept=True) for t in done.traces), *joined])`, keeping both `gave_way` lists, reset `kept` afterwards and keep the split ids stable. Add a test with a layered wall plus a separate thin-then-whole pair of traces elsewhere, asserting that the pair settles the same as without the layered wall."
+        }
+      ],
+      "seconds": 27.3,
+      "tokens": {
+        "input": 121808,
+        "output": 3781
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.266.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.5,
+      "tokens": {
+        "input": 76441,
+        "output": 3863
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 54.8,
+  "tokens": {
+    "input": 198249,
+    "output": 7644
+  }
+}
