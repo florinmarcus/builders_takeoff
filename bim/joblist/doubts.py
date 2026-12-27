@@ -22,6 +22,7 @@ class Kind:
     named_on: tuple[str, ...] = ()        # the items whose lines name it, though it changes nothing
     guess: bool = True                    # False: the number stands, and only waits for the answer
     who: str = "plan"                     # who can answer it: PLAN, ESTIMATOR or US
+    warns: str = ""                       # what the first sheet says while it is open: a number known to be off, and which way
 
 
 K = Kind
@@ -46,7 +47,7 @@ KINDS = {
     "lift_in": K("A lift is printed inside this area and is not taken off. Does the floor or the ceiling stop at it?", ROOM),
     "void_in": K("A void is printed inside this area and is not taken off. How much should come off?", ROOM),
     "hole_lost": K("The sheet prints {} where we hold no room. How much floor and ceiling should come off for it?", ROOM),
-    "floor_hole": K("Not taken off the floor: {}", (FLOOR, PERIMETER)),
+    "floor_hole": K("Not taken off the floor: {}", (FLOOR, PERIMETER), warns="A hole in a floor is still in our numbers, so the totals are too high."),
     "open_above": K("The floor above may be open over this space, for a stair, a lift or a void, and nothing is taken off this ceiling for it. How much is open?", (CEILING,)),
     "ceiling_hole": K("Not taken off the ceiling: {}", (CEILING,)),
     "all_hole": K("The floor of this space is all hole, so no floor is measured. Is that right?", (FLOOR,)),

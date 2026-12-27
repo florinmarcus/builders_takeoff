@@ -39,7 +39,7 @@ questions as words, and there they become kinds. Words we do not know may change
 | a room found, not held; a space in no room; a storey with no room | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width | its count; skirting on both sides |
 | a door or swing found, not held; a tag with no door | | the count; skirting on both sides, or the storey's total when it has no place |
-| the two readings differ | over 2% apart, or in one only | that line |
+| the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
@@ -102,7 +102,7 @@ needs: the number is measured, not limited** ([ADR 0122](../../decisions/0122-no
 ## Two readings
 
 `compare.py` pairs rooms by the floor they share, doors by their place, other lines by name. A line is clear only when **both** readings bear it out: over 2%
-apart, in one only, other doors in a room, or in doubt in the second reading makes it a question. The list prints reading 1.
+apart ([and by enough](questions.md#one-cause-one-question)), in one only, other doors in a room, or in doubt in the second reading makes it a question. The list prints reading 1.
 
 ## Not measured, NRM and the `takeoff/` file
 

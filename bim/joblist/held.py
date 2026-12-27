@@ -326,7 +326,7 @@ def _asked(h: Held, r: Reading, x: ak.Ask) -> None:
         if not any(map(h.is_listed, got)):
             why = "it is a stair, a void or a scrap, which is in no total" if got else "no such room was read here"
             h.note(st, "no_effect", said=f"Question {x.number} is about {ref if isinstance(ref, str) else f'the place {ref}'}, and {why}: an answer changes nothing for it.", about=got)
-    rooms, units = ([i for i in y if h.model.rooms[i].storey == st and h.is_listed(i)] for y in h.asked[x.number])
+    rooms, units = ([i for i, z in h.model.rooms.items() if i in y and z.storey == st and h.is_listed(i)] for y in h.asked[x.number])
     if rooms or units:
         h.question(x.text, st, *rooms, *units)
     if x.waits and (rooms or units):

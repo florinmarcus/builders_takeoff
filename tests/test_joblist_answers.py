@@ -128,7 +128,22 @@ def test_an_open_end_where_two_walls_held_meet_is_not_asked():
     assert not any(q.id == "open_end" for q in w.questions) and state(w) == state(clean)
 
 
+def test_an_end_that_is_truly_open_is_asked_about_where_it_is():
+    a = d.ground()
+    a["walls"]["Q"] = {**d.wall(((6.0, 0.0), (6.0, 2.0)), ((6.1, 0.0), (6.1, 2.0))), "id": "Q"}         # a stub that stops in the middle of the garage
+    a["gaps"] = [{"id": "G1", "from": "V", "to": None, "start": [6.05, 2.0], "end": None}]
+    a["questions"] = asked(END, "G1")
+    assert [(s.place, s.at) for q in run(read(a)).open if q.id == "open_end" for s in q.spots] == [(f"open_end|{G}|Q", ((6.05, 2.0),))]
+
+
 # ---- the order --------------------------------------------------------------------------------------------------
+
+def test_inside_a_question_the_place_with_most_in_doubt_comes_first():
+    w = run()
+    q = next(q for q in w.open if q.id == "ceiling")
+    size = {f"ceiling|{G}|{r}": get(w.lines, G, li.CEILING, what).quantity for r, what in (("R1", OPEN), ("R2", "Utility"), ("R3", "Garage"))}
+    assert [s.place for s in q.spots] == sorted(size, key=size.get, reverse=True) and len(set(size.values())) == 3
+
 
 def test_the_question_that_can_change_most_lines_comes_first_and_one_that_changes_none_last():
     a = printed(d.ground(), ("Lift", 6.5, 3.0))
@@ -158,6 +173,39 @@ def test_a_door_only_one_reading_doubts_comes_out_of_both(who):
     assert not any(x.item == li.INSIDE_DOOR for x in now.lines) and all(not h.model.openings for h in now.both)
     assert get(now.lines, G, SKIRT, "Garage").quantity == pytest.approx(get(was.lines, G, SKIRT, "Garage").quantity + 0.9)
     assert not {"differ", "only_second", "second"} & {q.id for q in now.questions} and all(r.agrees for r in now.rows) and not now.extra
+
+
+def two_storeys(*first_doors, also=()):
+    """Each storey numbers its doors from D1."""
+    return [h.Reading(G, d.ground(), d.doors(*first_doors), 50, "P-1"), h.Reading(F, d.upper(), d.doors(*(also or first_doors)), 50, "P-1")]
+
+
+def test_a_door_out_on_one_storey_leaves_the_door_of_the_same_number_on_the_other():
+    was, now = run(two_storeys(*TWO_CHECKS["doors"])), run(two_storeys(*TWO_CHECKS["doors"]), said={f"door|{G}|D1": "no"})
+    left = [sorted((o.storey, o.mark) for o in w.both[1].model.openings.values()) for w in (was, now)]
+    assert left == [[(F, "D1"), (F, "D2"), (G, "D1"), (G, "D2")], [(F, "D1"), (F, "D2"), (G, "D2")]]
+
+
+@pytest.mark.parametrize("said", [{f"door|{G}|D1": "no"}, {"ask 4": "two"}, {f"door|{G}|D1": "no", "ask 4": "two"}])
+def test_no_answer_moves_a_doubt_or_an_answer_to_another_element(said):
+    """The ids held are handed out in order: a door left out, or a space parted, moves them all."""
+    r = two_storeys(*TWO_CHECKS["doors"])
+    asks = [ask(4, ak.SPLIT, "one", rooms=((G, "Kitchen"),), corner=(2.1, 3.9))]
+    seen = [an.Seen(G, "Is this door the right one?", (li.INSIDE_DOOR, SKIRT), ("D2",)), an.Seen(F, "Is this one room?", (FLOORS,), ("R2",)),
+            an.Seen(F, "Which wall counts?", (li.INSIDE_WALL,), ("P",), (qs.Choice("off", "None", qs.LESS, less=("P",)), qs.Choice("on", "This")))]
+    base, now = run(r, asks=asks, seen=seen), run(r, asks=asks, seen=seen, said=said)
+    assert {i for h_ in base.both for i in h_.ids.values()} != {i for h_ in now.both for i in h_.ids.values()}
+
+    def on(w, x):
+        m = w.both[0].model
+        return {(getattr(y, "mark", None) or getattr(y, "names", None) or y.start, y.storey) for i in w.held(x.storey, x.elements) for y in (of[i] for of in (m.openings, m.rooms, m.walls) if i in of)}
+    assert all(on(base, x) == on(now, x) and on(now, x) for x in seen)
+    hit = {(x.storey, x.what) for x in now.lines if "Is this one room?" in x.questions}
+    assert hit == {(F, "Bathroom"), (F, ALL), (li.HOUSE, ALL)}
+    assert get(now.lines, G, li.INSIDE_DOOR, LEAF).questions and "Is this door the right one?" in get(now.lines, G, li.INSIDE_DOOR, LEAF).questions
+    off = run(r, asks=asks, seen=seen, said=said | {seen[2].place: "off"})
+    gone = {x.key: x.quantity for x in now.lines if x.item == li.INSIDE_WALL}, {x.key: x.quantity for x in off.lines if x.item == li.INSIDE_WALL}
+    assert sum(gone[0].values()) - sum(gone[1].values()) == pytest.approx(base.both[0].model.walls[base.held(F, ["P"])[0]].length)
 
 
 @pytest.mark.parametrize("who", [0, 1])
@@ -256,12 +304,13 @@ def test_a_wall_read_twice_comes_off_the_length_by_the_answer():
             e["kind"], e["id"] = "open", "G9"
     first = run(read(a))
     walls = get(first.lines, G, li.OUTSIDE_WALL, "all")
-    seen = [an.Seen(G, "Which wall counts?", (li.OUTSIDE_WALL,), walls.elements, (qs.Choice("a", "The first", qs.LESS, less=walls.elements[:1]), qs.Choice("b", "The others", qs.LESS, less=walls.elements[1:])))]
+    own = tuple(first.names[0][i][1] for i in walls.elements)
+    seen = [an.Seen(G, "Which wall counts?", (li.OUTSIDE_WALL,), own, (qs.Choice("a", "The first", qs.LESS, less=own[:1]), qs.Choice("b", "The others", qs.LESS, less=own[1:])))]
     was, now = run(read(a), seen=seen), run(read(a), seen=seen, said={seen[0].place: "a"})
     gone = first.both[0].model.walls[walls.elements[0]].length
     assert get(was.lines, G, li.OUTSIDE_WALL, "all").quantity == pytest.approx(walls.quantity) and get(now.lines, G, li.OUTSIDE_WALL, "all").quantity == pytest.approx(walls.quantity - gone)
     assert get(now.lines, G, li.OUTSIDE_WALL, "all").elements == walls.elements[1:]
-    ring = run(seen=[replace(seen[0], elements=("W1",), choices=(replace(seen[0].choices[0], less=("W1",)), seen[0].choices[1]))], said={seen[0].place: "a"})
+    ring = run(seen=[replace(seen[0], elements=("S",), choices=(replace(seen[0].choices[0], less=("S",)), seen[0].choices[1]))], said={seen[0].place: "a"})
     x = get(ring.lines, G, li.OUTSIDE_WALL, "all")            # measured round the ring: no wall can come off alone, so nothing is pretended
     assert x.quantity == pytest.approx(29.2) and x.basis is Basis.ASSUMED and "you said" in x.how
 
@@ -312,6 +361,44 @@ def test_a_ceiling_said_to_slope_is_not_asked_about_again():
 def test_an_answer_that_is_no_choice_is_an_error():
     with pytest.raises(ValueError, match="maybe"):
         run(read(doors=d.doors(CHECK)), said={f"door|{G}|D1": "maybe"})
+
+
+@pytest.mark.parametrize(("answer", "says"), [
+    (an.Answer("dor", {f"door|{G}|D1": "no"}), "answer 2: there is no question 'dor'"), (an.Answer("door", {f"door|{G}|D9": "no"}), "answer 2: question 'door' has no place 'door|Ground floor|D9'"),
+    (an.Answer("ceiling", {f"door|{G}|D1": "no"}), "answer 2: question 'ceiling' has no place 'door|Ground floor|D1'"), (an.Answer("door", {f"door|{G}|D1": "nope"}), "'nope' is no answer"),
+    (an.Answer("door", {}), "answer 2, to 'door', names no place"), (an.Answer("ask 7", {"ask 7": "yes"}), "answer 2: there is no question 'ask 7'")])
+def test_an_answer_that_names_nothing_we_asked_stops_the_run_and_says_which(answer, says):
+    pair = (read(doors=TWO_CHECKS),) * 2
+    with pytest.raises(ValueError) as e:
+        an.play(pair, [ask(1, ak.SCALING, "yes")], (), [an.Answer("ask 1", {"ask 1": "yes"}), answer])
+    assert says in str(e.value)
+
+
+def test_an_answer_that_another_one_has_made_needless_is_read():
+    a = d.ground()
+    a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
+    a["questions"] = asked("G1, an open line: where does it stand?", "RG1", "RG2")
+    _, steps = an.play((read(a),) * 2, (), (), [an.Answer("joined", {f"joined|{G}|R1,R2": "one"}), an.Answer("no_name", {f"no_name|{G}|R2": "hall"})])
+    assert [x.chosen for x in steps] == [("They are one space: add them together",), ("A hall or landing",)]
+
+
+# ---- two readings apart by too little to matter ----------------------------------------------------------------
+
+def garage(wide, area):
+    b = d.ground()
+    b["names_read"] = [{**n, "at": [(5.1 + wide / 2) * 20, -10.0]} if n["name"] == "Garage" else n for n in b["names_read"]]
+    b["rooms"]["R3"] = d.room("RG3", ["Garage"], d.loop(((5.1, 0), "wall", "S", "b"), ((5.1 + wide, 0), "open", None, None), ((5.1 + wide, 1.0), "open", None, None), ((5.1, 1.0), "wall", "P", "b")), area)
+    return b
+
+
+@pytest.mark.parametrize(("other", "asked_"), [(0.54, False), (0.56, True)])
+def test_a_small_space_is_asked_about_only_when_the_readings_are_apart_by_enough_to_matter(other, asked_):
+    pair = read(garage(0.5, 0.5)), read(garage(other, other))        # 0.5 m2, and 8% or 12% more
+    w, place = run(*pair), f"differ|{G}|R3"
+    assert (place in {s.place for q in w.open for s in q.spots}) == asked_ and any(r.line.what == "Garage" and r.slight for r in w.rows) != asked_
+    _, (step,) = an.play(pair, (), (), [an.Answer("differ", {place: "second"})])         # an answer given to it before the rule still holds
+    assert get(step.work.lines, G, FLOORS, "Garage").quantity == pytest.approx(other) and step.chosen == ("The second, in red",)
+    assert state(an.play(pair, (), (), [an.Answer("differ", {place: qs.UNKNOWN})])[1][0].work) == state(w)
 
 
 # ---- what each answer changed, and stopping sooner -------------------------------------------------------------
@@ -388,6 +475,35 @@ def test_what_always_holds_when_a_house_drawn_at_random_is_asked_about(seed):
     assert state(first) == state(an.work(pair, asks)) and state(steps[-1].work) == state(now)
     stops = an.replay(first, steps)
     assert stops[-1].same == stops[-1].lines == len(now.lines) and stops[-1].missing == 0 and stops[0].after == 0
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_an_answer_at_a_time_loses_none_and_moves_nothing_else(seed):
+    by = random.Random(1000 + seed)
+    pair, asks = random_house(by)
+    base = an.work(pair, asks)
+    m, own = base.both[0].model, base.names[0]
+    seen = [an.Seen(own[i][0], f"Is {own[i][1]} right?", items, (own[i][1],)) for group, items in ((m.openings, (li.INSIDE_DOOR, SKIRT)), (m.rooms, (FLOORS,)), (m.walls, (li.INSIDE_WALL,)))
+            for i in by.sample(list(group), min(len(group), 2))]
+    works, said, given = [an.work(pair, asks, seen)], {}, []
+
+    def doors(w):
+        return [{w.names[k][i] for i in w.both[k].model.openings} for k in (0, 1)]
+    while works[-1].open:
+        was, q = works[-1], by.choice(works[-1].open)
+        s = by.choice(q.spots)
+        c = by.choice([*s.choices, qs.DONT_KNOW])
+        said, given = said | {s.place: c.key}, [*given, an.Answer(q.id, {s.place: c.key})]
+        now = an.work(pair, asks, seen, said)
+        works.append(now)
+        out = {was.names[k][i] for k in (0, 1) for i in s.about[k] if i in was.both[k].model.openings} if c.does == qs.DROPS and c is not qs.DONT_KNOW else set()
+        assert doors(now) == [x - out for x in doors(was)]                       # the door said, on its own storey, and no other
+        assert c is not qs.DONT_KNOW or state(now) == state(was)
+        spots = {z.place: z.answer for y in now.questions for z in y.spots}
+        assert out or q.id.startswith(an.ASK) or spots[s.place] == c.words
+        assert not [p for p in said if spots.get(p) == "" and not p.startswith(an.ASK)], "an answer lost"
+        assert all({now.names[0][i][1] for i in now.held(x.storey, x.elements)} <= set(x.elements) for x in seen)
+    assert state(an.play(pair, asks, seen, given)[1][-1].work) == state(works[-1])
 
 
 @pytest.mark.parametrize("seed", range(10))

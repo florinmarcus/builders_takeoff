@@ -736,6 +736,33 @@ def test_the_workbook_says_an_answer_that_took_its_own_question_away(tmp_path: P
     workbook.main(tmp_path / "out")
 
 
+def test_the_first_sheet_warns_only_of_what_the_answers_left_open_and_the_questions_keep_their_order(tmp_path: Path):
+    openpyxl = pytest.importorskip("openpyxl")
+    house, setting, saved = drawn_house(tmp_path)
+    from proto.w1272 import workbook
+    setting["storeys"][0]["by_eye"] = [{"kind": "hole", "room": "Garage", "sides": [9.0, 9.0], "corner": [5.1, 0.0], "below": [], "sheet": "S-1", "page": 1, "how": "a stair"}]
+
+    def sheets(out, spots):
+        given = {"answers": [{"question": "floor_hole", "spots": spots}] if spots else []}
+        house.main(Path(saved("house.json", setting)), tmp_path / out, Path(saved("a.json", given)))
+        workbook.main(tmp_path / out)
+        book = openpyxl.load_workbook(next((tmp_path / out).glob("*.xlsx")))
+        return " ".join(str(c.value) for row in book["Read me first"] for c in row), json.loads((tmp_path / out / "list.json").read_text()), book["Questions"]
+    first, got, sheet = sheets("one", None)
+    place, = next(q["spots"] for q in got["questions"] if q["id"] == "floor_hole")
+    assert "the totals are too high" in first and "too high" not in sheets("two", {place: "no"})[0]
+    assert all("too high" in sheets(n, {place: n})[0] for n in ("yes", "unknown"))
+    ids = [q["id"] for q in got["questions"]]
+    assert ids.index("finish") > ids.index("ceiling") and [r[2].value.split("\n")[0] for r in sheet.iter_rows(min_row=4) if r[1].value and r[1].value not in ("Answered",)][len(got["asks"]):] == [
+        q["cause"] for q in got["questions"]]
+
+
+def test_a_look_that_names_nothing_on_the_plan_is_an_error(tmp_path: Path):
+    house, setting, _ = drawn_house(tmp_path)
+    with pytest.raises(ValueError, match="has no R77"):
+        house.looks({**setting, "seen": [{"cause": "Is this one room?", "storey": G, "items": [li.FLOOR], "elements": ["R77"]}]})
+
+
 def test_a_doubt_from_the_marked_plans_reaches_every_total_its_room_is_in(tmp_path: Path):
     house, setting, saved = drawn_house(tmp_path)
     for x, room, size, at in zip(setting["storeys"], ("Utility", "Landing"), ([1.0, 1.0], [3.0, 2.0]), ([0.0, 4.0], [0.0, 0.0]), strict=True):      # a hole seen on each storey: no other floor is in doubt

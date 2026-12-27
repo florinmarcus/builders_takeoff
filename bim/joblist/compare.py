@@ -12,8 +12,10 @@ from bim.joblist import places as pl
 from bim.joblist.doubts import DOORS, PERIMETER, ROOM, Doubt, text
 from bim.joblist.held import is_listed
 from bim.joblist.lines import HOUSE, TOTAL, WEAKEST, Line, doubted, keyed, total_of
+from bim.joblist.questions import DONT_KNOW
 
 SAME = 0.02                               # of the first reading's quantity
+LEAST = {"m2": 0.05, "m": 0.05}           # and at least this much: 10 mm, as far as two walls may be off and still meet, on each side of a space (questions.md)
 DOOR_M = 0.3                              # two doors this near each other are one
 SHARED = 0.5                              # two outlines are one room when they share over this much of each
 
@@ -26,7 +28,20 @@ class Row:
 
     @property
     def agrees(self) -> bool:
-        return self.other is not None and abs(self.other.quantity - self.ours.quantity) <= SAME * abs(self.ours.quantity) + 1e-9
+        return self.other is not None and _near(self.other.quantity, self.ours)
+
+    @property
+    def slight(self) -> bool:
+        """Over 2% apart, and by too little to matter."""
+        return self.agrees and abs(self.other.quantity - self.ours.quantity) > SAME * abs(self.ours.quantity) + 1e-9
+
+
+def _near(other: float, ours: Line) -> bool:
+    return abs(other - ours.quantity) <= max(SAME * abs(ours.quantity), LEAST.get(ours.unit, 0.0)) + 1e-9
+
+
+def differ_place(x: Line, name: Callable[[str], str]) -> str:
+    return f"differ|{x.storey}|{name(x.room) if x.room else f'{x.item}, {x.what}'}"
 
 
 def pair_rooms(a: BimModel, b: BimModel, listed: bool = True) -> dict[str, str]:
@@ -61,8 +76,9 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     differ: list[tuple[Row, Doubt]] = []
     for r in sorted(rows, key=lambda r: r.line.what == TOTAL):        # a total last: what an answer decided in its rooms is no difference of its own
         x, where = r.line, name(r.line.room) if r.line.room else f"{r.line.item}, {r.line.what}"
-        if not r.agrees and not (x.what == TOTAL and _rest_agrees(r, decided)):
-            d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or f"differ|{x.storey}|{where}"))
+        d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
+            not r.agrees or r.slight) else (None, False)
+        if d and (not r.slight or d.answer not in ("", DONT_KNOW.words)) and not (x.what == TOTAL and _rest_agrees(r, decided)):       # a slight one is not asked about; an answer to it holds
             if second and (r.other is None or r.ours.quantity != x.quantity or x.what == TOTAL):
                 d = replace(d, settled=False)                 # no one number to take
             elif second:
@@ -92,7 +108,7 @@ def _rest_agrees(r: Row, decided: Sequence[Row]) -> bool:
     """A total: whether it is within reach once the lines an answer decided are left out."""
     of = [d for d in decided if d.line.what != TOTAL and d.line.item == r.line.item and not d.line.apart and d.other and r.line.storey in (d.line.storey, HOUSE)]
     off = sum(d.other.quantity - d.line.quantity for d in of)
-    return bool(of) and r.other is not None and abs(r.other.quantity - r.ours.quantity - off) <= SAME * abs(r.ours.quantity)
+    return bool(of) and r.other is not None and _near(r.other.quantity - off, r.ours)
 
 
 def only_second(x: Line) -> str:
@@ -155,4 +171,4 @@ def changed(before: Sequence[Line], after: Sequence[Line], rooms: dict[str, str]
     return out + [(x, None) for x in was.values()]
 
 
-__all__ = ["Row", "changed", "compare", "only_second", "pair_rooms"]
+__all__ = ["Row", "changed", "compare", "differ_place", "only_second", "pair_rooms"]

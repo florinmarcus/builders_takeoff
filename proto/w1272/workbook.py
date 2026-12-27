@@ -132,7 +132,7 @@ def main(out: Path) -> None:
     count = {k: sum(x["status"] == k for x in lines) for k in STATUS}
     text = [("h", f"{got['job']}: first list from the drawings"), ("p", "Nobody has checked these numbers. It is a draft for an estimator to check. No prices. Do not order or quote from it."), ("", ""),
             ("h2", "What is in it"), ("p", f"{len(lines)} lines: floors, ceilings, skirting lengths, doors and wall lengths, room by room. " + "; ".join(f"{STATUS[k][0].lower()}: {n}" for k, n in count.items() if n) + "."),
-            ("p", f"{sum(bool(x['waits']) for x in lines)} lines also wait for an answer from you: {len(waiting)} question{'s' if len(waiting) > 1 else ''}, on the Questions sheet. They stand on a guess until then, and the sheet says which.")]
+            ("p", waiting and f"{sum(bool(x['waits']) for x in lines)} lines also wait for an answer from you: {len(waiting)} question{'s' if len(waiting) > 1 else ''}, on the Questions sheet. They stand on a guess until then, and the sheet says which.")]
     text += [("p", t) for i in ("Floor area", "Ceiling area", "Room perimeter less doors (for skirting)") if (t := total_in_words(lines, i, number))]
     text += [("", ""), ("h2", "What the words mean"),
              ("p", "Two readings agree: our code measured or counted it twice, within 2%, and nothing we read speaks against it. Both can be wrong in the same way: it is not checked."),
@@ -141,9 +141,9 @@ def main(out: Path) -> None:
              ("p", "See 7, 9: the numbers of all that is asked about a line, on the Questions sheet. Beside a line that is no question they change no quantity: the name of a room, the type of a wall."),
              ("p", "Waits for your answer: the number will stay or change with what you say."), ("", ""),
              ("h2", "Read this before you use a number"),
-             ("p", next((f"A hole in a floor is still in our numbers, so the totals are too high. {q['says'][0]}" for q in got["questions"] if q["id"] == "floor_hole"), "")),
+             *(("p", w) for q in got["questions"] for w in q["warnings"]),
              *(("p", x) for x in got["notes"]),
-             ("p", "Walls are lengths only. There are no heights, so no brick, block, plaster or paint areas. Windows are not in it. See the Not measured sheet.")]
+             ("p", "Not in it at all: " + "; ".join(x["name"][0].lower() + x["name"][1:] for x in got["not_measured"] if x["storey"] is None) + ". The Not measured sheet says why.")]
     first.sheet_view.showGridLines = False
     first.column_dimensions["A"].width = 120
     first.page_setup.orientation, first.page_setup.fitToHeight = "landscape", 0

@@ -1,6 +1,7 @@
 # 0123. A look at the plan is asked for too, not only what no sheet says
 
-Date: 2026-12-27. Status: **the manager's decision**, in the task for W1.284; Florin can change it.
+Date: 2026-12-27. Status: **the manager's decision**, confirmed 27 Dec, under Florin's "no artificial limit"
+([ADR 0122](0122-no-limit-on-the-number-of-questions.md)). These are not his words, and he can change it.
 Brief: [W1.284](../requirements/briefs/W1.284.md). Design: [questions.md](../architecture/design/questions.md).
 
 ## Context

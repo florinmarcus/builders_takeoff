@@ -1,4 +1,4 @@
-# The questions of the list, one at a time, and what an answer does (W1.284)
+# The questions of the list, one at a time, and what an answer does (W1.284, W1.286)
 
 **Purpose:** ask a person what a list of a job still needs, never the same thing twice, and measure how many questions that is and what each was worth.
 Run on one known house; no person has answered yet.
@@ -35,8 +35,16 @@ What is ours is never asked. It stands on the "not measured" page.
 ## One cause, one question
 
 A kind of doubt is one question; its **places** (`Spot`) are the parts of the plan it is about. Each place takes its own answer, or one answer serves
-all. A place has one lasting name in every run and in both readings: the kind, the storey, and the first reading's own ids. The second reading's
-rooms, doors and walls take the name of the first's in the same spot. A total that is off by its rooms alone is asked about at the rooms.
+all. A total that is off by its rooms alone is asked about at the rooms.
+
+**Names that last.** The ids held in the BIM model are handed out in order: a door left out, or a space parted, moves them all. So no doubt and no answer
+goes by one. `answers.work` first holds the house with no answers, and names each element once: its storey and the first reading's own id; the second
+reading's rooms, doors and walls take the name of the first's in the same spot. Every later run looks an element up by that name (`Work.held`), and a doubt
+at a point of the plan keeps the place it had there. This is the one way from a doubt or an answer to an element.
+
+**Too small to matter.** Two readings apart are asked about when they are over 2% apart **and** by over 0.05 m2 or 0.05 m (`compare.LEAST`). Two walls may be
+10 mm off and still meet ([bim model](bim-model.md)). 10 mm on each side of a space of 2.5 m2 is about 0.06 m2, and there 2% is 0.05; on the four sides of
+a room it is 0.04 m of length. Under that a difference is within what the drawing can say. Counts have no such amount. An answer given to one still holds.
 
 ## The order
 
@@ -63,7 +71,8 @@ reads it in the same words (`THEN`):
 | `names` | the room gets its name; no number changes |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
 
-"I don't know" changes nothing and is not asked again. An answer that is no choice stops the run. Questions written by hand for one job (`asks.py`) take part
+"I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
+which; one that a later answer made needless is read, and does nothing. What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.
 
 ## What it changed, and stopping sooner
@@ -75,7 +84,7 @@ off by up to 10, 25, 50% and more, the line furthest off. **All the answers are 
 ## Tests
 
 `tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none
-that is settled, the replay of all answers is the full list, of none today's.
+that is settled, no answer lost, no other door moved, nothing changed by "I don't know", the replay of all answers is the full list, of none today's.
 
 ## Code map
 

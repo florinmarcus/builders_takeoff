@@ -30,6 +30,7 @@ from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
+from bim.joblist.doubts import KINDS
 
 NO_SCALING = re.compile(r"(do not scale|not to be scaled|no dimensions (are|is) to be scaled)", re.IGNORECASE)
 
@@ -134,9 +135,18 @@ def pair(house: dict, seen: bool = True) -> list[list[held.Reading]]:
 
 
 def looks(house: dict) -> tuple[an.Seen, ...]:
-    """What a look at the marked plans found: a question, never a number. `choices`: [key, words, the walls that come off]."""
-    return tuple(an.Seen(x["storey"], x["cause"], tuple(x["items"]), tuple(x["elements"]), tuple(
-        qs.Choice(k, words, qs.LESS if less else qs.KEPT, less=tuple(less)) for k, words, less in x.get("choices", ()))) for x in house.get("seen", ()))
+    """What a look at the marked plans found: a question, never a number. `choices`: [key, words, the walls that come off]. HOUSE.json names elements as the
+    marked plans with no answers do; from here on they go by the reading's own ids, which no other run changes."""
+    if not house.get("seen"):
+        return ()
+    own = an.own_ids(held.hold(reading(house, 0), questions(house, {})))
+
+    def ref(x, ids) -> tuple[str, ...]:
+        if lost := [i for i in ids if own.get(i, ("",))[0] != x["storey"]]:
+            raise ValueError(f"seen, {x['cause']!r}: {x['storey']} has no {', '.join(lost)}")
+        return tuple(dict.fromkeys(own[i][1] for i in ids))
+    return tuple(an.Seen(x["storey"], x["cause"], tuple(x["items"]), ref(x, x["elements"]), tuple(
+        qs.Choice(k, words, qs.LESS if less else qs.KEPT, less=ref(x, less)) for k, words, less in x.get("choices", ()))) for x in house["seen"])
 
 
 def given(path: Path | None) -> tuple[list[an.Answer], dict[str, str]]:
@@ -212,7 +222,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     roomed = {x.room for x in lines if x.item == li.FLOOR and x.room}
     asked = {e for d in both[0].doubts if d.kind in ("stair", "scrap", "all_hole") for e in d.about}
     check("every room held is a line or a question", set(a.rooms) == roomed | (asked & set(a.rooms)), f"{len(roomed)} lines, {len(asked & set(a.rooms))} asked only")
-    taken = {i for x in looked for c in x.choices if now.said.get(x.place) == c.key for i in c.less}
+    taken = {i for x in looked for c in x.choices if now.said.get(x.place) == c.key for i in now.held(x.storey, c.less)}
     walls = {e for x in lines if x.item in (li.INSIDE_WALL, li.OUTSIDE_WALL) for e in x.elements}
     check("every wall held is in a length", walls == set(a.walls) - taken, str(sorted(set(a.walls) - walls)))
     check("each need is a line or not measured", all(any(x.item == n.met_by and x.storey == s for x in lines) or any(
@@ -234,9 +244,10 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     for r in rows:
         print("     ", "  " if r.agrees else "<>", r.line.storey, "|", r.line.item, "|", r.line.what, "|", round(r.line.quantity, 2), "|", round(r.other.quantity, 2) if r.other else None)
     causes = [{"id": q.id, "cause": q.text, "who": q.who, "storeys": list(dict.fromkeys(s.storey for s in q.spots)), "elements": [e for e in dict.fromkeys(e for s in q.spots for e in s.about[0]) if e in known],
-               "lines": q.lines, "places": len(q.spots), "spots": [s.place for s in q.spots], "says": list(dict.fromkeys(s.text for s in q.spots)), "answers": [s.answer for s in q.spots]} for q in now.questions if not q.id.startswith(an.ASK)]
+               "lines": q.lines, "places": len(q.spots), "spots": [s.place for s in q.spots], "says": list(dict.fromkeys(s.text for s in q.spots)), "answers": [s.answer for s in q.spots],
+               "warnings": [f"{KINDS[q.id].warns} {s.text}" for s in q.spots if KINDS[q.id].warns and not s.settled]} for q in now.questions if not q.id.startswith(an.ASK)]
     asked_on = {n: [q["id"] for q in causes if n in q["lines"]] for n in range(1, len(lines) + 1)}
-    causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""]}
+    causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""], "warnings": []}
                for x in extra if not any(only_second(x) in q["says"] for q in causes)]
     check("every question on a line is on the questions page", all(asked_on[n] for n, x in enumerate(lines, 1) if x.questions))
     to = {v: k for k, v in pair_rooms(first.both[0].model, a).items()}
