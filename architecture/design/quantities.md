@@ -93,7 +93,7 @@ what the floor, ceiling or skirting is made of, and NRM 1 2.7.1 is an area. No p
 ## Why not the `takeoff/` file yet
 
 The [review file](review-file.md) needs a number on every line, so "not measured" has no place in it; its bases have no "schedule" and no
-"calculated"; a line names no element; and a sheet marked `do_not_scale` allows no scaled line, so on this house all would be `assumed`. P309.
+"calculated"; a line names no element; and a sheet marked `do_not_scale` allows no scaled line, so on this house all would be `assumed`. P320.
 
 ## Tests
 
