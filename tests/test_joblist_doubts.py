@@ -349,6 +349,11 @@ def test_a_room_with_no_length_left_has_no_skirting_line_and_is_named(monkeypatc
     assert [(n.name, n.why) for n in needs.left_out(held)] == [("Skirting: Utility", "No wall is left on any side of it.")]
 
 
+def test_open_ways_are_counted_by_storey_on_the_not_measured_page():
+    ways = [d.door(n, "P", (5.05, y), kind="opening", leaf="not said", leaf_w=None, leaf_h=None) for n, y in ((1, 1.0), (2, 4.0))]
+    assert [(n.name, n.storey) for n in needs.left_out(house(doors=d.doors(*ways, d.door(3, "U", (2.05, 5.0), 0.8))))] == [("Open ways with no door in them: 2", G)]
+
+
 @pytest.mark.parametrize("order", [1, -1])
 def test_a_door_between_two_bays_of_one_wall_is_held(order):
     bays = [eye.Bay(room, (x, -0.3), 1.6, 1.0, 0.5, SEEN) for room, x in (("Kitchen", 1.5), ("Garage", 6.5))][::order]
@@ -475,6 +480,67 @@ def test_a_door_read_with_two_sizes_doubts_no_other_door():
 def test_nothing_in_both_readings_agrees():
     a = [replace(x, quantity=0.0) for x in li.lines(one()) if x.what != ALL]
     assert all(r.agrees for r in compare(a, a, {x.room: x.room for x in a if x.room})[1])
+
+
+# ---- a house with a finding of most kinds on each storey -------------------------------------------------------
+
+def rich():
+    """Two storeys with a finding of most kinds on each, drawn on one origin: what stands above and what stands below have the same places."""
+    def storey(a, name, mark):
+        a = printed(a, ("Lift", 6.5, 3.0), ("Store", 6.5, 4.0), ("Stair", 12.0, 3.0))
+        a["not_held"] = [{"id": "X", "what": "wall", "rule": "x", "message": "Too thin."}] * 3
+        a["walls"]["X"] = {**d.wall(((6.0, 0.0), (6.0, 1.0)), ((6.02, 0.0), (6.02, 1.0))), "id": "X"}
+        a["questions"] = asked("G1, a wall's end that stands open: what stands there?", "P")
+        doors = d.doors(d.door(1, "P", (5.05, 1.0), mark=f"{mark}1", fire="FD30"), d.door(2, "P", (5.05, 3.0), 0.8, mark=None, leaf_w=None, hole_w=[0.8, "scaled"], hole_h=[None, "missing"], doubts=["no tag"]),
+                        d.door(3, "Z", (5.05, 5.0), mark=f"{mark}3"), outside=[{"id": "K1", "wall": "S", "at": [2.5, -0.15], "hole": [1.0, 2.1], "mark": f"{mark}4"}], loose=[{"mark": f"{mark}5", "at": [8.9, 3.0], "hole": [2.4, 2.1]}])
+        return h.Reading(name, a, doors, 50, "P-1", seen=(eye.Ceiling(("Garage",), "flat", SEEN),) if name == G else (eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0)),))
+    return h.hold([storey(d.ground(), G, "G"), storey(d.upper(), F, "F")], (ask(5, ak.CEILING, "flat", "flat", rooms=((G, "Utility"),)), ask(3, ak.APART, "apart", rooms=((F, "Bathroom"),))))
+
+
+def test_a_doubt_stays_on_its_own_storey():
+    held = rich()
+    m = held.model
+    storey = {i: x.storey for group in (m.rooms, m.walls, m.openings) for i, x in group.items()}
+    assert all(storey.get(i, d_.storey) == d_.storey for d_ in held.doubts for i in d_.about)
+    by = {st: sorted(x.kind for x in held.doubts if x.storey == st) for st in (G, F)}
+    assert [by[G].count(k) for k in ("inside_wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above")] == [4, 1, 2, 1, 1, 1, 1]
+    assert [by[F].count(k) for k in ("inside_wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above", "floor_hole", "ceiling_hole", "stair_in")] == [4, 1, 2, 1, 1, 1, 0, 0, 0, 0]
+    assert len({(x.storey, x.text) for x in held.doubts if x.kind == "inside_wall_lost"}) == 8      # three in the same words are three
+
+
+def test_the_words_of_each_line():
+    got = {(x.storey, x.item, x.what): (round(x.quantity, 2), x.how) for x in li.lines(rich())}
+    area, apart, round_ = "area inside the walls, scaled", "; its doors and walls stay in their own counts", "round the room along its walls, less 3 door opening(s)"
+    assert {k: v for k, v in got.items() if k[0] == G and k[1] in (li.CEILING, SKIRT) and k[2] != ALL} == {
+        (G, li.CEILING, OPEN): (19.59, area + ", less 6.00 m2 for the hole in the floor above, read by eye; taken as flat"),
+        (G, li.CEILING, "Utility"): (4.0, area + "; flat: said by the estimator"), (G, li.CEILING, "Garage"): (17.4, area + "; flat: read by eye from a section"),
+        (G, SKIRT, OPEN): (19.3, round_), (G, SKIRT, "Utility"): (8.0, "round the room along its walls, less 0 door opening(s)"), (G, SKIRT, "Garage"): (13.7, round_)}
+    assert got[F, FLOORS, "Landing"] == (24.0, area + ", less 6.00 m2 for the hole in it, read by eye") and got[F, FLOORS, "Bathroom"] == (17.4, area + apart)
+    waits = "question 3: waits, listed apart; not in it, listed apart: Bathroom, 17.40 m2"
+    theirs = "the Ground floor total is a question of its own; the First floor total is a question of its own"
+    assert got[F, FLOORS, ALL] == (24.0, f"the 1 rooms added up; 24.00 m2 was partly read by eye; {waits}; more may be there")
+    assert got[li.HOUSE, FLOORS, ALL] == (70.99, f"the 4 rooms added up; 21.40 m2 is a question; 24.00 m2 was partly read by eye; {waits}; {theirs}")
+    assert {k[2]: v for k, v in got.items() if k[0] == F and k[1] in (li.INSIDE_DOOR, li.OUTSIDE_DOOR)} == {
+        "opening 800 mm wide, height not printed, as drawn: no size printed": (1, "counted"), "single leaf 826 x 2040 mm, fire rating FD30": (1, "counted: F1"),
+        "opening 1000 x 2100 mm, as the schedule prints it": (1, "counted: F4"), "opening 2400 x 2100 mm, as the schedule prints it": (1, "counted: F5")}
+
+
+def test_each_room_and_door_of_a_reading_pairs_with_itself():
+    m = rich().model
+    assert pair_rooms(m, m) == {i: i for i in (*m.rooms, *m.openings)}
+
+
+def test_a_stair_on_the_second_storey_doubts_the_one_under_it_alone():
+    top, flat = "Second floor", {"questions": []}
+    held = h.hold([h.Reading(st, a | flat, d.doors(), 50, "P-1") for st, a in ((G, stair_below()), (F, stair_upstairs(True)), (top, stair_upstairs(True)))])
+    assert [(x.storey, len(x.about)) for x in held.doubts if x.kind == "open_above"] == [(G, 1)]       # over the first floor's own stair there is no ceiling
+
+
+def test_a_text_in_a_room_with_no_name_is_said_there_and_not_twice():
+    a = printed(d.ground(), ("Store", 1.0, 5.0))
+    a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
+    held = one(a)
+    assert kinds(held) == ["no_name"] and 'Room with no name read (sheet prints "Store")' in {x.what for x in li.lines(held)}
 
 
 # ---- what always holds, on houses drawn at random ------------------------------------------------------------
