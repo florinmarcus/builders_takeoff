@@ -1,0 +1,64 @@
+{
+  "tree": "4f3670831eddddc6073173b1b3eeed9bed05c02f",
+  "head": "e2c09b3eb82f9d3cbeeeb033022ccc936dd9b314",
+  "base": "b121f07e6c655ecf4d13ff368a6987ae05eeffc5",
+  "branch": "claude/evals-w1.270",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:07:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.270.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_planted_mistakes.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.7,
+      "tokens": {
+        "input": 60915,
+        "output": 1620
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "proto/w1270/match.py",
+        "proto/w1270/plant.py",
+        "proto/w1270/prompts/check_count.v1.md",
+        "proto/w1270/prompts/check_count.v2.md",
+        "proto/w1270/prompts/which_is_right.v1.md",
+        "requirements/briefs/W1.270.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.8,
+      "tokens": {
+        "input": 77835,
+        "output": 2368
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 31.6,
+  "tokens": {
+    "input": 138750,
+    "output": 3988
+  }
+}

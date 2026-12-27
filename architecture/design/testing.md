@@ -31,7 +31,7 @@ better ([the eval standard](evals-standard.md)). A guard that passes is never a 
 
 | The change is in | Guard | Then: is it better? |
 |---|---|---|
-| finders, habits, core, tolerances (`bim/reader/`, not `job/`), the drawing expert's prompts | every flavour green (`uv run pytest -q -m bim`: CI and the push gate do not run it, P309), then `python tools/real_run.py --check RUN_A RUN_B` (the two gates, below) | the five steps: the rooms and doors reading uses the same finders and habits |
+| finders, habits, core, tolerances (`bim/reader/`, not `job/`), the drawing expert's prompts | every flavour green (`uv run pytest -q -m bim`: CI and the push gate do not run it, P312), then `python tools/real_run.py --check RUN_A RUN_B` (the two gates, below) | the five steps: the rooms and doors reading uses the same finders and habits |
 | `bim/reader/job/`, `proto/w1232/` and its prompts | small drawn cases. `real_run.py` does not run this code | the five steps |
 | a check or tolerance of the BIM model (`bim/bimmodel/`) | its pass and must-refuse tests | the five steps, when it can change what is held |
 | walls, by any of these | as its row | the five steps, with two things at step 4: `python -m evals.reader_compare` on rooms and doors, since a wall moves both; and `python proto/w1268/score.py RUN_DIR COUNT.json` on every known floor, before and after, two readings a side |

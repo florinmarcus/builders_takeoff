@@ -1,0 +1,76 @@
+{
+  "tree": "3c02de4594a20da204bf7d27b0989e9a04a68323",
+  "head": "4d415c35c0182330cca9c9abe8fdf5f871582308",
+  "base": "b121f07e6c655ecf4d13ff368a6987ae05eeffc5",
+  "branch": "claude/evals-w1.270",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:01:13Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.270.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_planted_mistakes.py",
+      "problem": "No test checks which planted mistakes count as subtle and which as clear, except the 50/200 mm width. The brief fixes this rule, and evals-standard.md reports clear and subtle results apart. `test_54_mistakes...` only counts the `subtle` flag, which comes from the job list and not from the item chosen. Inverting `easy(d) != subtle`, `bool(r[\"open_to\"]) == subtle`, the `pairs_open`/`pairs_door` choice or the 1.2 to 2.5 m moved-door rule in `plant.choices` would still pass.",
+      "fix": "Add a test on the made-up floor that asserts, for each row from `plant.plant`, or for `plant.choices(floor, kind, subtle)`, that subtle picks meet the brief's rule and clear picks do not. Cover: a missing room is open or unnamed; rooms made one are an open pair; a split or added room comes from an open room; a missing door slides or folds, or leads to a cupboard, shaft or open room; an extra door sits between two open rooms; a moved door moves 1.2 to 2.5 m when subtle and more than 2.5 m when clear. The floor needs plain-wall points more than 2.5 m from a door, and a cupboard or shaft."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_planted_mistakes.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_planted_mistakes.py",
+          "problem": "No test checks which planted mistakes count as subtle and which as clear, except the 50/200 mm width. The brief fixes this rule, and evals-standard.md reports clear and subtle results apart. `test_54_mistakes...` only counts the `subtle` flag, which comes from the job list and not from the item chosen. Inverting `easy(d) != subtle`, `bool(r[\"open_to\"]) == subtle`, the `pairs_open`/`pairs_door` choice or the 1.2 to 2.5 m moved-door rule in `plant.choices` would still pass.",
+          "fix": "Add a test on the made-up floor that asserts, for each row from `plant.plant`, or for `plant.choices(floor, kind, subtle)`, that subtle picks meet the brief's rule and clear picks do not. Cover: a missing room is open or unnamed; rooms made one are an open pair; a split or added room comes from an open room; a missing door slides or folds, or leads to a cupboard, shaft or open room; an extra door sits between two open rooms; a moved door moves 1.2 to 2.5 m when subtle and more than 2.5 m when clear. The floor needs plain-wall points more than 2.5 m from a door, and a cupboard or shaft."
+        }
+      ],
+      "seconds": 24.6,
+      "tokens": {
+        "input": 86847,
+        "output": 3258
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "proto/w1270/match.py",
+        "proto/w1270/plant.py",
+        "proto/w1270/prompts/check_count.v1.md",
+        "proto/w1270/prompts/check_count.v2.md",
+        "proto/w1270/prompts/which_is_right.v1.md",
+        "requirements/briefs/W1.270.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.7,
+      "tokens": {
+        "input": 80259,
+        "output": 3300
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 48.3,
+  "tokens": {
+    "input": 167106,
+    "output": 6558
+  }
+}

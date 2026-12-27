@@ -115,7 +115,7 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
 ### 3. Test and evaluate (developer): two different things, both needed
 1. **Test**: does the code do what the design says? `uv run pytest -q`, all of it, after the last change; `uv sync
    --group bim` first, or drawing reader tests skip; for a change to the drawing reader also `uv run pytest -q -m bim`, which CI
-   does not run (P309). Every push runs the tests and a headless review (sonnet).
+   does not run (P312). Every push runs the tests and a headless review (sonnet).
 2. **Evaluate**: is the product better on real drawings, by more than luck? For any change that can alter what the
    drawing reader finds, [five steps](architecture/design/evals-standard.md), stop at the first failure: count who has
    the problem; made-up drawings; three floors from three jobs; all known floors, before and after, two readings a side
