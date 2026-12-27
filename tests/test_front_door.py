@@ -20,7 +20,7 @@ from bim.reader.job.drawing_list import (
     renamed,
 )
 from bim.reader.job.level_sheet import read_level_sheet
-from bim.reader.job.page_view import view
+from bim.reader.job.page_view import patches_of, thick, view
 from bim.reader.job.scale_check import check, dimensions
 from bim.reader.job.titles import is_title, said, scales_in
 
@@ -32,7 +32,8 @@ A3, A1 = (420, 297), (841, 594)
 class Sheet:
     """One page, drawn in paper mm."""
 
-    def __init__(self, size=A1, doc=None):
+    def __init__(self, size=A1, doc=None, grey=0.0):
+        self.grey = grey
         self.doc = doc or pymupdf.open()
         self.size = size
         self.pg = self.doc.new_page(width=size[0] / MM, height=size[1] / MM)
@@ -46,7 +47,7 @@ class Sheet:
 
     def wall(self, x0, y0, x1, y1):
         """A hatched strip."""
-        self.pg.draw_rect((x0 / MM, y0 / MM, x1 / MM, y1 / MM), width=0.3 / MM)
+        self.pg.draw_rect((x0 / MM, y0 / MM, x1 / MM, y1 / MM), color=(self.grey,) * 3, width=0.3 / MM)
         for k in range(int((x1 - x0 + y1 - y0) / 1.5)):
             d = k * 1.5
             a = (x0 + d, y0) if d <= x1 - x0 else (x1, y0 + d - (x1 - x0))
@@ -86,7 +87,7 @@ class Sheet:
     def done(self):
         xref = self.doc.get_new_xref()
         self.doc.update_object(xref, "<<>>")
-        self.doc.update_stream(xref, ("q\n" + "\n".join(self.ops) + "\nQ").encode())
+        self.doc.update_stream(xref, (f"q {self.grey} G\n" + "\n".join(self.ops) + "\nQ").encode())
         self.pg.insert_text((1, 1), " ", fontsize=1)         # so that the page has a content list to add to
         self.doc.xref_set_key(self.pg.xref, "Contents", "[" + " ".join(f"{x} 0 R" for x in [xref, *self.pg.get_contents()]) + "]")
 
@@ -372,15 +373,24 @@ def test_the_pages_of_a_report_are_no_revisions(tmp_path):
     assert not drop_old(read(*files))[1]
 
 
-def test_a_pale_plan_is_found(tmp_path):
-    s = Sheet()
-    s.plan(80, 100, 240, 260)
-    s.ops.insert(0, "0.93 G")
-    s.pg.draw_rect((0, 0, 0, 0), color=(1, 1, 1))
+def pale_plan(to, high=260):
+    s = Sheet(grey=0.93)
+    s.plan(80, 100, 240, high, dims=False)
     s.block("Ground Floor Plan")
-    f = s.save(tmp_path / "a.pdf")
-    d, = read(f)[0].drawings
+    return s.save(to)
+
+
+def test_a_pale_plan_is_found(tmp_path):
+    v = view(pale_plan(tmp_path / "a.pdf"), 0)
+    assert not patches_of(thick(v.share))                     # nothing at the first look
+    assert v.patches()[0][2] - v.patches()[0][0] >= 200
+    d, = read(tmp_path / "a.pdf")[0].drawings
     assert d.box and d.storey == "ground"
+
+
+def test_two_pale_plans_with_the_same_words_are_two_sheets(tmp_path):
+    a, b = pale_plan(tmp_path / "a.pdf"), pale_plan(tmp_path / "b.pdf", 200)
+    assert not view(a, 0).same_as(view(b, 0))
 
 
 def test_one_sheet_sent_twice_is_no_question(tmp_path):
@@ -413,6 +423,51 @@ def test_a_plan_named_and_not_found_is_a_question(tmp_path):
 
 def causes(got):
     return {q.cause for q in got.questions}
+
+
+def houses(tmp_path, *sheets):
+    """One sheet for each (title, note under it, number, revision)."""
+    files = []
+    for k, (title, note, number, rev) in enumerate(sheets):
+        s = Sheet()
+        s.plan(80, 100, 240, 260)
+        s.titled(80, 400, title, None)
+        s.text(80, 407, note, 4)
+        s.block(title, number, rev)
+        files.append(s.save(tmp_path / f"h{k}.pdf"))
+    return read(*files)
+
+
+def test_another_building_or_part_left_out_is_a_question(tmp_path):
+    pages = houses(tmp_path, ("Plot 1 Ground Floor Plan", "1 : 50", "QX/1", "A"), ("Plot 2 Ground Floor Plan", "Not to scale", "QX/2", "A"))
+    q, = [q for q in choose(pages).questions if q.cause == "a floor whose plans were all left out"]
+    assert "ground floor of plot 2" in q.unclear and "plot 1" not in q.unclear
+    pages = houses(tmp_path, ("Ground Floor Plan Part 1", "1 : 50", "QX/1", "A"), ("Ground Floor Plan Part 2", "Not to scale", "QX/2", "A"))
+    q, = [q for q in choose(pages).questions if q.cause == "a floor whose plans were all left out"]
+    assert "part 2" in q.unclear and "part 1" not in q.unclear
+
+
+def test_two_buildings_are_no_revisions_of_each_other(tmp_path):
+    pages, _ = drop_old(houses(tmp_path, ("Plot 1 Ground Floor Plan", "1 : 50", "QX/300", "A"), ("Plot 2 Ground Floor Plan", "1 : 50", "QX/300", "B")))
+    assert not any(p.instead for p in pages)
+
+
+def test_each_building_has_its_own_ceiling_plan(tmp_path):
+    plans = [(f"Plot {k} Ground Floor Plan", "1 : 50", f"QX/{k}", "A") for k in (1, 2)]
+    named = [(f"Plot {k} Ground Floor Ceiling Plan", "1 : 50", f"QX/1{k}", "A") for k in (2, 1)]
+    assert [(p.building, p.ceiling) for p in choose(houses(tmp_path, *plans, *named)).plans] == [("plot 1", "D4"), ("plot 2", "D3")]
+    unnamed = ("Ground Floor Ceiling Plan", "1 : 50", "QX/20", "A")
+    assert [p.ceiling for p in choose(houses(tmp_path, *plans, unnamed)).plans] == ["", ""]
+    assert [p.ceiling for p in choose(houses(tmp_path, plans[0], unnamed)).plans] == ["D2"]
+
+
+def test_an_existing_plan_stands_back_or_is_asked_about(tmp_path):
+    old, new = (("Existing Ground Floor Plan", "1 : 50", "QX/1", "A"), ("Proposed Ground Floor Plan", "1 : 50", "QX/2", "A"))
+    got = choose(houses(tmp_path, old, new), {"D1": 9, "D2": 3})
+    assert [p.drawing for p in got.plans] == ["D2"] and not got.questions
+    assert got.left_out == [("D1", "existing, and there is a proposed plan of the ground floor")]
+    alone = choose(houses(tmp_path, old))
+    assert [p.drawing for p in alone.plans] == ["D1"] and causes(alone) == {"only an existing plan of a floor"}
 
 
 def test_a_floor_whose_plans_are_all_left_out_is_a_question(tmp_path):

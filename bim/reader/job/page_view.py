@@ -53,8 +53,8 @@ class PageView:
 
     def same_as(self, other: PageView) -> bool:
         """The same words in the same places, and the same ink."""
-        return [(t.text, t.box) for t in self.texts] == [(t.text, t.box) for t in other.texts] and self.share.shape == other.share.shape and bool(
-            np.abs(self.share - other.share).max(initial=0) < 0.02)
+        return [(t.text, t.box) for t in self.texts] == [(t.text, t.box) for t in other.texts] and self.share.shape == other.share.shape and all(
+            np.abs(x - y).max(initial=0) < 0.02 for x, y in ((self.share, other.share), (self.pale, other.pale)))
 
 
 def paper_of(w: float, h: float) -> str:
