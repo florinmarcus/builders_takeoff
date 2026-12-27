@@ -119,7 +119,7 @@ P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row 
 2. **Evaluate**: is the product better on real drawings, by more than luck? For any change that can alter what the
    drawing reader finds, [five steps](architecture/design/evals-standard.md), stop at the first failure: count who has
    the problem; made-up drawings; three floors from three jobs; all known floors, before and after, two readings a side
-   (`python -m evals.reader_compare`); a job never seen (milestones only). Any new item wrong with no flag means worse.
+   (`python -m evals.reader_compare`); a job never seen (milestones only). New wrong with no flag in every reading: worse.
    Output identical: show it, no eval. **Walls** have no
    verdict from that tool yet (P308): what a change to walls runs instead, and when `real_run.py --check` applies, is in
    [testing, which check](architecture/design/testing.md#which-check). Cannot run it here? Say so; the manager arranges it; not done until then.

@@ -278,22 +278,21 @@ def test_no_words_for_keeping_a_change_that_loses_as_much_as_it_wins():
     assert (r.all.lost, r.all.won) == (1, 1) and C.kept_words(r) is None
 
 
-def test_pieces_apart_then_together_and_one_worse_makes_it_worse():
+def test_each_piece_has_a_verdict_of_its_own_and_none_is_joint():
     rooms = [jobs([k] * 8) for k in (5, 9)]
     doors = [[Record("doors", r.job, r.floor, r.item, r.passed, w) for r in jobs([5] * 8)] for w in (0, 1)]
     got = {r.piece: r.verdict for r in C.compare([rooms[0] + doors[0]], [rooms[1] + doors[0]])}
-    assert got == {"doors": C.NOT_PROVEN, "rooms": C.BETTER, "together": C.BETTER}
+    assert got == {"doors": C.NOT_PROVEN, "rooms": C.BETTER}
     got = {r.piece: r.verdict for r in C.compare([rooms[0] + doors[0]], [rooms[1] + doors[1]])}
-    assert got == {"doors": C.WORSE, "rooms": C.BETTER, "together": C.WORSE}
+    assert got == {"doors": C.WORSE, "rooms": C.BETTER}
 
 
 def test_a_piece_that_is_worse_is_not_hidden_by_another_that_gains():
-    # Doors lose 6 (p = 2 / 64), rooms win 6 in the same job: together 6 to 6, p = 1.
+    # Doors lose 6 (p = 2 / 64), rooms win 6 in the same job.
     def side(rooms, doors):
         return [floor("F-100", "g", rooms, 10) + floor("F-100", "g", doors, 10, "doors")]
-    doors, rooms, whole = C.compare(side(2, 8), side(8, 2))
-    assert (doors.verdict, rooms.verdict, whole.all.p) == (C.WORSE, C.NOT_PROVEN, 1)
-    assert whole.verdict == C.WORSE and whole.why == "worse for doors"
+    doors, rooms = C.compare(side(2, 8), side(8, 2))
+    assert (doors.verdict, rooms.verdict) == (C.WORSE, C.NOT_PROVEN)
 
 
 # ---- the adapter
@@ -315,7 +314,7 @@ def test_rooms_adapter():
     assert [r.passed for r in got] == [True, False, False, False, None]
     assert [r.wrong for r in got] == [0, 1, 0, 1, 1]                        # R4 is not scored, and still watched
     assert [r.passed for r in S.room_records(score, "found")] == [True, True, True, False, None]
-    assert got[0] == Record("rooms", "F-100", "F-100_ground", "R0", True) and "made-up name" not in repr(got)
+    assert got[0] == Record("rooms", "F-100", "F-100_ground", "R0", True, 0, True, True, 0) and "made-up name" not in repr(got)
 
 
 def test_rooms_scored_before_merged_rooms_were_seen_are_refused():
@@ -396,7 +395,8 @@ def save(base, reading, passes):
         plan = f"F-{100 + i}_ground"
         run = base / plan / reading
         (run / "doors").mkdir(parents=True)
-        (run / "score.json").write_text(json.dumps(room_score(plan, [("held" if n < k else "assumed", True) for n in range(10)])))
+        score = room_score(plan, [("held" if n < k else "assumed", True) for n in range(10)]) | {"ai_minutes": reading}
+        (run / "score.json").write_text(json.dumps(score))                  # two readings never agree to the byte
         (run / "doors" / "door_score.json").write_text(json.dumps({"false_no_flag": 0, "rows": [door(0)]}))
 
 
@@ -409,7 +409,7 @@ def test_the_command_on_saved_folders(tmp_path):
                            "--change", "a made-up change", "--unseen"],
                           capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
-    assert "## rooms: better\n" in done.stdout and "Change: a made-up change" in done.stdout and "## doors: not proven: no item" in done.stdout and "## together: better" in done.stdout
+    assert "## rooms: better\n" in done.stdout and "Change: a made-up change" in done.stdout and "## doors: not proven: no item" in done.stdout and "together" not in done.stdout
     assert "| all | 80 | 40 / 40 | 52 / 52 | 12 | 0 | 0 | 0 | 0 |" in done.stdout and "made-up name" not in done.stdout
 
 

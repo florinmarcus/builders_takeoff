@@ -1,0 +1,73 @@
+{
+  "tree": "21ac22c485e265c68d3f1fb23f66e28928ec559d",
+  "head": "51375d25e81ca834128bf27ab733540d6151864e",
+  "base": "b722c3d4b45d1ef6ee93f22475ff0e8d95d0fa9e",
+  "branch": "claude/evals-w1.275",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:31:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.275.md",
+    "requirements/briefs/W1.273.md",
+    "requirements/briefs/W1.271.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/reader_compare.py",
+        "evals/reader_floors.json",
+        "evals/reader_rules_sim.py",
+        "evals/reader_scores.py",
+        "tests/test_reader_compare.py",
+        "tests/test_reader_compare_holes.py",
+        "tests/test_reader_rules_sim.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 38.2,
+      "tokens": {
+        "input": 203889,
+        "output": 5147
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "decisions/0120-holes-closed-in-the-reader-comparison.md",
+        "requirements/briefs/W1.271.md",
+        "requirements/briefs/W1.273.md",
+        "requirements/briefs/W1.275.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 152947,
+        "output": 3142
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 60.1,
+  "tokens": {
+    "input": 356836,
+    "output": 8289
+  }
+}

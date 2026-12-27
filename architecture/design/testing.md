@@ -39,7 +39,7 @@ better ([the eval standard](evals-standard.md)). A guard that passes is never a 
 
 **A change to walls gets no verdict from a tool** (P308): `proto/w1268/score.py` gives lengths for a floor, not items passed or not. Report
 found, missed and extra lengths and whether the outside ring closes, for each floor and job, with every floor that got worse.
-Rooms and doors carry the verdict; for the walls themselves say "not proven", and the manager decides.
+Rooms and doors each get their own verdict; for the walls themselves say "not proven", and the manager decides.
 
 ## Flavours
 

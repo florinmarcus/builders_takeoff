@@ -1,0 +1,24 @@
+{
+ "what": "Every floor the drawing reader has read and been scored on: counted rooms and inside doors of each, by job id, lowest first. Numbers only. A floor of a new job is added once it has been read.",
+ "from": "architecture/design/bim-model-inside.md: rooms, results of W1.249, W1.264 and W1.266; doors, W1.254, W1.257 and W1.264",
+ "rooms": {
+  "B-004": [14, 27, 31, 39, 42],
+  "F-002": [8, 9],
+  "F-005": [11, 14],
+  "F-007": [11, 11],
+  "F-008": [20, 33],
+  "F-009": [17, 18],
+  "F-011": [11, 14],
+  "F-012": [12, 13]
+ },
+ "doors": {
+  "B-004": [19, 25, 30, 35, 39],
+  "F-002": [8, 9],
+  "F-005": [10, 12],
+  "F-007": [9, 10],
+  "F-008": [25, 40],
+  "F-009": [16, 17],
+  "F-011": [9, 12],
+  "F-012": [9, 10]
+ }
+}
