@@ -10,11 +10,15 @@ import where  # noqa: E402
 
 START = {"bim": "architecture/design/bim.md", "ifc file": "architecture/design/bim.md",
          "reader": "architecture/design/bim-reader.md", "bands": "architecture/design/evals.md",
-         "pair judge": "architecture/design/evals.md", "expected set": "architecture/design/evals.md",
+         "pair judge": "architecture/design/evals.md", "expected set": "architecture/design/golden-set.md",
          "drawings only": "architecture/design/evals.md", "model calls": "architecture/design/model-calls.md",
-         "quantities": "AGENTS.md", "scorer": "architecture/design/evals.md", "gates": "architecture/design/loop.md",
-         "push review": "architecture/design/loop.md", "nrm": "context/README.md",
-         "golden set": "architecture/design/evals.md", "parking": "requirements/parking-lot.md"}
+         "quantities": "architecture/design/bim-model.md", "scorer": "architecture/design/evals.md", "gates": "architecture/design/gates.md", "loop": "architecture/design/loop.md",
+         "push review": "architecture/design/gates.md", "nrm": "context/README.md",
+         "golden set": "architecture/design/evals.md", "answer key": "architecture/design/golden-set.md",
+         "dictionary": "architecture/design/golden-set.md", "line check": "architecture/design/golden-set.md", "parking": "requirements/parking-lot.md",
+         "validator": "architecture/design/bim-model.md", "wall height": "architecture/design/bim-model.md",
+         "inside wall height": "architecture/design/bim-model-inside.md", "room": "architecture/design/bim-model-inside.md",
+         "door": "architecture/design/bim-reader-job.md"}
 
 
 @pytest.fixture(scope="module")

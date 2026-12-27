@@ -1,0 +1,87 @@
+{
+  "tree": "a3b0abb8b71d39ad229515c9f15ec13739c5377d",
+  "head": "f86876d01388c2f9f6a39e02e44a38b23e5f6425",
+  "base": "459b18d49297813b7f645b4df2486aba59b67de0",
+  "branch": "claude/docs-w4.9",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T15:11:29Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.9.md",
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_doc_pointers.py",
+      "problem": "`lost_names` fails open. When the named page cannot be resolved (`to` is None, because it was renamed, deleted or mistyped), `if to and ...` skips it and the test passes. A pointer like `golden-set.md step 4, \"Changing an approved calibrated take-off\"` in a .py docstring or in plain prose would stay green after the page is renamed, and `broken_links` does not see it because it is not a Markdown link. The W4.9 brief says the test fails when a section named in quotes is not there.",
+      "fix": "Report an unresolvable page as a lost name: `if to is None or _flat(name) not in ...`. If some bare file names then fail to resolve, resolve them by basename among the tracked .md files. Add a case to `test_a_pointer_left_behind_is_caught` with a quoted section on a missing page, e.g. `gone.md, \"Changing a line\"`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/dictionary.py",
+        "evals/drawn.py",
+        "evals/team.py",
+        "tests/test_answer_key.py",
+        "tests/test_doc_pointers.py",
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_doc_pointers.py",
+          "problem": "`lost_names` fails open. When the named page cannot be resolved (`to` is None, because it was renamed, deleted or mistyped), `if to and ...` skips it and the test passes. A pointer like `golden-set.md step 4, \"Changing an approved calibrated take-off\"` in a .py docstring or in plain prose would stay green after the page is renamed, and `broken_links` does not see it because it is not a Markdown link. The W4.9 brief says the test fails when a section named in quotes is not there.",
+          "fix": "Report an unresolvable page as a lost name: `if to is None or _flat(name) not in ...`. If some bare file names then fail to resolve, resolve them by basename among the tracked .md files. Add a case to `test_a_pointer_left_behind_is_caught` with a quoted section on a missing page, e.g. `gone.md, \"Changing a line\"`."
+        }
+      ],
+      "seconds": 32.7,
+      "tokens": {
+        "input": 198251,
+        "output": 4677
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/data-map.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/golden-set.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "architecture/results/evals.md",
+        "requirements/briefs/W4.8.md",
+        "requirements/briefs/W4.9.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.3,
+      "tokens": {
+        "input": 204541,
+        "output": 3269
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 57.1,
+  "tokens": {
+    "input": 402792,
+    "output": 7946
+  }
+}

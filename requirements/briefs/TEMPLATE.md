@@ -14,8 +14,8 @@ Copy this file to `requirements/briefs/<item ID>.md`. Keep it under a page. It i
 One or two sentences: what changes for the user or for us. Then why now.
 
 ## Role, branch and hand-over
-- Role: developer (or reviewer), and any rule on independence (for example: the tester uses a different prompt and never
-  reads the builder's outputs).
+- Role: developer (or reviewer), and any rule on independence (for example: the reviewer uses a different prompt and never
+  reads the developer's outputs).
 - Your branch: `claude/<role>-<item-id>` (gates work: `claude/gates-<item-id>`).
 - You push to your branch only and open a PR to `main`. The manager verifies and merges it; Florin merges a PR that
   changes the checks (gates, hooks, review, CI) or the drawing reader's core.
@@ -25,7 +25,7 @@ The files you need, in order. Usually AGENTS.md, then 2-4 named files.
 
 ## Principles that apply
 Name by number the ones this task must keep, and say in a sentence how ([the list](../../architecture/ARCHITECTURE.md#principles)).
-The worker checks and completes this before any code; a code commit without it is refused, and the review checks it is true.
+The developer checks and completes this before any code; a code commit without it is refused, and the review checks it is true.
 - Principle <number>: <how this task keeps it>.
 
 ## In scope

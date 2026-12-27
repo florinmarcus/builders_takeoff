@@ -106,7 +106,7 @@ class WallIn:
     basis: Basis
     printed_length: Value | None = None   # the printed dimension of its axis, metres
     question: str | None = None
-    height: Value | None = None           # the wall's own height, metres; None: its storey's
+    height: Value | None = None           # the wall's own height, metres; None: its storey's (outside walls only)
     spans: str | None = None              # "storeys" or "gable": the wall may be taller than its storey
     thickness: Value | None = None        # a thickness given apart from the faces (printed, or judged)
     thickness_judged: bool = False        # the AI judged the thickness: basis assumed, with a question
@@ -221,7 +221,7 @@ class Wall:
     question: str | None = None
     face_a: Line | None = None            # the faces as measured, face_b run as face_a does
     face_b: Line | None = None
-    height: Value | None = None           # the wall's own height; None: its storey's (quantities.wall_height)
+    height: Value | None = None           # the wall's own height; None: its storey's, outside walls only (quantities.wall_height)
     spans: str | None = None
     thickness_value: Value | None = None  # the given thickness, else the measured one with the faces' basis
     foot_below: Value | None = None       # metres its foot is below its storey's floor level; None: at it (W1.219)

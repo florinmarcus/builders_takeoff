@@ -20,12 +20,13 @@ flowchart LR
   If several rows of the same kind match, changing any one of their docs is enough.
 - Paths not in the table are not checked. A new part gets a flow doc and a row here.
 - Before editing any path here, run `python tools/where.py <topic>`: the edit hook blocks until you have (W1.34).
-- The same row names the design page to open before an edit or a commit of that path; the longest row wins ([big picture first](design/loop.md#big-picture-first-w42)).
+- The same row names the design page to open before an edit or a commit of that path; the longest row wins ([big picture first](design/gates.md#big-picture-first-w42)).
 
 | Code path | Flow doc |
 |---|---|
 | `bim/reader/` | `architecture/design/bim-reader.md` |
 | `bim/reader/job/` | `architecture/design/bim-reader-job.md` |
+| `proto/w1232/` | `architecture/design/bim-reader-job.md` |
 | `tools/real_run.py` | `architecture/design/bim-reader.md` |
 | `tools/expert_run.py` | `architecture/design/bim-reader.md` |
 | `ai/prompts/drawing_expert*` | `architecture/design/bim-reader.md` |
@@ -41,17 +42,27 @@ flowchart LR
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |
 | `evals/s3paths.py` | `architecture/design/data-map.md` |
+| `evals/answer_key.py` | `architecture/design/golden-set.md` |
+| `evals/team.py` | `architecture/design/golden-set.md` |
+| `evals/expected_set.py` | `architecture/design/golden-set.md` |
+| `evals/bench_expected.py` | `architecture/design/golden-set.md` |
+| `evals/drawn_set.py` | `architecture/design/golden-set.md` |
+| `evals/drawn.py` | `architecture/design/golden-set.md` |
+| `evals/drawn_check.py` | `architecture/design/golden-set.md` |
+| `evals/miss_buckets.py` | `architecture/design/golden-set.md` |
+| `evals/dictionary.py` | `architecture/design/golden-set.md` |
+| `evals/nrm2.py` | `architecture/design/golden-set.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `method/` | `architecture/design/evals.md` |
 | `tools/aws/` | `architecture/design/evals.md` |
 | `takeoff/` | `architecture/design/review-file.md` |
-| `tools/gates.py` | `architecture/design/loop.md` |
-| `tools/gates_boot.py` | `architecture/design/loop.md` |
-| `tools/review.py` | `architecture/design/loop.md` |
-| `tools/review/` | `architecture/design/loop.md` |
-| `tools/index.py` | `architecture/design/loop.md` |
-| `tools/where.py` | `architecture/design/loop.md` |
+| `tools/gates.py` | `architecture/design/gates.md` |
+| `tools/gates_boot.py` | `architecture/design/gates.md` |
+| `tools/review.py` | `architecture/design/gates.md` |
+| `tools/review/` | `architecture/design/gates.md` |
+| `tools/index.py` | `architecture/design/gates.md` |
+| `tools/where.py` | `architecture/design/gates.md` |
 | `tools/parking.py` | `architecture/design/loop.md` |
 | `tools/next_id.py` | `architecture/design/loop.md` |
-| `.claude/settings.json` | `architecture/design/loop.md` |
-| `.github/workflows/` | `architecture/design/loop.md` |
+| `.claude/settings.json` | `architecture/design/gates.md` |
+| `.github/workflows/` | `architecture/design/gates.md` |

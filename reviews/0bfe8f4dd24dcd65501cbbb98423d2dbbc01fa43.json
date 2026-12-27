@@ -1,0 +1,95 @@
+{
+  "tree": "0bfe8f4dd24dcd65501cbbb98423d2dbbc01fa43",
+  "head": "a509eb57ec1e84f33574d8c6e777d9e68a0482b2",
+  "base": "6e65b0038d7b111d9c3b81a1b53c4829dc7bfe87",
+  "branch": "claude/docs-w4.8",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:49:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model-inside.md",
+      "problem": "The brief's mark for this move is that \"each link lands where it did\", and it is not met. All the \"result-of-*\" anchors are now stacked on one short \"Results\" stub. Its only link goes to the top of results/inside.md, with no section. Live links such as those in bim-reader-job.md (for example #result-of-layered-walls and #result-of-the-settling), requirements/workplan.md and requirements/parking-lot.md still point at these anchors. A reader who follows one no longer reaches that result and has to search a page of about 1,000 lines.",
+      "fix": "Repoint the \"result-of-*\" links in the live pages (architecture/design/bim-reader-job.md, requirements/workplan.md, requirements/parking-lot.md) to the same anchor in architecture/results/inside.md. Keep the stub anchors on the design page for old briefs and other frozen links."
+    },
+    {
+      "file": "requirements/briefs/W4.8.md",
+      "problem": "Item 7 asks for \"a test that counts words, with a short list of pages still over and why\", but never says over what. The only limit given is for AGENTS.md (at most 1,400). No limit is given for design pages, so the developer cannot write the test or its list, or tell when the step is done, without guessing. The stopped W4.6 brief said 3,000 words per design page and 1,200 for AGENTS.md. W4.8 does not say whether the 3,000 still holds, and it already changes the AGENTS.md number.",
+      "fix": "State the limits in item 7, for example: \"the test fails if AGENTS.md is over 1,400 words or a design page is over 3,000, except the pages on its short list, each with a reason\". Use whatever design-page number the manager intends, and name which files the test counts."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-inside.md",
+          "problem": "The brief's mark for this move is that \"each link lands where it did\", and it is not met. All the \"result-of-*\" anchors are now stacked on one short \"Results\" stub. Its only link goes to the top of results/inside.md, with no section. Live links such as those in bim-reader-job.md (for example #result-of-layered-walls and #result-of-the-settling), requirements/workplan.md and requirements/parking-lot.md still point at these anchors. A reader who follows one no longer reaches that result and has to search a page of about 1,000 lines.",
+          "fix": "Repoint the \"result-of-*\" links in the live pages (architecture/design/bim-reader-job.md, requirements/workplan.md, requirements/parking-lot.md) to the same anchor in architecture/results/inside.md. Keep the stub anchors on the design page for old briefs and other frozen links."
+        }
+      ],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 251995,
+        "output": 4684
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/inside.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 237605,
+        "output": 2512
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W4.8.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W4.8.md",
+          "problem": "Item 7 asks for \"a test that counts words, with a short list of pages still over and why\", but never says over what. The only limit given is for AGENTS.md (at most 1,400). No limit is given for design pages, so the developer cannot write the test or its list, or tell when the step is done, without guessing. The stopped W4.6 brief said 3,000 words per design page and 1,200 for AGENTS.md. W4.8 does not say whether the 3,000 still holds, and it already changes the AGENTS.md number.",
+          "fix": "State the limits in item 7, for example: \"the test fails if AGENTS.md is over 1,400 words or a design page is over 3,000, except the pages on its short list, each with a reason\". Use whatever design-page number the manager intends, and name which files the test counts."
+        }
+      ],
+      "seconds": 17.2,
+      "tokens": {
+        "input": 72395,
+        "output": 2233
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 69.1,
+  "tokens": {
+    "input": 561995,
+    "output": 9429
+  }
+}

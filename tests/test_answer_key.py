@@ -158,7 +158,7 @@ def test_gaps_are_frozen_capped_and_changed_only_by_a_dated_record():
 
 
 def _frozen_change(**kw):
-    """A gap change made after scores were seen (evals.md step 4): the old gap, the new gaps, and the change record."""
+    """A gap change made after scores were seen (golden-set.md step 4): the old gap, the new gaps, and the change record."""
     old = [_gap()]
     new = [_gap(question="Is the partition figure net of door openings?")]
     change = {"date": "2026-12-22", "why": "the firm's figure failed the check against the drawings",

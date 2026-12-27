@@ -9,7 +9,7 @@ EXP_V3/F-0xx/expected.json  (built by evals.expected_set: the firm's drawings-on
                replaces (the firm refs it stands for), default (a stated default, always with its gap)
       gaps     the questions to the estimator: id, question, why, evidence, lines it affects, default answer
       gap_changes  each change to the gaps after the freeze: date, why, and truthfully whether run results had been
-               seen: runs_unseen true, or false with a red_team pass record (evals.md step 4, "Changing an approved
+               seen: runs_unseen true, or false with a red_team pass record (golden-set.md step 4, "Changing an approved
                calibrated take-off")
   ─► build    firm lines: source firm, confidence from the two runs (agreed high, verified medium), evidence = firm refs;
               a firm line whose refs are all removed or replaced leaves the key; half removed is refused
@@ -140,7 +140,7 @@ RED_TEAM_PASS = "pass"
 
 def _check_red_team(rt, known: set) -> list[str]:
     """A gap change made after scores were seen rests on a red team that tried to defend the current number and
-    could not (evals.md step 4, "Changing an approved calibrated take-off"). Only a pass counts."""
+    could not (golden-set.md step 4, "Changing an approved calibrated take-off"). Only a pass counts."""
     if not isinstance(rt, dict) or not rt:
         return ["a gap change needs date, why and either runs_unseen: true, or runs_unseen: false with a red-team "
                 "pass record (red_team: verdict, report, lines)"]
@@ -160,7 +160,7 @@ def _check_red_team(rt, known: set) -> list[str]:
 def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
     """Gaps are frozen before any run (ADR 0106 rule 6): the frozen hash, then each dated change in order. A change
     says truthfully whether run results had been seen: not seen (`runs_unseen: true`), or seen and passed by a red
-    team (`runs_unseen: false` with a `red_team` pass record; evals.md step 4). Anything else is refused."""
+    team (`runs_unseen: false` with a `red_team` pass record; golden-set.md step 4). Anything else is refused."""
     fr = key.get("gaps_frozen") or {}
     if not gaps and not fr and not key.get("gap_changes"):
         return []

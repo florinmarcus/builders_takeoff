@@ -7,11 +7,16 @@ Stages 4 to 6 (the BIM model validator) are on [bim model](bim-model.md). Read [
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
 > The drawing reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
 
-Today the drawing reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no
-source, and writes the IFC file itself (step 6) instead of offering each wall to the BIM model validator. Changing that is part B of
-W1.161.
+**What runs today.** Three ways to run it, one set of finders and one BIM model validator:
 
-This diagram shows the drawing reader's steps today, from a plan sheet PDF to the walls of one storey written as an IFC file.
+| Way | What it reads | Where it is described |
+|---|---|---|
+| `read_storey` (`bim/reader/offer.py`) | the outside walls of one storey: finders, resolver, measured, each offered with its source, 3 rounds | [firm-style sheet](#from-a-firm-style-sheet-into-the-bim-model-validator-w1161-part-b-increment-3) |
+| the same with labels (`tools/expert_run.py`) | the drawing expert (the AI) labels every candidate first | [the drawing expert](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie) |
+| the rough rooms reading (`proto/w1232/`) | one floor: outside and inside walls, rooms, inside doors | [a whole job](bim-reader-job.md) |
+
+**The first reader** (`read_walls`) reads black-filled walls on our own first test sheets and writes an IFC file itself. Only
+its tests use it. This diagram shows its steps.
 
 ```mermaid
 flowchart LR
@@ -27,18 +32,18 @@ flowchart LR
 ```
 
 Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
-(step 6). Not built yet: the BIM model's checks on each add (the drawing reader writes the IFC file itself), openings, rooms,
-heights, and the AI naming what code cannot.
+(step 6).
 
-Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, openings) is designed, not
-built: [drawing reader, a whole job](bim-reader-job.md) (W1.222). One piece is built: the [level
+Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, windows and outside doors) is designed, not
+built, but for the pieces [drawing reader, a whole job](bim-reader-job.md) lists as built. Its [level
 finders](bim-reader-job.md#level-finders-as-built-w1230) read printed levels and vertical dimensions off one elevation
 or section (W1.230); nothing uses them yet.
 
 Code first at every level ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md), decisions 8 and 9):
-code measures (geometry, scale, lengths, joins, sums, checks); the AI (Claude reading drawings) only labels what code
-cannot (wall or lining, door or window, legends, notes, tags, odd joins). Code proposes candidates with ids, the AI
-labels them by id, code measures and checks; the AI never makes a number. A code rule that needs a third special case
+code measures (geometry, scale, lengths, joins, sums, checks); the AI (Claude reading drawings) only labels: every wall candidate, and other
+things when code cannot (wall or lining, door or window, legends, notes, tags, odd joins). Code proposes candidates with ids, the AI
+labels them by id, code measures and checks; the AI never makes a number. The rough rooms reading departs from this, with
+walls and piers the AI traces: [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception). A code rule that needs a third special case
 goes to the AI instead.
 
 Where the drawing reader sits in the top-down flow (job, page, drawing, BIM model):
@@ -46,22 +51,19 @@ Where the drawing reader sits in the top-down flow (job, page, drawing, BIM mode
 | Level | ADR 0094 says | Built today |
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
-| Page | code finds the drawing boxes and their scales | scale from the sheet's text (step 1); one drawing per sheet assumed |
-| Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls only, by code (steps 2 to 5); no AI labelling |
-| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the drawing reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the drawing reader does not use them yet (W1.161 part B) |
+| Page | code finds the drawing boxes and their scales | scale from the sheet's text; one drawing per sheet assumed |
+| Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls: four finders, the AI's labels; inside doors and room names, by the rough rooms reading |
+| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | yes: every wall, room and inside door is offered to the BIM model validator ([bim model](bim-model.md)); no IFC file is written from it yet (P221) |
 
-Picture pages (scans, no vectors) give step 2 nothing to read: since W1.174 the pixel finder reads them
+Picture pages (scans, no vectors) are read by the pixel finder
 ([vector pages and picture pages](#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
 
-What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
-- **Step 1** (W1.161, no AI): the BIM model's add API and checks 1 to 7 are written and tested first (pass and
-  must-refuse tests); the drawing reader then adds the reference BIM model's (first one: the Duplex) ground floor
-  external walls through it, not by writing the IFC file itself. Then the comparer's score, one wall quantity, one draft line.
+Rules from ADR 0094 decision 10 (D1 to D18, Florin 17 Dec):
 - **Refusals** carry the rule, the numbers, nearby ids and a hint; the drawing reader looks again, at most 3 rounds, then the
   wall is logged and marked unresolved and the run goes on (D9 to D11).
 - **Traces:** one file per run, one line per step; firm drawings' traces stay in S3 (D11).
 - **Sheets:** the generated sheets must look like the firm's drawings (line styles, hatching, text, dimensions),
-  matched to the work-set survey (D3, D16, W1.162). Increments 1 and 2 used our clean style only.
+  matched to the work-set survey (D3, D16, W1.162).
 - **Stop rule:** if step 1 is not all within 10% on the generated drawings, stop and read the traces (D14).
 
 ## Vector pages and picture pages (scans, image PDFs): one flow
@@ -116,7 +118,7 @@ Boundary (in the test): cut walls only, straight only; no curved walls, no dashe
 no rooms. Frame: metres on the sheet, origin its top-left corner, y down (sheet mm x scale / 1000); placing the plan
 on a site origin is out of scope.
 
-Answer key: each Level 1 wall IfcOpenShell cuts (17), its axis = the midline of its body seen from above (the
+Reference key: each Level 1 wall IfcOpenShell cuts (17), its axis = the midline of its body seen from above (the
 minimum-area rectangle of the outline), from end to end; thickness = that rectangle's short side. Not the IFC
 `Axis` line: Revit puts it on the wall's core, 20 to 28 mm off the body's middle on the brick-on-block walls, and a
 solid black wall on a plan does not show its core.
@@ -284,7 +286,8 @@ leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228).
 
 ## Design for variation: finders and the resolver (W1.170)
 
-**Purpose:** find walls in any drawing style without a branch per style. Designed, not built. Up:
+**Purpose:** find walls in any drawing style without a branch per style. Built: the finders, the resolver's bands, clashes, outer
+ring and walk, the labels. Not built: marker finders, leaf pairing in the resolver, the repair table ([code map](#code-map)). Up:
 [bim.md, variation stage by stage](bim.md#variation-stage-by-stage) (stage 4). History:
 [ADR 0099](../../decisions/0099-design-for-variation.md).
 
@@ -735,7 +738,7 @@ flowchart LR
 | cause tests | `tests/test_reader_causes.py`: one tiny sheet per cause, drawn by code with our own geometry, named after the cause, never the job; red before its fix. A cause not fixed in this step stays red as an expected fail that names its brief or parking row |
 | Duplex flavours | `bim/firm_sheet.py` draws the Duplex with switchable flavours that copy what the real plans do: `floor_pattern` (short dashes in pairs at 45 degrees over the whole floor plate and 1 m past it, at the door-leaf weight), `site_line` (a kerb drawn as two lines 0.1 m apart, 2.5 m outside the building), `cavity_leaves` (each outside wall as two leaves, each a third of its thickness, an empty cavity between), `second_plan` (the plan again 3 m to the right, its walls lined up). The base drawing already splits the outside walls at every window and door. Flavours combine; new ones are added as causes are found |
 | end to end, tiny sheets | `tests/test_reader_variants.py`: box, L, a box turned 45 degrees, clutter, each cause case, in every style; the expected walls are the walls drawn |
-| full circle, code mode (every push) | `tests/test_duplex_circle.py`: reference BIM model -> flavoured drawing, printed both ways by `bim/printer.py` (as vectors; as a picture with its text kept as vectors, W1.174) -> candidates -> a fake expert -> measured walls -> the frozen score against the reference, wall by wall: every flavour alone and all together, in every style; the same 4 walls, all within 10%, closed. The fake expert is a stand-in: it labels each candidate from the reference model's truth (a candidate whose axis lies inside an external wall of the reference is outside, inside another wall inside, else not a wall), so it tests finders, resolver, measuring and the validator, never the AI |
+| full circle, code mode (by hand: `uv run pytest -q -m bim`; not in CI or the push gate, P314) | `tests/test_duplex_circle.py`: reference BIM model -> flavoured drawing, printed both ways by `bim/printer.py` (as vectors; as a picture with its text kept as vectors, W1.174) -> candidates -> a fake expert -> measured walls -> the frozen score against the reference, wall by wall: every flavour alone and all together, in every style; the same 4 walls, all within 10%, closed. The fake expert is a stand-in: it labels each candidate from the reference model's truth (a candidate whose axis lies inside an external wall of the reference is outside, inside another wall inside, else not a wall), so it tests finders, resolver, measuring and the validator, never the AI |
 | full circle, AI mode (session) | `tools/duplex_ai_run.py`: the real drawing expert and drawing checker (subagents, the same prompts as the real run) on each flavour of the Duplex (hatch style). Every candidate's truth is known, so the AI is scored exactly per flavour: noise thrown out (truly not a wall, labelled not a wall / all truly not a wall), real walls kept (truly outside, labelled outside / all truly outside), wrong labels, false missed-here (a flagged tile with no true outside wall left unproposed in it), expert-checker disagreements, and the end result (walls paired within 10% of the reference, closed). Numbers only in `evals/duplex_ai_baseline.json`. Two runs a side |
 | code gate (exact) | numbers code alone makes, deterministic: per real perfect-vector job the page kind, the finders' candidates and the candidates after the resolver, the habits detected and three stage hashes (candidates, bands, externals: `bim/reader/hashes.py`, W1.177); the Duplex code mode in pytest. Any change to a real-plan code number fails `--check` ("code changed"): there is no truth per candidate on a real plan, so neither direction is better, and a code change is accepted only by `--update` with two new AI runs that are not worse. The Duplex code mode may not get worse at all (a failing test) |
 | AI gate (noise band) | numbers the AI makes: per job, accepted, closed, missed-here tiles (labelled outside is shown, not gated: more is not always better). Two runs a side. A job fails only when BOTH new runs are worse than the WORSE of the two base runs: accepted (more is better) fails when max(new) < min(base); missed-here (fewer is better) fails when min(new) > max(base); closed fails when both base runs closed and neither new run does. The same rule for each flavour of the Duplex in AI mode (real walls kept, noise thrown out, paired within 10%: more is better; wrong labels, false missed-here: fewer is better) |
@@ -823,20 +826,22 @@ covers the band now carries it on, past one edge or both.
 | (c) metamorphic | rotate 0, 45, 90 degrees; 1:50 and 1:100; one wall's style swapped: identical walls | same building, changed drawing |
 | (d) the real plans | the headline: `tools/real_run.py` on the 8 work-set plans, counts frozen | re-run after every row; never tuned on the holdout |
 
-### Code map (planned, not built)
+### Code map
+
+Built, but for the rows and names marked "not built".
 
 | Box | File |
 |---|---|
-| `Drawing`, `StyleProfile`, `WallCandidate`, `PrintedSpan`, `WallFinder` | `bim/reader/candidates.py` |
-| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py` (built, W1.174), `layered.py`, `markers.py` |
+| `Drawing`, `StyleProfile`, `WallCandidate`, `WallFinder`; `PrintedSpan` (not built) | `bim/reader/candidates.py` |
+| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py`; `layered.py`, `markers.py` (not built) |
 | the page's pictures as pixels | `bim/reader/sheet_pixels.py` (built, W1.174) |
 | printing a drawn sheet as vectors or as a picture (tests and the AI-mode run) | `bim/printer.py` (built, W1.174) |
 | the core: bands, clashes, largest group, outer ring, walk (W1.177: closed) | `bim/reader/core/resolver.py`; tests on hand-made Bands: `tests/test_core_bands.py` |
 | the core: corners where face lines meet (W1.177: closed) | `bim/reader/core/corners.py` |
-| the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
-| the repair table | `bim/reader/repairs.json` (data) |
-| `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
-| the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |
+| the AI's labels: the closed set and its checks; the tiles, the settling, the offer | `bim/reader/labels.py`, `bim/reader/expert.py`, `tools/expert_run.py` |
+| the repair table | `bim/reader/repairs.json` (data; not built) |
+| the look-again rounds and the adds | `bim/reader/offer.py` |
+| the style generator for tests (b) and (c) | `bim/firm_sheet.py` (`STYLES`, `FLAVOURS`), apart from `bim/reader/` |
 | the habit runner, `Evidence`, the registry (W1.177) | `bim/reader/habit_runner.py`, `bim/reader/habits/__init__.py` |
 | one drawing habit per file (W1.177) | `bim/reader/habits/floor_pattern.py`, `window_frame.py` |
 | the stage hashes (W1.177) | `bim/reader/hashes.py` |
@@ -1100,20 +1105,20 @@ flowchart TB
 | Page class: vector, picture, both | every finder runs on every page; no fork | vector pages only: it needs the page's lines to measure and its text to check numbers. A picture page gives it nothing | the prototype cannot read a picture page at all. Its 5 jobs were chosen for the firm's outside-wall scope, not by page kind; their floor plans hold vector lines. Two of them, F-012 and F-013, are classed mixed and left out of the real-plan run (`evals/real_baseline.json`, `left_out`; what mixed means: [testing.md](testing.md#page-kinds)). Where a sheet had no text layer (F-013) or a picture elevation (F-009), its numbers are the AI's reading, marked assumed | use the reader's `Drawing` (vectors and pixels) as the one input. Where code cannot read a number, it is measured by code or `missing` with a question, never the AI's: [picture pages and pages whose text code cannot read](bim-reader-job.md#picture-pages-and-pages-whose-text-code-cannot-read) |
 | Find candidates | finders propose wall candidates with ids from the lines or the pixels | none. The AI proposes: it traces the outside face as points on a grid picture | the direction is turned round: the AI goes first and gives positions; in the design code goes first and the AI only names. The finders are not used | run the finders on the same pages and compare their candidates with the walls the prototype accepted; where the finders miss, that is a finder gap with a real case |
 | The resolver | merges, pairs leaves, outer ring, ranks by evidence | not used. The outside ring is whatever the AI traced; leaves are not paired (one wall, one face) | no evidence ranking; "which leaf" is still open in the prototype (a line that counts both leaves scores at half) | the resolver's leaf pairing is the designed answer; the prototype's cases (cavity wall, block both leaves) are its tests |
-| The AI labels every candidate | labels by id, code checks each label; the AI never makes a number | the AI gives points, part names, storey counts, and where nothing is printed a judged height or size (kept as assumed, with a question) | a wall code cannot measure keeps the AI's traced length as assumed (one wall that is all sliding door on F-012) | move positions to code candidates so the AI picks an id, not a point; and the AI judges no number at all: a number is printed, measured by code, or missing with a question ([labels](bim-reader-job.md#labels-one-answer-shape-one-closed-set-for-each-kind-of-id)). The one marked guess left is the faces of a wall nobody drew, and code makes it |
+| The AI labels every candidate | labels by id, code checks each label; the AI never makes a number | the AI gives points, part names, storey counts, and where nothing is printed a judged height or size (kept as assumed, with a question) | a wall code cannot measure keeps the AI's traced length as assumed (one wall that is all sliding door on F-012) | move positions to code candidates so the AI picks an id, not a point; and the AI judges no number at all: a number is printed, measured by code, or missing with a question ([labels](bim-reader-job.md#labels-one-answer-shape-one-closed-set-for-each-kind-of-id)). The marked guesses left are code's, listed in [rule 3 of a whole job](bim-reader-job.md) |
 | Code measures | code measures the labelled candidates | code measures length and thickness on the vector lines near the AI's points; refuses a wall it measures under half the AI's length | same principle (code makes the number), different input | once candidates carry ids, this step is the same code |
 | Adds to the BIM model validator | one add call per element; refused with a reason; look again up to 3 rounds | yes: walls, storeys per part, openings, all through the add API; refusals are counted and listed. No look-again rounds | the prototype is ahead here: it drove storeys per part (W1.211), openings (W1.216) and their fixes (W1.219) into the BIM model from real cases | none for the adds; add the look-again loop when the reader replaces the prototype |
 | Parts of a building (main block, wing, store) | code proposes parts from which storeys stand where; the AI names each; a wall gets its part by where its line lies. Designed in W1.222: [parts of a building](bim-reader-job.md#4-parts-of-a-building). The BIM model holds parts (W1.211) | the AI names the parts and says which wall belongs to which | the build gap only: designed, no code. In the prototype some walls got no part | build it |
 | Storeys: one set of walls per floor plan | each floor plan through the same finders, resolver and labels; upper plans put in the ground plan's frame; a gap candidate for a wall no finder offers. Designed in W1.222: [the walls of every storey](bim-reader-job.md#3-the-walls-of-every-storey) | the AI traces each floor plan; code fits upper plans onto the ground plan's frame | the build gap only: designed, no code. The reader as built reads one storey from one sheet | build it |
 | Heights: storey and wall heights | level finders propose level marks, vertical dimensions and level lines on every elevation and section; the AI picks by id; the number is the text item's own, or code's measure. Designed in W1.222: [heights](bim-reader-job.md#5-heights) | the AI points at printed levels and dimensions on every elevation and section; code finds the number in the page's own text; else assumed with a question | the level finders are built (W1.230: 25 of 25 levels on the frozen readable pages, 29 of 37 on fresh ones); the picks are not, so no height reaches the BIM model | build it |
-| Openings | opening finders place each opening on its wall from the plan; the size comes from a schedule row or an elevation box; the AI labels by id; into the BIM model before the storey closes. Designed in W1.222: [openings](bim-reader-job.md#6-openings). The symbols and the schedule tables still need a survey | the AI finds each opening on the elevations and reads its printed size from the schedule; code checks the size in the page's text; placement on the wall is from the AI's box (W1.220 moves it to the plan) | the build gap only: designed, no code, no finder. The prototype holds the real cases (schedules, arched heads, doors below floor level, bay windows) | survey the symbols and tables, then build it with the prototype's cases as [tests](bim-reader-job.md#tests) |
+| Openings | opening finders place each opening on its wall from the plan; the size comes from a schedule row or an elevation box; the AI labels by id; into the BIM model before the storey closes. Designed in W1.222: [openings](bim-reader-job.md#6-openings). The symbols and the schedule tables still need a survey | the AI finds each opening on the elevations and reads its printed size from the schedule; code checks the size in the page's text; placement on the wall is from the AI's box (W1.220 moves it to the plan) | windows and outside doors: designed, no code, no finder; [inside doors](bim-reader-job.md#inside-doors) are built. The prototype holds the real cases (schedules, arched heads, doors below floor level, bay windows) | survey the symbols and tables, then build it with the prototype's cases as [tests](bim-reader-job.md#tests) |
 | Jobs it has run on | the real-plan run: 5 perfect vector ground floor plans (F-005, F-007, F-008, F-009, F-011), walls found and offered, counts only | F-007, F-008, F-009, F-012, F-013: outside walls, storeys, heights, openings, scored against the calibrated take-offs | different job sets; only F-007, F-008, F-009 are in both | run both on the same jobs before the reader replaces the prototype |
 
 **Said plainly.**
 - The prototype proves the back half (BIM model, storeys, heights, openings, quantities) on real jobs. It does not
   prove the front half of this design (finders, resolver, labels by id), because it does not use it.
 - Four of the prototype's steps had no place in this design: parts of a building, storeys traced per floor plan,
-  heights from elevations and sections, and openings. They are designed since W1.222, not built:
-  [drawing reader, a whole job](bim-reader-job.md). That design has 6 questions for Florin and a build order; only its level finders are code yet (W1.230).
+  heights from elevations and sections, and openings. They are designed since W1.222, not built, but for the level finders:
+  [drawing reader, a whole job](bim-reader-job.md) lists its built pieces first. That design has 6 questions for Florin and a build order.
 - A picture page is still out of reach on real jobs both ways: the reader's pixel finder has never run on a real scan,
   and the prototype cannot read one at all.

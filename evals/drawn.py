@@ -17,7 +17,7 @@ scored set = class drawn or implied   (no majority of votes is implied: in doubt
 ```
 
 Older tag files (drawn_tag.v1) hold not_drawn and unsure: `klass` reads them as not_shown and implied.
-Bench on synthetic lines: python -m evals.drawn_bench (architecture/design/evals.md).
+Bench on synthetic lines: python -m evals.drawn_bench (architecture/design/golden-set.md).
 
     python -m evals.drawn --golden IDEAL --extract EXTRACT_ROOT --jobs F-007 F-008 [--model sonnet]
 """

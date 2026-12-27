@@ -53,14 +53,14 @@ def test_blocked_files():
         assert gates.file_problem(ok) is None, ok
 
 
-def test_blocked_list_is_one_list_and_loop_md_agrees():
-    loop = (ROOT / "architecture" / "design" / "loop.md").read_text()
+def test_blocked_list_is_one_list_and_gates_md_agrees():
+    page = (ROOT / "architecture" / "design" / "gates.md").read_text()
     doc = gates.__doc__
     tokens = sorted(gates.BLOCKED_EXT | gates.IMAGE_EXT) + list(gates.OUTPUT_NAMES[:-1]) + [
         *gates.IMAGE_OK_DIRS, *gates.OUTPUT_OK_DIRS, *gates.LEDGERS]
     for t in tokens:
         assert t in doc, f"{t} missing from the gates.py docstring"
-        assert t in loop, f"{t} missing from loop.md"
+        assert t in page, f"{t} missing from gates.md"
 
 
 def test_secrets():
