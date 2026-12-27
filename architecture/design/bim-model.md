@@ -167,7 +167,7 @@ together (one floor, several parts) share one origin and one pair of axes.
 |---|---|---|
 | `StoreyIn` | `name`, `floor_level` (a `Value`: metres above the job's datum), `height` (a `Value`: floor to floor, metres), `source` | added before any wall, dimension string or close on it ([storeys](#storeys-and-wall-heights-w1207)) |
 | `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
-| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness), `foot_below` (a `Value`: metres the wall's foot is below its storey's floor level, or none: at it); `type`, `type_question`, `status`, `status_question`, `own_wall` (W1.228, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
+| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's, **on an outside wall only**; an inside wall gives its own, or a `missing` one with a question, else `inside-height` refuses it), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness), `foot_below` (a `Value`: metres the wall's foot is below its storey's floor level, or none: at it); `type`, `type_question`, `status`, `status_question`, `own_wall` (W1.228, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
 | `WallTypeIn` | `mark`, `use`, `frame`, `thickness`, `source` | a row of the wall legend, added before the walls drawn as it ([inside the building](bim-model-inside.md#the-objects-and-their-fields)) |
 | `OpeningIn` | `wall` (the id of a wall held), `kind` (`window`, `door`, or `opening`: a hole with neither), `offset`, `sill`, `width`, `height` (each a `Value`, metres), `source`, `size_judged` (yes when the AI judged the size from a picture), `shape` (`rectangle` or `arched`), `shape_question` (id or none); `mark`, `leaf`, `leaf_size`, `fire`, `status`, `status_question` (W1.254, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | a window, a door or a plain hole in a wall ([openings in walls](#openings-in-walls-w1216)). `offset` runs along the wall's axis from `Wall.start` to the opening's near edge (below 0 on a face that runs past the axis at an outside corner); `sill` is the opening's foot above its storey's floor level (0 for a door at floor level; below 0 down to the wall's foot) |
 | `RoomIn` | `storey`, `with_parts`, `names`, `label_at`, `loops` (each a ring of `Edge`s), `outline_basis`, `height`, `ceiling`, `printed_area`, its questions, `source` | a room between the walls held (W1.232, [inside the building](bim-model-inside.md#the-objects-and-their-fields)); added after every wall of its floor |
@@ -269,7 +269,7 @@ flowchart LR
     wall["WallIn<br/>faces, storey,<br/>height or none, spans,<br/>foot_below or none"] -- "add_wall:<br/>storey-unknown ...<br/>wall-height, wall-taller,<br/>wall-foot" --> walls[("walls")]
     held --> h{"wall's own<br/>height?"}
     walls --> h
-    h -- "none" --> sh["the storey's height<br/>(its Value, its basis)"]
+    h -- "none: an outside<br/>wall only" --> sh["the storey's height<br/>(its Value, its basis)"]
     h -- "given" --> wh["the wall's height<br/>(its own basis, source)"]
     sh --> q["quantities.py (plain code)<br/>wall_height, face_areas<br/>centre_line, outer_girth"]
     wh --> q
@@ -291,7 +291,9 @@ flowchart LR
   floor below plus the lower storey's height, within 10 mm (as `level-agrees`). Two storeys of one part on one floor
   level overlap. A gap is not refused: a storey may not be read yet (a basement not drawn). A storey whose level or
   height is missing waits.
-- **A wall's height**: none means the storey's height, with the storey's basis and question. A wall may give its own
+- **An inside wall never takes its storey's height.** It gives its own `height`, or a `missing` one with a question
+  (`inside-height`, [inside the building](bim-model-inside.md#the-checks)). Why: it seldom stops where the storey does.
+- **An outside wall's height**: none means the storey's height, with the storey's basis and question. Any wall may give its own
   `height` (a `Value`, with its own basis; its source is the wall's `source`): a single-storey wing lower than the
   main building, a parapet, a gable. It is above 0 and at most 15 m (`wall-height`; 15 m: three storeys of 5 m, or a
   tall gable). It is not taller than its storey within 10 mm (`wall-taller`) unless `spans` says `storeys` (a wall
@@ -379,7 +381,7 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 
 | Quantity | How | Basis of the answer |
 |---|---|---|
-| `wall_height(model, id)` | the wall's own height, else its storey's | as given |
+| `wall_height(model, id)` | the wall's own height; an outside wall without one: its storey's | as given |
 | `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the face's height, foot to head (`face_height`: the wall's height plus its `foot_below`; with no foot, the wall's height), m2. A gable (`spans` `gable`) is not a rectangle: its area waits for roofs (eaves and ridge), so it raises `ValueError`, never a rectangle that overstates it | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
 | `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; where two walls run on in line, parallel within 0.5 degrees as check 4, a step between their thicknesses), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
@@ -423,7 +425,7 @@ flowchart LR
   corner a face runs past the axis, so an opening on that face may start below 0 or end past the wall's length
   (W1.219). `sill` is the opening's foot above its storey's floor level: 0 for a door at floor level, below 0 for a
   door that stands below the floor in a wall whose foot is below it. The wall's head is its own height above the
-  floor level, else its storey's.
+  floor level, else (an outside wall) its storey's.
 - **Every number is a `Value`** with its own basis: a size from a schedule is `schedule`, a printed size
   `dimensioned`, a place measured off the plan `scaled`. A number not read is `missing` with a question; the checks
   on it wait, and so do the quantities.
@@ -604,7 +606,7 @@ reason at a time, D9).
 | `status-unanswered` | - | add opening, in an inside wall | its status is said, or `status_question` is a question the BIM model holds ([inside the building](bim-model-inside.md#the-checks), W1.254) | - | - (nearby: the wall) |
 | `leaf-size` | - | add opening, for each side of `leaf_size` that has a number | the side is above 0; unless the leaf is `sliding`, it is not over the same side of the hole | 10 mm; 25 mm where that side of the hole is `scaled` | `leaf_width` or `leaf_height`, and the hole's `width` or `height` |
 | `opening-in-wall` | - | add opening, for each of offset and width that has a number | the offset is not before the first face's start nor past the last face's end; the width is not longer than the longest of the axis and the two faces; offset to offset plus width lies whole within the axis or within one face | 10 mm | `wall_length`, `reach_from`, `reach_to` (where the faces start and end along the axis), and those of `offset`, `width`, `end` that have numbers |
-| `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot (the floor level, or `foot_below` it) and not above its head; the height is not taller than the wall's face, foot to head; sill plus height is at or below the wall's head (its own height, else its storey's; a missing wall height waits; a missing foot is taken at the deepest `wall-foot` allows on that storey: 1.0 m, or 0 where a storey of the wall's part lies below) | 10 mm | `sill` (below the foot), with `wall_foot` when the wall gives a foot; or `wall_height`, `wall_foot` when given, and those of `sill`, `height`, `head` that have numbers |
+| `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot (the floor level, or `foot_below` it) and not above its head; the height is not taller than the wall's face, foot to head; sill plus height is at or below the wall's head (its own height, else, for an outside wall, its storey's; a missing wall height waits; a missing foot is taken at the deepest `wall-foot` allows on that storey: 1.0 m, or 0 where a storey of the wall's part lies below) | 10 mm | `sill` (below the foot), with `wall_foot` when the wall gives a foot; or `wall_height`, `wall_foot` when given, and those of `sill`, `height`, `head` that have numbers |
 | `openings-overlap` | - | add opening, when offset and width have numbers | it does not overlap another opening in the same wall along the wall and up it; when a sill or height is missing, overlap along the wall alone refuses | more than 10 mm each way | `overlap_along`, `overlap_up` (nearby: the other opening, the wall) |
 | `chain-sum` | 7 | add dimension string, when every number is there | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
 | `parts-apart` | - | close storey | the storeys named in one close are each named once, and each is of another part | - | - (nearby: the two storeys of one part) |

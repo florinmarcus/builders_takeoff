@@ -37,7 +37,7 @@ and its checks (it already takes a door in an inside wall); `wall_areas` (gross,
 **What the code got wrong inside a building** (each run on 26 Dec against `bim/bimmodel`; the first three are fixed
 by W1.228, the fourth for gross area; net waits for step 2):
 
-| Today | Why it matters | Here |
+| Before W1.228 | Why it matters | Here |
 |---|---|---|
 | a 75 mm wall is refused (`thickness`, 100 to 600 mm) | thin stud partitions are real | the range depends on where the wall is |
 | an inside wall with no height takes its storey's floor-to-floor height (3.0 m, not its own 2.7 m) | it runs through the floor above: the area is too big, with no mark | an inside wall must say its height, or say it is missing |
