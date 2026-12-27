@@ -467,7 +467,7 @@ Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but 
 - **Gain:** the change in the pass rate, each item counted by its share of readings passed.
 - **Margin:** 2,000 redraws, seed 20261227: whole jobs with replacement, then whole floors within each job drawn. A job where nothing passes on either side is left out of both, and named.
 - **Sure, questions, found,** before and after, for every floor, whatever counts as a pass. A line of its own names each floor where an item
-  sure in every reading before is sure in none after, or where fewer are sure in all. It counts by item, so as many newly sure do not hide it.
+  sure in every reading before is sure in none after, or where fewer are sure in all. It counts by item, so as many newly sure do not hide it. Records that do not tell what is sure get no such line.
 - **By floor and by job, for information:** how many win more than they lose, and the sign test.
 
 **The verdict,** one for each piece, none for all together: rooms that gain would hide doors that lose.

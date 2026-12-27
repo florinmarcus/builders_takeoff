@@ -391,3 +391,16 @@ def test_sure_is_counted_by_item():
     # Fewer in all is a fall too, though no item falls in both readings.
     r = one([side(range(5))] * 2, [side(range(5)), side(range(1))])
     assert "- **Sure falls:** F-100 g 0 no longer sure, 0 newly sure (5 / 5 to 5 / 1)." in C.to_text([r])
+
+
+def test_records_that_do_not_tell_sure_do_not_break_the_report():
+    def side(told):
+        return [Record("rooms", "F-100", "g", f"R{n}", True, 0, *((True, True) if n < told else (None, None))) for n in range(4)]
+    for before, after in ((4, 0), (0, 4), (4, 3), (3, 0)):
+        for second in (after, 4):
+            text = C.to_text([one([side(before)] * 2, [side(after), side(second)])])
+            assert "Sure falls" not in text and "## rooms: not proven" in text
+    # One floor of two whose records after say nothing: its cells are dashes.
+    def two(told):
+        return [Record("rooms", "F-100", "g", "R1", True, 0, True, True), Record("rooms", "F-101", "g", "R1", None, 0, *told)]
+    assert "| F-101 g | 1 | 1 / 1 | - | 0 / 0 | - | 1 / 1 | - |" in C.to_text([one([two((True, True))] * 2, [two((None, None))] * 2)])

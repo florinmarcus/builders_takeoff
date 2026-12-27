@@ -155,6 +155,8 @@ class Tally:
     @property
     def sure_falls(self) -> bool:
         """By item, so that as many newly sure do not hide it; or fewer in all, when no item falls in every reading."""
+        if self.before.sure is None or self.after.sure is None:
+            return False                                               # not told
         return self.sure_lost > 0 or total(self.after.sure) < total(self.before.sure)
 
 
@@ -531,7 +533,7 @@ def states_table(r: Result) -> list[str]:
         return ["Sure, questions and found: not in these records."]
     out = ["| Floor | Counted | Sure before | Sure after | Questions before | Questions after | Found before | Found after |", "|" + "---|" * 8]
     for name, t in [*((floor_name(*where), t) for where, t in r.by_floor.items() if t.counted), ("all", r.all)]:
-        cells = [_slash(x) for x in (t.before.sure, t.after.sure, t.before.asked, t.after.asked, t.before.found, t.after.found)]
+        cells = [_slash(x or [None]) for x in (t.before.sure, t.after.sure, t.before.asked, t.after.asked, t.before.found, t.after.found)]
         out.append(f"| {name} | {t.counted} | " + " | ".join(cells) + " |")
     return out
 
