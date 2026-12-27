@@ -33,6 +33,7 @@ from bim.reader.job.title_block import within
 from bim.reader.job.titles import KINDS, has, plain
 
 STRAY = 2                       # one name alone is a note
+LIST = 3                        # so many titles on a page with no drawing are a list
 LEAST_M2 = 10.0                 # no floor of a building is smaller
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
@@ -98,7 +99,10 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
         chosen, _ = _pick(at, group, dims, byp, out)
         for _, same in chosen:
             roofs.setdefault((house, storey), (same[0], at))
-        out.left_out += [(d.id, "the reader takes one ceiling plan a floor: another is used") for _, same in chosen for d in same if d.id != roofs[house, storey][0].id]
+        all_ = [d for _, same in chosen for d in same]
+        if len(all_) > 1:
+            out.questions.append(Question("which ceiling plan of a floor to use", f"{len(all_)} ceiling plans show {at}{', in parts' if len(chosen) > 1 else ', and nothing on them says which one counts'}; the reader takes one a floor.",
+                                          tuple(f"{d.id}: {d.title}" for d in all_), f"The ceilings of {at}.", f"{all_[0].id} is used, the others are left out.", **_where(all_)))
     for (house, storey), group in sorted(_floors(plans).items(), key=lambda f: (f[0][0], height(f[0][1]))):
         _one_floor(house, storey, group, dims, byp, roofs, out)
     drawing = {d.id: d for d in drawings}
@@ -141,7 +145,8 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
         out.questions.append(Question("drawings nobody has named", f"{len(none)} drawing(s) have no title we can read, and were not looked at in time or could not be told.", ("look at them", "carry on without them"),
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(none)))
     out.left_out += [(d.id, "a page of words, no drawing on it") for d in drawings if not d.said.kind and d.id not in unnamed]
-    unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None
+    lists = {p.id for p in pages if sum(d.box is None for d in p.drawings) >= LIST and not any(d.box for d in p.drawings)}       # a list of the job's drawings; a floor it names that has no plan shows below
+    unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None and d.page not in lists
                 and (d.named_by == "the sheet's title" or d.scale_by == "by its title")            # else a bare word: a floor that has no plan shows below
                 and (d.said.storeys or has(plain(d.title), ["floor", "floors"]) and not any(o.page == d.page and o.said.kind == "floor plan" and o.box for o in drawings))]      # "Floor Plans" over them all; "Tree Plan"
     if unplaced:

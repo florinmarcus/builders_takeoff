@@ -138,7 +138,7 @@ def test_ceilings_are_chosen_as_plans_are(go):
     got = go(a=ground(), b=old, c=new)
     assert got.drawing[got.rec["plans"][0]["ceiling"]]["file"] == "c.pdf" and got.ends["left out"] == ["b.pdf"] and not got.asked
     got = go(a=ground(), b=one("Ground Floor Ceiling Plan Part 1", "QX/303"), c=one("Ground Floor Ceiling Plan Part 2", "QX/304"))
-    assert got.rec["plans"][0]["ceiling"] and got.ends["left out"] == ["c.pdf"]
+    assert got.rec["plans"][0]["ceiling"] and list(got.asked) == ["which ceiling plan of a floor to use"]           # half a ceiling is not said by leaving it out
 
 
 def test_two_ceilings_on_one_sheet_and_one_plan(go):
@@ -369,6 +369,11 @@ def test_moved_walls_under_one_revision_are_a_question(go):
     assert "which revision is the latest" in got.asked and len(got.ends["asked"]) == 1
 
 
+def test_two_ceiling_plans_that_nothing_tells_apart_are_a_question(go):
+    got = go(a=ground(), b=one("Ground Floor Ceiling Plan", "QX/303"), c=one("Ground Floor RCP", "QX/304", rooms=("Kitchen",)))
+    assert list(got.asked) == ["which ceiling plan of a floor to use"] and got.rec["plans"][0]["ceiling"]
+
+
 def test_the_pages_of_a_report_with_drawings_are_no_revisions(go):
     pages = [one("Report", "2431-1", rev="", rooms=(), dims=False, after=note(f"Page {k}")) for k in (1, 2)]
     assert "which revision is the latest" not in go(a=pages[0], b=pages[1]).asked
@@ -480,6 +485,17 @@ def test_a_bare_word_with_no_drawing_by_it(go):
     s.block("Sections", "QX/500")
     assert not go(a=ground(), s=s).asked
     assert "First" in go(a=first(plan=False), b=ground()).asked["a plan we cannot find on its sheet"]
+
+
+def test_a_list_of_the_drawings_is_no_sheet_of_plans(go):
+    s = Sheet()
+    for k, name in enumerate(("Ground Floor Plan", "First Floor Plan", "Second Floor Plan")):
+        s.text(60, 100 + 20 * k, name, 6.5)
+        for x in (300, 400, 500):
+            s.text(x, 100 + 20 * k, "sent by post")
+    assert not go(a=ground(), b=first(), c=one("Second Floor Plan", "QX/303"), s=s).asked
+    got = go(a=ground(), b=first(), s=s)
+    assert list(got.asked) == ["a floor with no plan"] and "second" in got.asked["a floor with no plan"]
 
 
 def test_one_type_of_flat_is_not_the_name_of_the_building(go):
