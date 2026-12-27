@@ -463,7 +463,7 @@ Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but 
   b: failed before, passes after. c: the other way. One that flips between readings is noise and in neither.
 - **Wrong with no flag** is no pass, whatever the question. It is **new** when every reading after has it and none before; the rest go under "look at these". With one reading a side any new one
   counts, and the reason says so. It is **cured** when every reading before has it and none after: that is a win in b and in the gain, though the item is now a question. Fewer is not cured: it is
-  shown and not won. False doors are a count: new is the fewest after above the most before, and 9 to 8 wins nothing.
+  shown and not won, unless the item now passes in every reading and before in none. False doors are a count: new is the fewest after above the most before, and 9 to 8 wins nothing.
 - **Gain:** the change in the pass rate, each item counted by its share of readings passed.
 - **Margin:** 2,000 redraws, seed 20261227: whole jobs with replacement, then whole floors within each job drawn. A job where nothing passes on either side is left out of both, and named.
 - **Sure, questions, found,** before and after, for every floor, whatever counts as a pass. A line of its own names each floor where an item

@@ -404,3 +404,10 @@ def test_records_that_do_not_tell_sure_do_not_break_the_report():
     def two(told):
         return [Record("rooms", "F-100", "g", "R1", True, 0, True, True), Record("rooms", "F-101", "g", "R1", None, 0, *told)]
     assert "| F-101 g | 1 | 1 / 1 | - | 0 / 0 | - | 1 / 1 | - |" in C.to_text([one([two((True, True))] * 2, [two((None, None))] * 2)])
+
+
+def test_a_won_item_is_not_also_listed_as_not_won():
+    def side(passed, wrong):
+        return [Record("rooms", "F-100", "g", "R1", passed, wrong)]
+    r = one([side(True, 1), side(False, 0)], [side(True, 0)] * 2)
+    assert r.all.won == 1 and "Fewer wrong with no flag" not in C.to_text([r])

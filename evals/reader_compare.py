@@ -78,7 +78,7 @@ class Item:
 
     @property
     def fewer(self) -> bool:
-        return sum(_wrong(self.new)) < sum(_wrong(self.old)) and not self.cured
+        return sum(_wrong(self.new)) < sum(_wrong(self.old)) and not self.won
 
     def sure(self, side: Sequence[Record | None]) -> bool | None:
         """Sure in every reading, in none, or None: in some, or not told."""
@@ -186,7 +186,7 @@ class Result:
     made: dict[tuple[str, str], int]                                   # readings made of each floor, a side
     nothing_passes: tuple[str, ...]                                       # nothing passes on either side: not in the gain or its margin
     look: tuple[Item, ...]                                             # wrong with no flag, not in every reading
-    fewer: tuple[Item, ...]                                            # wrong with no flag less often than before, and not cured
+    fewer: tuple[Item, ...]                                            # wrong with no flag less often than before, and not won
     verdict: str
     why: str
 
