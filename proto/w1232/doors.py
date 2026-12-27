@@ -24,22 +24,34 @@ sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that 
 from find import around, tiles
 from trace_walls import PROMPTS, ask
 
-from bim.bimmodel import Basis, BimModel, LeafSize, OpeningIn, Source, StoreyIn, Value, WallIn
+from bim.bimmodel import Basis, BimModel, OpeningIn, Source, StoreyIn, Value, WallIn
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
-from bim.bimmodel.leaf import hole_height_from_leaf
+from bim.reader.job.door_offer import (
+    DOORS,
+    OPEN,
+    WHAT,
+    doubts,
+    kind_and_leaf,
+    offset,
+    sizes,
+)
 from bim.reader.job.door_schedule import read_schedule
 from bim.reader.job.door_sheet import read_door_sheet
-from bim.reader.job.door_tags import Named, Tag, give_tags, printed_size, rooms_agree, tags_on
+from bim.reader.job.door_tags import (
+    Named,
+    Tag,
+    give_tags,
+    printed_size,
+    rooms_agree,
+    tags_on,
+)
 from bim.reader.job.doors import Host, candidates, point_on, swings
 from bim.reader.job.sheet_fit import fit
 from bim.reader.scale import scale_of
 from bim.reader.sheet_vectors import read_vectors
 
-DOORS = {"single door": ("single", 1), "pair of doors": ("pair", 2), "sliding door": ("sliding", 0), "cannot tell": ("not said", 0)}
-WHAT = {*DOORS, "opening with no door", "outside door or window", "lift door", "not a door"}
 BESIDE_M = (0.15, 0.3, 0.5)          # how far past the wall's face to look for the room there
-SHIFT_M = 0.15                       # a printed hole wider than the break is moved along by no more than this to stay in its wall
 
 
 def held_again(a: dict, st: str) -> tuple[BimModel, dict[str, str]]:
@@ -137,7 +149,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             p = (t.at[0] * by / 1000 - got.shift[0], -t.at[1] * by / 1000 - got.shift[1])
             if not any(o.mark == t.mark and math.dist(o.at, p) < 0.3 for o in tags):       # two halves of a floor both print it
                 tags.append(Tag(t.mark, p))
-    stands = {i: point_on(hosts[c.wall], c.middle) for i, c in places.items() if i in outside or said[i]["what"] not in ("not a door", "opening with no door")}
+    stands = {i: point_on(hosts[c.wall], c.middle) for i, c in places.items() if i in outside or said[i]["what"] not in ("not a door", OPEN)}
     given = give_tags(tags, stands, {i: c.swept for i, c in places.items()})
 
     m, q = held_again(a, st)
@@ -146,60 +158,32 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     doors, not_held = [], []
     for i in asked:
         c, what = places[i], said[i]["what"]
-        if what not in DOORS and what != "opening with no door":
+        if what not in DOORS and what != OPEN:
             continue
-        doubts, h, n = [], hosts[c.wall], g.length(hosts[c.wall].axis)
-        kind, (leaf, leaves) = ("door", DOORS[what]) if what in DOORS else ("opening", ("not said", 0))
+        h, n = hosts[c.wall], g.length(hosts[c.wall].axis)
+        kind, leaf, leaves = kind_and_leaf(what, c.leaves)
         mark = given.given.get(i) if kind == "door" else None
-        second = mark is not None and mark not in here
-        if what == "cannot tell":
-            doubts.append("the drawing does not show clearly what stands here")
-        if kind == "door" and leaves and c.leaves and leaves != c.leaves:
-            doubts.append(f"the AI says {leaf}, the curves show {c.leaves}")
-        if not c.broken:
-            doubts.append("the wall is drawn right through")
-        if kind == "door" and not c.leaves and mark is None:
-            doubts.append("no swing is drawn and no tag stands by it")
-        start, end = c.hole or (c.start, c.end)
-        width, height, size = Value(end - start, Basis.SCALED), Value(None, Basis.MISSING, q["head"]), None
-        s = agree = None
+        second, s, agree = mark is not None and mark not in here, None, None
         if mark is not None:
-            row = rows[mark]
-            agree = rooms_agree(row.rooms, tuple(Named(names.get(r, ())) for r in beside[i]))
-            if agree == "disagree" or (agree == "cannot be read" and second):
-                doubts.append(f"the schedule's rooms for tag {mark} and the plan's {agree}")
-            s = printed_size(row, 2 if leaf == "pair" or (leaf == "not said" and c.leaves == 2) else 1, c.end - c.start if c.leaves else None)
-            doubts += s.doubts
-        elif kind == "door":
-            doubts.append(given.doubts.get(i, "no tag stands by it" if rows else "no size is printed for it"))
-        # a doubt makes its door's printed size an assumed one, so no count by size takes it for sure
-        ids = [m.ask(d, st, (i, c.wall)).id for d in doubts]
+            agree = rooms_agree(rows[mark].rooms, tuple(Named(names.get(r, ())) for r in beside[i]))
+            s = printed_size(rows[mark], leaves, c.end - c.start if c.leaves else None)
+        why = list(doubts(what, c.leaves, c.broken, mark, second_sheet=second, rooms=agree or "", size=s,
+                          no_tag=given.doubts.get(i, "no tag stands by it" if rows else "")))
+        ids = [m.ask(d, st, (i, c.wall)).id for d in why]
+        start, end = c.hole or (c.start, c.end)
 
-        def printed(v, ids=ids):
-            return Value(v, Basis.ASSUMED, ids[0]) if ids else Value(v, Basis.SCHEDULE)
-        if s and s.leaf_w is not None:
-            size = LeafSize(printed(s.leaf_w), printed(s.leaf_h) if s.leaf_h is not None else Value(None, Basis.MISSING, q["head"]))
-        if s and s.hole_w is not None:
-            width = printed(s.hole_w)
-        if s and s.hole_h is not None:
-            height = printed(s.hole_h)
-        elif size is not None:
-            height = hole_height_from_leaf(size.height, q["frame"])
-
-        def offered(width, height, size, leaf=leaf, kind=kind, mark=mark, middle=(start + end) / 2, n=n, c=c, s=s):
-            at = middle - width.number / 2
-            fit_in = max(0.0, min(n - width.number, at))
-            return OpeningIn(wall=c.wall, kind=kind, offset=Value(fit_in if abs(fit_in - at) <= SHIFT_M else at, Basis.SCALED), sill=Value(0.0, Basis.ASSUMED, q["sill"]),
+        def offered(s, ids=ids, c=c, n=n, kind=kind, leaf=leaf, mark=mark, start=start, end=end):
+            width, height, size = sizes(s, ids[0] if ids else None, end - start, q["head"], q["frame"])
+            return OpeningIn(wall=c.wall, kind=kind, offset=Value(offset(n, (start + end) / 2, width.number), Basis.SCALED), sill=Value(0.0, Basis.ASSUMED, q["sill"]),
                              width=width, height=height, source=src, mark=mark, leaf=leaf, leaf_size=size, fire=rows[mark].fire if mark else "not said",
                              status_question=q["status"])
-        r = m.add_opening(offered(width, height, size))
-        if not r.accepted and size is not None:               # the printed size does not go into this wall: the door is there, its size is a question
-            doubts.append(f"its printed size does not fit: {r.message}")
-            m.ask(doubts[-1], st, (i, c.wall))
-            size, width, height = None, Value(end - start, Basis.SCALED), Value(None, Basis.MISSING, q["head"])
-            r = m.add_opening(offered(width, height, size))
+        r = m.add_opening(offered(s))
+        if not r.accepted and s is not None:                  # the printed size does not go into this wall: the door is there, its size is a question
+            why.append(f"its printed size does not fit: {r.message}")
+            m.ask(why[-1], st, (i, c.wall))
+            r = m.add_opening(offered(None))
         row = {"id": i, "wall": c.wall, "at": point_on(h, c.middle), "kind": kind, "what": what, "how": c.how, "curves": c.leaves, "leaf": leaf, "mark": mark,
-               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "sides": beside[i], "doubts": doubts}
+               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "sides": beside[i], "doubts": why}
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],

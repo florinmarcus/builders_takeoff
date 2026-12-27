@@ -7,9 +7,19 @@ import math
 import pytest
 
 from bim.bimmodel import geometry as g
+from bim.bimmodel.elements import Basis
+from bim.reader.job.door_offer import doubts, kind_and_leaf, offset, sizes
 from bim.reader.job.door_schedule import Row, read_schedule
 from bim.reader.job.door_sheet import read_door_sheet
-from bim.reader.job.door_tags import Named, Tag, give_tags, printed_size, rooms_agree, tags_on
+from bim.reader.job.door_tags import (
+    Named,
+    Size,
+    Tag,
+    give_tags,
+    printed_size,
+    rooms_agree,
+    tags_on,
+)
 from bim.reader.job.doors import FACE_M, Host, candidates, swings
 from bim.reader.job.sheet_fit import fit
 
@@ -58,6 +68,44 @@ def test_a_swing_past_square_is_a_door():                                       
 def test_a_pair_is_one_door_with_two_leaves():
     drawn = level(0, 0.1, (0, 2), (3.4, 6)) + arc((2.0, 0.1), 0.7, 0, 90) + arc((3.4, 0.1), 0.7, 180, 90)
     assert found([W], drawn) == [("W1", "swing", 2, 2.0, 3.4)]
+    assert places([W], drawn)[0].hole == pytest.approx((2.0, 3.4), abs=0.05)                # the curves meet in the middle; the hole goes on
+
+
+def test_two_leaves_hung_on_the_same_side_are_no_pair():
+    drawn = GAP + SWING + arc((2.2, 0.1), 0.6, 0, 90)
+    assert [c[2] for c in found([W], drawn)] == [1, 1]
+
+
+def test_a_door_in_a_wide_break_does_not_take_all_of_it_for_its_hole():                    # a glazed front with a door in it
+    [c] = places([W], level(0, 0.1, (0, 1.5), (4.0, 6)) + SWING)
+    assert c.hole is None and c.broken
+
+
+def test_a_leaf_that_would_shut_across_a_thick_wall_is_no_door_in_it():
+    thick = Host("W1", ((0, 0), (6, 0)), ((0, 0.6), (6, 0.6)))
+    assert found([thick], level(0, 0.6, (0, 2.5), (3.5, 6)) + arc((3, 0.1), 0.45, 45, 135)) == [("W1", "break", 0, 2.5, 3.5)]
+
+
+def test_a_door_goes_to_the_wall_that_is_open_not_to_the_nearer_one():
+    side = Host("W2", ((1.93, 0.1), (1.93, 3)), ((2.03, 0.1), (2.03, 3)))
+    drawn = GAP + arc((2.03, 0.13), 0.84, 0, 90) + [((1.93, 0.1), (1.93, 3)), ((2.03, 0.1), (2.03, 3))]
+    assert found([side, W], drawn) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+def test_a_curve_goes_on_as_it_turned_where_a_flatter_line_leaves_it():
+    joint, r = SWING[6][0], 1.9                                                             # at 45 degrees, where both run the same way
+    c = (joint[0] - r * math.cos(math.radians(45)), joint[1] - r * math.sin(math.radians(45)))
+    assert [round(s.radius, 2) for s in swings(SWING + arc(c, r, 45, 75, 6) + arc(c, r, 45, 15, 6))] == [0.84]
+
+
+def test_a_curve_that_bends_back_after_the_door_is_not_part_of_it():
+    assert [s.radius for s in swings(SWING + arc((2.03, 1.44), 0.5, -90, -150, 8))] [:1] == [pytest.approx(0.84, abs=0.02)]
+
+
+def test_a_leaf_drawn_in_short_pieces_is_not_part_of_the_curve():
+    leaf = [((2.03, 0.1 + 0.07 * i), (2.03, 0.17 + 0.07 * i)) for i in range(12)]
+    [s] = swings(SWING + leaf)
+    assert s.radius == pytest.approx(0.84, abs=0.005)
 
 
 def test_two_doors_side_by_side_are_not_a_pair():                                           # shut ends apart; and hinges back to back
@@ -84,6 +132,9 @@ def test_a_door_in_a_corner_goes_to_the_wall_it_shuts_in_not_the_one_it_opens_ag
     (arc((3, 1.0), 0.84, 0, 90), "an arc away from the wall"),
     (arc((3, 0.1), 1.9, 0, 90), "a curved stair"),
     (arc((3, 0.1), 0.84, 0, 20), "a scrap of a curve"),
+    (arc((3, 0.1), 0.84, 0, 270, 30), "most of a round table"),
+    ([tuple((3 + (x - 3) * 0.6, y) for x, y in s) for s in arc((3, 0.1), 0.84, 0, 90)], "a bath's oval end"),
+    (arc((3, 0.1), 0.84, 0, 45, 6) + arc((3 + 0.59 * math.sqrt(0.5), 0.1 + 0.59 * math.sqrt(0.5)), 0.25, 45, 90, 6), "a worktop's end, round in two sizes"),
 ])
 def test_what_is_no_swing_on_a_wall(curve, why):
     assert found([W], level(0, 0.1, (0, 6)) + curve) == [], why
@@ -149,9 +200,9 @@ def test_a_narrow_break_and_a_long_one_are_not_offered():
     assert found([W], level(0, 0.1, (0, 2), (2.3, 6))) == [] and found([W], level(0, 0.1, (0, 1), (4.5, 6))) == []
 
 
-def test_a_break_in_one_face_only_is_no_doorway():                                          # a cupboard front or a niche
-    drawn = GAP + [((2, 0), (2.9, 0))]
-    assert found([W], drawn) == []
+@pytest.mark.parametrize("y", [0, 0.1])
+def test_a_break_in_one_face_only_is_no_doorway(y):                                         # a cupboard front or a niche
+    assert found([W], GAP + [((2, y), (2.9, y))]) == []
 
 
 def test_a_wardrobe_front_away_from_a_wall_is_nothing():
@@ -222,6 +273,35 @@ def test_a_table_with_no_rules_and_one_of_windows_give_no_rows():
     assert read_schedule(*table(windows, [["W1", "Hall", "915", "2030"], ["W2", "Hall", "915", "1050"]], title="Window Schedule")).rows == {}
 
 
+def test_a_schedule_that_is_not_for_doors_gives_no_rows():
+    rows = [["R1", "Hall", "915", "2030"], ["R2", "Hall", "915", "2030"]]
+    heads = ["Ref", "Location", "Structural Width", "Structural Height"]
+    assert read_schedule(*table(heads, rows, title="Hatch Schedule")).rows == {}
+    assert read_schedule(*table(heads, rows, title="Windows, for doors see A2")).rows == {}
+    assert set(read_schedule(*table(heads, rows, title="Doors")).rows) == {"R1", "R2"}
+
+
+def test_the_mark_is_the_doors_not_its_types():
+    s = read_schedule(*table(["Type Mark", "Mark", "Door Leaf Width"], [["T3", "D1", "838"], ["T3", "D2", "762"]]))
+    assert set(s.rows) == {"D1", "D2"} and s.rows["D2"].leaves == ((0.762, None),)
+
+
+@pytest.mark.parametrize("cell", ["2040 x 826", "826 x 9999", "626 x 2040, 626 x 2040, 626 x 2040", "838/762"])
+def test_a_leaf_size_that_cannot_be_read_for_sure_says_so(cell):
+    s = read_schedule(*table(["Mark", "Room", "Leaf Size"], [["D1", "Hall", cell], ["D2", "Hall", "826 x 2040"]], wide=70))
+    assert s.rows["D1"].unread and not s.rows["D2"].unread
+
+
+def test_a_width_no_door_has_is_not_read():
+    s = read_schedule(*table(["Mark", "Room", "Door Leaf Width"], [["D1", "Hall", "8380"], ["D2", "Hall", "838"]]))
+    assert s.rows["D1"].unread and s.rows["D1"].leaves == ()
+
+
+def test_a_heading_that_says_both_leaves_is_not_doubled():
+    s = read_schedule(*table(["Mark", "Room", "Width both leaves"], [["D1", "Hall", "1524"], ["D2", "Hall", "1524"]]))
+    assert s.rows["D1"].leaf_is == "both leaves" and printed_size(s.rows["D1"], 2, 1.52).leaf_w == 1.524
+
+
 def test_a_mark_printed_twice_in_the_schedule_with_two_sizes_is_doubtful():
     a = ["D1", "Hall", "915", "2030", "906", "838", "1981", "-"]
     s = read_schedule(*table(FULL, [a, ["D1", "Hall", "840", "2030", "830", "762", "1981", "-"]]))
@@ -250,6 +330,8 @@ def test_a_pair_printed_as_two_leaves_is_their_sum():
     (row(leaves=((1.524, 1.981),), leaf_is="not told"), 2, 1.52, "one leaf or both"),
     (row(leaves=((0.838, 1.981),), unread="two rows"), 1, 0.84, "two rows"),
     (row(), 1, 0.84, "no size"),
+    (row(hole_w=0.915), 1, 0.60, "drawn"),
+    (row(leaves=((0.6, 2.04), (0.6, 1.98))), 2, 1.2, "heights"),
 ])
 def test_a_size_that_may_be_wrong_is_a_question(r, leaves, drawn, word):
     assert any(word in d for d in printed_size(r, leaves, drawn).doubts)
@@ -265,6 +347,21 @@ def test_a_tag_goes_to_the_one_door_clearly_nearest():
 def test_a_tag_between_two_doors_goes_to_neither():
     got = give_tags([Tag("D1", (2.4, 0.5))], {"K1": (2.0, 0.05), "K2": (2.9, 0.05)})
     assert got.given == {} and set(got.doubts) == {"K1", "K2"}
+
+
+@pytest.mark.parametrize("near, far", [(0.8, 1.15), (0.05, 0.3)])
+def test_a_little_nearer_is_not_clearly_nearer(near, far):
+    assert give_tags([Tag("D1", (0, 0))], {"K1": (near, 0), "K2": (-far, 0)}).given == {}
+
+
+def test_a_tag_as_near_to_a_door_that_has_its_own_is_still_a_question():
+    got = give_tags([Tag("D1", (2.45, 0.5)), Tag("D2", (2.9, 0.05))], {"K1": (2.0, 0.5), "K2": (2.9, 0.1)})
+    assert got.given == {"K2": "D2"} and "K1" in got.doubts
+
+
+def test_a_tag_printed_again_in_a_list_is_not_a_tag_with_no_door():
+    got = give_tags([Tag("D1", (2.4, 0.1)), Tag("D1", (40, 3))], {"K1": (2.45, 0.05)})
+    assert got.given == {"K1": "D1"} and got.no_door == ()
 
 
 def test_two_tags_for_one_door_and_one_tag_for_two_doors_are_questions():
@@ -294,11 +391,18 @@ def test_a_tag_with_no_door_is_listed_never_held():
 
 
 def test_a_tag_whose_text_is_split_in_two_is_still_read():
-    words = [("I.DR-0", (10, 10, 18, 13)), ("5.1.D", (18.4, 10, 25, 13)), ("D2", (40, 10, 44, 13)), ("D20", (60, 10, 66, 13))]
-    assert sorted((t.mark, round(t.at[0], 1)) for t in tags_on(words, {"I.DR-05.1.D", "D2"})) == [("D2", 42.0), ("I.DR-05.1.D", 17.5)]
+    words = [("X.DR-0", (10, 10, 18, 13)), ("5.1.D", (18.4, 10, 25, 13)), ("D2", (40, 10, 44, 13)), ("D20", (60, 10, 66, 13))]
+    assert sorted((t.mark, round(t.at[0], 1)) for t in tags_on(words, {"X.DR-05.1.D", "D2"})) == [("D2", 42.0), ("X.DR-05.1.D", 17.5)]
+
+
+def test_two_texts_apart_are_not_one_tag():
+    marks = {"X.DR-05.1.D"}
+    assert tags_on([("X.DR-0", (10, 10, 18, 13)), ("5.1.D", (30, 10, 37, 13))], marks) == []
+    assert tags_on([("X.DR-0", (10, 10, 18, 13)), ("5.1.D", (18.4, 20, 25, 23))], marks) == []
 
 
 @pytest.mark.parametrize("printed, sides, says", [
+    (("Snug",), (Named(("Lounge",)), Named(())), "cannot be read"),
     (("Hallway", "Store 1"), (Named(("Store 1",)), Named(("Hallway",))), "agree"),
     (("Hallway", "Store 1"), (Named(("Store 2",)), Named(("Hallway",))), "disagree"),
     (("Hallway", "Kitchen"), (Named(("Living area", "Kitchen")), Named(("Hallway",))), "agree"),
@@ -328,24 +432,37 @@ def test_two_sheets_line_up_by_their_grid_and_their_walls():
     assert f.ok and f.shift == pytest.approx((30, -7), abs=0.011) and f.share > 0.95
 
 
-def test_one_wall_read_far_off_the_plan_does_not_let_the_title_block_in():
-    walls = [((4 + i % 7, 0.3), (4 + i % 7, 8)) for i in range(30)] + WALLS
-    title = [(f"note {i}", (-60 + i % 3, 3.0 * (i % 5))) for i in range(20)]
-    f = fit(GRID + title, [*walls, ((-400, 4), (8, 4))], moved(GRID, 30, -7) + moved(title, 5, 2), moved(walls, 30, -7))
+def blocks(n, x):
+    """Notes beside the plan in n blocks, and the same notes on the other sheet, each block laid out elsewhere."""
+    one = [(f"note {j} {i}", (x + 8 * j + i % 3, 2.0 * i)) for j in range(n) for i in range(12)]
+    return one, [(t, (p[0] + 5 + 9 * (k // 12), p[1] + 2 + 3 * (k // 12))) for k, (t, p) in enumerate(one)]
+
+
+@pytest.mark.parametrize("walls", [WALLS, [((4 + i % 17, 0.3), (4 + i % 17, 8)) for i in range(60)] + WALLS + [((-400, 4), (8, 4))]])
+def test_notes_beside_the_plan_do_not_pull_the_sheets_apart(walls):                         # nor when one wall was read far off the plan
+    one, two = blocks(8, 60 if walls is WALLS else -120)
+    f = fit(GRID + one, walls, moved(GRID, 30, -7) + two, moved(WALLS, 30, -7) + moved(walls[:60], 30, -7))
     assert f.ok and f.shift == pytest.approx((30, -7), abs=0.011)
 
 
-def test_words_of_the_title_block_do_not_pull_the_sheets_apart():
-    title = [(f"note {i}", (60 + i % 3, 3.0 * i)) for i in range(20)]
-    f = fit(GRID + title, WALLS, moved(GRID, 30, -7) + moved(title, 5, 2), moved(WALLS, 30, -7))
+def test_labels_that_agree_on_a_wrong_shift_are_judged_by_the_walls():
+    notes = [(f"note {i}", (6.0 + i % 3, 1.0 + i % 6)) for i in range(12)]
+    f = fit(GRID + notes, WALLS, moved(GRID, 30, -7) + moved(notes, 5, 2), moved(WALLS, 30, -7))
+    assert f.ok and f.shift == pytest.approx((30, -7), abs=0.011)
+
+
+def test_numbers_printed_all_over_say_nothing():
+    dims = [(str(50 + n), (4 + 0.4 * ((i * 7 + n) % 40), 0.2 * ((i * 3 + n) % 40))) for n in range(12) for i in range(40)]
+    f = fit(GRID + dims, WALLS, moved(GRID, 30, -7) + moved(dims, 12, 3), moved(WALLS, 30, -7))
     assert f.ok and f.shift == pytest.approx((30, -7), abs=0.011)
 
 
 @pytest.mark.parametrize("grid, walls, why", [
     (moved(GRID, 30, -7), moved([((4, 1), (20, 1)), ((9.1, 0.3), (9.1, 8)), ((4, 5), (20, 5))], 30, -7), "the walls are not there"),
-    (moved(GRID[:2] + GRID[5:7], 30, -7), moved(WALLS, 30, -7), "too few grid lines in common"),
+    (moved([GRID[4], GRID[5]], 30, -7), moved(WALLS, 30, -7), "too few grid lines in common"),
     ([(t, (1.5 * p[0], 1.5 * p[1])) for t, p in GRID], [tuple((1.5 * p[0], 1.5 * p[1]) for p in s) for s in WALLS], "drawn at another scale"),
     ([], moved(WALLS, 30, -7), "no grid"),
+    (moved(GRID, 30, -7), moved([WALLS[2], WALLS[3], WALLS[5]], 30, -7), "only the walls one way are there"),
     (moved(GRID, 30, -7) + moved(GRID, 38, -13), moved(WALLS, 30, -7) + moved(WALLS, 38, -13), "two places fit as well"),
 ])
 def test_sheets_that_do_not_fit_carry_nothing(grid, walls, why):
@@ -361,7 +478,9 @@ def test_a_true_curve_on_a_page_is_a_swing_as_joined_lines_are(tmp_path, turn):
     page = (doc := pymupdf.open()).new_page(width=600, height=600)
     pt = 72 / 25.4
     k = 0.05                                                                               # 1:50, so 1 mm of paper is 50 mm
-    at = lambda x, y: pymupdf.Point((20 + x / k) * pt, (100 - y / k) * pt)                 # noqa: E731
+
+    def at(x, y):
+        return pymupdf.Point((20 + x / k) * pt, (100 - y / k) * pt)
     for a, b in GAP:
         page.draw_line(at(*a), at(*b))
     q = 0.5523 * 0.84                                                                      # a quarter circle as one curve
@@ -392,3 +511,71 @@ def test_a_doorway_painted_over_a_solid_wall_is_a_break(tmp_path):
     wall = Host("W1", ((1, -5), (7, -5)), ((1, -4.9), (7, -4.9)))
     [c] = candidates([wall], [], read_door_sheet(tmp_path / "a.pdf").ink(50))
     assert (c.how, c.start, c.end) == ("break", pytest.approx(2.0, abs=0.05), pytest.approx(2.9, abs=0.05))
+
+
+# ---- what is sure -------------------------------------------------------------------------------------------------
+
+FITS = Size(0.838, 1.981, 0.915, 2.030, ())
+
+
+def test_a_door_with_a_swing_a_break_a_tag_and_a_size_is_sure():
+    assert doubts("single door", 1, True, "D1", rooms="agree", second_sheet=True, size=FITS) == ()
+    assert doubts("single door", 1, True, "D1", rooms="cannot be read", size=FITS) == ()       # on its own sheet, a schedule with no rooms
+    assert doubts("sliding door", 0, True, "D1", rooms="agree", size=FITS) == () and doubts("opening with no door", 0, True, None) == ()
+
+
+@pytest.mark.parametrize("args, more, word", [
+    (("cannot tell", 1, True, "D1"), {"rooms": "agree"}, "clearly"),
+    (("single door", 1, False, "D1"), {"rooms": "agree"}, "drawn right through"),
+    (("opening with no door", 0, False, None), {}, "drawn right through"),
+    (("single door", 2, True, "D1"), {"rooms": "agree"}, "the curves show 2"),
+    (("pair of doors", 1, True, "D1"), {"rooms": "agree"}, "the curves show 1"),
+    (("single door", 0, True, None), {}, "no swing"),
+    (("single door", 1, True, None), {}, "no size is printed"),
+    (("single door", 1, True, None), {"no_tag": "tag D1 stands as near to another door"}, "another door"),
+    (("single door", 1, True, "D1"), {"rooms": "disagree"}, "disagree"),
+    (("single door", 1, True, "D1"), {"rooms": "cannot be read", "second_sheet": True}, "cannot be read"),
+    (("single door", 1, True, "D1"), {"rooms": "agree", "size": Size(0.8, 2.0, None, None, ("two rows",))}, "two rows"),
+])
+def test_every_reason_a_door_is_not_sure(args, more, word):
+    [d] = [d for d in doubts(*args, **more) if word in d]
+    assert d
+
+
+def test_a_doubted_size_is_assumed_and_a_sure_one_is_the_schedules():
+    width, height, leaf = sizes(FITS, None, 0.9, "Q1", "Q2")
+    assert (width.number, width.basis, height.number, leaf.width.number, leaf.width.basis) == (0.915, Basis.SCHEDULE, 2.030, 0.838, Basis.SCHEDULE)
+    width, height, leaf = sizes(FITS, "Q9", 0.9, "Q1", "Q2")
+    assert {(v.basis, v.question) for v in (width, height, leaf.width, leaf.height)} == {(Basis.ASSUMED, "Q9")}
+
+
+def test_with_no_printed_size_the_width_is_the_drawn_one_and_no_leaf_is_made_up():
+    width, height, leaf = sizes(None, "Q9", 0.9, "Q1", "Q2")
+    assert (width.number, width.basis, height.number, height.question, leaf) == (0.9, Basis.SCALED, None, "Q1", None)
+
+
+def test_a_leaf_alone_gives_the_holes_height_and_a_hole_alone_no_leaf():
+    width, height, leaf = sizes(Size(0.838, 1.981, None, None, ()), None, 0.9, "Q1", "Q2")
+    assert (width.basis, height.question, leaf.height.number) == (Basis.SCALED, "Q2", 1.981) and height.number == pytest.approx(2.031)
+    width, height, leaf = sizes(Size(None, None, 0.915, None, ()), None, 0.9, "Q1", "Q2")
+    assert (width.number, height.question, leaf) == (0.915, "Q1", None)
+
+
+def test_a_door_beside_the_walls_end_is_moved_in_a_little_never_far():
+    assert offset(6.0, 0.4, 0.9) == 0.0 and offset(6.0, 5.6, 0.9) == pytest.approx(5.1) and offset(6.0, 3.0, 0.9) == pytest.approx(2.55)
+    assert offset(6.0, 0.1, 0.9) == pytest.approx(-0.35)
+
+
+def test_the_leaves_a_size_covers():
+    assert [kind_and_leaf(*x) for x in (("single door", 1), ("pair of doors", 2), ("cannot tell", 2), ("sliding door", 0), ("opening with no door", 0))] == [
+        ("door", "single", 1), ("door", "pair", 2), ("door", "not said", 2), ("door", "sliding", 1), ("opening", "not said", 0)]
+
+
+def test_a_table_ruled_with_thin_bars_has_one_rule_for_each(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    page = (doc := pymupdf.open()).new_page(width=600, height=600)
+    page.draw_rect(pymupdf.Rect(100, 100, 101, 300), color=None, fill=(0, 0, 0))
+    page.draw_rect(pymupdf.Rect(100, 100, 300, 101), color=None, fill=(0, 0, 0))
+    doc.save(tmp_path / "a.pdf")
+    rules = read_door_sheet(tmp_path / "a.pdf").rules
+    assert sorted((round(a[0] - b[0]), round(abs(a[1] - b[1]))) for a, b in rules) == [(-71, 0), (0, 71)]
