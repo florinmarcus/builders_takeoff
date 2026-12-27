@@ -90,7 +90,7 @@ def test_door_and_window_in_an_outside_wall_need_no_status():
 
 # ---- leaf-size ------------------------------------------------------------------------------------------------
 
-def test_leaf_refuses_a_926_mm_leaf_in_an_826_mm_hole():
+def test_leaf_refuses_a_910_mm_leaf_in_an_810_mm_hole():
     r = refuse(house(), door(width=0.810, leaf="single", leaf_size=leaf(0.910)), "leaf-size")
     assert r.numbers == {"leaf_width": 0.910, "width": 0.810} and r.nearby == ("W2",)
 
