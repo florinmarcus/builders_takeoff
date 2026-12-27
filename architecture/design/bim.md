@@ -443,7 +443,7 @@ matrix leaves out (checked: our outline of each wall IfcOpenShell cuts matches i
 
 `tests/test_bim_plans.py`, marker `bim` (deselected by default): `uv sync --group bim`, then `uv run pytest -m bim`
 (about 2 minutes). Input: the public Duplex Apartment model (buildingSMART community, CC BY 4.0), fetched at test time
-from a pinned commit, sha256 checked, cached outside git. The answer key is read from the BIM model by containment:
+from a pinned commit, sha256 checked, cached outside git. The reference key is read from the BIM model by containment:
 Level 1 holds 10 rooms, 21 walls, 8 doors, 4 windows; Level 2 holds 10, 25, 8, 18.
 
 Step 1 history (16 Dec): three cuts (0.6, 1.2, 2.0 m) missed 10 walls near the ceiling (S3
@@ -460,7 +460,7 @@ a raw pointer), so the version is pinned.
 ## Stage 1, step 2: sheets, the drawing reader, the comparer (16 Dec)
 
 This diagram shows how a plan becomes a printed sheet, what the drawing reader takes from it, and where the comparer
-will score it against the answer key.
+will score it against the reference key.
 
 ```mermaid
 flowchart LR
@@ -473,7 +473,7 @@ flowchart LR
 
 Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today: the drawing reader returns
 `Wall` objects in sheet metres (y down), the comparer reads wall runs in sheet mm; the step that turns one into the
-other is not written. The drawing reader's own test checks its walls against the answer key directly
+other is not written. The drawing reader's own test checks its walls against the reference key directly
 ([drawing reader](bim-reader.md)).
 
 - `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any drawing reader ran: cut walls black (Revit poche,
@@ -523,7 +523,7 @@ increment 3. Choices, fixed before the code (17 Dec):
 | Line weights | wall outlines 0.35 mm, hatch 0.13 mm, doors and windows 0.18 mm, dimensions 0.13 mm | a firm's heavy cut line, light hatch |
 | Door | leaf as a line from the hinge, square to the wall, as long as the opening; a quarter arc (SVG arc) from the leaf's end back to the far jamb; hinge at the opening's first end, swing to the inside | survey: door swings on 8 of 8 jobs |
 | Window | the opening's outline plus one glass line along the wall's middle | |
-| External walls (the answer key) | walls marked `IsExternal` (Pset_WallCommon) whose outline touches the convex hull of all such walls within 10 mm: the Duplex's party walls are marked external but sit inside | the IFC flag alone would count party walls |
+| External walls (the reference key) | walls marked `IsExternal` (Pset_WallCommon) whose outline touches the convex hull of all such walls within 10 mm: the Duplex's party walls are marked external but sit inside | the IFC flag alone would count party walls |
 | Dimension chains | per side of the external walls' outer hull: tier 1, 1.0 m outside: break points at every corner and opening edge on that side; tier 2, 1.6 m outside: the overall. Witness tick: a 45 degree line 2 mm long; text in whole mm, 2.5 mm high, above the line (turned for vertical sides) | survey: tick-ended chains, 2 or 3 tiers outside |
 | Same drawing twice | byte-identical SVG | a test bed with no noise |
 

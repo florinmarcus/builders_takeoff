@@ -70,7 +70,7 @@ coordinator's yes (ADR 0052).
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
 | Pages before an edit or a commit | `architecture/ARCHITECTURE.md` and the page of the file's longest row in flows.md, opened by this session or this helper agent itself | Florin, 26 Dec 2026: "Perfect, let's do that"; one `where.py` query on "work plan" had opened every edit | guess (it shows a page was opened, not understood) | sessions that open the pages and still break a principle: ask for more than an open |
-| Pages before a worker | ARCHITECTURE.md, `design/bim.md`, `design/bim-model.md`; free: Explore, web-fetch, claude-code-guide, statusline-setup | the same yes; the free ones cannot change a file | guess | a worker type added that cannot write |
+| Pages before starting a session or sub-agent | ARCHITECTURE.md, `design/bim.md`, `design/bim-model.md`; free: Explore, web-fetch, claude-code-guide, statusline-setup | the same yes; the free ones cannot change a file | guess | a helper type added that cannot write |
 | Principles | at most 8, in ARCHITECTURE.md only | the manager's brief: short enough to print at every start | guess | a principle no design holds any more |
 | Sentence in a brief (`BRIEF_WORDS`) | at least 5 words after "Principle N:" | stops a bare number or "yes"; the review judges the rest | guess | honest lines refused, or empty ones let through |
 | Exempt briefs (`grandfathered`) | on `main` before the merge that brought ADR 0113 | work already briefed is not stopped halfway | seen | - |

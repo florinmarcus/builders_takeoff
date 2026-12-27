@@ -23,6 +23,24 @@ flowchart LR
     ratchet -- "none worse" --> update["--update"] --> run
 ```
 
+<a id="which-check"></a>
+## Which check for which change
+
+Two different things. A **guard** says whether only what should move did move. The **five steps** say whether the output is
+better ([the eval standard](evals-standard.md)). A guard that passes is never a verdict.
+
+| The change is in | Guard | Then: is it better? |
+|---|---|---|
+| finders, habits, core, tolerances (`bim/reader/`, not `job/`), the drawing expert's prompts | every flavour green, then `python tools/real_run.py --check RUN_A RUN_B` (the two gates, below) | the five steps: the rooms and doors reading uses the same finders and habits |
+| `bim/reader/job/`, `proto/w1232/` and its prompts | small drawn cases. `real_run.py` does not run this code | the five steps |
+| a check or tolerance of the BIM model (`bim/bimmodel/`) | its pass and must-refuse tests | the five steps, when it can change what is held |
+| walls, by any of these | as its row | the five steps, with two things at step 4: `python -m evals.reader_compare` on rooms and doors, since a wall moves both; and `python proto/w1268/score.py RUN_DIR COUNT.json` on every known floor, before and after, two readings a side |
+| documents, gates, a scorer | the tests | none: say so in one line |
+
+**A change to walls gets no verdict from a tool** (P308): `proto/w1268/score.py` gives lengths for a floor, not items passed or not. Report
+found, missed and extra lengths and whether the outside ring closes, for each floor and job, with every floor that got worse.
+Rooms and doors carry the verdict; for the walls themselves say "not proven", and the manager decides.
+
 ## Flavours
 
 A flavour is a switch on the drawing generator (`bim/firm_sheet.py` for the Duplex, `vectors()` in the tests for the

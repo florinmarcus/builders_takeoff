@@ -105,8 +105,9 @@ One name per thing. New and changed code uses the name in the last column.
 | question | what is missing: a scale, a dimension, a type; never a guess | all | `question` |
 | assumption | a value taken without a printed figure, flagged on its line (rule 4) | Quantities, Take-off | `assumption` |
 | firm line | one line of the firm's own take-off | Evaluation | `firm_line` |
-| ideal set, drawings-only set, expected set | the firm's take-off cleaned; then only its drawn and implied lines; then rewritten once in our terms | Evaluation | [evals](evals.md) |
-| node | one kind of item, the names the expected set and the node judge use | Evaluation | `method/dictionary.v2.json` |
+| calibrated take-off | our approved reference for one work job, what we score against: the firm's drawn and implied lines rewritten in our terms, plus our own lines, each with its source. Retired names for it: answer key, static answer key, expected set, our full take-off, ruler. Where a page, a file or a login still says one of them, read this | Evaluation | `evals/expected_set.py`, `evals/answer_key.py`; S3 `calibrated/` ([data map](data-map.md)) |
+| ideal set, drawings-only set | the firm's take-off cleaned; then only its drawn and implied lines. The firm's, never ours | Evaluation | [evals](evals.md) |
+| node | one kind of item, the names the calibrated take-offs and the node judge use | Evaluation | `method/dictionary.v2.json` |
 | band | how far our quantity is from the firm's: within 10, 25, 50%, >50%, unit mismatch, not found | Evaluation | `band_of` |
 | run, rung | one eval run folder; one experiment: one change, two runs a side | Evaluation | `RUN`, rung |
 

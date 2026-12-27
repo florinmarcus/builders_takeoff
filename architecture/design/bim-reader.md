@@ -117,7 +117,7 @@ Boundary (in the test): cut walls only, straight only; no curved walls, no dashe
 no rooms. Frame: metres on the sheet, origin its top-left corner, y down (sheet mm x scale / 1000); placing the plan
 on a site origin is out of scope.
 
-Answer key: each Level 1 wall IfcOpenShell cuts (17), its axis = the midline of its body seen from above (the
+Reference key: each Level 1 wall IfcOpenShell cuts (17), its axis = the midline of its body seen from above (the
 minimum-area rectangle of the outline), from end to end; thickness = that rectangle's short side. Not the IFC
 `Axis` line: Revit puts it on the wall's core, 20 to 28 mm off the body's middle on the brick-on-block walls, and a
 solid black wall on a plan does not show its core.

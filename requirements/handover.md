@@ -2,7 +2,7 @@
 
 For the next manager session. Open [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) (the 8 principles),
 [bim.md](../architecture/design/bim.md) and [bim-model.md](../architecture/design/bim-model.md) first: the gates block
-edits, commits and starting a worker until you have. Then this file, the work plan and the parking lot. This file is
+edits, commits and starting a session until you have. Then this file, the work plan and the parking lot. This file is
 overwritten at each handover; git keeps the old ones.
 
 ## Where we are, in one picture
@@ -108,9 +108,9 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 - BIM model first, take-off second. No shortcut from a drawing to a quantity.
 - One change at a time; reproduce a failure in a test before fixing it; prototype first, then design.
 - Opinionated over undecided: a wrong default that is scored gets found and fixed; an unscored line is a hole.
-- Workers need Florin's own words in their own chat for S3 writes, merges outside this repo, deletes and big
+- Developers need Florin's own words in their own chat for S3 writes, merges outside this repo, deletes and big
   steps. Batch those asks; give him the exact line to paste.
-- Autonomy (21 Dec): the manager decides worker questions itself; when unsure, asks 2+ independent subagents.
+- Autonomy (21 Dec): the manager decides developers' questions itself; when unsure, asks 2+ independent subagents.
 
 ## Open asks for Florin
 
