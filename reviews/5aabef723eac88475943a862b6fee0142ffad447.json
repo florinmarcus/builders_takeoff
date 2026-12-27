@@ -1,0 +1,98 @@
+{
+  "tree": "5aabef723eac88475943a862b6fee0142ffad447",
+  "head": "c540e09f9020e3d4ef576e5c8204895d09e8b929",
+  "base": "22c0bd289963ff9eb2880f97da72afece30c8fb7",
+  "branch": "claude/bim-w1.266",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T11:29:31Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.266.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/layers.py",
+      "problem": "In `layered`, the base layer is only the single longest strip (`wall = _layers(base, [base])`), and the PART test measures against `wall[0].cover`, not against the longer layer. This breaks layers drawn in pieces, in two ways (worked out from the code, not run).\n(1) Strip A is 0 to 6 m, and the other layer B is in pieces 0 to 4.5 m and 4.8 to 10 m. A is the base and shares 5.7 of its 6 m with B, so it passes. A 0 to 6 m wall is joined, although A runs along only about 60% of the longer layer. No PART question is asked, and B's pieces are removed from `left`. The design and the `ALONG` comment say this must be a question.\n(2) Both layers are cut by the same window: A at 0 to 4 and 5.4 to 10 m, and B the same. Only the 5.4 to 10 m stretch is joined, but all of B's pieces are consumed. The 0 to 4 m stretch stays held by one leaf, with no wall and no question.",
+      "fix": "Make the base layer every outside strip on the base's two lines: group with `_layers(base, left)` and take the group that holds `base`, so its pieces count together. Make the PART test use the longest cover in the wall (`_together(wall[0], x) < ALONG * max(y.cover for y in wall)`), or an equivalent check against each pair's longer layer. Add drawn cases to tests/test_wall_layers.py for both examples: the first must ask PART, and the second must join both stretches or ask. Re-run the floor counts if any result changes."
+    },
+    {
+      "file": "architecture/design/bim-model-inside.md",
+      "problem": "The W1.266 result table does not add up. The row 'B-004, the four other floors' (150 rooms, found 147 / 147, sure 134 / 131) disagrees with the other rows. With it, rooms sum to 386 / 394, not the 347 / 355 in the 'all' row, and found and sure also overshoot their totals. Taking the 'all', 'fourth floor' and 'every other job' rows as right, the row would be 111 rooms, found 108 / 108 before and after, sure 97 / 96 before and after.",
+      "fix": "Recount from the saved readings and correct the 'B-004, the four other floors' row, or whichever row is wrong, so that every column sums to the 'all' row. If the counts above are confirmed, use 111, 108 / 108, 108 / 108, 97 / 96 and 97 / 96."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The diagram in 'One wall of several layers' does not match the text below it or `layers.join`. It shows the inside-wall, half-on, 80% and 600 mm questions being asked before the check on whether the AI's traces left a layer standing alone. The code and the text ask nothing, for any of these, when the traces already cover the layers. The diagram also leaves out the question asked when a joined wall would have to move more than 25 mm on to a trace.",
+      "fix": "Redraw the diagram so the check 'did the traces leave a layer standing by itself?' gates both the questions and the join. Add the branch from settling to 'a question' for a trace of the same wall more than 25 mm away."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/layers.py",
+        "bim/reader/job/second_space.py",
+        "tests/test_rooms_step.py",
+        "tests/test_second_space.py",
+        "tests/test_wall_layers.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/layers.py",
+          "problem": "In `layered`, the base layer is only the single longest strip (`wall = _layers(base, [base])`), and the PART test measures against `wall[0].cover`, not against the longer layer. This breaks layers drawn in pieces, in two ways (worked out from the code, not run).\n(1) Strip A is 0 to 6 m, and the other layer B is in pieces 0 to 4.5 m and 4.8 to 10 m. A is the base and shares 5.7 of its 6 m with B, so it passes. A 0 to 6 m wall is joined, although A runs along only about 60% of the longer layer. No PART question is asked, and B's pieces are removed from `left`. The design and the `ALONG` comment say this must be a question.\n(2) Both layers are cut by the same window: A at 0 to 4 and 5.4 to 10 m, and B the same. Only the 5.4 to 10 m stretch is joined, but all of B's pieces are consumed. The 0 to 4 m stretch stays held by one leaf, with no wall and no question.",
+          "fix": "Make the base layer every outside strip on the base's two lines: group with `_layers(base, left)` and take the group that holds `base`, so its pieces count together. Make the PART test use the longest cover in the wall (`_together(wall[0], x) < ALONG * max(y.cover for y in wall)`), or an equivalent check against each pair's longer layer. Add drawn cases to tests/test_wall_layers.py for both examples: the first must ask PART, and the second must join both stretches or ask. Re-run the floor counts if any result changes."
+        }
+      ],
+      "seconds": 32.7,
+      "tokens": {
+        "input": 212638,
+        "output": 4599
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.266.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-inside.md",
+          "problem": "The W1.266 result table does not add up. The row 'B-004, the four other floors' (150 rooms, found 147 / 147, sure 134 / 131) disagrees with the other rows. With it, rooms sum to 386 / 394, not the 347 / 355 in the 'all' row, and found and sure also overshoot their totals. Taking the 'all', 'fourth floor' and 'every other job' rows as right, the row would be 111 rooms, found 108 / 108 before and after, sure 97 / 96 before and after.",
+          "fix": "Recount from the saved readings and correct the 'B-004, the four other floors' row, or whichever row is wrong, so that every column sums to the 'all' row. If the counts above are confirmed, use 111, 108 / 108, 108 / 108, 97 / 96 and 97 / 96."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The diagram in 'One wall of several layers' does not match the text below it or `layers.join`. It shows the inside-wall, half-on, 80% and 600 mm questions being asked before the check on whether the AI's traces left a layer standing alone. The code and the text ask nothing, for any of these, when the traces already cover the layers. The diagram also leaves out the question asked when a joined wall would have to move more than 25 mm on to a trace.",
+          "fix": "Redraw the diagram so the check 'did the traces leave a layer standing by itself?' gates both the questions and the join. Add the branch from settling to 'a question' for a trace of the same wall more than 25 mm away."
+        }
+      ],
+      "seconds": 42.0,
+      "tokens": {
+        "input": 187591,
+        "output": 5722
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 74.7,
+  "tokens": {
+    "input": 400229,
+    "output": 10321
+  }
+}
