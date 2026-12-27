@@ -236,7 +236,8 @@ flowchart TB
   lines and a page that is a picture go the same way. Ink is what is darker than the paper by 30 of 255; where that shows no drawing of 60 mm, by 10,
   for plans in pale grey. The title block, and the strip along the side or foot of the page it stands in, are not looked at.
 - **The same sheet twice**, under two names or in a set and by itself: same words in the same places, same ink. One stays, no question.
-- **An older revision** of a sheet is one with the same number and the same title, or the same drawings; it is left out and listed. S comes before P, T and C.
+- **An older revision** of a sheet is one with the same number and the same drawings, or the same title and no floor that only one of them shows; it is
+  left out and listed. S comes before P, T and C.
 - **Whose patch.** A title names the patch beside it, one to one. All titles of a sheet stand on the same side of their drawings: the side that gives the
   smallest sum of distances. The box is the patch and 8 mm round it.
 - **Which plan is measured.** For each building, storey and part of a floor, the best purpose, by the words of the drawing's title and of the sheet's:
@@ -244,7 +245,10 @@ flowchart TB
   ceilings, demolition and site plans are never measured for rooms. Of two plans of one purpose, the whole floor goes before a part of it; then one that names its
   rooms goes before one that does not (an engineer's plan), then the one with more printed dimensions; and a question says so. An existing plan stands
   back where there is a proposed one. "Level 1" is the first floor where the job has a level 0, or a ground floor and another plan of a first floor.
-- **A plan that is named and not found is a question**, never a line in the list of what was left out.
+- **No plan is dropped in silence.** The rules above only choose between plans of one floor. A floor that has a plan in the folder and none that is measured is a
+  question, whatever rule left it out. So is a plan that is named and not found on its sheet, a sheet of several drawings nobody can tell apart, a
+  drawing nobody has named, and a file that does not open.
+- **A detail or one flat taken for a floor** shows in its real size: a plan of less than a third of the largest plan of the job is a question.
 - **Nothing waits for an answer** (P276). A question says what was done meanwhile. A floor goes ahead with its question unless its box, storey or scale is not
   known at all.
 

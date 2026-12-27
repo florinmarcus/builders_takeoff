@@ -32,6 +32,8 @@ ROUND_MM = 8.0                  # the box: the drawing's patch and this round it
 LARGE = 0.3                     # an unnamed patch is a drawing when it is so large beside the largest one named
 UNNAMED_MM = 60.0
 ROW_MM = 60.0
+SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
+MIXED = "more than one drawing here"
 NAME_WORDS = 4                  # a room's name is no longer
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
 NEVER = 9
@@ -294,7 +296,8 @@ def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
 
 
 def _alike(a: Page, b: Page) -> bool:
-    if a.block.title and is_title(a.block.title) and plain(a.block.title) == plain(b.block.title):
+    x, y = ({(s, d.said.part) for d in p.drawings if d.said.kind == "floor plan" for s in d.said.storeys} for p in (a, b))
+    if a.block.title and is_title(a.block.title) and plain(a.block.title) == plain(b.block.title) and (x <= y or y <= x):      # never one floor for another
         return True
     return sorted((d.said.kind, d.said.storeys, d.said.part) for d in a.drawings) == sorted((d.said.kind, d.said.storeys, d.said.part) for d in b.drawings)
 
@@ -343,6 +346,10 @@ def choose(pages: Sequence[Page], dimensions: dict[str, int] | None = None) -> C
     if unplaced:
         out.questions.append(Question("a plan we cannot find on its sheet", f"{', '.join(d.title or d.id for d in unplaced[:6])}: the sheet says so, and we find no drawing there that is one plan.",
                                       ("show us where it is", "leave it out"), "Whether the right plan is measured.", "It is left out.", tuple((d.page, None) for d in unplaced)))
+    mixed = [d for d in drawings if d.said.kind == MIXED]
+    if mixed:
+        out.questions.append(Question("a sheet of several drawings we cannot tell apart", f"{len(mixed)} sheet(s) or parts of one show several drawings, with no title we can read by each.", ("show us the floor plans on them", "carry on without them"),
+                                      "A plan of a floor may be among them.", "We carry on without them.", tuple((d.page, d.box) for d in mixed)))
     houses = {d.said.building.lower() for d in plans if d.said.building}
     floors: dict[tuple[str, str], list[Drawing]] = {}
     for d in plans:
@@ -362,9 +369,33 @@ def choose(pages: Sequence[Page], dimensions: dict[str, int] | None = None) -> C
         out.questions.append(Question("no floor plan", "No drawing in the folder reads as a floor plan with a floor's name.", ("the plans will be sent", "one of these is a floor plan"),
                                       "Everything: rooms, walls and doors are measured from floor plans.", "Nothing is measured.", tuple((p.id, None) for p in live[:4])))
     else:
-        out.questions += _no_plan(live, out.plans)
+        out.questions += _all_left_out(pages, out.plans) + _no_plan(live, out.plans)
     out.questions = one_a_cause(out.questions)
     return out
+
+
+def _all_left_out(pages: Iterable[Page], plans: list[Plan]) -> list[Question]:
+    """The net under every rule that leaves a plan out: a floor that has a plan in the folder, and none that is measured."""
+    have, lost = {p.storey for p in plans}, {}
+    for d in _levels([d for p in pages for d in p.drawings if d.said.kind == "floor plan" or has(plain(d.title), ["plan", "plans", "layout", "layouts"])]):
+        for s in d.said.storeys:
+            if s not in have:
+                lost.setdefault(s, []).append(d)
+    if not lost:
+        return []
+    return [Question("a floor whose plans were all left out", f"The folder has a plan of: {', '.join(lost)}; each was left out (not to scale, demolition, a ceiling or another kind, an older sheet, or not found on its sheet).",
+                     ("measure from this one", "nothing to do on it", "a plan will be sent"), "These floors are in no quantity.", "They are left out.", tuple((g[0].page, g[0].box) for g in lost.values()))]
+
+
+def much_smaller(chosen: Sequence[tuple[Plan, Drawing, float | None]]) -> list[Question]:
+    """A detail or one flat taken for a whole floor shows in its real size, against the largest plan of the job."""
+    real = [(p, d, _area(d.box) * s * s) for p, d, s in chosen if s and d.box]
+    small = [(p, d) for p, d, a in real if a < SMALL * max(x for *_, x in real)]
+    if not small:
+        return []
+    names = ", ".join(f"the {p.storey} floor" + (f" of {p.building}" if p.building else "") for p, _ in small)
+    return [Question("a plan much smaller than the others", f"The plan of {names} is less than a third of the size of the largest plan.", ("it is the whole floor", "it is a detail, or one room or flat: leave it out"),
+                     "Whether these are floors at all.", "They are measured.", tuple((d.page, d.box) for _, d in small))]
 
 
 def one_a_cause(asks: Iterable[Question]) -> list[Question]:
@@ -498,4 +529,4 @@ def nameless(pages: Iterable[Page]) -> list[Drawing]:
     return [d for p in pages if not p.instead for d in p.drawings if not d.said.kind and (d.box or p.view.paper != "A4" or not p.view.texts) or d.said.kind == "floor plan" and not d.storey and d.box]
 
 
-__all__ = ["Choice", "Drawing", "Page", "Plan", "Question", "choose", "drop_old", "nameless", "not_in_folder", "one_a_cause", "read_page", "renamed"]
+__all__ = ["Choice", "Drawing", "Page", "Plan", "Question", "choose", "drop_old", "much_smaller", "nameless", "not_in_folder", "one_a_cause", "read_page", "renamed"]

@@ -13,6 +13,7 @@ pymupdf = pytest.importorskip("pymupdf")
 from bim.reader.job.drawing_list import (
     choose,
     drop_old,
+    much_smaller,
     nameless,
     not_in_folder,
     read_page,
@@ -410,6 +411,60 @@ def test_a_plan_named_and_not_found_is_a_question(tmp_path):
     assert len(got.plans) == 2 and "a plan we cannot find on its sheet" in {q.cause for q in got.questions}
 
 
+def causes(got):
+    return {q.cause for q in got.questions}
+
+
+def test_a_floor_whose_plans_are_all_left_out_is_a_question(tmp_path):
+    (a, fa), files = two_plans(tmp_path), []
+    for k, title in enumerate(("Second Floor Demolition Plan", "Third Floor Plan", "Attic Plan and Section")):
+        s = Sheet()
+        s.plan(80, 100, 240, 260)
+        s.titled(80, 400, title, None)
+        s.text(80, 407, "Not to scale", 4)
+        s.block(title, f"QX/70{k}")
+        files.append(s.save(tmp_path / f"{k}.pdf"))
+    got = choose(read(a.save(fa), *files))
+    q, = [q for q in got.questions if q.cause == "a floor whose plans were all left out"]
+    assert len(got.plans) == 2 and "second" in q.unclear and "third" in q.unclear and "attic" in q.unclear and "first" not in q.unclear
+
+
+def test_a_sheet_of_several_drawings_nobody_can_tell_apart_is_a_question(tmp_path):
+    (a, fa), s = two_plans(tmp_path), Sheet()
+    s.plan(80, 100, 240, 260, rooms=(), dims=False)
+    pages = read(a.save(fa), s.save(tmp_path / "b.pdf"))
+    got = choose([pages[0], renamed(pages[1], {"D3": ("more than one drawing here", "")})])
+    assert len(got.plans) == 2 and causes(got) == {"a sheet of several drawings we cannot tell apart"}
+
+
+def test_a_later_sheet_that_shows_other_floors_does_not_replace_the_first(tmp_path):
+    """The job's number read as the sheet's, and one title on both."""
+    files = []
+    for rev, t in (("A", "Ground Floor Plan"), ("B", "First Floor Plan")):
+        s = Sheet()
+        s.plan(80, 100, 240, 260)
+        s.titled(80, 400, t)
+        s.block("Proposed Floor Plans", "QX/300", rev)
+        files.append(s.save(tmp_path / f"{rev}.pdf"))
+    pages, _ = drop_old(read(*files))
+    assert not any(p.instead for p in pages)
+
+
+def test_a_plan_much_smaller_than_the_others_is_a_question(tmp_path):
+    s = Sheet()
+    s.plan(80, 100, 240, 260)
+    s.titled(80, 400, "Ground Floor Plan")
+    s.plan(400, 100, 100, 110, dims=False)
+    s.titled(400, 250, "Second Floor Plan")
+    s.block("Floor Plans")
+    page, = read(s.save(tmp_path / "a.pdf"))
+    got = choose([page])
+    by = {d.id: d for d in page.drawings}
+    q, = much_smaller([(p, by[p.drawing], 50) for p in got.plans])
+    assert "second" in q.unclear and "ground" not in q.unclear
+    assert not much_smaller([(p, by[p.drawing], 50 if p.storey == "ground" else 100) for p in got.plans])
+
+
 def test_a_row_of_a_table_is_no_title(tmp_path):
     s = Sheet()
     s.plan(80, 100, 240, 260)
@@ -447,6 +502,9 @@ def test_from_a_folder_to_settings(tmp_path):
     rec = json.loads((out / "record.json").read_text())
     assert [f["floor"] for f in rec["floors"]] == ["Ground floor", "First floor", "Second floor"] and not rec["questions"]
     assert "the same file" in rec["not_read"][0]
+    (up / "broken.pdf").write_bytes(b"no pdf")
+    subprocess.run([sys.executable, str(ROOT / "proto/w1274/start.py"), str(up), str(tmp_path / "out2"), "--no-ai"], check=True, capture_output=True)
+    assert "broken.pdf" in json.loads((tmp_path / "out2/questions/Q1.json").read_text())["unclear"]
     cfg = json.loads((out / "settings/second-floor/config.json").read_text())
     assert cfg["scale"] == 50 and cfg["plan_number"] == "QX/301" and pymupdf.open(cfg["plan"]).page_count == 1
     assert cfg["plan_box_mm"] == pytest.approx([72, 92, 328, 368], abs=5)

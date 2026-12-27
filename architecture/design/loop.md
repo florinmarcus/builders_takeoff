@@ -34,6 +34,10 @@ role, and the table of who talks to whom, does what, never does what: [AGENTS.md
 table does not say:
 
 - **Florin** owns decisions. The manager says what it will do in a few lines and waits for a yes.
+- **Standing words from Florin.** Nobody at either firm sees a list until we have something functional (26 Dec 2026;
+  [ADR 0116](../../decisions/0116-what-functional-means-and-one-loop-for-every-piece.md)): do not ask him for estimator time before that.
+  Developers may push finished work to new branches of their own and open a pull request for each (27 Dec). A guess may steer; only facts
+  stop work: a wrong number with no flag, a failing test, firm data at risk (27 Dec, his point in the manager's words).
 - **Manager**: keeps the [work plan](../../requirements/workplan.md). It starts each developer as a separate session,
   with the role and the brief in the first message, and archives that session once its work is merged.
 - **Developer**: a separate session, not a sub-agent of the manager. Its report says what changed, the tests, what is
@@ -54,14 +58,14 @@ table does not say:
 ## The loop for one work item
 
 One loop, four parts: the task contract. Its rules are in [AGENTS.md, The task contract](../../AGENTS.md); this is the
-picture, and the detail that does not fit there. Why:
+picture, and the rest of the rules, for each part. Why:
 [ADR 0119](../../decisions/0119-the-task-contract.md). Diamonds named "gate" are code; the others are people or sessions
 keeping a written rule.
 
 ```mermaid
 flowchart TD
     subgraph h["1. HAND-OFF: manager"]
-        b["brief, from the template"] --> rd{"developer: does it<br/>say every line of part 1?"}
+        b["brief, from the template"] --> rd{"developer: does it answer<br/>every heading of the template?"}
         rd -- "no: ask" --> b
     end
     subgraph d["2. DEVELOP: developer"]
@@ -106,7 +110,7 @@ the way along; the picture shows the last one.
 
 **Hand-off.**
 - The first message states the role and carries the brief or names it. [The template](../../requirements/briefs/TEMPLATE.md)
-  has a heading for every line of part 1. A docs-only task answers some with "none, because ...".
+  is part 1 in full. A docs-only task answers some with "none, because ...".
 - The brief says how many jobs and floors have the problem (step 1 of evaluate), so nobody builds for one drawing without
   knowing it.
 - The eval, the marks and the decision rule come first, in a pushed commit, so the public order shows they were not fitted to the result.

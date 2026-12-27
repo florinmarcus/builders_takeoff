@@ -29,6 +29,7 @@ from bim.reader.job.drawing_list import (
     Question,
     choose,
     drop_old,
+    much_smaller,
     nameless,
     not_in_folder,
     one_a_cause,
@@ -220,6 +221,10 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
     rivals = {i for p in first.plans if (alike := [o for o in p.others if job.drawing(o).said.rank == job.drawing(p.drawing).said.rank]) for i in (p.drawing, *alike)}
     values = {i: job.dimensions(i) for i in rivals}
     choice = choose(job.pages, {i: len(v) for i, v in values.items()})
+    closed = [u for u in job.unread if ": the same file as " not in u]
+    if closed:
+        asks.insert(0, Question("a file we could not read", f"{'; '.join(closed[:6])}{' and others' if len(closed) > 6 else ''}.", ("it will be sent again", "carry on without it"),
+                                "What is in it is in no quantity.", "We carry on without it.", ()))
     for q in [*asks, *choice.questions, *not_in_folder(job.pages, [f.name for f in job.files])]:
         job.ask(q)
     job.step(f"chose {len(choice.plans)} plans", t)
@@ -231,7 +236,8 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
         scales[d.id] = check(values.get(d.id) or job.dimensions(d.id), d.scales, page.view.paper, page.block.size)
         if scales[d.id].doubts:
             doubts.append(scale_question(d, scales[d.id], f"the {p.storey} floor" + (f" of {p.building}" if p.building else "")))
-    for q in one_a_cause(doubts):
+    small = much_smaller([(p, job.drawing(p.drawing), scales[p.drawing].scale) for p in choice.plans])
+    for q in [*one_a_cause(doubts), *small]:
         job.ask(q)
     job.step("checked the scales", t)
     t = time.time()

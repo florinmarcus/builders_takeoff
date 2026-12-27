@@ -1,0 +1,95 @@
+{
+  "tree": "5e079e6203fd03b7d03be65c0535c17576916f7d",
+  "head": "86128d74ddd806b53e42ab0ba7af2fdff91775a0",
+  "base": "04dda7c584d3fdfaf17f652e7443d2df8a2765d3",
+  "branch": "claude/bim-w1.277",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T16:19:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.277.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_bim_holes.py",
+      "problem": "Untested new rule: a ceiling area must take the basis of the hole's shift (`under.basis`) as well as the hole's own (bim-model-inside.md, \"for a ceiling, the shift's too\"). Every test that reads a ceiling under a hole has `under.basis` = CALCULATED. So deleting the `cut += [... h.under.basis ...]` lines in `_area_less` (bim/bimmodel/quantities.py) breaks no test, and a ceiling placed by an assumed shift would then read as calculated or by eye.",
+      "fix": "Add a case: ask a question, then add a hole with basis CALCULATED (or BY_EYE) and `under=Under(\"00\", (-DX, 0.0), Basis.ASSUMED, q)`. Assert that `ceiling_area(m, \"R1\")` is ASSUMED with question q, and that `floor_area(m, \"R3\")` keeps the hole's own basis."
+    },
+    {
+      "file": "architecture/design/bim-model.md",
+      "problem": "The new bullet 'Answers and what is read by eye' presents `read by eye` as an ordinary basis anyone may use. ADR 0121 point 4 says it is not approved by Florin: a trial for this one list only, and an exception to principle 3 (the AI never gives a number or a position; code did not find or measure it). Builders work from the design pages and need not read ADRs, so a later session would use it on other jobs without Florin's yes.",
+      "fix": "Add to that bullet, in plain words: `read by eye` is not approved by Florin. It is a trial for the one F-007 list only (ADR 0121 point 4) and a known exception to principle 3, waiting for Florin. Do not use it elsewhere until Florin approves. Link the principle, as the AI's wall traces exception is marked."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/hole_rules.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "tests/test_bim_answers.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_model.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_bim_holes.py",
+          "problem": "Untested new rule: a ceiling area must take the basis of the hole's shift (`under.basis`) as well as the hole's own (bim-model-inside.md, \"for a ceiling, the shift's too\"). Every test that reads a ceiling under a hole has `under.basis` = CALCULATED. So deleting the `cut += [... h.under.basis ...]` lines in `_area_less` (bim/bimmodel/quantities.py) breaks no test, and a ceiling placed by an assumed shift would then read as calculated or by eye.",
+          "fix": "Add a case: ask a question, then add a hole with basis CALCULATED (or BY_EYE) and `under=Under(\"00\", (-DX, 0.0), Basis.ASSUMED, q)`. Assert that `ceiling_area(m, \"R1\")` is ASSUMED with question q, and that `floor_area(m, \"R3\")` keeps the hole's own basis."
+        }
+      ],
+      "seconds": 50.4,
+      "tokens": {
+        "input": 179081,
+        "output": 7148
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/flows.md",
+        "decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md",
+        "requirements/briefs/W1.272.md",
+        "requirements/briefs/W1.276.md",
+        "requirements/briefs/W1.277.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model.md",
+          "problem": "The new bullet 'Answers and what is read by eye' presents `read by eye` as an ordinary basis anyone may use. ADR 0121 point 4 says it is not approved by Florin: a trial for this one list only, and an exception to principle 3 (the AI never gives a number or a position; code did not find or measure it). Builders work from the design pages and need not read ADRs, so a later session would use it on other jobs without Florin's yes.",
+          "fix": "Add to that bullet, in plain words: `read by eye` is not approved by Florin. It is a trial for the one F-007 list only (ADR 0121 point 4) and a known exception to principle 3, waiting for Florin. Do not use it elsewhere until Florin approves. Link the principle, as the AI's wall traces exception is marked."
+        }
+      ],
+      "seconds": 43.2,
+      "tokens": {
+        "input": 275020,
+        "output": 6449
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 93.7,
+  "tokens": {
+    "input": 454101,
+    "output": 13597
+  }
+}
