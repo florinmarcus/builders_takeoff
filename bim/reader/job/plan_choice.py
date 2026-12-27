@@ -33,6 +33,7 @@ from bim.reader.job.title_block import within
 from bim.reader.job.titles import KINDS, has, plain
 
 STRAY = 2                       # one name alone is a note
+DETAIL = 25                     # a plan at 1:25, 1:20 or larger is a detail where the floor has another
 LIST = 3                        # so many titles on a page with no drawing, or a table round them, are a list
 LEAST_M2 = 10.0                 # no floor of a building is smaller
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
@@ -75,7 +76,7 @@ class Choice:
 
 
 def _floor(storey: str, house: str = "", part: str = "") -> str:
-    return f"the {storey} floor" + (f" of {house}" if house else "") + (f", part {part}" if part else "")
+    return (storey if re.search(r"\d", storey) else f"the {storey} floor") + (f" of {house}" if house else "") + (f", part {part}" if part else "")
 
 
 def _shows(d: Drawing) -> tuple:
@@ -207,9 +208,8 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mappin
         parts = {"": best}
     got = []
     for part, same in sorted(parts.items()):
-        small = max((n for d in same for n, _ in d.scales), default=0)         # a plan at 1:20 beside plans at 1:100 is a detail
         most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none
-        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and 2 * max(n for n, _ in d.scales) < small, 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
+        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and max(n for n, _ in d.scales) <= DETAIL, 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
     return got, spare
 
 

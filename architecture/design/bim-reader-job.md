@@ -270,7 +270,7 @@ where its title counts two.
   patches left, one that is large takes the sheet's own title, where no title on the sheet says the same already.
 
 **4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "Level 1", "L01", "Lvl 1" are
-numbers, and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
+numbers ("Level 21.350" is a height, "L10/330" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 
 **5. Revisions** (`revisions.py`). Two sheets are one where the number is the same and they show the same floors, or have the same title and most of their ink in the same places. All revisions of a sheet are put in order at once: letters among letters, numbers among numbers, S before P, T and C. One that is later than all the others
@@ -291,7 +291,7 @@ scale than the stated one, or one nobody uses, 5 and half of all.
 **Ceiling plans** are chosen by the same code. The reader takes one a floor, so two that nothing tells apart, or a ceiling plan in parts, are a question.
 
 **Which plan is measured.** For each building, storey and part of a floor, the best purpose: a plain, general or partition plan first; then furniture, finishes; then fire; then services; last a plan of
-one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of those that are still level, one drawn more than twice as large as another (1:20 beside 1:50) is a detail and goes last; then one that names its rooms goes first
+one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of those that are still level, one drawn at 1:25, 1:20 or larger is a detail and goes last; then one that names its rooms goes first
 (an engineer's does not), then the one with more printed dimensions, and a question says so. Foundations, roofs, joists, demolition and site plans are never measured for rooms. The building is taken from the sheet number only where one maker's
 sheets have two buildings in theirs.
 

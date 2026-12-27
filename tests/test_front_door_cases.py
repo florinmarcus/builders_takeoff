@@ -525,3 +525,13 @@ def test_a_plan_at_the_scale_of_a_detail_does_not_go_first(go):
     detail = one("Lift - Ground Floor Plan", "QX/701", bscale="1 : 20", scale=20, after=lambda s: s.dims(80, 480, [30.0] * 8, 20))
     got = go(a=detail, b=ground(bscale="1 : 100", scale=100))
     assert got.plans == {"ground": "b.pdf"} and "which plan of a floor to measure" in got.asked
+
+
+def test_a_small_scale_plan_does_not_push_the_others_back(go):
+    got = go(a=ground(), b=one("Ground Floor Plan", "QX/702", bscale="1 : 500", dims=False), c=one("Ground Floor Plan", "QX/703", bscale="", dims=False))
+    assert got.plans == {"ground": "a.pdf"}
+
+
+def test_a_height_on_a_section_is_no_floor(go):
+    got = go(a=ground("QX/301", own="Ground Floor Plan - Level 0"), s=section("Level 21.350", "Level +24.100 FFL", "Level 26"))
+    assert not {"21", "24"} & set("".join(got.asked.values()).replace(".", " ").split()) and "floor 26 (" in got.asked["a floor with no plan"]
