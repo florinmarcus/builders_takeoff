@@ -1,0 +1,131 @@
+{
+  "tree": "30220dbb1011df2550c983943e5ffa8a6e2a81e0",
+  "head": "35a581344fe05232edab1838197a2d3b0c93bf7a",
+  "base": "3788b4a76c18619a75f73771538f10cf2562f873",
+  "branch": "claude/bim-w1.274",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T19:29:33Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.274.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "`drop_old` can drop a different drawing with no question. Exact copies are already removed by `same_as`. For two sheets with one number and revisions that cannot be ordered (for example both 'A', or both none), it asks only if the sets of text strings differ. If walls moved but the words did not, the second sheet gets `instead=first`, `choose` lists it as 'the same sheet as', and no question is raised. The brief requires 0 wrong plans taken with no question.",
+      "fix": "Ask 'which revision is the latest' when the words or the ink differ. Compare `share` and `pale` as well as the text set, and keep the report-page exemption. Add a drawn case: same number, revision and words, a moved wall, and the question is expected."
+    },
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "`choose` applies `_levels` to the floor plans only. On a job named by levels, plans 'Level 0' or 'Level 1' become 'ground' or 'first', but the ceiling plans keep 'level 0' or 'level 1'. `d.storey == storey` never matches, so `Plan.ceiling` is empty. The settings then use the blank 'No ceiling plan in this job' page, with no question.",
+      "fix": "Map the ceiling plans' storeys with the same level-to-name mapping as the floor plans, built from the plans' names. Add a drawn case with 'Level 00' floor and ceiling plans that expects the ceiling to be linked."
+    },
+    {
+      "file": "tests/test_front_door.py",
+      "problem": "Two new rules have no test that would catch them breaking. One is `title_block.in_file_name`: a code printed on the sheet and also in the file's name is taken as the sheet number, which the design page states. The other is `drawing_list._lines_joined`: a title written on two lines is made one.",
+      "fix": "Add one drawn case for each. First: a sheet with no number label, with a printed code that is in the file's name; assert `block.number` and `number_how`, and that a code not in the file's name is not taken. Second: a title split over two lines; assert one drawing with the joined title and the right storey."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The new front-door diagram does not match the code. It shows the AI naming the unnamed drawings first and older revisions being left out afterwards (list -> ai -> list -> old). `proto/w1274/start.py` `main` runs `drop_old` first and only then `job.name`. So revisions are matched without the AI's kinds and storeys, and superseded pages are never sent to the AI (`nameless` skips them). A session relying on the diagram would get both wrong.",
+      "fix": "Reorder the diagram to match the code: list --> old (an older revision is left out, and listed) --> the AI names what is left that no words name (dashed, by id) --> one plan a storey."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/scale_check.py",
+        "bim/reader/job/title_block.py",
+        "bim/reader/job/titles.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "`drop_old` can drop a different drawing with no question. Exact copies are already removed by `same_as`. For two sheets with one number and revisions that cannot be ordered (for example both 'A', or both none), it asks only if the sets of text strings differ. If walls moved but the words did not, the second sheet gets `instead=first`, `choose` lists it as 'the same sheet as', and no question is raised. The brief requires 0 wrong plans taken with no question.",
+          "fix": "Ask 'which revision is the latest' when the words or the ink differ. Compare `share` and `pale` as well as the text set, and keep the report-page exemption. Add a drawn case: same number, revision and words, a moved wall, and the question is expected."
+        },
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "`choose` applies `_levels` to the floor plans only. On a job named by levels, plans 'Level 0' or 'Level 1' become 'ground' or 'first', but the ceiling plans keep 'level 0' or 'level 1'. `d.storey == storey` never matches, so `Plan.ceiling` is empty. The settings then use the blank 'No ceiling plan in this job' page, with no question.",
+          "fix": "Map the ceiling plans' storeys with the same level-to-name mapping as the floor plans, built from the plans' names. Add a drawn case with 'Level 00' floor and ceiling plans that expects the ceiling to be linked."
+        },
+        {
+          "file": "tests/test_front_door.py",
+          "problem": "Two new rules have no test that would catch them breaking. One is `title_block.in_file_name`: a code printed on the sheet and also in the file's name is taken as the sheet number, which the design page states. The other is `drawing_list._lines_joined`: a title written on two lines is made one.",
+          "fix": "Add one drawn case for each. First: a sheet with no number label, with a printed code that is in the file's name; assert `block.number` and `number_how`, and that a code not in the file's name is not taken. Second: a title split over two lines; assert one drawing with the joined title and the right storey."
+        }
+      ],
+      "seconds": 50.0,
+      "tokens": {
+        "input": 124753,
+        "output": 6841
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_front_door.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.2,
+      "tokens": {
+        "input": 77011,
+        "output": 1788
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/front-door.md",
+        "proto/w1232/README.md",
+        "proto/w1232/find.py",
+        "proto/w1274/prompts/name_drawings.v1.md",
+        "proto/w1274/read.py",
+        "proto/w1274/start.py",
+        "requirements/briefs/W1.274.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The new front-door diagram does not match the code. It shows the AI naming the unnamed drawings first and older revisions being left out afterwards (list -> ai -> list -> old). `proto/w1274/start.py` `main` runs `drop_old` first and only then `job.name`. So revisions are matched without the AI's kinds and storeys, and superseded pages are never sent to the AI (`nameless` skips them). A session relying on the diagram would get both wrong.",
+          "fix": "Reorder the diagram to match the code: list --> old (an older revision is left out, and listed) --> the AI names what is left that no words name (dashed, by id) --> one plan a storey."
+        }
+      ],
+      "seconds": 43.3,
+      "tokens": {
+        "input": 154912,
+        "output": 6221
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 107.6,
+  "tokens": {
+    "input": 356676,
+    "output": 14850
+  }
+}
