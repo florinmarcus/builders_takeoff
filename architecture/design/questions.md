@@ -1,4 +1,4 @@
-# The questions of the list, one at a time, and what an answer does (W1.284, W1.286)
+# The questions of the list, one at a time, and what an answer does (W1.284 to W1.286)
 
 **Purpose:** ask a person what a list of a job still needs, never the same thing twice, and measure how many questions that is and what each was worth.
 Run on one known house; no person has answered yet.
@@ -81,8 +81,22 @@ in the same order.
 `replay` sets the list after 0, 5, 10 ... answers, the rest on our guesses, against the list with all of them: lines nothing speaks against, lines
 off by up to 10, 25, 50% and more, the line furthest off. **All the answers are the measure here, not the truth.**
 
+## The page
+
+`proto/w1272/page.py` makes one HTML file from a job's settings, and `page.html` is its shell. It holds the firm's drawing, so it is made outside git and
+never published. No server, no outside link (the page's own rule forbids any), no model.
+
+- One question at a time, one place at a time: the plan cut round the place, the place marked, a ring where it is too small to see. Two readings to choose
+  between are blue and red. The choices are big buttons, each with what the code does with it, and always "I don't know".
+- It works nothing out. Which choice makes which other place needless is worked out before, by a run for each choice alone, and the page only skips. A question
+  that comes up because of an answer is on the next page made, with `ANSWERS.json` given.
+- It keeps the seconds of each question while it is on screen, and no name. What is begun is kept in the browser, for that very page only.
+- At the end, or at any stop: a file to save, or the same text to copy. The answers given to an earlier page are in it, first, so one file always holds all.
+
 ## Tests
 
+`tests/test_joblist_page.py`: a house drawn by code; every open question and place is on the page, nothing is loaded from outside, and the page's own script,
+run without a browser, gives a file that `house.py` reads. How it looks was checked by eye at phone and PC width.
 `tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none
 that is settled, no answer lost, no other door moved, nothing changed by "I don't know", the replay of all answers is the full list, of none today's.
 
@@ -92,4 +106,5 @@ that is settled, no answer lost, no other door moved, nothing changed by "I don'
 |---|---|
 | `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
 | `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
-| `proto/w1272/` | scratch: the answers file, the sheets "Questions" and "Your answers" |
+| `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers" |
+| `proto/w1272/page.py`, `page.html` | scratch: the page |
