@@ -33,8 +33,8 @@ because the prototype broke the first one.
    or `missing` with a question ([bim model](bim-model.md#part-b-additions-basis-and-questions-built-storeys-built-by-w1207-eaves-and-ridge-designed-not-built)).
    A number is never borrowed from another part of the building. The reader sets `assumed` only on
    what code worked out and marks with a question: the faces of a wall nobody drew ([a wall no finder
-   offers](#a-wall-no-finder-offers), not built); the outline of a room with a side code drew across a gap, or one that rests on an
-   [open line](#open-lines) or a gap left open; a printed door size under a doubt, and a door's foot on the floor
+   offers](#a-wall-no-finder-offers), not built); the outline of a room with a side code drew across a gap, one that rests on an
+   [open line](#open-lines), a gap left open or a glass screen with no name on one side, or one the printed area disagrees with; a printed door size under a doubt, and a door's foot on the floor
    ([inside doors](#inside-doors)). It never sets `size_judged` or
    `thickness_judged`: those flags mark a number the AI judged, and here the AI judges none.
 
@@ -47,7 +47,7 @@ for positions. No finder gives every wall, so the AI traces the walls and piers 
 |---|---|
 | a wall's two faces, so its thickness | drawn lines, always; a face with no line near it: the wall is `not measured` and not offered |
 | a wall's end | a line drawn across there, or the face of the wall it meets; with neither, **the AI's own end is kept**, and the wall's source says "as traced" |
-| a pier's side | the nearest drawn line; with none, the AI's own |
+| a pier's side | the nearest drawn line; with none, the AI's own; at a held wall, run just into that wall |
 
 ## The flow
 
@@ -243,7 +243,7 @@ There is one drawing expert conversation for the job, so what it learns on the g
 |---|---|---|
 | outside wall | yes, `external` | |
 | inside wall, not a wall | no (out of scope here) | |
-| party wall | yes, `external`: it is on the ring and the floor cannot close without it | listed with its id and length: "party wall: held, not an outside face". The BIM model cannot mark it yet (wall type and status are not built), so a quantity must leave it out by this list |
+| party wall | yes, `external`: it is on the ring and the floor cannot close without it | listed with its id and length: "party wall: held, not an outside face". The BIM model can hold its type and status (W1.228); which quantities leave it out is not decided (question 6), so until then they leave it out by this list |
 | existing wall | the same | listed: "existing wall: held, not new work" |
 | pier | no. A pier or nib is not a wall of the ring; the ring is walked without it | listed with its measured faces and length; one grouped question. Holding piers in the BIM model is not designed |
 

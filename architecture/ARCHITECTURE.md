@@ -119,7 +119,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | Plain quantities from the BIM model: wall and opening areas, centre line, outer girth; partitions by type, floor and ceiling areas, inside doors by size | `bim/bimmodel/quantities.py` | walls and openings: [bim-model.md](design/bim-model.md#storeys-and-wall-heights-w1207); inside: [bim-model-inside.md](design/bim-model-inside.md#the-quantities) | yes; run on real floors for partitions, rooms and doors |
 | The rest of the quantities, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
-| Scorer, expected set, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
+| Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
 | Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [loop.md](design/loop.md) | yes |
 | Testing the reader: flavours, full circle, the two gates | `tests/`, `tools/real_run.py`, `tools/duplex_ai_run.py` | [testing.md](design/testing.md) | yes |
 | SQLite evidence and traces; IFC file from the BIM model | none | none: work plan W1.159, parking lot P221 | no |

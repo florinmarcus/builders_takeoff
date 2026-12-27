@@ -30,7 +30,7 @@ Rules:
   values and gets typed values back.
 - Prompts are files `*.vN.md`, never edited once used; a change is a new version.
 
-Users today: the scorer's judges and the expected set (`evals/`, [evals](evals.md)). The drawing reader does not use them:
+Users today: the scorer's judges and the step that builds a calibrated take-off (`evals/`, [evals](evals.md)). The drawing reader does not use them:
 its labels come from a Claude session (below).
 
 ## The drawing expert (W1.172): not a call from our code

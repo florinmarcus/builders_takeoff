@@ -31,7 +31,7 @@ better ([the eval standard](evals-standard.md)). A guard that passes is never a 
 
 | The change is in | Guard | Then: is it better? |
 |---|---|---|
-| finders, habits, core, tolerances (`bim/reader/`, not `job/`), the drawing expert's prompts | every flavour green, then `python tools/real_run.py --check RUN_A RUN_B` (the two gates, below) | the five steps: the rooms and doors reading uses the same finders and habits |
+| finders, habits, core, tolerances (`bim/reader/`, not `job/`), the drawing expert's prompts | every flavour green (`uv run pytest -q -m bim`: CI and the push gate do not run it, P309), then `python tools/real_run.py --check RUN_A RUN_B` (the two gates, below) | the five steps: the rooms and doors reading uses the same finders and habits |
 | `bim/reader/job/`, `proto/w1232/` and its prompts | small drawn cases. `real_run.py` does not run this code | the five steps |
 | a check or tolerance of the BIM model (`bim/bimmodel/`) | its pass and must-refuse tests | the five steps, when it can change what is held |
 | walls, by any of these | as its row | the five steps, with two things at step 4: `python -m evals.reader_compare` on rooms and doors, since a wall moves both; and `python proto/w1268/score.py RUN_DIR COUNT.json` on every known floor, before and after, two readings a side |
@@ -56,7 +56,7 @@ box and the L) that draws one thing real plans draw: today `floor_pattern`, `sit
 flowchart LR
     ref[("reference BIM model<br/>(the Duplex)")] --> pdf["flavoured PDF"] --> cand["candidates<br/>(finders, resolver)"]
     cand --> lab{"who labels"}
-    lab -- "code mode, every push" --> fake["fake expert:<br/>the reference's truth"]
+    lab -- "code mode, by hand" --> fake["fake expert:<br/>the reference's truth"]
     lab -- "AI mode, in the session" --> ai["drawing expert +<br/>drawing checker"]
     fake --> meas["measure, BIM model validator"]
     ai --> meas
@@ -65,7 +65,7 @@ flowchart LR
 
 | Mode | Where | Gate |
 |---|---|---|
-| code | `tests/test_duplex_circle.py`, every push | the same walls as the plain drawing, all within 10%, closed; no new non-wall candidates. A known miss is an expected fail that names its reason |
+| code | `tests/test_duplex_circle.py`, by hand: `uv run pytest -q -m bim` | the same walls as the plain drawing, all within 10%, closed; no new non-wall candidates. A known miss is an expected fail that names its reason |
 | AI | `tools/duplex_ai_run.py`, after each step | per flavour: real walls kept, noise thrown out, wrong labels, false missed-here, paired within 10%, closed; `evals/duplex_ai_baseline.json` |
 
 ## The two gates
@@ -128,7 +128,7 @@ flowchart LR
 
 | Gate | Where | Rule |
 |---|---|---|
-| leave-one-out | `tests/test_habit_isolation.py`, every push | for each habit H and every bench sheet (the Duplex, every style, both media, every flavour set without H's flavour): `H.detect` is None, and the stage hashes with H registered equal those with H removed. The registry's ids are flavours of `bim/firm_sheet.py` |
+| leave-one-out | `tests/test_habit_isolation.py`, by hand: `uv run pytest -q -m bim` | for each habit H and every bench sheet (the Duplex, every style, both media, every flavour set without H's flavour): `H.detect` is None, and the stage hashes with H registered equal those with H removed. The registry's ids are flavours of `bim/firm_sheet.py` |
 | real plans | `tools/real_run.py --check` / `--update` | the baseline holds per job the habits detected and three stage hashes: candidates (the finders' output), bands, externals; numbers and hashes only. A change under `habits/H.py` since the baseline's commit that moves a job where H was not detected (before or now) fails `--check`, and `--update` refuses it. Fails closed: a job with baseline hashes and none (or fewer) now, as when it stops early, has every stage moved |
 | core growth | review | a core fix comes with a failing test on hand-made `Band` objects (`tests/test_core_bands.py`); a commit touches the core or habits, never both; a core commit says `Core change: <reason>` (gates PR #119) |
 

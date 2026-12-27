@@ -158,7 +158,7 @@ erDiagram
 | Kept in | What | Built |
 |---|---|---|
 | the BIM model (memory) | storeys, walls, openings (windows and doors), rooms (W1.232), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
-| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the drawing reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
+| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | only the first reader writes one, on our test sheets (`bim/reader/write.py`); from the BIM model: no (P221) |
 | SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3); today each offer, answer and round is a line of the run's trace file (`bim/reader/offer.py`) |
 
 ## Next elements, in the order builders price
@@ -241,7 +241,7 @@ flowchart TD
         un["7. settle: unresolved<br/>logged with its trace,<br/>becomes a question;<br/>the run goes on"]
     end
     s1 --> s2c --> s3 --> s4 --> s5 --> s6
-    s2c -- "code cannot" --> s2a --> s3
+    s2c -- "walls: every one;<br/>others: code cannot" --> s2a --> s3
     s6 -- "Accepted, with an id" --> ok
     s6 -- "Refused: rule, numbers,<br/>nearby ids, hint" --> rounds
     rounds -- "no: look again" --> s1
