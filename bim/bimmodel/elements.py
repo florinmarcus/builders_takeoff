@@ -118,20 +118,28 @@ class WallIn:
     own_wall: bool = False                # it runs close beside another wall, was looked at twice and is no lining
 
 
-OPENING_KINDS = ("window", "door")
+OPENING_KINDS = ("window", "door", "opening")   # opening: a hole with no door and no window in it
 OPENING_SHAPES = ("rectangle", "arched")
+LEAVES = ("single", "pair", "sliding", "not said")
+
+
+@dataclass(frozen=True)
+class LeafSize:
+    """The size of a door's leaf (W1.254), metres; for a pair, both leaves together. Not the hole it hangs in."""
+    width: Value
+    height: Value
 
 
 @dataclass(frozen=True)
 class OpeningIn:
-    """An opening in a wall (W1.216): a window or a door. Every number is a `Value`, metres. `offset` runs along the
+    """An opening in a wall (W1.216): a window, a door, or a hole with neither. Every number is a `Value`, metres. `offset` runs along the
     wall's axis from `Wall.start` to the opening's near edge; it is below 0 where the opening starts on a face that
     runs past the axis at an outside corner (W1.219). `sill` is the opening's foot above its storey's floor level
     (0 for a door at floor level; below 0 for a door that stands below the floor, in a wall whose foot is below it).
     `shape` `arched`: `width` and `height` are the rectangle to the crown of the arch, held with
-    `shape_question`."""
+    `shape_question`. `width` and `height` are the hole in the wall; a door's own size is `leaf_size` (W1.254)."""
     wall: str                             # the id of the wall it sits in (W1 ...)
-    kind: str                             # "window" or "door"
+    kind: str                             # one of OPENING_KINDS
     offset: Value
     sill: Value
     width: Value
@@ -140,6 +148,12 @@ class OpeningIn:
     size_judged: bool = False             # the AI judged the size from a picture: width and height assumed
     shape: str = "rectangle"              # "rectangle" or "arched"
     shape_question: str | None = None     # the question an arched head raises
+    mark: str | None = None               # its tag as printed; None: no tag
+    leaf: str = "not said"                # one of LEAVES; only a door has a leaf
+    leaf_size: LeafSize | None = None     # None: not known
+    fire: str = "not said"                # the rating as printed; "none": the drawing says it has none
+    status: str | None = None             # "new" or "existing"; None: not said
+    status_question: str | None = None    # the question an opening in an inside wall with no status raises
 
 
 EDGE_KINDS = ("wall", "lining", "end", "other", "open", "assumed")
@@ -237,6 +251,12 @@ class Opening:
     size_judged: bool = False
     shape: str = "rectangle"
     shape_question: str | None = None
+    mark: str | None = None
+    leaf: str = "not said"
+    leaf_size: LeafSize | None = None
+    fire: str = "not said"
+    status: str | None = None
+    status_question: str | None = None
 
 
 @dataclass(frozen=True)

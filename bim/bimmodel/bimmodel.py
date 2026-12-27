@@ -166,8 +166,9 @@ class BimModel:
         return Accepted(wid)
 
     def add_opening(self, o: OpeningIn) -> Result:
-        """A window or a door in a wall held (bim-model.md, "Openings in walls"): it lies within the wall's axis or
-        one of its faces, between the wall's foot and head, and overlaps no other opening in that wall."""
+        """A window, a door or a hole with neither in a wall held (bim-model.md, "Openings in walls"): it lies within the
+        wall's axis or one of its faces, between the wall's foot and head, and overlaps no other opening in that wall.
+        In an inside wall it says its status; a door's leaf fits its hole (bim-model-inside.md, "The checks")."""
         refused = rules.source_missing(o.source) or rules.wall_unknown(o.wall, self._walls)
         if refused:
             return refused
@@ -175,7 +176,8 @@ class BimModel:
         questions = set(self._questions)
         refused = (rules.storey_closed(w.storey, self._closed) or rules.bad_opening_geometry(o)
                    or rules.size_judged(o) or rules.basis_unanswered(_measured_opening(o), questions)
-                   or rules.arched_head(o, questions) or rules.opening_size(o) or rules.opening_in_wall(o, w)
+                   or rules.arched_head(o, questions) or rules.opening_status_unanswered(o, w, questions)
+                   or rules.opening_size(o) or rules.leaf_size(o) or rules.opening_in_wall(o, w)
                    or rules.opening_in_height(o, self._wall_height(w), w, rules.deepest_foot(
                        self._storeys[w.storey], list(self._storeys.values())))
                    or rules.openings_overlap(o, [p for p in self._openings.values() if p.wall == o.wall]))
@@ -183,7 +185,8 @@ class BimModel:
             return refused
         oid = self._take("O")
         self._openings[oid] = Opening(oid, w.storey, o.wall, o.kind, o.offset, o.sill, o.width, o.height, o.source,
-                                      o.size_judged, o.shape, o.shape_question)
+                                      o.size_judged, o.shape, o.shape_question, o.mark, o.leaf, o.leaf_size, o.fire,
+                                      o.status, o.status_question)
         return Accepted(oid)
 
     def add_room(self, r: RoomIn) -> Result:
@@ -322,7 +325,7 @@ def _measured_wall(w: WallIn) -> list[tuple[str, Basis, str | None]]:
 
 
 def _measured_opening(o: OpeningIn) -> list[tuple[str, Basis, str | None]]:
-    return [(name, v.basis, v.question) for name, v in rules.opening_values(o)]
+    return [(name, v.basis, v.question) for name, v in [*rules.opening_values(o), *rules.leaf_values(o)]]
 
 
 def _measured_room(r: RoomIn) -> list[tuple[str, Basis, str | None]]:

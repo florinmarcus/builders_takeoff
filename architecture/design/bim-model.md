@@ -63,7 +63,7 @@ classDiagram
     }
     class OpeningIn {
         wall: wall id
-        kind: window, door
+        kind: window, door, opening
         offset: Value
         sill: Value
         width: Value
@@ -71,12 +71,17 @@ classDiagram
         size_judged: bool
         shape: rectangle, arched
         shape_question: id or None
+        mark, fire: str
+        leaf: single, pair, sliding, not said
+        leaf_size: LeafSize or None
+        status, status_question
     }
     class Opening {
         id: O1, O2 ...
         storey: str
         wall, kind, offset, sill
         width, height, shape ...
+        mark, leaf, leaf_size, fire, status ...
     }
     class DimensionString {
         storey: str
@@ -164,7 +169,7 @@ together (one floor, several parts) share one origin and one pair of axes.
 | `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
 | `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness), `foot_below` (a `Value`: metres the wall's foot is below its storey's floor level, or none: at it); `type`, `type_question`, `status`, `status_question`, `own_wall` (W1.228, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
 | `WallTypeIn` | `mark`, `use`, `frame`, `thickness`, `source` | a row of the wall legend, added before the walls drawn as it ([inside the building](bim-model-inside.md#the-objects-and-their-fields)) |
-| `OpeningIn` | `wall` (the id of a wall held), `kind` (`window` or `door`), `offset`, `sill`, `width`, `height` (each a `Value`, metres), `source`, `size_judged` (yes when the AI judged the size from a picture), `shape` (`rectangle` or `arched`), `shape_question` (id or none) | a window or a door in a wall ([openings in walls](#openings-in-walls-w1216)). `offset` runs along the wall's axis from `Wall.start` to the opening's near edge (below 0 on a face that runs past the axis at an outside corner); `sill` is the opening's foot above its storey's floor level (0 for a door at floor level; below 0 down to the wall's foot) |
+| `OpeningIn` | `wall` (the id of a wall held), `kind` (`window`, `door`, or `opening`: a hole with neither), `offset`, `sill`, `width`, `height` (each a `Value`, metres), `source`, `size_judged` (yes when the AI judged the size from a picture), `shape` (`rectangle` or `arched`), `shape_question` (id or none); `mark`, `leaf`, `leaf_size`, `fire`, `status`, `status_question` (W1.254, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | a window, a door or a plain hole in a wall ([openings in walls](#openings-in-walls-w1216)). `offset` runs along the wall's axis from `Wall.start` to the opening's near edge (below 0 on a face that runs past the axis at an outside corner); `sill` is the opening's foot above its storey's floor level (0 for a door at floor level; below 0 down to the wall's foot) |
 | `RoomIn` | `storey`, `with_parts`, `names`, `label_at`, `loops` (each a ring of `Edge`s), `outline_basis`, `height`, `ceiling`, `printed_area`, its questions, `source` | a room between the walls held (W1.232, [inside the building](bim-model-inside.md#the-objects-and-their-fields)); added after every wall of its floor |
 | `DimensionString` | `storey`, `overall` (a `Value`, metres), `chain` (the parts, `Value`s in metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
 | `Value` | `number` (or none), `basis`, `question` (id or none) | every number the drawing reader offers (ADR 0097). `missing` has no number; every other basis has a finite one |
@@ -399,13 +404,13 @@ what code reads from it.
 
 ```mermaid
 flowchart LR
-    o["OpeningIn<br/>wall id, kind: window or door<br/>offset, sill, width, height<br/>(each a Value)<br/>shape: rectangle or arched"] -- "add_opening" --> c{"contract:<br/>source, wall held,<br/>storey open, numbers,<br/>size-judged, basis,<br/>arched-head"}
+    o["OpeningIn<br/>wall id, kind: window, door, opening<br/>offset, sill, width, height<br/>(each a Value)<br/>shape: rectangle or arched<br/>mark, leaf, leaf size, fire, status"] -- "add_opening" --> c{"contract:<br/>source, wall held,<br/>storey open, numbers,<br/>size-judged, basis,<br/>arched-head,<br/>status-unanswered"}
     c -- "fails" --> r["Refused<br/>rule id, numbers,<br/>the wall's id, hint"]
-    c --> f{"fits its wall:<br/>opening-size,<br/>opening-in-wall,<br/>opening-in-height,<br/>openings-overlap"}
+    c --> f{"fits its wall:<br/>opening-size,<br/>leaf-size,<br/>opening-in-wall,<br/>opening-in-height,<br/>openings-overlap"}
     f -- "fails" --> r
     f -- "passes" --> held[("openings,<br/>ids O1 ...")]
     walls[("walls<br/>(axis, two faces,<br/>foot, height)")] --> f
-    held --> q["quantities.py (plain code)<br/>opening_area, opening_perimeter<br/>wall_areas: gross, openings, net<br/>total_wall_areas, opening_totals"]
+    held --> q["quantities.py (plain code)<br/>opening_area, opening_perimeter<br/>wall_areas: gross, openings, net<br/>total_wall_areas, opening_totals<br/>inside_doors_by_size"]
     walls --> q
 ```
 
@@ -458,8 +463,11 @@ flowchart LR
   leave that area on the wall with no mark at all. The rectangle takes off a little too much (the two corners
   above the arch), and the question says so to the estimator. The true shape (springing height, rise) is parking
   lot P250.
-- **Not in this step:** which rooms a door joins, a door narrower than its frame's opening, marks tied to a
-  schedule row. The add takes a door in any wall held; it is tested on external walls.
+- **A door's own size is not the hole's** (W1.254). `width` and `height` stay the hole, used for areas; the leaf goes in
+  `leaf_size`, a pair as both leaves together. A leaf must fit its hole (`leaf-size`), and only a door has one.
+- **An opening in an inside wall says whether it is new or existing**, or carries a question (`status-unanswered`), as
+  the wall does. One in an outside wall may say neither, so outside doors and windows are offered as before.
+- **Not in this step:** which rooms a door joins, and code that ties a mark to its schedule row.
 
 Quantities from openings, `bim/bimmodel/quantities.py`: plain code, read only. The basis of each answer follows the
 rule above (`missing` wins, then `assumed`).
@@ -471,7 +479,8 @@ rule above (`missing` wins, then `assumed`).
 | `face_height(model, wall id)` | the wall's height plus its `foot_below` (W1.219); with no foot, the wall's height, the same `Value` | the face runs from foot to head |
 | `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`; `openings`: the sum of the wall's opening areas (0 when it has none); `deducted`: for each face, the part of the openings that lies on that face; `net`: each face's gross less its `deducted`; `count`; `sources`: the wall's, then each opening's | an opening goes through the wall, so it comes off both faces. A face mitred short at a corner is shorter than the wall's axis: an opening as long as the wall takes off only what lies on that face (a 3.0 m door in a wall whose inner face is 2.7 m takes 2.7 m off it), so a net area is never below 0. An opening on the longer face past the axis comes off that face in full and off the shorter face only where it lies on it. Up the wall it comes off between the wall's foot and head. Two openings may share up to 10 mm (`openings-overlap`): the shared strip comes off once, so `deducted` is the area the openings cover together on the face. Every BIM model whose adds were accepted gets an answer. A gable raises `ValueError`, as `face_areas` does (a caller's slip, not a state the answer cannot hold) |
 | `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its face height (foot to head) | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249). A wall id not held raises `KeyError`, never a zero; one named twice counts once |
-| `opening_totals(model, wall ids or all)` | count by kind, area by kind, and the length round every opening | the count needs no size, so it is whole even when an area is missing. A wall id not held raises `KeyError` |
+| `opening_totals(model, wall ids or all)` | count by kind, area by kind, and the length round every opening | the count needs no size, so it is whole even when an area is missing. `opening` is listed once one is held. A wall id not held raises `KeyError` |
+| `inside_doors_by_size(model)` | the doors in inside walls, counted by storey, printed size, leaf, fire rating and status (W1.254, [inside the building](bim-model-inside.md#the-quantities)) | the leaf's printed size, else the hole's, else one size group "not printed" with the widths held beside it |
 
 **The deduction rule, in our words:** a wall's net area is its gross face area less the area of every window and
 door opening held in it, as far as the opening lies on that face, each part of the face taken off once. This follows NRM 2 work section 14 (masonry), where walls are measured by area with
@@ -592,6 +601,8 @@ reason at a time, D9).
 | `size-judged` | - | add opening, when `size_judged` | a width and a height judged by the AI from a picture each have basis `assumed` (so a question, `basis-unanswered`) | - | - (nearby: the wall) |
 | `arched-head` | - | add opening, when `shape` is `arched` | it carries `shape_question`, a question the BIM model holds | - | - (nearby: the wall) |
 | `opening-size` | - | add opening, for the numbers given | width above 0, height above 0 | - | `width` or `height` |
+| `status-unanswered` | - | add opening, in an inside wall | its status is said, or `status_question` is a question the BIM model holds ([inside the building](bim-model-inside.md#the-checks), W1.254) | - | - (nearby: the wall) |
+| `leaf-size` | - | add opening, for each side of `leaf_size` that has a number | the side is above 0; unless the leaf is `sliding`, it is not over the same side of the hole | 10 mm; 25 mm where that side of the hole is `scaled` | `leaf_width` or `leaf_height`, and the hole's `width` or `height` |
 | `opening-in-wall` | - | add opening, for each of offset and width that has a number | the offset is not before the first face's start nor past the last face's end; the width is not longer than the longest of the axis and the two faces; offset to offset plus width lies whole within the axis or within one face | 10 mm | `wall_length`, `reach_from`, `reach_to` (where the faces start and end along the axis), and those of `offset`, `width`, `end` that have numbers |
 | `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot (the floor level, or `foot_below` it) and not above its head; the height is not taller than the wall's face, foot to head; sill plus height is at or below the wall's head (its own height, else its storey's; a missing wall height waits; a missing foot is taken at the deepest `wall-foot` allows on that storey: 1.0 m, or 0 where a storey of the wall's part lies below) | 10 mm | `sill` (below the foot), with `wall_foot` when the wall gives a foot; or `wall_height`, `wall_foot` when given, and those of `sill`, `height`, `head` that have numbers |
 | `openings-overlap` | - | add opening, when offset and width have numbers | it does not overlap another opening in the same wall along the wall and up it; when a sill or height is missing, overlap along the wall alone refuses | more than 10 mm each way | `overlap_along`, `overlap_up` (nearby: the other opening, the wall) |
@@ -613,8 +624,8 @@ Order on `add_storey`: `source-missing`, `bad-geometry`, `storey-twice`, `basis-
 `thickness-judged`, `basis-unanswered`, `status-unanswered`, `type-unknown`, `type-unanswered`, `inside-height`,
 `faces-parallel`, `thickness` and `type-thickness` (each on the given thickness too), `printed-length`,
 `no-crossing`, `lining-is-wall`, `wall-height`, `wall-taller`, `wall-foot`. Order on `add_opening`: `source-missing`, `wall-unknown`,
-`storey-closed`, `bad-geometry` (kind, shape, each number's shape), `size-judged`, `basis-unanswered`, `arched-head`,
-`opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`. Order on `add_room`: `source-missing`, `storey-unknown` and `storey-closed` (each
+`storey-closed`, `bad-geometry` (kind, shape, leaf, status, mark, fire, each number's shape), `size-judged`, `basis-unanswered`, `arched-head`,
+`status-unanswered`, `opening-size`, `leaf-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`. Order on `add_room`: `source-missing`, `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `bad-geometry`, `room-assumed`, `basis-unanswered`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`,
 `rooms-overlap`, `room-area`, `room-height`. Order on `close_storey`: `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `no-crossing`, `lining-is-wall` and the room rules (across parts), `walls-close`, `footprint-area`.
@@ -710,6 +721,7 @@ every refusal, and stable ids.
 | parts of a building: `parts-apart`, `floor-levels`, a stack for each part, one floor closed across parts (a 10 x 8 m two-storey block with a 4 x 3 m wing 3.1 m high) | `test_parts_` |
 | `lining-is-wall` across parts, at the close, walls added in either order | `test_lining_is_wall_is_judged_across_parts` |
 | openings: `wall-unknown`, `size-judged`, `arched-head`, `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`; net wall areas and opening totals by hand on the block and wing, openings on both storeys; an opening on a face longer than the axis (a made-up bay face, a door near a corner, a wall cut the same way at both ends) | `test_opening_` |
+| inside doors (W1.254): `leaf-size`, `status-unanswered` on an opening, the new words and numbers, the hole from the leaf, doors by size | `tests/test_bim_doors.py` |
 | inside the building (W1.228): wall types, type, status, own height, `lining-is-wall`, length and gross area by type | `test_type_`, `test_status_`, `test_thickness_`, `test_inside_`, `test_lining_is_wall_`, `test_partitions_by_type_` |
 | rooms (W1.232): the room checks, any order of adds, regions, floor and ceiling area, the floor check | `tests/test_bim_rooms.py` |
 
@@ -717,8 +729,9 @@ every refusal, and stable ids.
 
 | Box | File |
 |---|---|
-| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `DimensionString`, `RoomIn`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
-| quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals; partitions by type, floor and ceiling area by room (`Covered`) | `bim/bimmodel/quantities.py` |
+| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `LeafSize`, `DimensionString`, `RoomIn`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
+| quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals; partitions by type, floor and ceiling area by room (`Covered`), inside doors by size | `bim/bimmodel/quantities.py` |
+| the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
 | the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py` |
 | rooms: the empty regions between walls; the floor check | `bim/bimmodel/regions.py`, `bim/bimmodel/floor_check.py` |

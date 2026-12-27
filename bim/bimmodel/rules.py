@@ -12,6 +12,7 @@ from itertools import pairwise
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import (
     FRAMES,
+    LEAVES,
     OPENING_KINDS,
     OPENING_SHAPES,
     SPANS,
@@ -56,6 +57,7 @@ STACK_M = 0.010              # storeys-stack: a floor this far into the storey b
 WALL_H_M = (0.0, 15.0)       # wall-height: above 0, at most 15 m
 TALLER_M = 0.010             # wall-taller: a wall this much taller than its storey still fits
 FOOT_BELOW_M = 1.0           # wall-foot: a wall's foot is at most this far below its storey's floor level
+LEAF_SCALED_M = 0.025       # leaf-size: over a hole measured off the plan; over any other hole OPENING_FIT_M
 OPENING_FIT_M = 0.010        # opening-in-wall, opening-in-height, openings-overlap: this much over still fits
 EPS = 1e-9                   # float noise on every tolerance
 
@@ -657,11 +659,23 @@ def wall_unknown(wall: str, walls: Collection[str]) -> Refused | None:
 
 def bad_opening_geometry(o: OpeningIn) -> Refused | None:
     if o.kind not in OPENING_KINDS:
-        return bad_geometry(f"An opening is a window or a door, not '{o.kind}'.", {}, "Say window or door.")
+        return bad_geometry(f"An opening is a window, a door or an opening with neither, not '{o.kind}'.", {},
+                            f"Kind: {', '.join(OPENING_KINDS)}.")
     if o.shape not in OPENING_SHAPES:
         return bad_geometry(f"An opening's shape is rectangle or arched, not '{o.shape}'.", {},
                     "Say arched for an arched head; any other shape is a question.")
-    for name, v in opening_values(o):
+    if o.leaf not in LEAVES:
+        return bad_geometry(f"The door's leaf is '{o.leaf}'.", {}, f"Leaf: {', '.join(LEAVES)}.")
+    if o.kind != "door" and (o.leaf != "not said" or o.leaf_size is not None):
+        return bad_geometry(f"The {o.kind} is given a leaf; only a door has one.", {},
+                            "Say door, or give no leaf and no leaf size.")
+    if o.status is not None and o.status not in STATUSES:
+        return bad_geometry(f"The opening's status is '{o.status}'; it is 'new' or 'existing', or none.", {},
+                            "One to be removed is not held: list it in the run report. Not told: none, with a question.")
+    if (o.mark is not None and not o.mark.strip()) or not o.fire.strip():
+        return bad_geometry("The opening's mark or fire rating is blank.", {},
+                            "Give it as printed. No tag: no mark. No rating told: 'not said'.")
+    for name, v in [*opening_values(o), *leaf_values(o)]:
         bad_value = value_shape(name, v)
         if bad_value:
             return bad_value
@@ -671,6 +685,12 @@ def bad_opening_geometry(o: OpeningIn) -> Refused | None:
 def opening_values(o: OpeningIn | Opening) -> list[tuple[str, Value]]:
     return [("opening's offset", o.offset), ("opening's sill", o.sill), ("opening's width", o.width),
             ("opening's height", o.height)]
+
+
+def leaf_values(o: OpeningIn) -> list[tuple[str, Value]]:
+    if o.leaf_size is None:
+        return []
+    return [("leaf's width", o.leaf_size.width), ("leaf's height", o.leaf_size.height)]
 
 
 def size_judged(o: OpeningIn) -> Refused | None:
@@ -702,6 +722,37 @@ def opening_size(o: OpeningIn) -> Refused | None:
         if v.number is not None and v.number <= EPS:
             return Refused("opening-size", f"The opening's {name} is {v.number:.3f} m; it must be above 0.",
                            {name: v.number}, (o.wall,), "Read the size again, on the schedule or the elevation.")
+    return None
+
+
+def opening_status_unanswered(o: OpeningIn, w: Wall, questions: Collection[str]) -> Refused | None:
+    """An opening in an inside wall says whether it is new or existing, or carries the question that it does not, as
+    the wall does (W1.254). One in an outside wall may say neither."""
+    if w.external or o.status is not None or o.status_question in questions:
+        return None
+    return Refused("status-unanswered", f"An opening in inside wall {w.id} is neither new nor existing, with no "
+                   "question about it.", {}, (w.id,),
+                   "Give its status, or ask the question (BimModel.ask) and give its id.")
+
+
+def leaf_size(o: OpeningIn) -> Refused | None:
+    """A leaf's sides are above 0, and it is not wider or taller than its hole: within 10 mm, or 25 mm where that side
+    of the hole was measured off the plan. A sliding leaf runs past its hole, so only the first holds. A number that is
+    missing waits; the other side is still checked (W1.254)."""
+    if o.leaf_size is None:
+        return None
+    for name, leaf, hole in (("width", o.leaf_size.width, o.width), ("height", o.leaf_size.height, o.height)):
+        if leaf.number is None:
+            continue
+        if leaf.number <= EPS:
+            return Refused("leaf-size", f"The leaf's {name} is {leaf.number:.3f} m; it must be above 0.",
+                           {f"leaf_{name}": leaf.number}, (o.wall,), "Read the leaf's size again.")
+        fit = LEAF_SCALED_M if hole.basis is Basis.SCALED else OPENING_FIT_M
+        if o.leaf != "sliding" and hole.number is not None and leaf.number > hole.number + fit + EPS:
+            return Refused("leaf-size", f"The leaf's {name} is {leaf.number:.3f} m in a hole of {hole.number:.3f} m.",
+                           {f"leaf_{name}": leaf.number, name: hole.number}, (o.wall,),
+                           "Check the schedule row is this door's, and which printed size is the leaf's and which "
+                           "the hole's.")
     return None
 
 

@@ -147,11 +147,13 @@ def total_wall_areas(model: BimModel, wall_ids: Iterable[str] | None = None) -> 
 
 def opening_totals(model: BimModel, wall_ids: Iterable[str] | None = None) -> OpeningTotals:
     """Count and area of openings by kind, and the length round all of them, in the walls named (all when none).
+    Windows and doors are always listed, at 0 too; openings with neither (W1.254) once one is held.
     A wall id not held raises KeyError."""
     ids = set(_held_walls(model, wall_ids))
     held = [o for o in model.openings.values() if o.wall in ids]
-    count = {k: sum(1 for o in held if o.kind == k) for k in OPENING_KINDS}
-    area = {k: _sum([opening_area(model, o.id) for o in held if o.kind == k]) for k in OPENING_KINDS}
+    kinds = [k for k in OPENING_KINDS if k != "opening" or any(o.kind == k for o in held)]
+    count = {k: sum(1 for o in held if o.kind == k) for k in kinds}
+    area = {k: _sum([opening_area(model, o.id) for o in held if o.kind == k]) for k in kinds}
     perimeter = _sum([opening_perimeter(model, o.id) for o in held])
     return OpeningTotals(count, area, perimeter, _unique([o.source for o in held]))
 
@@ -204,6 +206,48 @@ def partitions_by_type(model: BimModel) -> tuple[PartitionTotals, ...]:
         _cover([(i, _of(_faces(walls[i]), lambda i=i: walls[i].length), "length") for i in ids]),
         _cover([(i, *_gross(model, i)) for i in ids]),
         _unique([walls[i].source for i in ids])) for (storey, type_, status), ids in groups.items())
+
+
+# ---- inside doors by size (W1.254) --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class DoorTotals:
+    """The doors in inside walls of one storey that share a printed size, leaf, fire rating and status."""
+    storey: str
+    size_of: str                        # "leaf" or "hole": whose printed size this is; "not printed": neither's
+    width: float | None                 # metres, as printed
+    height: float | None                # None: not printed
+    leaf: str
+    fire: str
+    status: str | None                  # None: not said
+    doors: tuple[str, ...]
+    measured_widths: tuple[Value, ...]  # "not printed" only: each door's hole width as held
+    sources: tuple[Source, ...]
+
+
+def inside_doors_by_size(model: BimModel) -> tuple[DoorTotals, ...]:
+    """The doors in inside walls, counted by storey, printed size, leaf, fire rating and status, in the order first
+    held. The size is the leaf's where its width is printed, else the hole's where that is, else none: a width measured
+    off the plan never makes a size group. Outside doors and openings with no door are not here."""
+    groups: dict[tuple, list] = {}
+    walls = model.walls
+    for o in model.openings.values():
+        if o.kind == "door" and not walls[o.wall].external:
+            groups.setdefault((o.storey, *_printed_size(o), o.leaf, o.fire, o.status), []).append(o)
+    return tuple(DoorTotals(*key, tuple(o.id for o in doors),
+                            tuple(o.width for o in doors) if key[1] == "not printed" else (),
+                            _unique([o.source for o in doors])) for key, doors in groups.items())
+
+
+def _printed_size(o) -> tuple[str, float | None, float | None]:
+    def printed(v: Value) -> float | None:
+        return round(v.number, 3) if v.basis in (Basis.DIMENSIONED, Basis.SCHEDULE) else None
+
+    if o.leaf_size is not None and printed(o.leaf_size.width) is not None:
+        return "leaf", printed(o.leaf_size.width), printed(o.leaf_size.height)
+    if printed(o.width) is not None:
+        return "hole", printed(o.width), printed(o.height)
+    return "not printed", None, None
 
 
 # ---- floors and ceilings by room (W1.232) -------------------------------------------------------------------
