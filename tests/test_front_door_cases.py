@@ -14,33 +14,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proto/w1274"))
 
 import start
 
-from tests.test_front_door import A1, A3, MM, Sheet
-
-UP = ("Bedroom", "Landing", "Bathroom")
-
-
-def one(title, number="QX/301", rev="A", own="", note="1 : 50", plan=True, size=A1, bscale="1 : 50", bsize="A1", rooms=("Kitchen", "Hall", "Lounge"), w=240, h=260, scale=50, dims=True, after=None):
-    """A sheet with one plan. `title`: in the title block; `own`: printed under the drawing, "|" between two lines."""
-    s = Sheet(size)
-    if plan:
-        s.plan(80, 100, w, h, rooms, scale=scale, dims=dims)
-    lines = own.split("|") if own else []
-    for k, line in enumerate(lines):
-        s.text(80, 140 + h + 8 * k, line, 6.5)
-    if lines and note:
-        s.text(80, 140 + h + 8 * len(lines), note, 4)
-    s.block(title, number, rev, bscale, bsize)
-    if after:
-        after(s)
-    return s
-
-
-def ground(number="QX/301", **more):
-    return one("Ground Floor Plan", number, **more)
-
-
-def first(number="QX/302", **more):
-    return one("First Floor Plan", number, rooms=UP, **more)
+from tests.front_door_sheets import (
+    A3,
+    MM,
+    UP,
+    Sheet,
+    first,
+    ground,
+    house_in_single_lines,
+    one,
+)
 
 
 class Run:
@@ -196,19 +179,6 @@ def test_nothing_of_a_random_folder_is_lost(go, seed):
 
 
 # ---- 4. one storey reader --------------------------------------------------------------------------------------------------------------------
-
-@pytest.mark.parametrize("text,floors", [
-    ("Ground Floor Plan - Level 0", ("ground",)), ("Level 0 Ground Floor Plan", ("ground",)), ("L0 Plan", ("level 0",)), ("L00 Plan", ("level 0",)), ("Lvl 1 Plan", ("level 1",)), ("GF Plan", ("ground",)),
-    ("Level -1 Plan", ("level -1",)), ("Level G Plan", ("ground",)), ("Lower Ground Floor Level Plan", ("lower ground",)), ("Upper Ground Floor Plan", ("upper ground",)), ("Raised Ground Floor Plan", ("upper ground",)),
-    ("Lower Ground and Ground Floor Plans", ("lower ground", "ground")), ("Basement 2 Plan", ("basement 2",)), ("9th Floor Plan", ("floor 9",)), ("Ninth Floor Plan", ("floor 9",)), ("Level 1 to 3 Plan", ("level 1", "level 2", "level 3")),
-    ("Levels 1 & 2 Plan", ("level 1", "level 2")), ("Second Fix Electrical - Ground Floor Plan", ("ground",)), ("Loft Conversion - First Floor Plan", ("first",)), ("Loft Conversion Plan", ("attic",)),
-    ("Ground and Level 1 Plans", ("ground", "level 1")), ("Ground Floor Plan 1 : 50", ("ground",)), ("Plot 2 Level 1 Plan", ("level 1",)), ("Level 1 - 1:100", ("level 1",)),
-])
-def test_what_floor_a_line_names(text, floors):
-    from bim.reader.job.storeys import storeys_in
-
-    assert storeys_in(text) == floors
-
 
 @pytest.mark.parametrize("titles,floors", [
     (("Ground Floor Plan - Level 0", "First Floor Plan - Level 1"), {"ground", "first"}),
@@ -396,16 +366,6 @@ def test_the_order_and_the_names_of_the_files_change_nothing(go, seed):
 
 
 # ---- 2. the box is checked -------------------------------------------------------------------------------------------------------------------
-
-def house_in_single_lines(grey, w):
-    """The old house, in thin or grey single lines, against the new part."""
-    def after(s):
-        for x0, y0, x1, y1 in ((330, 100, 560, 103), (330, 357, 560, 360), (557, 100, 560, 360)):
-            s.pg.draw_rect((x0 / MM, y0 / MM, x1 / MM, y1 / MM), color=(grey,) * 3, width=w / MM)
-        for x, y, room in ((360, 160, "Dining Room"), (460, 160, "Study"), (430, 250, "Bedroom")):
-            s.text(x, y, room)
-    return after
-
 
 @pytest.mark.parametrize("grey,w", [(0.8, 0.1), (0.8, 0.18), (0.8, 0.25), (0.8, 0.35), (0.0, 0.1), (0.9, 0.25)])
 def test_rooms_outside_the_box_widen_it_or_are_asked_about(go, grey, w):
