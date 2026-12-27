@@ -14,7 +14,12 @@ from bim.reader.job.titles import SCALES
 FIT_PCT = 1.0
 FEWEST = 3                     # dimensions that must agree
 SHORT_MM = 10.0                # on paper: a shorter one cannot tell scales 1% apart
-STRANGE = 5                    # so many must agree on a scale nobody uses
+STRANGE = 5                    # so many must agree on a scale nobody uses, and half of all
+STOPS_MM = 6.0                 # on paper: a dimension line may stop short of what it measures, the same bit each time
+SAME_MM = 0.2
+
+
+Dim = tuple[float, float]
 
 
 @dataclass(frozen=True)
@@ -28,13 +33,23 @@ class ScaleSaid:
     doubts: tuple[str, ...] = ()
 
 
-def implied(sheet: LevelSheet) -> list[float]:
-    """The scale each printed dimension gives: its number over the length of its line on paper."""
-    return [m.metres * 1000 / (m.hi - m.lo) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis) if m.hi - m.lo >= SHORT_MM and m.metres > 0]
+def dimensions(sheet: LevelSheet) -> list[Dim]:
+    """Each printed dimension long enough to tell: its number, mm, and the length of its line on paper."""
+    return [(m.metres * 1000, m.hi - m.lo) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis) if m.hi - m.lo >= SHORT_MM and m.metres > 0]
 
 
-def fits(values: Sequence[float], scale: float) -> int:
-    return sum(abs(v / scale - 1) <= FIT_PCT / 100 for v in values)
+def fits(values: Sequence[Dim], scale: float) -> int:
+    """How many dimensions fit a scale: the line is as long as its number says; or, on a sheet whose lines stop short of the walls, too short by the
+    same bit of paper on short and long ones alike, which only the true scale gives."""
+    straight = sum(abs(real / paper / scale - 1) <= FIT_PCT / 100 for real, paper in values)
+    short = [(real / scale - paper, paper) for real, paper in values]
+    best = 0
+    for bit, _ in short:
+        if SAME_MM < bit <= STOPS_MM:
+            same = [paper for b, paper in short if abs(b - bit) <= SAME_MM]
+            if max(same) >= 2 * min(same) and 2 * len(same) >= len(values):
+                best = max(best, len(same))
+    return max(straight, best)
 
 
 def stated_for(scales: Sequence[tuple[int, str]], paper: str) -> int | None:
@@ -43,7 +58,7 @@ def stated_for(scales: Sequence[tuple[int, str]], paper: str) -> int | None:
     return next(iter(here)) if len(here) == 1 else None
 
 
-def check(values: Sequence[float], scales: Sequence[tuple[int, str]], paper: str, size: str) -> ScaleSaid:
+def check(values: Sequence[Dim], scales: Sequence[tuple[int, str]], paper: str, size: str) -> ScaleSaid:
     """`size`: the paper size the sheet states."""
     stated, doubts = stated_for(scales, paper), []
     if len({n for n, _ in scales}) > 1 and stated is None:
@@ -56,7 +71,7 @@ def check(values: Sequence[float], scales: Sequence[tuple[int, str]], paper: str
     usual = max(SCALES, key=lambda s: (fits(values, s), s == stated, -s))
     odd, many = _most(values)
     best, count = (usual, fits(values, usual))
-    if many >= STRANGE and many > 2 * count:
+    if many >= STRANGE and 2 * many >= len(values) and many > 2 * count:
         best, count = round(odd, 1), many
     if stated and fits(values, stated) >= FEWEST and fits(values, stated) >= count:
         return ScaleSaid(stated, "checked", stated, fits(values, stated), len(values), paper, tuple(doubts))
@@ -67,10 +82,14 @@ def check(values: Sequence[float], scales: Sequence[tuple[int, str]], paper: str
     return ScaleSaid(stated, "stated" if stated else "none", stated, fits(values, stated) if stated else 0, len(values), paper, tuple(doubts))
 
 
-def _most(values: Sequence[float]) -> tuple[float, int]:
+def _most(values: Sequence[Dim]) -> tuple[float, int]:
     """The scale most dimensions agree on, whatever it is."""
-    best = max(values, key=lambda v: fits(values, v), default=0.0)
-    return (best, fits(values, best)) if best else (0.0, 0)
+    ratios = [real / paper for real, paper in values]
+
+    def near(s: float) -> int:
+        return sum(abs(r / s - 1) <= FIT_PCT / 100 for r in ratios)
+    best = max(ratios, key=near, default=0.0)
+    return (best, near(best)) if best else (0.0, 0)
 
 
-__all__ = ["ScaleSaid", "check", "fits", "implied", "stated_for"]
+__all__ = ["ScaleSaid", "check", "dimensions", "fits", "stated_for"]

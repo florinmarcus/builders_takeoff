@@ -4,7 +4,7 @@
 
 OUT/record.json: every page, every drawing on it with its box, the plans to measure from and why, what was left out and why, the time of each step.
 OUT/questions/Q1.json, Q1.png ...: written as each one comes up. OUT/settings/FLOOR/config.json and sheets.json: what `proto/w1232` takes.
-`--minutes`: stop looking at pages after so long and say how far it got. Design: architecture/design/bim-reader-job.md, "The drawing list as built".
+`--minutes`: stop looking at pages, and later naming drawings, after so long, and say how far it got. Design: architecture/design/bim-reader-job.md, "The drawing list as built".
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ from bim.reader.job.drawing_list import (
 )
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.page_view import MM, view
-from bim.reader.job.scale_check import ScaleSaid, check, implied
+from bim.reader.job.scale_check import ScaleSaid, check, dimensions
 from bim.reader.job.titles import KINDS, STOREYS
 
 PROMPT = HERE / "prompts" / "name_drawings.v1.md"
@@ -54,6 +54,7 @@ class Job:
         self.at: dict[str, tuple[Path, int]] = {}                      # page id: file, page (0-based)
         self.pages: list[Page] = []
         self.unread: list[str] = []
+        self.nameless: list = []
         (out / "questions").mkdir(parents=True, exist_ok=False)
 
     def step(self, name: str, since: float) -> None:
@@ -106,11 +107,13 @@ class Job:
         if self.unread:
             print("  not read:", "; ".join(self.unread[:10]), flush=True)
 
-    def name(self, model: str) -> int:
-        """The AI names, by id, what no words name. Two tries a batch; refused twice: those drawings stay unnamed."""
-        todo = nameless(self.pages)
+    def name(self, model: str, minutes: float | None) -> int:
+        """The AI names, by id, what no words name, those with room names in them first. Two tries a batch; refused twice: those drawings stay unnamed."""
+        todo = sorted(nameless(self.pages), key=lambda d: (-min(d.rooms, 5), int(d.id[1:])))
         words: dict[str, tuple[str, str]] = {}
         for k in range(0, len(todo), AT_ONCE):
+            if minutes and time.time() - self.start > 60 * minutes:
+                break
             batch, run = todo[k:k + AT_ONCE], self.out / "named" / f"b{k // AT_ONCE + 1}"
             (run / "name").mkdir(parents=True)
             for d in batch:
@@ -124,7 +127,8 @@ class Job:
                 except (ValueError, KeyError, TypeError, AttributeError) as e:
                     print("  an answer refused:", type(e).__name__, flush=True)
         self.pages = [renamed(p, words) for p in self.pages]
-        return len(todo)
+        self.nameless = [d for d in todo if d.id not in words]
+        return len(words)
 
     def page(self, i: str) -> Page:
         return self.pages[int(i[1:]) - 1]
@@ -132,7 +136,7 @@ class Job:
     def drawing(self, i: str):
         return next(d for p in self.pages for d in p.drawings if d.id == i)
 
-    def dimensions(self, i: str) -> list[float]:
+    def dimensions(self, i: str) -> list[tuple[float, float]]:
         d = self.drawing(i)
         v = self.page(d.page).view
         others = [o.box for o in self.page(d.page).drawings if o.id != i and o.box]
@@ -144,7 +148,7 @@ class Job:
             if o[2] <= x0:
                 box[0] = max(box[0], (x0 + o[2]) / 2)
         pdf, n = self.at[d.page]
-        return implied(read_level_sheet(pdf, n, tuple(box), None, i))
+        return dimensions(read_level_sheet(pdf, n, tuple(box), None, i))
 
     def one_page(self, page: str) -> Path:
         """The rough reader opens a file's first page: a later page goes in a file of its own."""
@@ -205,13 +209,18 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
     t = time.time()
     job.pages, asks = drop_old(job.pages)
     if ai and nameless(job.pages):
-        job.step(f"the AI named {job.name(model)} drawings", t)
+        job.step(f"the AI named {job.name(model, minutes)} drawings", t)
         t = time.time()
+    elif not ai:
+        job.nameless = nameless(job.pages)
+    if job.nameless:
+        asks.append(Question("drawings nobody has named", f"{len(job.nameless)} drawing(s) have no title we can read, and were not looked at in time or could not be told.", ("look at them", "carry on without them"),
+                             "A plan of a floor may be among them.", "We carry on without them.", tuple((d.page, d.box) for d in job.nameless[:4])))
     first = choose(job.pages)
     rivals = {i for p in first.plans if (alike := [o for o in p.others if job.drawing(o).said.rank == job.drawing(p.drawing).said.rank]) for i in (p.drawing, *alike)}
     values = {i: job.dimensions(i) for i in rivals}
     choice = choose(job.pages, {i: len(v) for i, v in values.items()})
-    for q in [*asks, *choice.questions, *not_in_folder(job.pages)]:
+    for q in [*asks, *choice.questions, *not_in_folder(job.pages, [f.name for f in job.files])]:
         job.ask(q)
     job.step(f"chose {len(choice.plans)} plans", t)
     t = time.time()

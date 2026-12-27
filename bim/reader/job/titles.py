@@ -11,6 +11,8 @@ from pathlib import Path
 WORDS: dict = json.loads(Path(__file__).with_name("front_words.json").read_text())
 KINDS = tuple(k for k, _ in WORDS["kinds"])
 STOREYS = tuple(s for s, _ in WORDS["storeys"])
+CODED = re.compile(r"-([A-Z0-9]{1,6})-([A-Z0-9]{2})-(?:DR|M2|M3|SH|SK|DWG|D)-", re.IGNORECASE)      # a sheet number by ISO 19650: building, level, kind of file
+DATE = re.compile(r"\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b")
 MOST_WORDS = 10                  # a longer line is a sentence, not a title
 MOST_STRANGE = 4                 # words of a title that no list knows
 SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,4})(?![\d.:/])(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)
@@ -93,11 +95,20 @@ def is_title(text: str) -> bool:
     """Whether a printed line reads as a drawing's title: short, names a kind, few words that no list knows."""
     low = plain(text)
     words = re.findall(r"[^\W\d_]{2,}[\w&'-]*", low)
-    if has(low, WORDS["sentence_words"]) or not (has(low, WORDS["title_nouns"]) or set(low.split()) <= _storey_words()):
+    if DATE.search(low) or has(low, WORDS["sentence_words"]) or not (has(low, WORDS["title_nouns"]) or set(low.split()) <= _storey_words()):
         return False
     if not words or len(low.split()) > MOST_WORDS or low.endswith((",", ";")) or has(low, WORDS["level_words"]) and not has(low, ["plan", "layout"]):
         return False
     return bool(said(text).kind) and sum(w not in KNOWN for w in words) <= MOST_STRANGE
+
+
+def coded(number: str) -> tuple[str, str]:
+    """(building, storey) out of a sheet number that is built the ISO 19650 way, '' where it does not say."""
+    m = CODED.search(number)
+    if not m:
+        return "", ""
+    house = m[1].lower()
+    return "" if house in WORDS["no_volume"] else house, WORDS["level_codes"].get(m[2].lower(), "")
 
 
 def scales_in(text: str) -> list[tuple[int, str]]:
@@ -105,4 +116,4 @@ def scales_in(text: str) -> list[tuple[int, str]]:
     return [(int(m[1]), (m[2] or "").upper()) for m in SCALE.finditer(text) if int(m[1]) in SCALES]
 
 
-__all__ = ["KINDS", "NOT_TO_SCALE", "STOREYS", "WORDS", "Said", "is_title", "plain", "said", "scales_in", "storeys_in"]
+__all__ = ["KINDS", "NOT_TO_SCALE", "STOREYS", "WORDS", "Said", "coded", "is_title", "plain", "said", "scales_in", "storeys_in"]

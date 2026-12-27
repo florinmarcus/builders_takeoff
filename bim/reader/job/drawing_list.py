@@ -11,12 +11,13 @@ from dataclasses import dataclass, field, replace
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, PageView, hull
 from bim.reader.job.room_names import is_room
-from bim.reader.job.title_block import Block, read_block, within
+from bim.reader.job.title_block import Block, read_block, strips, within
 from bim.reader.job.titles import (
     NOT_TO_SCALE,
     STOREYS,
     WORDS,
     Said,
+    coded,
     has,
     is_title,
     plain,
@@ -30,6 +31,8 @@ NEAR_TITLE = 1.5                # a scale so many letter heights from a title is
 ROUND_MM = 8.0                  # the box: the drawing's patch and this round it
 LARGE = 0.3                     # an unnamed patch is a drawing when it is so large beside the largest one named
 UNNAMED_MM = 60.0
+ROW_MM = 60.0
+NAME_WORDS = 4                  # a room's name is no longer
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
 NEVER = 9
 CODE = re.compile(r"\d+")
@@ -63,7 +66,14 @@ class Page:
 
     @property
     def said(self) -> Said:
-        return said(self.block.title)
+        return sheet_said(self.block)
+
+
+def sheet_said(block: Block) -> Said:
+    """What the sheet says: its title, and its number where that is built the ISO 19650 way (building and level)."""
+    s = said(block.title)
+    house, level = coded(block.number)
+    return replace(s, building=s.building or house, storeys=(level,) if level and (not s.storeys or s.storeys[0].startswith("level ")) and len(s.storeys) < 2 else s.storeys)
 
 
 @dataclass(frozen=True)
@@ -127,6 +137,8 @@ def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tu
         if t.turned or not is_title(t.text):
             continue
         s, own = said(t.text), _own_scale(t, view.texts)
+        if not own and any(o.id != t.id and not o.turned and re.search(r"\d", o.text) and 0 < o.box[0] - t.box[2] < ROW_MM and min(t.box[3], o.box[3]) - max(t.box[1], o.box[1]) > 0.5 * t.height for o in view.texts):
+            continue                                               # a row of a table: a name, and a number behind it
         if own or s.kind == "schedule" or t.height >= BIG_LETTERS * usual:
             out.append((t, s, own))
     if any(own for _, _, own in out):                              # where drawings print their scale, a title without one is a note or a table
@@ -152,13 +164,14 @@ def _lines_joined(texts: Sequence[TextItem]) -> list[TextItem]:
 
 
 def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Drawing]:
-    sheet = said(block.title)
+    sheet = sheet_said(block)
     titles = _titles(view, block)
     tables = [t for t, s, _ in titles if s.kind == "schedule"]
     drawn = [x for x in titles if x[1].kind != "schedule"]
-    patches = [p for p in view.patches if not (block.zone and _touch(p, block.zone)) and not any(_holds(p, t.box) for t in tables)]
-    given = _whose(drawn, patches)
     rooms = [t for t in view.texts if is_room(t.text)]
+    of_a_drawing = {t.id for t, _, own in drawn if own} | {t.id for t in rooms if len(t.text.split()) <= NAME_WORDS}      # "The Studio, 5 Some Road" is an address
+    patches = [p for p in view.patches(strips(block.zone, view.texts, view.width, view.height, lambda t: t.id in of_a_drawing)) if not any(_holds(p, t.box) for t in tables)]
+    given = _whose(drawn, patches)
     out: list[Drawing] = []
 
     def add(title, s, by, patch, scales, scale_by, sketch=False):
@@ -193,7 +206,8 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
 def _with_sheet(own: Said, sheet: Said) -> Said:
     """What a drawing's own title leaves out, the sheet's title says: "Ground Floor Plan" on a sheet called "Electric Plans"."""
     worse = sheet if sheet.rank > own.rank else own
-    return replace(own, storeys=own.storeys or (sheet.storeys if len(sheet.storeys) == 1 else ()), purpose=worse.purpose, rank=worse.rank,
+    one = sheet.storeys if len(sheet.storeys) == 1 else ()
+    return replace(own, storeys=one if one and (not own.storeys or own.storeys[0].startswith("level ")) and len(own.storeys) < 2 else own.storeys, purpose=worse.purpose, rank=worse.rank,
                    status=own.status or sheet.status, building=own.building or sheet.building, part=own.part or sheet.part)
 
 
@@ -233,13 +247,9 @@ def _nearest(p: Box, given: dict[int, Box]) -> int:
     return min(given, key=lambda i: _apart(p, given[i]))
 
 
-def _touch(a: Box, b: Box) -> bool:
-    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3] and (_area(a) < 4 * _area(b) or within(a, b))
-
-
 def _holds(p: Box, title: Box) -> bool:
     """A table's patch has the table's title in it, or straight over it."""
-    return p[0] <= (title[0] + title[2]) / 2 <= p[2] and p[1] - 25 <= title[3] <= p[3]
+    return p[0] <= (title[0] + title[2]) / 2 <= p[2] and p[1] - 25 <= title[3] <= p[1] + 0.25 * (p[3] - p[1])
 
 
 def _grown(p: Box, view: PageView) -> Box:
@@ -251,6 +261,15 @@ def _grown(p: Box, view: PageView) -> Box:
 def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
     """Of sheets with one number and one content, the latest revision stays; the others name the page that stands for them."""
     out, asks = {p.id: p for p in pages}, []
+    alike: dict[tuple, list[Page]] = {}
+    for p in pages:                                                # one sheet under several file names, or in a set and by itself
+        key = (round(p.view.width), round(p.view.height), len(p.view.texts), p.view.texts[0].text if p.view.texts else "")
+        first = next((o for o in alike.get(key, []) if p.view.same_as(o.view)), None)
+        if first:
+            out[p.id] = replace(p, instead=first.id)
+        else:
+            alike.setdefault(key, []).append(p)
+    pages = [p for p in out.values() if not p.instead]
     groups: dict[tuple, list[Page]] = {}
     for p in pages:
         if p.block.number:
@@ -260,7 +279,7 @@ def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
         for p in group[1:]:
             later = _later(p.block.revision, best.block.revision)
             if later is None:
-                if {t.text for t in p.view.texts} != {t.text for t in best.view.texts}:
+                if any(d.said.kind for d in p.drawings) and {t.text for t in p.view.texts} != {t.text for t in best.view.texts}:      # pages of a report are no sheets
                     asks.append(Question("which revision is the latest", f"Sheet {p.block.number} is in the folder twice, as \"{best.block.revision or 'no revision'}\" and \"{p.block.revision or 'no revision'}\", and "
                                          "the two are not the same.", (f"{best.view.file}, page {best.view.page}", f"{p.view.file}, page {p.view.page}"),
                                          "Everything measured from this sheet.", "The first of the two is used.", ((best.id, None), (p.id, None))))
@@ -269,7 +288,7 @@ def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
         for p in group:
             if p is not best:
                 out[p.id] = replace(p, instead=best.id)
-    return list(out.values()), asks
+    return list(out.values()), one_a_cause(asks)
 
 
 def _later(a: str, b: str) -> bool | None:
@@ -299,7 +318,7 @@ def choose(pages: Sequence[Page], dimensions: dict[str, int] | None = None) -> C
     for p in pages:
         if p.instead:
             o = byp[p.instead]
-            why = "a copy of" if o.block.revision == p.block.revision else f"revision {p.block.revision or 'none'} of sheet {p.block.number}; revision {o.block.revision or 'none'} is used:"
+            why = "the same sheet as" if o.block.revision == p.block.revision else f"revision {p.block.revision or 'none'} of sheet {p.block.number}; revision {o.block.revision or 'none'} is used:"
             out.left_out += [(d.id, f"{why} {p.instead}") for d in p.drawings]
     drawings = [d for p in live for d in p.drawings]
     plans = []
@@ -311,11 +330,17 @@ def choose(pages: Sequence[Page], dimensions: dict[str, int] | None = None) -> C
             out.left_out.append((d.id, why))
         else:
             plans.append(d)
+    plans = _levels(plans)
+    unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None]
+    if unplaced:
+        out.questions.append(Question("a plan we cannot find on its sheet", f"{', '.join(d.title or d.id for d in unplaced[:6])}: the sheet says so, and we find no drawing there that is one plan.",
+                                      ("show us where it is", "leave it out"), "Whether the right plan is measured.", "It is left out.", tuple((d.page, None) for d in unplaced)))
     houses = {d.said.building.lower() for d in plans if d.said.building}
     floors: dict[tuple[str, str], list[Drawing]] = {}
     for d in plans:
         if d.storey:
-            house = d.said.building or (next(iter(houses)) if len(houses) == 1 else "")
+            here = {o.said.building.lower() for o in plans if o.storey == d.storey and o.said.building}      # the houses that have this floor
+            house = d.said.building or (next(iter(here or houses)) if len(here or houses) == 1 else "")
             floors.setdefault((house.lower(), d.storey), []).append(d)
     lost = [d for d in plans if not d.storey]
     if lost:
@@ -344,6 +369,14 @@ def one_a_cause(asks: Iterable[Question]) -> list[Question]:
     return list(out.values())
 
 
+def _levels(plans: list[Drawing]) -> list[Drawing]:
+    """"Level 2" is the second floor on a job that has a level 0, or a ground floor and another plan of a second floor (so the two are weighed, and
+    asked about); else it keeps its own name."""
+    named = {s for d in plans for s in d.said.storeys}
+    words = {f"level {int(c)}": s for c, s in WORDS["level_codes"].items() if c.isdigit() and ("level 0" in named or c != "00" and {"ground", s} <= named)}
+    return [replace(d, said=replace(d.said, storeys=tuple(words.get(s, s) for s in d.said.storeys))) for d in plans]
+
+
 def _one_floor(house: str, storey: str, group: list[Drawing], dims: dict[str, int], ceiling: Drawing | None, out: Choice) -> None:
     where = f"the {storey} floor" + (f" of {house}" if house else "")
     if any(d.said.status != "existing" for d in group):
@@ -358,12 +391,13 @@ def _one_floor(house: str, storey: str, group: list[Drawing], dims: dict[str, in
     if len(parts) > 1 and "" in parts:                                # a plan of the whole floor and plans of its parts: the whole one, and ask
         parts = {"": best}
     for part, same in parts.items():
-        same = sorted(same, key=lambda d: (-dims.get(d.id, 0), int(d.id[1:])))
+        most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none
+        same = sorted(same, key=lambda d: (2 * d.rooms < most, -dims.get(d.id, 0), int(d.id[1:])))
         one = same[0]
         why = f"the only plan of {where}" if len(group) == 1 else f"{one.said.purpose}, against {', '.join(sorted({d.said.purpose for d in spare}))}" if spare and len(same) == 1 else f"the most printed dimensions ({dims.get(one.id, 0)})"
         if len(same) > 1:
             out.questions.append(Question("which plan of a floor to measure", f"{len(same)} plans show {where}, and nothing on them says which one counts.", tuple(f"{d.id}: {d.title}" for d in same),
-                                          f"Every quantity of {where}.", f"{one.id} is used: it prints the most dimensions ({', '.join(f'{d.id} {dims.get(d.id, 0)}' for d in same)}).", tuple((d.page, d.box) for d in same)))
+                                          f"Every quantity of {where}.", f"{one.id} is used: {'of those that name their rooms ' if most else ''}it prints the most dimensions ({', '.join(f'{d.id} {dims.get(d.id, 0)}' for d in same)}).", tuple((d.page, d.box) for d in same)))
             out.left_out += [(d.id, f"{one.id} is used for {where}; asked") for d in same[1:]]
         if least > 1:
             out.questions.append(Question("only a services plan of a floor", f"The only plan of {where} is one for {one.said.purpose}.", ("measure from it", "a general plan will be sent"),
@@ -410,7 +444,7 @@ def _round(b: Box) -> Box:
     return (max(0.0, b[0] - 40), max(0.0, b[1] - 30), b[2] + 40, b[3] + 30)
 
 
-def not_in_folder(pages: Sequence[Page]) -> list[Question]:
+def not_in_folder(pages: Sequence[Page], files: Iterable[str] = ()) -> list[Question]:
     """Sheets the drawings refer to by a number of this job's own pattern, and that are not in the folder."""
     have = {p.block.number for p in pages if p.block.number and re.search(r"\d{2}", p.block.number)}
     shapes = Counter(CODE.sub("#", n) for n in have if len(n) >= 5 and re.search(r"[A-Za-z]", n))
@@ -418,11 +452,13 @@ def not_in_folder(pages: Sequence[Page]) -> list[Question]:
         return []
     look = re.compile("|".join(rf"(?<![\w/-]){re.escape(s).replace(re.escape('#'), chr(92) + 'd+')}(?![\w/-])" for s in shapes))
     key = {re.sub(r"[^a-z0-9]", "", n.lower()) for n in have}
+    names_ = [re.sub(r"[^a-z0-9]", "", f.lower()) for f in files]              # a file's name is enough not to ask for it
     seen: dict[str, tuple[str, Box]] = {}
     for p in pages:
         for t in p.view.texts:
             for m in look.finditer(t.text):
-                if re.sub(r"[^a-z0-9]", "", m[0].lower()) not in key:
+                code = re.sub(r"[^a-z0-9]", "", m[0].lower())
+                if code not in key and not any(code in f for f in names_):
                     seen.setdefault(m[0], (p.id, _round(t.box)))
     if not seen:
         return []
@@ -451,7 +487,7 @@ def renamed(page: Page, words: dict[str, tuple[str, str]]) -> Page:
 
 def nameless(pages: Iterable[Page]) -> list[Drawing]:
     """What the AI is asked about: a drawing with no kind, or a floor plan that does not say which floor."""
-    return [d for p in pages if not p.instead for d in p.drawings if not d.said.kind and (d.box or p.view.pictures) or d.said.kind == "floor plan" and not d.storey and d.box]
+    return [d for p in pages if not p.instead for d in p.drawings if not d.said.kind and (d.box or p.view.paper != "A4" or not p.view.texts) or d.said.kind == "floor plan" and not d.storey and d.box]
 
 
 __all__ = ["Choice", "Drawing", "Page", "Plan", "Question", "choose", "drop_old", "nameless", "not_in_folder", "one_a_cause", "read_page", "renamed"]

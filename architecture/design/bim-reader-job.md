@@ -213,16 +213,23 @@ flowchart TB
 ```
 
 - **A file's name is a hint.** It proves nothing: every kind, storey, number and revision comes off the page. A name is used in one way only: a code
-  printed on the sheet that also stands in the file's name is taken as the sheet number where no label says it. The record says so.
+  printed on the sheet that also stands in the file's name is taken as the sheet number where no label says it. The record says so. (And a sheet that a
+  file is named after is not asked for as missing.)
+- **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the
+  same line is a row of a table. A sheet number built the ISO 19650 way says the building and the level, where the title does not.
 - **Thick ink.** The page is drawn as a picture, its words painted out, and cut in 2 mm squares. Where 12% of the 6 mm round a square is ink,
   something is built up there: walls, hatching. One dimension line or a table's rule is less. Squares up to 8 mm apart make one patch. So a page of
-  lines and a page that is a picture go the same way.
+  lines and a page that is a picture go the same way. Ink is what is darker than the paper by 30 of 255; where that shows no drawing of 60 mm, by 10,
+  for plans in pale grey. The title block, and the strip along the side or foot of the page it stands in, are not looked at.
+- **The same sheet twice**, under two names or in a set and by itself: same words in the same places, same ink. One stays, no question.
 - **Whose patch.** A title names the patch beside it, one to one. All titles of a sheet stand on the same side of their drawings: the side that gives the
   smallest sum of distances. The box is the patch and 8 mm round it.
 - **Which plan is measured.** For each building, storey and part of a floor, the best purpose, by the words of the drawing's title and of the sheet's:
   a plain, general or partition plan first; then furniture, finishes; then fire; then services (electrics, heating, drainage). Foundations, roofs, joists,
-  ceilings, demolition and site plans are never measured for rooms. Two plans of one purpose: the one with more printed dimensions goes ahead and
-  a question says so. An existing plan stands back where there is a proposed one.
+  ceilings, demolition and site plans are never measured for rooms. Of two plans of one purpose, one that names its
+  rooms goes before one that does not (an engineer's plan), then the one with more printed dimensions; and a question says so. An existing plan stands
+  back where there is a proposed one. "Level 1" is the first floor where the job has a level 0, or a ground floor and another plan of a first floor.
+- **A plan that is named and not found is a question**, never a line in the list of what was left out.
 - **Nothing waits for an answer** (P276). A question says what was done meanwhile. A floor goes ahead with its question unless its box, storey or scale is not
   known at all.
 
@@ -231,10 +238,10 @@ flowchart TB
 | Test | Passes when | Else |
 |---|---|---|
 | Paper | the page is the size the sheet states, within 2% | the sheet was printed at another size: ask |
-| Dimensions | 3 printed dimensions or more fit the stated scale within 1%, and no other scale fits more of them | the scale that most of them fit, if any, is used and asked about; with none the stated one is used and asked about |
+| Dimensions | 3 printed dimensions or more fit the stated scale within 1%, or fall short of it by one same bit of paper (lines that stop short of the walls: at least half of all, on lines of which the longest is twice the shortest), and no other scale fits more of them; a scale nobody uses needs half of them all | the scale that most of them fit, if any, is used and asked about; with none the stated one is used and asked about |
 
-**Questions so far**, one record a cause: two plans of one floor; a floor named on a section and drawn on no plan; the scale; the paper; a drawing nobody
-can name; sheets the drawings refer to that are not in the folder; an order of revisions that cannot be told. Each has an id, the stage, what is
+**Questions so far**, one record a cause: two plans of one floor; a floor named on a section and drawn on no plan; the scale; the paper; a plan that is named and
+not found; drawings nobody has named; sheets the drawings refer to that are not in the folder; an order of revisions that cannot be told. Each has an id, the stage, what is
 unclear, the choices, what it changes, what we did meanwhile, and a picture.
 
 ## 2. The scale of every drawing

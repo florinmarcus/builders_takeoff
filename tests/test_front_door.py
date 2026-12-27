@@ -20,7 +20,7 @@ from bim.reader.job.drawing_list import (
 )
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.page_view import view
-from bim.reader.job.scale_check import check, implied
+from bim.reader.job.scale_check import check, dimensions
 from bim.reader.job.titles import is_title, said, scales_in
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -176,6 +176,18 @@ def test_two_plans_nothing_tells_apart_are_a_question(tmp_path):
     assert q.cause == "which plan of a floor to measure" and "ground" in q.unclear and "first" in q.unclear and len(q.where) == 4
 
 
+def test_a_plan_that_names_its_rooms_goes_first(tmp_path):
+    """An engineer's plans, "Level 1" for the first floor, more dimensions and no room."""
+    (a, fa), e = two_plans(tmp_path), Sheet()
+    for x, t in ((60, "Ground Floor Plan"), (400, "Level 1 Plan")):
+        e.plan(x, 100, 240, 260, ())
+        e.titled(x, 400, t)
+    e.block("General Arrangement", "ZZ/100")
+    got = choose(read(a.save(fa), e.save(tmp_path / "e.pdf")), {"D1": 3, "D2": 3, "D3": 9, "D4": 9})
+    assert [(p.storey, p.drawing) for p in got.plans] == [("ground", "D1"), ("first", "D2")]
+    assert [q.cause for q in got.questions] == ["which plan of a floor to measure"]
+
+
 @pytest.mark.parametrize("a,b,kept", [("A", "B", "B"), ("P2", "P10", "P10"), ("P4", "C1", "C1"), ("", "A", "A")])
 def test_an_older_revision_is_left_out(tmp_path, a, b, kept):
     files = []
@@ -256,7 +268,7 @@ def test_a_sheet_referred_to_and_not_sent(tmp_path):
 
 def scale_of(f, size, scales=((50, ""),)):
     v = view(f, 0)
-    return check(implied(read_level_sheet(f, 0, None, None, "D1")), scales, v.paper, size)
+    return check(dimensions(read_level_sheet(f, 0, None, None, "D1")), scales, v.paper, size)
 
 
 def test_the_scale_is_checked(tmp_path):
@@ -282,9 +294,102 @@ def test_a_wrong_stated_scale_and_one_that_cannot_be_checked(tmp_path):
 
 
 def test_one_scale_for_each_paper_size():
-    dims = [100.0] * 5
+    dims = [(100.0 * n, n) for n in (20, 30, 40, 50, 60)]
     assert check(dims, ((50, "A1"), (100, "A3")), "A3", "").doubts == ()
     assert check(dims, ((50, ""), (100, "")), "A3", "A3").doubts
+
+
+def test_a_line_of_the_revision_table_is_no_title(tmp_path):
+    """The sheet's own plan was lost to the note, and the other plan of the floor went ahead with no question."""
+    a, b = Sheet(), Sheet()
+    for s, title, number in ((a, "GA First Floor Plan", "QX/301"), (b, "First Floor Setting Out Plan", "QX/310")):
+        s.plan(80, 100, 240, 260)
+        s.block(title, number)
+    for y in (90, 104):                                       # the framed revision table, joined to the plan
+        a.wall(320, y, 835, y + 3)
+    a.text(340, 100, "14/03/21 Window schedule references added.", 3)
+    got = choose(read(a.save(tmp_path / "a.pdf"), b.save(tmp_path / "b.pdf")))
+    assert len(got.plans) == 1 and [q.cause for q in got.questions] == ["which plan of a floor to measure"] and len(got.questions[0].where) == 2
+
+
+def test_the_boxes_of_the_title_block_are_no_drawing(tmp_path):
+    s = Sheet()
+    s.plan(80, 100, 655, 380)
+    for y in range(20, 500, 40):                              # a column of framed boxes, hard against the plan
+        s.wall(738, y, 835, y + 4)
+    s.text(745, 470, "The Studio 7 Made Up Road Nowhere", 4)
+    s.block("Ground Floor Plan")
+    d, = read(s.save(tmp_path / "a.pdf"))[0].drawings
+    assert d.box[2] == pytest.approx(739, abs=8)
+
+
+def test_the_pages_of_a_report_are_no_revisions(tmp_path):
+    files = []
+    for k in range(3):
+        s = Sheet()
+        s.text(100, 100, f"Paragraph {k} about the ground")
+        s.block("Report on the soil", "QX/900", "")
+        files.append(s.save(tmp_path / f"{k}.pdf"))
+    assert not drop_old(read(*files))[1]
+
+
+def test_a_pale_plan_is_found(tmp_path):
+    s = Sheet()
+    s.plan(80, 100, 240, 260)
+    s.ops.insert(0, "0.93 G")
+    s.pg.draw_rect((0, 0, 0, 0), color=(1, 1, 1))
+    s.block("Ground Floor Plan")
+    f = s.save(tmp_path / "a.pdf")
+    d, = read(f)[0].drawings
+    assert d.box and d.storey == "ground"
+
+
+def test_one_sheet_sent_twice_is_no_question(tmp_path):
+    s, f = two_plans(tmp_path, number="", rev="")
+    s.save(f)
+    (tmp_path / "b.pdf").write_bytes(f.read_bytes())
+    pages, asks = drop_old(read(f, tmp_path / "b.pdf"))
+    got = choose(pages)
+    assert len(got.plans) == 2 and not asks and not got.questions and {w for _, w in got.left_out} == {"the same sheet as P1"}
+
+
+def test_a_built_up_sheet_number_says_building_and_storey(tmp_path):
+    files = []
+    for house in ("ABC", "DEF"):
+        s = Sheet()
+        s.plan(80, 100, 240, 260)
+        s.block("Proposed Floor Plan", f"9999-QX-{house}-01-DR-A-2600")
+        files.append(s.save(tmp_path / f"{house}.pdf"))
+    got = choose(read(*files))
+    assert {(p.building, p.storey) for p in got.plans} == {("abc", "first"), ("def", "first")} and not got.questions
+
+
+def test_a_plan_named_and_not_found_is_a_question(tmp_path):
+    a, fa = two_plans(tmp_path)
+    s = Sheet()
+    s.block("Ground Floor Plan", "QX/301")
+    got = choose(read(a.save(fa), s.save(tmp_path / "b.pdf")))
+    assert len(got.plans) == 2 and "a plan we cannot find on its sheet" in {q.cause for q in got.questions}
+
+
+def test_a_row_of_a_table_is_no_title(tmp_path):
+    s = Sheet()
+    s.plan(80, 100, 240, 260)
+    s.titled(80, 400, "Ground Floor Plan", None)
+    s.wall(490, 60, 600, 170)
+    s.text(500, 193, "First Floor Plan", 6.5)
+    s.text(570, 193, "123.4", 6.5)
+    s.block("Ground Floor Plan")
+    assert {d.storey for d in read(s.save(tmp_path / "a.pdf"))[0].drawings} <= {"ground", ""}
+
+
+def test_lines_that_stop_short_do_not_change_the_scale():
+    dims = [(100.0 * n, n - 3) for n in (20, 25, 33, 41, 58, 66, 68, 69, 70, 71)]      # 3 mm short each; the long ones agree on 1:104.5 by chance
+    got = check(dims, ((100, ""),), "A1", "A1")
+    assert (got.scale, got.how) == (100, "checked")
+    mixed = [(100.0 * n * k, n) for n, k in zip(range(20, 50), [1.04] * 9 + [1 + 0.03 * j for j in range(2, 23)], strict=True)]
+    got = check(mixed, ((100, ""),), "A1", "A1")                                       # 9 of 30 agree on a scale nobody uses
+    assert (got.scale, got.how) == (100, "stated") and got.doubts
 
 
 def test_from_a_folder_to_settings(tmp_path):

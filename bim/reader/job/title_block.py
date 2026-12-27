@@ -17,6 +17,8 @@ ZONE_MM = 60.0                  # a label this near another belongs to the same 
 MARGIN_MM = 6.0
 BELOW = 3.0                     # a value lies at most so many letter heights below its label
 BESIDE_MM = 45.0
+ASIDE_MM = 30.0                 # below, a value may start so far to the right of its label: both stand in one box
+SIDE = 0.3                      # a title block takes at most this share of the page across, or down
 LOOKS = {"number": re.compile(r"^(?=.*\d)[\w][\w./\\() -]{1,40}$"), "revision": re.compile(r"^(?:[A-Z]{1,2}\d{0,2}|\d{1,2}|[A-Z]\d{1,2}[A-Z]?|-)$", re.IGNORECASE),
          "size": re.compile(r"^A[0-4]\b", re.IGNORECASE)}
 
@@ -41,6 +43,9 @@ def _label(t: TextItem) -> tuple[str, str] | None:
     m = re.match(r"^\s*([^:]{2,24})\s*:\s*(\S.*)$", t.text)
     if m and plain(m[1]).replace(".", "") in {p for ps in WORDS["labels"].values() for p in ps}:
         return next(n for n, ps in WORDS["labels"].items() if plain(m[1]).replace(".", "") in ps), m[2].strip()
+    m = re.match(r"^\s*(.*?)\s+(?=\S*\d)(\S+)$", t.text)                       # "DRAWING No. 12-34", with no colon
+    if m and plain(m[1]).replace(".", "") in WORDS["labels"]["number"]:
+        return "number", m[2]
     return None
 
 
@@ -72,10 +77,10 @@ def _values(label: TextItem, texts: Sequence[TextItem], names: set[int]) -> list
     for t in texts:
         if t.id in names or t.turned != label.turned:
             continue
-        a, b, c, d = t.box
+        a, b, _, d = t.box
         high = max(label.height, t.height)
-        if a < x1 + 2 and c > x0 - 2 and -0.4 * high <= b - y1 <= BELOW * high:
-            out.append((abs(b - y1), t))
+        if a < x1 + ASIDE_MM and a > x0 - 5 and -0.5 * high <= b - y1 <= BELOW * high:
+            out.append((abs(b - y1) + max(0.0, a - x1) / 3, t))
         elif min(y1, d) - max(y0, b) > 0.4 * min(y1 - y0, d - b) and -1 <= a - x1 <= BESIDE_MM:
             out.append((max(0.0, a - x1) / 3, t))
     return [t for _, t in sorted(out, key=lambda o: (o[0], o[1].id))]
@@ -117,7 +122,7 @@ def _title(texts, block, names, zone) -> str:
         if name != "title" or t.turned:
             continue
         lines = [behind] if behind else []
-        under = sorted((v for v in texts if v.id not in names and not v.turned and v.box[1] >= t.box[1] - 1 and v.box[0] >= t.box[0] - 3 and v.box[0] <= t.box[2] + BESIDE_MM),
+        under = sorted((v for v in texts if v.id not in names and not v.turned and v.box[1] >= t.box[1] - 1 and v.box[0] >= t.box[0] - 3 and v.box[0] <= t.box[0] + 12),
                        key=lambda v: v.box[1])
         low = t.box[3]
         for v in under:
@@ -125,12 +130,27 @@ def _title(texts, block, names, zone) -> str:
                 break
             lines.append(v.text)
             low = max(low, v.box[3])
-        if lines and is_title(lines[-1]) or any(is_title(s) for s in lines) or is_title(" ".join(lines)):
+        if lines and any(is_title(s) for s in [*lines, " ".join(lines)]):
             return " ".join(lines)
     if zone:
         inside = [t.text for t in texts if within(t.box, zone) and is_title(t.text) and t.id not in names]
         return " ".join(dict.fromkeys(inside))
     return ""
+
+
+def strips(zone: Box | None, texts: Sequence[TextItem], width: float, height: float, keep) -> list[Box]:
+    """What is not looked at for drawings: the title block, and the strip along the page's side or foot it stands in, where nothing in that
+    strip is of a drawing (`keep` says so of a text)."""
+    if not zone:
+        return []
+    out = [zone]
+    if zone[2] >= 0.9 * width and zone[2] - zone[0] <= SIDE * width:
+        out.append((zone[0], 0.0, width, height))
+    if zone[0] <= 0.1 * width and zone[2] - zone[0] <= SIDE * width:
+        out.append((0.0, 0.0, zone[2], height))
+    if zone[3] >= 0.9 * height and zone[3] - zone[1] <= SIDE * height:
+        out.append((0.0, zone[1], width, height))
+    return [s for s in out if s == zone or not any(keep(t) and within(t.box, s) and not within(t.box, zone) for t in texts)]
 
 
 def within(b: Box, zone: Box) -> bool:
@@ -146,4 +166,4 @@ def in_file_name(texts: Sequence[TextItem], file_name: str) -> str:
     return max(codes, key=len, default="")
 
 
-__all__ = ["Block", "in_file_name", "read_block", "within"]
+__all__ = ["Block", "in_file_name", "read_block", "strips", "within"]
