@@ -30,8 +30,8 @@ sub-agents inside the manager's session.
 4. **These are written rules only: nothing enforces them.** No hook knows a session's role. A developer that runs the
    merge command on a green PR is not stopped by its role.
 
-The worker roles in section 1 of [ADR 0005](0005-team-and-review-loop.md) (loop engineer, builder, rules writer, tester)
-are all developers here. Its gates and its push review are unchanged.
+The worker roles in section 1 of [ADR 0005](0005-team-and-review-loop.md) (loop engineer, take-off builder, rules writer,
+tester) are all developers here. Its gates and its push review are unchanged.
 
 ## Not decided
 

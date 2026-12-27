@@ -44,8 +44,10 @@ table does not say:
   research, searching stored documents, a blind review. It does not build a piece. Whoever started it checks its answer
   before use.
 - **Written rules only**: no gate knows a session's role. The merge gate below checks the PR, not who merges it.
-- Older pages say "stream session", "builder" or "worker": read developer. In the big-picture gate below, "worker" is any
-  session or sub-agent that is started.
+- Older pages say "stream session", or "worker" for a session that builds an item: read developer. In the big-picture
+  gate below, "worker" is any session or sub-agent that is started.
+- **The answer-key builder is not a role here.** It is a restricted AWS login ([evals](evals.md), "Who reads what"). Being
+  a developer does not give it by itself.
 - All sessions run in the cloud or on Florin's laptop. Nothing runs on a firm's laptop yet (the old plugin was removed, ADR 0095).
 
 ## The loop for one work item
