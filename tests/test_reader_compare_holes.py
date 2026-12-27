@@ -166,7 +166,7 @@ def test_two_jobs_with_a_floor_of_the_same_name_are_two_floors():
     assert "- rooms: 2 floors, 7 items. F-100 g 4, F-101 g 3." in C.floors_text(r, None)
     assert "Not in the list, rooms: F-101 g 3 items." in C.floors_text(r, {"rooms": {"F-100": [4]}})
     text = C.to_text(r)
-    assert "- **Sure falls:** F-100 g 3 to 2; F-101 g 3 to 2." in text and "| F-100 g | 4 |" in text and "| F-101 g | 3 |" in text
+    assert "- **Sure falls:** F-100 g 1 no longer sure, 0 newly sure (3 to 2); F-101 g 1 no longer sure, 0 newly sure (3 to 2)." in text and "| F-100 g | 4 |" in text and "| F-101 g | 3 |" in text
 
 
 def test_items_missing_from_a_floor_on_both_sides_are_said():
@@ -235,14 +235,14 @@ def test_a_fall_from_sure_to_question_is_shown_and_said():
     r = one([doors(8, 9), doors(7, 9)], [doors(2, 9), doors(2, 9)])
     text = C.to_text([r])
     assert r.verdict == C.NOT_PROVEN and r.why == "no item is won or lost"
-    assert "- **Sure falls:** F-100_g 8 / 7 to 2 / 2. In all 8 / 7 to 2 / 2." in text
+    assert "- **Sure falls:** F-100_g 5 no longer sure, 0 newly sure (8 / 7 to 2 / 2). In all 8 / 7 to 2 / 2." in text
     assert "| F-100_g | 10 | 8 / 7 | 2 / 2 | 1 / 2 | 7 / 7 | 9 / 9 | 9 / 9 |" in text
     assert "Sure falls" not in C.to_text([one([doors(2, 9)] * 2, [doors(2, 9)] * 2)])
 
 
 def test_a_fall_on_one_floor_is_said_though_the_total_holds():
     r = one([doors(8, 9) + doors(2, 9, job="F-101")], [doors(5, 9) + doors(5, 9, job="F-101")])
-    assert "- **Sure falls:** F-100_g 8 to 5. In all 10 to 10." in C.to_text([r])
+    assert "- **Sure falls:** F-100_g 3 no longer sure, 0 newly sure (8 to 5). In all 10 to 10." in C.to_text([r])
 
 
 def test_a_wrong_one_is_not_sure_so_a_cure_is_no_fall():
@@ -316,3 +316,78 @@ def test_a_record_that_cannot_be_is_refused():
                      ({"checked": -1}, "checked is not a count"), ({"wrong": 2, "checked": 1}, "more wrong than could be checked")):
         with pytest.raises(BadScores, match=why):
             Record("rooms", "F-100", "g", "R1", True, **bad)
+
+
+# ---- the fresh review of 27 Dec 2026, five findings
+
+def test_a_reading_after_that_is_the_one_before_is_said_loudly(tmp_path, capsys):
+    a1, a2, b2 = (rooms_file(tmp_path / n / "one", "F-900_g", ["held"], metres=n) for n in ("a1", "a2", "b2"))
+    assert C.main(["--before", a1, a2, "--after", a1, b2]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("## Floors compared\n\n- **Reading 1 after is identical to reading 1 before, all through: was the change run?**\n")
+    # In the other order too: reading 2 after is reading 1 before.
+    assert C.main(["--before", a1, a2, "--after", b2, a1]) == 0
+    assert "**Reading 2 after is identical to reading 1 before, all through" in capsys.readouterr().out
+
+
+def test_floors_identical_on_both_sides_are_named(tmp_path, capsys):
+    for side in ("before", "after"):
+        rooms_file(tmp_path / side / "one", "F-900_g", ["held"])
+        rooms_file(tmp_path / side / "two", "F-901_g", ["held"], metres=side)
+    before, after = str(tmp_path / "before"), str(tmp_path / "after")
+    assert C.main(["--before", before, "--after", after]) == 0
+    out = capsys.readouterr().out
+    assert "- Identical before and after, reading 1 before and reading 1 after: F-900_g rooms." in out and "all through" not in out
+    # A file of records is held against the other floor by floor.
+    for side, passed in (("x", True), ("y", False)):
+        rows = [{"piece": "rooms", "job": j, "floor": "g", "item": "R1", "passed": p} for j, p in (("F-900", True), ("F-901", passed))]
+        (tmp_path / f"{side}.json").write_text(json.dumps(rows))
+    assert C.main(["--before", str(tmp_path / "x.json"), "--after", str(tmp_path / "y.json")]) == 0
+    assert "reading 1 before and reading 1 after: F-900 g rooms." in capsys.readouterr().out
+
+
+def test_fewer_false_doors_are_shown_and_not_won():
+    def side(n):
+        return [Record("doors", f"F-{100 + j}", "g", "false-doors", None, n) for j in range(8)]
+    r = one([side(9)] * 2, [side(8)] * 2)
+    assert (r.all.won, r.all.cured, r.gain) == (0, 0, 0) and r.verdict == C.NOT_PROVEN
+    assert "- Fewer wrong with no flag, but not none in every reading, so not won: F-100 g false-doors (after: 8 / 8, before: 9 / 9); F-101" in C.to_text([r])
+    r = one([side(9)] * 2, [side(0)] * 2)
+    assert (r.all.won, r.all.cured) == (8, 8) and "- Fewer" not in C.to_text([r])
+    # A single item cured in one reading of two.
+    bad, ok = floor("F-100", 5, wrong=(9,)), floor("F-100", 5)
+    assert "- Fewer wrong with no flag, but not none in every reading, so not won: F-100 F-100_g R9 (after: 0 / 1, before: 1 / 1)." in C.to_text([one([bad, bad], [ok, bad])])
+
+
+def test_a_floor_with_no_second_reading_is_named_and_stops_better():
+    known = {"rooms": {f"F-{100 + n}": [10] for n in range(8)}}
+    first = [r for r in eight(2) if r.job == "F-100"], [r for r in eight(8) if r.job == "F-100"]
+    side = [eight(2), first[0]], [eight(8), first[1]]
+    r = one(*side, known=known)
+    assert r.verdict == C.NOT_PROVEN and r.why == "listed floors have no second reading and no reason is given (--missing-because)"
+    text = C.floors_text([r], known)
+    assert "- **No second reading, rooms:** F-101_g, F-102_g, F-103_g, F-104_g, F-105_g, F-106_g, F-107_g." in text and "No reason given" in text
+    assert one(*side, known=known, because="stopped half way").verdict == C.BETTER
+    # One reading a side for all is the same gap; two for all is none.
+    assert one([eight(2)], [eight(8)], known=known).verdict == C.NOT_PROVEN
+    assert one([eight(2)] * 2, [eight(8)] * 2, known=known).verdict == C.BETTER
+    # A floor the list does not hold is not held to it.
+    more = one([eight(2) + floor("F-900", 2), eight(2)], [eight(8) + floor("F-900", 2), eight(8)], known=known)
+    assert more.verdict == C.BETTER and "No second reading" not in C.floors_text([more], known)
+
+
+def test_a_reading_not_made_is_a_dash_and_not_a_nought():
+    one_of_two = C.compare([doors(8, 9) + doors(5, 9, job="F-101"), doors(8, 9)], [doors(8, 9) + doors(5, 9, job="F-101"), doors(8, 9)])
+    text = C.to_text(one_of_two)
+    assert "| F-101_g | 10 | 5 / - | 5 / - | 4 / - | 4 / - | 9 / - | 9 / - |" in text and "| F-101 | 10 | 9 / - | 9 / - |" in text
+    assert "1 floor not read in every reading (F-101_g): counted on the readings made." in text
+
+
+def test_sure_is_counted_by_item():
+    def side(sure):
+        return [Record("doors", "F-100", "g", f"D{n}", True, 0, n in sure, True, 0) for n in range(12)]
+    r = one([side(range(5))] * 2, [side(range(5, 10))] * 2)
+    assert "- **Sure falls:** F-100 g 5 no longer sure, 5 newly sure (5 / 5 to 5 / 5). In all 5 / 5 to 5 / 5." in C.to_text([r])
+    # Fewer in all is a fall too, though no item falls in both readings.
+    r = one([side(range(5))] * 2, [side(range(5)), side(range(1))])
+    assert "- **Sure falls:** F-100 g 0 no longer sure, 0 newly sure (5 / 5 to 5 / 1)." in C.to_text([r])

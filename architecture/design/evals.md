@@ -440,9 +440,11 @@ rooms' `score.json` in a folder above it, or from a folder named by the plan id.
 after. Ids and numbers only: room names stand in the files and are never copied.
 A result, a size or a question the adapter does not know stops the run; so does a room score made before merged rooms were seen (W1.250).
 Two readings of a side that share a file, or where one holds nothing the other does not, stop it too: one reading is not two. Single floors with the same content are named.
+What is identical before and after is said at the top, never refused: floor by floor, and loudly when a whole reading is. It can be honest, or the wrong file.
 
 **Floors, printed first.** `evals/reader_floors.json` lists the counted rooms and doors of every floor the reader has been scored on, 19 floors of 8 jobs, numbers only.
 The report says which are here, how many items each holds, and what is missing. While any listed floor is missing, of rooms or of doors, nothing is "better", for either, unless `--missing-because "..."` says why.
+The same holds for a listed floor with no second reading: it is named, and a reading not made is a "-" in the tables, never a 0.
 A floor is matched within its job by its number of items, so a floor short of a room is a missing one. A floor of a new job goes into the list once it has been read.
 
 | Piece | A pass (default) | Other questions | Wrong with no flag |
@@ -460,11 +462,12 @@ Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but 
 - **b, c and flips** (ADR 0036). An item passes on a side only when every reading passes it, fails only when every reading fails it.
   b: failed before, passes after. c: the other way. One that flips between readings is noise and in neither.
 - **Wrong with no flag** is no pass, whatever the question. It is **new** when every reading after has it and none before; the rest go under "look at these". With one reading a side any new one
-  counts, and the reason says so. It is **cured** when every reading before has it and none after: that is a win in b and in the gain, though the item is now a question. False doors are a count: new is
-  the fewest after above the most before.
+  counts, and the reason says so. It is **cured** when every reading before has it and none after: that is a win in b and in the gain, though the item is now a question. Fewer is not cured: it is
+  shown and not won. False doors are a count: new is the fewest after above the most before, and 9 to 8 wins nothing.
 - **Gain:** the change in the pass rate, each item counted by its share of readings passed.
 - **Margin:** 2,000 redraws, seed 20261227: whole jobs with replacement, then whole floors within each job drawn. A job where nothing passes on either side is left out of both, and named.
-- **Sure, questions, found,** before and after, for every floor, whatever counts as a pass. When fewer are sure on a floor, a line of its own says so.
+- **Sure, questions, found,** before and after, for every floor, whatever counts as a pass. A line of its own names each floor where an item
+  sure in every reading before is sure in none after, or where fewer are sure in all. It counts by item, so as many newly sure do not hide it.
 - **By floor and by job, for information:** how many win more than they lose, and the sign test.
 
 **The verdict,** one for each piece, none for all together: rooms that gain would hide doors that lose.
@@ -472,7 +475,7 @@ Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but 
 | Verdict | When |
 |---|---|
 | **worse**, any one is enough | anything new wrong with no flag, as above; McNemar p < 0.05 against; the whole margin below 0 |
-| **better**, all are needed | McNemar p < 0.05 for; the whole margin above 0; items won on at least two jobs; no listed floor, of rooms or doors, missing without a reason; not worse |
+| **better**, all are needed | McNemar p < 0.05 for; the whole margin above 0; items won on at least two jobs; no listed floor, of rooms or doors, missing or read only once without a reason; not worse |
 | **not proven** | all else, with each reason: one job only, too few jobs, p, the margin holds 0, nothing won, nothing moved |
 
 On known floors "better" is printed as "better on known floors: helps us decide, not proof". Plain "better" needs `--unseen`,
@@ -492,7 +495,8 @@ margin starts at 0. Verdict: "not proven: one job only; the margin holds 0".
 1. **"Worse" is said too easily,** and few jobs can be enough for "better" (2 of 2, or 3 of 4 to 6, each winning 4 rooms of 10 on one floor): [two rules compared](#two-verdict-rules), below.
 2. **"Won on two jobs" needs one item on the second job**, even if that job loses more than it wins. A job may get worse inside a
    "better": it is listed under "where it got worse", not judged. So is a fall in sure.
-3. **One reading a side is allowed**, with a warning. Noise is then not measured, and flips look like gains.
+3. **One reading a side is allowed**, with a warning, and on listed floors "better" then needs a reason typed. Noise is not measured, and flips look like gains.
+   A floor the list does not hold, and any run with `--unseen`, is only warned about, not stopped.
 4. **An item that only becomes shaky** (both readings pass, then one) is in neither b nor c. It shows in the flips and the gain.
 5. **Silent errors that move about are not "worse":** many in each reading, each time on other items, are only under "look at these". Read that line.
 6. **A cure counts even if the item is then not found at all.** It shows in the found column.
@@ -508,6 +512,7 @@ margin starts at 0. Verdict: "not proven: one job only; the margin holds 0".
 **Two verdict rules on made-up changes** (`python -m evals.reader_rules_sim`, fixed seed, about a minute). Today's rule against a count of jobs: better when 3 or more jobs go up and none down, worse
 when 3 or more go down and none up. Which one we use is open, for Florin (P311). Each touched job moves by a clump of 1 to 7 rooms on one floor: "does nothing" up or down alike, "good" up 9 times in 10,
 "bad" down 9 times in 10. Saved: the AI's saved answers on both sides. Fresh: the AI asked again, 5% of rooms differ between two readings. 500 changes a cell; luck moves a number near 5% by 2 points, one near 50% by 4.
+**Silent errors are left out:** the made-up changes hold none, so "worse" here comes from McNemar and the margin only. In use, "worse" is said more often than this table shows.
 
 | Jobs touched: a third / half / all | Today, saved | Count of jobs, saved | Today, fresh | Count of jobs, fresh |
 |---|---|---|---|---|

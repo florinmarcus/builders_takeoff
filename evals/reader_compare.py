@@ -24,7 +24,7 @@ from pathlib import Path
 
 from evals import paired
 from evals import reader_scores as S
-from evals.reader_scores import BadScores, Record
+from evals.reader_scores import BadScores, Record, floor_name
 
 ALPHA = 0.05
 BETTER, WORSE, NOT_PROVEN = "better", "worse", "not proven"
@@ -32,7 +32,7 @@ KNOWN = "better on known floors: helps us decide, not proof"
 FLOORS = Path(__file__).with_name("reader_floors.json")
 Passes = tuple[bool | None, ...]                                       # one a reading; None: reading not made, or item not scored
 Known = Mapping[str, Mapping[str, Sequence[int]]]                      # piece, job: the counted items of each floor
-Counts = tuple[int, ...]                                               # one a reading
+Counts = tuple[int | None, ...]                                        # one a reading; None: not read
 
 
 @dataclass(frozen=True)
@@ -73,8 +73,16 @@ class Item:
 
     @property
     def cured(self) -> bool:
-        """Wrong with no flag in every reading before, and fewer in every reading after."""
-        return min(_wrong(self.old)) > max(_wrong(self.new))
+        """Wrong with no flag in every reading before, and in none after. Fewer is not cured."""
+        return min(_wrong(self.old)) > 0 == max(_wrong(self.new))
+
+    @property
+    def fewer(self) -> bool:
+        return sum(_wrong(self.new)) < sum(_wrong(self.old)) and not self.cured
+
+    def sure(self, side: Sequence[Record | None]) -> bool | None:
+        """Sure in every reading, in none, or None: in some, or not told."""
+        return settled(tuple(None if r is None or not r.counted or r.sure is None else r.sure and not r.wrong for r in side))
 
     @property
     def look(self) -> bool:
@@ -97,6 +105,10 @@ def _passes(side: Sequence[Record | None]) -> Passes:
 
 def _wrong(side: Sequence[Record | None]) -> list[int]:
     return [r.wrong for r in side if r]
+
+
+def total(counts: Counts | None) -> int:
+    return sum(n or 0 for n in counts or ())
 
 
 @dataclass(frozen=True)
@@ -125,14 +137,16 @@ class Tally:
     new_wrong: int
     new_wrong_once: int                                                # of these, on floors read once a side
     cured: int                                                         # items
+    sure_lost: int                                                     # items sure in every reading before, in none after
+    sure_won: int
 
     @property
     def wrong_before(self) -> int:
-        return sum(self.before.wrong)
+        return total(self.before.wrong)
 
     @property
     def wrong_after(self) -> int:
-        return sum(self.after.wrong)
+        return total(self.after.wrong)
 
     @property
     def p(self) -> float:
@@ -140,7 +154,8 @@ class Tally:
 
     @property
     def sure_falls(self) -> bool:
-        return self.before.sure is not None and self.after.sure is not None and sum(self.after.sure) < sum(self.before.sure)
+        """By item, so that as many newly sure do not hide it; or fewer in all, when no item falls in every reading."""
+        return self.sure_lost > 0 or total(self.after.sure) < total(self.before.sure)
 
 
 @dataclass(frozen=True)
@@ -166,11 +181,17 @@ class Result:
     gain: float                                                        # the change in the pass rate
     margin: paired.Range | None
     by_reading: tuple[tuple[int, int], ...]                            # (won, lost), reading i against reading i
-    part_read: int                                                     # floors not read in every reading
+    made: dict[tuple[str, str], int]                                   # readings made of each floor, a side
     nothing_passes: tuple[str, ...]                                       # nothing passes on either side: not in the gain or its margin
     look: tuple[Item, ...]                                             # wrong with no flag, not in every reading
+    fewer: tuple[Item, ...]                                            # wrong with no flag less often than before, and not cured
     verdict: str
     why: str
+
+    @property
+    def part_read(self) -> int:
+        """Floors not read in every reading."""
+        return sum(n < len(self.by_reading) for n in self.made.values())
 
     @property
     def few_jobs(self) -> bool:
@@ -237,10 +258,10 @@ def state(side: Sequence[Sequence[Record | None]]) -> State:
     checks = [r.checked for reading in readings for r in reading]
 
     def count(test: Callable[[Record], bool]) -> Counts | None:
-        return tuple(sum(test(r) for r in reading) for reading in rows) if told else None
+        return tuple(sum(test(r) for r in reading) if reading else None for reading in rows) if told else None
     return State(count(lambda r: r.sure and not r.wrong), count(lambda r: r.found and not r.sure and not r.wrong), count(lambda r: r.found),
-                 tuple(sum(r.wrong for r in reading) for reading in readings),
-                 None if None in checks else tuple(sum(r.checked for r in reading) for reading in readings))
+                 tuple(sum(r.wrong for r in reading) if reading else None for reading in readings),
+                 None if None in checks else tuple(sum(r.checked for r in reading) if reading else None for reading in readings))
 
 
 def tally(items: Sequence[Item]) -> Tally:
@@ -252,11 +273,14 @@ def tally(items: Sequence[Item]) -> Tally:
         return sum(settled(side(i)) is None for i in scored)
 
     def passed(side: Callable[[Item], Passes]) -> Counts:
-        return tuple(sum(side(i)[n] is True for i in scored) for n in range(max((len(i.old) for i in items), default=0)))
+        return tuple(sum(side(i)[n] is True for i in scored) if any(i.old[n] for i in items) else None
+                     for n in range(max((len(i.old) for i in items), default=0)))
     return Tally(len(scored), sum(i.counted for i in items), passed(lambda i: i.before), passed(lambda i: i.after),
                  sum(i.lost for i in items), sum(i.won for i in items), noise(lambda i: i.before), noise(lambda i: i.after),
                  state([i.old for i in items]), state([i.new for i in items]), sum(i.new_wrong for i in items),
-                 sum(i.new_wrong for i in items if i.readings == 1), sum(i.cured for i in items))
+                 sum(i.new_wrong for i in items if i.readings == 1), sum(i.cured for i in items),
+                 sum(i.sure(i.old) is True and i.sure(i.new) is False for i in items),
+                 sum(i.sure(i.old) is False and i.sure(i.new) is True for i in items))
 
 
 def rate(passes: Passes) -> float:
@@ -327,8 +351,8 @@ def result(piece: str, items: Sequence[Item]) -> Result:
         went = Counter((i.before[n], i.after[n]) for i in items if i.scored)
         by_reading.append((went[False, True], went[True, False]))
     return Result(piece, everything, by_job, by_floor, units(list(by_floor.values())), units(list(by_job.values())), change, margin,
-                  tuple(by_reading), len({(i.job, i.floor) for i in items if i.readings < len(i.old)}),
-                  silent, tuple(i for i in items if i.look), *judge(everything, by_job, margin))
+                  tuple(by_reading), {(i.job, i.floor): i.readings for i in items},
+                  silent, tuple(i for i in items if i.look), tuple(i for i in items if i.fewer), *judge(everything, by_job, margin))
 
 
 def known_floors() -> dict[str, dict[str, list[int]]]:
@@ -337,12 +361,7 @@ def known_floors() -> dict[str, dict[str, list[int]]]:
     return {piece: data[piece] for piece in ("rooms", "doors")}
 
 
-def floor_name(job: str, floor: str) -> str:
-    """A plan id names its job. A file of records may call a floor "g" in every job."""
-    return floor if floor.startswith(job) else f"{job} {floor}"
-
-
-def missing(r: Result, known: Known) -> tuple[dict[str, list[int]], list[str]]:
+def missing(r: Result, known: Known) -> tuple[dict[str, list[int]], list[tuple[str, str]]]:
     """(the listed floors that are not here, as item counts by job; the floors here that are not listed). The list has no floor
     names, so floors are matched within their job by how many items they hold: a floor short of an item is not the listed one."""
     left = {job: Counter(counts) for job, counts in known.get(r.piece, {}).items()}
@@ -353,7 +372,7 @@ def missing(r: Result, known: Known) -> tuple[dict[str, list[int]], list[str]]:
         if left.get(job, Counter())[t.counted] > 0:
             left[job][t.counted] -= 1
         else:
-            odd.append(f"{floor_name(job, floor)} {t.counted} items")
+            odd.append((job, floor))
     return {job: sorted(c.elements()) for job, c in left.items() if +c}, odd
 
 
@@ -363,17 +382,28 @@ def any_missing(results: Sequence[Result], known: Known) -> bool:
     return any(piece not in here or missing(here[piece], known)[0] for piece in known)
 
 
+def once(r: Result, known: Known) -> list[str]:
+    """The listed floors with no second reading."""
+    if not known.get(r.piece):
+        return []
+    odd = missing(r, known)[1]
+    return [floor_name(*where) for where, t in r.by_floor.items() if t.counted and where not in odd and r.made[where] < 2]
+
+
 def compare(before: Sequence[Sequence[Record]], after: Sequence[Sequence[Record]], known: Known | None = None,
             because: str = "") -> list[Result]:
     """One result for each piece, and none for all together: rooms that gain would hide doors that lose. With the list of known floors
-    no piece is better while a listed floor is missing with no reason given."""
+    no piece is better while a listed floor is missing, or has no second reading, with no reason given."""
     items = pair(before, after)
     if not items:
         raise BadScores("no item to compare")
     out = [result(p, [i for i in items if i.piece == p]) for p in sorted({i.piece for i in items})]
-    if known is None or because.strip() or not any_missing(out, known):
+    if known is None or because.strip():
         return out
-    return [replace(r, verdict=NOT_PROVEN, why="listed floors are missing and no reason is given (--missing-because)")
+    gap = "are missing" if any_missing(out, known) else "have no second reading" if any(once(r, known) for r in out) else ""
+    if not gap:
+        return out
+    return [replace(r, verdict=NOT_PROVEN, why=f"listed floors {gap} and no reason is given (--missing-because)")
             if r.verdict == BETTER else r for r in out]
 
 
@@ -381,8 +411,8 @@ def _count(n: int, what: str) -> str:
     return f"{n} {what}{'' if n == 1 else 's'}"
 
 
-def _slash(numbers: Sequence[int]) -> str:
-    return " / ".join(map(str, numbers))
+def _slash(numbers: Sequence[int | None]) -> str:
+    return " / ".join("-" if n is None else str(n) for n in numbers)
 
 
 def _noise(n: int | None) -> str:
@@ -426,14 +456,15 @@ def warnings(r: Result) -> list[str]:
     if len(r.by_reading) == 1:
         out.append("one reading a side: noise is not measured. The standard asks for two.")
     if r.part_read:
-        out.append(f"{_count(r.part_read, 'floor')} not read in every reading: counted on the readings made.")
+        names = ", ".join(floor_name(*where) for where, n in r.made.items() if n < len(r.by_reading))
+        out.append(f"{_count(r.part_read, 'floor')} not read in every reading ({names}): counted on the readings made.")
     return out
 
 
-def floors_text(results: Sequence[Result], known: Known | None, because: str = "") -> str:
+def floors_text(results: Sequence[Result], known: Known | None, because: str = "", same: Sequence[str] = ()) -> str:
     """Printed first, always: the floors compared, the items on each, and what the list holds that is not here. None: a run on jobs the
-    list does not hold."""
-    out, here = ["## Floors compared", ""], {r.piece: r for r in results}
+    list does not hold. `same`: what is identical on both sides."""
+    out, here = ["## Floors compared", "", *(f"- {x}" for x in same)], {r.piece: r for r in results}
     for r in results:
         floors = {floor_name(*where): t.counted for where, t in r.by_floor.items() if t.counted}
         listed = [n for counts in (known or {}).get(r.piece, {}).values() for n in counts]
@@ -444,14 +475,16 @@ def floors_text(results: Sequence[Result], known: Known | None, because: str = "
         if lack:
             out.append(f"- **Missing, {r.piece}:** " + "; ".join(f"{job} {', '.join(map(str, n))} items" for job, n in sorted(lack.items())) + ".")
         if odd:
-            out.append(f"- Not in the list, {r.piece}: " + "; ".join(odd) + ".")
+            out.append(f"- Not in the list, {r.piece}: " + "; ".join(f"{floor_name(*where)} {r.by_floor[where].counted} items" for where in odd) + ".")
+        if known and (names := once(r, known)):
+            out.append(f"- **No second reading, {r.piece}:** {', '.join(names)}.")
         if known is not None and not listed:
             out.append(f"- No list of known floors for {r.piece}: what is missing cannot be told.")
     for piece, jobs in (known or {}).items():
         if piece not in here:
             counts = [n for c in jobs.values() for n in c]
             out.append(f"- **Missing, {piece}:** all {len(counts)} listed floors, {sum(counts)} items: {piece} are not compared.")
-    if known is not None and any_missing(results, known):
+    if known is not None and (any_missing(results, known) or any(once(r, known) for r in results)):
         out.append(f"- Reason given: \"{because.strip()}\"." if because.strip() else
                    "- **No reason given for what is missing (--missing-because), so nothing here can be \"better\".**")
     if known is None:
@@ -470,15 +503,16 @@ def wrong_line(t: Tally) -> str:
         nothing = ""
     else:
         said = f"before {_checked(t.before)} that could be checked, after {_checked(t.after)}."
-        nothing = "" if sum(t.before.checked + t.after.checked) else " **Nothing could be checked: 0 says nothing.**"
+        nothing = "" if total(t.before.checked) + total(t.after.checked) else " **Nothing could be checked: 0 says nothing.**"
     return f"- Wrong with no flag: {said} New {t.new_wrong}, cured {t.cured}.{nothing}"
 
 
-def look_line(r: Result) -> list[str]:
-    if not r.look:
-        return []
-    return ["- Look at these, wrong with no flag in some readings only: " + "; ".join(
-        f"{i.job} {i.floor} {i.item} (after: {_slash(_wrong(i.new))}, before: {_slash(_wrong(i.old))})" for i in r.look) + "."]
+def look_lines(r: Result) -> list[str]:
+    """Errors with no flag that count neither for nor against."""
+    return [f"- {what}: " + "; ".join(
+        f"{i.job} {i.floor} {i.item} (after: {_slash(_wrong(i.new))}, before: {_slash(_wrong(i.old))})" for i in items) + "."
+        for what, items in (("Look at these, wrong with no flag in some readings only", r.look),
+                            ("Fewer wrong with no flag, but not none in every reading, so not won", r.fewer)) if items]
 
 
 def sure_lines(r: Result) -> list[str]:
@@ -486,7 +520,8 @@ def sure_lines(r: Result) -> list[str]:
     fell = [(floor_name(*where), t) for where, t in r.by_floor.items() if t.sure_falls]
     if not fell:
         return []
-    return ["- **Sure falls:** " + "; ".join(f"{floor} {_slash(t.before.sure)} to {_slash(t.after.sure)}" for floor, t in fell)
+    return ["- **Sure falls:** " + "; ".join(
+        f"{floor} {t.sure_lost} no longer sure, {t.sure_won} newly sure ({_slash(t.before.sure)} to {_slash(t.after.sure)})" for floor, t in fell)
             + (f". In all {_slash(r.all.before.sure)} to {_slash(r.all.after.sure)}." if r.all.before.sure and r.all.after.sure else ".")]
 
 
@@ -517,7 +552,7 @@ def to_text(results: Sequence[Result], change: str = "", unseen: bool = False, a
                 f"- Gain: {100 * r.gain:+.1f} points in the pass rate; 95% margin {spread} (whole jobs redrawn, then floors).{left_out}",
                 f"- Flips between readings: before {_noise(t.noise_before)}, after {_noise(t.noise_after)}. Each reading alone, b / c: "
                 + ", ".join(f"{n}: {won} / {lost}" for n, (won, lost) in enumerate(r.by_reading, 1)) + ".",
-                wrong_line(t), *look_line(r), *sure_lines(r),
+                wrong_line(t), *look_lines(r), *sure_lines(r),
                 "- Where it got worse: " + ("; ".join(harmed(r)) or "nowhere") + ".",
                 f"- For information: {_units_line('floor', r.floors)}; {_units_line('job', r.jobs)}.",
                 *(f"- Careful: {w}" for w in warnings(r)),
@@ -568,7 +603,7 @@ def main(argv: list[str] | None = None) -> int:
     except (BadScores, OSError) as e:
         print(f"cannot compare: {e}", file=sys.stderr)
         return 2
-    print("\n".join([floors_text(results, listed, a.missing_because), *(f"- Careful: {w}" for w in careful), "",
+    print("\n".join([floors_text(results, listed, a.missing_because, S.across(a.before, a.after)), *(f"- Careful: {w}" for w in careful), "",
                      f"A pass: rooms {a.rooms}, doors {a.doors}.", "", to_text(results, a.change, a.unseen, a.attempt)]))
     return 0
 

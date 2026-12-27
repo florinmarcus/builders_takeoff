@@ -157,6 +157,40 @@ def apart(readings: Sequence[str], side: str) -> list[str]:
     return careful
 
 
+def across(before: Sequence[str], after: Sequence[str]) -> list[str]:
+    """What is the same on both sides, said and not refused: a change may honestly leave a floor alone, and a file given on the
+    wrong side would hide what the change did."""
+    old, new = ([_parts(r) for r in side] for side in (before, after))
+    out = []
+    for i, a in enumerate(new, 1):
+        for j, b in enumerate(old, 1):
+            same = sorted(name for name in a if a[name] == b.get(name))
+            if same and len(same) == len(a):
+                out.append(f"**Reading {i} after is identical to reading {j} before, all through: was the change run?**")
+            elif same:
+                out.append(f"Identical before and after, reading {j} before and reading {i} after: {', '.join(same)}.")
+    return out
+
+
+def _parts(reading: str) -> dict[str, str]:
+    """The content of a reading, floor by floor: each scorer's file whole, a file of records by the records of each floor."""
+    out: dict[str, str] = {}
+    for file in files_of(reading):
+        if file.name in (ROOMS, DOORS):
+            out[f"{plan_in(file)} {'rooms' if file.name == ROOMS else 'doors'}"] = hashlib.sha256(file.read_bytes()).hexdigest()
+            continue
+        floors: dict[tuple[str, str, str], list[str]] = {}
+        for r in records_in(file, ROOM_QUESTIONS[0], DOOR_QUESTIONS[0]):
+            floors.setdefault((r.piece, r.job, r.floor), []).append(repr(r))
+        out |= {f"{floor_name(job, floor)} {piece}": "".join(sorted(rows)) for (piece, job, floor), rows in floors.items()}
+    return out
+
+
+def floor_name(job: str, floor: str) -> str:
+    """A plan id names its job. A file of records may call a floor "g" in every job."""
+    return floor if floor.startswith(job) else f"{job} {floor}"
+
+
 def plan_in(file: Path) -> str:
     if file.name == ROOMS:
         return json.loads(file.read_text(encoding="utf-8"))["plan"]
