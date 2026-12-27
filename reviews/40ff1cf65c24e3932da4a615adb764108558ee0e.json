@@ -1,0 +1,62 @@
+{
+  "tree": "40ff1cf65c24e3932da4a615adb764108558ee0e",
+  "head": "517f2efbd6228915b536e4061c1ffd39e5c51b8e",
+  "base": "72ee2c6d05bb3f7cb4f0d5196c9d3ff963e179d6",
+  "branch": "claude/bim-w1.265",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T09:49:32Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.265.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/second_space.py",
+        "tests/test_second_space.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.2,
+      "tokens": {
+        "input": 120658,
+        "output": 4048
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.265.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.0,
+      "tokens": {
+        "input": 116621,
+        "output": 3691
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 53.3,
+  "tokens": {
+    "input": 237279,
+    "output": 7739
+  }
+}
