@@ -119,7 +119,7 @@ This shows how a habit change is kept to the drawings that show the habit (desig
 
 ```mermaid
 flowchart LR
-    h["a change under<br/>bim/reader/habits/H.py"] --> loo{"leave-one-out (CI):<br/>every bench sheet<br/>without flavour H"}
+    h["a change under<br/>bim/reader/habits/H.py"] --> loo{"leave-one-out (by hand, -m bim):<br/>every bench sheet<br/>without flavour H"}
     loo -- "H.detect is None and<br/>hashes with H = without H" --> ok1["pass"]
     h --> rr{"real_run.py --check:<br/>per job, habits detected<br/>and stage hashes"}
     rr -- "a job moved where<br/>H is not detected" --> fail["FAIL; --update refuses"]

@@ -10,8 +10,8 @@
 ```mermaid
 flowchart LR
     dr["Drawings<br/>PDF pages, text, scale<br/>(bim/reader)"] --> bm["BIM model<br/>always valid: every add<br/>checked (bim/bimmodel)"]
-    ai["the AI<br/>names what code cannot"] -- "labels by id,<br/>checked by code" --> dr
-    bm -.-> q["Quantities<br/>code, our NRM rules<br/>(method/ rule cards)<br/>not built yet; plain wall<br/>quantities built (W1.207)"]
+    ai["the AI<br/>names what code cannot"] -- "labels by id, checked by code;<br/>rough traces (known exception)" --> dr
+    bm -.-> q["Quantities<br/>code, our NRM rules<br/>(method/ rule cards)<br/>not built yet; plain<br/>quantities built"]
     q -.-> t["Take-off<br/>draft lines: format built (takeoff/)"]
     t --> ev["Evaluation<br/>golden sets, judges, bands (evals/)"]
     classDef todo stroke-dasharray: 5 5

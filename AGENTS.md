@@ -23,7 +23,7 @@ message does not count, but for one case: the manager's first message makes a se
 flowchart LR
     pdf["PDF drawings"] --> vecf["page as lines:<br/>vector finders"] --> reader["drawing reader<br/>bim/reader: outside walls<br/>proto/w1232: one floor's walls,<br/>rooms, inside doors (rough)"]
     pdf --> pixf["page as a picture (scan):<br/>pixel finder, tested on<br/>code-made pictures only"] --> reader
-    ai["the AI labels,<br/>code measures"] --> reader
+    ai["the AI labels, and roughly<br/>traces walls no finder gives;<br/>code measures"] --> reader
     reader --> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason<br/>(bim/bimmodel)")]
     bim -.-> ifc[("IFC file")]
     bim --> plain["plain quantities"] -.-> qty["NRM mapping<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]

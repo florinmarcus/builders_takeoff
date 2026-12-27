@@ -405,7 +405,8 @@ flowchart TD
 
 - **It decides nothing the BIM model checks.** Every wall is still offered and may be refused; no check and no tolerance changed. A
   strip whose own shape the BIM model refuses takes no part, and is offered as it is, to be refused and listed.
-- **No number comes from the AI.** A trace's faces are measured on drawn lines before this step. Here they are only cut at a piece's
+- **This step takes no number from the AI.** A trace's faces are measured on drawn lines before it; an end with no line there comes in as traced
+  ([the known exception](#known-exception)). Here faces are only cut at a piece's
   end, or moved on to the piece's line.
 - **Nothing goes in silence.** Each piece or trace that gave way, or was cut or stopped short, is listed with the one it gave way to
   (which may itself give way to another: then it has its own entry). Rounding (`EPS`, 1e-9 m) is no move and is not listed (W1.238).
