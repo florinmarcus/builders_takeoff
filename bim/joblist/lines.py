@@ -41,8 +41,12 @@ class Line:
 
     @property
     def basis(self) -> Basis:
-        """The one place a line's state is decided: a doubt that can change its item makes it a question, else it is as known."""
-        return Basis.ASSUMED if any(d.moves(self.item) and KINDS[d.kind].guess for d in self.doubts) else self.known
+        """The one place a line's state is decided: a doubt that can change its item makes it a question; one that an answer settled, no better than said; else
+        it is as known. What was only assumed always has a doubt that says why: with all of them settled it is said."""
+        if any(d.moves(self.item) and KINDS[d.kind].guess for d in self.doubts):
+            return Basis.ASSUMED
+        told = any(d.settled and d.about_item(self.item) for d in self.doubts)
+        return Basis.SAID if told and self.known not in (Basis.MISSING, Basis.BY_EYE) else self.known
 
     @property
     def clear(self) -> bool:
@@ -51,7 +55,7 @@ class Line:
 
     @property
     def questions(self) -> tuple[str, ...]:
-        return tuple(dict.fromkeys(d.text for d in self.doubts if d.waits is None))
+        return tuple(dict.fromkeys(d.text for d in self.doubts if d.waits is None and not d.settled))
 
     @property
     def waits(self) -> tuple[int, ...]:
@@ -145,13 +149,16 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line]) 
         said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
         said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
-        out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any(x.known is b for x in parts)), Basis.CALCULATED),
+        out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
                         _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own))
     return out
 
 
-def called(m: BimModel, r: Room) -> str:
-    """The room's name as printed; two names: both. None: what else the sheet prints there."""
+def called(h: Held, r: Room) -> str:
+    """The room's name as printed; two names: both. None: as an answer names it, or what else the sheet prints there."""
+    m = h.model
+    if r.id in h.names:
+        return h.names[r.id]
     if r.names:
         return " + ".join(r.names) + (" (one open space)" if len(r.names) > 1 else "")
     prints = m.questions[r.names_question].cause.partition('The sheet prints "')[2].rpartition('" there.')[0]
@@ -172,7 +179,7 @@ def _rooms(h: Held, st: str) -> list[Line]:
         cut, over, told = qty.holes_in_floor(m, r.id), qty.holes_in_ceiling(m, r.id), r.ceiling_told
 
         def line(item: str, v: Value, unit: str, elements, sources, how: str, r=r, eyed=eyed, aside=aside) -> None:
-            out[item].append(Line(st, item, called(m, r), v.number, unit, v.basis, elements, _once((r.source, *eyed, *sources)),
+            out[item].append(Line(st, item, called(h, r), v.number, unit, v.basis, elements, _once((r.source, *eyed, *sources)),
                                   how + ("; its doors and walls stay in their own counts" if aside else ""), r.id, aside))
         for item, v, holes, where in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it"), (CEILING, qty.ceiling_area(m, r.id), over, "the hole in the floor above")):
             if v.number < SCRAP_M2:
@@ -205,7 +212,8 @@ def skirting(h: Held, room: str) -> tuple[Value, tuple[str, ...]]:
     if any(m.openings[i].width.number is None for i in off):
         return Value(None, Basis.MISSING, r.outline_question), tuple(off)
     drawn = [e for loop in r.loops for e in loop if e.kind not in pl.BARE and (r.storey, e.id) not in h.screens]
-    return Value(sum(g.length((e.start, e.end)) for e in drawn) - sum(off.values()), r.outline_basis), tuple(off)
+    bare = pl.along_holes(m, r, qty.holes_in_floor(m, room)) if room in h.bare else 0.0      # the estimator said that none runs there
+    return Value(sum(g.length((e.start, e.end)) for e in drawn) - sum(off.values()) - bare, r.outline_basis), tuple(off)
 
 
 def _doors(h: Held, st: str) -> list[Line]:

@@ -1,0 +1,89 @@
+{
+  "tree": "f8cb1309b0408c93efbdabfcbe4c4e8bd8923c96",
+  "head": "007e820f171d5379728e44e9a82c2aa03384a3d3",
+  "base": "5c72ff0e07385297e5d47e113e2fb824761946c0",
+  "branch": "claude/bim-w1.286",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T21:47:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.286.md",
+    "requirements/briefs/W1.284.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 69.6,
+      "tokens": {
+        "input": 426712,
+        "output": 9617
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 163246,
+        "output": 2493
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/flows.md",
+        "decisions/0123-a-look-at-the-plan-is-asked-for-too.md",
+        "proto/w1272/house.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.284.md",
+        "requirements/briefs/W1.286.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.2,
+      "tokens": {
+        "input": 341500,
+        "output": 5868
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 129.5,
+  "tokens": {
+    "input": 931458,
+    "output": 17978
+  }
+}
