@@ -100,6 +100,20 @@ def read_level_sheet(pdf: Path, page: int, box: Box | None, scale: int | None, d
                       _segments(pdf, page, shown, box), _blobs(pg, shown, shown_box, box))
 
 
+def page_texts(pg) -> tuple[TextItem, ...]:
+    """Every text line of an open page, without its lines and shapes."""
+    import pymupdf
+
+    turn = pg.rotation_matrix
+
+    def shown_box(r) -> Box:
+        q = pymupdf.Rect(r) * turn
+        q.normalize()
+        return tuple(round(v * MM_PER_PT, 4) for v in q)
+    everywhere = (0.0, 0.0, pg.rect.width * MM_PER_PT, pg.rect.height * MM_PER_PT)
+    return _texts(pg, shown_box, turn, everywhere)
+
+
 def _texts(pg, shown_box: Callable, turn, box: Box) -> tuple[TextItem, ...]:
     out, n = [], 0
     for block in pg.get_text("dict")["blocks"]:

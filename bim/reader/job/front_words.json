@@ -1,0 +1,61 @@
+{
+ "_about": "The words that name a drawing (data; design: architecture/design/bim-reader-job.md, 'The drawing list as built'). Lower case; a phrase is whole words. The first kind or purpose that matches wins.",
+ "kinds": [
+  ["schedule", ["schedule", "schedules"]],
+  ["section", ["section", "sections", "cross section"]],
+  ["elevation", ["elevation", "elevations"]],
+  ["3d view", ["3d", "3d view", "perspective", "isometric", "axonometric", "visualisation"]],
+  ["detail", ["detail", "details", "typical detail"]],
+  ["site plan", ["site plan", "location plan", "block plan", "site layout", "landscape", "landscaping", "key plan", "site setting out", "external works"]],
+  ["foundation plan", ["foundation", "foundations", "substructure"]],
+  ["roof plan", ["roof plan", "roof plans", "roof layout", "roof"]],
+  ["ceiling plan", ["reflected ceiling", "ceiling plan", "ceiling plans", "ceiling layout", "ceilings", "rcp"]],
+  ["structure plan", ["joist", "joists", "carcass", "steelwork", "structural", "framing", "beam layout", "truss", "trusses", "rafter", "rafters", "slab layout"]],
+  ["floor plan", ["plan", "plans", "layout", "layouts", "general arrangement", "ga", "setting out", "partition", "partitions", "wall types", "fire diagram", "fire diagrams"]]
+ ],
+ "purposes": [
+  ["demolition", 9, ["demolition", "demolitions", "strip out", "soft strip", "removals"]],
+  ["one flat or one room", 4, ["flat layout", "flat layouts", "flat type", "apartment layout", "apartment layouts", "apartment type", "typical", "en-suite", "en suite", "ensuite", "wc", "wcs", "shower", "shower room", "bathroom", "railing", "railings", "stair", "stairs", "staircase", "cycle store", "bin store"]],
+  ["services", 3, ["electric", "electrics", "electrical", "lighting", "power", "small power", "socket", "sockets", "heating", "plumbing", "drainage", "mechanical", "ventilation", "hvac", "services", "fire alarm", "data", "containment", "sprinkler", "sprinklers", "underfloor heating", "above ground drainage", "below ground drainage", "service"]],
+  ["fire", 2, ["fire", "fire strategy", "escape", "compartmentation"]],
+  ["finishes or furniture", 1, ["finishes", "finish", "furniture", "ff&e", "flooring", "door plan", "door", "signage"]],
+  ["general", 0, []]
+ ],
+ "status": {"existing": ["existing", "as existing", "as built"], "proposed": ["proposed", "as proposed"]},
+ "storeys": [
+  ["basement 2", -2, ["sub basement", "sub-basement"]],
+  ["basement", -1, ["basement", "basement floor", "cellar"]],
+  ["lower ground", -0.5, ["lower ground", "lower ground floor", "lg", "lgf"]],
+  ["ground", 0, ["ground", "ground floor", "gf", "g/f"]],
+  ["upper ground", 0.4, ["upper ground", "upper ground floor", "raised ground", "raised ground floor", "ugf"]],
+  ["mezzanine", 0.6, ["mezzanine", "mezzanine floor"]],
+  ["first", 1, ["first", "first floor", "ff", "1st"]],
+  ["second", 2, ["second", "second floor", "sf", "2nd"]],
+  ["third", 3, ["third", "third floor", "3rd"]],
+  ["fourth", 4, ["fourth", "fourth floor", "4th"]],
+  ["fifth", 5, ["fifth", "fifth floor", "5th"]],
+  ["sixth", 6, ["sixth", "sixth floor", "6th"]],
+  ["seventh", 7, ["seventh", "seventh floor", "7th"]],
+  ["eighth", 8, ["eighth", "eighth floor", "8th"]],
+  ["floor 9", 9, ["ninth", "ninth floor"]],
+  ["floor 10", 10, ["tenth", "tenth floor"]],
+  ["attic", 90, ["attic", "attic floor", "loft", "loft floor"]]
+ ],
+ "no_storey": ["loft conversion", "basement conversion", "loft extension", "basement extension", "first fix", "second fix", "first issue", "second issue"],
+ "never_storey": ["first fix", "second fix", "first issue", "second issue"],
+ "level_codes": {"b3": "basement 3", "b2": "basement 2", "b1": "basement", "b": "basement", "lg": "lower ground", "ug": "upper ground", "00": "ground", "0g": "ground", "g": "ground", "gf": "ground", "01": "first", "02": "second", "03": "third", "04": "fourth", "05": "fifth", "06": "sixth", "07": "seventh", "08": "eighth", "09": "floor 9", "10": "floor 10"},
+ "trades": {"s": "structure", "m": "services", "e": "services", "p": "services"},
+ "no_volume": ["xx", "zz", "00", "01", "x", "z"],
+ "storey_filler": ["floor", "floors", "level", "proposed", "as", "the", "and", "&", "-"],
+ "title_nouns": ["plan", "plans", "layout", "layouts", "section", "sections", "elevation", "elevations", "detail", "details", "schedule", "schedules", "view", "arrangement", "ga", "setting out", "partition", "partitions", "wall types", "reflected ceiling", "rcp", "fire diagram", "fire diagrams"],
+ "sentence_words": ["refer", "see", "for", "to", "be", "is", "are", "shown", "per", "in", "from", "read", "all", "must", "this", "which", "by", "added", "amended", "revised", "updated", "issued", "changed", "relocated", "removed"],
+ "level_words": ["ffl", "ssl", "level", "sfl", "tos"],
+ "labels": {
+  "number": ["drawing no", "drawing number", "dwg no", "drg no", "drwg no", "sheet no", "sheet number", "drawing ref", "dwg number", "drg number", "document no", "document number"],
+  "revision": ["rev", "revision", "rev no", "revision no", "issue"],
+  "scale": ["scale", "scales", "scale(s)"],
+  "size": ["size", "sheet size", "paper size", "original size", "paper"],
+  "title": ["title", "drawing title", "sheet title", "drawing name", "sheet name", "drawing"],
+  "other": ["drawn", "drawn by", "date", "project", "client", "checked", "checked by", "chk'd", "chkd", "chk", "project no", "job no", "proj no", "project number", "job title", "job", "status", "approved", "approved by", "by", "notes", "revisions", "description", "site", "address", "project title", "purpose of issue", "suitability"]
+ }
+}

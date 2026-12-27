@@ -301,6 +301,11 @@ def _with_list(names: list[RoomName], listed: list[Listed]) -> list[RoomName]:
     return out
 
 
+def is_room(name: str) -> bool:
+    """Whether a printed line has a room's word in it and no word that says it is something else."""
+    return _is_room(name)
+
+
 def _words(name: str) -> list[str]:
     return [w.strip(".,;:()[]") for w in re.split(r"[\s/&+]+", name.lower().replace("’", "'"))] + [
         w.strip(".,;:()[]") for w in name.lower().replace("’", "'").split()]
@@ -336,4 +341,4 @@ def _inside(t: Text, box) -> bool:
     return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
-__all__ = ["Listed", "Printed", "RoomName", "Text", "area_to_check", "room_list", "room_names", "rooms_among"]
+__all__ = ["Listed", "Printed", "RoomName", "Text", "area_to_check", "is_room", "room_list", "room_names", "rooms_among"]
