@@ -35,5 +35,5 @@ Two readings of a side that share a file, or have the same content, stop the run
   on one small floor could meet it.
 - **Not decided: the verdict rule.** McNemar and the margin stay. On made-up changes a count of jobs (3 or more up, none down) says "worse" of a change that does nothing in
   0 to 5% against today's 13 to 27%, and finds more good changes that touch few jobs, but catches 24 to 55% of the bad ones against 49 to 96%.
-  [The table](../architecture/design/evals.md#two-verdict-rules). It waits for Florin (P309).
+  [The table](../architecture/design/evals.md#two-verdict-rules). It waits for Florin (P311).
 - The same two rules are changed where they are repeated: AGENTS.md, loop.md and the rules register.

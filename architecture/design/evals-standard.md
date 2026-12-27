@@ -45,7 +45,10 @@ A fix that helps no second job is never "better". Each try on the same floors is
 | Judge | the count we score against is wrong here and there | see below |
 | Judge bias | the count is wrong the same way each time | see below |
 
-Our judge is **an AI count that no person has checked**. To test it: plant known mistakes in it; have a person check a sample. **Neither is done yet.**
+<a id="how-far-we-trust-the-count"></a>
+Our judge is **an AI count that no person has checked**. Tested with planted mistakes: a second AI caught 49 and 52 of 54, and found 0.6% of the real count wrong, all in one job.
+The drawing reader misses the same ones, so nothing had shown it ([the result](evals.md#how-far-we-trust-the-count)).
+**A sample checked by a person waits for Florin:** 6 floors, 221 rooms and doors.
 
 ## Rules
 
