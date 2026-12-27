@@ -62,7 +62,7 @@ def test_real_flow_map_is_honest():
         assert first_fence and first_fence.group(1) == "mermaid", f"{doc} must start with a Mermaid diagram"
     for doc in ("review-file.md", "loop.md", "bim.md", "model-calls.md", "evals.md"):
         assert f"architecture/design/{doc}" in {d for _, d in rows}
-    assert gates.docs_for("tools/gates.py", rows) == ["architecture/design/loop.md"]
+    assert gates.docs_for("tools/gates.py", rows) == ["architecture/design/gates.md"]
     assert gates.docs_for("takeoff/review.py", rows) == ["architecture/design/review-file.md"]
 
 

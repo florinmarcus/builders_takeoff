@@ -33,6 +33,7 @@ BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
 MODEL, INSIDE = "architecture/design/bim-model.md", "architecture/design/bim-model-inside.md"
 JOB = "architecture/design/bim-reader-job.md"
 CALLS, LOOP = "architecture/design/model-calls.md", "architecture/design/loop.md"
+GATES = "architecture/design/gates.md"
 TOPICS: dict[str, list[str]] = {}
 for _t in ("bim", "ifc", "bim model", "ifc file", "storey", "plans", "sheets"):
     TOPICS[_t] = [BIM, READER, "decisions/0094-route-builds-a-bim-model.md"]
@@ -74,13 +75,14 @@ for _t in ("door", "doors", "inside door", "inside doors", "door schedule"):
 for _t in ("scorer", "golden set", "golden", "work set", "holdout"):
     TOPICS[_t] = [EVALS, GOLDEN, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
-for _t in ("gates", "gate", "loop", "hooks", "hook", "sync gate", "ci"):
-    TOPICS[_t] = [LOOP, "architecture/flows.md", "tools/gates.py", "decisions/0072-reviews-run-in-the-push-gate-only.md"]
+TOPICS["loop"] = [LOOP, GATES]
+for _t in ("gates", "gate", "hooks", "hook", "sync gate", "ci"):
+    TOPICS[_t] = [GATES, LOOP, "architecture/flows.md", "tools/gates.py", "decisions/0072-reviews-run-in-the-push-gate-only.md"]
 for _t in ("push review", "headless review"):
-    TOPICS[_t] = [LOOP, "tools/review.py", "decisions/0065-push-review-always-sonnet.md",
+    TOPICS[_t] = [GATES, "tools/review.py", "decisions/0065-push-review-always-sonnet.md",
                   "decisions/0072-reviews-run-in-the-push-gate-only.md"]
-# "review" alone is three things: the push review (loop), the review file (take-off format), the evals' judges.
-TOPICS["review"] = [LOOP, "architecture/design/review-file.md", EVALS]
+# "review" alone is three things: the push review (gates), the review file (take-off format), the evals' judges.
+TOPICS["review"] = [GATES, "architecture/design/review-file.md", EVALS]
 for _t in ("nrm", "rics", "rule cards"):
     TOPICS[_t] = ["context/README.md", "method/nrm1-rules.v1.json", "decisions/0049-nrm-quotes-live-in-a-private-repo.md"]
 for _t in ("parking", "parking lot", "ship"):

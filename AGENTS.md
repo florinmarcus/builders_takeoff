@@ -47,7 +47,7 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 
 1. **The [principles](architecture/ARCHITECTURE.md#principles)**, printed at every start. Edits and commits are blocked
    until you have opened ARCHITECTURE.md and the design page of the file; starting a session or a sub-agent,
-   until ARCHITECTURE.md, `design/bim.md` and `design/bim-model.md` ([loop](architecture/design/loop.md#big-picture-first-w42)).
+   until ARCHITECTURE.md, `design/bim.md` and `design/bim-model.md` ([gates](architecture/design/gates.md#big-picture-first-w42)).
 2. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
    `.git/bt-where.log`). Read its **Start here** files, then the **Flow docs** of the code you touch.
 3. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md): the whole system on one page, then zoom in to each
