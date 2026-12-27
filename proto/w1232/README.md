@@ -13,7 +13,7 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    `build.py` and `label.py ... --before RUN` run as before, on a new BIM model. Run it once a reading.
 6. `glass.py` (W1.249): once, after that. The lines that could be a thin glass screen, by id; the answer goes into `RUN/again/glass`, where `build.py`, `label.py ... rooms --before RUN/again` and `build.py` run.
    `RUN/again` stays the same reading without them. The gap prompt is now `prompts/gaps.v2.md`; v1 was worded for one plan.
-7. `one_room.py` (W1.251): once, last. Each open line still held between two spaces, by id: one room or two? The answer goes into `RUN/lines`, where `build.py` runs once more. `RUN` stays the reading without it.
+7. `one_room.py` (W1.251): once, last. Each open line still held between two spaces, by id: one room or two? The answer goes into `RUN/lines`, where `build.py`, `label.py ... rooms --before RUN` and `build.py` run. `RUN` stays the reading without it.
 8. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
 
 `cases.py`: one small made-up case for each slip met on the real plan.

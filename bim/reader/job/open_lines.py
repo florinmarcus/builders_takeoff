@@ -103,25 +103,29 @@ def stretches(regions: Sequence[Region]) -> list[Stretch]:
 
 def one_room(walls: Sequence[Wall], opened: Opened, piers: Sequence[Pier], printed: Callable[[Region], Printed],
              said: Sequence[Line]) -> Opened:
-    """`said`: the stretches the AI calls one room on both sides. Spaces joined by them, and by no other open line, are one room where the
-    sheet shows it: one name in them all, which fits the area if one is printed; or one area printed in them, which they fit together."""
+    """`said`: the stretches the AI calls one room on both sides. One goes only where the sheet shows it, on the spot: the room's one name,
+    or the one area that the room and all such pieces beside it fit together, is printed on one side of that very stretch. A name does not
+    reach through a piece with no name: what stands beyond it was never compared with the name."""
     regions = opened.regions
-    asked = stretches(regions)
-    agreed = [c for c in asked if any(_same((c.start, c.end), s) for s in said)]
-    room = {i: {i} for i in range(len(regions))}
-    for c in agreed:
-        both = room[c.sides[0]] | room[c.sides[1]]
-        for i in both:
-            room[i] = both
-    prints = [printed(r) for r in regions]
+    asked, prints = stretches(regions), [printed(r) for r in regions]
+    agreed = {c.sides for c in asked} - {c.sides for c in asked if not any(_same((c.start, c.end), s) for s in said)}
+    beside = {i: {k for c in agreed if i in c for k in c if k != i} for i in range(len(regions))}
+    joined: set[int] = set()
+    cut: list[Line] = []
 
-    def shown(at: set[int]) -> bool:
-        if any(set(c.sides) <= at and c not in agreed for c in asked):
-            return False                                       # another line between them: two rooms, or not sure
-        names, given = sum(prints[i].names for i in at), [x for i in at for x in prints[i].given]
-        area = sum(regions[i].area for i in at)
-        return (names == 1 and not given) or (names >= 1 and len(given) == 1 and fits(area, given[0]))
-    cut = [(c.start, c.end) for c in agreed if shown(room[c.sides[0]])]
+    def join(at: set[int]) -> None:
+        inside = [c for c in asked if set(c.sides) <= at]
+        if len(at) > 1 and not at & joined and all(c.sides in agreed for c in inside):
+            joined.update(at)
+            cut.extend((c.start, c.end) for c in inside)
+    for i, p in enumerate(prints):                             # an area printed for the whole: all the pieces beside it, or none
+        at = {i, *beside[i]}
+        if len(p.given) == 1 and not any(prints[k].given for n in at for k in (n, *beside[n]) if k != i) and fits(
+                sum(regions[k].area for k in at), p.given[0]):
+            join(at)
+    for i, p in enumerate(prints):                             # one name and no area: the pieces with no name beside no other named space
+        if p.names == 1 and not p.given:
+            join({i, *(k for k in beside[i] if not prints[k].names and not any(prints[n].names for n in beside[k] - {i}))})
     if not cut:
         return opened
     lines = [piece for c in opened.lines for piece in _without(c, cut)]

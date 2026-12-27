@@ -4,7 +4,8 @@ a fresh AI session says, by id, whether it is one room or two (design: bim-reade
     python proto/w1232/one_room.py CONFIG.json RUN_DIR [--model opus]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. Writes RUN_DIR/lines: the same strips, trace, words and glass, and
-lines.json, the stretches and their answers. build.py on it is the reading with those answers; RUN_DIR stays the reading without.
+lines.json, the stretches and their answers. build.py, then label.py rooms --before RUN_DIR, then build.py run on it: the reading with those
+answers. RUN_DIR stays the reading without.
 """
 from __future__ import annotations
 
@@ -33,9 +34,11 @@ def main(config: Path, run: Path, model: str) -> None:
     new = run / "lines"
     shutil.rmtree(new, ignore_errors=True)
     new.mkdir()
-    for n in ("found", "trace", "words", "glass"):
+    for n in ("found", "trace", "glass"):
         if (run / f"{n}.json").exists():
             shutil.copy(run / f"{n}.json", new)
+    words = json.loads((run / "words.json").read_text())
+    (new / "words.json").write_text(json.dumps({**words, "RG": {}}, indent=1))     # spaces joined are new spaces: label.py asks about those
     got = {}
     if out:
         def down(p):

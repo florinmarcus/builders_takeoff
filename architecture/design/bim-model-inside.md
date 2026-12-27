@@ -1034,3 +1034,22 @@ Planned, not built:
 | `bim/bimmodel/elements.py`, `bimmodel.py`, `rules.py` | `add_lining`, the opening's new fields, their checks |
 | `bim/bimmodel/quantities.py` | net areas, linings, doors, wall finish and skirting |
 | `bim/reader/labels.py` | step 6: the closed sets above; one thickness range shared with the BIM model, not its own copy |
+
+## Result of one room on both sides
+
+W1.251, 27 Dec 2026 ([as built](bim-reader-job.md#open-lines)). The 30 saved readings, 15 sheets twice. **All are known floors**, the four of W1.249 too, so nothing here says how it does on a new one. Reading 1 / 2:
+
+| | Rooms | Found, before | Found, after | Sure, before | Sure, after | Rooms lost | Wrong area, no flag, before | After |
+|---|---|---|---|---|---|---|---|---|
+| Three jobs of W1.242 | 48 | 45 / 45 | 45 / 45 | 33 / 33 | 33 / 33 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Six floors | 124 | 116 / 116 | 116 / 116 | 107 / 105 | 107 / 105 | 0 / 0 | 1 / 1 | 1 / 1 |
+| - of these: two rooms held as one, printed area fits (F-012) | | | | | | | 1 / 1 | 1 / 1 |
+| Four floors of W1.249 | 85 | 82 / 84 | 82 / 84 | 60 / 60 | **62 / 62** | 0 / 0 | 0 / 0 | 0 / 0 |
+| F-009 and F-005 with glass | 32 | 31 / 31 | 31 / 31 | 24 / 24 | 24 / 24 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+- **Lines, by eye.** 46 / 45 stretches stood between two spaces; 35 / 35 cut one room. 9 / 9 are gone, all 18 of them false; 26 / 26 false ones are left. F-009 and F-005 are in these counts twice, without and with glass.
+- **Won:** a dressing room and a cycle store, in both readings. An office and an entrance hall are also nearer whole, and still marked: another line stands beside each.
+- **The AI's words.** "one room" 28 / 26 times, all right by eye. A third of them took a line away; the rest had no evidence on the sheet. The false lines left are of many kinds, none of them most: beside a space with two names and no area (living room and kitchen, landing and void), between two named rooms, beside a piece that touches two named rooms, between two pieces with no name, across a stair, and where the printed area does not fit.
+- **Two rounds, same answers.** The prompt was frozen before any answer (hashes in the [brief](../../requirements/briefs/W1.251.md)). In round 1 a name reached through a piece with no name: the F-005 hall took in a space that holds three other rooms, was held as sure, and one room was lost. Round 2 changed code only, with that shape drawn first. So the rule of round 2 was made on a known floor.
+- **AI calls:** 25 for the lines (five readings have none to ask about), none refused, 13 to 59 s each; 8 to label the rooms made by joining, which changed no result.
+- **The mark of 80% sure is not met** on the floors of W1.249: 73%.

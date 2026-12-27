@@ -472,7 +472,7 @@ flowchart TD
     both -- "yes" --> gone["that stretch of the line goes:<br/>one room"]
     both -- "no" --> stays
     stays --> said{"the AI, by the id of the stretch:<br/>one room on both sides?"}
-    said -- "one room" --> sheet{"does the sheet show it: one name in the whole space,<br/>or one printed area the whole fits?"}
+    said -- "one room" --> sheet{"does the sheet show it: one name, on one side of the line,<br/>or one printed area the whole fits?"}
     sheet -- "yes" --> gone
     sheet -- "no" --> check{"each room beside it: is an area or size<br/>printed for it?"}
     said -- "two rooms, not sure,<br/>or not asked" --> check
@@ -494,10 +494,11 @@ flowchart TD
   `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape.
 - **Nothing goes in silence.** The stretches taken away are listed in the run (`open_stretches_gone`).
 - **One room on both sides, said by the AI and shown by the sheet (W1.251).** The gap question has no word for a line across one room, so it says "open between rooms" of that too. After the last build each stretch still held is asked about once more, by an id of its own
-  (`proto/w1232/one_room.py`): "one room", "two rooms" or "not sure". A stretch is the line as far as the same two spaces stand on both sides. Spaces joined by "one room" are taken together, and the stretches between them go only where the sheet shows one room:
-  - one printed name in them all, and where an area is printed too, the whole fits it; or
-  - more names, but one printed area only, and the whole fits it. The space then holds two names, which is a question of its own.
-  - A stretch between them that is "two rooms" or "not sure" keeps them all apart. So does a printed text code cannot place: it may be a second name. With no name at all nothing goes.
+  (`proto/w1232/one_room.py`): "one room", "two rooms" or "not sure". A stretch is the line as far as the same two spaces stand on both sides. One goes only where the sheet shows one room on the spot:
+  - one side has the one printed name, no area, and the other is a piece with no name that stands beside no other named space by such a line; or
+  - one side has the one printed area, and the space with **all** such pieces beside it fits it. The name of a second piece then stays, as a question ("two names").
+  - A stretch between them that is "two rooms" or "not sure" keeps them all apart. So does a printed text code cannot place: it may be a second name.
+  - **A name does not reach through a piece with no name.** What stands beyond was never compared with the name: on F-005 a hall would have taken in, past a sliver, a space that holds other rooms, and been held as sure.
 - **The AI's word alone takes nothing away,** and neither does the sheet alone.
 - **Limits.** Without the AI's word only a room and one nameless space are tried at a time. A nameless piece beside a living room and kitchen in one space stays: two names, no area, so the sheet does not show one room.
 

@@ -311,10 +311,20 @@ def test_two_names_and_one_printed_area_that_the_whole_fits():
 TWO_NIBS = ((0, 1.0, 1.5, 1.6), (0, 1.0, 3.1, 3.2))           # 3 x 4.7 m in three pieces: 1.55 x 3, 1.6 x 3 and 1.55 x 3, less the nibs
 
 
-def test_a_room_cut_twice_is_whole_only_when_every_stretch_is_one_room():
-    names = [(2, 0.5, None)]
+def test_a_room_cut_twice_is_whole_when_its_name_is_on_one_side_of_every_stretch():
+    names = [(2, 2.3, None)]                                   # printed in the middle piece
     assert after(names, "one room", "one room", boxes=TWO_NIBS, size=(3, 4.7)) == ([13.9], 2)
     assert after(names, "one room", "two rooms", boxes=TWO_NIBS, size=(3, 4.7)) == ([9.3, 4.6], 1)
+
+
+def test_a_name_does_not_reach_through_a_piece_with_no_name():
+    # F-005: a hall, a sliver and, past the sliver, a space of other rooms with no name read. Joined, they were one hall, held as sure
+    assert after([(2, 0.5, None)], "one room", "one room", boxes=TWO_NIBS, size=(3, 4.7)) == ([9.3, 4.6], 1)
+
+
+def test_an_area_printed_for_the_whole_takes_every_piece_beside_it_or_none():
+    assert after([(2, 2.3, 13.9)], "one room", "one room", boxes=TWO_NIBS, size=(3, 4.7)) == ([13.9], 2)
+    assert after([(2, 2.3, 12.0)], "one room", "one room", boxes=TWO_NIBS, size=(3, 4.7)) == ([4.6, 4.7, 4.6], 0)
 
 
 def test_a_piece_between_two_named_rooms_joins_neither():
