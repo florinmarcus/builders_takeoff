@@ -11,16 +11,14 @@ import pytest
 pymupdf = pytest.importorskip("pymupdf")
 
 from bim.reader.job.drawing_list import (
-    choose,
     drop_old,
-    much_smaller,
     nameless,
-    not_in_folder,
     read_page,
     renamed,
 )
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.page_view import patches_of, thick, view
+from bim.reader.job.plan_choice import choose, much_smaller, not_in_folder
 from bim.reader.job.scale_check import check, dimensions
 from bim.reader.job.titles import is_title, said, scales_in
 
@@ -271,8 +269,8 @@ def test_a_sheet_with_no_words_goes_to_the_ai_and_is_asked_about(tmp_path):
     s.plan(80, 100, 240, 260, rooms=(), dims=False)
     pages = read(s.save(tmp_path / "Ground floor plan.pdf"))
     assert [d.id for d in nameless(pages)] == ["D1"]
-    assert not choose(pages).plans and [q.cause for q in choose(pages).questions] == ["no floor plan"]
-    got = choose([renamed(pages[0], {"D1": ("floor plan", "ground")})])
+    assert not choose(pages).plans and [q.cause for q in choose(pages).questions] == ["drawings nobody has named"]
+    got = choose([renamed(pages[0], {"D1": ("floor plan", "ground", "")})])
     assert len(got.plans) == 1 and "a floor named from its picture" in {q.cause for q in got.questions}
 
 
@@ -440,10 +438,10 @@ def houses(tmp_path, *sheets):
 
 def test_another_building_or_part_left_out_is_a_question(tmp_path):
     pages = houses(tmp_path, ("Plot 1 Ground Floor Plan", "1 : 50", "QX/1", "A"), ("Plot 2 Ground Floor Plan", "Not to scale", "QX/2", "A"))
-    q, = [q for q in choose(pages).questions if q.cause == "a floor whose plans were all left out"]
+    q, = [q for q in choose(pages).questions if q.cause == "a floor with no plan"]
     assert "ground floor of plot 2" in q.unclear and "plot 1" not in q.unclear
     pages = houses(tmp_path, ("Ground Floor Plan Part 1", "1 : 50", "QX/1", "A"), ("Ground Floor Plan Part 2", "Not to scale", "QX/2", "A"))
-    q, = [q for q in choose(pages).questions if q.cause == "a floor whose plans were all left out"]
+    q, = [q for q in choose(pages).questions if q.cause == "a floor with no plan"]
     assert "part 2" in q.unclear and "part 1" not in q.unclear
 
 
@@ -480,7 +478,7 @@ def test_a_floor_whose_plans_are_all_left_out_is_a_question(tmp_path):
         s.block(title, f"QX/70{k}")
         files.append(s.save(tmp_path / f"{k}.pdf"))
     got = choose(read(a.save(fa), *files))
-    q, = [q for q in got.questions if q.cause == "a floor whose plans were all left out"]
+    q, = [q for q in got.questions if q.cause == "a floor with no plan"]
     assert len(got.plans) == 2 and "second" in q.unclear and "third" in q.unclear and "attic" in q.unclear and "first" not in q.unclear
 
 
@@ -488,7 +486,7 @@ def test_a_sheet_of_several_drawings_nobody_can_tell_apart_is_a_question(tmp_pat
     (a, fa), s = two_plans(tmp_path), Sheet()
     s.plan(80, 100, 240, 260, rooms=(), dims=False)
     pages = read(a.save(fa), s.save(tmp_path / "b.pdf"))
-    got = choose([pages[0], renamed(pages[1], {"D3": ("more than one drawing here", "")})])
+    got = choose([pages[0], renamed(pages[1], {"D3": ("more than one drawing here", "", "")})])
     assert len(got.plans) == 2 and causes(got) == {"a sheet of several drawings we cannot tell apart"}
 
 
@@ -556,7 +554,7 @@ def test_from_a_folder_to_settings(tmp_path):
     assert r.returncode == 0, r.stderr
     rec = json.loads((out / "record.json").read_text())
     assert [f["floor"] for f in rec["floors"]] == ["Ground floor", "First floor", "Second floor"] and not rec["questions"]
-    assert "the same file" in rec["not_read"][0]
+    assert any("the same file" in x["why"] and x["end"] == "left out" for x in rec["ledger"])
     (up / "broken.pdf").write_bytes(b"no pdf")
     subprocess.run([sys.executable, str(ROOT / "proto/w1274/start.py"), str(up), str(tmp_path / "out2"), "--no-ai"], check=True, capture_output=True)
     assert "broken.pdf" in json.loads((tmp_path / "out2/questions/Q1.json").read_text())["unclear"]

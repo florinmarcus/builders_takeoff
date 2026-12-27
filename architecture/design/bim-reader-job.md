@@ -200,68 +200,99 @@ flowchart LR
 - **More than one building.** The row names its building where the titles do. See question 2 for Florin.
 
 <a id="front-door"></a>
-### The drawing list as built (W1.274)
+### The drawing list as built (W1.274, W1.282)
 
-A folder of PDFs goes in; a job record, the settings of every floor and the questions come out. Command: `proto/w1274/start.py FOLDER OUT`.
+A folder goes in; a job record, the settings of every floor and the questions come out. Command: `proto/w1274/start.py FOLDER OUT`.
 
 ```mermaid
 flowchart TB
-    folder[("a folder of PDFs")] --> same["the same file twice: once"]
-    same --> page["each page as it is seen:<br/>its words, and where ink lies thick"]
+    folder[("a folder of files")] --> file{"a PDF that opens,<br/>with pages, not seen before?"}
+    file -- "no" --> led
+    file -- "yes" --> page["each page as it is seen: its words,<br/>and where ink lies thick (walls, not dimension lines)"]
     page --> block["title block, by its labels:<br/>number, revision, scale, paper size, title"]
-    page --> titles["titles printed by the drawings:<br/>kind, storey, own scale (words are data)"]
-    page --> thick["patches of thick ink:<br/>walls, not dimension lines"]
-    block --> list["drawings D1 ...:<br/>one title, its patch, its box"]
+    page --> titles["titles printed by the drawings:<br/>lines joined first, then kind, storey, own scale"]
+    block --> list["drawings D1 ...: one title, its patch, its box;<br/>the sheet's title fills what its own leaves out;<br/>every other large patch is a drawing with no name"]
     titles --> list
-    thick --> list
-    list -. "no words that name it" .-> ai["the AI names it by id:<br/>kind and storey, closed sets"]
-    ai -.-> list
-    list --> old["an older revision of a sheet<br/>is left out, and listed"]
-    old --> pick{"one plan a storey"}
-    pick -- "one purpose is best" --> chk["scale check: paper size,<br/>printed dimensions"]
-    pick -- "nothing settles it" --> q["question, with a picture"]
-    chk -- "agrees" --> set["settings of the floor"]
-    chk -- "does not, or cannot" --> q
-    q --> set
-    set --> reader["the rough reader, floor by floor"]
+    list --> old["older revisions and copies of a sheet left out;<br/>an order nobody can tell: question"]
+    old -. "no words that name it" .-> ai["the AI names it by id: kind, storey,<br/>existing or proposed, closed sets"]
+    old --> level["one numbering of the levels for the job"]
+    ai -.-> level
+    level --> pick{"one plan a floor;<br/>one ceiling plan a floor,<br/>by the same chooser"}
+    pick -- "nothing settles it" --> q["questions, one a cause,<br/>with a picture of every place"]
+    pick --> box["the box: rooms or walls<br/>of this plan outside it?"]
+    box -- "widened, or asked" --> q
+    box --> chk["scale check:<br/>printed dimensions, then paper size"]
+    chk -- "not settled" --> q
+    chk --> led["the ledger: every file, page and drawing is<br/>used, handed on, asked about, or left out with a reason;<br/>one that is not: the run fails"]
+    q --> led
+    led --> set["settings of each floor"] --> reader["the rough reader, floor by floor"]
 ```
 
-- **A file's name is a hint.** It proves nothing: every kind, storey, number and revision comes off the page. A name is used in one way only: a code
-  printed on the sheet that also stands in the file's name is taken as the sheet number where no label says it. The record says so. (And a sheet that a
-  file is named after is not asked for as missing.)
-- **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the
-  same line is a row of a table. A sheet number built the ISO 19650 way says the building and the level, where the title does not.
-- **Thick ink.** The page is drawn as a picture, its words painted out, and cut in 2 mm squares. Where 12% of the 6 mm round a square is ink,
-  something is built up there: walls, hatching. One dimension line or a table's rule is less. Squares up to 8 mm apart make one patch. So a page of
-  lines and a page that is a picture go the same way. Ink is what is darker than the paper by 30 of 255; where that shows no drawing of 60 mm, by 10,
-  for plans in pale grey. The title block, and the strip along the side or foot of the page it stands in, are not looked at.
-- **The same sheet twice**, under two names or in a set and by itself: same words in the same places, same ink. One stays, no question.
-- **An older revision** of a sheet is one with the same number and the same drawings, or the same title and no floor or building that only one of them shows; it is
-  left out and listed. S comes before P, T and C.
-- **Whose patch.** A title names the patch beside it, one to one. All titles of a sheet stand on the same side of their drawings: the side that gives the
-  smallest sum of distances. The box is the patch and 8 mm round it.
-- **Which plan is measured.** For each building, storey and part of a floor, the best purpose, by the words of the drawing's title and of the sheet's:
-  a plain, general or partition plan first; then furniture, finishes; then fire; then services (electrics, heating, drainage); last a plan of one flat or one room. Foundations, roofs, joists,
-  ceilings, demolition and site plans are never measured for rooms. Of two plans of one purpose, the whole floor goes before a part of it; then one that names its
-  rooms goes before one that does not (an engineer's plan), then the one with more printed dimensions; and a question says so. An existing plan stands
-  back where there is a proposed one. "Level 1" is the first floor where the job has a level 0, or a ground floor and another plan of a first floor.
-- **No plan is dropped in silence.** The rules above only choose between plans of one floor. A floor (of a building, and a part of it, where they are named) that
-  has a plan in the folder and none that is measured is a question, whatever rule left it out. So is a plan that is named and not found on its sheet, a sheet of several drawings nobody can tell apart, a
-  drawing nobody has named, and a file that does not open.
-- **A detail or one flat taken for a floor** shows in its real size: a plan of less than a third of the largest plan of the job is a question.
-- **Nothing waits for an answer** (P276). A question says what was done meanwhile. A floor goes ahead with its question unless its box, storey or scale is not
-  known at all.
+**1. The ledger** (`ledger.py`). Every file, every page and every drawing on it has one line, with one of four ends:
 
-**Scale check.** Two tests, and each that fails or cannot be made is a question.
+| End | What |
+|---|---|
+| used | the plan of a floor, or its ceiling plan |
+| handed on | a section, an elevation, a schedule, a roof, joist, steelwork or foundation plan: named, with its box and its storeys, for the steps after this one |
+| asked | a question shows it |
+| left out | with the reason: the same file twice, an older revision, a demolition plan, an existing plan beside a proposed one, a site plan, a page of words, ... |
 
-| Test | Passes when | Else |
+A line with no end is a fault of ours, and the run stops with an error that names it: no kind of drawing has a silent way out. A file that is no PDF, does not open, is locked or has no
+page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name.
+
+**A floor with no plan** is one question, whatever shows that the floor is there: a plan that was left out, a ceiling or joist plan, a level on a section or an elevation, one part of a floor
+where its title counts two.
+
+**2. The box** is the patch and 8 mm round it. Patches of a drawing:
+
+- **Thick ink.** The page is drawn as a picture, its words painted out, and cut in 2 mm squares. Where 12% of the 6 mm round a square is ink, something is built up there: walls, hatching. One
+  dimension line or a table's rule is less. Squares up to 8 mm apart make one patch. Ink is what is darker than the paper by 30 of 255; a drawing of 60 mm that shows only at 10 counts too, where no
+  darker one lies. So lines and pictures, dark and pale, go one way.
+- **The title block is not looked at**, nor the strip along the side or foot of the page it stands in, unless a drawing reaches into that strip.
+- **One patch, one drawing.** A small patch with room names close to a plan (a garage) goes into its box. A large one never does: it is a drawing with no name, so the AI names it or it is
+  asked about.
+- **Checked from outside.** A room's name that stands outside every box, and in no table, belongs to a plan we cut. Where lines join it to a plan, the box grows round it; else it is asked about.
+
+**3. Titles.**
+
+- **A file's name is a hint.** It proves nothing: kind, storey, number and revision come off the page. A code printed on the sheet that also stands in the file's name is taken as the sheet number
+  where no label says it, and the record says so. A sheet that a file is named after is not asked for as missing.
+- **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table.
+- **Two lines, one title.** "FIRST FLOOR" over "CEILING PLAN", "GROUND FLOOR PLAN" over "AS EXISTING": lines of one height, one under the other, are joined before anything is read, unless each names
+  a kind of drawing itself.
+- **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
+  sheet called "Steelwork" is a steelwork plan. Not where the sheet names several kinds, a floor plan among them.
+- **Whose patch.** A title names the patch beside it, one to one, and not one far to its side. All titles of a sheet stand on the same side of their drawings: the side that gives the smallest sum of distances. Of the
+  patches left, one that is large takes the sheet's own title, where no title on the sheet says the same already.
+
+**4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "Level 1", "L01", "Lvl 1" are
+numbers, and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
+these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
+
+**5. Revisions** (`revisions.py`). Two sheets are one where the number is the same and they show the same floors, or have the same title and most of their ink in the same places. All revisions of a sheet are put in order at once: letters among letters, numbers among numbers, S before P, T and C. One that is later than all the others
+stays, and the others are left out, listed. Where two are not in order, or a revision is printed that we cannot read, or one revision is there twice with different words or ink, it is a question; the one with most on it is used, never the first in the folder. The same page twice (words, places, ink) is one, no question.
+
+**6. Scale check.** Printed dimensions first:
+
+| What the dimensions say | Scale used | Question |
 |---|---|---|
-| Paper | the page is the size the sheet states, within 2% | the sheet was printed at another size: ask |
-| Dimensions | 3 printed dimensions or more fit the stated scale within 1%, or fall short of it by one same bit of paper (lines that stop short of the walls: at least half of all, on lines of which the longest is twice the shortest), and no other scale fits more of them; a scale nobody uses needs half of them all | the scale that most of them fit, if any, is used and asked about; with none the stated one is used and asked about |
+| a clear share of them fits one scale, and it is the stated one | that one: `checked` | none, whatever the paper |
+| the same, and none, several or another is stated | that one: `from the dimensions` | none; the record says what the sheet states |
+| nothing clear, or no dimensions | the stated one: `stated` | yes: not checked; and, if so, that the page is not of the size the sheet states |
+| nothing clear, nothing stated | none: the floor is not measured | yes |
 
-**Questions so far**, one record a cause: two plans of one floor; a floor named on a section and drawn on no plan; the scale; the paper; a plan that is named and
-not found; drawings nobody has named; sheets the drawings refer to that are not in the folder; an order of revisions that cannot be told. Each has an id, the stage, what is
-unclear, the choices, what it changes, what we did meanwhile, and a picture.
+A dimension fits within 1%, or falls short by the same bit of paper as at least half of them (lines that stop short of the walls). A clear share is 3 or more, 15% of all, and twice as many as fit any other scale; to believe another
+scale than the stated one, or one nobody uses, 5 and half of all.
+
+**Which plan is measured.** For each building, storey and part of a floor, the best purpose: a plain, general or partition plan first; then furniture, finishes; then fire; then services; last a plan of
+one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of two that are still level, one that names its rooms goes first
+(an engineer's does not), then the one with more printed dimensions, and a question says so. Foundations, roofs, joists, demolition and site plans are never measured for rooms. The building is taken from the sheet number only where one maker's
+sheets have two buildings in theirs.
+
+**A detail taken for a floor** shows in its real size: a plan under a third of the largest plan of the job, or under 10 m2, is a question.
+
+**Questions.** One a cause, showing every place; no limit on their number, none needless, none twice (Florin, 27 Dec). A question goes away only where code settles it for certain. Each has an id, the stage, what is unclear, the choices, what it
+changes, what we did meanwhile, and pictures. Nothing waits for an answer (P276): a floor goes ahead with its question unless its box, storey or scale is not known at all.
 
 ## 2. The scale of every drawing
 

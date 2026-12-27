@@ -1,0 +1,195 @@
+"""The front door against whole folders (W1.282): sheets drawn here, every name and number invented. The faults a fresh reviewer found in W1.274,
+by the rule that mends them. Every case runs the command itself, with no AI or a stand-in for it. Design: bim-reader-job.md, "The drawing list as built"."""
+from __future__ import annotations
+
+import json
+import random
+import sys
+from pathlib import Path
+
+import pytest
+
+pymupdf = pytest.importorskip("pymupdf")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proto/w1274"))
+
+import start
+
+from tests.test_front_door import A1, Sheet
+
+UP = ("Bedroom", "Landing", "Bathroom")
+
+
+def one(title, number="QX/301", rev="A", own="", note="1 : 50", plan=True, size=A1, bscale="1 : 50", bsize="A1", rooms=("Kitchen", "Hall", "Lounge"), w=240, h=260, scale=50, dims=True, after=None):
+    """A sheet with one plan. `title`: in the title block; `own`: printed under the drawing, "|" between two lines."""
+    s = Sheet(size)
+    if plan:
+        s.plan(80, 100, w, h, rooms, scale=scale, dims=dims)
+    lines = own.split("|") if own else []
+    for k, line in enumerate(lines):
+        s.text(80, 140 + h + 8 * k, line, 6.5)
+    if lines and note:
+        s.text(80, 140 + h + 8 * len(lines), note, 4)
+    s.block(title, number, rev, bscale, bsize)
+    if after:
+        after(s)
+    return s
+
+
+def ground(number="QX/301", **more):
+    return one("Ground Floor Plan", number, **more)
+
+
+def first(number="QX/302", **more):
+    return one("First Floor Plan", number, rooms=UP, **more)
+
+
+class Run:
+    """What came out of one folder."""
+
+    def __init__(self, out: Path):
+        self.rec = json.loads((out / "record.json").read_text())
+        self.asked = {q["cause"]: q["unclear"] for q in (json.loads((out / f"questions/{i}.json").read_text()) for i in self.rec["questions"])}
+        self.drawing = {d["id"]: {**d, "file": p["file"]} for p in self.rec["pages"] for d in p["drawings"]}
+        self.plans = {" ".join(x for x in (p["building"], p["storey"], p["part"]) if x): self.drawing[p["drawing"]]["file"] for p in self.rec["plans"]}
+        self.ends = {}
+        pages = {p["id"] for p in self.rec["pages"]}
+        for line in self.rec["ledger"]:
+            if line["item"] not in pages:
+                self.ends.setdefault(line["end"], []).append(self.drawing.get(line["item"], {"file": line["item"]})["file"])
+
+    def box(self, floor="ground"):
+        return next(self.drawing[p["drawing"]]["box"] for p in self.rec["plans"] if p["storey"] == floor)
+
+
+@pytest.fixture
+def go(tmp_path, monkeypatch):
+    def run(ai=None, **files):
+        """`files`: name (`_pdf` for `.pdf`) and sheet, or bytes. `ai`: its one answer for every drawing."""
+        n = len(list(tmp_path.iterdir()))
+        up, out = tmp_path / f"in{n}", tmp_path / f"out{n}"
+        up.mkdir()
+        for name, s in files.items():
+            to = up / (name if "." in name else f"{name}.pdf")
+            if isinstance(s, bytes):
+                to.write_bytes(s)
+            else:
+                s.save(to)
+        monkeypatch.setattr(start, "ask", lambda run_, prompt, model, tag: {"D": {i.strip(): ai for i in prompt.split("The ids:")[1].split(",")}})
+        start.main(up, out, "none", bool(ai), None)
+        return Run(out)
+    return run
+
+
+# ---- 1. the ledger ---------------------------------------------------------------------------------------------------------------------------
+
+NO_PAGES = b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj trailer<</Root 1 0 R>>"
+
+
+def test_every_file_is_named(go):
+    got = go(**{"g": ground(), "first floor.dwg": b"AC1027", "first floor.jpg": b"xx", "Thumbs.db": b"x", "first.pdf": NO_PAGES})
+    said = got.asked["a file we could not read"]
+    assert all(x in said for x in ("first floor.dwg", "first floor.jpg", "first.pdf")) and "Thumbs" not in said
+    assert "Thumbs.db" in got.ends["left out"] and got.plans == {"ground": "g.pdf"}
+
+
+@pytest.mark.parametrize("title,floor", [("Second Floor RCP", "second"), ("Third Floor Reflected Ceiling Plan", "third"), ("Fourth Floor Joist Layout", "fourth"), ("Second Floor Ceiling Plan", "second")])
+def test_a_floor_only_a_ceiling_or_joists_show(go, title, floor):
+    got = go(a=ground(), b=one(title, "QX/303"))
+    assert floor in got.asked["a floor with no plan"] and len(got.asked) == 1
+
+
+def section(*levels, title="Section A-A", number="QX/500"):
+    s = Sheet()
+    s.wall(100, 100, 300, 250)
+    s.titled(100, 290, title)
+    for i, x in enumerate(levels):
+        s.text(60, 120 + 40 * i, x)
+    s.block("Sections", number)
+    return s
+
+
+def test_sections_and_schedules_are_handed_on(go):
+    got = go(a=ground(), s=section("Ground Floor FFL"), d=one("Door Schedule", "QX/12", plan=False), w=one("Window Schedule", "QX/14", plan=False))
+    on = {got.drawing[h["drawing"]]["file"]: h for h in got.rec["handed_on"]}
+    assert set(on) == {"s.pdf", "d.pdf", "w.pdf"} and not got.asked
+    assert on["s.pdf"]["storeys"] == ["ground"] and on["s.pdf"]["box"]
+
+
+def test_a_level_printed_without_ffl(go):
+    got = go(a=ground(), s=section("Second Floor", "Second Floor +5.400"))
+    assert "second" in got.asked["a floor with no plan"]
+
+
+def test_a_half_that_is_not_sent(go):
+    assert "part 2" in go(a=one("Ground Floor Plan 1 of 2")).asked["a floor with no plan"]
+    both = go(a=one("Ground Floor Plan 1 of 2"), b=one("Ground Floor Plan 2 of 2", "QX/302"))
+    assert set(both.plans) == {"ground 1", "ground 2"} and not both.asked
+
+
+def test_a_sheet_not_sent_whose_number_has_no_letter(go):
+    note = {"after": lambda s: s.text(60, 500, "Refer to drawing 2431-105 for doors")}
+    got = go(a=ground("2431-101", **note), b=first("2431-102"))
+    assert "2431-105" in got.asked["a sheet that is not in the folder"]
+    assert not go(a=ground("QX/9"), b=first("QX/302")).asked            # QX/9 is in the folder
+
+
+def test_ceilings_are_chosen_as_plans_are(go):
+    old, new = one("Existing Ground Floor Ceiling Plan", "QX/303"), one("Proposed Ground Floor Ceiling Plan", "QX/304")
+    got = go(a=ground(), b=old, c=new)
+    assert got.drawing[got.rec["plans"][0]["ceiling"]]["file"] == "c.pdf" and got.ends["left out"] == ["b.pdf"] and not got.asked
+    got = go(a=ground(), b=one("Ground Floor Ceiling Plan Part 1", "QX/303"), c=one("Ground Floor Ceiling Plan Part 2", "QX/304"))
+    assert got.rec["plans"][0]["ceiling"] and got.ends["left out"] == ["c.pdf"]
+
+
+def test_two_ceilings_on_one_sheet_and_one_plan(go):
+    s = Sheet()
+    for x, t in ((60, "Ground Floor Ceiling Plan"), (400, "First Floor Ceiling Plan")):
+        s.plan(x, 100, 240, 260)
+        s.titled(x, 400, t)
+    s.block("Ceilings", "QX/319")
+    got = go(a=ground(), c=s)
+    assert got.rec["plans"][0]["ceiling"] and "first" in got.asked["a floor with no plan"]
+
+
+def test_the_plan_of_a_floor_and_plans_of_its_flats(go):
+    got = go(a=ground(), b=one("Flat 1 Ground Floor Plan", "QX/303"), c=one("Flat 2 Ground Floor Plan", "QX/304"))
+    assert got.plans == {"ground": "a.pdf"} and list(got.asked) == ["which plan of a floor to measure"]
+
+
+def test_all_the_ai_says_is_used(go):
+    s = Sheet()
+    s.plan(80, 100, 240, 260, rooms=(), dims=False)
+    got = go({"kind": "floor plan", "storey": "ground", "status": "existing"}, a=s, b=ground())
+    assert got.plans == {"ground": "b.pdf"} and not got.asked and "a.pdf" in got.ends["left out"]
+
+
+def test_no_plan_is_asked_about_twice(go):
+    got = go(a=one("Proposed Layout"))
+    assert set(got.asked) == {"which floor a plan shows"}
+    assert set(go(**{"note.txt": b"hello"}).asked) == {"a file we could not read", "no floor plan"}
+
+
+def test_an_item_with_no_end_stops_the_run():
+    from bim.reader.job.ledger import Lost, balance
+
+    with pytest.raises(Lost, match="D7"):
+        balance({"D6": "a plan", "D7": "a joist plan"}, {"D6": ("used", "ground")})
+
+
+def folder(seed):
+    """A made-up folder: three to seven sheets, of whatever floors, kinds, numbers and revisions the seed says."""
+    r = random.Random(seed)
+    out = []
+    for _ in range(r.randint(3, 7)):
+        floor = r.choice(["Ground Floor", "First Floor", "Second Floor", "Loft", "Basement", "Level 1", "Level 0"])
+        what = r.choice(["Plan"] * 6 + ["GA Plan", "Electrical Plan", "Furniture Plan", "Ceiling Plan", "RCP", "Joist Layout", "Demolition Plan", "Plan and Section", "Fire Plan"])
+        title = r.choice([""] * 5 + ["Existing ", "Proposed ", "Plot 1 ", "Plot 2 "]) + f"{floor} {what}" + r.choice([""] * 6 + [" Part 1", " Part 2"])
+        own = title if r.random() < 0.3 else ""
+        out.append({"title": title if not own or r.random() < 0.7 else "Floor Plans", "number": f"QX/{300 + r.randint(0, 6)}", "rev": r.choice("ABB"), "own": own, "note": r.choice(["1 : 50"] * 3 + ["Not to scale"]),
+                    "dims": r.random() < 0.8, "w": r.choice([200, 240, 300]), "rooms": r.choice([("Kitchen", "Hall", "Lounge"), ("Bedroom", "Bathroom"), ()])})
+    return out
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_nothing_of_a_random_folder_is_lost(go, seed):
+    go(**{f"n{k}": one(**s) for k, s in enumerate(folder(seed))})         # the ledger stops the run if anything is

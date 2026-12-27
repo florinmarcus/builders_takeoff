@@ -20,7 +20,7 @@ SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,4})(?![\d.:/])(?:\s*(?:@|at|on
 SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 200, 250, 500, 1000, 1250, 2500}
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
 BUILDING = re.compile(r"\b(plots?|block|house|type|house type|unit|building|villa|flat|apartment)\s+((?:\d+[a-z]?|[a-z])(?:\s*(?:-|&|and|to|,)\s*\d+[a-z]?)*)\b", re.IGNORECASE)
-PART = re.compile(r"\b(?:part|sheet|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*\d+)?\b|\b(\d+)\s*of\s*\d+\b", re.IGNORECASE)
+PART = re.compile(r"\b(?:part|sheet|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*(\d+))?\b|\b(\d+)\s*of\s*(\d+)\b", re.IGNORECASE)
 LEVEL = re.compile(r"\b(?:level|floor|lvl)\s+(-?\d{1,2})\b|\b(\d{1,2})(?:st|nd|rd|th)\s+(?:floor|level)\b", re.IGNORECASE)
 
 
@@ -35,6 +35,7 @@ class Said:
     status: str = ""               # existing, proposed
     building: str = ""
     part: str = ""
+    parts: int = 0                 # "part 1 of 2": two
 
 
 def plain(text: str) -> str:
@@ -70,7 +71,7 @@ def said(text: str) -> Said:
     if has(low, WORDS["status"]["proposed"]):
         status = "proposed"
     b, p = BUILDING.search(low), PART.search(low)
-    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", (p[1] or p[2] or "") if p else "")
+    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", (p[1] or p[3] or "") if p else "", int(p[2] or p[4] or 0) if p else 0)
 
 
 def _storey_words() -> set[str]:

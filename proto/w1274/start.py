@@ -1,8 +1,8 @@
-"""Scratch (W1.274): the front door. A folder of PDFs in; the job record, the settings of every floor and the questions out.
+"""Scratch (W1.274, W1.282): the front door. A folder in; the job record, the settings of every floor and the questions out.
 
     python proto/w1274/start.py FOLDER OUT [--model opus] [--no-ai] [--minutes N]
 
-OUT/record.json: every page, every drawing on it with its box, the plans to measure from and why, what was left out and why, the time of each step.
+OUT/record.json: every page, every drawing on it with its box, the plans to measure from and why, the ledger (one end for every file, page and drawing), the time of each step.
 OUT/questions/Q1.json, Q1.png ...: written as each one comes up. OUT/settings/FLOOR/config.json and sheets.json: what `proto/w1232` takes.
 `--minutes`: stop looking at pages, and later naming drawings, after so long, and say how far it got. Design: architecture/design/bim-reader-job.md, "The drawing list as built".
 """
@@ -24,20 +24,23 @@ sys.path[:0] = [str(HERE.parents[1]), str(HERE.parent / "w1232")]
 from trace_walls import ask
 
 from bim.reader.job.drawing_list import (
-    Choice,
     Page,
     Question,
-    choose,
     drop_old,
-    much_smaller,
     nameless,
-    not_in_folder,
     one_a_cause,
     read_page,
     renamed,
 )
+from bim.reader.job.ledger import ENDS, Lost, balance
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.page_view import MM, view
+from bim.reader.job.plan_choice import (
+    Choice,
+    choose,
+    much_smaller,
+    not_in_folder,
+)
 from bim.reader.job.scale_check import ScaleSaid, check, dimensions
 from bim.reader.job.titles import KINDS, STOREYS
 
@@ -45,17 +48,17 @@ PROMPT = HERE / "prompts" / "name_drawings.v1.md"
 AT_ONCE = 12                     # pictures in one question to the AI
 MORE_MM = 45.0                   # the dimensions stand round a drawing
 SAID = {*KINDS, "other", "more than one drawing here"}
+NO_SHEETS = ("thumbs.db", "desktop.ini", "ds_store")
 NOT_COVERED = [{"what": "Linings", "note": "a lining moves a wall's face; not measured"}, {"what": "Heights", "note": "not read from the sections yet"}]
 
 
 class Job:
     def __init__(self, folder: Path, out: Path):
         self.folder, self.out, self.start, self.steps, self.asked = folder, out, time.time(), [], []
-        self.files = sorted(p for p in folder.rglob("*") if p.suffix.lower() == ".pdf")
+        self.files = sorted(p for p in folder.rglob("*") if p.is_file())
         self.at: dict[str, tuple[Path, int]] = {}                      # page id: file, page (0-based)
         self.pages: list[Page] = []
-        self.unread: list[str] = []
-        self.nameless: list = []
+        self.ends: dict[str, tuple[str, str]] = {}                     # a file's, by its path in the folder
         (out / "questions").mkdir(parents=True, exist_ok=False)
 
     def step(self, name: str, since: float) -> None:
@@ -81,37 +84,56 @@ class Job:
         z = px / max(clip.width, clip.height)
         pg.get_pixmap(matrix=pymupdf.Matrix(z, z), clip=clip, alpha=False).save(to)
 
+    def name_of(self, f: Path) -> str:
+        return str(f.relative_to(self.folder))
+
     def look(self, minutes: float | None) -> None:
         seen: dict[str, str] = {}
         for f in self.files:
+            name, closed = self.name_of(f), ""
+            if f.name.lower() in NO_SHEETS or f.name.startswith((".", "~$")):
+                self.ends[name] = ("left out", "a file of the computer's own")
+                continue
             mark = hashlib.sha256(f.read_bytes()).hexdigest()
             if mark in seen:
-                self.unread.append(f"{f.name}: the same file as {seen[mark]}")
+                self.ends[name] = ("left out", f"the same file as {seen[mark]}")
                 continue
-            seen[mark] = f.name
+            seen[mark] = name
+            if f.suffix.lower() != ".pdf":
+                self.ends[name] = ("asked", "not a PDF")
+                continue
             try:
                 doc = pymupdf.open(f)
-                many = doc.page_count
+                many = 0 if doc.needs_pass else doc.page_count
+                closed = "locked with a password" if doc.needs_pass else "" if many else "it has no page"
             except (pymupdf.FileDataError, RuntimeError) as e:
-                self.unread.append(f"{f.name}: does not open ({type(e).__name__})")
-                continue
-            if doc.needs_pass:
-                self.unread.append(f"{f.name}: locked with a password")
-                continue
+                many, closed = 0, f"does not open ({type(e).__name__})"
             for n in range(many):
                 if minutes and time.time() - self.start > 60 * minutes:
-                    self.unread.append(f"{f.name}: pages {n + 1} to {many}, out of time")
+                    closed = f"pages {n + 1} to {many}, out of time"
                     break
                 i = len(self.pages) + 1
                 self.at[f"P{i}"] = (f, n)
                 self.pages.append(read_page(i, view(f, n, doc), 1 + sum(len(p.drawings) for p in self.pages)))
-        if self.unread:
-            print("  not read:", "; ".join(self.unread[:10]), flush=True)
+            self.ends[name] = ("asked", closed) if closed else ("used", f"{many} page(s) read")
+
+    def ledger(self, choice: Choice, asks: list[Question]) -> list:
+        """One line for each file, page and drawing; one with no end stops the run."""
+        ends, items = dict(self.ends), {self.name_of(f): "a file" for f in self.files}
+        ends |= choice.ends() | {i: ("asked", q.cause) for q in asks for i in q.about}
+        for p in self.pages:
+            items |= {p.id: f"page {p.view.page} of {p.view.file}"} | {d.id: f"{d.said.kind or 'a drawing'} \"{d.title}\" on {p.id}" for d in p.drawings}
+            of = [ends[d.id][0] for d in p.drawings if d.id in ends]
+            if p.instead:
+                ends[p.id] = ("left out", f"{p.instead} stands for it")
+            elif of:                                                  # a page ends as the best of its drawings; each has a line of its own
+                ends[p.id] = (min(of, key=ENDS.index), "see its drawings")
+        return balance(items, ends)
 
     def name(self, model: str, minutes: float | None) -> int:
         """The AI names, by id, what no words name, those with room names in them first. Two tries a batch; refused twice: those drawings stay unnamed."""
         todo = sorted(nameless(self.pages), key=lambda d: (-min(d.rooms, 5), int(d.id[1:])))
-        words: dict[str, tuple[str, str]] = {}
+        words: dict[str, tuple[str, str, str]] = {}
         for k in range(0, len(todo), AT_ONCE):
             if minutes and time.time() - self.start > 60 * minutes:
                 break
@@ -123,12 +145,11 @@ class Job:
                 try:
                     got = ask(run, PROMPT.read_text() + ", ".join(d.id for d in batch), model, f"names{go}")["D"]
                     if set(got) == {d.id for d in batch} and all(x["kind"] in SAID and (x["storey"] in STOREYS or x["storey"] in ("", "cannot tell")) for x in got.values()):
-                        words |= {i: (x["kind"], x["storey"] if x["storey"] in STOREYS and x["kind"] == "floor plan" else "") for i, x in got.items()}
+                        words |= {i: (x["kind"], x["storey"] if x["storey"] in STOREYS and x["kind"].endswith("plan") else "", x["status"] if x["status"] in ("existing", "proposed") else "") for i, x in got.items()}
                         break
                 except (ValueError, KeyError, TypeError, AttributeError) as e:
                     print("  an answer refused:", type(e).__name__, flush=True)
         self.pages = [renamed(p, words) for p in self.pages]
-        self.nameless = [d for d in todo if d.id not in words]
         return len(words)
 
     def page(self, i: str) -> Page:
@@ -203,7 +224,7 @@ def settings(job: Job, choice: Choice, scales: dict[str, ScaleSaid]) -> list[dic
 
 def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -> None:
     job = Job(folder, out)
-    print(f"{len(job.files)} PDFs", flush=True)
+    print(f"{len(job.files)} files", flush=True)
     t = time.time()
     job.look(minutes)
     job.step(f"looked at {len(job.pages)} pages, {sum(len(p.drawings) for p in job.pages)} drawings", t)
@@ -212,19 +233,12 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
     if ai and nameless(job.pages):
         job.step(f"the AI named {job.name(model, minutes)} drawings", t)
         t = time.time()
-    elif not ai:
-        job.nameless = nameless(job.pages)
-    if job.nameless:
-        asks.append(Question("drawings nobody has named", f"{len(job.nameless)} drawing(s) have no title we can read, and were not looked at in time or could not be told.", ("look at them", "carry on without them"),
-                             "A plan of a floor may be among them.", "We carry on without them.", tuple((d.page, d.box) for d in job.nameless[:4])))
     first = choose(job.pages)
     rivals = {i for p in first.plans if (alike := [o for o in p.others if job.drawing(o).said.rank == job.drawing(p.drawing).said.rank]) for i in (p.drawing, *alike)}
     values = {i: job.dimensions(i) for i in rivals}
     choice = choose(job.pages, {i: len(v) for i, v in values.items()})
-    closed = [u for u in job.unread if ": the same file as " not in u]
-    if closed:
-        asks.insert(0, Question("a file we could not read", f"{'; '.join(closed[:6])}{' and others' if len(closed) > 6 else ''}.", ("it will be sent again", "carry on without it"),
-                                "What is in it is in no quantity.", "We carry on without it.", ()))
+    if closed := [f"{f}: {why}" for f, (end, why) in job.ends.items() if end == "asked"]:
+        asks.insert(0, Question("a file we could not read", f"{'; '.join(closed)}.", ("it will be sent again, as a PDF", "carry on without it"), "What is in it is in no quantity.", "We carry on without it."))
     for q in [*asks, *choice.questions, *not_in_folder(job.pages, [f.name for f in job.files])]:
         job.ask(q)
     job.step(f"chose {len(choice.plans)} plans", t)
@@ -241,14 +255,22 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
         job.ask(q)
     job.step("checked the scales", t)
     t = time.time()
-    floors = settings(job, choice, scales)
+    lines, fault = [], None
+    try:
+        lines = job.ledger(choice, asks)
+    except Lost as e:
+        fault = e                                                    # raised once the record is written, so that it can be looked into
+    floors = [] if fault else settings(job, choice, scales)
     job.step(f"wrote the settings of {len(floors)} floors", t)
     pages = [{"id": p.id, "file": p.view.file, "page": p.view.page, "size_mm": [round(p.view.width), round(p.view.height)], "paper": p.view.paper, "number": p.block.number,
               "number_how": p.block.number_how, "revision": p.block.revision, "title": p.block.title, "stated_scale": p.block.scales, "stated_size": p.block.size, "instead": p.instead,
               "texts": len(p.view.texts), "pictures": p.view.pictures,
               "drawings": [{**asdict(d), "storey": d.storey, "scale_check": asdict(scales[d.id]) if d.id in scales else None} for d in p.drawings]} for p in job.pages]
-    (out / "record.json").write_text(json.dumps({"files": len(job.files), "not_read": job.unread, "pages": pages, "plans": [asdict(p) for p in choice.plans], "left_out": choice.left_out,
+    handed = [{**h, "title": d.title, "file": job.page(d.page).view.file, "page": job.page(d.page).view.page, "box": d.box} for h in choice.handed_on for d in [job.drawing(h["drawing"])]]
+    (out / "record.json").write_text(json.dumps({"files": len(job.files), "ledger": [asdict(x) for x in lines], "handed_on": handed, "pages": pages, "plans": [asdict(p) for p in choice.plans], "left_out": choice.left_out,
                                                  "floors": floors, "questions": [q["id"] for q in job.asked], "steps": job.steps, "seconds": round(time.time() - job.start, 1)}, indent=1))
+    if fault:
+        raise fault
     for p in choice.plans:
         d, s = job.drawing(p.drawing), scales[p.drawing]
         print(f"{p.building} {p.storey} {p.part}: {d.id} on {d.page} ({job.page(d.page).block.number}), 1:{s.scale} {s.how} ({s.fit} of {s.of}), box {[round(v) for v in d.box]}; {p.why}")
