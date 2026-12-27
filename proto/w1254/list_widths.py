@@ -7,8 +7,10 @@
 A counting tool, no part of the reader: it sees the sheets only, never our code's output or the count of doors. FLOORS.json: {plan id: {"plan":
 [pdf, page index, storey], "box": [x0, y0, x1, y1], "dpi": n, "tags": [pdf, ...], "schedules": [[pdf, page index, box or null], ...]}}; a box is in
 fractions of the page as displayed. `cut` writes OUT_DIR/pics/ID/*.png and OUT_DIR/ID.map.json: the box each close-up really covers. `ask` runs one
-session a floor (prompts/list_widths.v1.md); an answer refused is asked once more, unchanged. `freeze` writes OUT_DIR/frozen/ID.json and SHA256SUMS, read-only,
+session a floor (prompts/list_widths.v1.md), once; an answer refused is asked once more, unchanged; refused again, the floor has no list. A floor with no
+schedule is not asked. `freeze` writes OUT_DIR/frozen/ID.json and SHA256SUMS, read-only,
 which proto/w1254/score.py reads: each door's `where` (close-up, x, y) becomes `centre`, a fraction of the page.
+A floor with no list gets an empty one that says why, so the scorer still counts its doors.
 """
 from __future__ import annotations
 
@@ -58,8 +60,10 @@ def cut(page: pymupdf.Page, name: str, box: list[float], dpi: int, folder: Path)
 
 
 def words_box(page: pymupdf.Page) -> list[float]:
-    """The part of the page that holds words, with a small margin."""
+    """The part of the page that holds words, with a small margin; all of it when code reads no word."""
     b = [pymupdf.Rect(q[:4]) * page.rotation_matrix for q in page.get_text("words")]
+    if not b:
+        return [0, 0, 1, 1]
     w, h = page.rect.width, page.rect.height
     return [max(0, min(r.x0 for r in b) / w - 0.01), max(0, min(r.y0 for r in b) / h - 0.01),
             min(1, max(r.x1 for r in b) / w + 0.01), min(1, max(r.y1 for r in b) / h + 0.01)]
@@ -102,6 +106,11 @@ def cut_floor(floor: str, f: dict, out: Path) -> None:
 
 
 def ask_floor(floor: str, f: dict, out: Path) -> None:
+    if not f["schedules"]:
+        print(floor, "has no schedule: not asked")
+        return
+    if (out / f"{floor}.try1.log").exists():
+        raise SystemExit(f"{floor} was asked before: a list is asked for once")
     boxes = json.loads((out / f"{floor}.map.json").read_text())
     prompt = PROMPT.read_text().replace("%FILES%", ", ".join(sorted(boxes))).replace("%STOREY%", f["plan"][2])
     for go in (1, 2):
@@ -119,12 +128,21 @@ def ask_floor(floor: str, f: dict, out: Path) -> None:
         return
 
 
-def freeze(floors: list[str], out: Path) -> None:
+def freeze(floors: dict[str, dict], out: Path) -> None:
+    lists = {}
+    for floor, f in floors.items():
+        file = out / f"{floor}.json"
+        why = "no schedule" if not f["schedules"] else "the answer was refused twice"
+        if f["schedules"] and not file.exists() and not (out / f"{floor}.try2.log").exists():
+            raise SystemExit(f"{floor} has not been asked")
+        lists[floor] = json.loads(file.read_text()) if file.exists() else {"doors": [], "no_size": [], "could_not_read": [], "no_list": why}
+        if not file.exists():
+            print(floor, "has no list:", why)
     folder = out / "frozen"
     folder.mkdir()                                       # once: a frozen list is never written again
     sums = []
-    for floor in floors:
-        text = json.dumps({"floor": floor, "what": "AI list of printed door widths, one fresh session, sheets only", **json.loads((out / f"{floor}.json").read_text())}, indent=1)
+    for floor, got in lists.items():
+        text = json.dumps({"floor": floor, "what": "AI list of printed door widths, one fresh session, sheets only", **got}, indent=1)
         (folder / f"{floor}.json").write_text(text)
         sums.append(f"{hashlib.sha256(text.encode()).hexdigest()}  {floor}.json")
     (folder / "SHA256SUMS").write_text("\n".join(sums) + "\n")
@@ -136,7 +154,7 @@ def freeze(floors: list[str], out: Path) -> None:
 if __name__ == "__main__":
     todo, floors, out = sys.argv[1], json.loads(Path(sys.argv[2]).read_text()), Path(sys.argv[3])
     if todo == "freeze":
-        freeze(list(floors), out)
+        freeze(floors, out)
     else:
         with ThreadPoolExecutor(4) as pool:
             list(pool.map(lambda k: (cut_floor if todo == "cut" else ask_floor)(k, floors[k], out), floors))
