@@ -1,0 +1,87 @@
+{
+  "tree": "da33d9fa17801066942c02ca8bdfc0291a55750b",
+  "head": "85908b529a7ffb7a72186e50caab03b8fd3cd038",
+  "base": "1136bda966ba4d810bc7da83bfb36f0cf254e80d",
+  "branch": "claude/bim-w1.251",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T01:31:10Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.251.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_open_lines.py",
+      "problem": "The guard that keeps spaces apart when a stretch between them is \"two rooms\" or \"not sure\" has no test. This is design bim-reader-job.md, \"Open lines\": such a stretch \"keeps them all apart\". All the new cases are one nib, or three pieces in a row. So two parts of `one_room` in bim/reader/job/open_lines.py can be broken and every test still passes. One is subtracting the unsaid stretches from `agreed`, which matters when two stretches stand between the same two spaces and only one is said. The other is `all(c.sides in agreed for c in inside)`, which matters when two neighbours of the named piece share a stretch the AI did not call one room. Breaking either removes a line the AI did not agree to.",
+      "fix": "Add two drawn cases that expect the lines to stay. (1) Two spaces with two separate stretches between them, for example a line broken by a pier, with one answered \"one room\" and the other \"two rooms\". (2) Three mutually adjacent spaces with one name, where both neighbours of the named piece are answered \"one room\" and the stretch between those two neighbours is \"not sure\"."
+    },
+    {
+      "file": "tests/test_open_lines.py",
+      "problem": "`stretches` has its own rule that no test covers: where a long edge of one space faces two others, the long edge is dropped and the shorter edges are the stretches asked about (the `_covers` filter). Every new case has edges of equal length on both sides, so replacing `_covers` with a same-ends match passes all tests. The AI would then be asked about overlapping stretches.",
+      "fix": "Add a drawn case with one space on one side of an open line and two spaces on the other. Assert that `stretches` returns the two short stretches, with their `sides`, and not the long edge."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "tests/test_open_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_open_lines.py",
+          "problem": "The guard that keeps spaces apart when a stretch between them is \"two rooms\" or \"not sure\" has no test. This is design bim-reader-job.md, \"Open lines\": such a stretch \"keeps them all apart\". All the new cases are one nib, or three pieces in a row. So two parts of `one_room` in bim/reader/job/open_lines.py can be broken and every test still passes. One is subtracting the unsaid stretches from `agreed`, which matters when two stretches stand between the same two spaces and only one is said. The other is `all(c.sides in agreed for c in inside)`, which matters when two neighbours of the named piece share a stretch the AI did not call one room. Breaking either removes a line the AI did not agree to.",
+          "fix": "Add two drawn cases that expect the lines to stay. (1) Two spaces with two separate stretches between them, for example a line broken by a pier, with one answered \"one room\" and the other \"two rooms\". (2) Three mutually adjacent spaces with one name, where both neighbours of the named piece are answered \"one room\" and the stretch between those two neighbours is \"not sure\"."
+        },
+        {
+          "file": "tests/test_open_lines.py",
+          "problem": "`stretches` has its own rule that no test covers: where a long edge of one space faces two others, the long edge is dropped and the shorter edges are the stretches asked about (the `_covers` filter). Every new case has edges of equal length on both sides, so replacing `_covers` with a same-ends match passes all tests. The AI would then be asked about overlapping stretches.",
+          "fix": "Add a drawn case with one space on one side of an open line and two spaces on the other. Assert that `stretches` returns the two short stretches, with their `sides`, and not the long edge."
+        }
+      ],
+      "seconds": 48.7,
+      "tokens": {
+        "input": 131571,
+        "output": 7099
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/one_room.py",
+        "proto/w1232/prompts/open_lines.v1.md",
+        "requirements/briefs/W1.251.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.2,
+      "tokens": {
+        "input": 76343,
+        "output": 3578
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 72.9,
+  "tokens": {
+    "input": 207914,
+    "output": 10677
+  }
+}
