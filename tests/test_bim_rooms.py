@@ -344,17 +344,17 @@ def test_rooms_overlap_refuses_the_same_room_twice_and_not_the_next_one():
 
 def test_room_area_refuses_more_than_5_percent_off_the_printed():
     m = split()
-    r = refuse(m, add(room(printed=15.6)), "room-area")
-    assert r.numbers["outline"] == pytest.approx(12.0) and r.numbers["printed"] == 15.6
+    r = refuse(m, add(room(printed=15.2)), "room-area")
+    assert r.numbers["outline"] == pytest.approx(12.0) and r.numbers["printed"] == 15.2
     refuse(m, add(room(printed=11.4)), "room-area")
     held(m, room(printed=12.5))
 
 
 def test_room_area_an_assumed_outline_takes_the_printed_area():
     m = split()
-    q = m.ask("outline 12.0 m2, printed 15.6 m2", "00", ("Office",)).id
-    held(m, room(printed=15.6, basis=Basis.ASSUMED, outline_question=q))
-    assert qty.floor_area(m, "R1") == Value(15.6, Basis.DIMENSIONED)
+    q = m.ask("outline 12.0 m2, printed 15.2 m2", "00", ("Office",)).id
+    held(m, room(printed=15.2, basis=Basis.ASSUMED, outline_question=q))
+    assert qty.floor_area(m, "R1") == Value(15.2, Basis.DIMENSIONED)
 
 
 def test_room_height_is_1_8_to_6_0_and_not_over_its_storey():
@@ -769,10 +769,10 @@ def test_floor_check_says_how_many_names_it_was_given():
 
 def test_floor_check_a_room_smaller_than_printed_asks_the_other_way():
     m = split()
-    q = m.ask("outline 12.0 m2, printed 15.6 m2", "00", ("Office",)).id
-    held(m, room(printed=15.6, basis=Basis.ASSUMED, outline_question=q))
+    q = m.ask("outline 12.0 m2, printed 15.2 m2", "00", ("Office",)).id
+    held(m, room(printed=15.2, basis=Basis.ASSUMED, outline_question=q))
     [ask] = [a for a in floor_check(m, "00").asks if a.ids[0] == "R1"]
-    assert ask.kind == "smaller than printed" and ask.area == pytest.approx(-3.6)
+    assert ask.kind == "smaller than printed" and ask.area == pytest.approx(-3.2)
 
 
 def test_floor_check_a_room_larger_than_printed_asks_for_a_missed_wall():

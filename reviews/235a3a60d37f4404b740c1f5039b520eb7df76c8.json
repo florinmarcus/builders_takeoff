@@ -1,0 +1,69 @@
+{
+  "tree": "235a3a60d37f4404b740c1f5039b520eb7df76c8",
+  "head": "d6d50e6b26dd05e48fabbf2dee7c816ecbd91370",
+  "base": "36c0cad847b3d7fc62e4fba1bcbd10a011fdabeb",
+  "branch": "claude/bim-drawn-cases",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T04:00:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.255.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/room_names.py",
+        "evals/alt_units.py",
+        "tests/test_alt_units.py",
+        "tests/test_bim_doors.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_judge_flow.py",
+        "tests/test_qty_groups.py",
+        "tests/test_room_names.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.3,
+      "tokens": {
+        "input": 180879,
+        "output": 2404
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/testing.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.241.md",
+        "requirements/briefs/W1.255.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.9,
+      "tokens": {
+        "input": 73252,
+        "output": 1362
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 30.2,
+  "tokens": {
+    "input": 254131,
+    "output": 3766
+  }
+}

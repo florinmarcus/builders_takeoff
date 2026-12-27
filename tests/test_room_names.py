@@ -30,12 +30,12 @@ def test_a_name_with_no_area():
 
 
 def test_a_bare_area_under_a_name():
-    assert read(line("Quiet Working", 50, 50), line("12.7 m²", 50, 53.4, SMALL)) == [(None, "Quiet Working", 12.7, None)]
+    assert read(line("Reading Nook", 50, 50), line("14.6 m²", 50, 53.4, SMALL)) == [(None, "Reading Nook", 14.6, None)]
 
 
 def test_an_area_with_a_word_before_it():
-    left = Text("Area: 18.9m²", (40.0, 53.4, 50.0, 55.1), SMALL)
-    assert read(Text("BEDROOM 3", (40.0, 50.0, 56.0, 52.8), ROOM), left) == [(None, "BEDROOM 3", 18.9, None)]
+    left = Text("Area: 17.6m²", (40.0, 53.4, 50.0, 55.1), SMALL)
+    assert read(Text("BEDROOM 3", (40.0, 50.0, 56.0, 52.8), ROOM), left) == [(None, "BEDROOM 3", 17.6, None)]
 
 
 def test_an_area_with_a_word_after_it():
@@ -51,8 +51,8 @@ def test_an_area_over_a_thousand():
 
 
 def test_a_number_a_name_and_an_area_on_five_lines():
-    got = read(line("0.2.B", 50, 47), line("Accessible", 50, 50), line("shower", 50, 53), line("room", 50, 56), line("5.3 m²", 50, 59, SMALL))
-    assert got == [("0.2.B", "Accessible shower room", 5.3, None)]
+    got = read(line("0.2.K", 50, 47), line("Guest", 50, 50), line("shower", 50, 53), line("room", 50, 56), line("10.6 m²", 50, 59, SMALL))
+    assert got == [("0.2.K", "Guest shower room", 10.6, None)]
 
 
 def test_two_labels_one_over_the_other_are_two_rooms():
@@ -79,14 +79,14 @@ def test_a_name_with_no_number_over_a_label_keeps_out_of_it():
 
 
 def test_area_as_a_word_of_the_name():
-    for text, name, area in (("Dining Area 12.5 m²", "Dining Area", 12.5), ("Seating Area 12 m²", "Seating Area", 12.0),
-                             ("BEDROOM 3 Area: 18.9m²", "BEDROOM 3", 18.9), ("Kitchen floor area 9.5 m²", "Kitchen", 9.5)):
+    for text, name, area in (("Dining Area 12.5 m²", "Dining Area", 12.5), ("Waiting Area 12 m²", "Waiting Area", 12.0),
+                             ("BEDROOM 3 Area: 17.6m²", "BEDROOM 3", 17.6), ("Kitchen floor area 9.5 m²", "Kitchen", 9.5)):
         assert read(line(text, 80, 50)) == [(None, name, area, None)]
 
 
 def test_the_word_area_on_a_line_of_its_own_is_no_part_of_the_name():
-    got = read(line("BEDROOM 3", 50, 47), line("Area:", 50, 50), line("18.9 m²", 50, 53, SMALL))
-    assert got == [(None, "BEDROOM 3", 18.9, None)]
+    got = read(line("BEDROOM 3", 50, 47), line("Area:", 50, 50), line("17.6 m²", 50, 53, SMALL))
+    assert got == [(None, "BEDROOM 3", 17.6, None)]
     assert read(line("DRESSING", 50, 47), line("AREA", 50, 50)) == [(None, "DRESSING AREA", None, None)]        # no colon: a name's word
 
 
@@ -96,8 +96,8 @@ def lone(*texts, plan=PLAN):
 
 def test_every_line_with_an_area_tied_to_no_name_is_listed():
     """An odd name, no name, two areas, a name over six words, a digit pair, a thing that is no room, a number code cannot read."""
-    lines_ = ["Quiet Working 12.7 m²", "12.7 m²", "Kitchen 12.5 m² 14.0 m²", "Kitchen dining and family living room area 40 m²",
-              "Unit 12 45.0 m2", "Window 1.2 m²", "Total 31.7 m²", "Kitchen 12,5 m2", "Slab +5 m²"]
+    lines_ = ["Reading Nook 14.6 m²", "14.6 m²", "Kitchen 12.5 m² 16.5 m²", "Kitchen dining and family living room area 40 m²",
+              "Unit 12 45.0 m2", "Window 1.2 m²", "Total 31.0 m²", "Kitchen 12,5 m2", "Slab +5 m²"]
     for text in lines_:
         got = room_names([line("Hall", 50, 50), line(text, 150, 100)], PLAN)
         assert [n.name for n in got.names] == ["Hall"], text
@@ -105,11 +105,11 @@ def test_every_line_with_an_area_tied_to_no_name_is_listed():
 
 
 def test_an_area_tied_to_a_name_or_to_a_row_of_the_list_is_not_lone():
-    assert lone(line("Hall", 50, 50), line("9.1 m²", 50, 53.4, SMALL), *listed(ROWS)) == ["31.7 m²", "31.7 m²"]     # the two totals
+    assert lone(line("Hall", 50, 50), line("9.4 m²", 50, 53.4, SMALL), *listed(ROWS)) == ["31.0 m²", "31.0 m²"]     # the two totals
 
 
 def test_an_area_off_the_plan_is_listed_too():
-    assert lone(line("Hall", 50, 50), line("439.9 sqm", 400, 100)) == ["439.9 sqm"]
+    assert lone(line("Hall", 50, 50), line("412.3 sqm", 400, 100)) == ["412.3 sqm"]
 
 
 def test_no_area_beside_a_load_is_seen():
@@ -135,10 +135,10 @@ def test_a_drawing_title_on_the_plan_is_no_room():
 
 
 def test_a_strength_is_no_room_number():
-    """10.4N was read as a room's number, so the notes' style became the style of the names (found on a real sheet, P284)."""
-    got = read(line("10.4N BLOCKWORK PIER", 150, 50, TAG), line("Store", 50, 50), line("Hall", 50, 90))
+    """7.3N was read as a room's number, so the notes' style became the style of the names (P284)."""
+    got = read(line("7.3N BLOCKWORK INFILL", 150, 50, TAG), line("Store", 50, 50), line("Hall", 50, 90))
     assert got == [(None, "Store", None, None), (None, "Hall", None, None)]
-    assert read(line("00.2.N", 50, 47), line("Store", 50, 50)) == [("00.2.N", "Store", None, None)]
+    assert read(line("00.7.Q", 50, 47), line("Store", 50, 50)) == [("00.7.Q", "Store", None, None)]
 
 
 def test_what_an_outline_is_checked_against_and_where_that_comes_from():
@@ -157,12 +157,12 @@ def test_a_printed_width_by_length():
 
 
 def test_a_lifts_own_size_is_not_the_rooms():
-    assert read(line("PLATFORM LIFT", 50, 50), line("1100 x 1400", 50, 53.4)) == [(None, "PLATFORM LIFT", None, None)]
+    assert read(line("PLATFORM LIFT", 50, 50), line("1150 x 1450", 50, 53.4)) == [(None, "PLATFORM LIFT", None, None)]
 
 
 def test_a_label_written_up_the_sheet():
-    got = read(line("Store", 50, 50, turned=True), line("2.1 m²", 50, 53.4, SMALL, turned=True))
-    assert got == [(None, "Store", 2.1, None)]
+    got = read(line("Store", 50, 50, turned=True), line("2.4 m²", 50, 53.4, SMALL, turned=True))
+    assert got == [(None, "Store", 2.4, None)]
 
 
 def test_a_letter_slash_letter_name():
@@ -178,18 +178,18 @@ def listed(rows, x=400.0):
     return out
 
 
-ROWS = [("0.1", "Hall", "13.8 m²"), ("0.2", "Store", "2.0 m²"), ("0.3", "Store", "3.0 m²"), ("0.4", "Kitchen", "12.9 m²"), ("", "", "31.7 m²"),
-        ("", "Grand total: 4", "31.7 m²")]
+ROWS = [("0.1", "Hall", "14.3 m²"), ("0.2", "Store", "2.0 m²"), ("0.3", "Store", "3.0 m²"), ("0.4", "Kitchen", "11.7 m²"), ("", "", "31.0 m²"),
+        ("", "Grand total: 4", "31.0 m²")]
 
 
 def test_the_room_list_is_matched_by_number():
     got = read(line("0.3", 50, 47), line("Store", 50, 50), line("0.1", 90, 47), line("Hall", 90, 50), *listed(ROWS))
-    assert sorted(got) == [("0.1", "Hall", 13.8, None), ("0.3", "Store", 3.0, None)]
+    assert sorted(got) == [("0.1", "Hall", 14.3, None), ("0.3", "Store", 3.0, None)]
 
 
 def test_the_room_list_is_matched_by_a_name_printed_once_on_both():
     got = room_names([line("Kitchen", 50, 50), line("Store", 90, 50), *listed(ROWS)], PLAN).names
-    assert [(n.name, n.area, n.area_from) for n in got] == [("Kitchen", 12.9, "list"), ("Store", None, None)]
+    assert [(n.name, n.area, n.area_from) for n in got] == [("Kitchen", 11.7, "list"), ("Store", None, None)]
 
 
 def test_totals_are_no_rooms_of_the_list():
@@ -197,8 +197,8 @@ def test_totals_are_no_rooms_of_the_list():
 
 
 def test_a_short_number_is_a_rooms_when_the_list_has_it():
-    rows = [("G01", "Hall", "9.0 m²"), ("G02", "Office", "8.0 m²"), ("G03", "Store", "2.0 m²")]
-    assert read(line("G02", 50, 47), line("Office", 50, 50), *listed(rows)) == [("G02", "Office", 8.0, None)]
+    rows = [("K51", "Hall", "9.0 m²"), ("K52", "Office", "8.0 m²"), ("K53", "Store", "2.0 m²")]
+    assert read(line("K52", 50, 47), line("Office", 50, 50), *listed(rows)) == [("K52", "Office", 8.0, None)]
 
 
 def test_a_quantity_beside_the_area_is_no_room_number():
@@ -208,9 +208,9 @@ def test_a_quantity_beside_the_area_is_no_room_number():
 
 
 def test_a_count_and_a_note_beside_a_total_are_no_rows_of_the_list():
-    """A subtotal with a bare count beside it made "Bedroom 2" room number 2 (found on a real sheet)."""
-    rows = [*listed(ROWS), Text("2", (412.0, 60, 414.0, 63), TAG), Text("72.2 m²", (459.5, 60, 470.0, 63), TAG),
-            Text("Joints to achieve", (330.0, 36, 360.0, 39), TAG)]
+    """A subtotal with a bare count beside it made "Bedroom 2" room number 2."""
+    rows = [*listed(ROWS), Text("2", (412.0, 60, 414.0, 63), TAG), Text("68.4 m²", (459.5, 60, 470.0, 63), TAG),
+            Text("Edges to align", (330.0, 36, 360.0, 39), TAG)]
     assert [r.number for r in room_list(rows)] == ["0.1", "0.2", "0.3", "0.4"]
     assert read(line("0.9", 50, 47), line("Bedroom 2", 50, 50), *rows) == [("0.9", "Bedroom 2", None, None)]
 
@@ -221,34 +221,34 @@ def test_the_number_at_the_end_of_a_name_stays_in_the_name():
 
 
 def test_the_plan_and_the_list_disagree_the_plan_stands_and_both_are_kept():
-    [n] = room_names([line("0.1", 50, 47), line("Hall", 50, 50), line("14.8 m²", 50, 53.4, SMALL), *listed(ROWS)], PLAN).names
-    assert (n.area, n.area_from, n.listed) == (14.8, "plan", 13.8)
+    [n] = room_names([line("0.1", 50, 47), line("Hall", 50, 50), line("15.3 m²", 50, 53.4, SMALL), *listed(ROWS)], PLAN).names
+    assert (n.area, n.area_from, n.listed) == (15.3, "plan", 14.3)
 
 
 def test_storey_areas_are_no_room_list():
-    rows = [("", "Ground Floor", "439.9 sqm"), ("", "First Floor", "327.1 sqm"), ("", "Attic Floor", "194.8 sqm")]
-    feet = [Text("4,735 sq ft", (440.0, 20 + 4 * k, 455.0, 23 + 4 * k), TAG) for k in range(3)]
+    rows = [("", "Ground Floor", "412.3 sqm"), ("", "First Floor", "305.6 sqm"), ("", "Attic Floor", "188.2 sqm")]
+    feet = [Text("4,400 sq ft", (440.0, 20 + 4 * k, 455.0, 23 + 4 * k), TAG) for k in range(3)]
     assert room_list(listed(rows)) == room_list([*listed(rows), *feet]) == []
 
 
 def test_what_must_not_be_taken():
     """Door, window and wall tags, levels, dimensions, notes, loads, the areas of other things."""
     names = [line("Kitchen", 50, 50), line("Hall", 90, 50)]
-    other = ["DR04", "1 D-09", "W5", "IWT_01", "ID.00.07", "+29621", "FFL 12.500", "+0.150", "2990", "1237.5", "RWP", "SVP", "DN", "A",
-             "Level threshold", "Steel beam above", "Hall floor level", "Kitchen window 1.2 m²", "Rooflight 2.1 m²", "5.0 kN/m²",
-             "Total 23.7 m²", "Refer to Office Package", "Fireplace vent", "1200 x 900 tray", "10 x 12"]
+    other = ["DR77", "1 D-88", "W5", "ZT_91", "QD.07.55", "+41350", "FFL 12.500", "+0.150", "3140", "1412.5", "RWP", "SVP", "DN", "A",
+             "Flush threshold", "Timber beam over", "Hall floor level", "Kitchen window 1.2 m²", "Rooflight 2.4 m²", "5.0 kN/m²",
+             "Total 24.6 m²", "Refer to Kitchen Layout", "Stove vent", "1200 x 900 tray", "10 x 12"]
     texts = [line(t, 40 + 45 * (k % 5), 80 + 12 * (k // 5)) for k, t in enumerate(other)]
     assert read(*names, *texts) == [(None, "Kitchen", None, None), (None, "Hall", None, None)]
 
 
 def test_a_dimension_and_a_door_tag_close_to_a_name_are_not_its_number_or_area():
-    got = read(line("2110", 50, 47.2), line("WC", 50, 50), line("1970", 50, 53.4), line("DR12", 50, 56.4), line("Boot", 120, 50))
+    got = read(line("2240", 50, 47.2), line("WC", 50, 50), line("1880", 50, 53.4), line("DR78", 50, 56.4), line("Boot", 120, 50))
     assert got == [(None, "WC", None, None), (None, "Boot", None, None)]
 
 
 def test_room_words_in_another_style_are_unsure_not_taken():
     """The names over the outside dimensions repeat the rooms'; notes use their words too."""
-    got = room_names([line("STUDY", 50, 50), line("15.2 m²", 50, 53.4, SMALL), line("STUDY", 50, 180, TAG), line("3921", 50, 183.4, TAG)], PLAN)
+    got = room_names([line("STUDY", 50, 50), line("15.2 m²", 50, 53.4, SMALL), line("STUDY", 50, 180, TAG), line("3760", 50, 183.4, TAG)], PLAN)
     assert [(n.name, n.area) for n in got.names] == [("STUDY", 15.2)]
     assert [(i, t.text) for i, t in got.unsure] == [("T1", "STUDY")]
 
@@ -262,7 +262,7 @@ def name(text, x, number=None, area=None):
 
 
 def test_one_room_named_twice_and_two_rooms_of_one_name():
-    assert len(rooms_among([name("Office 4", 1, area=18.1), name("Office 4", 2, area=18.1)])) == 1
+    assert len(rooms_among([name("Office 6", 1, area=17.2), name("Office 6", 2, area=17.2)])) == 1
     assert len(rooms_among([name("Pool", 1, area=40.0), name("Pool", 2)])) == 1
-    assert len(rooms_among([name("Bathroom", 1, "1.F", 4.1), name("Bathroom", 2, "1.E", 4.1)])) == 2
+    assert len(rooms_among([name("Bathroom", 1, "1.P", 4.3), name("Bathroom", 2, "1.R", 4.3)])) == 2
     assert len(rooms_among([name("Cupboard", 1), name("Cupboard", 2)])) == 2

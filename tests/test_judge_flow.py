@@ -108,7 +108,7 @@ def test_groups_join_when_they_share_a_line():
 
 def test_second_unit_counts_only_where_we_have_none_native():
     firm = [_l("R1", "Sash windows", "nr", 6), _l("R2", "Doors", "nr", 3)]
-    ours = [_l("O1", "Sash windows 1023 x 1950", "m2", 11.97) | {"also": {"nr": 6.0}},
+    ours = [_l("O1", "Sash windows 1100 x 1800", "m2", 11.88) | {"also": {"nr": 6.0}},
             _l("O2", "Doors 900 x 2100", "m2", 5.67) | {"also": {"nr": 3.0}}, _l("O3", "Door sets", "nr", 1)]
     kinds = {N._key(f): "measured" for f in firm}
     groups = [{"firm": ["R1"], "ours": ["O1"]}, {"firm": ["R2"], "ours": ["O2", "O3"]}]

@@ -585,7 +585,7 @@ flowchart TD
 - **Names have no such rule.** A line with a room word that is a note, a title, or over six words is not listed when it holds no area.
 - **A size code cannot read** ("3 x 4", with no unit) is left out; the name and the area beside it stay.
 - **Number over the name, or under it:** what most of the sheet's labels with a number start with, the number or the name, is how this sheet writes.
-- **A strength is no room number:** 10.4N, unless the sheet's own room list has it.
+- **A strength is no room number:** 7.3N, unless the sheet's own room list has it.
 - **A drawing's title is no room:** it stands off the plan, or its last word is "plan" beside a storey word or a scale. "Open plan" is a way to lay out a room.
 - **The name and the list disagree:** the number at the name stands, and the difference is a question.
 - **Two rooms open into each other** are checked against both areas added up; with one of them not given, the space is not checked.
