@@ -1,0 +1,102 @@
+{
+  "tree": "d2a6244bac45e2e3fe8b95dccaa1cf4dc9fce176",
+  "head": "5ff6ec392c0b59eab29d3686ded120237597ebc6",
+  "base": "6efa0cfd98d7fbd8704e858af6509de53620a3d7",
+  "branch": "claude/bim-w1.278",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T17:02:00Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.278.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "proto/w1272/house.py",
+      "problem": "The `seen` doubts (from a look at the marked plans) are put on lines after compare() has already built the totals. The loop only matches `y.storey == x[\"storey\"]`, so the storey total turns into a question but the 'Whole house' total does not. The workbook can then show the whole-house floor, ceiling or skirting total as 'Two readings agree' while one of its rooms is a question. This is a wrong trust status, and it contradicts quantities.md: a total is a question when any of its rooms is.",
+      "fix": "In that loop, also match the whole-house total: the line has `y.what == li.TOTAL` and `y.storey == li.HOUSE`, its item is in `x[\"items\"]` and its elements overlap. It then gets Basis.ASSUMED and the cause. Do not just rerun with_totals() there, because that drops the 'two readings differ' doubt compare() put on totals."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "bim/reader/job/door_tags.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 57.7,
+      "tokens": {
+        "input": 415080,
+        "output": 8138
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/joblist_house.py",
+        "tests/test_inside_doors.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.9,
+      "tokens": {
+        "input": 51142,
+        "output": 943
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.278.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1272/house.py",
+          "problem": "The `seen` doubts (from a look at the marked plans) are put on lines after compare() has already built the totals. The loop only matches `y.storey == x[\"storey\"]`, so the storey total turns into a question but the 'Whole house' total does not. The workbook can then show the whole-house floor, ceiling or skirting total as 'Two readings agree' while one of its rooms is a question. This is a wrong trust status, and it contradicts quantities.md: a total is a question when any of its rooms is.",
+          "fix": "In that loop, also match the whole-house total: the line has `y.what == li.TOTAL` and `y.storey == li.HOUSE`, its item is in `x[\"items\"]` and its elements overlap. It then gets Basis.ASSUMED and the cause. Do not just rerun with_totals() there, because that drops the 'two readings differ' doubt compare() put on totals."
+        }
+      ],
+      "seconds": 41.4,
+      "tokens": {
+        "input": 196859,
+        "output": 5914
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 107.1,
+  "tokens": {
+    "input": 663081,
+    "output": 14995
+  }
+}
