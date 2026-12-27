@@ -15,8 +15,12 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from proto.w1272.house import shown
 
 PT, ZOOM, TOP = 72 / 25.4, 1.6, 40
-SURE, ASK, NONE = (0.1, 0.6, 0.25), (0.9, 0.5, 0.0), (0.45, 0.45, 0.45)
+SURE, ASK, NONE, EYE = (0.1, 0.6, 0.25), (0.9, 0.5, 0.0), (0.45, 0.45, 0.45), (0.0, 0.5, 0.65)
 WALL, OUTER, DOOR = (0.45, 0.1, 0.6), (0.1, 0.25, 0.75), (0.8, 0.05, 0.1)
+
+
+def tone(r: dict) -> tuple:
+    return NONE if not r["listed"] else SURE if r["sure"] else EYE if r["eye"] else ASK
 
 
 def main(path: Path, out: Path) -> None:
@@ -38,7 +42,7 @@ def main(path: Path, out: Path) -> None:
             shape = new.new_shape()
             for loop in r["loops"]:
                 shape.draw_polyline([at(p) for p in loop + loop[:1]])
-            colour = NONE if not r["listed"] else SURE if r["sure"] else ASK
+            colour = tone(r)
             shape.finish(color=colour, fill=colour, fill_opacity=0.16, stroke_opacity=0.9, width=1.2, even_odd=True)
             shape.commit()
         for w in mine["walls"].values():
@@ -73,16 +77,16 @@ def main(path: Path, out: Path) -> None:
             mid = _inside(r["loops"][0])
             text = [shown(i)] + ([f"{floor[i]:.2f} m2"] if i in floor else ["not in the list"])
             big = floor.get(i, 0) > 1.5
-            label(text, around(at(mid), (12, 24, 36, 50, 70, 90)), NONE if not r["listed"] else SURE if r["sure"] else ASK, 10 if big else 7)
+            label(text, around(at(mid), (12, 24, 36, 50, 70, 90)), tone(r), 10 if big else 7)
         for i, d in mine["doors"].items():
             label([shown(i) + (f" ({d['mark']})" if d["mark"] else "")], around(at(d["at"]), (12, 20, 30, 42, 55, 70)), DOOR if d["sure"] else ASK, 7.5)
         for i, w in sorted(mine["walls"].items(), key=lambda x: -math.dist(x[1]["start"], x[1]["end"])):
             a, b = at(w["start"]), at(w["end"])
             spots = [a + (b - a) * t for t in (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8)]
             label([shown(i)], spots[:1] + spots[1:] + around(spots[0], (14, 24, 36, 50, 66, 84, 100))[1:], OUTER if w["external"] else WALL, 6.5)
-        new.insert_text((10, 17), f"{got['job']}, {s['name'].lower()}: what our code read. Draft, to be checked.", fontname="hebo", fontsize=13)
+        new.insert_text((10, 17), f"{got['job']}, {s['name'].lower()}: what is in the list. Draft, to be checked.", fontname="hebo", fontsize=13)
         x = 10
-        for text, colour in (("room: floor area sure", SURE), ("room or door: a question", ASK), ("space not in the list", NONE), ("inside wall", WALL), ("outside wall", OUTER), ("door", DOOR)):
+        for text, colour in (("room: floor measured, nothing against it", SURE), ("room: floor partly read by eye", EYE), ("room or door: a question", ASK), ("space not in the list", NONE), ("inside wall", WALL), ("outside wall", OUTER), ("door", DOOR)):
             new.draw_rect(pymupdf.Rect(x, 24, x + 9, 33), color=colour, fill=colour)
             new.insert_text((x + 13, 32), text, fontsize=9)
             x += 22 + pymupdf.get_text_length(text, fontsize=9)

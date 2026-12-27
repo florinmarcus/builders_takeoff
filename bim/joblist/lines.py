@@ -10,6 +10,8 @@ from dataclasses import dataclass, replace
 from bim.bimmodel import Basis, BimModel, Opening, Room, Source, Value
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.joblist import asks as ak
+from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
@@ -34,40 +36,43 @@ class Line:
     how: str
     questions: tuple[str, ...] = ()       # causes, in plain words
     room: str | None = None               # the room it is about, so two readings can be paired by place
+    waits: tuple[int, ...] = ()           # the questions to the estimator it waits for, by number
+    apart: bool = False                   # listed, and in no total
 
     @property
     def sure(self) -> bool:
-        return self.basis not in (Basis.ASSUMED, Basis.MISSING)
+        """Measured by code or said by the estimator, and nothing against it. What was read by eye is not sure; nor is what waits for an answer."""
+        return self.basis not in (Basis.ASSUMED, Basis.MISSING, Basis.BY_EYE) and not self.waits
 
     @property
     def key(self) -> tuple[str, str, str]:
         return self.storey, self.item, self.room or self.what
 
 
-def lines(m: BimModel) -> list[Line]:
-    """Every line, storey by storey, then the house's totals."""
+def lines(m: BimModel, asks: Sequence[ak.Ask] = ()) -> list[Line]:
+    """Every line, storey by storey, then the house's totals. `asks`: the questions put to the estimator, as the BIM model was built with."""
     out: list[Line] = []
     for st in m.storeys:
         listed = [r for r in m.rooms.values() if r.storey == st and is_listed(r)]
-        out += _rooms(m, st, listed) + _doors(m, st) + _walls(m, st)
-    if len(m.storeys) > 1:
-        for item in (FLOOR, CEILING):
-            each = [x for x in out if x.item == item and x.room is None]
-            if each:
-                out.append(_total(HOUSE, item, each, [x for x in out if x.item == item and x.room is not None]))
-    return out
+        out += _rooms(m, st, listed, asks) + _doors(m, st) + _walls(m, st)
+    return with_totals([_scaled(x, asks) for x in out])
 
 
-def totals_again(lines: Sequence[Line]) -> list[Line]:
-    """The totals, once some of the rooms' lines have become questions: what of a total is sure is said anew. A total's own question stays."""
-    out = []
-    for x in lines:
-        if x.what == TOTAL:
-            rooms = [r for r in lines if r.item == x.item and r.room is not None and x.storey in (r.storey, HOUSE)]
-            new = _total(x.storey, x.item, rooms, rooms)
-            own = tuple(c for c in x.questions if c not in new.questions)
-            x = replace(new, quantity=x.quantity, basis=Basis.ASSUMED if own else new.basis, questions=(*new.questions, *own))
+def with_totals(lines: Sequence[Line]) -> list[Line]:
+    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end."""
+    own = [x for x in lines if x.what != TOTAL]
+    out, storeys = [], list(dict.fromkeys(x.storey for x in own))
+    for n, x in enumerate(own):
         out.append(x)
+        after = own[n + 1] if n + 1 < len(own) else None
+        if x.room is not None and (after is None or after.room is None or after.storey != x.storey):
+            for item in (FLOOR, CEILING, PERIMETER):
+                rooms = [y for y in own if y.item == item and y.storey == x.storey]
+                out += [_total(x.storey, item, rooms)] if any(not y.apart for y in rooms) else []
+    if len(storeys) > 1:
+        for item in (FLOOR, CEILING, PERIMETER):
+            rooms = [x for x in own if x.item == item]
+            out += [_total(HOUSE, item, rooms)] if any(not y.apart for y in rooms) else []
     return out
 
 
@@ -80,41 +85,116 @@ def called(m: BimModel, r: Room) -> str:
     """The room's name as printed; two names: both. None: what else the sheet prints there."""
     if r.names:
         return " + ".join(r.names) + (" (one open space)" if len(r.names) > 1 else "")
-    prints = next((c.split('"')[1] for c in _asked(m, r.id) if c.startswith(h.NO_NAME) and '"' in c), None)
+    prints = _prints(m, r)
     return "Room with no name read" + (f' (sheet prints "{prints}")' if prints else "")
+
+
+def _prints(m: BimModel, r: Room) -> str | None:
+    """What the sheet prints in a room with no name read."""
+    return next((c.split('"')[1] for c in _asked(m, r.id) if c.startswith(h.NO_NAME) and '"' in c), None)
 
 
 def _asked(m: BimModel, *ids: str) -> list[str]:
     return [q.cause for q in m.questions.values() if set(ids) & set(q.elements)]
 
 
-def _rooms(m: BimModel, st: str, rooms: Sequence[Room]) -> list[Line]:
+def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) -> list[Line]:
     out: dict[str, list[Line]] = {FLOOR: [], CEILING: [], PERIMETER: []}
     for r in rooms:
-        asked = [c for c in _asked(m, r.id) if c not in NOT_ON_LINES and c != h.CEILING]
         area, name = qty.floor_area(m, r.id), called(m, r)
         if area.number is None:
             continue                                          # no outline: held, and asked about
-        along = _along(r)
-        out[FLOOR].append(Line(st, FLOOR, name, area.number, "m2", area.basis, (r.id,), (r.source,), "area inside the walls, scaled", tuple(asked), r.id))
-        out[CEILING].append(Line(st, CEILING, name, area.number, "m2", area.basis if r.ceiling == "flat" else Basis.ASSUMED, (r.id,), (r.source,),
-                                 "taken as the floor area: nothing on the sheet says otherwise", tuple(asked) + (() if r.ceiling == "flat" else (h.CEILING,)), r.id))
+        mine = {q.kind: q for q in asks if _about(m, r, q.rooms)}
+        texts = {q.text for q in asks}
+        waits = {i: tuple(q.number for k, q in mine.items() if q.waits and i in ITEMS[k]) for i in out}
+        asked = [c for c in _asked(m, r.id) if c not in NOT_ON_LINES and c != h.CEILING and c not in texts]
+        on = {FLOOR: [c for c in asked if not c.startswith(h.CEILING_HOLE)], CEILING: [c for c in asked if not c.startswith(h.FLOOR_HOLE)]}
+        on[PERIMETER] = on[FLOOR]
+        hole = {i: any(c.startswith((h.FLOOR_HOLE, h.CEILING_HOLE)) for c in on[i]) for i in out}
+        along, seen = _along(r), _once(m.walls[i].source for i in _along(r) if m.walls[i].basis is Basis.BY_EYE)
+        apart = mine.get(ak.APART)
+
+        def line(item: str, number: float, unit: str, basis: Basis, elements, sources, how: str, causes=(), st=st, name=name, r=r, on=on, waits=waits, hole=hole, apart=apart) -> None:
+            out[item].append(Line(st, item, name, number, unit, Basis.ASSUMED if hole[item] else basis, elements, _once(sources), how, tuple(dict.fromkeys([*on[item], *causes])),
+                                  r.id, waits[item], apart is not None and apart.choice == "apart"))
+        by = "area inside the walls" + (", part of them read by eye" if seen else "") + ", scaled"
+        line(FLOOR, area.number, "m2", area.basis, (r.id,), (r.source, *seen), by)
+        told, drawn = r.ceiling_told, r.ceiling == "flat"
+        basis = Basis.ASSUMED if not drawn else _weaker(area.basis, told.basis) if told else area.basis
+        line(CEILING, area.number, "m2", basis, (r.id,), (r.source, *seen, *([told.source] if told else [])), _ceiling_said(r),
+             () if drawn else (SLOPES,) if r.ceiling != "not said" else (h.CEILING,))
+        skirt = next((q for q in asks if q.kind == ak.SKIRTING), None)
+        if no_skirting(m, r, asks):
+            continue                                          # said on the "not measured" page
         v, doors = skirting(m, r.id)
         if v.number is not None:
             open_side = [c for c in (h.JOINED,) if c in asked]
-            out[PERIMETER].append(Line(st, PERIMETER, name, v.number, "m", v.basis, (r.id, *along, *doors), (r.source, *(m.openings[d].source for d in doors)),
-                                       f"round the room along its walls, less {len(doors)} door opening(s)" + ("; the open side is left out" if open_side else ""),
-                                       tuple(dict.fromkeys(asked + [c for c in _asked(m, *doors) if c.startswith("Please check")])), r.id))
-    totals = [_total(st, item, out[item], out[item]) for item in out if out[item]]
-    return [x for item in out for x in out[item]] + totals
+            units = skirt is not None and _about(m, r, skirt.units)
+            if units and skirt.waits:
+                waits = {**waits, PERIMETER: (*waits[PERIMETER], skirt.number)}
+            behind = units and skirt.choice == ak.CHOICES[ak.SKIRTING][2]
+            line(PERIMETER, v.number, "m", Basis.ASSUMED if behind else v.basis, (r.id, *along, *doors), (r.source, *seen, *(m.openings[d].source for d in doors)),
+                 f"round the room along its walls, less {len(doors)} door opening(s)" + ("; the open side is left out" if open_side else ""),
+                 [*(c for c in _asked(m, *doors) if c.startswith("Please check")), *([UNITS] if behind else [])], waits=waits)
+    return [x for item in out for x in out[item]]
 
 
-def _total(st: str, item: str, parts: Sequence[Line], rooms: Sequence[Line]) -> Line:
-    sure = sum(x.quantity for x in rooms if x.sure)
-    basis = Basis.CALCULATED if all(x.sure for x in parts) else Basis.ASSUMED
-    said = f"the {len(rooms)} rooms added up" + ("" if basis is not Basis.ASSUMED or not sure else f"; {sure:.2f} {parts[0].unit} of it is sure")
-    return Line(st, item, TOTAL, sum(x.quantity for x in parts), parts[0].unit, basis, tuple(dict.fromkeys(e for x in parts for e in x.elements)),
-                _once(s for x in parts for s in x.sources), said, tuple(dict.fromkeys(c for x in parts for c in x.questions)))
+ITEMS = {ak.SCALING: (FLOOR, CEILING, PERIMETER), ak.SKIRTING: (PERIMETER,), ak.APART: (FLOOR, CEILING, PERIMETER), ak.SPLIT: (FLOOR, CEILING, PERIMETER), ak.CEILING: (CEILING,)}
+SLOPES = "This ceiling is not flat, so its area is more than the floor's. How steep is it?"
+UNITS = "No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs."
+SCALED_NO = "You said not to scale from the sheet. Please check this against the printed sizes."
+
+
+def _about(m: BimModel, r: Room, refs) -> bool:
+    prints = _prints(m, r)
+    return any(st == r.storey and eye.is_room(ref, (*r.names, *([prints] if prints else [])), r.points) for st, ref in refs)
+
+
+def no_skirting(m: BimModel, r: Room, asks: Sequence[ak.Ask]) -> ak.Ask | None:
+    """The estimator's answer that leaves this room's skirting out."""
+    for q in asks:
+        if _about(m, r, q.rooms) and ((q.kind == ak.SKIRTING and q.choice != "all") or (q.kind == ak.APART and q.choice == "in, no skirting")):
+            return q
+    return None
+
+
+def _ceiling_said(r: Room) -> str:
+    if r.ceiling_told is None:
+        return "taken as the floor area: nothing on the sheet says otherwise"
+    by = {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(r.ceiling_told.basis, "for now, until you answer")
+    return f"taken as the floor area; {r.ceiling}: {by}"
+
+
+def _weaker(a: Basis, b: Basis) -> Basis:
+    return next((x for x in (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID) if x in (a, b)), a)
+
+
+def _scaled(x: Line, asks: Sequence[ak.Ask]) -> Line:
+    """The estimator's word on scaling, put on every length and area."""
+    q = next((q for q in asks if q.kind == ak.SCALING), None)
+    if q is None or x.unit == "nr":
+        return x
+    if q.waits:
+        return replace(x, waits=tuple(sorted((*x.waits, q.number))))
+    return x if q.choice == "yes" else replace(x, basis=Basis.ASSUMED, questions=(*x.questions, SCALED_NO))
+
+
+def _total(st: str, item: str, rooms: Sequence[Line]) -> Line:
+    """The rooms added up, and how much of it is sure, was read by eye, is a question, or waits for an answer."""
+    parts, unit = [x for x in rooms if not x.apart], rooms[0].unit
+
+    def share(*bases: Basis) -> float:
+        return sum(x.quantity for x in parts if x.basis in bases)
+    basis = next((b for b in (Basis.ASSUMED, Basis.BY_EYE, Basis.SAID) if any(x.basis is b for x in parts)), Basis.CALCULATED)
+    said = [f"the {len(parts)} rooms added up"]
+    said += [f"{v:.2f} {unit} {name}" for name, v in (("is a question", share(Basis.ASSUMED)), ("was partly read by eye", share(Basis.BY_EYE)), ("rests on your answers", share(Basis.SAID))) if v]
+    waits = sorted({n for x in rooms for n in x.waits})
+    for n in waits:
+        some = [x for x in parts if n in x.waits]
+        said.append(f"question {n}: " + ("all of it waits" if len(some) == len(parts) else f"{sum(x.quantity for x in some):.2f} {unit} of it waits" if some else "waits, listed apart"))
+    said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in rooms if x.apart]
+    return Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, basis, tuple(dict.fromkeys(e for x in parts for e in x.elements)),
+                _once(s for x in parts for s in x.sources), "; ".join(said), tuple(dict.fromkeys(c for x in parts for c in x.questions)), waits=tuple(waits))
 
 
 def _along(r: Room) -> tuple[str, ...]:
@@ -143,7 +223,8 @@ def skirting(m: BimModel, rid: str) -> tuple[Value, tuple[str, ...]]:
     whole = sum(g.length((e.start, e.end)) for loop in r.loops for e in loop if e.kind not in ("open", "assumed"))
     guess = [q for b, q in ((r.outline_basis, r.outline_question), *((o.width.basis if o.width.basis is Basis.ASSUMED else o.offset.basis,
                                                                       o.width.question or o.offset.question) for o in doors)) if b is Basis.ASSUMED]
-    return (Value(whole - sum(o.width.number for o in doors), Basis.ASSUMED if guess else Basis.CALCULATED, guess[0] if guess else None),
+    basis = Basis.ASSUMED if guess else _weaker(Basis.CALCULATED, r.outline_basis if r.outline_basis in (Basis.BY_EYE, Basis.SAID) else Basis.CALCULATED)
+    return (Value(whole - sum(o.width.number for o in doors), basis, guess[0] if guess else r.outline_question if basis is Basis.SAID else None),
             tuple(o.id for o in doors))
 
 
@@ -200,8 +281,8 @@ def _walls(m: BimModel, st: str) -> list[Line]:
 
 def _length(m: BimModel, st: str, item: str, what: str, walls, number: float, how: str, rough: bool) -> Line:
     ids = tuple(w.id for w in walls)
-    guess = rough or any(w.basis is Basis.ASSUMED for w in walls)
-    return Line(st, item, what, number, "m", Basis.ASSUMED if guess else Basis.CALCULATED, ids, _once(w.source for w in walls), how,
+    guess = Basis.ASSUMED if rough else _weaker(Basis.CALCULATED, next((b for b in (Basis.ASSUMED, Basis.BY_EYE) if any(w.basis is b for w in walls)), Basis.CALCULATED))
+    return Line(st, item, what, number, "m", guess, ids, _once(w.source for w in walls), how,
                 tuple(c for c in _asked(m, *ids) if c not in NOT_ON_LINES))
 
 
@@ -218,4 +299,4 @@ def _once(sources) -> tuple[Source, ...]:
     return tuple(dict.fromkeys(sources))
 
 
-__all__ = ["Line", "called", "is_listed", "lines", "sides", "skirting", "totals_again"]
+__all__ = ["Line", "called", "is_listed", "lines", "no_skirting", "sides", "skirting", "with_totals"]

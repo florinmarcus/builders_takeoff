@@ -1,0 +1,135 @@
+"""What a look at another sheet adds to a saved reading (design: architecture/design/quantities.md, "Read by eye from another sheet").
+
+No code measured these: each is held as read by eye, with its sheet and page, and no line that rests on one is sure.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Sequence
+from dataclasses import dataclass
+from itertools import pairwise
+
+from bim.bimmodel import Basis, Source
+from bim.bimmodel import geometry as g
+
+Ref = str | tuple[float, float]           # a room: its name as printed, or a place in it, metres on the storey's plan
+
+
+@dataclass(frozen=True)
+class Level:
+    """The storey's floor level as a section prints it, metres above the job's datum."""
+    number: float
+    source: Source
+
+
+@dataclass(frozen=True)
+class Ceiling:
+    """Rooms whose ceiling a section draws: `flat`, or `sloping or stepped`."""
+    rooms: tuple[Ref, ...]
+    word: str
+    source: Source
+
+
+@dataclass(frozen=True)
+class Hole:
+    """An opening in the floor of `room`, by its two printed sizes, metres; `below`: the rooms under it on the storey below, named there."""
+    room: Ref
+    sides: tuple[float, float]
+    source: Source
+    below: tuple[Ref, ...] = ()
+
+
+@dataclass(frozen=True)
+class Bay:
+    """A bay with three sides, the two short ones at 45 degrees, in the middle of the room's side. Printed sizes, metres: `opening` in the wall,
+    `front` of the bay outside, and how far it stands `out` from the wall's outside face."""
+    room: Ref
+    at: tuple[float, float]               # a place in the bay: which of the room's outside walls it stands in
+    opening: float
+    front: float
+    out: float
+    source: Source
+
+
+def is_room(ref: Ref, names: Sequence[str], loops: Sequence[Sequence[tuple[float, float]]]) -> bool:
+    return ref in names if isinstance(ref, str) else g.point_in(ref, [list(x) for x in loops])
+
+
+def with_bay(answers: dict, b: Bay) -> dict | None:
+    """The reading with the one straight wall across the bay replaced by five, and the room's outline taken round the inside of it. None: no such
+    room, or no outside wall of it is long enough."""
+    for rid, room in answers["rooms"].items():
+        if not is_room(b.room, room["names"], [[tuple(e["from"]) for e in loop] for loop in room["loops"]]):
+            continue
+        sides = [(n, e) for n, e in enumerate(room["loops"][0]) if e["kind"] == "wall" and answers["walls"][e["id"]]["external"] and math.dist(e["from"], e["to"]) > b.opening]
+        if sides:
+            n, e = min(sides, key=lambda x: g.distance_to_segment(b.at, (tuple(x[1]["from"]), tuple(x[1]["to"]))))
+            walls, path = _five(answers["walls"][e["id"]], e, b)
+            loop = room["loops"][0]
+            new = loop[:n] + path + loop[n + 1:]
+            old = list(answers["walls"].items())
+            at = [i for i, _ in old].index(e["id"])
+            others = {i: {**x, "loops": [[_on(y, e["id"], walls) for y in z] for z in x["loops"]]} for i, x in answers["rooms"].items()}
+            new = [_on(y, e["id"], walls) for y in new]
+            return {**answers, "walls": dict(old[:at] + list(walls.items()) + old[at + 1:]), "parted": {**answers.get("parted", {}), e["id"]: walls},
+                    "rooms": {**others, rid: {**room, "loops": [new, *room["loops"][1:]], "outline_m2": _area(new) - sum(map(_area, room["loops"][1:])),
+                                                          "outline_basis": Basis.BY_EYE.value, "by_eye": b.source}}}
+    return None
+
+
+def wall_at(parted: dict, wall: str, place: Sequence[float]) -> str:
+    """The wall that now stands where a wall put aside for a bay stood."""
+    for old, walls in parted.items():
+        if wall == old:
+            return min(walls, key=lambda i: g.distance_to_segment(tuple(place), tuple(map(tuple, walls[i]["face_a"]))))
+    return wall
+
+
+def _on(side: dict, old: str, walls: dict) -> dict:
+    """A room's side that ran along the old wall, on the piece it runs along now."""
+    if side["id"] != old:
+        return side
+    return {**side, "id": wall_at({old: walls}, old, g.midpoint(tuple(side["from"]), tuple(side["to"])))}
+
+
+def _area(loop: Sequence[dict]) -> float:
+    return g.shoelace_area([tuple(e["from"]) for e in loop])
+
+
+def _five(w: dict, e: dict, b: Bay) -> tuple[dict, list]:
+    inner = e["face"]
+    p, q = [tuple(x) for x in w[f"face_{inner}"]]
+    o1, o2 = [tuple(x) for x in w["face_b" if inner == "a" else "face_a"]]
+    if g.dot(g.sub(q, p), g.sub(e["to"], e["from"])) < 0:
+        p, q = q, p
+    if g.dot(g.sub(o2, o1), g.sub(q, p)) < 0:
+        o1, o2 = o2, o1
+    u = tuple(c / math.dist(p, q) for c in g.sub(q, p))
+    t = g.distance_to_line(o1, (p, q))
+    away = g.cross(u, g.sub(o1, p))
+    out = (-u[1], u[0]) if away > 0 else (u[1], -u[0])
+    half_way = g.midpoint(tuple(e["from"]), tuple(e["to"]))
+    mid = (half_way[0] + out[0] * t, half_way[1] + out[1] * t)
+
+    def at(s: float, d: float) -> tuple[float, float]:
+        """`s` along the wall from the middle of the room's side, `d` out from its outside face."""
+        return mid[0] + u[0] * s + out[0] * d, mid[1] + u[1] * s + out[1] * d
+    k = math.tan(math.pi / 8) * t                             # where two faces turned by 45 degrees meet, along the wall
+    foot, tip = b.front / 2 + b.out, b.front / 2              # the short side's outside corners
+    jamb = foot - t * math.sqrt(2) - b.opening / 2            # how far out the inside of the opening meets the short side
+    outside = [o1, at(-foot, 0), at(-tip, b.out), at(tip, b.out), at(foot, 0), o2]
+    inside = [p, at(-foot + k, -t), at(-tip + k, b.out - t), at(tip - k, b.out - t), at(foot - k, -t), q]
+    walls = {}
+    for n in range(5):
+        eye = n in (1, 2, 3)
+        faces = {f"face_{inner}": [inside[n], inside[n + 1]], f"face_{'b' if inner == 'a' else 'a'}": [outside[n], outside[n + 1]]}
+        walls[f"{e['id']}/{n + 1}"] = {**w, "id": f"{w['id']}/{n + 1}", **faces, **({"by_eye": b.source} if eye else {})}
+    half = b.opening / 2
+    turns = [tuple(e["from"]), inside[1], at(-half, -t), at(-half, jamb), inside[2], inside[3], at(half, jamb), at(half, -t), inside[4], tuple(e["to"])]
+    kinds = [1, None, None, 2, 3, 4, None, None, 5]
+    path = [{"from": a, "to": c, "kind": "other" if n is None else "wall", "id": "the bay's corner" if n is None else f"{e['id']}/{n}", "face": None if n is None else inner}
+            for (a, c), n in zip(pairwise(turns), kinds, strict=True)]
+    return walls, path
+
+
+__all__ = ["Bay", "Ceiling", "Hole", "Level", "Ref", "is_room", "wall_at", "with_bay"]

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis, BimModel
 from bim.bimmodel import geometry as g
-from bim.joblist.lines import Line, is_listed, totals_again
+from bim.joblist.lines import TOTAL, Line, is_listed, with_totals
 
 DIFFER = "Our two readings of the sheet are more than 2% apart here. Which is right? Both numbers are on the line."
 SAME = 0.02                               # of the first reading's quantity
@@ -43,14 +43,27 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str]) -> 
     """The first reading's lines, each one the second does not bear out turned into a question; the rows compared; the second's lines the first lacks."""
     other = {(x.storey, x.item, rooms.get(x.room, f"other {x.room}") if x.room else x.what): x for x in two}
     rows = [Row(x, other.pop(x.key, None)) for x in one]
+    apart = {r.line.key: r for r in rows if r.line.what == TOTAL and not r.agrees}
     out = []
     for r in rows:
-        if r.agrees:
-            out.append(r.line)
-            continue
-        found = "the second reading did not find it" if r.other is None else f"the second reading gave {r.other.quantity:.2f} {r.line.unit}"
-        out.append(replace(r.line, basis=Basis.ASSUMED, how=f"{r.line.how}; {found}", questions=(*r.line.questions, DIFFER)))
-    return totals_again(out), rows, list(other.values())
+        out.append(r.line if r.agrees else _doubted(r.line, r))
+    return [_doubted(x, apart[x.key]) if x.key in apart else x for x in with_totals(out)], rows, list(other.values())
 
 
-__all__ = ["DIFFER", "Row", "compare", "pair_rooms"]
+def _doubted(x: Line, r: Row) -> Line:
+    found = "the second reading did not find it" if r.other is None else f"the second reading gave {r.other.quantity:.2f} {x.unit}"
+    return replace(x, basis=Basis.ASSUMED, how=f"{x.how}; {found}", questions=tuple(dict.fromkeys((*x.questions, DIFFER))))
+
+
+def changed(before: Sequence[Line], after: Sequence[Line], rooms: dict[str, str]) -> list[tuple[Line | None, Line | None]]:
+    """The lines two runs do not share, before and after: a number, a basis, or whether it is in the totals. `rooms`: the later run's rooms to the earlier's."""
+    was = {x.key: x for x in before}
+    out = []
+    for x in after:
+        old = was.pop((x.storey, x.item, rooms.get(x.room, f"new {x.room}") if x.room else x.what), None)
+        if old is None or (abs(old.quantity - x.quantity) > 0.005 or (old.basis, old.apart) != (x.basis, x.apart)):
+            out.append((old, x))
+    return out + [(x, None) for x in was.values()]
+
+
+__all__ = ["DIFFER", "Row", "changed", "compare", "pair_rooms"]

@@ -96,6 +96,7 @@ classDiagram
         add_room(RoomIn) Result
         add_dimensions(DimensionString) Result
         ask(cause, storey, ids) Result
+        answer(question, words) Result
         close_storey(storey, with_parts) Result
         storeys: dict name to StoreyIn
         wall_types: dict id to WallType
@@ -174,6 +175,7 @@ together (one floor, several parts) share one origin and one pair of axes.
 | `DimensionString` | `storey`, `overall` (a `Value`, metres), `chain` (the parts, `Value`s in metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
 | `Value` | `number` (or none), `basis`, `question` (id or none) | every number the drawing reader offers (ADR 0097). `missing` has no number; every other basis has a finite one |
 | `ask(cause, storey, ids)` | a cause in words, the storey, the element or candidate ids | one question per cause and storey: asking again answers the same `Q<n>` and adds the new ids, in order, once each |
+| `answer(question, words)` | the id of a question held, and the estimator's answer | kept on the question; adding ids later does not lose it |
 
 From the faces code derives the wall's **axis**: each end is the midpoint of the two faces' matching ends (at a
 mitred corner that is the centreline corner), and its **thickness**: the mean distance from `face_b`'s two ends to
@@ -214,6 +216,8 @@ classDiagram
         calculated
         schedule
         inferred
+        read by eye
+        said by the estimator
         assumed
         missing
     }
@@ -228,6 +232,7 @@ classDiagram
         cause: str
         storey: str
         elements: ids
+        answer: str or None
     }
     Value --> Basis
     LevelIn --> Value
@@ -240,6 +245,11 @@ classDiagram
   mark), `inferred` and `missing` are new. The line format keeps its words until its next version.
 - **Assumed or missing needs a question.** The BIM model validator refuses a `Value` with basis `assumed` or `missing` and no
   question id. Totals say how much of them rests on assumed values.
+- **Answers and what is read by eye** (W1.272). `BimModel.answer(question, words)` keeps the estimator's answer on its question: never who
+  said it, and one answer a question (another: build again). A number with basis `said by the estimator` names a question that holds an answer, else
+  `basis-unanswered`. `read by eye` is a look at a sheet that no code measured: its element's source says so. A room's ceiling may come from another
+  sheet or from an answer: `RoomIn.ceiling_told` (basis, source, question). In a worked-out number the weakest basis wins: missing, assumed, read by eye,
+  said, then calculated. Used by [the list](quantities.md).
 - **Levels before areas.** Storey levels, eaves and ridge are elements, read by code from the level marks on
   elevations and sections, each with its basis. Until a storey's height is read there is one question for that
   storey, never a default height; a wall quantity is a length (m) until then.
@@ -580,7 +590,8 @@ reason at a time, D9).
 | `bad-geometry` | - | every add | every number finite; a `missing` value has no number, any other has one; a wall's faces are not `missing`; each face at least 10 mm long; thickness above 0; a dimension string has 2 or more parts, all above 0; a storey has a name, and its part's name, when given, is not blank; `spans` is `storeys`, `gable` or none, and comes with a height | - | the bad value |
 | `storey-unknown` | - | add wall, add dimensions, close storey | the storey was added first (`add_storey`) | - | - |
 | `storey-closed` | - | every add | no wall, opening, room or dimension string is added to a closed storey (an opening's storey is its wall's) | - | - |
-| `basis-unanswered` | - | every add | a number with basis `assumed` or `missing` carries the id of a question the BIM model holds (ADR 0097) | - | - (the message names the number) |
+| `basis-unanswered` | - | every add | a number with basis `assumed` or `missing` carries the id of a question the BIM model holds (ADR 0097); one with basis `said by the estimator`, the id of a question that holds an answer | - | - (the message names the number) |
+| `bad-answer` | - | answer | the question is held and has no other answer; the answer has words | - | - |
 | `bad-question` | - | ask | cause, storey and every id are not blank | - | - |
 | `storey-twice` | - | add storey | no storey of that name is held already | - | - |
 | `storey-height` | - | add storey, when the height has a number | floor to floor 2.0 to 6.0 m, ends included | - | `height`, `min`, `max` |
@@ -729,7 +740,7 @@ every refusal, and stable ids.
 
 | Box | File |
 |---|---|
-| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `LeafSize`, `DimensionString`, `RoomIn`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
+| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `LeafSize`, `DimensionString`, `RoomIn`, `Told`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
 | quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals; partitions by type, floor and ceiling area by room (`Covered`), inside doors by size | `bim/bimmodel/quantities.py` |
 | the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |

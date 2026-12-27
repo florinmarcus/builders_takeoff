@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from bim.bimmodel import geometry as g
 from bim.bimmodel import rules
 from bim.bimmodel.bimmodel import BimModel
-from bim.bimmodel.elements import OPENING_KINDS, Basis, Pt, Source, Value
+from bim.bimmodel.elements import OPENING_KINDS, UNANSWERED, Basis, Pt, Source, Value
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -271,7 +271,7 @@ def floor_area(model: BimModel, rid: str) -> Value:
     along = dict.fromkeys(e.id for loop in r.loops for e in loop if e.kind in ("wall", "end"))
     outline = _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(walls[i]))],
                   lambda: r.outline_area)
-    if outline.basis is not Basis.CALCULATED and r.printed_area is not None and r.printed_area.number is not None:
+    if outline.basis in UNANSWERED and r.printed_area is not None and r.printed_area.number is not None:
         return r.printed_area
     return outline
 
@@ -323,8 +323,8 @@ def _walls_basis(model: BimModel, loop) -> list[Value]:
 
 
 def _of(inputs: list[Value], number) -> Value:
-    """The answer's basis from its inputs: missing wins, then assumed; else calculated."""
-    for basis in (Basis.MISSING, Basis.ASSUMED):
+    """The answer's basis from its inputs: missing wins, then assumed, read by eye, said; else calculated."""
+    for basis in (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID):
         hit = [v for v in inputs if v.basis is basis]
         if hit:
             q = next((v.question for v in hit if v.question is not None), None)

@@ -4,6 +4,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from bim.bimmodel import BimModel
+from bim.joblist import asks as ak
 from bim.joblist import lines as li
 
 
@@ -68,4 +70,10 @@ def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], needs: Sequen
     return out
 
 
-__all__ = ["NEEDS", "Need", "NotMeasured", "not_measured"]
+def left_out(m: BimModel, asks: Sequence[ak.Ask]) -> list[NotMeasured]:
+    """The rooms whose skirting an answer leaves out: said by name, not dropped."""
+    found = [(r, li.no_skirting(m, r, asks)) for r in m.rooms.values() if li.is_listed(r)]
+    return [NotMeasured(f"Skirting: {li.called(m, r)}", r.storey, f"Left out by the answer to question {q.number}.", "Nothing to do, unless the answer changes.") for r, q in found if q]
+
+
+__all__ = ["NEEDS", "Need", "NotMeasured", "left_out", "not_measured"]

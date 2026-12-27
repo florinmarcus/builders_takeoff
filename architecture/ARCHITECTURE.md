@@ -114,6 +114,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | BIM model validator (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7, storeys and wall heights (W1.207), openings in walls (W1.216); the drawing reader feeds it external walls from generated firm-style sheets |
 | The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only |
 | Plain wall quantities from the BIM model: wall height, face areas, centre line, outer girth; opening areas and wall areas net of openings | `bim/bimmodel/quantities.py` | [bim-model.md, storeys and wall heights](design/bim-model.md#storeys-and-wall-heights-w1207) | yes, on buildings drawn by code |
+| The list of a whole job: floors, ceilings, skirting, doors, wall lengths; questions, answers, not measured (W1.272) | `bim/joblist/` | [quantities.md](design/quantities.md) | yes, on buildings drawn by code; run once on one known house; no accuracy shown |
 | The rest of the quantities, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
 | Scorer, expected set, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
@@ -146,6 +147,7 @@ flowchart TD
     reader --> rjob["design/bim-reader-job.md<br/>a whole job: storeys, parts,<br/>heights, openings (level finders<br/>built, rest designed)"]
     bim --> bm["design/bim-model.md"]
     bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (all built but linings:<br/>designed)"]
+    bim --> list["design/quantities.md<br/>the list of a whole job"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
     arch --> rf["design/review-file.md"]
@@ -169,6 +171,7 @@ flowchart TD
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | designed, not built but for the level finders (W1.222, W1.230): reading a whole job's outside walls into the BIM model: the drawing list, walls on every storey, parts, heights, openings; written from the outside-wall prototype |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
+| [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
 | [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |

@@ -20,12 +20,14 @@ class Source:
 
 
 class Basis(str, Enum):
-    """How a number was found (design: bim-model.md). `assumed` and `missing` need a question id."""
+    """How a number was found (design: bim-model.md). `assumed` and `missing` need a question id, `said` the id of an answered one."""
     DIMENSIONED = "dimensioned"   # printed on the drawing
     SCALED = "scaled"             # measured off the drawing at its scale
     CALCULATED = "calculated"     # worked out from other numbers
     SCHEDULE = "schedule"         # looked up in a schedule by mark
     INFERRED = "inferred"         # read from something else on the drawing
+    BY_EYE = "read by eye"        # a look at a sheet, which the source names: no code measured it
+    SAID = "said by the estimator"   # the answer to a question the BIM model holds: on no drawing
     ASSUMED = "assumed"           # a guess, marked as one
     MISSING = "missing"           # not on the drawings: no number
 
@@ -48,6 +50,15 @@ class Question:
     cause: str
     storey: str
     elements: tuple[str, ...]
+    answer: str | None = None             # what the estimator said; None: open. Never who said it
+
+
+@dataclass(frozen=True)
+class Told:
+    """Where a word held (not a number) comes from, when it is not from the element's own source."""
+    basis: Basis
+    source: Source
+    question: str | None = None
 
 
 @dataclass(frozen=True)
@@ -189,6 +200,7 @@ class RoomIn:
     names_question: str | None = None            # the question two names or none raise
     outline_question: str | None = None
     ceiling: str = "not said"                    # one of CEILINGS
+    ceiling_told: Told | None = None             # what says so, when it is not the room's own source
     printed_area: Value | None = None            # m2, as printed by the name
     with_parts: tuple[str, ...] = ()             # the other parts' storeys on this floor, as in close_storey
 
