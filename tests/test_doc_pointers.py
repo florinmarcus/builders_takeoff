@@ -77,13 +77,20 @@ def broken_links(page: Path, root: Path) -> list[str]:
 
 
 def lost_names(page: Path, root: Path) -> list[str]:
-    """A page named with a section in quotes after it: the page must hold those words."""
+    """A page named with a section in quotes after it: the page must be there, and hold those words. A bare file name is the
+    design page, or if there is none, any page of ours."""
     out = []
     for file, name in NAMED.findall(" ".join(re.sub(r"^\s*(#|>)", "", page.read_text(encoding="utf-8"), flags=re.M).split())):
-        to = next((p for p in (page.parent / file, root / file, root / "architecture" / "design" / Path(file).name) if p.is_file()), None)
-        if to and _flat(name) not in _flat(to.read_text(encoding="utf-8")):
+        near = [p for p in (page.parent / file, root / file, root / "architecture" / "design" / file) if p.is_file()]
+        pages = near[:1] or [p for p in _pages(root) if p.as_posix().endswith("/" + file)]
+        if not any(_flat(name) in _flat(p.read_text(encoding="utf-8")) for p in pages):
             out.append(f'{page.relative_to(root).as_posix()} -> {file}, "{name}"')
     return out
+
+
+@cache
+def _pages(root: Path) -> list[Path]:
+    return [p for p in root.rglob("*.md") if not {".git", ".venv", "node_modules"} & set(p.parts)]
 
 
 @cache
@@ -119,6 +126,8 @@ def test_a_pointer_left_behind_is_caught(tmp_path):
     p.write_text('[a](old.md#changing-a-line) and [b](gone.md); ([old](old.md) step 4, "Changing a line").\n')
     assert broken_links(p, tmp_path) == ["page.md -> old.md#changing-a-line", "page.md -> gone.md"]
     assert lost_names(p, tmp_path) == ['page.md -> old.md, "Changing a line"']
+    p.write_text('Rule: gone.md step 4, "Changing a line".\n')
+    assert lost_names(p, tmp_path) == ['page.md -> gone.md, "Changing a line"']
     p.write_text('[a](new.md#changing-a-line); ([new](new.md) step 4, "Changing a line").\n')
     assert broken_links(p, tmp_path) == lost_names(p, tmp_path) == []
     assert names((tmp_path / "new.md").read_text(), "dictionary") and not names((tmp_path / "old.md").read_text(), "dictionary")
