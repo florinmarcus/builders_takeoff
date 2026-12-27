@@ -27,7 +27,7 @@ flowchart LR
 | 3. the registry | one line in `bim/reader/habits/__init__.py` `REGISTRY`, at its place in the seam's order |
 | 4. the bench | the tiny sheet joins `TINY` in `tests/test_habit_isolation.py` with its flavour; run the leave-one-out test (default suite and `-m bim`): on every sheet without the flavour, `detect` is None and nothing moves |
 | 5. green | remove the expected-fail marks; the full circle green in code mode |
-| 6. real plans | `tools/real_run.py --check RUN_A RUN_B`: only jobs where the habit is detected may move; then the AI gate, two runs |
+| 6. real plans | `tools/real_run.py --check RUN_A RUN_B`: only jobs where the habit is detected may move; then the AI gate, two runs. That is the guard; then [the five steps](testing.md#which-check) say if it is better |
 | never | import another habit; read style or medium with an if-else; touch `bim/reader/core/`, a finder or the style profile in the same commit |
 
 ## Add a wall style finder
@@ -38,7 +38,7 @@ flowchart LR
 | 2. the file | `bim/reader/finders/<name>.py`: a class with `id` and `find(drawing) -> WallCandidate list`; thresholds from the style profile and `bim/reader/tolerances.json`, none built in |
 | 3. the registry | one line in `bim/reader/finders/__init__.py` `FINDERS` |
 | 4. alone | `tests/test_finders.py`: it finds its own style and nothing of another |
-| 5. green | every style and flavour of the full circle; the real-plan ratchet (a finder change is a code change: two AI runs) |
+| 5. green | every style and flavour of the full circle; the real-plan ratchet (a finder change is a code change: two AI runs); then [the five steps](testing.md#which-check) |
 | never | read another finder or a habit; drop candidates for the core; touch `bim/reader/core/` |
 
 ## Never touch without Florin

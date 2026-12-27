@@ -1,0 +1,43 @@
+{
+  "tree": "b5b3fc8c5ad8192fcca3f7bd40e61d1c409b8e99",
+  "head": "036db115ba6300437dfaf8ecd137982ad955a9ed",
+  "base": "1a912efe0fab3ea4d19c2b324cf1972270a60ccc",
+  "branch": "claude/docs-w4.7",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:42:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.7.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/testing.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.5,
+      "tokens": {
+        "input": 131575,
+        "output": 2263
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 16.6,
+  "tokens": {
+    "input": 131575,
+    "output": 2263
+  }
+}

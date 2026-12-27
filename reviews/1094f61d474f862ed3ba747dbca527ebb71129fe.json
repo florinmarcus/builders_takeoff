@@ -1,0 +1,103 @@
+{
+  "tree": "1094f61d474f862ed3ba747dbca527ebb71129fe",
+  "head": "dcde98ba2621d9054036c09eec8df7d898ec0929",
+  "base": "b121f07e6c655ecf4d13ff368a6987ae05eeffc5",
+  "branch": "claude/docs-w4.6",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T13:47:42Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.6.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim.md",
+      "problem": "The route diagram (\"The AI: names only, never a number\") and the \"The AI lane. Three jobs only: title blocks, labels, reviewer\" bullet are false for what runs. The rough rooms reading also asks the AI to trace the walls and piers no finder gives whole, as positions, and code sometimes keeps the AI's own end. This contradicts the same page's Internal wall row (\"the AI traces what they miss\") and the known exception in bim-reader-job.md, which brief W4.6 item A2 requires to be said truly and marked. A developer reading the route section would take it that the AI never gives a position.",
+      "fix": "Add to the AI lane bullet: \"One known exception to principle 3, waiting for Florin: the rough rooms reading (`proto/w1232/`) also asks the AI to trace walls and piers; code measures near the trace ([known exception](bim-reader-job.md#known-exception)).\" Change \"Three jobs only\" so it reads as the design, not as all that runs today."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.4,
+      "tokens": {
+        "input": 119704,
+        "output": 1612
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-extend.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim.md",
+          "problem": "The route diagram (\"The AI: names only, never a number\") and the \"The AI lane. Three jobs only: title blocks, labels, reviewer\" bullet are false for what runs. The rough rooms reading also asks the AI to trace the walls and piers no finder gives whole, as positions, and code sometimes keeps the AI's own end. This contradicts the same page's Internal wall row (\"the AI traces what they miss\") and the known exception in bim-reader-job.md, which brief W4.6 item A2 requires to be said truly and marked. A developer reading the route section would take it that the AI never gives a position.",
+          "fix": "Add to the AI lane bullet: \"One known exception to principle 3, waiting for Florin: the rough rooms reading (`proto/w1232/`) also asks the AI to trace walls and piers; code measures near the trace ([known exception](bim-reader-job.md#known-exception)).\" Change \"Three jobs only\" so it reads as the design, not as all that runs today."
+        }
+      ],
+      "seconds": 57.8,
+      "tokens": {
+        "input": 545039,
+        "output": 8719
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "architecture/design/testing.md",
+        "architecture/flows.md",
+        "proto/w1232/README.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W4.6.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.6,
+      "tokens": {
+        "input": 150318,
+        "output": 4311
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 98.9,
+  "tokens": {
+    "input": 815061,
+    "output": 14642
+  }
+}

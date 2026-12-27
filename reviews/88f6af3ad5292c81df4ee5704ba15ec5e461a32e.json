@@ -1,0 +1,99 @@
+{
+  "tree": "88f6af3ad5292c81df4ee5704ba15ec5e461a32e",
+  "head": "1f9114f3581ebc166d65528f3c27cc4c27e8f043",
+  "base": "b121f07e6c655ecf4d13ff368a6987ae05eeffc5",
+  "branch": "claude/evals-w1.271",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T13:53:40Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.271.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/reader_compare.py",
+      "problem": "The missing-floor gate only looks at the piece being judged: `if r.verdict == BETTER and missing(r, known)[0]`. A listed door floor that is missing, or every door file being absent (for example, the door scorer did not run), still lets rooms come out \"better\" with no --missing-because. The reverse also holds. This contradicts the brief (point 4: no \"better\" while a listed floor is missing), the `compare` docstring (\"no piece is better while a listed floor is missing\") and evals.md (\"While a listed floor is missing nothing is \\\"better\\\"\"). No test covers it.",
+      "fix": "In `compare`, work out once whether anything listed is missing, across all pieces. That means any piece in `known` with no result, or any result where `missing(r, known)[0]` is not empty. If so, and no reason is given, turn every BETTER into NOT_PROVEN. Change the \"nothing here can be \\\"better\\\" for {piece}\" wording in `floors_text` to match, including the line for a wholly absent piece. Add a test where rooms are complete and would be better, while the listed doors are (a) absent altogether and (b) short of one floor."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "The page says \"While a listed floor is missing nothing is 'better'\", and ADR 0120 says the same. The code only checks the floors of the same piece: `compare` calls `missing(r, known)`, which reads `known[r.piece]`. A run with every rooms floor and no door scores can still print rooms as \"better on known floors\" with no `--missing-because`, although every listed door floor is missing. A session trusting the doc would read that verdict as proof that no listed floor was left out.",
+      "fix": "Choose one rule and make both agree. Either `evals/reader_compare.py` blocks \"better\" for any piece while any listed floor of either piece is missing with no reason, with a test. Or evals.md and ADR 0120 say the rule is per piece: rooms can be \"better\" while door floors are missing, which the report lists as missing."
+    },
+    {
+      "file": "architecture/design/evals-standard.md",
+      "problem": "The header says \"The standard and its five steps are Florin's (ADR 0118, 0120)\". ADR 0120 says it is the manager's decision, and it changes steps 1, 3 and 5 of what Florin accepted in ADR 0118. A later session would take those changes as Florin's own decision.",
+      "fix": "Say that the standard and five steps are Florin's (ADR 0118), with parts of steps 1, 3 and 5 changed by the manager (ADR 0120), which Florin can change."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/reader_compare.py",
+        "evals/reader_floors.json",
+        "evals/reader_rules_sim.py",
+        "evals/reader_scores.py",
+        "tests/test_reader_compare.py",
+        "tests/test_reader_compare_holes.py",
+        "tests/test_reader_rules_sim.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/reader_compare.py",
+          "problem": "The missing-floor gate only looks at the piece being judged: `if r.verdict == BETTER and missing(r, known)[0]`. A listed door floor that is missing, or every door file being absent (for example, the door scorer did not run), still lets rooms come out \"better\" with no --missing-because. The reverse also holds. This contradicts the brief (point 4: no \"better\" while a listed floor is missing), the `compare` docstring (\"no piece is better while a listed floor is missing\") and evals.md (\"While a listed floor is missing nothing is \\\"better\\\"\"). No test covers it.",
+          "fix": "In `compare`, work out once whether anything listed is missing, across all pieces. That means any piece in `known` with no result, or any result where `missing(r, known)[0]` is not empty. If so, and no reason is given, turn every BETTER into NOT_PROVEN. Change the \"nothing here can be \\\"better\\\" for {piece}\" wording in `floors_text` to match, including the line for a wholly absent piece. Add a test where rooms are complete and would be better, while the listed doors are (a) absent altogether and (b) short of one floor."
+        }
+      ],
+      "seconds": 47.4,
+      "tokens": {
+        "input": 114779,
+        "output": 6354
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "decisions/0120-holes-closed-in-the-reader-comparison.md",
+        "requirements/briefs/W1.271.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "The page says \"While a listed floor is missing nothing is 'better'\", and ADR 0120 says the same. The code only checks the floors of the same piece: `compare` calls `missing(r, known)`, which reads `known[r.piece]`. A run with every rooms floor and no door scores can still print rooms as \"better on known floors\" with no `--missing-because`, although every listed door floor is missing. A session trusting the doc would read that verdict as proof that no listed floor was left out.",
+          "fix": "Choose one rule and make both agree. Either `evals/reader_compare.py` blocks \"better\" for any piece while any listed floor of either piece is missing with no reason, with a test. Or evals.md and ADR 0120 say the rule is per piece: rooms can be \"better\" while door floors are missing, which the report lists as missing."
+        },
+        {
+          "file": "architecture/design/evals-standard.md",
+          "problem": "The header says \"The standard and its five steps are Florin's (ADR 0118, 0120)\". ADR 0120 says it is the manager's decision, and it changes steps 1, 3 and 5 of what Florin accepted in ADR 0118. A later session would take those changes as Florin's own decision.",
+          "fix": "Say that the standard and five steps are Florin's (ADR 0118), with parts of steps 1, 3 and 5 changed by the manager (ADR 0120), which Florin can change."
+        }
+      ],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 125732,
+        "output": 4686
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 79.1,
+  "tokens": {
+    "input": 240511,
+    "output": 11040
+  }
+}

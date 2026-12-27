@@ -1,0 +1,64 @@
+{
+  "tree": "7109af85d76742c179f2cf398be59dc8a20cd64b",
+  "head": "d7343e68d2b609ce7461a9d486c2cbf087807809",
+  "base": "1a912efe0fab3ea4d19c2b324cf1972270a60ccc",
+  "branch": "claude/docs-w4.7",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:37:12Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.7.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/testing.md",
+      "problem": "The isolation gates section says the leave-one-out test is only run by hand with `-m bim` (the diagram node, about line 122, and the table row, about line 131). This is false. In tests/test_habit_isolation.py only the Duplex bench is marked `bim`. `test_leave_one_out_on_the_tiny_bench` is unmarked, so it runs in the default suite on every push. reader-extend.md step 4 says \"default suite and `-m bim`\", so the two pages contradict each other.",
+      "fix": "In both the diagram node and the table row, say that the tiny bench (vector sheets drawn by code) runs in the default suite on every push, and the Duplex bench is run by hand with `uv run pytest -q -m bim`."
+    },
+    {
+      "file": "AGENTS.md",
+      "problem": "The route diagram now shows the AI tracing walls (\"the AI labels, and roughly traces walls no finder gives; code measures\") as a normal part of the route. It does not say this departs from principle 3 (the AI never gives a number or a position). The design pages mark it as a known exception waiting for Florin, and W4.6 part A item 2 and W4.7 require that mark. A session reading AGENTS.md could take AI tracing as allowed and build more of it.",
+      "fix": "Add one line under the diagram: \"The AI's wall traces are a known exception to principle 3, waiting for Florin\", linking architecture/design/bim-reader-job.md#known-exception."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/testing.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/testing.md",
+          "problem": "The isolation gates section says the leave-one-out test is only run by hand with `-m bim` (the diagram node, about line 122, and the table row, about line 131). This is false. In tests/test_habit_isolation.py only the Duplex bench is marked `bim`. `test_leave_one_out_on_the_tiny_bench` is unmarked, so it runs in the default suite on every push. reader-extend.md step 4 says \"default suite and `-m bim`\", so the two pages contradict each other.",
+          "fix": "In both the diagram node and the table row, say that the tiny bench (vector sheets drawn by code) runs in the default suite on every push, and the Duplex bench is run by hand with `uv run pytest -q -m bim`."
+        },
+        {
+          "file": "AGENTS.md",
+          "problem": "The route diagram now shows the AI tracing walls (\"the AI labels, and roughly traces walls no finder gives; code measures\") as a normal part of the route. It does not say this departs from principle 3 (the AI never gives a number or a position). The design pages mark it as a known exception waiting for Florin, and W4.6 part A item 2 and W4.7 require that mark. A session reading AGENTS.md could take AI tracing as allowed and build more of it.",
+          "fix": "Add one line under the diagram: \"The AI's wall traces are a known exception to principle 3, waiting for Florin\", linking architecture/design/bim-reader-job.md#known-exception."
+        }
+      ],
+      "seconds": 40.5,
+      "tokens": {
+        "input": 264892,
+        "output": 6050
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 40.5,
+  "tokens": {
+    "input": 264892,
+    "output": 6050
+  }
+}

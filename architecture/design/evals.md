@@ -2,7 +2,7 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page**. How a change is proved: [evals standard](evals-standard.md). Decisions: scores on the drawings-only golden set
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
-> full take-off, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
+> calibrated take-off alone, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
 > ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set
 > ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)), the answer key with our lines and gaps
@@ -139,7 +139,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    rather trust Red Team than myself"). A line changes only by this route:
 
    1. **A fresh measure from the drawings.** Two measures are independent only if they come from separate
-      sources: shared dimensions, one schedule reading, or one worker's file count as one measure.
+      sources: shared dimensions, one schedule reading, or one session's file count as one measure.
    2. **A scope check before calling a firm's figure wrong:** read the specification for the same build-up
       elsewhere in the building, and the firm's rows behind the line. Is our label narrower or wider than the
       rows? Only the calibration side (the estimator team's role, with the answer-key
@@ -411,34 +411,41 @@ nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case 
 This is for a draft take-off. A change to the drawing reader goes by the [evals standard](evals-standard.md), and is compared as below.
 
 <a id="reader-compare"></a>
-## Comparing two versions of the drawing reader (W1.269)
+## Comparing two versions of the drawing reader (W1.269, W1.273)
 
 Purpose: say whether a change to what the reader finds is better, worse, or not proven. It is step 4 of the
 [evals standard](evals-standard.md), which says when to run it. A Claude session can: it reads our reader's scores against our own
-counts, never a firm's lines. Why: [ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md).
+counts, never a firm's lines. Why: [ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md), changed in part by [ADR 0120](../../decisions/0120-holes-closed-in-the-reader-comparison.md).
 
 ```mermaid
 flowchart LR
     b[("before: 2 readings")] & a[("after: the same 2")] --> ad["adapter<br/>evals/reader_scores.py<br/>ids, passed or not,<br/>wrong with no flag"]
-    ad --> pr{"paired by id:<br/>same items on<br/>both sides?"}
-    pr -- no --> stop["stops, names the ids"]
-    pr -- yes --> st["b, c, McNemar p<br/>gain and margin: whole<br/>jobs, then floors<br/>evals/paired.py"]
-    st --> v{"verdict<br/>evals/reader_compare.py"}
+    ad --> pr{"two real readings?<br/>paired by id: same items<br/>on both sides?"}
+    pr -- no --> stop["stops, says why"]
+    pr -- yes --> fl["printed first: floors here,<br/>floors missing<br/>evals/reader_floors.json"] --> st["b, c, McNemar p<br/>gain and margin: whole<br/>jobs, then floors<br/>evals/paired.py"]
+    st --> v{"a verdict for each piece<br/>evals/reader_compare.py"}
     v --> w["worse"]
     v --> bt["better on known floors:<br/>helps us decide, not proof"]
     v --> n["not proven: the reason"]
 ```
 
 ```
-python -m evals.reader_compare --before 'BEFORE/*/r1' 'BEFORE/*/r2' --after 'AFTER/*/r1' 'AFTER/*/r2' --change "in a few words"
+python -m evals.reader_compare --before 'BEFORE/*/r1' 'BEFORE/*/r2' --after 'AFTER/*/r1' 'AFTER/*/r2' --change "in a few words" --try 1
 ```
 
 **Input.** One argument is one reading of every floor: a folder, a quoted pattern of folders, or a `.json` file of records
-(`piece`, `job`, `floor`, `item`, `passed`, `wrong`). In a folder it takes every `score.json` (rooms, `proto/w1236/score.py`) and
+(`piece`, `job`, `floor`, `item`, `passed`, `wrong`, and if known `sure`, `found`, `checked`). In a folder it takes every `score.json` (rooms, `proto/w1236/score.py`) and
 `door_score.json` (inside doors, `proto/w1254/score.py`), at any depth. The door file does not name its plan: it is taken from the
 rooms' `score.json` in a folder above it, or from a folder named by the plan id. Reading 1 before is held against reading 1
 after. Ids and numbers only: room names stand in the files and are never copied.
 A result, a size or a question the adapter does not know stops the run; so does a room score made before merged rooms were seen (W1.250).
+Two readings of a side that share a file, or where one holds nothing the other does not, stop it too: one reading is not two. Single floors with the same content are named.
+What is identical before and after is said at the top, never refused: floor by floor, and loudly when a whole reading is. It can be honest, or the wrong file.
+
+**Floors, printed first.** `evals/reader_floors.json` lists the counted rooms and doors of every floor the reader has been scored on, 19 floors of 8 jobs, numbers only.
+The report says which are here, how many items each holds, and what is missing. While any listed floor is missing, of rooms or of doors, nothing is "better", for either, unless `--missing-because "..."` says why.
+The same holds for a listed floor with no second reading: it is named, and a reading not made is a "-" in the tables, never a 0.
+A floor is matched within its job by its number of items, so a floor short of a room is a missing one. A floor of a new job goes into the list once it has been read.
 
 | Piece | A pass (default) | Other questions | Wrong with no flag |
 |---|---|---|---|
@@ -446,6 +453,7 @@ A result, a size or a question the adapter does not know stops the run; so does 
 | Inside doors | `found`: in the right wall | `--doors sure`; `--doors width`: printed width within 10%, off a schedule | a wrong size or tag with no doubt; a floor's false doors with no doubt, as one count |
 
 Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but are still watched for "wrong with no flag".
+**Could be checked:** a room held as sure where the sheet prints an area, or seen to be merged; a door held with no doubt whose size or tag is in a schedule. The report says "0 of 41", never a bare 0.
 
 **What is counted**
 
@@ -453,20 +461,25 @@ Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but 
   counts on the reading made, and is said.
 - **b, c and flips** (ADR 0036). An item passes on a side only when every reading passes it, fails only when every reading fails it.
   b: failed before, passes after. c: the other way. One that flips between readings is noise and in neither.
+- **Wrong with no flag** is no pass, whatever the question. It is **new** when every reading after has it and none before; the rest go under "look at these". With one reading a side any new one
+  counts, and the reason says so. It is **cured** when every reading before has it and none after: that is a win in b and in the gain, though the item is now a question. Fewer is not cured: it is
+  shown and not won, unless the item now passes in every reading and before in none. False doors are a count: new is the fewest after above the most before, and 9 to 8 wins nothing.
 - **Gain:** the change in the pass rate, each item counted by its share of readings passed.
-- **Margin:** 2,000 redraws, seed 20261227: whole jobs with replacement, then whole floors within each job drawn.
+- **Margin:** 2,000 redraws, seed 20261227: whole jobs with replacement, then whole floors within each job drawn. A job where nothing passes on either side is left out of both, and named.
+- **Sure, questions, found,** before and after, for every floor, whatever counts as a pass. A line of its own names each floor where an item
+  sure in every reading before is sure in none after, or where fewer are sure in all. It counts by item, so as many newly sure do not hide it. Records that do not tell what is sure get no such line.
 - **By floor and by job, for information:** how many win more than they lose, and the sign test.
 
-**The verdict,** for each piece and for all together (worse for one piece is worse for the whole):
+**The verdict,** one for each piece, none for all together: rooms that gain would hide doors that lose.
 
 | Verdict | When |
 |---|---|
-| **worse**, any one is enough | any item newly wrong with no flag; McNemar p < 0.05 against; the whole margin below 0 |
-| **better**, all are needed | McNemar p < 0.05 for; the whole margin above 0; items won on at least two jobs; not worse |
+| **worse**, any one is enough | anything new wrong with no flag, as above; McNemar p < 0.05 against; the whole margin below 0 |
+| **better**, all are needed | McNemar p < 0.05 for; the whole margin above 0; items won on at least two jobs; no listed floor, of rooms or doors, missing or read only once without a reason; not worse |
 | **not proven** | all else, with each reason: one job only, too few jobs, p, the margin holds 0, nothing won, nothing moved |
 
-On known floors "better" is printed as "better on known floors: helps us decide, not proof". Plain "better" needs `--unseen`, given only
-when no version of the reader has read these jobs before. "Not proven" may be kept when it fixes a known, named fault and harms nothing
+On known floors "better" is printed as "better on known floors: helps us decide, not proof". Plain "better" needs `--unseen`,
+which is refused for any job in the list. "Not proven" may be kept when it fixes a known, named fault and harms nothing
 (ADR 0033, point 3), and is labelled so in the tool's words: "not proven; not proved on more than n floors of m jobs".
 
 **Few jobs.** The sign test by job can give no p under 2 / 2^n when n jobs move: 0.016 for 7, 0.0078 for 8, and under 0.05 only from 6
@@ -479,28 +492,91 @@ margin starts at 0. Verdict: "not proven: one job only; the margin holds 0".
 <a id="reader-compare-weak-points"></a>
 **Weak points we know of**
 
-1. **"Worse" is said too easily.** On made-up changes that do nothing on average, with clumps of up to 7 rooms a floor and 4 or 8 jobs, the
-   tool said "worse" in 15% to 18% of 1,200 runs each and "better" in 1% to 3%. With single rooms moving: "worse" 1% to 3%, "better" 0.3% to 1.2%. McNemar
-   takes rooms on one floor as independent; "better" is held back by the margin and the two jobs, "worse" is not.
-2. **Few jobs can be enough for "better":** 2 of 2, or 3 of 4 to 6, each winning 4 rooms of 10 on one floor, though by job p is 0.5 or 0.25.
-   2 of 3 to 8, and 3 of 8, are not proven. The warning is printed; the verdict stands.
-3. **"Won on two jobs" needs one item on the second job**, even if that job loses more than it wins. A job may get worse inside a
-   "better": it is listed under "where it got worse", not judged.
-4. **One reading a side is allowed**, with a warning. Noise is then not measured, and flips look like gains.
-5. **An item that only becomes shaky** (both readings pass, then one) is in neither b nor c. It shows in the flips and the gain.
-6. **Large jobs weigh more** in the gain: B-004 holds 153 of the 347 rooms above. A floor nobody can read (F-002) thins the gain.
-7. **The count is an AI's, and no person has checked it.** A second AI found 0.6% of it wrong ([W1.270](evals-standard.md#how-far-we-trust-the-count)).
+1. **"Worse" is said too easily,** and few jobs can be enough for "better" (2 of 2, or 3 of 4 to 6, each winning 4 rooms of 10 on one floor): [two rules compared](#two-verdict-rules), below.
+2. **"Won on two jobs" needs one item on the second job**, even if that job loses more than it wins. A job may get worse inside a
+   "better": it is listed under "where it got worse", not judged. So is a fall in sure.
+3. **One reading a side is allowed**, with a warning, and on listed floors "better" then needs a reason typed. Noise is not measured, and flips look like gains.
+   A floor the list does not hold, and any run with `--unseen`, is only warned about, not stopped.
+4. **An item that only becomes shaky** (both readings pass, then one) is in neither b nor c. It shows in the flips and the gain.
+5. **Silent errors that move about are not "worse":** many in each reading, each time on other items, are only under "look at these". Read that line.
+6. **A cure counts even if the item is then not found at all.** It shows in the found column.
+7. **Large jobs weigh more** in the gain: B-004 holds 153 of the 355 rooms.
+8. **The count is an AI's, and no person has checked it.** A second AI found 0.6% of it wrong ([W1.270](#how-far-we-trust-the-count)).
    A change that copies its mistakes scores as better.
-8. **"Wrong with no flag" sees only what the scorer sees:** an area is checked only where the sheet prints one. A false door gone and
-   another new on the same floor is not seen.
-9. **Nothing checks what is typed:** `--unseen`, the question asked (`--rooms`, `--doors`), or how many times it was run. Choose before the
+9. **"Wrong with no flag" sees only what the scorer sees.** A false door gone and another new on the same floor is not seen.
+10. **Some things typed are not checked:** the try number, the reason for a missing floor, the question asked (`--rooms`, `--doors`), and `--unseen` for a job read but never scored (B-002). Choose before the
    run: of 20 changes that do nothing, about one reaches p < 0.05.
-10. **Rooms and doors on one floor are taken together** in the last table, though a lost wall costs both.
 11. **Walls, windows and partitions cannot be compared yet** (P308).
 
-**Tests:** `tests/test_reader_compare.py`, each number worked out by hand beside it. **Code:** `evals/paired.py` (the statistics,
+<a id="two-verdict-rules"></a>
+**Two verdict rules on made-up changes** (`python -m evals.reader_rules_sim`, fixed seed, about a minute). Today's rule against a count of jobs: better when 3 or more jobs go up and none down, worse
+when 3 or more go down and none up. Which one we use is open, for Florin (P311). Each touched job moves by a clump of 1 to 7 rooms on one floor: "does nothing" up or down alike, "good" up 9 times in 10,
+"bad" down 9 times in 10. Saved: the AI's saved answers on both sides. Fresh: the AI asked again, 5% of rooms differ between two readings. 500 changes a cell; luck moves a number near 5% by 2 points, one near 50% by 4.
+**Silent errors are left out:** the made-up changes hold none, so "worse" here comes from McNemar and the margin only. In use, "worse" is said more often than this table shows.
+
+| Jobs touched: a third / half / all | Today, saved | Count of jobs, saved | Today, fresh | Count of jobs, fresh |
+|---|---|---|---|---|
+| does nothing, called better | 1 / 1 / 1% | 5 / 6 / 0% | 2 / 1 / 1% | 5 / 3 / 0% |
+| does nothing, called worse | 20 / 21 / 27% | 5 / 5 / 0% | 13 / 16 / 23% | 5 / 4 / 1% |
+| good, found | 9 / 26 / 51% | 40 / 50 / 41% | 8 / 18 / 49% | 21 / 25 / 40% |
+| bad, caught | 64 / 80 / 96% | 35 / 55 / 47% | 49 / 71 / 93% | 24 / 32 / 44% |
+
+The count of jobs cries "worse" far less and finds more good changes that touch few jobs. It also lets 45 to 76% of the bad ones pass as "not proven", against 4 to 51% today, and noise costs it more: one shaky room can make a job "down".
+
+**Tests:** `tests/test_reader_compare.py` and `tests/test_reader_compare_holes.py` (the red team's findings), each number worked out by hand beside it; `tests/test_reader_rules_sim.py`. **Code:** `evals/paired.py` (the statistics,
 reads no file; `evals.compare` takes `binom_p` from it), `evals/reader_scores.py` (the adapter), `evals/reader_compare.py` (pairing,
-verdict, report, command). Written rule only: no gate checks that it was run.
+verdict, report, command), `evals/reader_rules_sim.py` (the two rules). Written rule only: no gate checks that it was run.
+
+<a id="how-far-we-trust-the-count"></a>
+## How far we trust the count (W1.270, 27 Dec 2026)
+
+```mermaid
+flowchart LR
+    count[("AI count,<br/>frozen")] --> copy["copy with<br/>54 planted mistakes<br/>(code, fixed seed)"] --> check["checker: a fresh AI session,<br/>the plan and the lists only"]
+    count --> check --> code["code: caught,<br/>missed, false alarm"]
+    check -->|"alarms on the<br/>real count"| second["second session:<br/>which of two<br/>statements is right"] --> look["developer looks<br/>at each"] --> again["scores with the mistakes<br/>put right (a scratch copy)"]
+```
+
+**Is the checker any good?** 8 floors of 8 jobs, 9 kinds of mistake, two runs. Mark: 80% caught in each run, at most 5 false alarms for
+100 items. **Met.**
+
+| Planted | Run 1 | Run 2 |
+|---|---|---|
+| Clear ones caught, of 36 | 33 | 35 |
+| Subtle ones caught, of 18 | 16 | 17 |
+| All caught, of 54 | 49 (91%) | 52 (96%) |
+| of these, the right kind named | 47 | 49 |
+| False alarms, on 616 items listed | 1 | 1 |
+
+Missed in run 1: 2 of 6 missing rooms, 2 of 6 missing doors, 1 of 6 pairs of rooms made one. In run 2: 1 missing room, 1 pair made one.
+Every mark too many, moved mark and wrong width was caught. **What is not on the list is harder to see than what is wrong on it.** One big missing
+room was named in both runs, but pointed to more than 1 m from the planted place: by the rule it is a miss, and the one false alarm.
+
+**What is wrong in the real count?** One run on each of 20 floors of 9 jobs, 896 rooms and doors: 6 alarms. 5 confirmed (0.6%), 1 not settled: the
+second session said no, the developer yes. The 5 are all in one job, one mistake repeated; no room is wrong. Which they are is not written
+here until Florin has done his sample.
+
+**Do our results move?** Rooms: no. Inside doors, 18 floors of 8 jobs, two readings, before and after the 5 are put right:
+
+| Inside doors | All: before | All: after | That one job: before | after |
+|---|---|---|---|---|
+| Found in the right wall | 79.7% / 80.0% | 78.5% / 78.8% | 88.5% / 86.5% | 85.6% / 83.7% |
+| Printed width within 10% | 75.6% / 75.6% | 74.3% / 74.3% | 90.8% / 90.8% | 87.7% / 87.7% |
+
+We lose 5 places in each reading and gain none: **the drawing reader misses the same 5, so nothing showed it.** This is the shared mistake we
+feared. Mark: at most 2% wrong (met), and no result moves more than 2 points (met for all jobs together, **missed for that one job**, 2.8 to
+3.1 points). By the rule fixed beforehand the manager decides if the count is corrected, with a new freeze (P309).
+
+**What this cannot show.** The checker, the count, the second session and the drawing reader are the same AI. A mistake they all make stays unseen, and
+planted mistakes are ours, not the AI's own. 91% to 96% is for mistakes like the planted ones. B-002 has no current reading, and one floor of F-002 has
+door scores for one reading only: both are checked, neither is in the score table. No floor was fresh.
+
+**What went wrong on the way.** A first round of all 36 sessions was set aside before any alarm was read: file names were not given, so 26 sessions had not
+opened every door schedule. Its result, matched later: 50 and 48 of 54 caught, 3 of 6 wrong widths missed, the same 6 alarms on the real
+count, and 3 width alarms guessed from the plan that no session raised once it had the schedule. In the planting, 4 of the 54 were no mistake by the counting
+rules and were drawn again before any run.
+
+**Code:** `proto/w1270/` (`plant.py`, `match.py`, two prompts). **Tests:** `tests/test_planted_mistakes.py`. Rules and marks: [brief](../../requirements/briefs/W1.270.md).
 
 ## Commands
 

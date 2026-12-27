@@ -76,19 +76,20 @@ flowchart LR
     pdf --> pixf["a page that is a picture (a scan,<br/>an image): the pixel finder reads its pixels<br/>(tested on code-made pictures only)"]
     vecf --> reader["drawing reader, bim/reader/<br/>all candidates meet at the resolver;<br/>the AI labels, code measures"]
     pixf --> reader
+    vecf --> rough["rough rooms reading, proto/w1232/<br/>one real floor: walls, rooms, inside doors;<br/>the AI labels, and traces what no finder gives"]
+    rough -- "add calls" --> gate
     habits["reader layers: core/ closed;<br/>finders/ and habits/ open:<br/>one habit piece each, on evidence"] --> reader
     learn["later: learns new drawing and<br/>take-off styles as habit pieces;<br/>the AI may propose one, the same<br/>gates accept or refuse it"] -.-> habits
-    reader -- "add calls, generated<br/>sheets only so far" --> gate["BIM model validator<br/>bim/bimmodel/"]
-    gate -. "Refused + hint" .-> reader
-    reader -. "names only" .-> ai["the AI calls<br/>ai/"]
-    gate --> wq["wall quantities<br/>bim/bimmodel/quantities.py<br/>face areas, girth (W1.207)"]
+    reader -- "add calls" --> gate["BIM model validator<br/>bim/bimmodel/"]
+    gate -- "Refused + hint" --> reader
+        gate --> wq["wall quantities<br/>bim/bimmodel/quantities.py<br/>face areas, girth (W1.207)"]
     wq -.-> qty["quantities<br/>free of any standard"]
     gate -.-> ifc[("IFC file")]
-    reader --> ifcr[("IFC file<br/>(drawing reader's own, today)")]
+    reader --> ifcr[("IFC file<br/>(first reader's own,<br/>test sheets only)")]
     qty -.-> nrm["NRM mapping<br/>one rule id per line"]
     nrm -.-> draft["draft take-off<br/>review file: takeoff/"]
     draft --> scorer["scorer<br/>evals/, method/"]
-    scorer --> ai
+    scorer --> ai["the AI calls<br/>ai/"]
     gates["gates, hooks,<br/>push review<br/>tools/"] --> repo[("every commit<br/>and push")]
     classDef todo stroke-dasharray: 5 5
     class qty,nrm,ifc,learn todo
@@ -110,14 +111,16 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | Part | Folder | Design (zoom in) | Built |
 |---|---|---|---|
 | The route: full circle, runtime in lanes, what it holds (level 1) | `bim/` | [bim.md](design/bim.md) | plans, sheets, comparer |
-| Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | walls of one storey; writes its own IFC file |
-| BIM model validator (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7, storeys and wall heights (W1.207), openings in walls (W1.216); the drawing reader feeds it external walls from generated firm-style sheets |
-| The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only |
-| Plain wall quantities from the BIM model: wall height, face areas, centre line, outer girth; opening areas and wall areas net of openings | `bim/bimmodel/quantities.py` | [bim-model.md, storeys and wall heights](design/bim-model.md#storeys-and-wall-heights-w1207) | yes, on buildings drawn by code |
+| Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | outside walls of one storey, offered to the validator, on generated sheets and real plans |
+| Reader pieces for walls, room names, inside doors and levels | `bim/reader/job/` | [bim-reader-job.md](design/bim-reader-job.md) | yes, each tested on small drawn cases; the whole-job flow round them is designed only |
+| The rough rooms reading: a prototype, but where **every room and door result is run**: one floor's walls, rooms, inside doors into the BIM model. Its scorers: `proto/w1236/` (rooms), `proto/w1254/` (doors), `proto/w1268/` (walls) | `proto/w1232/` | [bim-reader-job.md](design/bim-reader-job.md#two-looks), how to run: [README](../proto/w1232/README.md) | rough, run by a Claude session; the AI's traces are [a known exception to principle 3](design/bim-reader-job.md#known-exception), waiting for Florin |
+| BIM model validator (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | yes: walls, wall types, storeys and heights, openings, rooms, dimension strings. Not: linings ([inside the building](design/bim-model-inside.md)) |
+| The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only (the drawing reader's labels come from a Claude session) |
+| Plain quantities from the BIM model: wall and opening areas, centre line, outer girth; partitions by type, floor and ceiling areas, inside doors by size | `bim/bimmodel/quantities.py` | walls and openings: [bim-model.md](design/bim-model.md#storeys-and-wall-heights-w1207); inside: [bim-model-inside.md](design/bim-model-inside.md#the-quantities) | yes; run on real floors for partitions, rooms and doors |
 | The list of a whole job: floors, ceilings, skirting, doors, wall lengths; questions, answers, not measured (W1.272) | `bim/joblist/` | [quantities.md](design/quantities.md) | yes, on buildings drawn by code; run once on one known house; no accuracy shown |
 | The rest of the quantities, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
-| Scorer, expected set, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
+| Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
 | Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [loop.md](design/loop.md) | yes |
 | Testing the reader: flavours, full circle, the two gates | `tests/`, `tools/real_run.py`, `tools/duplex_ai_run.py` | [testing.md](design/testing.md) | yes |
 | SQLite evidence and traces; IFC file from the BIM model | none | none: work plan W1.159, parking lot P221 | no |
@@ -144,7 +147,7 @@ flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
-    reader --> rjob["design/bim-reader-job.md<br/>a whole job: storeys, parts,<br/>heights, openings (level finders<br/>built, rest designed)"]
+    reader --> rjob["design/bim-reader-job.md<br/>a whole job: walls, rooms, inside<br/>doors, level finders built;<br/>the rest designed"]
     bim --> bm["design/bim-model.md"]
     bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (all built but linings:<br/>designed)"]
     bim --> list["design/quantities.md<br/>the list of a whole job"]
@@ -169,8 +172,9 @@ flowchart TD
 |---|---|
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
-| [design/bim-reader-job.md](design/bim-reader-job.md) | designed, not built but for the level finders (W1.222, W1.230): reading a whole job's outside walls into the BIM model: the drawing list, walls on every storey, parts, heights, openings; written from the outside-wall prototype |
+| [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, level finders; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights, windows |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
+| [results/inside.md](results/inside.md) | what each run inside the building found, by date; nobody has to read it, no rule lives only there |
 | [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
 | [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |

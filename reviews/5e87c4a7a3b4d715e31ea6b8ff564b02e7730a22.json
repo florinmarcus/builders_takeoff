@@ -1,0 +1,103 @@
+{
+  "tree": "5e87c4a7a3b4d715e31ea6b8ff564b02e7730a22",
+  "head": "419b3f1de95f582432f8d09d1b4681112895e360",
+  "base": "b121f07e6c655ecf4d13ff368a6987ae05eeffc5",
+  "branch": "claude/docs-w4.6",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T13:57:19Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.6.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/testing.md",
+      "problem": "The diagram under \"The isolation gates\" (line 122) still says \"leave-one-out (CI)\". This change's table row below it says the test is run by hand (`uv run pytest -q -m bim`), and the new which-check table says CI does not run those tests (P309). `tests/test_habit_isolation.py` marks its bench cases `bim`, so a developer reading the diagram would think CI guards a habit change when it does not.",
+      "fix": "Change the diagram node to \"leave-one-out (by hand, -m bim):<br/>every bench sheet<br/>without flavour H\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.6,
+      "tokens": {
+        "input": 92437,
+        "output": 1648
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 48.2,
+      "tokens": {
+        "input": 525066,
+        "output": 7108
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/domain-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/reader-extend.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/testing.md",
+        "architecture/flows.md",
+        "proto/w1232/README.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W4.6.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/testing.md",
+          "problem": "The diagram under \"The isolation gates\" (line 122) still says \"leave-one-out (CI)\". This change's table row below it says the test is run by hand (`uv run pytest -q -m bim`), and the new which-check table says CI does not run those tests (P309). `tests/test_habit_isolation.py` marks its bench cases `bim`, so a developer reading the diagram would think CI guards a habit change when it does not.",
+          "fix": "Change the diagram node to \"leave-one-out (by hand, -m bim):<br/>every bench sheet<br/>without flavour H\"."
+        }
+      ],
+      "seconds": 26.1,
+      "tokens": {
+        "input": 157924,
+        "output": 4064
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 87.0,
+  "tokens": {
+    "input": 775427,
+    "output": 12820
+  }
+}
