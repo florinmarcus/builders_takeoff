@@ -28,6 +28,7 @@ CAP = 12
 # Topics with a contract file to read first: any word of the topic that is a key here lists its files under
 # "Start here", before the search results (ADR 0057, kept by ADR 0095 for the BIM-model route).
 MAP, EVALS, TECH = "architecture/ARCHITECTURE.md", "architecture/design/evals.md", "architecture/design/tech-golden.md"
+GOLDEN = "architecture/design/golden-set.md"
 BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
 MODEL, INSIDE = "architecture/design/bim-model.md", "architecture/design/bim-model-inside.md"
 JOB = "architecture/design/bim-reader-job.md"
@@ -40,12 +41,14 @@ for _t in ("reader", "walls", "scale", "drawing", "pdf"):
 for _t in ("habit", "habits", "finder", "finders", "extend"):
     TOPICS[_t] = ["architecture/design/reader-extend.md", READER, "architecture/design/testing.md"]
 for _t in ("score", "scores", "bands", "judge", "pair judge", "node judge", "ledger", "compare", "rung", "mcnemar",
-           "drawings only", "headline", "line check", "dictionary"):
+           "drawings only", "headline"):
     TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
 for _t in ("s3", "calibrated", "calibrated take-off", "data map", "bucket", "s3 paths"):
     TOPICS[_t] = ["architecture/design/data-map.md", "evals/s3paths.py", "requirements/handover.md"]
-for _t in ("expected set", "plain judge", "answer key"):
+for _t in ("expected set", "answer key", "ideal set", "estimator team", "red team", "line check", "dictionary"):
+    TOPICS[_t] = [GOLDEN, EVALS, "decisions/0085-expected-set-in-our-terms.md", "decisions/0105-answer-key-holds-firm-and-our-lines.md"]
+for _t in ("plain judge",):
     TOPICS[_t] = [EVALS, "decisions/0085-expected-set-in-our-terms.md", "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
 for _t in ("map", "architecture", "docs", "navigation", "where"):
@@ -69,7 +72,7 @@ for _t in ("room", "rooms", "inside wall", "inside walls", "inside wall height",
 for _t in ("door", "doors", "inside door", "inside doors", "door schedule"):
     TOPICS[_t] = [JOB, INSIDE, "proto/w1232/README.md"]
 for _t in ("scorer", "golden set", "golden", "work set", "holdout"):
-    TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
+    TOPICS[_t] = [EVALS, GOLDEN, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
 for _t in ("gates", "gate", "loop", "hooks", "hook", "sync gate", "ci"):
     TOPICS[_t] = [LOOP, "architecture/flows.md", "tools/gates.py", "decisions/0072-reviews-run-in-the-push-gate-only.md"]
@@ -82,8 +85,10 @@ for _t in ("nrm", "rics", "rule cards"):
     TOPICS[_t] = ["context/README.md", "method/nrm1-rules.v1.json", "decisions/0049-nrm-quotes-live-in-a-private-repo.md"]
 for _t in ("parking", "parking lot", "ship"):
     TOPICS[_t] = ["requirements/parking-lot.md", "tools/parking.py", "decisions/0069-parking-lot-priority-and-cap.md"]
-for _t in ("context", "problem", "users", "production", "ship to a firm"):
+for _t in ("context", "problem", "users"):
     TOPICS[_t] = ["context/README.md", "production/README.md"]
+for _t in ("production", "ship to a firm"):
+    TOPICS[_t] = ["production/README.md", "context/README.md"]
 
 
 _BRANCH: str | None = None                      # set by load(): the branch git status named

@@ -186,7 +186,7 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
     cannot -> our line with the lead's own measured number (`default`, low) named by a gap; the lead may give it
     once 3 methods were tried (it is the 4th). With no own number the item is refused: remove it by hand, with a
     reason. Gaps for agreed lines over 10% from the firm's figure, and for whole elements the firm left out, are
-    added by the session before `answer_key freeze` (architecture/design/evals.md, step 5)."""
+    added by the session before `answer_key freeze` (architecture/design/golden-set.md, step 5)."""
     own = own_of(lead)
     firm_q = firm_q or {}
     ours, removed, gaps = [], [], []
