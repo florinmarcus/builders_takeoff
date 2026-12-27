@@ -301,7 +301,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | Step | What | What a firm gets | Mark, fixed before the run |
 |---|---|---|---|
 | **1** | **New partitions by type on one plan of B-002.** BIM model: `WallTypeIn`; type, status and height on inside walls; the `thickness`, `type-*`, `status-*`, `inside-height`, `lining-is-wall` checks; length and gross area by type. Reading: see below | **second firm: partition length and gross area by type**, each wall with its source; length alone where no height is printed | 80% of the partition runs counted by eye beforehand are held, and no lining among them; length by type within 10% of the length measured by hand on that count. Area is compared with our calibrated take-off and reported, not a mark: height is not known to be there |
-| 2 (built, [marks met on four of five floors](#result-of-inside-doors); five more jobs not run yet: [W1.254](../../requirements/briefs/W1.254.md)) | Doors and openings in inside walls, on B-004's known floors and F-007's ground floor first, not on step 1's partitions; the door schedule's sizes | door count by size; partition net area, both faces | fixed by the manager, 27 Dec, in place of "the count equals the count by eye": 80% of counted inside doors found in the right wall; of those with a printed leaf size, 80% with the held leaf's width within 10%; no false door without a flag. Net area is reported, not a mark: every partition with a door has one, or its missing number is named |
+| 2 (built, [marks met on four of five floors](#result-of-inside-doors); [not met on five more jobs](#result-of-inside-doors-on-five-more-jobs), W1.257) | Doors and openings in inside walls, on B-004's known floors and F-007's ground floor first, not on step 1's partitions; the door schedule's sizes | door count by size; partition net area, both faces | fixed by the manager, 27 Dec, in place of "the count equals the count by eye": 80% of counted inside doors found in the right wall; of those with a printed leaf size, 80% with the held leaf's width within 10%; no false door without a flag. Net area is reported, not a mark: every partition with a door has one, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
 | 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks), [W1.246](#result-of-ends-run-on), outside corners [W1.247](#result-of-outside-corners), [W1.248](#result-of-one-word-one-slit)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
@@ -1014,6 +1014,58 @@ built on these five floors, and code was fitted while the count of doors was in 
     F-007: 2 section sheets name floor to ceiling and floor to floor heights. A type's greatest height is a limit, not each wall's own height.
 - **After W1.256** (the schedule reader's rules made strict) the ten saved answers were run again: the same doors, tags, sizes and doubts, so the table stands.
 - Lift doors (6) are not in the numbers; none was held as a door.
+
+<a id="result-of-inside-doors-on-five-more-jobs"></a>
+### Result of the inside doors on five more jobs (W1.257, 27 Dec 2026)
+
+**The marks are not met.** Code, prompt and words as merged; rules and hashes were pushed before the first reading ([brief](../../requirements/briefs/W1.257.md)). These floors are known from the rooms work and the door count, and the door finder saw them for the first time: **a first run, not a blind one.**
+Two readings, reading 1 / 2. The ceiling: doors with a held wall between the right two rooms.
+
+| Floor | Doors | Ceiling | At the right place | **Found, in the right wall** | Sure | With a printed width | **Held within 10%** |
+|---|---|---|---|---|---|---|---|
+| F-005 ground | 12 | 9 / 9 | 2 / 2 | **2 / 2 (17%)** | 0 / 0 | 11 | 0 / 0 |
+| F-008 ground | 25 | 25 / 25 | 21 / 21 | 21 / 21 (84%) | 1 / 1 | 25 | 2 / 2 |
+| F-008 first | 40 | 32 / 36 | 19 / 20 | **14 / 19 (35% / 48%)** | 1 / 1 | 40 | 3 / 3 |
+| F-009 ground | 16 | 12 / 12 | 15 / 15 | **12 / 12 (75%)** | 0 / 0 | no schedule | - |
+| F-011 ground | 12 | 12 / 12 | 2 / 5 | **2 / 5 (17% / 42%)** | 2 / 4 | 12 | 0 / 0 |
+| F-011 first | 9 | 7 / 7 | 4 / 4 | **3 / 3 (33%)** | 2 / 2 | 9 | 0 / 0 |
+| F-012 ground | 10 | 9 / 9 | 9 / 9 | 9 / 9 (90%) | 0 / 0 | 8 | 0 / 0 |
+| F-012 first | 9 | 9 / 9 | 8 / 8 | 8 / 8 (89%) | 0 / 0 | no schedule | - |
+| **All** | **133** | **115 / 119** | **80 / 84** | **71 / 79 (53% / 59%)** | **6 / 8 (5% / 6%)** | **105** | **5 / 5 (5%)** |
+
+- **Mark 1 (80% found):** met on 3 of 8 floors. F-009 finds every door its walls allow; its ceiling is 75%.
+- **Mark 2 (80% of printed widths):** failed on all 6 floors with a schedule. It is worse than it looks: only 2 of the 5 widths were read off a schedule. The other 3 were measured on the plan, with a question, and the scorer's rule counts them because the door has a tag.
+- **Mark 3: met.** No false door, wrong size or wrong tag without a flag. Two places on F-005 are no counted door, both with questions; by eye they are the two ends of one wide sliding door. One width on F-012 is wrong, measured and flagged.
+- **Every sure door looked at on its sheet:** 8 different doors, all right in place, wall, kind, tag and hole. But 6 of the 8 hold only the hole though the schedule prints the leaf too, and no question says so.
+- 16 AI calls, 15 minutes of running (0.5 to 1.7 a reading), none refused. No door was missed for a wrong answer of the AI.
+
+**Why doors were missed** (62 / 54), one cause each, by eye on the sheet:
+
+| Cause | Over the ceiling: no wall or room to stand in | Under it: the finder's own |
+|---|---|---|
+| **the swing is drawn dashed**, so its pieces do not touch and no curve is seen; a label or frame lines hide the break | 5 / 5 | **34 / 30** |
+| a sliding or pocket door: no swing, and the wall's faces or the panel are drawn through | 1 / 1 | 8 / 8 |
+| the wall at the door is not held | 3 / 3 | 1 / 1 |
+| a room beside it is not held as counted | 9 / 5 | - |
+| a door drawn shut, no swing | - | 1 / 1 |
+| **All** | **18 / 14** | **44 / 40** |
+
+**Why no printed width was read** (103 / 103 of 105). The first cause that stops it; many doors have two:
+
+| Cause | Doors | Of these, also with no place |
+|---|---|---|
+| F-008: its row is on a later page; the reader opens the first page of a schedule only (they have 3 and 4) | 50 / 50 | 19 / 18 |
+| F-011: the leaf's heading holds no word we take for a leaf | 21 / 21 | 15 / 12 |
+| F-005: the size's heading has words we do not know; and the tags stand on two lines, which are not joined | 11 / 11 | 9 / 9 |
+| F-012: the plan prints no tag at the door | 7 / 7 | - |
+| F-012: a heading word we do not know | 1 / 1 | - |
+| F-008: no place for the door | 6 / 6 | 6 / 6 |
+| F-008: two tags as near, or the row's own size not readable | 7 / 7 | - |
+
+**The biggest cause is the dashed swing.** A finder that joins the dashes of one circle would win at most 34 / 30 doors: found 105 / 109 of 133 (79% / 82%), and five floors at 80% or more in place of three. It would not lift the widths: at most 6 more, all on F-008. That needs the schedule read to its last page (31 / 32 doors have
+nothing else known in their way, up to 50 with the dashes), then heading words for three jobs. These are upper limits, counted and not tried. Nothing was changed after the result was seen (P296, P297, P298).
+
+What this says of the first run: B-004 and F-007 draw their swings as whole lines, and each of their schedule sheets is one page. The finder was right for those two offices and had met no other.
 
 ## What the documents in git cannot tell us
 
