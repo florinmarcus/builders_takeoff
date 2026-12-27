@@ -123,7 +123,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         raise SystemExit("the answer is refused: ids missing or unknown, or a word outside the set")
 
     # the tags: on this sheet first, then on the others that line up with it
-    rows = together(r for f in more["schedules"] for r in read_pages((s.words, s.rules) for s in read_door_sheets(Path(f))).rows.values())
+    rows = together(r for f in more["schedules"] for r in read_pages((s.words, s.rules) for s in read_door_sheets(Path(f))).values())
     x0, y0, x1, y1 = cfg["plan_box_mm"]
     tags = [Tag(t.mark, (t.at[0] * k, -t.at[1] * k), own=True) for t in tags_on(page.words, rows) if x0 <= t.at[0] <= x1 and y0 <= t.at[1] <= y1]
     here = {t.mark for t in tags}

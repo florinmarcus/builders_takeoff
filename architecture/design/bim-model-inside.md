@@ -1012,7 +1012,7 @@ built on these five floors, and code was fitted while the count of doors was in 
   - On the five floors all 321 / 337 inside walls held lack a height, the 98 / 96 with a door in them included.
   - The sheets we hold do print heights, but no step reads them (looked up as text, 27 Dec, a count only). B-004: 3 wall type sheets print a greatest height by type and floor, for all four floors; 8 ceiling plans print some floor to ceiling heights; 3 sections print floor levels.
     F-007: 2 section sheets name floor to ceiling and floor to floor heights. A type's greatest height is a limit, not each wall's own height.
-- **After W1.256** (the schedule reader's rules made strict) the ten saved answers were run again: the same doors, tags, sizes and doubts, so the table stands.
+- **After W1.256** (the schedule reader's rules made strict) the ten saved answers were run again: the same doors, tags, sizes and doubts, so the table stands. **Since W1.259 only 8 / 8 of these doors are sure, not 92 / 91;** found doors and widths are the same ([why](#result-of-the-schedule-reader)).
 - **Widths counted apart since W1.258:** all 100 / 100 were read off a schedule. 6 / 6 more doors with a printed width are held with one measured on the plan; 3 / 3 of those are within 10%. They were never in the 100.
 - Lift doors (6) are not in the numbers; none was held as a door.
 
@@ -1064,41 +1064,53 @@ Two readings, reading 1 / 2. The ceiling: doors with a held wall between the rig
 | F-008: two tags as near, or the row's own size not readable | 7 / 7 | - |
 
 **The biggest cause is the dashed swing.** A finder that joins the dashes of one circle would win at most 34 / 30 doors: found 105 / 109 of 133 (79% / 82%), and five floors at 80% or more in place of three. It would not lift the widths: at most 6 more, all on F-008. That needs the schedule read to its last page (31 / 32 doors have
-nothing else known in their way, up to 50 with the dashes; [done since](#result-of-the-schedule-reader): 20 / 21 won), then heading words for three jobs. These are upper limits, counted and not tried. Nothing was changed after the result was seen (P296, P297, P298).
+nothing else known in their way, up to 50 with the dashes; [done since](#result-of-the-schedule-reader): 28 / 29 won), then heading words for three jobs. These are upper limits, counted and not tried. Nothing was changed after the result was seen (P296, P297, P298).
 
 What this says of the first run: B-004 and F-007 draw their swings as whole lines, and each of their schedule sheets is one page. The finder was right for those two offices and had met no other.
 
 <a id="result-of-the-schedule-reader"></a>
-### Result of the schedule read whole, on all 13 known floors (W1.258, 27 Dec 2026)
+### Result of the schedule read whole, every cell accounted for, on all 13 known floors (W1.258 and W1.259, 27 Dec 2026)
 
-The 26 saved readings run again with their saved AI answers: no AI call, the same places and the same doors. **Not blind:** these schedules were seen. From here on mark 2 counts only widths **read off a schedule**; a width measured on the plan is counted apart. Reading 1 / 2:
+[The rule](bim-reader-job.md#inside-doors). The 26 saved readings run again with their saved AI answers: no AI call, the same places and the same doors. **Not blind:** these schedules were seen. From here on mark 2 counts only widths **read off a schedule**; a width measured on the plan is counted apart. Reading 1 / 2:
 
-| | Five floors built on | Eight floors of five more jobs |
+| Step, each on top of the one above | Five floors built on (118 doors, 111 widths): sure | widths read, within 10% | Eight floors of five more jobs (133 doors, 105 widths): sure | widths read, within 10% |
+|---|---|---|---|---|
+| before | 92 / 91 | 100 / 100 (90%) | 6 / 8 | 2 / 2 (2%) |
+| a size not understood is a question (W1.258) | 92 / 91 | 100 / 100 | 0 / 0 | 2 / 2 |
+| every page, two-line tags, plain heading words (W1.258) | 92 / 91 | 100 / 100 | 0 / 0 | 22 / 23 (21% / 22%) |
+| **every cell accounted for (W1.259)** | **8 / 8 (7%)** | 100 / 100 | 0 / 0 | 22 / 23 |
+| half millimetres read (W1.259) | 8 / 8 | **100 / 100 (90%)** | 0 / 0 | **30 / 31 (29% / 30%)** |
+
+- Found doors do not move: 104 / 103 and 71 / 79. No wrong size, wrong tag or false door without a flag at any step.
+- Widths measured on the plan, apart: 6 / 6 on the five floors, 3 / 3 of them within 10%; on the eight 48 / 49 before, 16 / 17 within 10%, and 20 / 20 now, 5 / 5 within 10%.
+- **Mark 2 is still failed on the eight floors.** Read off a schedule: F-008 ground 15 / 15 of 25, F-008 first 14 / 15 of 40, F-012 ground 1 / 1 of 8, F-005 and F-011 none of 11 and 21. All are questions.
+
+**What the rule costs, and which column did it.** All 84 / 83 doors that stopped being sure are B-004's; F-007 keeps its 8. Their sizes are held as before, now as questions. A door has more than one such column:
+
+| Job | Columns with a number we do not read | Doors held by it |
 |---|---|---|
-| doors counted; with a printed width | 118; 111 | 133; 105 |
-| found | 104 / 103, unchanged | 71 / 79, unchanged |
-| **sure** before | 92 / 91 | 6 / 8 |
-| **sure** with the first change alone: a size not understood is a question | 92 / 91 | **0 / 0** |
-| **sure** with all of it | 92 / 91 | **0 / 0** |
-| **width read off a schedule, within 10%**, before | 100 / 100 (90%) | 2 / 2 (2%) |
-| the same, with all of it | 100 / 100 (90%) | **22 / 23 (21% / 22%)** |
-| width measured on the plan: doors, and within 10%, before | 6 / 6, 3 / 3 | 48 / 49, 16 / 17 |
-| the same, with all of it | 6 / 6, 3 / 3 | 28 / 28, 13 / 13 |
-| wrong size, wrong tag or false door without a flag | 0 / 0 | 0 / 0 |
+| B-004 | the door's type; the specification clause; the gap under the leaf; the finish; the ironmongery set: all five on every door | 91 / 91, of which 84 / 83 were sure |
+| B-004 | the sound rating | 14 / 14, all were sure |
+| F-008 | the leaf's size, still to follow; a sentence on hinges with their places in mm | 29 / 30 |
+| F-008 | the fire rating, with letters after it that we do not know | 12 / 12 |
+| F-008 | a wall's thickness over 300 mm | 1 / 1 |
+| F-011 | the door's width and height, under headings that do not say leaf | 6 / 9 |
+| F-005 | the size's heading with words of its own; the drawing's number | 2 / 2 |
+| F-012 | the size, whose is not said; the material; the fire rating's heading | 1 / 1 |
+| F-012 | the hole, said in words | 1 / 1 |
 
-- **Mark 2 is still failed on the eight floors.** Read off a schedule: F-008 ground 11 / 11 of 25, F-008 first 10 / 11 of 40, F-012 ground 1 / 1 of 8, F-005 and F-011 none of 11 and 21.
-- **Every schedule-read width on these floors is a question,** none is sure. For 10 / 13 found doors of F-008 the only doubt is that the leaf's size is still to be settled: the hole is printed, its leaf is not.
-- The wrong width W1.257 names on F-012 was a measured one. It is still held and still flagged; it now counts among the measured.
+- **To win B-004's 84 / 83 back, all five columns must be taught;** four of the five win none. 14 of the doors need the sound rating too.
+- For 8 / 11 found doors of F-008 the leaf's size and the hinge sentence are the only doubts.
 
-**Why a printed width is not read off the schedule** (83 / 82 of 105), the first cause:
+**Why a printed width is not read off the schedule** (75 / 74 of 105), the first cause:
 
 | Cause | Doors |
 |---|---|
 | no place held for the door (mostly dashed swings, P296) | 49 / 45 |
 | two tags as near to one door, or one to two (F-008) | 11 / 11 |
-| the row found, its size not readable: F-008 prints half millimetres (8), F-005 has heading words of its own (2) | 10 / 10 |
 | the plan prints no tag at the door (F-012) | 7 / 7 |
 | the leaf's heading does not say leaf (F-011) | 6 / 9 |
+| the size's heading has words of its own (F-005) | 2 / 2 |
 
 ## What the documents in git cannot tell us
 

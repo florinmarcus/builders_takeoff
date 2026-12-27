@@ -897,12 +897,12 @@ flowchart LR
 - **The schedule** (`door_schedule.py`). Two rules, one for a column and one for a table (W1.256):
   - **A column counts only for what its own heading says.** Hole, frame, clear way, leaf, fire, room or mark: it counts only when every word of the heading is known for that kind (words in `door_words.json`). A count (number of leaves, quantity) or a thickness is no size, no mark, and no word about a width. A heading that names a leaf or a hole and more than we know is a question.
   - **A table is a door schedule only if** its headings give a mark and at least one size of a door, its leaf or its hole, or its own title says door schedule. Else it gives no rows, so no tags. A title line that speaks of doors, windows or a schedule is read like a heading: a word we do not know makes the rows questions, and so does a table where nothing says door. A bare "No" may be a row's number: a question. A schedule for windows too counts only with a leaf column.
-  - **A door's size is sure only when every cell of its schedule row is accounted for (W1.259).** Each cell is one of three: empty or a "nothing" word ("n/a", "-"); fully read as what its own heading says; or free text with no number in it. Anything else, in any column, makes the door a question that names the column.
+  - **A door's size is sure only when every cell of its schedule row is accounted for (W1.259).** Each cell is one of three: empty or a "nothing" word ("n/a", "-"); fully read as what its own heading says; or free text with no number in it. Anything else, in any column, makes the door a question that names the column. A heading is a cell too: a number in it makes its rows questions.
     - No list of the ways a number may be written decides this. The forms that count as read are few, matched whole, and only under a heading understood for that kind:
 
       | Heading understood as | Read when the whole cell is |
       |---|---|
-      | hole, leaf | the size its heading names, in mm, whole or ending in .5; words there ("to follow") are a question too |
+      | hole, leaf | the size its heading names, in mm, whole or ending in .5; words there ("to follow") are a question too. A bare "Leaf", with no word of size, may hold words ("solid") |
       | frame, clear way | the size its heading names |
       | mark | one code: letters and numbers joined by a dot, a dash, a stroke or an underscore; or a letter or two and a number |
       | room | names, and a number of one or two digits right after a room word (`room_words`), with a room word or nothing after it |
@@ -936,21 +936,28 @@ flowchart LR
 
 - **What list 2 found.** Five had one cause: a title was not held to the rule for headings, so door types, kitchen units, gates, hatches and doors to be removed read as doors. Now a title has the rule too. The sixth is a row for a range of marks: no single tag on a plan is that mark, so its doors get no size.
 - **What list 3 found.** A height typed under the width. Against a drawn leaf it was a question already; a place with no swing has none to compare. There a printed leaf over 1.4 m is now a question. A smaller misprint at such a place would still pass.
-- **Outcomes** of the 57 drawn cases, since W1.258: right 8, a question on at least one row 40, no rows 9. Right: counts of hinges, orders or row numbers beside the marks; ironmongery or windows below the doors; a thickness beside the size.
-  Questions: a count of leaves beside one width; a lining or a handle beside the size (since W1.258); two heading rows; a column for each leaf; two leaf widths; an active leaf; frame and leaf in one heading; height before width; two sizes or a count in one cell; other units; a size of no said thing. No rows: revisions, types and ironmongery alone; windows and doors with holes only; marks along the top; two tables side by side; floor, room or drawing numbers for marks.
+- **Outcomes** of the 57 drawn cases, since W1.259: right 6, a question on at least one row 42, no rows 9. Right: a count of hinges or row numbers beside the marks, ironmongery or windows below the doors, a wall's thickness beside the size.
+  Questions: a count of leaves beside one width; a lining or a handle beside the size (since W1.258); item numbers and odd thicknesses (since W1.259); two heading rows; a column for each leaf; two leaf widths; an active leaf; frame and leaf in one heading; height before width; two sizes or a count in one cell; other units; a size of no said thing. No rows: revisions, types and ironmongery alone; windows and doors with holes only; marks along the top; two tables side by side; floor, room or drawing numbers for marks.
 
-**Four more lists after W1.258's changes**, each written with the reader standing still, now with pages, and with the hole checked beside the leaf (`UNSEEN_PAGES`). A hidden leaf is a hole held as sure while the row prints a leaf we did not read.
+**Five more lists, four after W1.258's changes and one after W1.259's**, each written with the reader standing still, now with pages, and with the hole checked beside the leaf (`UNSEEN_PAGES`). A hidden leaf is a hole held as sure while the row prints a leaf we did not read.
 
 | List | Tables | Sure and wrong, at first | A leaf hidden, at first | Now |
 |---|---|---|---|---|
 | 4 | 33 | 5 | 3 | 0 |
 | 5 | 30 | 1 | 7 | 0 |
 | 6 | 20 | 2 | 4 | 0 |
-| 7 | 18 | 2 | 3 | 1 wrong, 1 hidden: the two limits below |
+| 7 | 18 | 2 | 3 | 1 wrong: a gate, below |
+| 8, after the rule that every cell is accounted for (W1.259) | 36 | 2 | 4 | 2 wrong, 3 hidden: the limits below |
 
 - **What they found.** Another table overleaf or under a line in the same columns; a bare "ID", which may be a row's number; and a leaf's width in a notes, type, room, fire or mark cell, in other units, or run together with its height.
-- **Two known limits, not mended.** A gate listed among the doors in a table called a door schedule is read as a door. A width typed under a thickness heading is not seen: walls are that thick too.
-- The last list still found something, so another would too. These lists show how the reader fails; they do not prove that it cannot.
+- **The rule tested by script (W1.259).** Digits in 55 written forms and 3 numbers are put in every cell of three good rows, alone, before and after what stands there. No sure size comes out unless the cell is on a short list written by hand of what may be read, and the size held is the one printed.
+- **List 8 met no number in a row's own cell that passed.** What it found stands outside the row's cells or is no number: a size in a heading (mended: a heading is a cell too), and the limits below.
+- **Known limits, not mended.**
+  - A size in words ("seven ninety") or Roman numbers under a heading that names no size: the rule counts numbers.
+  - A size for all doors said outside the table, or in a line that reads as a door's row of its own ("Note 1"): only the rows beside a line with no mark are questions.
+  - A gate among the doors of a door schedule reads as a door. A row for a range of marks ("Q1-Q4") is read, but no single tag is that mark.
+  - A misprint that is itself a good size, as leaf and frame widths changed round, is held as printed unless it is more than 15% off the drawn leaf.
+  - A mark that holds a size ("D1/790") is one code: it counts only for a tag printed exactly so.
 
 **Limits.** The cost is sizes lost to questions, or whole tables unread. A firm's own word in a heading or a title (a job's name, "fire door schedule") needs a line in the words file; until then its rows are questions. The lists are ours: they show what we thought of, not every table, and list 2 shows that a list written with the reader
 proves little. Only two firms' real schedules have been read.

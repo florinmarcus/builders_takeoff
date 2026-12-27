@@ -45,32 +45,23 @@ class Row:
 
 
 @dataclass(frozen=True)
-class Schedule:
-    rows: dict[str, Row]
-    headings: tuple[tuple[str, str], ...]  # each column's heading and what it was read as
-
-
-@dataclass(frozen=True)
 class _Table:
     xs: tuple[float, ...]                 # the columns' rules
     ys: tuple[float, ...]                 # the rows' rules
 
 
-def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]]) -> Schedule:
+def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]]) -> dict[str, Row]:
     """Every ruled table that is a door schedule on the pages of one file, in order: words and straight rules as displayed, mm, y down. The first
     table of a page goes on from the last of the page before when its columns stand at the same places and it says nothing else of itself: then
     the headings printed there hold for it too."""
     rows: list[Row] = []
-    heads: list[tuple[str, str]] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
         for n, t in enumerate(_tables(rules)):
-            got, goes = _read(t, words, rows, going if n == 0 else None)
-            heads += got
-            last = max(last, (t.ys[-1], goes), key=lambda x: x[0])
+            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None)), key=lambda x: x[0])
         going = last[1]
-    return Schedule(together(rows), tuple(dict.fromkeys(heads)))
+    return together(rows)
 
 
 def together(rows: Iterable[Row]) -> dict[str, Row]:
@@ -208,12 +199,11 @@ def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
         {_plain(x) for x in title} <= {"", *map(_plain, before.title)})
 
 
-def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None) -> tuple[list[tuple[str, str]], _Going | None]:
-    """Adds the rows under each heading row of the table to `rows`; gives its headings, and what it leaves for the next page. Several tables may
+def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None) -> _Going | None:
+    """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page. Several tables may
     stand one under the other in the same columns: a new heading, or a title between the rows, starts afresh. `before`: the last table before."""
     mine = [w for w in words if t.xs[0] - 1 <= _mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - HEAD_MM <= _mid(w)[1] <= t.ys[-1]]
     title = _lines([w for w in mine if _mid(w)[1] < t.ys[0]])
-    heads: list[tuple[str, str]] = []
     columns: list[_Column] = []
     mark, two_rows, begun = None, False, False
     forms: frozenset[str] = frozenset()
@@ -225,18 +215,17 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
         cells = [_cell(mine, xa, ya, xb, yb) for xa, xb in zip(t.xs, t.xs[1:], strict=False)]
         now = [_column(c) for c in cells]
         at = None if any(re.search(r"\d{3}", c) for c in cells) else _mark_column(now)
-        line, alone = _plain(" ".join(cells)), sum(bool(c) for c in cells) == 1
+        printed, line, alone = " ".join(cells), _plain(" ".join(cells)), sum(bool(c) for c in cells) == 1
         form = "" if mark is None else re.sub(r"\d+", "0", _plain(cells[mark]))
         only_mark = mark is not None and _number_in(cells[mark]) and (form in forms or FORMS["mark"].fullmatch(cells[mark]))
         title_like = alone and not only_mark and (_strange(line) or _says("windows", line))
-        if at is None and mark is not None and not cells[mark] and _number_in(line) and not (alone and _names(line, WORDS["title"])):
+        if at is None and mark is not None and _number_in(printed) and not _number_in(cells[mark]) and not (alone and _names(printed, WORDS["title"])):
             unmarked = "a line of the table beside the row has no mark of its own"                     # a part of the row above, or of the one below
             if rows and (begun or on):
                 rows[-1] = replace(rows[-1], unread=rows[-1].unread or unmarked)
         if at is not None:
             columns, mark, two_rows, begun = now, at, False, False
             on, forms, other, unmarked = False, frozenset(), "", ""
-            heads += [(" ".join(h.split()), " ".join((c.kind, c.side)) if c.sure else "") for h, c in zip(cells, now, strict=True)]
         elif mark is not None and re.search(r"\d", cells[mark]) and len(cells[mark].split()) <= 2 and not title_like:
             begun = True
             if (told := _schedule(columns, mark, title)) is not None:
@@ -246,14 +235,14 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
                 rows.append(_row(cells, columns, mark, two_rows, [x for x in (told, other, unmarked) if x and x != "windows"], told == "windows"))
                 unmarked = ""
         elif _says("doors", line) or _says("windows", line):
-            title, other = [" ".join(" ".join(cells).split())], ""
+            title, other = [" ".join(printed.split())], ""
         elif mark is not None and _strange(line) and ((alone and (begun or on or cells[mark])) or (begun and cells[mark])):
             other = "a line between the rows may be another table's title"
         elif on and not begun and not alone:                              # overleaf, a first row of words: headings of its own
             mark = None
         elif mark is not None and not begun and any(c.side or c.kind for c in now):
             two_rows = True
-    return heads, None if mark is None else _Going(t.xs, tuple(columns), mark, two_rows, tuple(title), forms, other)
+    return None if mark is None else _Going(t.xs, tuple(columns), mark, two_rows, tuple(title), forms, other)
 
 
 def _strange(text: str) -> bool:
@@ -292,7 +281,7 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
     seen: dict[tuple[str, str], set[float]] = defaultdict(set)
     pairs: set[tuple[tuple[float, float], ...]] = set()
     said: set[str] = set()
-    doubts = list(why)
+    doubts = [*why, *(f"the heading \"{' '.join(c.heading.split())}\" prints a number" for c in columns if _number_in(c.heading))]
     rooms, fire = [], "not said"
     for n, (cell, c) in enumerate(zip(cells, columns, strict=True), 1):
         text = " ".join(cell.split())
@@ -394,4 +383,4 @@ def _says(name: str, plain: str) -> bool:
     return any(re.search(w, plain) for w in WORDS[name])
 
 
-__all__ = ["Row", "Schedule", "read_pages", "together"]
+__all__ = ["Row", "read_pages", "together"]

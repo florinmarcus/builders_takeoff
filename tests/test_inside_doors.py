@@ -242,7 +242,7 @@ FULL = ["Ref", "Location", "Structural Width", "Structural Height", "Frame Width
 def test_the_heading_says_which_number_is_the_hole_the_frame_and_the_leaf():
     rows = [["D1", "Lobby", "900", "2100", "880", "800", "2050", "FD30S"], ["D2", "Blue room", "1580", "2100", "780", "740", "2050", "-"]]
     s = read_schedule(*table(FULL, rows))
-    a, b = s.rows["D1"], s.rows["D2"]
+    a, b = s["D1"], s["D2"]
     assert (a.hole_w, a.hole_h, a.leaves, a.fire, a.rooms) == (0.900, 2.100, ((0.800, 2.050),), "FD30S", ("Lobby",))
     assert (b.hole_w, b.leaves, b.fire) == (1.580, ((0.740, 2.050),), "none")
 
@@ -251,64 +251,64 @@ def test_the_columns_in_another_order_give_the_same_sizes():
     order = [6, 4, 0, 2, 5, 3, 1, 7]
     row = ["D1", "Lobby", "900", "2100", "880", "800", "2050", "FD30S"]
     s = read_schedule(*table([FULL[i] for i in order], [[row[i] for i in order]] * 1 + [[("D2" if i == 0 else row[i]) for i in order]]))
-    assert (s.rows["D1"].hole_w, s.rows["D1"].leaves) == (0.900, ((0.800, 2.050),))
+    assert (s["D1"].hole_w, s["D1"].leaves) == (0.900, ((0.800, 2.050),))
 
 
 def test_the_clear_way_is_never_the_leaf_and_a_size_cell_gives_both_leaves():
     heads = ["Mark", "From Room", "To Room", "Clear\nwidth", "SO Width", "SO Height", "Leaf Size"]
     s = read_schedule(*table(heads, [["A.1", "Lobby", "Den", "1250", "1370", "2110", "640 x (2060-5)\nx 45,"], ["A.2", "Lobby", "WC", "750", "890", "2110", "810 x 2060 x 45"]]))
-    assert s.rows["A.2"].leaves == ((0.810, 2.060),) and s.rows["A.2"].rooms == ("Lobby", "WC") and s.rows["A.2"].hole_w == 0.890
-    assert s.rows["A.1"].leaves == ((0.640, 2.055),)
+    assert s["A.2"].leaves == ((0.810, 2.060),) and s["A.2"].rooms == ("Lobby", "WC") and s["A.2"].hole_w == 0.890
+    assert s["A.1"].leaves == ((0.640, 2.055),)
     two = read_schedule(*table(heads, [["A.1", "Lobby", "Den", "1250", "1370", "2110", "640 x 2060,\n640 x 2060"], ["A.2", "", "", "", "", "", ""]]))
-    assert two.rows["A.1"].leaves == ((0.640, 2.060), (0.640, 2.060))
+    assert two["A.1"].leaves == ((0.640, 2.060), (0.640, 2.060))
 
 
 def test_numbers_under_no_known_heading_give_no_size():
     s = read_schedule(*table(["Ref", "Width", "W2"], [["D1", "900", "800"], ["D2", "790", "740"]]))
-    assert s.rows["D1"].hole_w is None and s.rows["D1"].leaves == ()
-    assert "D1" in s.rows and s.rows["D1"].unread                                          # it holds numbers nobody can name
+    assert s["D1"].hole_w is None and s["D1"].leaves == ()
+    assert "D1" in s and s["D1"].unread                                          # it holds numbers nobody can name
 
 
 def test_a_table_with_no_rules_and_one_of_windows_give_no_rows():
     rows = [["D1", "Lobby", "900", "2100", "880", "800", "2050", "-"], ["D2", "Lobby", "900", "2100", "880", "800", "2050", "-"]]
-    assert read_schedule(*table(FULL, rows, ruled=False)).rows == {}
+    assert read_schedule(*table(FULL, rows, ruled=False)) == {}
     windows = ["Ref", "Location", "Structural Width", "Structural Height"]
-    assert read_schedule(*table(windows, [["W1", "Lobby", "900", "2100"], ["W2", "Lobby", "900", "1000"]], title="Window Schedule")).rows == {}
+    assert read_schedule(*table(windows, [["W1", "Lobby", "900", "2100"], ["W2", "Lobby", "900", "1000"]], title="Window Schedule")) == {}
 
 
 def test_a_schedule_that_is_not_for_doors_gives_no_rows():
     rows = [["R1", "Lobby", "900", "2100"], ["R2", "Lobby", "900", "2100"]]
     heads = ["Ref", "Location", "Structural Width", "Structural Height"]
-    assert read_schedule(*table(heads, rows, title="Hatch Schedule")).rows == {}
-    assert read_schedule(*table(heads, rows, title="Windows, for doors see A2")).rows == {}
-    assert set(read_schedule(*table(heads, rows, title="Doors")).rows) == {"R1", "R2"}
+    assert read_schedule(*table(heads, rows, title="Hatch Schedule")) == {}
+    assert read_schedule(*table(heads, rows, title="Windows, for doors see A2")) == {}
+    assert set(read_schedule(*table(heads, rows, title="Doors"))) == {"R1", "R2"}
 
 
 def test_the_mark_is_the_doors_not_its_types():
     s = read_schedule(*table(["Type Mark", "Mark", "Door Leaf Width"], [["T3", "D1", "800"], ["T3", "D2", "740"]]))
-    assert set(s.rows) == {"D1", "D2"} and s.rows["D2"].leaves == ((0.740, None),)
+    assert set(s) == {"D1", "D2"} and s["D2"].leaves == ((0.740, None),)
 
 
 @pytest.mark.parametrize("cell", ["2060 x 810", "810 x 9999", "640 x 2060, 640 x 2060, 640 x 2060", "800/740"])
 def test_a_leaf_size_that_cannot_be_read_for_sure_says_so(cell):
     s = read_schedule(*table(["Mark", "Room", "Leaf Size"], [["D1", "Lobby", cell], ["D2", "Lobby", "810 x 2060"]], wide=70))
-    assert s.rows["D1"].unread and not s.rows["D2"].unread
+    assert s["D1"].unread and not s["D2"].unread
 
 
 def test_a_width_no_door_has_is_not_read():
     s = read_schedule(*table(["Mark", "Room", "Door Leaf Width"], [["D1", "Lobby", "8000"], ["D2", "Lobby", "800"]]))
-    assert s.rows["D1"].unread and s.rows["D1"].leaves == ()
+    assert s["D1"].unread and s["D1"].leaves == ()
 
 
 def test_a_heading_that_says_both_leaves_is_not_doubled():
     s = read_schedule(*table(["Mark", "Room", "Width both leaves"], [["D1", "Lobby", "1480"], ["D2", "Lobby", "1480"]]))
-    assert s.rows["D1"].leaf_is == "both leaves" and printed_size(s.rows["D1"], 2, 1.48).leaf_w == 1.480
+    assert s["D1"].leaf_is == "both leaves" and printed_size(s["D1"], 2, 1.48).leaf_w == 1.480
 
 
 def test_a_mark_printed_twice_in_the_schedule_with_two_sizes_is_doubtful():
     a = ["D1", "Lobby", "900", "2100", "880", "800", "2050", "-"]
     s = read_schedule(*table(FULL, [a, ["D1", "Lobby", "790", "2100", "780", "740", "2050", "-"]]))
-    assert s.rows["D1"].unread
+    assert s["D1"].unread
 
 
 # ---- tables the reader was not made for ----------------------------------------------------------------------------
@@ -420,7 +420,7 @@ def test_no_table_the_reader_was_not_made_for_gives_a_sure_wrong_size(tables, tr
     for k, (title, heads, rows) in enumerate(tables):
         w, r = table(heads, rows, title=title, y0=20 + 60 * k, wide=45)
         words, rules = words + w, rules + r
-    rows = read_schedule(words, rules).rows
+    rows = read_schedule(words, rules)
     did = set()
     for mark, r in rows.items():
         for drawn in (None, true.get(mark, 0) / 1000 or None):
@@ -450,7 +450,7 @@ def pair_row(head, width, hole=None):
     heads, cells = ["Mark", "Room", head], ["D1", "Lobby", width]
     if hole:
         heads, cells = [*heads, "Structural Width"], [*cells, hole]
-    return read_schedule(*table(heads, [cells, ["D2", *cells[1:]]], wide=70)).rows["D1"]
+    return read_schedule(*table(heads, [cells, ["D2", *cells[1:]]], wide=70))["D1"]
 
 
 @pytest.mark.parametrize("width", ["1480", "740"])
@@ -487,32 +487,32 @@ CELLS = [
 
 @pytest.mark.parametrize("heads, cells, widths, leaf_is, fire, doubt", CELLS)
 def test_what_a_row_holds_and_doubts(heads, cells, widths, leaf_is, fire, doubt):
-    r = read_schedule(*table(heads, [cells], wide=45)).rows["D1"]
+    r = read_schedule(*table(heads, [cells], wide=45))["D1"]
     assert [round(1000 * w) for w, _ in r.leaves] == widths and r.fire == fire and leaf_is in (None, r.leaf_is)
     assert (doubt in r.unread) if doubt else r.unread == ""
 
 
 def test_in_a_window_and_door_schedule_the_doubt_is_on_the_rows_with_no_leaf():
-    rows = read_schedule(*table(["Ref", "Structural Width", "Leaf Width"], [["D1", "900", "790"], ["W1", "1250", ""]], title="Window and Door Schedule")).rows
+    rows = read_schedule(*table(["Ref", "Structural Width", "Leaf Width"], [["D1", "900", "790"], ["W1", "1250", ""]], title="Window and Door Schedule"))
     assert rows["D1"].unread == "" and "windows too" in rows["W1"].unread
 
 
 def test_a_line_between_the_rows_is_no_second_heading_row():
-    rows = read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"], ["", "Height"], ["D2", "740"]])).rows
+    rows = read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"], ["", "Height"], ["D2", "740"]]))
     assert [rows[m].unread for m in ("D1", "D2")] == ["", ""]
 
 
 def test_a_second_heading_row_that_changes_what_a_column_says_is_a_question():
-    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "in oak", ""], ["D1", "880", "solid"]])).rows["D1"]
+    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "in oak", ""], ["D1", "880", "solid"]]))["D1"]
     assert r.unread == ""                                                                    # it says nothing of a size
-    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "frame width", ""], ["D1", "880", "solid"]])).rows["D1"]
+    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "frame width", ""], ["D1", "880", "solid"]]))["D1"]
     assert r.unread == "the headings stand in two rows"
 
 
 def test_a_title_that_names_another_thing_is_a_question_though_the_heading_says_door():
-    assert "title" in read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Gate Schedule")).rows["D1"].unread
-    assert read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Level 1")).rows["D1"].unread == ""
-    assert read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"]], title="Door Schedule L77")).rows["D1"].unread == ""
+    assert "title" in read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Gate Schedule"))["D1"].unread
+    assert read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Level 1"))["D1"].unread == ""
+    assert read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"]], title="Door Schedule L77"))["D1"].unread == ""
 
 
 def test_two_printed_leaves_fit_a_drawn_pair_and_not_a_single_door():
@@ -540,7 +540,7 @@ HEADS = ["Ref", "Leaf Width", "Fire Rating"]
 
 
 def pages(*ps):
-    return read_pages([table(h, rows, **k) for h, rows, k in ps]).rows
+    return read_pages([table(h, rows, **k) for h, rows, k in ps])
 
 
 def test_a_page_that_goes_on_with_the_same_columns_keeps_the_headings():
@@ -571,14 +571,14 @@ def test_a_page_that_is_another_table_does_not_go_on(heads, more):
 @pytest.mark.parametrize("marks", [("A.1", "A.2", "A.3"), ("X-05", "X-06", "X-07"), ("QX 07", "QX 08", "QX 09"), ("Q/1", "Q/2", "Q/3")])
 @pytest.mark.parametrize("blank", [0, 1])
 def test_a_row_with_only_its_mark_filled_is_a_row_and_no_title(marks, blank):
-    rows = read_schedule(*table(HEADS, [[m, *(("", "") if i == blank else ("790", "30"))] for i, m in enumerate(marks)])).rows
+    rows = read_schedule(*table(HEADS, [[m, *(("", "") if i == blank else ("790", "30"))] for i, m in enumerate(marks)]))
     assert set(rows) == set(marks) and all(r.unread == "" for r in rows.values())
     assert rows[marks[blank]].leaves == ()
 
 
 def test_only_the_last_table_of_a_page_goes_on_to_the_next():
     door, other = table(HEADS, [["D1", "790", "30"]]), table(["Ref", "Item", "Plate Width"], [["H1", "plate", "300"]], title="Ironmongery", y0=80, wide=28)
-    rows = read_pages([(door[0] + other[0], door[1] + other[1]), table(["D2", "740", "30"], [], title="")]).rows
+    rows = read_pages([(door[0] + other[0], door[1] + other[1]), table(["D2", "740", "30"], [], title="")])
     assert set(rows) == {"D1"}
 
 
@@ -593,7 +593,7 @@ def test_one_mark_on_two_pages_with_two_rows_is_not_trusted():
     assert pages((HEADS, [["D1", "790", "30"]], {}), (["D1", "790", "30"], [], {"title": ""}))["D1"].unread == ""
 
 
-# Tables written after the reader stood still, in four lists (W1.258); each list's first run is in architecture/design/bim-reader-job.md, "Unseen
+# Tables written after the reader stood still, in five lists (W1.258, W1.259); each list's first run is in architecture/design/bim-reader-job.md, "Unseen
 # tables". Pages, each a list of tables (title, headings, rows); the true leaf and hole of each mark in mm (0: none, or no door); leaves; the verdict.
 UNSEEN_PAGES = [
     ("overleaf: windows, same columns, a title in the first row", [
@@ -926,6 +926,101 @@ UNSEEN_PAGES = [
     ("struct openings, no title", [
       [('', ['ID', 'Struct Openings Width'], [['1', '900']])],
      ], {}, {}, "no rows"),
+    ("a plain good row", [
+      [('Door Schedule', ['Ref', 'Location', 'Structural Opening Width', 'Leaf Width', 'Fire Rating'], [['Q1', 'Store 2', '900', '790', 'FD30']])],
+     ], {'Q1': (790, 900)}, {}, "right"),
+    ("leaf to match another door", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', 'as Q2']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("leaf width a letter code", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', 'B']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("a ditto mark for the leaf", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', '790'], ['Q2', '900', '"']])],
+     ], {'Q1': (790, 900), 'Q2': (790, 900)}, {}, "question"),
+    ("a ditto mark for the hole, no leaf column", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width'], [['Q1', '900'], ['Q2', 'do.']])],
+     ], {'Q1': (0, 900), 'Q2': (0, 900)}, {}, "question"),
+    ("leaf only as nothing, said in the title", [
+      [('Door Schedule all leaves 790', ['Ref', 'Structural Opening Width'], [['Q1', '900']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("leaf size said in the heading", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf 790 x 2050'], [['Q1', '900', 'oak']])],
+     ], {'Q1': (790, 900)}, {}, "no rows"),
+    ("leaf size said in the heading, two digits", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf 79 cm'], [['Q1', '900', 'oak']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("a note row under the table", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width'], [['Q1', '900'], ['', 'All leaves 790']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("sizes struck and changed", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790 740']])],
+     ], {'Q1': (740, 0)}, {}, "question"),
+    ("a revision letter by the size", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790 A']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("a tolerance", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790 +/-2']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("millimetres to a half in the leaf, whole hole", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', '790.5']])],
+     ], {'Q1': (790.5, 900)}, {}, "right"),
+    ("half written with a comma", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', '790,5']])],
+     ], {'Q1': (790.5, 900)}, {}, "question"),
+    ("European thousands", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '1.900', '1.790']])],
+     ], {'Q1': (1790, 1900)}, {}, "question"),
+    ("size with deduction", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '790 x (2050-5)']])],
+     ], {'Q1': (790, 0)}, {}, "right"),
+    ("size with deduction on the width", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '(790-5) x 2050']])],
+     ], {'Q1': (785, 0)}, {}, "question"),
+    ("a side panel beside the leaf", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '790 x 2050 + 300 panel']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("a leaf and a side panel as two sizes", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '790 x 2050, 300 x 2050']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("count of leaves with a width", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'No of Leaves'], [['Q1', '790', '2']])],
+     ], {'Q1': (1580, 0)}, {'Q1': 2}, "question"),
+    ("count of leaves, one drawn", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'No of Leaves'], [['Q1', '1580', '2']])],
+     ], {'Q1': (1580, 0)}, {'Q1': 2}, "question"),
+    ("fire column holds a height", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Fire Rating'], [['Q1', '900', 'FD30 2050']])],
+     ], {'Q1': (0, 900)}, {}, "question"),
+    ("fire rating of an odd kind", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Fire Rating'], [['Q1', '790', 'FD45']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("room with a size after a dash", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Location'], [['Q1', '900', 'Store - 790']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("room number of three digits", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Location'], [['Q1', '790', 'Flat 301']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("mark and type in one cell", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1/T2', '790']])],
+     ], {'Q1/T2': (790, 0)}, {}, "right"),
+    ("two marks in one cell", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1 Q2', '790']])],
+     ], {'Q1 Q2': (0, 0)}, {}, "question"),
+    ("mark over two lines of a merged row", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Finish'], [['Q1', '790', 'oak'], ['', '', 'paint'], ['Q2', '740', 'oak']])],
+     ], {'Q1': (790, 0), 'Q2': (740, 0)}, {}, "question"),
+    ("overleaf: a numbered line first", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790']])],
+      [('', ['', '440'], [['Q2', '740']])],
+     ], {'Q1': (1230, 0), 'Q2': (740, 0)}, {'Q1': 2}, "question"),
+    ("overleaf: notes only", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790']])],
+      [('', ['All leaves 44 thick', ''], [['Q2', '740']])],
+     ], {'Q1': (790, 0), 'Q2': (740, 0)}, {}, "question"),
+    ("circled figures", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Set'], [['Q1', '900', '②']])],
+     ], {'Q1': (0, 900)}, {}, "question"),
 ]
 
 
@@ -936,7 +1031,7 @@ def test_no_page_the_reader_was_not_made_for_gives_a_sure_wrong_size_or_hides_a_
         got = [table(heads, rows, title=title, y0=20 + 60 * k, wide=60) for k, (title, heads, rows) in enumerate(tables)]
         drawn_pages.append(([w for ws, _ in got for w in ws], [r for _, rs in got for r in rs]))
     did = set()
-    for mark, r in read_pages(drawn_pages).rows.items():
+    for mark, r in read_pages(drawn_pages).items():
         leaf, hole = (v / 1000 for v in true.get(mark, (0, 0)))
         for drawn in (None, leaf or None):
             s = printed_size(r, leaves.get(mark, 1), drawn)
@@ -953,14 +1048,14 @@ def test_no_page_the_reader_was_not_made_for_gives_a_sure_wrong_size_or_hides_a_
 @pytest.mark.parametrize("head, cell, hole", [("Structural Width", "912.5", 0.9125), ("Structural Width", "912.5 mm", 0.9125), ("Structural Size", "912.5 x 2100", 0.9125),
                                               ("Structural Size", "900 x 2100.5", 0.9), ("Structural Size", "912.5x2100.5", 0.9125)])
 def test_a_size_may_end_in_half_a_millimetre(head, cell, hole):
-    r = read_schedule(*table(["Ref", head], [["D1", cell]])).rows["D1"]
+    r = read_schedule(*table(["Ref", head], [["D1", cell]]))["D1"]
     assert (r.hole_w, r.unread) == (hole, "")
 
 
 @pytest.mark.parametrize("cell", ["912.4", "912.25", "912.50", "912,5", "91.5", "912.5.5", ".5", "912.", "912.5 x", "0.9125"])
 def test_other_decimals_are_a_question(cell):
-    assert read_schedule(*table(["Ref", "Structural Width"], [["D1", cell]])).rows["D1"].unread
-    assert read_schedule(*table(["Ref", "Structural Size"], [["D1", f"{cell} x 2100"]])).rows["D1"].unread
+    assert read_schedule(*table(["Ref", "Structural Width"], [["D1", cell]]))["D1"].unread
+    assert read_schedule(*table(["Ref", "Structural Size"], [["D1", f"{cell} x 2100"]]))["D1"].unread
 
 
 # ---- every cell of the row is accounted for (W1.259): digits put in every cell, in many written forms -------------------
@@ -994,10 +1089,10 @@ MAY = {                                                                       # 
 
 @pytest.mark.parametrize("heads, good", GOOD)
 def test_no_sure_size_comes_out_of_a_row_with_a_cell_not_fully_read(heads, good):
-    assert read_schedule(*table(heads, [good], wide=45)).rows["D1"].unread == ""
+    assert read_schedule(*table(heads, [good], wide=45))["D1"].unread == ""
     for i, head in enumerate(heads):
         for cell in {c for w in WAYS for n in NUMBERS for x in [w.replace("{n}", n)] for c in (x, f"{good[i]} {x}", f"{x} {good[i]}")}:
-            for mark, r in read_schedule(*table(heads, [[*good[:i], cell, *good[i + 1:]]], wide=45)).rows.items():
+            for mark, r in read_schedule(*table(heads, [[*good[:i], cell, *good[i + 1:]]], wide=45)).items():
                 if r.unread or cell == good[i]:
                     continue
                 if i == 0:                                                     # the mark is the whole cell: only a tag printed so on the plan can be it
@@ -1009,17 +1104,18 @@ def test_no_sure_size_comes_out_of_a_row_with_a_cell_not_fully_read(heads, good)
                     assert float(cell.split("x")[0].removesuffix("mm")) / 1000 in held
 
 
-@pytest.mark.parametrize("lines", [[["D1", "790", "30"], ["", "440", ""]], [["", "440", ""], ["D1", "790", "30"]], [["D1", "790", "30"], ["", "", "790"]]])
+@pytest.mark.parametrize("lines", [[["D1", "790", "30"], ["", "440", ""]], [["", "440", ""], ["D1", "790", "30"]], [["D1", "790", "30"], ["", "", "790"]],
+                                   [["D1", "790", "30"], ["", "less \u00bd", ""]], [["D1", "790", "30"], ["Note", "all leaves 740", ""]]])
 def test_a_line_with_a_number_and_no_mark_makes_the_rows_beside_it_questions(lines):
-    assert "no mark of its own" in read_schedule(*table(HEADS, lines)).rows["D1"].unread
-    assert read_schedule(*table(HEADS, [["", "Level 1", ""], ["D1", "790", "30"]])).rows["D1"].unread == ""
+    assert "no mark of its own" in read_schedule(*table(HEADS, lines))["D1"].unread
+    assert read_schedule(*table(HEADS, [["", "Level 1", ""], ["D1", "790", "30"]]))["D1"].unread == ""
 
 
 # ---- words with one plain meaning (W1.258): each kept, and each beside a word that makes it something else ------------
 
 @pytest.mark.parametrize("head, cell, hole", [("Struct. Opening Width", "900", 0.9), ("Struct Opng", "900 x 2100", 0.9), ("Structural Openings (W x H)", "900 x 2100", 0.9), ("Str. Opg Size", "900 x 2100", 0.9)])
 def test_short_words_for_the_hole(head, cell, hole):
-    r = read_schedule(*table(["Ref", head], [["D1", cell]])).rows["D1"]
+    r = read_schedule(*table(["Ref", head], [["D1", cell]]))["D1"]
     assert (r.hole_w, r.unread) == (hole, "")
 
 
@@ -1035,17 +1131,17 @@ def test_short_words_for_the_hole(head, cell, hole):
     ("Fire Schedule", ["Ref", "Leaf Width"], ["D1", "750"]),
 ])
 def test_a_known_word_beside_an_unknown_one_stays_a_question(title, heads, cells):
-    r = read_schedule(*table(heads, [cells], title=title, wide=50)).rows.get("D1")
+    r = read_schedule(*table(heads, [cells], title=title, wide=50)).get("D1")
     assert r is None or r.unread
 
 
 def test_a_leafs_thickness_makes_no_door_schedule():
-    assert read_schedule(*table(["Ref", "Leaf Thickness (mm)"], [["S1", "300"]], title="Shutters")).rows == {}
+    assert read_schedule(*table(["Ref", "Leaf Thickness (mm)"], [["S1", "300"]], title="Shutters")) == {}
 
 
 def test_an_id_is_a_mark_only_of_the_door():
-    assert "D1" in read_schedule(*table(["Door ID", "Leaf Width"], [["D1", "790"]])).rows
-    assert read_schedule(*table(["Room ID", "Leaf Width"], [["12", "790"]])).rows == {}
+    assert "D1" in read_schedule(*table(["Door ID", "Leaf Width"], [["D1", "790"]]))
+    assert read_schedule(*table(["Room ID", "Leaf Width"], [["12", "790"]])) == {}
 
 
 # ---- a tag on two lines (W1.258) -----------------------------------------------------------------------------------
@@ -1400,5 +1496,5 @@ def test_every_page_of_a_schedule_file_is_read(tmp_path):
         for w, (x0, _, _, y1) in words:
             page.insert_text((x0 * k, y1 * k), w, fontsize=5)
     doc.save(tmp_path / "a.pdf")
-    rows = read_pages((s.words, s.rules) for s in read_door_sheets(tmp_path / "a.pdf")).rows
+    rows = read_pages((s.words, s.rules) for s in read_door_sheets(tmp_path / "a.pdf"))
     assert {m: r.leaves[0][0] for m, r in rows.items()} == {"D1": 0.79, "D2": 0.74, "D3": 0.69}
