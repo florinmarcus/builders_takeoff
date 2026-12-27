@@ -1,0 +1,84 @@
+{
+  "tree": "8f8c4abbfdd9c71963f594b27d284242255b07d1",
+  "head": "7fe99cee6fd8405adac6f0b9edfa06681c2a9907",
+  "base": "d9fb451fff63438a098103153ffa8dee5b276584",
+  "branch": "claude/bim-w1.260",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T07:33:56Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.260.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_inside_doors.py",
+      "problem": "`_dashes` in bim/reader/job/doors.py has a new rule, \"one drawn twice counts once\" (`once`), with no test. None of the dashed cases draws a dash twice. Without `once`, each doubled dash would meet its twin at both ends, would not count as free, and a dashed swing drawn twice would be lost while the tests still pass.",
+      "fix": "Add a case that draws every dash of a swing twice, the second copy with its ends reversed: `d = dashed((2.03, 0.1), 0.84, 0, 90, 0.05, 0.03)`, then assert `found([W], GAP + d + [s[::-1] for s in d]) == [(\"W1\", \"swing\", 1, 2.0, 2.9)]`."
+    },
+    {
+      "file": "tests/test_inside_doors.py",
+      "problem": "A dash must be free at both ends, and that includes lines longer than PIECE_M ending there (the docstring and bim-reader-job.md both say so). No test has a long line ending at a dash end. Dropping `*(s for s in drawn if g.length(s) > PIECE_M)` from `every` would leave the tests passing.",
+      "fix": "Add a case with dash-like short pieces on a door-sized circle, each with a line longer than 0.45 m ending at one of its ends (for example a comb or hatch running to the curve), and assert `swings(...) == []`. Check that it fails when the long lines are left out of `every`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/doors.py",
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_inside_doors.py",
+          "problem": "`_dashes` in bim/reader/job/doors.py has a new rule, \"one drawn twice counts once\" (`once`), with no test. None of the dashed cases draws a dash twice. Without `once`, each doubled dash would meet its twin at both ends, would not count as free, and a dashed swing drawn twice would be lost while the tests still pass.",
+          "fix": "Add a case that draws every dash of a swing twice, the second copy with its ends reversed: `d = dashed((2.03, 0.1), 0.84, 0, 90, 0.05, 0.03)`, then assert `found([W], GAP + d + [s[::-1] for s in d]) == [(\"W1\", \"swing\", 1, 2.0, 2.9)]`."
+        },
+        {
+          "file": "tests/test_inside_doors.py",
+          "problem": "A dash must be free at both ends, and that includes lines longer than PIECE_M ending there (the docstring and bim-reader-job.md both say so). No test has a long line ending at a dash end. Dropping `*(s for s in drawn if g.length(s) > PIECE_M)` from `every` would leave the tests passing.",
+          "fix": "Add a case with dash-like short pieces on a door-sized circle, each with a line longer than 0.45 m ending at one of its ends (for example a comb or hatch running to the curve), and assert `swings(...) == []`. Check that it fails when the long lines are left out of `every`."
+        }
+      ],
+      "seconds": 25.2,
+      "tokens": {
+        "input": 77178,
+        "output": 3420
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "requirements/briefs/W1.260.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.7,
+      "tokens": {
+        "input": 106024,
+        "output": 2882
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 47.0,
+  "tokens": {
+    "input": 183202,
+    "output": 6302
+  }
+}
