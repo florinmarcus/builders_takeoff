@@ -318,6 +318,38 @@ def test_a_pair_printed_as_one_leaf_is_held_as_both():
     assert (s.leaf_w, s.leaf_h, s.doubts) == (1.480, 2.050, ())
 
 
+def pair_row(head, width, hole=None):
+    """The row of a pair as the schedule is read, not made by hand."""
+    heads, cells = ["Mark", "Room", head], ["D1", "Lobby", width]
+    if hole:
+        heads, cells = [*heads, "Structural Width"], [*cells, hole]
+    return read_schedule(*table(heads, [cells, ["D2", *cells[1:]]], wide=70)).rows["D1"]
+
+
+@pytest.mark.parametrize("width", ["1480", "740"])
+def test_a_heading_that_does_not_say_one_leaf_or_both_is_a_question(width):
+    s = printed_size(pair_row("Door Leaf Width", width), 2, None)
+    assert s.leaf_w == int(width) / 1000 and any("one leaf or both" in d for d in s.doubts)
+
+
+@pytest.mark.parametrize("width", ["1480", "740"])
+def test_the_hole_or_the_drawn_pair_settles_one_leaf_or_both(width):
+    for hole, drawn in (("1580", None), (None, 1.5), ("1580", 1.5)):
+        s = printed_size(pair_row("Door Leaf Width", width, hole), 2, drawn)
+        assert (s.leaf_w, s.doubts) == (1.480, ()), (hole, drawn)
+
+
+def test_a_hole_and_a_drawn_pair_that_do_not_agree_settle_nothing():
+    s = printed_size(pair_row("Door Leaf Width", "740", "1580"), 2, 0.75)
+    assert any("one leaf or both" in d for d in s.doubts)
+
+
+@pytest.mark.parametrize("head, whole", [("Width each leaf", 1.480), ("Width both leaves", 0.740)])
+def test_a_heading_that_says_one_leaf_or_both_is_enough(head, whole):
+    s = printed_size(pair_row(head, "740"), 2, None)
+    assert (s.leaf_w, s.doubts) == (whole, ())
+
+
 def test_a_pair_printed_as_two_leaves_is_their_sum():
     assert printed_size(row(hole_w=1.370, leaves=((0.740, 2.06), (0.500, 2.06))), 2, 1.24).leaf_w == 1.240
 
@@ -326,7 +358,7 @@ def test_a_pair_printed_as_two_leaves_is_their_sum():
     (row(leaves=((0.800, 2.050),)), 1, 0.60, "drawn"),                                      # the row of another door
     (row(leaves=((0.740, 2.050), (0.740, 2.050))), 1, 0.76, "leaves"),                       # two leaves printed, one drawn
     (row(hole_w=0.900, leaves=((0.800, 2.050),)), 2, 1.6, "hole"),                          # twice the leaf does not fit the hole
-    (row(leaves=((1.480, 2.050),), leaf_is="not told"), 2, 1.52, "one leaf or both"),
+    (row(leaves=((1.480, 2.050),), leaf_is="not told"), 2, None, "one leaf or both"),
     (row(leaves=((0.800, 2.050),), unread="two rows"), 1, 0.80, "two rows"),
     (row(), 1, 0.84, "no size"),
     (row(hole_w=0.900), 1, 0.60, "drawn"),
@@ -392,6 +424,20 @@ def test_a_tag_with_no_door_is_listed_never_held():
 def test_a_tag_whose_text_is_split_in_two_is_still_read():
     words = [("DOO", (10, 10, 18, 13)), ("R7", (18.4, 10, 25, 13)), ("D2", (40, 10, 44, 13)), ("D20", (60, 10, 66, 13))]
     assert sorted((t.mark, round(t.at[0], 1)) for t in tags_on(words, {"DOOR7", "D2"})) == [("D2", 42.0), ("DOOR7", 17.5)]
+
+
+def test_marks_that_differ_only_in_where_the_sign_stands_are_two_marks():
+    at = (10, 10, 18, 13)
+    for marks in ({"QQ5.66", "QQ56.6"}, {"QQ5.66"}, {"QQ56.6"}):
+        assert [t.mark for t in tags_on([("QQ56.6", at)], marks)] == [m for m in marks if m == "QQ56.6"]
+    assert [t.mark for t in tags_on([("qq5-66", at)], {"QQ5.66", "QQ56.6"})] == ["QQ5.66"]                  # another sign in the same place
+    assert [t.mark for t in tags_on([("QQ5", at), (".66", (18.2, 10, 21, 13))], {"QQ5.66", "QQ56.6"})] == ["QQ5.66"]
+
+
+def test_two_marks_that_read_the_same_take_a_tag_only_when_printed_exactly():
+    at = (10, 10, 18, 13)
+    assert [t.mark for t in tags_on([("D-1", at)], {"D-1", "D1"})] == ["D-1"]
+    assert tags_on([("D/1", at)], {"D-1", "D1"}) == []
 
 
 def test_two_texts_apart_are_not_one_tag():

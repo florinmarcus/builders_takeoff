@@ -179,7 +179,7 @@ def _row(cells, heads, kinds, column: int) -> Row:
     hole: dict[str, float] = {}
     leaf: dict[str, float] = {}
     leaves: tuple[tuple[float, float | None], ...] = ()
-    rooms, fire, leaf_is, unread = [], "not said", "one leaf", ""
+    rooms, fire, leaf_is, unread = [], "not said", "not told", ""
     for cell, head, (kind, side) in zip(cells, heads, kinds, strict=True):
         text = " ".join(cell.split())
         if kind == "room" and text:
@@ -188,7 +188,9 @@ def _row(cells, heads, kinds, column: int) -> Row:
             fire = "none" if text.lower() in WORDS["no_fire"] else text
         elif kind in ("hole", "leaf"):
             sizes = _sizes(text)
-            if kind == "leaf" and _any("both_leaves", head):
+            if kind == "leaf" and _any("one_leaf", head):
+                leaf_is = "one leaf"
+            elif kind == "leaf" and _any("both_leaves", head):
                 leaf_is = "both leaves"
             if sizes and not side:
                 if any(w > h for w, h in sizes):

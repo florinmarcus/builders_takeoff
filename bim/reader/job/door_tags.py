@@ -53,16 +53,23 @@ class Size:
 
 def tags_on(words: Sequence[Word], marks: Collection[str]) -> list[Tag]:
     """Every place a mark of the schedule is printed, whole or in two parts side by side."""
-    want = {_key(m): m for m in marks}
-    whole = [(want[_key(t)], b) for t, b in words if _key(t) in want]
-    out = [Tag(m, _middle(b)) for m, b in whole]
+    want: dict[str, list[str]] = defaultdict(list)
+    for m in marks:
+        want[_key(m)].append(m)
+
+    def mark(text: str) -> str | None:
+        """The one mark this text is; where two marks differ only in their signs, the one printed exactly so, else none."""
+        ways = want.get(_key(text), [])
+        same = ways if len(ways) == 1 else [m for m in ways if "".join(m.split()) == "".join(text.split())]
+        return same[0] if len(same) == 1 else None
+    out = [Tag(m, _middle(b)) for t, b in words if (m := mark(t)) is not None]
     starts = [(t, b) for t, b in words if any(k.startswith(_key(t)) and k != _key(t) for k in want) and _key(t)]
     for t, b in starts:
         for u, c in words:
             gap = c[0] - b[2]
-            if _key(t + u) in want and _key(u) and _key(t) not in want and abs(_middle(c)[1] - _middle(b)[1]) < 0.5 * (b[3] - b[1]) and (
+            if (m := mark(t + u)) is not None and _key(u) and _key(t) not in want and abs(_middle(c)[1] - _middle(b)[1]) < 0.5 * (b[3] - b[1]) and (
                     -0.5 * (b[3] - b[1]) <= gap <= SPLIT * (b[3] - b[1])):
-                out.append(Tag(want[_key(t + u)], ((b[0] + c[2]) / 2, _middle(b)[1])))
+                out.append(Tag(m, ((b[0] + c[2]) / 2, _middle(b)[1])))
     return out
 
 
@@ -131,10 +138,12 @@ def printed_size(row: Row, leaves: int, drawn: float | None) -> Size:
                 doubts.append("the schedule prints two leaves, the plan shows one")
         elif leaves == 2 and row.leaf_is == "one leaf":
             w = 2 * widths[0]
+        elif leaves == 2 and row.leaf_is == "not told":
+            w, sure = _one_or_both(widths[0], [x for x in (row.hole_w, drawn) if x is not None])
+            if not sure:
+                doubts.append("the schedule does not say whether its width is one leaf or both")
         else:
             w = widths[0]
-            if leaves == 2 and row.leaf_is == "not told":
-                doubts.append("the schedule does not say whether its width is one leaf or both")
         if len({x[1] for x in row.leaves}) > 1:
             doubts.append("the two leaves have different heights")
     if w is None and row.hole_w is None:
@@ -147,8 +156,18 @@ def printed_size(row: Row, leaves: int, drawn: float | None) -> Size:
     return Size(w, h, row.hole_w, row.hole_h, tuple(doubts))
 
 
+def _one_or_both(width: float, seen: Sequence[float]) -> tuple[float, bool]:
+    """A pair's whole width when its heading does not say whether `width` is one leaf or both: the reading that each width `seen` (the printed
+    hole, the pair as drawn) bears out. With none seen, or not borne out by all, it is as printed and not sure."""
+    for whole in (width, 2 * width):
+        if seen and all(abs(whole - s) <= DRAWN * s for s in seen):
+            return whole, True
+    return width, False
+
+
 def _key(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "", text.lower())
+    """Small letters and digits. A sign between two digits counts, whichever it is: 5.66 is not 56.6."""
+    return re.sub(r"[^a-z0-9.]+", "", re.sub(r"(?<=\d)[^a-z0-9]+(?=\d)", "@", text.lower()).replace(".", "").replace("@", "."))
 
 
 def _middle(b) -> Pt:

@@ -12,6 +12,7 @@
  "not_mark": ["\\btype\\b"],
  "width": ["\\bwidth\\b", "\\bw\\b"],
  "height": ["\\bheight\\b", "\\bh\\b", "\\bht\\b"],
+ "one_leaf": ["\\bone leaf\\b", "\\beach\\b", "\\bper leaf\\b"],
  "both_leaves": ["\\bleaves\\b", "\\bboth\\b", "\\bpair\\b", "\\boverall\\b"],
  "doors": ["\\bdoors?\\b"],
  "windows": ["\\bwindows?\\b"],
