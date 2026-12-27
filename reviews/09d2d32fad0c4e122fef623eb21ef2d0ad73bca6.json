@@ -1,0 +1,89 @@
+{
+  "tree": "09d2d32fad0c4e122fef623eb21ef2d0ad73bca6",
+  "head": "a960d1f9ee9d87ee55e9a46e5638ed83e3b56843",
+  "base": "1136bda966ba4d810bc7da83bfb36f0cf254e80d",
+  "branch": "claude/bim-w1.252",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T01:36:56Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.252.md",
+    "requirements/briefs/W1.251.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_open_lines.py",
+      "problem": "Untested guard in `one_room`. An area join is blocked when another piece beside it, or one step further, has its own printed area: `not any(prints[k].given for n in at for k in (n, *beside[n]) if k != i)`. By reading the cases, deleting this whole condition leaves every one passing. The only case with two areas (4.6 and 4.2) is already refused by `fits`, because neither area matches the 8.9 whole. A broken guard would join two rooms that each print an area whenever one area happens to fit the whole. W1.252's goal is that each W1.251 guard has a plan that fails when it is broken.",
+      "fix": "Add a drawn case on the NIB plan: `after([(2, 0.5, 8.9), (2, 2.5, 4.3)], \"one room\") == ([4.6, 4.3], 0)`. Add one for the one-step-further half: `after([(2, 0.5, 9.3), (2, 4, 4.6)], \"one room\", \"one room\", boxes=TWO_NIBS, size=(3, 4.7)) == ([4.6, 4.7, 4.6], 0)`. Break each half of the guard and see its case fail."
+    },
+    {
+      "file": "tests/test_open_lines.py",
+      "problem": "The \"one printed name or one printed area\" guards in `one_room` (`p.names == 1` and `len(p.given) == 1`) have no case that needs them. The \"two names printed\" case puts one name on each side, so `other(k)` already refuses the join. With `p.names >= 1`, a piece holding two names (living and kitchen) would absorb a nameless neighbour and every case would still pass. The same holds if a space with two printed areas were joined on its first area.",
+      "fix": "Add cases with both texts in the same piece: `after([(2, 0.5, None), (1, 0.5, None)], \"one room\") == ([4.6, 4.3], 0)` and `after([(2, 0.5, 8.9), (1, 0.5, 3.0)], \"one room\") == ([4.6, 4.3], 0)`. Break each guard and see its case fail."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "tests/test_open_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_open_lines.py",
+          "problem": "Untested guard in `one_room`. An area join is blocked when another piece beside it, or one step further, has its own printed area: `not any(prints[k].given for n in at for k in (n, *beside[n]) if k != i)`. By reading the cases, deleting this whole condition leaves every one passing. The only case with two areas (4.6 and 4.2) is already refused by `fits`, because neither area matches the 8.9 whole. A broken guard would join two rooms that each print an area whenever one area happens to fit the whole. W1.252's goal is that each W1.251 guard has a plan that fails when it is broken.",
+          "fix": "Add a drawn case on the NIB plan: `after([(2, 0.5, 8.9), (2, 2.5, 4.3)], \"one room\") == ([4.6, 4.3], 0)`. Add one for the one-step-further half: `after([(2, 0.5, 9.3), (2, 4, 4.6)], \"one room\", \"one room\", boxes=TWO_NIBS, size=(3, 4.7)) == ([4.6, 4.7, 4.6], 0)`. Break each half of the guard and see its case fail."
+        },
+        {
+          "file": "tests/test_open_lines.py",
+          "problem": "The \"one printed name or one printed area\" guards in `one_room` (`p.names == 1` and `len(p.given) == 1`) have no case that needs them. The \"two names printed\" case puts one name on each side, so `other(k)` already refuses the join. With `p.names >= 1`, a piece holding two names (living and kitchen) would absorb a nameless neighbour and every case would still pass. The same holds if a space with two printed areas were joined on its first area.",
+          "fix": "Add cases with both texts in the same piece: `after([(2, 0.5, None), (1, 0.5, None)], \"one room\") == ([4.6, 4.3], 0)` and `after([(2, 0.5, 8.9), (1, 0.5, 3.0)], \"one room\") == ([4.6, 4.3], 0)`. Break each guard and see its case fail."
+        }
+      ],
+      "seconds": 33.7,
+      "tokens": {
+        "input": 68458,
+        "output": 4914
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/one_room.py",
+        "proto/w1232/prompts/open_lines.v1.md",
+        "requirements/briefs/W1.251.md",
+        "requirements/briefs/W1.252.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 215892,
+        "output": 4989
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 68.2,
+  "tokens": {
+    "input": 284350,
+    "output": 9903
+  }
+}
