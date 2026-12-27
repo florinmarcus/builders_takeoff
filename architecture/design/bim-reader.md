@@ -7,11 +7,16 @@ Stages 4 to 6 (the BIM model validator) are on [bim model](bim-model.md). Read [
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
 > The drawing reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
 
-Today the drawing reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no
-source, and writes the IFC file itself (step 6) instead of offering each wall to the BIM model validator. Changing that is part B of
-W1.161.
+**What runs today.** Three ways to run it, one set of finders and one BIM model validator:
 
-This diagram shows the drawing reader's steps today, from a plan sheet PDF to the walls of one storey written as an IFC file.
+| Way | What it reads | Where it is described |
+|---|---|---|
+| `read_storey` (`bim/reader/offer.py`) | the outside walls of one storey: finders, resolver, measured, each offered with its source, 3 rounds | [firm-style sheet](#from-a-firm-style-sheet-into-the-bim-model-validator-w1161-part-b-increment-3) |
+| the same with labels (`tools/expert_run.py`) | the drawing expert (the AI) labels every candidate first | [the drawing expert](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie) |
+| the rough rooms reading (`proto/w1232/`) | one floor: outside and inside walls, rooms, inside doors | [a whole job](bim-reader-job.md) |
+
+**The first reader** (`read_walls`) reads black-filled walls on our own first test sheets and writes an IFC file itself. Only
+its tests use it. This diagram shows its steps.
 
 ```mermaid
 flowchart LR
@@ -27,11 +32,10 @@ flowchart LR
 ```
 
 Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
-(step 6). Not built yet: the BIM model's checks on each add (the drawing reader writes the IFC file itself), openings, rooms,
-heights, and the AI naming what code cannot.
+(step 6).
 
-Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, openings) is designed, not
-built: [drawing reader, a whole job](bim-reader-job.md) (W1.222). One piece is built: the [level
+Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, windows and outside doors) is designed, not
+built, but for the pieces [drawing reader, a whole job](bim-reader-job.md) lists as built. Its [level
 finders](bim-reader-job.md#level-finders-as-built-w1230) read printed levels and vertical dimensions off one elevation
 or section (W1.230); nothing uses them yet.
 
@@ -46,22 +50,19 @@ Where the drawing reader sits in the top-down flow (job, page, drawing, BIM mode
 | Level | ADR 0094 says | Built today |
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
-| Page | code finds the drawing boxes and their scales | scale from the sheet's text (step 1); one drawing per sheet assumed |
-| Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls only, by code (steps 2 to 5); no AI labelling |
-| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the drawing reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the drawing reader does not use them yet (W1.161 part B) |
+| Page | code finds the drawing boxes and their scales | scale from the sheet's text; one drawing per sheet assumed |
+| Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls: four finders, the AI's labels; inside doors and room names, by the rough rooms reading |
+| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | yes: every wall, room and inside door is offered to the BIM model validator ([bim model](bim-model.md)); no IFC file is written from it yet (P221) |
 
-Picture pages (scans, no vectors) give step 2 nothing to read: since W1.174 the pixel finder reads them
+Picture pages (scans, no vectors) are read by the pixel finder
 ([vector pages and picture pages](#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
 
-What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
-- **Step 1** (W1.161, no AI): the BIM model's add API and checks 1 to 7 are written and tested first (pass and
-  must-refuse tests); the drawing reader then adds the reference BIM model's (first one: the Duplex) ground floor
-  external walls through it, not by writing the IFC file itself. Then the comparer's score, one wall quantity, one draft line.
+Rules from ADR 0094 decision 10 (D1 to D18, Florin 17 Dec):
 - **Refusals** carry the rule, the numbers, nearby ids and a hint; the drawing reader looks again, at most 3 rounds, then the
   wall is logged and marked unresolved and the run goes on (D9 to D11).
 - **Traces:** one file per run, one line per step; firm drawings' traces stay in S3 (D11).
 - **Sheets:** the generated sheets must look like the firm's drawings (line styles, hatching, text, dimensions),
-  matched to the work-set survey (D3, D16, W1.162). Increments 1 and 2 used our clean style only.
+  matched to the work-set survey (D3, D16, W1.162).
 - **Stop rule:** if step 1 is not all within 10% on the generated drawings, stop and read the traces (D14).
 
 ## Vector pages and picture pages (scans, image PDFs): one flow
@@ -284,7 +285,8 @@ leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228).
 
 ## Design for variation: finders and the resolver (W1.170)
 
-**Purpose:** find walls in any drawing style without a branch per style. Designed, not built. Up:
+**Purpose:** find walls in any drawing style without a branch per style. Built: the finders, the resolver's bands, clashes, outer
+ring and walk, the labels. Not built: marker finders, leaf pairing in the resolver, the repair table ([code map](#code-map)). Up:
 [bim.md, variation stage by stage](bim.md#variation-stage-by-stage) (stage 4). History:
 [ADR 0099](../../decisions/0099-design-for-variation.md).
 
@@ -823,20 +825,22 @@ covers the band now carries it on, past one edge or both.
 | (c) metamorphic | rotate 0, 45, 90 degrees; 1:50 and 1:100; one wall's style swapped: identical walls | same building, changed drawing |
 | (d) the real plans | the headline: `tools/real_run.py` on the 8 work-set plans, counts frozen | re-run after every row; never tuned on the holdout |
 
-### Code map (planned, not built)
+### Code map
+
+Built, but for the rows and names marked "not built".
 
 | Box | File |
 |---|---|
-| `Drawing`, `StyleProfile`, `WallCandidate`, `PrintedSpan`, `WallFinder` | `bim/reader/candidates.py` |
-| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py` (built, W1.174), `layered.py`, `markers.py` |
+| `Drawing`, `StyleProfile`, `WallCandidate`, `WallFinder`; `PrintedSpan` (not built) | `bim/reader/candidates.py` |
+| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py`; `layered.py`, `markers.py` (not built) |
 | the page's pictures as pixels | `bim/reader/sheet_pixels.py` (built, W1.174) |
 | printing a drawn sheet as vectors or as a picture (tests and the AI-mode run) | `bim/printer.py` (built, W1.174) |
 | the core: bands, clashes, largest group, outer ring, walk (W1.177: closed) | `bim/reader/core/resolver.py`; tests on hand-made Bands: `tests/test_core_bands.py` |
 | the core: corners where face lines meet (W1.177: closed) | `bim/reader/core/corners.py` |
-| the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
-| the repair table | `bim/reader/repairs.json` (data) |
-| `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
-| the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |
+| the AI's labels: the closed set and its checks; the tiles, the settling, the offer | `bim/reader/labels.py`, `bim/reader/expert.py`, `tools/expert_run.py` |
+| the repair table | `bim/reader/repairs.json` (data; not built) |
+| the look-again rounds and the adds | `bim/reader/offer.py` |
+| the style generator for tests (b) and (c) | `bim/firm_sheet.py` (`STYLES`, `FLAVOURS`), apart from `bim/reader/` |
 | the habit runner, `Evidence`, the registry (W1.177) | `bim/reader/habit_runner.py`, `bim/reader/habits/__init__.py` |
 | one drawing habit per file (W1.177) | `bim/reader/habits/floor_pattern.py`, `window_frame.py` |
 | the stage hashes (W1.177) | `bim/reader/hashes.py` |

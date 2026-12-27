@@ -30,8 +30,8 @@ Rules:
   values and gets typed values back.
 - Prompts are files `*.vN.md`, never edited once used; a change is a new version.
 
-Users today: the scorer's judges and the expected set (`evals/`, [evals](evals.md)). The drawing reader's naming step
-([bim-reader](bim-reader.md)) will use the same functions when it is built.
+Users today: the scorer's judges and the expected set (`evals/`, [evals](evals.md)). The drawing reader does not use them:
+its labels come from a Claude session (below).
 
 ## The drawing expert (W1.172): not a call from our code
 
@@ -40,3 +40,7 @@ it (rule 5): the expert and its checker are subagents of a Claude session that r
 hand back a JSON answer, which code checks. The drawing checker (`ai/prompts/drawing_checker.v1.md`) is a
 sceptical peer: blind to the expert's labels, one fresh subagent per tile, no memory. How it runs: [bim-reader.md, the drawing expert](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 
+## The rough rooms reading: a prototype that calls `claude -p` itself
+
+The scripts of `proto/w1232/` start a fresh headless session for each question (`trace_walls.py`, `ask`), not through `ai/`. The
+answer is a file, checked by the script; a refused answer stops the step. How it runs: [its README](../../proto/w1232/README.md).

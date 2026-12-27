@@ -9,8 +9,8 @@
 
 ```mermaid
 flowchart LR
-    dr["Drawings<br/>PDF pages, text, scale<br/>(bim/reader: walls today)"] --> bm["BIM model<br/>walls in an IFC file today;<br/>always valid: add contract,<br/>wall checks 1-7 (bim/bimmodel)"]
-    ai["the AI (ai/)<br/>names what code cannot"] -. "a typed answer, checked by code<br/>not built yet" .-> bm
+    dr["Drawings<br/>PDF pages, text, scale<br/>(bim/reader)"] --> bm["BIM model<br/>always valid: every add<br/>checked (bim/bimmodel)"]
+    ai["the AI<br/>names what code cannot"] -- "labels by id,<br/>checked by code" --> dr
     bm -.-> q["Quantities<br/>code, our NRM rules<br/>(method/ rule cards)<br/>not built yet; plain wall<br/>quantities built (W1.207)"]
     q -.-> t["Take-off<br/>draft lines: format built (takeoff/)"]
     t --> ev["Evaluation<br/>golden sets, judges, bands (evals/)"]
@@ -18,17 +18,16 @@ flowchart LR
     class q todo
 ```
 
-Solid: built. Dashed: not built yet. The BIM model validator has its add contract and wall checks 1 to 7 ([bim model](bim-model.md)), storeys and
-wall heights; plain wall quantities (wall height, face areas, centre line, outer girth) are read from it
-(`bim/bimmodel/quantities.py`, [storeys and wall heights](bim-model.md#storeys-and-wall-heights-w1207)). The NRM
+Solid: built. Dashed: not built yet. What the BIM model holds and checks: [bim model](bim-model.md); plain quantities of walls,
+openings and rooms are read from it (`bim/bimmodel/quantities.py`). The NRM
 quantities (rule cards) have no code today.
 
 - Each context owns its state and its validator; another context never fixes that state, it refuses it with a
   reason (ADR 0067).
-- The BIM model is the aggregate that matters: every add (a wall, a room, an opening) will be checked and refused
-  with a reason when it breaks a rule (built for walls of one storey, checks 1 to 7: [bim model](bim-model.md); not yet for
-  the rest) (rooms close, walls join, an opening sits in one wall, storey heights agree).
-- The AI sits behind `ai/` as a wall: typed inputs in, a checked typed answer out ([model calls](model-calls.md)).
+- The BIM model is the aggregate that matters: every add (a wall, a room, an opening) is checked, and refused
+  with a reason when it breaks a rule ([bim model](bim-model.md)): rooms close, walls join, an opening sits in one wall.
+- The AI never writes to the BIM model: its answer is checked by code first. Which calls go through `ai/` and which are made
+  by a Claude session: [model calls](model-calls.md).
 
 ## Three kinds of wall, kept apart
 
@@ -90,13 +89,13 @@ One name per thing. New and changed code uses the name in the last column.
 | drawing reader | code that finds and measures elements on a drawing and offers each one to the BIM model validator (Florin, 17 Dec) | Drawings | `bim/reader/` |
 | BIM model validator | the only way into the BIM model: checks each add, accepts it with an id or refuses it with a reason (Florin, 17 Dec) | BIM model | `bim/bimmodel/` (`BimModel`) |
 | element | one BIM object: wall, slab, roof, door, window, stair, covering | BIM model | `IfcWall` ... |
-| wall candidate | a wall or a leaf as one finder saw it on a drawing: two face lines in paper mm, its kind (leaf, whole, unknown), the vector ids it used; many per wall, may overlap | Drawings | `WallCandidate` (not built) |
+| wall candidate | a wall or a leaf as one finder saw it on a drawing: two face lines in paper mm, its kind (leaf, whole, unknown), the vector ids it used; many per wall, may overlap | Drawings | `WallCandidate` (`bim/reader/candidates.py`) |
 | labeller | a plug-in that names candidates from a closed set; since W1.172 the drawing expert (the AI) labels every candidate (outside wall, inside wall, not a wall) on tile pairs; it never measures | Drawings | `bim/reader/labels.py` (checks), `bim/reader/expert.py` |
 | wall | the one wall in the BIM model: faces and axis in metres, thickness, type, status, source, id | BIM model | `bim.bimmodel.Wall` |
-| finder | a plug-in that turns a drawing's vectors into candidates of one kind; all finders run | Drawings | `WallFinder` (not built) |
-| resolver | pure code that merges, pairs leaves, finds the outer ring and ranks candidates by evidence counts into walls to offer | Drawings | not built |
-| storey, space, opening | a level of the building; a room; a hole in a wall that a door or window fills | BIM model | `IfcBuildingStorey`, `IfcSpace`, `IfcOpening` |
-| evidence | why we believe an element: page, mark, crop, printed text, how it was measured | BIM model | SQLite rows per `GlobalId` |
+| finder | a plug-in that turns a drawing's vectors into candidates of one kind; all finders run | Drawings | `WallFinder` (`bim/reader/candidates.py`); the four built are in `bim/reader/finders/` |
+| resolver | pure code that merges, finds the outer ring and ranks candidates by evidence counts into walls to offer; pairing the leaves of a cavity wall is not built | Drawings | `bim/reader/core/resolver.py` |
+| storey, space, opening | a level of the building; a room; a hole in a wall that a door or window fills | BIM model | `StoreyIn`, `Room`, `Opening` |
+| evidence | why we believe an element: page, mark, crop, printed text, how it was measured | BIM model | `Source` (drawing, page, how); the rest not built |
 | the AI | Claude reading drawings, one typed task per call | the AI | `ai.tasks.run_task` |
 | quantity | one measured value, with its source, under a named rule | Quantities | `quantity` |
 | rule card | our words for one NRM 1 code; cites the section number only | Quantities | `method/nrm1-rules.v1.json` |

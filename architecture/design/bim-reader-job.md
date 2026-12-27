@@ -31,8 +31,11 @@ because the prototype broke the first one.
 3. **Every number has a basis, and the reader never guesses one.** A number is printed (`dimensioned`, `schedule`),
    measured by code off the drawing at its scale (`scaled`), worked out by code from other numbers (`calculated`),
    or `missing` with a question ([bim model](bim-model.md#part-b-additions-basis-and-questions-built-storeys-built-by-w1207-eaves-and-ridge-designed-not-built)).
-   A number is never borrowed from another part of the building. The reader sets `assumed` in one place only: the
-   faces of a wall nobody drew ([a wall no finder offers](#a-wall-no-finder-offers)). It never sets `size_judged` or
+   A number is never borrowed from another part of the building. The reader sets `assumed` only on
+   what code worked out and marks with a question: the faces of a wall nobody drew ([a wall no finder
+   offers](#a-wall-no-finder-offers), not built); the outline of a room with a side code drew across a gap, or one that rests on an
+   [open line](#open-lines) or a gap left open; a printed door size under a doubt, and a door's foot on the floor
+   ([inside doors](#inside-doors)). It never sets `size_judged` or
    `thickness_judged`: those flags mark a number the AI judged, and here the AI judges none.
 
 <a id="known-exception"></a>
@@ -288,7 +291,7 @@ flowchart LR
   wall lines meet. The AI chose a label; it gave no number.
 - **The faces are a marked guess.** Nothing draws this wall's faces. They are drawn at the neighbour's thickness,
   and the wall's face points carry basis `assumed`, with a question ("a wall nobody drew: faces from the wall beside
-  it"). This is the only `assumed` the reader sets. On one line with two neighbours that disagree, there are no
+  it"). On one line with two neighbours that disagree, there are no
   faces to draw: no wall is offered.
 - **A corner is two walls**, one on each line, each with its own neighbour's thickness.
 - **The opening in it.** A wall with no drawn faces has no gap for the opening finders to see. So a gap candidate
@@ -1154,13 +1157,14 @@ both (a picture with vector text over it) is read both ways, row by row.
 
 ## Build order
 
-Each step is testable alone, on sheets drawn by code, before the next begins. The first steps need no AI: labels are
+Each step is testable alone, on small cases drawn by code, before the next begins. The first steps need no AI: labels are
 given as fixed files, as the one-sheet reader's tests do.
 
-**The sheet generator comes first in every step.** `bim/firm_sheet.py` draws one floor plan and nothing else. Each
-step below names what the generator must gain before that step can be tested. That is real work, not a footnote.
+**A small drawn case comes first in every step, never a new sheet generator** (the same rule as [inside the
+building](bim-model-inside.md#build-order)): a tiny made-up page drawn in the test itself, failing before the code. The third column says
+what the small cases must hold. A real job follows in the same step ([the five steps](evals-standard.md)).
 
-| Order | Step | The generator must first draw | Tested alone by |
+| Order | Step | The small cases hold | Tested alone by |
 |---|---|---|---|
 | 1 | walls of two storeys: a hand-given drawing list, fixed labels, no heights (every height `missing`, with its question); the frame; which wall stands on which | a second storey's plan of the same building, in its own box, shifted on its page | both storeys offered and closed; the upper plan placed; a set-back stretch found; an upper plan that cannot be placed ends as a question |
 | 2 | parts from the rings; storey names; fixed names | a block with a one-storey wing; an oversail | the patches; every wall's part; a wall cut at a junction |
@@ -1232,16 +1236,16 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 5. **Gables.** Build eaves and ridge in the BIM model next, so a gable has an area? Until then every gable is listed
    as not measured. **Recommended: yes, next after openings.**
 6. **Party walls and existing walls.** They are held so the floor closes, and listed so a quantity can leave them
-   out. Marking them in the BIM model needs wall type and status, which is not built. Build that before inside
-   walls, since the second firm's jobs are all existing buildings? **Recommended: yes.**
+   out. Marking them in the BIM model needs wall type and status: built since (W1.228), for inside and outside walls.
+   What is left to decide: which quantities leave them out.
 
 ## What could not be designed from the evidence
 
-- **Opening finders on plans.** The prototype never found an opening on a plan by code (W1.220 was still running).
-  There is no survey of how the work jobs draw windows and doors. The finders above are the shape of the design; the
+- **Windows and outside doors on plans.** Inside doors are found by code ([as built](#inside-doors)). Windows and outside doors
+  are not. There is no survey of how the work jobs draw windows and doors. The finders above are the shape of the design; the
   symbols need a survey first, as the wall styles had.
-- **Schedule tables.** Six of the 8 work jobs have a door and window schedule; their layouts were not studied. "Rows
-  with a tag, a width and a height" is the hand-over, not a design of the table reader.
+- **Window schedules.** The door schedule reader is built ([inside doors](#inside-doors), `door_schedule.py`). Tables of windows
+  were not studied: "rows with a tag, a width and a height" is the hand-over, not a design of that reader.
 - **Drawing boxes on a sheet.** "Frames and title lines" is a first rule; how real sheets separate two drawings was
   not studied.
 - **Tying an elevation to a side of the building.** Title words and a width match are a first rule. Two sides of
@@ -1279,6 +1283,5 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
 | `bim/reader/labels.py` (changed) | the id kinds, their closed sets and the `picks` block, as data |
-| `bim/firm_sheet.py` and beside it (changed) | the generator's new drawings, step by step |
 
 The one-sheet core (`bim/reader/core/`) is closed and is not changed by any of this.

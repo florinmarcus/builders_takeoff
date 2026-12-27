@@ -496,26 +496,26 @@ This shows one add going through the BIM model validator: contract checks, then 
 
 ```mermaid
 flowchart LR
-    reader["a drawing reader<br/>(bim/reader/offer.py)"] -- "StoreyIn / WallIn / DimensionString<br/>geometry in metres + source" --> add["BimModel.add_storey<br/>BimModel.add_wall<br/>BimModel.add_opening<br/>BimModel.add_dimensions"]
-    finder["an opening finder<br/>(not built yet: no drawing<br/>reader offers openings)"] -. "OpeningIn" .-> add
+    reader["a drawing reader<br/>(bim/reader/offer.py)"] -- "StoreyIn / WallIn / DimensionString<br/>geometry in metres + source" --> add["BimModel.add_storey<br/>BimModel.add_wall<br/>BimModel.add_opening<br/>BimModel.add_room<br/>BimModel.add_dimensions"]
+    finder["the rough rooms reading<br/>(proto/w1232): walls, rooms,<br/>inside doors. Windows, outside<br/>doors: no finder yet"] -- "WallIn, RoomIn,<br/>OpeningIn" --> add
     add --> contract{"contract checks<br/>source, numbers,<br/>storey added and open<br/>(an opening: its wall held)"}
     contract -- "fails" --> refused["Refused<br/>rule id, numbers,<br/>nearby ids, hint"]
     contract --> rules{"element checks<br/>storey height, stack,<br/>feet of the walls above (storeys)<br/>6, 2, 3, 4, wall height (walls)<br/>fits its wall, no overlap (openings)<br/>7 (dimensions)"}
     rules -- "fails" --> refused
     rules -- "passes" --> accepted["Accepted<br/>id: storey name / W1 ... / O1 ... / D1 ..."]
     accepted --> state[("BIM model<br/>always valid")]
-    refused -. "BIM model unchanged;<br/>the drawing reader looks again (D9, D10)" .-> reader
+    refused -- "BIM model unchanged;<br/>the drawing reader looks again (D9, D10)" --> reader
     state --> close["BimModel.close_storey<br/>(with the other parts'<br/>storeys on the floor)"] --> storey{"floor checks<br/>parts apart, floor levels,<br/>4 and linings across parts,<br/>1 loop, 5 area"}
     storey -- "fails" --> refused
     storey -- "passes" --> closed["Accepted: storey closed<br/>no more walls on it"]
 ```
 
-This shows an add refused, retried and accepted: the hint sends the drawing reader back, at most 3 rounds; the drawing reader side
-(rounds, asking the AI, unresolved) is part B, not built.
+This shows an add refused, retried and accepted: the hint sends the drawing reader back, at most 3 rounds, then a question
+(built: `bim/reader/offer.py`). Asking the AI which face a dimension is to is not built (marked "later").
 
 ```mermaid
 sequenceDiagram
-    participant R as Drawing reader (part B)
+    participant R as Drawing reader (offer.py)
     participant A as The AI (later)
     participant G as BIM model validator (BimModel)
     participant C as Checks (rules.py)
