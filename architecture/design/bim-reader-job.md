@@ -25,7 +25,7 @@ because the prototype broke the first one.
 1. **Code finds, the AI labels, code measures.** Code proposes candidates, each with an id. The drawing expert (the
    AI) answers per id from a closed set. It never returns a position, a length, a level, a size or a count: no digit
    anywhere in its answer outside an id. Where the AI traced points (the prototype's walls) two runs differed by up
-   to 8 to 10%; where it only chose, under 1%.
+   to 8 to 10%; where it only chose, under 1%. This is the design; what runs today for rooms departs from it (below).
 2. **One flow, two ways in.** Every finder runs on every page: the vector finders read lines, the pixel finder reads
    pictures. There is no fork ([vector pages and picture pages](bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
 3. **Every number has a basis, and the reader never guesses one.** A number is printed (`dimensioned`, `schedule`),
@@ -34,6 +34,17 @@ because the prototype broke the first one.
    A number is never borrowed from another part of the building. The reader sets `assumed` in one place only: the
    faces of a wall nobody drew ([a wall no finder offers](#a-wall-no-finder-offers)). It never sets `size_judged` or
    `thickness_judged`: those flags mark a number the AI judged, and here the AI judges none.
+
+<a id="known-exception"></a>
+**What runs today: a known exception to principle 3, waiting for Florin.** The rough rooms reading (`proto/w1232/`) also asks the AI
+for positions. No finder gives every wall, so the AI traces the walls and piers no strip gives whole, in rough sheet units
+([prompt](../../proto/w1232/prompts/trace_walls.v2.md)). Code then looks for the drawn lines near each trace and measures those.
+
+| Of a trace | Where the number comes from |
+|---|---|
+| a wall's two faces, so its thickness | drawn lines, always; a face with no line near it: the wall is `not measured` and not offered |
+| a wall's end | a line drawn across there, or the face of the wall it meets; with neither, **the AI's own end is kept**, and the wall's source says "as traced" |
+| a pier's side | the nearest drawn line; with none, the AI's own |
 
 ## The flow
 
@@ -577,8 +588,8 @@ flowchart TD
   one round of the three: whoever runs it runs it once; no code counts the rounds. Round 1 stays on disk beside it, with what was shown and what was answered.
 - **What the AI is shown:** the plan, the walls held, the rooms held (shaded), the open places, and for each wall not held the rule that refused it. The
   names listed are the ones code read. It is shown no count and no number of rooms to expect.
-- **The AI gives no number that is used.** A trace is a position to look near: code finds the drawn lines
-  ([faces](#faces-on-one-drawn-line)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
+- **A trace is a position to look near**, not a measurement: code finds the drawn lines
+  ([faces](#faces-on-one-drawn-line); an end with no line there stays as traced: [the known exception](#known-exception)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
 - **An answer is refused** when it names an unknown id or a word outside the set, or leaves out an open place: the script stops with the reason. No code in the
   repo asks again. In W1.242's runs the tester's own driver, not in git, ran a refused step once more, unchanged. A found strip the first
   look does not label is not offered, and the run lists it (P285).

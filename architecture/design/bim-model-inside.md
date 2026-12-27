@@ -121,7 +121,8 @@ the window's head.
 
 ## What the AI labels, what code measures
 
-The rule stays: code finds, the AI names by id, code measures; no number from the AI. The answer shape is
+The rule stays: code finds, the AI names by id, code measures; no number from the AI. For walls no finder gives whole, today's rough
+reading departs from it: [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception). The answer shape is
 [the job design's](bim-reader-job.md#labels-one-answer-shape-one-closed-set-for-each-kind-of-id). Changes to its sets:
 
 | Id | The AI says | Code does |

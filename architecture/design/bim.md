@@ -335,7 +335,8 @@ The rules every stage follows:
 5. **The AI is a labeller, never a finder.** As the drawing expert (W1.172) it labels every candidate: it gets tile
    pairs (the page as printed, and the same with numbered candidate lines) and answers per id from a closed set
    (outside wall, inside wall, not a wall), plus the tiles where it sees a wall code missed. Code checks every
-   label. The AI never returns a coordinate or a number; code measures ([drawing reader](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)).
+   label. The AI never returns a coordinate or a number; code measures. The rough rooms reading departs from this:
+   [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception) ([drawing reader](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)).
 6. **Drawing habits are pieces, switched on by evidence.** What one firm's drawings do (a floor pattern, a window
    frame drawn as lines) is one file in `bim/reader/habits/`, run only where its evidence is found, so it cannot move
    a drawing without it ([drawing reader, layers](bim-reader.md#layers-the-core-apart-from-drawing-habits-w1177)).
