@@ -150,6 +150,29 @@ def test_a_door_that_is_not_there_comes_off_the_count_and_the_skirting_in_both_r
     assert any(x.name == "A door left out by your answer" and "door D1" in x.why for x in needs.left_out(now.both[0]))
 
 
+@pytest.mark.parametrize("who", [0, 1])
+def test_a_door_only_one_reading_doubts_comes_out_of_both(who):
+    doubted, sure = d.doors(CHECK), d.doors({**CHECK, "doubts": []})
+    pair = [read(doors=doubted), read(doors=sure)][::-1 if who else 1]
+    was, now = run(*pair), run(*pair, {f"door|{G}|D1": "no"})
+    assert not any(x.item == li.INSIDE_DOOR for x in now.lines) and all(not h.model.openings for h in now.both)
+    assert get(now.lines, G, SKIRT, "Garage").quantity == pytest.approx(get(was.lines, G, SKIRT, "Garage").quantity + 0.9)
+    assert not {"differ", "only_second", "second"} & {q.id for q in now.questions} and all(r.agrees for r in now.rows) and not now.extra
+
+
+@pytest.mark.parametrize("who", [0, 1])
+def test_a_word_only_one_reading_has_in_a_room_is_one_answer_for_both(who):
+    a = d.ground()
+    a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
+    pair = [read(printed(d.copy(a), ("Store", 1.0, 5.0))), read(a)][::-1 if who else 1]
+    place, = (s for q in run(*pair).open if q.id == "no_name" for s in q.spots)
+    for c in place.choices:
+        w = run(*pair, {place.place: c.key})
+        assert "no_name" not in {q.id for q in w.open} and (c.does != qs.NAMES or c.name in {x.what for x in w.lines})
+    with pytest.raises(ValueError, match="cupboard" if who == 0 else "printed"):
+        run(*pair, {place.place: "cupboard" if who == 0 else "printed"})
+
+
 def test_a_door_said_to_be_right_leaves_its_number_and_no_doubt():
     w = run(read(doors=d.doors(CHECK)), said={f"door|{G}|D1": "yes"})
     for item, what in ((li.INSIDE_DOOR, LEAF), (SKIRT, OPEN), (SKIRT, "Garage"), (SKIRT, ALL)):
@@ -252,6 +275,17 @@ def test_spaces_said_to_be_one_need_no_name_of_their_own():
     assert "no_name" in {q.id for q in run(read(a), said={f"joined|{G}|R1,R2": "yes"}).open}
 
 
+@pytest.mark.parametrize("who", [0, 1])
+def test_no_skirting_beside_a_hole_holds_for_both_readings(who):
+    r = [h.Reading(G, d.upper(), d.doors(), 50, "P-1", seen=(eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0)),))]
+    pair = (r, r)
+    names = an.work(pair).names[who]
+    both = an.work(pair).both
+    both[1 - who].doubts = [x for x in both[1 - who].doubts if x.kind != "at_hole"]
+    an._settle(both, (names, names), {f"at_hole|{G}|R1": next(c for c in qs.ASKED["at_hole"][1] if c.does == qs.SHORTER)})
+    assert [h.bare for h in both] == [{"R1"}] * 2
+
+
 def test_a_question_about_a_line_an_answer_left_out_is_not_asked():
     r = [h.Reading(G, d.upper(), d.doors(), 50, "P-1", seen=(eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0)),))]
     asks = [ask(2, ak.SKIRTING, "all", rooms=((G, "Landing"),))]
@@ -285,6 +319,7 @@ def test_an_answer_that_is_no_choice_is_an_error():
 def test_each_answer_says_which_lines_it_changed_from_what_to_what():
     pair = (read(doors=TWO_CHECKS),) * 2
     _, steps = an.play(pair, [ask(1, ak.SCALING, "yes")], (), [an.Answer("ask 1", {"ask 1": "yes"}, 4.0), an.Answer("door", {f"door|{G}|D1": "no", f"door|{G}|D2": "size"}, 9.0), an.Answer("status", {"status||": "new"})])
+    assert [(s.asked, s.chosen) for s in steps] == [(steps[0].work.asks[0].text, (steps[0].work.asks[0].says["yes"],)), ("Is this door right?", ("No door there", "A door, but of another size")), ("Is all of this new work?", ("Yes, all new",))]
     assert [s.answer.seconds for s in steps] == [4.0, 9.0, None] and steps[2].changes == []
     assert all(x.quantity == y.quantity and not x.clear for x, y in steps[0].changes) and any(y.clear for _, y in steps[0].changes)
     assert {(y.item, y.what): round(y.quantity - x.quantity, 6) for x, y in steps[1].changes if x.quantity != y.quantity} == {(li.INSIDE_DOOR, LEAF): -1, (SKIRT, OPEN): 0.9, (SKIRT, "Garage"): 0.9, (SKIRT, ALL): 1.8}
@@ -323,7 +358,8 @@ def random_house(by):
         b = d.copy(a)
         b["questions"] = b["questions"][by.randint(0, 1):]
         b["not_held"] = [{"id": "X", "what": "room", "rule": "x", "message": "It lies over another."}] * (by.random() < 0.3)
-        for to, x, some in zip(pair, (a, b), (doors, [y for y in doors if by.random() < 0.8]), strict=True):
+        theirs = [{**y, "doubts": by.choice([y["doubts"], [], ["one tag"]])} for y in doors if by.random() < 0.8]
+        for to, x, some in zip(pair, (a, b), (doors, theirs), strict=True):
             to.append(h.Reading(st, x, d.doors(*some), 50, "P-1"))
     names = [(st.storey, n) for st in pair[0] for x in st.answers["rooms"].values() for n in x["names"]]
     asks = [x for x in (ask(1, ak.SCALING, "yes"), ask(2, ak.SKIRTING, "all", rooms=(by.choice(names),)), ask(3, ak.APART, "apart", rooms=(by.choice(names),))) if by.random() < 0.6]

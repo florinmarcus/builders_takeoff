@@ -725,6 +725,17 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
     assert any(x["what"] == "Garage" and x["before"].endswith("listed apart") for x in after["changes"]) and before["changes"] == []
 
 
+def test_the_workbook_says_an_answer_that_took_its_own_question_away(tmp_path: Path):
+    pytest.importorskip("openpyxl")
+    house, setting, saved = drawn_house(tmp_path)
+    from proto.w1272 import workbook
+    spots = {f"no_width|{st}|D1": "no" for st in (G, F)}
+    house.main(Path(saved("house.json", setting)), tmp_path / "out", Path(saved("a.json", {"answers": [{"question": "no_width", "spots": spots, "seconds": 3}]})))
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    assert "no_width" not in {q["id"] for q in got["questions"]} and got["steps"][0]["chosen"] == ["No door there"] and got["steps"][0]["asked"].endswith("Is there a door here?")
+    workbook.main(tmp_path / "out")
+
+
 def test_a_doubt_from_the_marked_plans_reaches_every_total_its_room_is_in(tmp_path: Path):
     house, setting, saved = drawn_house(tmp_path)
     for x, room, size, at in zip(setting["storeys"], ("Utility", "Landing"), ([1.0, 1.0], [3.0, 2.0]), ([0.0, 4.0], [0.0, 0.0]), strict=True):      # a hole seen on each storey: no other floor is in doubt

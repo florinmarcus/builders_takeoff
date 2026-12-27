@@ -70,16 +70,10 @@ def page(ws, title: str, note: str, freeze: str, last: str, top: int = 3) -> Non
     ws.print_title_rows = f"{top}:{top}"
 
 
-def chosen(got: dict, step: dict) -> str:
-    """What was chosen, in words: once when it is the same in every place."""
-    said = {k: v for q in got["questions"] for k, v in zip(q["spots"], q["answers"], strict=True)} | {f"ask {a['number']}": a["said"] or "I don't know" for a in got["asks"]}
-    return "\n".join(dict.fromkeys(said.get(k) or v for k, v in step["answers"].items()))
-
-
 def main(out: Path) -> None:
     got = json.loads((out / "list.json").read_text())
     lines, asks = got["lines"], got["asks"]
-    known = dict(enumerate(sorted(got["questions"], key=lambda q: -len(q["lines"])), len(asks) + 1))
+    known = dict(enumerate(got["questions"], len(asks) + 1))
     number = {q["id"]: n for n, q in known.items()}
     wb = Workbook()
     first, qty, ask, new, gone = wb.active, *(wb.create_sheet(n) for n in ("Quantities", "Questions", "What changed", "Not measured"))
@@ -126,9 +120,9 @@ def main(out: Path) -> None:
         did = wb.create_sheet("Your answers", 4)
         page(did, "Your answers", "What each answer changed, in the order you gave them. One with no line changed no number and no state.", "A4", "G")
         end = table(did, 3, ("Answer", "Question", "What you chose", "Seconds", "Lines it changed", "Before", "After"), (8, 50, 40, 9, 50, 40, 40), [
-            (n if k == 0 else None, words[x["question"]] if k == 0 else None, chosen(got, x) if k == 0 else None, round(x["seconds"]) if k == 0 and x["seconds"] is not None else None,
+            (n if k == 0 else None, x["asked"] if k == 0 else None, "\n".join(x["chosen"]) if k == 0 else None, round(x["seconds"]) if k == 0 and x["seconds"] is not None else None,
              f"{y['storey']}, {y['item'].lower()}, {y['what']}" if y else "none", y and y["before"], y and y["after"])
-            for words in ({**{f"ask {a['number']}": a["text"] for a in asks}, **{q["id"]: q["cause"] for q in got["questions"]}},) for n, x in enumerate(got["steps"], 1) for k, y in enumerate(x["changes"] or [None])])
+            for n, x in enumerate(got["steps"], 1) for k, y in enumerate(x["changes"] or [None])])
         did.cell(end + 2, 1, "If we had stopped asking sooner. The measure is the list with all your answers. It is not the truth.").font = Font(name=FONT, size=11, bold=True)
         table(did, end + 3, ("Answers", "The line furthest off", "Then, and with all answers", "Lines", "Lines nothing speaks against", "Same number as with all answers", "Off by up to 10%, 25%, 50%, more; in one list only"), (8, 50, 40, 9, 50, 40, 40), [
             (x["after"], x["worst"] and x["worst"]["line"], x["worst"] and f"{x['worst']['then']:.2f}, {x['worst']['all']:.2f} {x['worst']['unit']}", x["lines"], str(x["clear"]), str(x["same"]), ", ".join(map(str, x["bands"])) + f"; {x['missing']}") for x in got["stops"]])

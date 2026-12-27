@@ -10,6 +10,7 @@ from itertools import pairwise
 
 from bim.joblist import asks as ak
 from bim.joblist import lines as li
+from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import Row, changed, compare, pair_rooms
 from bim.joblist.doubts import KINDS, US, Doubt, text, told
@@ -144,9 +145,19 @@ def told_from(place: str, options: Sequence[qs.Choice], said: Mapping[str, str])
     return qs.pick(options, said[place]) if place in said and options else None
 
 
-def _put(d: Doubt, said: Mapping[str, str]) -> tuple[Doubt, qs.Choice | None]:
-    c = told_from(d.place, qs.choices(d), said) if d.asks in qs.ASKED and qs.is_asked(d) else None
+def _put(d: Doubt, chosen: Mapping[str, qs.Choice], said: Mapping[str, str]) -> tuple[Doubt, qs.Choice | None]:
+    c = chosen.get(d.place) or (told_from(d.place, qs.choices(d), said) if d.asks in qs.ASKED and qs.is_asked(d) else None)
     return (told(d, c.words, c.does != qs.KEPT), c) if c else (d, None)
+
+
+def _chosen(both: Sequence[Held], names: Sequence[Mapping[str, str]], said: Mapping[str, str]) -> dict[str, qs.Choice]:
+    """The choice at each place, out of those offered there: the first reading's, if it doubts the place too. One place, one answer, in both readings."""
+    out: dict[str, qs.Choice] = {}
+    for h, n in zip(both, names, strict=True):
+        for d in h.doubts:
+            if d.waits is None and d.place not in out and qs.is_asked(d) and (c := told_from(d.place, qs.choices(d), said)):
+                out[d.place] = c
+    return out
 
 
 def _names(both: Sequence[Held]) -> tuple[dict[str, str], dict[str, str]]:
@@ -166,29 +177,38 @@ def _pair_walls(a: Held, b: Held) -> dict[str, str]:
     return out
 
 
-def _settle(h: Held, names: Mapping[str, str], said: Mapping[str, str]) -> None:
-    """The answers onto one reading's doubts, and what they change in it."""
-    out, more = [], []
-    for d in h.doubts:
-        if d.waits is None:
-            d, c = _put(replace(d, place=qs.place(d, lambda i: names.get(i, i))), said)
+def _placed(h: Held, names: Mapping[str, str]) -> None:
+    h.doubts = [d if d.waits else replace(d, place=qs.place(d, lambda i: names.get(i, i))) for d in h.doubts]
+
+
+def _settle(both: Sequence[Held], names: Sequence[Mapping[str, str]], chosen: Mapping[str, qs.Choice]) -> None:
+    """The answers onto the doubts of both readings, and what they change: in both, whichever of them had the doubt."""
+    bare, more = set(), []
+    for h, n in zip(both, names, strict=True):
+        for d in h.doubts:
+            c, on = chosen.get(d.place) if d.waits is None else None, {n[i] for i in d.about if i in n}
             if c and c.does == qs.NAMES:
                 h.names.update(dict.fromkeys(d.about, c.name))
             if c and c.does == qs.SHORTER:
-                h.bare.update(d.about)
-            more += [(c, set(d.about))] if c and c.settles else []
-        out.append(d)
-    h.doubts = [next((told(d, c.words, True) for c, rooms in more if d.asks in c.settles and rooms & set(d.about) and not d.answer), d) for d in out]
+                bare |= on
+            more += [(c, on)] if c and c.settles else []
+    for h, n in zip(both, names, strict=True):
+        h.bare |= {i for i in h.model.rooms if n.get(i) in bare}
+        out = [d if d.waits else _put(d, chosen, {})[0] for d in h.doubts]
+        h.doubts = [next((told(d, c.words, True) for c, rooms in more if d.asks in c.settles and rooms & {n.get(i) for i in d.about} and not d.answer), d) for d in out]
 
 
-def _taken_out(h: Held, names: Mapping[str, str], said: Mapping[str, str]) -> list[tuple[tuple[str, str], Doubt]]:
-    """The doors an answer took out: each by its id in the reading, and what the rooms beside it then say."""
-    ids, out = {i: k for k, i in h.ids.items()}, []
-    for d in h.doubts:
-        c = _put(replace(d, place=qs.place(d, lambda i: names.get(i, i))), said)[1]
-        for o in (h.model.openings[i] for i in d.about if c and c.does == qs.DROPS and i in h.model.openings):
+def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, str]], chosen: Mapping[str, qs.Choice]) -> list[list[tuple[tuple[str, str], Doubt]]]:
+    """The doors an answer took out, in each reading, whichever of them had the doubt: each by its id there, and what the rooms beside it then say."""
+    gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does == qs.DROPS
+            for i in d.about if i in h.model.openings}
+    out = []
+    for h, n in zip(both, names, strict=True):
+        ids, mine = {i: k for k, i in h.ids.items()}, []
+        for o in (o for o in h.model.openings.values() if n.get(o.id) in gone):
             mark = f"door {o.mark}" if o.mark else "a door with no tag" if o.kind == "door" else "the open way"
-            out.append((ids[o.id], told(Doubt("door_out", d.storey, text("door_out", mark), tuple(i for i in d.about if i in h.model.rooms)), c.words, True)))
+            mine.append((ids[o.id], told(Doubt("door_out", o.storey, text("door_out", mark), tuple(pl.doorway(h.model, o))), gone[n[o.id]].words, True)))
+        out.append(mine)
     return out
 
 
@@ -198,16 +218,19 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     asks = ak.answered(asks, {k.removeprefix(ASK): v for k, v in said.items() if k.startswith(ASK)})
     both = tuple(hold(r, asks) for r in pair)
     names = _names(both)
-    if any(gone := [_taken_out(h, n, said) for h, n in zip(both, names, strict=True)]):
+    for h, n in zip(both, names, strict=True):
+        _placed(h, n)
+    chosen = _chosen(both, names, said)
+    if any(gone := _taken_out(both, names, chosen)):
         both = tuple(hold(r, asks, {i for i, _ in x}) for r, x in zip(pair, gone, strict=True))
         names = _names(both)
-        for h, x in zip(both, gone, strict=True):
+        for h, n, x in zip(both, names, gone, strict=True):
             h.doubts += dict.fromkeys(d for _, d in x)
-    for h, n in zip(both, names, strict=True):
-        _settle(h, n, said)
+            _placed(h, n)
+    _settle(both, names, chosen)
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
-        d, c = _put(d, said)
+        d, c = _put(d, chosen, said)
         return d, c is not None and c.does == qs.OTHER
     lines, rows, extra = compare(*map(li.lines, both), pair_rooms(both[0].model, both[1].model), put, lambda i: names[0].get(i, i))
     for x in seen:
@@ -242,6 +265,8 @@ class Step:
     answer: Answer
     work: Work
     changes: list[tuple[li.Line | None, li.Line | None]]      # the lines whose number or state it changed, before and after
+    asked: str                            # the question and what was chosen, in words, as they stood when it was answered
+    chosen: tuple[str, ...]
 
 
 def play(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask], seen: Sequence[Seen], answers: Sequence[Answer]) -> tuple[Work, list[Step]]:
@@ -251,9 +276,15 @@ def play(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask], seen: Sequen
     for a in answers:
         said = said | dict(a.spots)
         now = work(pair, asks, seen, said)
-        steps.append(Step(a, now, changed(was.lines, now.lines, _rooms(was, now), clear=True)))
+        steps.append(Step(a, now, changed(was.lines, now.lines, _rooms(was, now), clear=True), *_in_words(a, was)))
         was = now
     return first, steps
+
+
+def _in_words(a: Answer, was: Work) -> tuple[str, tuple[str, ...]]:
+    q = next((q for q in was.questions if q.id == a.question), None)
+    offered = {s.place: s.choices for s in q.spots} if q else {}
+    return q.text if q else a.question, tuple(dict.fromkeys(c.words if (c := told_from(k, offered.get(k, ()), a.spots)) else v for k, v in a.spots.items()))
 
 
 def _rooms(was: Work, now: Work) -> dict[str, str]:
