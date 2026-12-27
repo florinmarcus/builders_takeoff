@@ -18,7 +18,7 @@ SCALE_LIKE = re.compile(r"\b\d+\s*[:/]\s*\d+")
 CELLAR = re.compile(r"\bbasement(?:\s+(?:level|floor))?\s+(\d)\b(?!\s*(?:of|/))")
 NTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\s+(?:floor|level)\b")
 LETTER = re.compile(r"\b(?:level|floor|lvl)\s+(lg|ug|gf|g|b\d?)\b")
-# not "Level 21.350", a height, nor "L10/330", a clause
+# not "Level 21.350", a height, nor "L41/12", a clause
 NUMBER = re.compile(r"\b(?:levels?|floors?|lvl|l)\s*(-?\d{1,2})\b(?!\.\d|/\d)((?:\s*(?:-|to|&|and|,)\s*\d{1,2}\b(?!\s*(?:of|:)))*)")
 BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
 

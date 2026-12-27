@@ -261,7 +261,7 @@ where its title counts two.
 - **A file's name is a hint.** It proves nothing: kind, storey, number and revision come off the page. A code printed on the sheet that also stands in the file's name is taken as the sheet number
   where no label says it, and the record says so. A sheet that a file is named after is not asked for as missing.
 - **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table;
-  "F. Ground Floor North Elevation" between E and G is a line of a list.
+  "D. First Floor Garden Elevation" between C and E is a line of a list.
 - **Two lines, one title.** "FIRST FLOOR" over "CEILING PLAN", "GROUND FLOOR PLAN" over "AS EXISTING": lines of one height, one under the other, are joined before anything is read, unless each names
   a kind of drawing itself.
 - **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
@@ -270,7 +270,7 @@ where its title counts two.
   patches left, one that is large takes the sheet's own title, where no title on the sheet says the same already.
 
 **4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "Level 1", "L01", "Lvl 1" are
-numbers ("Level 21.350" is a height, "L10/330" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
+numbers ("Level 21.350" is a height, "L41/12" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 
 **5. Revisions** (`revisions.py`). Two sheets are one where the number is the same and they show the same floors, or have the same title and most of their ink in the same places. All revisions of a sheet are put in order at once: letters among letters, numbers among numbers, S before P, T and C. One that is later than all the others

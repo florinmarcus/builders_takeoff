@@ -179,9 +179,9 @@ def test_one_numbering_of_the_levels(tmp_path):
 
 
 def test_an_item_of_a_list_is_no_title(tmp_path):
-    """"F. Ground Floor North Elevation" in a list of open points, nearer the plan than its own title."""
+    """"D. First Floor Garden Elevation" in a list of open points, nearer the plan than its own title."""
     def notes(s):
-        for k, t in enumerate(("E. Junction with the shed", "F. Ground Floor North Elevation", "G. Extent of the roof")):
+        for k, t in enumerate(("C. Shed to be moved", "D. First Floor Garden Elevation", "E. Colour of the gate")):
             s.text(200, 372 + 7 * k, t, 6.4)
     d = plan(tmp_path, own="GA Plan - Ground Floor", after=notes)
     assert (d.title, d.said.kind) == ("GA Plan - Ground Floor", "floor plan")
@@ -189,5 +189,5 @@ def test_an_item_of_a_list_is_no_title(tmp_path):
 
 
 def test_a_fire_diagram_is_a_poorer_plan():
-    s = said("Fire Diagram - First Floor")
-    assert is_title("Fire Diagram - First Floor") and (s.kind, s.storeys, s.purpose) == ("floor plan", ("first",), "fire")
+    s = said("Second Floor Fire Diagram")
+    assert is_title("Second Floor Fire Diagram") and (s.kind, s.storeys, s.purpose) == ("floor plan", ("second",), "fire")

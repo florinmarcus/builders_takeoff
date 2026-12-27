@@ -33,7 +33,7 @@ NEAR_MM = 60.0
 SERVICES = 3                    # the rank of a plan of pipes and wires
 OF_ITS_SHEET = ("ceiling plan", "structure plan", "foundation plan")      # a "First Floor Plan" on a sheet of these is one of these
 ROW_MM = 60.0
-LISTED = re.compile(r"^\s*\(?(?:[A-Za-z]|\d{1,2})[.)]\s")          # "F. ", "(b) ", "12) "
+LISTED = re.compile(r"^\s*\(?(?:[A-Za-z]|\d{1,2})[.)]\s")          # "D. ", "(b) ", "12) "
 MIXED = "more than one drawing here"
 NAME_WORDS = 4                  # a room's name is no longer
 CODE = re.compile(r"\d+")
@@ -159,7 +159,7 @@ def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tu
             continue
         s, own = said(t.text), _own_scale(t, view.texts)
         if LISTED.match(t.text) and any(o.id != t.id and LISTED.match(o.text) and abs(o.box[0] - t.box[0]) < t.height and abs(o.box[1] - t.box[1]) < 3 * t.height for o in view.texts):
-            continue                                               # "F. Ground Floor North Elevation" between E and G: a list of notes
+            continue                                               # "D. First Floor Garden Elevation" between C and E: a list of notes
         if not own and any(o.id != t.id and not o.turned and re.search(r"\d", o.text) and 0 < o.box[0] - t.box[2] < ROW_MM and min(t.box[3], o.box[3]) - max(t.box[1], o.box[1]) > 0.5 * t.height for o in view.texts):
             continue                                               # a row of a table: a name, and a number behind it
         if own or s.kind == "schedule" or t.height >= BIG_LETTERS * usual:

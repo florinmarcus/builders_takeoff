@@ -33,7 +33,7 @@ drawing was the same; it named about 940 more, drawings that had no line anywher
 | B-004 | 11 | 11 | the current first and fifth floor plans go ahead; two floors that were none are gone |
 
 **Helps one job only** (seen on B-004, drawn as cases, not proved elsewhere): a line of a list of notes is no title; a fire diagram is a fire plan; one misprint in ten does
-not undo the numbering of the levels; a plan at 1:25 or larger goes last; "L10/330" is no floor.
+not undo the numbering of the levels; a plan at 1:25 or larger goes last; "L41/12" is no floor.
 **Still open**: on B-004 one question holds up to 100 plans of one floor (P332). **Not checked by eye**: floors with no hand settings on F-005 and F-012 (second).
 **Not run**: a job never seen; the rough reader behind the new boxes.
 
