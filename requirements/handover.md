@@ -46,16 +46,14 @@ The order is in the [work plan](workplan.md#next).
 9. The full NRM 1 text, if the client has it, into `builders_takeoff_nrm` (P245).
 10. An estimator at each firm, only once something is functional ([ADR 0116](../decisions/0116-what-functional-means-and-one-loop-for-every-piece.md)).
 
-## Rules of the moment
+## Rules to have in mind (each lives on the page linked)
 
-- **Nobody at either firm sees a list until we have something functional** (Florin, 26 Dec). Do not ask him for estimator time before that.
+- No list to a firm yet; developers push to new branches of their own; only facts stop work: [loop](../architecture/design/loop.md#who-does-what).
   The risk the red team named stays: we do not know yet whether the lists are what the firms need.
-- The firm's numbers in our calibrated take-offs are presumed right until something is obviously wrong
-  ([ADR 0114](../decisions/0114-firm-numbers-presumed-right.md)): a miss over 10% on such a line is measured afresh first.
-- Every length is read from the BIM model, like every area (principle 2); every run saves its walls one by one.
-- Developers may push finished work to new branches of their own and open a PR for each (Florin, 27 Dec).
-- A guess may steer; only facts stop work: a wrong number with no flag, a failing test, firm data at risk (Florin's point, 27 Dec, in the
-  manager's words).
+- The firm's numbers in our calibrated take-offs are presumed right until something is obviously wrong:
+  [golden set](../architecture/design/golden-set.md).
+- Lengths come from the BIM model, and every run saves its walls: [how a reading is
+  scored](../architecture/design/bim-model-inside.md#how-a-reading-is-scored).
 
 ## Where things are
 

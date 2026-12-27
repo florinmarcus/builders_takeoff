@@ -34,6 +34,10 @@ role, and the table of who talks to whom, does what, never does what: [AGENTS.md
 table does not say:
 
 - **Florin** owns decisions. The manager says what it will do in a few lines and waits for a yes.
+- **Standing words from Florin.** Nobody at either firm sees a list until we have something functional (26 Dec 2026;
+  [ADR 0116](../../decisions/0116-what-functional-means-and-one-loop-for-every-piece.md)): do not ask him for estimator time before that.
+  Developers may push finished work to new branches of their own and open a pull request for each (27 Dec). A guess may steer; only facts
+  stop work: a wrong number with no flag, a failing test, firm data at risk (27 Dec, his point in the manager's words).
 - **Manager**: keeps the [work plan](../../requirements/workplan.md). It starts each developer as a separate session,
   with the role and the brief in the first message, and archives that session once its work is merged.
 - **Developer**: a separate session, not a sub-agent of the manager. Its report says what changed, the tests, what is

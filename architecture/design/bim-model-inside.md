@@ -343,6 +343,8 @@ compared: [evals](evals.md#reader-compare).
 | Inside door | within 0.3 m of its counted place, in a held wall with its two counted rooms on its two sides. Sure: found, a printed size held, no question on it. A printed width counts only when it was read off a schedule; one measured on the plan is counted apart | a false door, or a wrong size or tag, with no question |
 | Wall | by length on the centre line, doors and windows in: a held wall of the same kind (outside, inside) within 0.3 m and 15 degrees | not counted (P308) |
 
+- **Every length is read from the BIM model, like every area** (principle 2), **and every run saves its walls one by one** (W1.231), so
+  two runs, or a run and a table made by hand, can be compared wall by wall.
 - **The frozen count decides**, also where a sheet may mean two rooms as one. For outside walls a calibrated length wins over the count where the take-off says how it was
   measured.
 - **A sure room that fits its printed area proves little:** one that does not fit is not called sure. Where the printed area chose which line
