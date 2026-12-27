@@ -1,0 +1,82 @@
+{
+  "tree": "11389cf4257ccf121b05f43f3793a132cdcbf28a",
+  "head": "a5f3d48b224074d8ec036eebe997944076f70928",
+  "base": "0f3de84f30cb89087393472cf5a502804a950dab",
+  "branch": "claude/bim-w1.285",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T21:59:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.285.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_joblist_page.py",
+      "problem": "The Back button is not really tested. The `back=True` run presses Back once, presses the same choice as before, and only checks that the final answers equal `pick`. If Back did nothing, the test would still pass. Back is in the brief's scope.",
+      "fix": "In the driver, after `all.back.onclick()`, check that the place on screen is the previous one (`steps[at].p.place === asked[1]`). Or press a different choice there and assert that the file holds the new answer for that place."
+    },
+    {
+      "file": "tests/test_joblist_page.py",
+      "problem": "Two new behaviours of the page have no test. First, the 'Same answer here and in the next N places' box: the driver never ticks it. Second, 'Go on where I stopped': `kept == 1` only shows that something was stored, not that it can be resumed. A break in either would lose or misfile a person's answers and every test would still pass.",
+      "fix": "Add a driver run that ticks the checkbox where it appears, and assert that every covered place gets that answer and is not asked again. Add a run that answers some places, calls `start()` again with the same store, presses 'Go on where I stopped', and asserts that it carries on at the first unanswered place and that the file holds the earlier and later answers."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_page.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_joblist_page.py",
+          "problem": "The Back button is not really tested. The `back=True` run presses Back once, presses the same choice as before, and only checks that the final answers equal `pick`. If Back did nothing, the test would still pass. Back is in the brief's scope.",
+          "fix": "In the driver, after `all.back.onclick()`, check that the place on screen is the previous one (`steps[at].p.place === asked[1]`). Or press a different choice there and assert that the file holds the new answer for that place."
+        },
+        {
+          "file": "tests/test_joblist_page.py",
+          "problem": "Two new behaviours of the page have no test. First, the 'Same answer here and in the next N places' box: the driver never ticks it. Second, 'Go on where I stopped': `kept == 1` only shows that something was stored, not that it can be resumed. A break in either would lose or misfile a person's answers and every test would still pass.",
+          "fix": "Add a driver run that ticks the checkbox where it appears, and assert that every covered place gets that answer and is not asked again. Add a run that answers some places, calls `start()` again with the same store, presses 'Go on where I stopped', and asserts that it carries on at the first unanswered place and that the file holds the earlier and later answers."
+        }
+      ],
+      "seconds": 17.5,
+      "tokens": {
+        "input": 58756,
+        "output": 2306
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/questions.md",
+        "proto/w1272/page.html",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.285.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 44.7,
+      "tokens": {
+        "input": 308823,
+        "output": 5747
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 62.2,
+  "tokens": {
+    "input": 367579,
+    "output": 8053
+  }
+}
