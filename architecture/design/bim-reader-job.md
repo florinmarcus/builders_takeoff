@@ -953,24 +953,24 @@ flowchart LR
     can -- no --> ask["ask once, showing every form<br/>its cells take:<br/>does this column ever<br/>change the door's size?"]
     ask -- "yes, sometimes,<br/>no answer" --> strict
     ask -- no --> kept[("answer kept with this<br/>schedule: who, when,<br/>the forms shown")]
-    kept --> cell{"is this cell one of<br/>the forms shown, with no<br/>word of leaf, hole or size?"}
+    kept --> cell{"does its form stand on<br/>two rows or more, with no<br/>word of leaf, hole or size?"}
     cell -- no --> strict
     cell -- yes --> done["column accounted for;<br/>sure by an answer,<br/>counted apart"]
     classDef todo stroke-dasharray: 5 5
     class row,can,strict,ask,kept,cell,done todo
 ```
 
-- **What is asked.** One question for a column, with its heading, how many doors wait on it, and each form its cells take with one cell as an example, the rarest first. A form is the cell with every run of digits, and every run of letters, taken as one sign. No size is asked for, and none is taken: the size stays the one code read.
+- **What is asked.** One question for a column, with its heading, how many doors wait on it, and each form its cells take with one cell as an example, the rarest first. A form is the cell with every run of digits taken as one sign; its words and letters stay as they are, so a cell with another word is another form. No size is asked for, and none is taken: the size stays the one code read.
 - **What is never asked.** A column that names a leaf, a hole, a width, a height or a size. There the question is what it means, not whether it matters (P297).
 - **How far an answer goes.** One column, one schedule file of one job, as that file stood (its hash). A new issue of the file is asked again. Never another job, not even with the same heading. Files of one job with the same heading may be asked in one question, which lists them.
 - **How it is kept.** With the job, in the firm's storage, never in git: the answer, when, and who by the firm's own staff number, not a name (no personal data in stored records).
 - **A cell is still a question after a "no"** when any of these holds:
-  - its form is not one the estimator was shown: a sentence among codes, "omitted" with a date;
+  - its form stands on one row only of the column: a sentence among codes, "omitted" with a date. The answer was about the column, not about this odd cell;
   - it holds a word of leaf, hole, opening, width or size, or a number written as a size, whatever its form;
   - it holds another number sign than plain digits (a half, a circled figure).
 
   All other doubts stay as they are: title, tag, rooms, a line with no mark, a number in a heading, two rows for one mark, a printed size that does not fit the plan.
-- **What it still cannot see.** A second size written as a plain code in the same form on every row: then the estimator's "no" is wrong, and the door is wrong with it. So the door's source names the answer, and doors sure by an answer are counted apart from doors sure by the drawings, always (P276).
+- **What it still cannot see.** A second size written as a plain code, in a form that two rows or more share; or "omitted" with a date on two rows. The estimator saw the form in the question; if the "no" is wrong, the doors are wrong with it. A word with no number ("omitted") is no question under the strict rule either. So the door's source names the answer, and doors sure by an answer are counted apart from doors sure by the drawings, always (P276).
 - **When to ask.** With the first drawings sorted, before any door is read. It never waits: with no answer the doors are questions, as today.
 
 **What-if, 13 known floors, reading 1 / 2. This is not a result:** nobody was asked, and it says what would follow if every answer were "no".
@@ -986,7 +986,7 @@ flowchart LR
 | F-009 | 1 | no schedule | - | - | 0 / 0 | 0 / 0 |
 
 - **Six questions would do the work of 91 on B-004,** and nothing on the other jobs: there every tagged door also waits on a column that names a size. On F-008 the leaf's size is still to follow; on F-005, F-011 and F-012 the heading of a size is not understood.
-- On B-004 no waiting door has a cell with a form of its own, or with a number and a word of size. So the tests on a cell cost nothing there, and are not proven by it: they need made-up tables first, as the reader had.
+- The forms to show: 39 on B-004 over its 18 columns and files, 17 on F-008, 1 and 2 on F-005 and F-012; 1, 3, 0 and 0 of them stand on one row only. On B-004 none of those is at a door that would become sure, and no waiting door has a cell with a number and a word of size. So the tests on a cell cost nothing there, and are not proven by it: they need made-up tables first, as the reader had.
 
 <a id="unseen-tables"></a>
 
