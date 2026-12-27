@@ -1,0 +1,168 @@
+{
+  "tree": "d773050416030f899f00f3f55a6d8e58effd42cc",
+  "head": "d7d8cee9c83ead81fa60dfa04a1c80c453136cc7",
+  "base": "459b18d49297813b7f645b4df2486aba59b67de0",
+  "branch": "claude/bim-w1.272",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T15:21:58Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.272.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/asks.py",
+      "problem": "`split` builds each half with `{**room, ...}`, so both halves keep the whole space's `printed_m2`. `held._rooms` then gives each half that `printed_area`. While the question is open with meanwhile \"two\", the outline is assumed, so `quantities._area_less` returns the printed area for both halves and the floor and total count the space twice. Once answered (said), each half is checked against the whole printed area.",
+      "fix": "Set `\"printed_m2\": None` on each split part, or keep it only where it is known to belong to that part. Add a test that splits a room with a printed area, both unanswered and answered, and checks that the two halves add up to the original floor."
+    },
+    {
+      "file": "bim/joblist/compare.py",
+      "problem": "Lines are matched by `Line.key` (storey, item, room or what). `lines._doors` groups doors by (external, size, doubt), so a clean door group and a doubted group of the same size share one key. The dict built from `two` drops one of them without a trace, and `pop` pairs the other with the wrong line. Two identical readings then report a false 'the second reading did not find it'. `changed` has the same collision.",
+      "fix": "Make the key unique for door lines, for example by including the doubt in the key, or add up same-key lines before matching in both `compare` and `changed`. Add a test with one clean and one doubted door of the same size, compared with itself, giving no differences."
+    },
+    {
+      "file": "bim/joblist/held.py",
+      "problem": "In `_doors`, a tagged door in `r.doors[\"outside\"]` whose wall is not held (for example, refused by the validator) is skipped by the `if ... wall := ids.get(...)` condition with no question. The door drops off the list silently, while the same case for inside doors asks. This breaks the brief's mark of 0 things silently missing.",
+      "fix": "When a marked outside door's wall is not in `ids`, `ask` that the door was found in a wall that could not be held and is not counted, as for inside doors. Add a test for it."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "problem": "Two door lines can share one key. `_doors` groups by (inside or outside, size, doubted), but each line's `what` is only the size. So a doubted door and a clean door of the same size on one storey give two lines with the same `Line.key` (storey, item, what).\n\n`compare.compare` builds `{key: line}` for the second reading, so one line overwrites the other. The first row pops the survivor and the second finds nothing. Even two identical readings then turn a door line into \"Our two readings ... are more than 2% apart\" / \"the second reading did not find it\", and one line can be compared with the other group's count. `compare.changed` collides the same way, so the reported changes can be wrong. No test has two same-size doors where only one is in doubt.",
+      "fix": "Make door lines unique by key. Either add the doubt to `what` (for example `size + \", to check\"` when `doubt` is true), or group by (inside or outside, size) only and mark the whole line ASSUMED with its questions when any door in it is doubted. Add a test with two doors of one size, one with `doubts`: compare a reading with itself and assert that no line gets DIFFER and that the line keys are unique."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "The row \"two storeys or more, and a storey with no stair space and no hole seen \u2192 its corridors assumed\" does not match the code. In `bim/joklist/held.py` `_rooms`, `cut` is worked out room by room (`not cut and stacked and not stair_rooms and i in halls`). A hole seen in one room therefore clears only that room. Every other corridor on the same storey is still marked assumed and asked about the stair. A session following the design page would expect none of them to be.",
+      "fix": "Make the row say what the code does: \"two storeys or more, and a storey with no stair space: each corridor with no hole seen in it is assumed (with no corridor, each such room)\". If the storey-wide rule was intended, change `held.py` to match and add a test with a hole in one of two corridors."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/hole_rules.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/held.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/asks.py",
+          "problem": "`split` builds each half with `{**room, ...}`, so both halves keep the whole space's `printed_m2`. `held._rooms` then gives each half that `printed_area`. While the question is open with meanwhile \"two\", the outline is assumed, so `quantities._area_less` returns the printed area for both halves and the floor and total count the space twice. Once answered (said), each half is checked against the whole printed area.",
+          "fix": "Set `\"printed_m2\": None` on each split part, or keep it only where it is known to belong to that part. Add a test that splits a room with a printed area, both unanswered and answered, and checks that the two halves add up to the original floor."
+        },
+        {
+          "file": "bim/joblist/compare.py",
+          "problem": "Lines are matched by `Line.key` (storey, item, room or what). `lines._doors` groups doors by (external, size, doubt), so a clean door group and a doubted group of the same size share one key. The dict built from `two` drops one of them without a trace, and `pop` pairs the other with the wrong line. Two identical readings then report a false 'the second reading did not find it'. `changed` has the same collision.",
+          "fix": "Make the key unique for door lines, for example by including the doubt in the key, or add up same-key lines before matching in both `compare` and `changed`. Add a test with one clean and one doubted door of the same size, compared with itself, giving no differences."
+        },
+        {
+          "file": "bim/joblist/held.py",
+          "problem": "In `_doors`, a tagged door in `r.doors[\"outside\"]` whose wall is not held (for example, refused by the validator) is skipped by the `if ... wall := ids.get(...)` condition with no question. The door drops off the list silently, while the same case for inside doors asks. This breaks the brief's mark of 0 things silently missing.",
+          "fix": "When a marked outside door's wall is not in `ids`, `ask` that the door was found in a wall that could not be held and is not counted, as for inside doors. Add a test for it."
+        }
+      ],
+      "seconds": 61.8,
+      "tokens": {
+        "input": 219335,
+        "output": 8544
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "tests/joblist_house.py",
+        "tests/test_bim_answers.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "problem": "Two door lines can share one key. `_doors` groups by (inside or outside, size, doubted), but each line's `what` is only the size. So a doubted door and a clean door of the same size on one storey give two lines with the same `Line.key` (storey, item, what).\n\n`compare.compare` builds `{key: line}` for the second reading, so one line overwrites the other. The first row pops the survivor and the second finds nothing. Even two identical readings then turn a door line into \"Our two readings ... are more than 2% apart\" / \"the second reading did not find it\", and one line can be compared with the other group's count. `compare.changed` collides the same way, so the reported changes can be wrong. No test has two same-size doors where only one is in doubt.",
+          "fix": "Make door lines unique by key. Either add the doubt to `what` (for example `size + \", to check\"` when `doubt` is true), or group by (inside or outside, size) only and mark the whole line ASSUMED with its questions when any door in it is doubted. Add a test with two doors of one size, one with `doubts`: compare a reading with itself and assert that no line gets DIFFER and that the line keys are unique."
+        }
+      ],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 143924,
+        "output": 4730
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "The row \"two storeys or more, and a storey with no stair space and no hole seen \u2192 its corridors assumed\" does not match the code. In `bim/joklist/held.py` `_rooms`, `cut` is worked out room by room (`not cut and stacked and not stair_rooms and i in halls`). A hole seen in one room therefore clears only that room. Every other corridor on the same storey is still marked assumed and asked about the stair. A session following the design page would expect none of them to be.",
+          "fix": "Make the row say what the code does: \"two storeys or more, and a storey with no stair space: each corridor with no hole seen in it is assumed (with no corridor, each such room)\". If the storey-wide rule was intended, change `held.py` to match and add a test with a hole in one of two corridors."
+        }
+      ],
+      "seconds": 34.6,
+      "tokens": {
+        "input": 228062,
+        "output": 5002
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.272.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.9,
+      "tokens": {
+        "input": 52092,
+        "output": 1345
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 141.8,
+  "tokens": {
+    "input": 643413,
+    "output": 19621
+  }
+}
