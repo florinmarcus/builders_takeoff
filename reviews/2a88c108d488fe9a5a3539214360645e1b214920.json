@@ -1,0 +1,106 @@
+{
+  "tree": "2a88c108d488fe9a5a3539214360645e1b214920",
+  "head": "2f4bd3d59017d7a7870d180be4d1d6ed17801f39",
+  "base": "36c0cad847b3d7fc62e4fba1bcbd10a011fdabeb",
+  "branch": "claude/bim-w1.254-doors",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T03:35:58Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.254.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/door_schedule.py",
+      "problem": "`_row` only ever sets `leaf_is` to \"one leaf\" (the default) or \"both leaves\", never \"not told\". So a heading that does not say which, such as \"Door Leaf Width\", is silently read as one leaf, and the \"one leaf or both\" doubt in `printed_size` can never fire on a real schedule (its test builds the Row by hand). The brief says the heading decides whether a pair is one leaf or both, and no heading read is a question. If a pair's row prints 1480 as the total width, there is no hole column and the AI says pair where no curves are read (`drawn` is None), `printed_size` holds a 2.960 m leaf as a schedule size with no doubt.",
+      "fix": "Set `leaf_is` to \"one leaf\" only when the heading or the data shows it; otherwise \"not told\". In `printed_size`, for a pair with a single width that is not told, double it only when the printed hole or the drawn width confirms that reading, and otherwise add the \"does not say whether its width is one leaf or both\" doubt. Add a test that goes from `read_schedule` through `printed_size` with `drawn=None` and no hole column."
+    },
+    {
+      "file": "bim/reader/job/door_tags.py",
+      "problem": "`tags_on` builds `want = {_key(m): m for m in marks}`, and `_key` removes all punctuation. Different schedule marks such as \"1.11\" and \"11.1\" (or \"D1.11\" and \"D11.1\") get the same key. One silently replaces the other, so a plan tag can take the other door's row, size and fire rating. On the door's own sheet, with a schedule that names no rooms, nothing flags it if the widths are alike.",
+      "fix": "Keep the separators between digits when matching marks, or match the exact text first and use the stripped key only when it names exactly one mark; an ambiguous key gives no tag or a question. Add a test with two marks that collide."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_offer.py",
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/door_words.json",
+        "bim/reader/job/doors.py",
+        "bim/reader/job/sheet_fit.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/door_schedule.py",
+          "problem": "`_row` only ever sets `leaf_is` to \"one leaf\" (the default) or \"both leaves\", never \"not told\". So a heading that does not say which, such as \"Door Leaf Width\", is silently read as one leaf, and the \"one leaf or both\" doubt in `printed_size` can never fire on a real schedule (its test builds the Row by hand). The brief says the heading decides whether a pair is one leaf or both, and no heading read is a question. If a pair's row prints 1480 as the total width, there is no hole column and the AI says pair where no curves are read (`drawn` is None), `printed_size` holds a 2.960 m leaf as a schedule size with no doubt.",
+          "fix": "Set `leaf_is` to \"one leaf\" only when the heading or the data shows it; otherwise \"not told\". In `printed_size`, for a pair with a single width that is not told, double it only when the printed hole or the drawn width confirms that reading, and otherwise add the \"does not say whether its width is one leaf or both\" doubt. Add a test that goes from `read_schedule` through `printed_size` with `drawn=None` and no hole column."
+        },
+        {
+          "file": "bim/reader/job/door_tags.py",
+          "problem": "`tags_on` builds `want = {_key(m): m for m in marks}`, and `_key` removes all punctuation. Different schedule marks such as \"1.11\" and \"11.1\" (or \"D1.11\" and \"D11.1\") get the same key. One silently replaces the other, so a plan tag can take the other door's row, size and fire rating. On the door's own sheet, with a schedule that names no rooms, nothing flags it if the widths are alike.",
+          "fix": "Keep the separators between digits when matching marks, or match the exact text first and use the stripped key only when it names exactly one mark; an ambiguous key gives no tag or a question. Add a test with two marks that collide."
+        }
+      ],
+      "seconds": 43.2,
+      "tokens": {
+        "input": 204911,
+        "output": 6031
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.9,
+      "tokens": {
+        "input": 50648,
+        "output": 963
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/prompts/doors.v1.md",
+        "proto/w1254/score.py",
+        "requirements/briefs/W1.254.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.9,
+      "tokens": {
+        "input": 151516,
+        "output": 3355
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 75.1,
+  "tokens": {
+    "input": 407075,
+    "output": 10349
+  }
+}
