@@ -54,7 +54,7 @@ a plant screen, asked about because it has no room names and is less than a thir
 | F-009 | 8 | 2 | 0 | 3 | 0 | 8 |
 | F-011 | 657 | 52 | 9 | 4 | 4 | 796 |
 | F-012 | 352 | 1 | 2 | 3 | 3 | 148 |
-| F-013 | 756 | 5 | 7 | 3, none measured: no scale can be read | 3 | 1,022 |
+| F-013 | 756 | 5 | 8 | 3, none measured: no scale can be read | 3 | 1,022 |
 | B-002 | 17 | 4 | 6 | 3 | 2 | 15 |
 | B-004 | 2,306 | 438 | 11 | 9 | 8 | 4,403 |
 
