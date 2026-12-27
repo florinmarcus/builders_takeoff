@@ -1,0 +1,128 @@
+{
+  "tree": "023873d12f172e4a3c899af675bc7082aab815cb",
+  "head": "318a2e31db3e9a91d86aa3a1829ffe934ad7f296",
+  "base": "3df113524ec104e888b13521f2c6e6c109f0d0c3",
+  "branch": "claude/bim-w1.276",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T16:12:05Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.276.md",
+    "requirements/briefs/W1.272.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "The page does not say what the code does with a schedule tag that stands at no one door (W1.276 item 4 asks that it does). The table \"What has no place in it is a question\" says \"a tag or a swing with no door\" only becomes a question, with how many. But `bim/joblist/held.py` (`_doors`, the `loose_tags` loop) holds such a tag as an outside door when the nearest wall is an outside wall within 1.2 m. That door is counted in the list, placed with basis assumed, and marked \"Please check this door\". The \"Outside doors\" row also gives no sign that such a door is in doubt. A session working from this page would think no door is ever counted from a tag alone, and could treat that count as a bug or remove it.",
+      "fix": "Add a row to the \"What has no place\" table: a schedule tag at no one door, whose nearest wall is an outside wall within 1.2 m, is held and counted as an outside door at the tag, hole as the schedule prints it, in doubt with a \"please check\" question. Any other such tag is only a question. In the \"Outside doors\" row, add that a door placed by its tag alone is a question."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/hole_rules.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/held.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 66.2,
+      "tokens": {
+        "input": 216360,
+        "output": 9298
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "tests/joblist_house.py",
+        "tests/test_bim_answers.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.3,
+      "tokens": {
+        "input": 161798,
+        "output": 6297
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "The page does not say what the code does with a schedule tag that stands at no one door (W1.276 item 4 asks that it does). The table \"What has no place in it is a question\" says \"a tag or a swing with no door\" only becomes a question, with how many. But `bim/joblist/held.py` (`_doors`, the `loose_tags` loop) holds such a tag as an outside door when the nearest wall is an outside wall within 1.2 m. That door is counted in the list, placed with basis assumed, and marked \"Please check this door\". The \"Outside doors\" row also gives no sign that such a door is in doubt. A session working from this page would think no door is ever counted from a tag alone, and could treat that count as a bug or remove it.",
+          "fix": "Add a row to the \"What has no place\" table: a schedule tag at no one door, whose nearest wall is an outside wall within 1.2 m, is held and counted as an outside door at the tag, hole as the schedule prints it, in doubt with a \"please check\" question. Any other such tag is only a question. In the \"Outside doors\" row, add that a door placed by its tag alone is a question."
+        }
+      ],
+      "seconds": 46.3,
+      "tokens": {
+        "input": 287276,
+        "output": 6796
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.272.md",
+        "requirements/briefs/W1.276.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.0,
+      "tokens": {
+        "input": 84793,
+        "output": 2195
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 173.9,
+  "tokens": {
+    "input": 750227,
+    "output": 24586
+  }
+}
