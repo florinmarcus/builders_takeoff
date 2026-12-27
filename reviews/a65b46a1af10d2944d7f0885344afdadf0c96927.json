@@ -1,0 +1,80 @@
+{
+  "tree": "a65b46a1af10d2944d7f0885344afdadf0c96927",
+  "head": "2d00c6e28991d94470dac352de1e0a1d847b7429",
+  "base": "f3de98aec5fe17fb59ae739c89c25facd70fd183",
+  "branch": "claude/bim-w1.250",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T23:52:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.250.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_left_open.py",
+      "problem": "The \"no wall ahead\" case of `left_open` (`b is None` in bim/reader/job/left_open.py) is new behaviour, named in the design page, and no test runs it. `test_a_wall_end_with_nothing_near_ahead_touches_the_room_it_stands_in` uses short=3.0, so the top wall is still straight ahead and `end.end` is a point. It goes through the ordinary gap path. If the `b is None` branch or `_deep` broke, gaps with nothing ahead would go unasked and every test would still pass.",
+      "fix": "Add drawn cases that call `left_open((a, None), regions, solids)`: (1) `a` inside a room returns that room's index; (2) `a` outside every space and in no body returns `()`; (3) `a` deep inside a held body and in no space returns None. Rename the short=3.0 test so it says the next wall is far ahead."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/left_open.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/screens.py",
+        "tests/test_left_open.py",
+        "tests/test_rooms_merged.py",
+        "tests/test_screens.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_left_open.py",
+          "problem": "The \"no wall ahead\" case of `left_open` (`b is None` in bim/reader/job/left_open.py) is new behaviour, named in the design page, and no test runs it. `test_a_wall_end_with_nothing_near_ahead_touches_the_room_it_stands_in` uses short=3.0, so the top wall is still straight ahead and `end.end` is a point. It goes through the ordinary gap path. If the `b is None` branch or `_deep` broke, gaps with nothing ahead would go unasked and every test would still pass.",
+          "fix": "Add drawn cases that call `left_open((a, None), regions, solids)`: (1) `a` inside a room returns that room's index; (2) `a` outside every space and in no body returns `()`; (3) `a` deep inside a held body and in no space returns None. Rename the short=3.0 test so it says the next wall is far ahead."
+        }
+      ],
+      "seconds": 46.5,
+      "tokens": {
+        "input": 209830,
+        "output": 6598
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "proto/w1236/merged.py",
+        "proto/w1236/score.py",
+        "requirements/briefs/W1.250.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.5,
+      "tokens": {
+        "input": 142836,
+        "output": 4378
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 77.0,
+  "tokens": {
+    "input": 352666,
+    "output": 10976
+  }
+}

@@ -29,6 +29,18 @@ def test_a_pair_of_doors_in_the_screen_does_not_hide_it():
     assert lines(candidates(ROOM, faces)) == [((3.05, 0, 3.05, 4), 0.1)]
 
 
+@pytest.mark.parametrize("tilt", [-1e-5, 0, 1e-5])
+def test_a_level_screen_with_a_door_is_one_line_when_a_piece_tilts_by_a_hair(tilt):
+    # P291: the sign of a nearly level piece put it on the far side of the space's corner, and the screen fell in two
+    assert lines(candidates(ROOM, [((0, 2), (2.4, 2)), ((3.6, 2), (6, 2 + tilt))])) == [((0, 2, 6, 2), 0)]
+
+
+def test_another_line_at_the_same_offset_does_not_part_the_screens_pieces():
+    # P291: under a degree off, as far from the space's first corner, and drawn first: it took the place, and the screen's pieces lost each other
+    other = ((5, 2.0437), (5.9, 2.0515))
+    assert lines(candidates(ROOM, [other, ((0, 2), (2.4, 2)), ((3.6, 2), (6, 2))])) == [((0, 2, 6, 2), 0)]
+
+
 @pytest.mark.parametrize("drawn, why", [
     ([((3, 0), (3, 0.9)), ((3, 3), (3, 4))], "a way through 2.1 m wide: no pair of doors"),
     ([((3, 0), (3, 3.9))], "it stops 0.1 m short of the wall"),

@@ -29,6 +29,7 @@ from bim.bimmodel import (
     WallIn,
 )
 from bim.bimmodel import geometry as g
+from proto.w1236.merged import merged_with_no_flag
 
 MM = 25.4 / 72
 APART = {"outside", "stair", "lift", "shaft", "void"}
@@ -121,6 +122,8 @@ def main(config: Path, run: Path, counts: Path, plan_id: str) -> None:
     metres = Counter()
     for w in a["walls"].values():
         metres[w["how_found"]] += w["length_m"]
+    merged = merged_with_no_flag(rows, a["rooms"], group)
+    off = [r["id"] for r in rows if r["result"] == "held, more than 10% out"]
     out = {"plan": plan_id, "counted": len(rows), "scored": len(mine), "held_not_assumed": len(held),
            "of_which_joint": sum(r["joint"] for r in held), "held_assumed": sum(r["result"] == "assumed" for r in mine),
            "not_held": sum(r["result"] == "not held" for r in mine), "area_bands": band,
@@ -129,7 +132,7 @@ def main(config: Path, run: Path, counts: Path, plan_id: str) -> None:
                                                                      for r in rows if "off_sizes_percent" in r}},
            "held_checked": sum(r["room"] not in a["floor_check"]["not_checked"] for r in held),
            "held_not_checked": sum(r["room"] in a["floor_check"]["not_checked"] for r in held),
-           "held_out_with_no_flag": [r["id"] for r in rows if r["result"] == "held, more than 10% out"],
+           "held_out_with_no_flag": off, "merged_with_no_flag": merged, "wrong_with_no_flag": len(off) + len(merged),
            "names_no_room_holds_and_nobody_asks": silent(a, k), "names_read_by_code": len(a["names_read"]),
            "names_on_their_room": sum(r.get("name_read", False) for r in held),
            "apart": Counter(f"{r['kind'] if r['name'] else 'no name'}: {r['result'].split(',')[0]}" for r in rows if not r["scored"]),
