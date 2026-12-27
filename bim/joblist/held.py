@@ -47,6 +47,7 @@ NO_RING = "The outside walls as read do not all meet, so the length round the ho
 LOOSE_DOOR = "Please check this door: its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints."
 FLOOR_HOLE, CEILING_HOLE = "Not taken off the floor: ", "Not taken off the ceiling: "      # a hole seen by eye that could not be held
 OPEN_ABOVE = "The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?"
+NO_WIDTH = "The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured."
 ALL_HOLE = "The floor of this space is all hole, so no floor is measured. Is that right?"
 UNSURE_SIDE = "One side of this room is a line our code drew. What stands there?"
 
@@ -88,7 +89,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = ()) -> Held:
     for x in list(m.rooms.values()):                          # last: a hole in the floor above may leave a room no ceiling
         if x.ceiling != "none" and (x.outline_area or 0.0) >= SCRAP_M2:
             floor, ceiling = qty.floor_area(m, x.id).number, qty.ceiling_area(m, x.id).number
-            for cause in [*([ALL_HOLE] if floor < SCRAP_M2 else []), *([OPEN_ABOVE] if ceiling < SCRAP_M2 else [CEILING] if x.ceiling_told is None else [])]:
+            for cause in [*([ALL_HOLE] if floor < SCRAP_M2 else []), *([OPEN_ABOVE] if ceiling < SCRAP_M2 else [CEILING] if x.ceiling_told is None and x.ceiling in ("flat", "not said") else [])]:
                 m.ask(cause, x.storey, (x.id,))
     return Held(m, tuple(refused), ids, tuple(asks))
 
@@ -203,7 +204,7 @@ def _changed(r: Reading, asks: Sequence[ak.Ask], k: float) -> tuple[dict, list[s
         if x.kind == ak.SPLIT and x.choice == "two" and x.rooms[0][0] == r.storey:
             new = ak.split(a, x, lambda p: _up(p, k))
             a = new or a
-            lost += [] if new else [f"Question {x.number} was answered, and we could not part this space where the answer says: it is still one line."]
+            lost += [] if new else [f"We could not part this space where question {x.number} says: it is still one line."]
     return a, lost
 
 
@@ -221,13 +222,16 @@ def _doors(m: BimModel, r: Reading, ids: dict, none: Value, q_status: str, ask, 
                 return none
             basis = Basis(pair[1])
             return Value(pair[0], basis, (q or none.question) if basis is Basis.ASSUMED else None)
+        unread = [NO_WIDTH] if any(w is not None and w[0] is None for w in (d["hole_w"], d["leaf_w"])) or d["hole_w"] is None else []
+        for c in unread:
+            ask(c)
         width = value(d["hole_w"])
         got = answer(m.add_opening(OpeningIn(
             wall, d["kind"], Value(_offset(m, wall, d["at"], width.number), Basis.SCALED), Value(0.0, Basis.ASSUMED, none.question), width, value(d["hole_h"]),
             Source(r.sheet, r.page, d.get("source") or "place from the plan; size from the door schedule by its tag"), mark=d["mark"], leaf=d["leaf"],
             leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=q_status)), d["id"], "A door")
-        for x in d["doubts"] if got else ():
-            ask(_check(x), got)
+        for c in (*map(_check, d["doubts"]), *unread) if got else ():
+            ask(c, got)
     def outside(d: dict, wall: str, place: Basis, question: str | None) -> None:
         w, h = d["hole"]                                      # as the schedule prints it, metres; None: not printed
         if w is None:
@@ -258,8 +262,8 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
     shapes = {i: loops for i, (_, loops) in places.items()}
     texts = [(t["text"], _up(((t["box"][0] + t["box"][2]) / 2, (t["box"][1] + t["box"][3]) / 2), k)) for t in a["unsure_texts"]]
     names = [_up(n["at"], k) for n in a["names_read"]]
-    is_stair = {i for i, x in a["rooms"].items() if x["ceiling"] == "none" and x["outline_m2"] >= SCRAP_M2}
-    halls = {i for i, x in a["rooms"].items() if x["is"] == "corridor"} or set(a["rooms"]) - is_stair
+    stair_rooms = {i for i, x in a["rooms"].items() if x["ceiling"] == "none" and x["outline_m2"] >= SCRAP_M2}
+    halls = {i for i, x in a["rooms"].items() if x["is"] == "corridor"} or set(a["rooms"]) - stair_rooms
     joined = {i: {n for q in a["questions"] if "an open line" in q["cause"] and x["region"] in q["elements"] for n in q["elements"]} for i, x in a["rooms"].items()}
     for i, x in a["rooms"].items():
         inside = [t for t, p in texts if g.point_in(p, shapes[i])]
@@ -268,35 +272,36 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
         mine = [q for q in asks if any(s == st and eye.is_room(ref, known, shapes[i]) for s, ref in (*q.rooms, *q.units))]
         scrap = x["outline_m2"] < SCRAP_M2
         causes = [] if scrap else [c for find, c in HOLES if any(find.search(t) for t in inside)]
-        if i in is_stair:
+        if i in stair_rooms:
             causes = [STAIR]
-        elif not scrap and not cut and stacked and not is_stair and i in halls and STAIR_IN not in causes:
+        elif not scrap and not cut and stacked and not stair_rooms and i in halls and STAIR_IN not in causes:
             causes.append(STAIR_IN)
         if cut:                                               # the lift stands in the same hole
             causes = [c for c in causes if c not in (STAIR_IN, LIFT_IN)]
         if joined[i]:
             causes.append(JOINED)
-            if i not in is_stair and any(a["rooms"][s]["region"] in joined[i] for s in is_stair):
+            if i not in stair_rooms and any(a["rooms"][s]["region"] in joined[i] for s in stair_rooms):
                 causes.append(STAIR_BESIDE)
         if any(e["kind"] == "assumed" for loop in x["loops"] for e in loop):
             causes.append(UNSURE_SIDE)
-        if x["outline_basis"] == "assumed" and not causes:
+        if x["outline_basis"] == "assumed" and not causes and "asked" not in x:
             causes += [q["cause"] for q in a["questions"] if x["region"] in q["elements"] and not q["cause"].startswith(GENERIC)] or [UNSURE_SIDE]
         about = []                                            # what the space is, not how large
         if scrap:
             about = [SCRAP]
-        elif not x["names"] and i not in is_stair:
+        elif not x["names"] and i not in stair_rooms:
             about = [NO_NAME + (f' The sheet prints "{", ".join(inside)}" there.' if inside else "")]
         elif len(x["names"]) > 1:
             about = [next((q.text for q in mine if q.kind == ak.SPLIT), OPEN_PLAN)]
-        doubt = next((c for c in causes if c != STAIR), UNSURE_SIDE if x["outline_basis"] == "assumed" else None)
+        open_split = "asked" in x and by_number[x["asked"]].waits
+        doubt = next((c for c in causes if c != STAIR), by_number[x["asked"]].text if open_split else UNSURE_SIDE if x["outline_basis"] == "assumed" else None)
         assumed = ask(doubt) if doubt else None
         named = None if len(x["names"]) == 1 else ask((about or [STAIR])[0])
         word, told = x["ceiling"], None
-        if (over := next((q for q in mine if q.kind == ak.CEILING), None)) and i not in is_stair:
+        if (over := next((q for q in mine if q.kind == ak.CEILING), None)) and i not in stair_rooms:
             word = "flat" if over.choice == "flat" else "sloping or stepped"
             told = Told(Basis.ASSUMED if over.waits else Basis.SAID, Source(r.sheet, r.page, f"question {over.number}"), ask(over.text))
-        elif (drawn := next((c for c in ceilings if any(eye.is_room(ref, known, shapes[i]) for ref in c.rooms)), None)) and i not in is_stair:
+        elif (drawn := next((c for c in ceilings if any(eye.is_room(ref, known, shapes[i]) for ref in c.rooms)), None)) and i not in stair_rooms:
             word, told = drawn.word, Told(Basis.BY_EYE, drawn.source)
         basis = Basis.ASSUMED if assumed else Basis(x["outline_basis"])
         how = f"the space between the walls held, scaled at 1:{r.scale:g}" + (f"; parted where the answer to question {x['asked']} says" if "asked" in x else "")
@@ -308,7 +313,7 @@ def _rooms(m: BimModel, r: Reading, ids: dict, k: float, stacked: bool, none: Va
             printed_area=Value(x["printed_m2"], Basis.DIMENSIONED) if x["printed_m2"] else None)), i, "A room")
         if rid is None:
             continue
-        for c in dict.fromkeys((*causes, *([doubt] if doubt else []), *about, *(q.text for q in mine), *(() if scrap or i in is_stair else (FINISH,)))):
+        for c in dict.fromkeys((*causes, *([doubt] if doubt else []), *about, *(q.text for q in mine), *(() if scrap or i in stair_rooms else (FINISH,)))):
             ask(c, rid)
     held = {**{x["region"]: ids.get((st, i)) for i, x in a["rooms"].items()}, **{i: ids.get((st, i)) for i in (*a["rooms"], *a["walls"])},
             **{x["id"]: ids.get((st, i)) for i, x in a["walls"].items()}, **{x["id"]: ids.get((st, x["from"])) for x in a["gaps"]}}

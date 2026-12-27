@@ -1,7 +1,7 @@
 # The list: quantities of a whole job, read from the BIM model (W1.272)
 
 **Purpose:** what the list holds, where each number comes from, and what it says when there is none. Run on one
-known house (F-007): no proof.
+known house (F-007).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/joblist/`. Reads:
 > [bim-model.md](bim-model.md), [rooms and inside doors](bim-model-inside.md).
@@ -38,23 +38,22 @@ What it has no place for is a question on the element:
 |---|---|
 | a space between two rooms has no wall | both outlines assumed: "where should the line be?" |
 | "lift", "stair" or "void" is printed inside a room | that outline assumed: is the hole to come off? |
-| two storeys or more, and a storey with no stair | its corridors assumed (with none, all its rooms): the stair is in one of them |
+| two storeys or more, and a storey with no stair space and no hole seen | its corridors assumed (with none, all its rooms): the stair is in one of them |
 | a text stands in a room with no name | "no name was read; the sheet prints ... there" |
 | a door schedule tag stands at an opening in an outside wall | an outside door, its hole as the schedule prints it; its leaf not said |
 | the sheet says not to scale from it | one question for the house: every area and length is scaled |
 
 ## What each line is
 
-A line has: storey, item, what (room, type or size), quantity, unit, basis, element ids, source (sheet, page, how) and its questions.
-Its status is **two readings agree** (within 2%, nothing speaks against it; nobody has checked it, and the list says so on top), **read by eye** or **question**.
-Beside its status it may **wait** for an answer.
+It has: storey, item, what (room, type or size), quantity, unit, basis, element ids, source (sheet, page, how) and its questions.
+Its status is **two readings agree** (within 2%, nothing speaks against it; nobody has checked it, and the list says so on top), **read by eye**, **by your answer** or **question**. Beside it, a line may **wait** for an answer.
 
 | Item | How it is worked out | A question when |
 |---|---|---|
 | Floor area, by room | the area inside the room's outline, to the wall faces as drawn, less the holes in it | its outline is assumed |
 | Floor area, total | the sum of the rooms listed | any of them is a question; how much is named |
-| Ceiling area, by room and in total | the area inside the outline, less the holes in the floor above; all open: no line, but named | no section draws it, or it is not flat |
-| Room perimeter less doors (for skirting) | the outline's sides along walls and boxings, less the hole width of each door on them | the outline or a door's width is assumed, or it runs beside a hole |
+| Ceiling area, by room and in total | the area inside the outline, less the holes in the floor above; all open: no line, but named | no section or answer says it is flat |
+| Room perimeter less doors (for skirting) | the outline's sides along walls and boxings, less the hole width of each door on them | the outline or a door's width is assumed, or it runs beside a hole. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating | the size is assumed, or the door is in doubt |
 | Outside doors | counted by the printed size of the hole | the leaf is not said (a note, not a doubt) |
 | Inside walls, length | along the middle, doors and openings not taken off, by band of drawn thickness | never by itself; its type is a question of its own |
@@ -79,14 +78,14 @@ page and what was seen, through the validator. It breaks principle 3: **a trial 
 | `Bay` | the straight wall across a bay becomes five, and the room runs into it: code, from three printed sizes, sides at 45 degrees |
 | `Hole` | [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor): its two printed sizes laid from a corner of the room. Not held: a question on the rooms |
 
-Each storey is drawn on its own origin. Code lays them over each other by the move that puts most corners of the outside walls on one another; too
+Each storey is drawn on its own origin. Code finds the move that puts most corners of the outside walls on one another; too
 few, or two moves as good: a question.
 
 <a id="questions-put-to-the-estimator"></a>
 
 ## Questions put to the estimator
 
-As [P276](bim-reader-job.md#one-question-per-schedule-column) says: asked as soon as the BIM model exists, only what the drawings cannot answer, each cause once.
+As [P276](bim-reader-job.md#one-question-per-schedule-column) says: as soon as the BIM model exists, only what the drawings cannot answer, each cause once.
 
 ```mermaid
 flowchart LR
@@ -99,26 +98,26 @@ flowchart LR
 | Kind | Choices, and what the code does |
 |---|---|
 | `scaling` | yes; no: every length and area is a question |
-| `skirting` | every room; not the wet rooms (left out by name on the "not measured" page); nor behind units (the line stays a question) |
+| `skirting` | every room; not the wet rooms (left out by name on the "not measured" page; while it waits, listed apart); nor behind units (the line stays a question) |
 | `apart` | the room is in the totals; listed apart; or in, without skirting |
 | `split` | one line; or two rooms, parted by a straight line from a corner of the outline |
 | `ceiling` | flat; or sloping: its area is a question |
 
-- **An answer is never typed into the list.** It is a line in an answers file, and one command makes everything again:
+- **An answer is never typed into the list** but into an answers file; one command makes everything again:
   `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
-- What it settles in the BIM model has the basis `said by the estimator` and the question's id; it is named apart.
+- What it settles has the basis `said by the estimator` and the question's id.
 - Kept with the job, outside git: the answer and its date. **Never who.**
 
-**Our own questions** come after, one for each cause: what our reading missed, doubts or had refused. They are to check on the plan.
+**Our own questions** come after, one for each cause: what our reading missed or doubts, to check on the plan.
 
 ## Two readings
 
 `compare.py` pairs rooms by the floor they share (over half of each), other lines by name. Over 2% apart, or in one reading only: a question, with both
-numbers. The list prints reading 1.
+numbers. It prints reading 1.
 
 ## Not measured
 
-`needs.py` lists what a house needs. Each need, storey by storey, is met by a line or stands on the "not measured" page with why and where to look. Never a 0.
+`needs.py` lists what a house needs. Each, storey by storey, is met by a line or stands on the "not measured" page with why and where to look. Never a 0.
 
 ## NRM
 

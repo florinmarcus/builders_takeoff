@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from itertools import pairwise
 
 from bim.bimmodel import Basis, BimModel, Opening, Room, Source, Value
 from bim.bimmodel import geometry as g
@@ -106,7 +107,7 @@ def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) 
         area, name = qty.floor_area(m, r.id), called(m, r)
         if area.number is None:
             continue                                          # no outline: held, and asked about
-        mine = {q.kind: q for q in asks if _about(m, r, q.rooms)}
+        mine = {q.kind: q for q in asks if _about(m, r, q.rooms) or _parted(m, r, q)}
         texts = {q.text for q in asks}
         waits = {i: tuple(q.number for k, q in mine.items() if q.waits and i in ITEMS[k]) for i in out}
         asked = [c for c in _asked(m, r.id) if c not in NOT_ON_LINES and c not in (h.CEILING, h.OPEN_ABOVE, h.ALL_HOLE) and c not in texts]
@@ -116,21 +117,23 @@ def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) 
         along, seen = _along(r), _once(m.walls[i].source for i in _along(r) if m.walls[i].basis is Basis.BY_EYE)
         apart = mine.get(ak.APART)
 
-        def line(item: str, number: float, unit: str, basis: Basis, elements, sources, how: str, causes=(), st=st, name=name, r=r, on=on, waits=waits, hole=hole, apart=apart) -> None:
+        def line(item: str, number: float, unit: str, basis: Basis, elements, sources, how: str, causes=(), st=st, name=name, r=r, on=on, waits=waits, hole=hole, apart=apart, out_for_now=False) -> None:
             out[item].append(Line(st, item, name, number, unit, Basis.ASSUMED if hole[item] else basis, elements, _once(sources), how, tuple(dict.fromkeys([*on[item], *causes])),
-                                  r.id, waits[item], apart is not None and apart.choice == "apart"))
+                                  r.id, waits[item], out_for_now or (apart is not None and apart.choice == "apart")))
         by = "area inside the walls" + (", part of them read by eye" if seen else "") + ", scaled"
         cut, over = qty.holes_in_floor(m, r.id), qty.holes_in_ceiling(m, r.id)
         top = qty.ceiling_area(m, r.id)
         if area.number >= h.SCRAP_M2:
             line(FLOOR, area.number, "m2", area.basis, (r.id, *cut), (r.source, *seen, *(m.holes[i].source for i in cut)), by + _less(m, cut, "the hole in it"))
-        told, drawn = r.ceiling_told, r.ceiling == "flat"
-        basis = Basis.ASSUMED if not drawn else _weaker(top.basis, told.basis) if told else top.basis
+        told = r.ceiling_told
+        drawn = told is not None and r.ceiling == "flat"
+        basis = Basis.ASSUMED if not drawn else _weaker(top.basis, told.basis)
         if top.number >= h.SCRAP_M2:
             line(CEILING, top.number, "m2", basis, (r.id, *over), (r.source, *seen, *([told.source] if told else []), *(m.holes[i].source for i in over)),
-                 "area inside the walls" + _less(m, over, "the hole in the floor above") + "; " + _ceiling_said(r), () if drawn else (SLOPES,) if r.ceiling != "not said" else (h.CEILING,))
+                 "area inside the walls" + _less(m, over, "the hole in the floor above") + "; " + _ceiling_said(r), () if drawn else (h.CEILING,) if r.ceiling in ("flat", "not said") else (SLOPES,))
         skirt = next((q for q in asks if q.kind == ak.SKIRTING), None)
-        if no_skirting(m, r, asks):
+        none = no_skirting(m, r, asks)
+        if none and not none.waits:
             continue                                          # said on the "not measured" page
         v, doors = skirting(m, r.id)
         if v.number is not None:
@@ -141,8 +144,9 @@ def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) 
             behind = units and skirt.choice == ak.CHOICES[ak.SKIRTING][2]
             beside = _beside(m, r, cut)
             line(PERIMETER, v.number, "m", Basis.ASSUMED if behind or beside else v.basis, (r.id, *along, *doors), (r.source, *seen, *(m.openings[d].source for d in doors)),
-                 f"round the room along its walls, less {len(doors)} door opening(s)" + ("; the open side is left out" if open_side else ""),
-                 [*(c for c in _asked(m, *doors) if c.startswith("Please check")), *([UNITS] if behind else []), *([f"About {beside:.1f} m of this length runs beside the hole in the floor. {AT_HOLE}"] if beside else [])], waits=waits)
+                 f"round the room along its walls, less {len(doors)} door opening(s)" + ("; the open side is left out" if open_side else "")
+                 + (f"; for now in no total, until question {none.number} is answered" if none else ""),
+                 [*(c for c in _asked(m, *doors) if c.startswith("Please check")), *([UNITS] if behind else []), *([f"About {beside:.1f} m of this length runs beside the hole in the floor. {AT_HOLE}"] if beside else [])], waits=waits, out_for_now=none is not None)
     return [x for item in out for x in out[item]]
 
 
@@ -150,7 +154,7 @@ ITEMS = {ak.SCALING: (FLOOR, CEILING, PERIMETER), ak.SKIRTING: (PERIMETER,), ak.
 SLOPES = "This ceiling is not flat, so its area is more than the floor's. How steep is it?"
 AT_HOLE = "Is there skirting along it, or a stair string or nothing?"
 UNITS = "No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs."
-SCALED_NO = "You said not to scale from the sheet. Please check this against the printed sizes."
+SCALED_NO = "This was scaled, and the sheet is not to be scaled from. Please check this against the printed sizes."
 
 
 def _about(m: BimModel, r: Room, refs) -> bool:
@@ -158,8 +162,13 @@ def _about(m: BimModel, r: Room, refs) -> bool:
     return any(st == r.storey and eye.is_room(ref, (*r.names, *([prints] if prints else [])), r.points) for st, ref in refs)
 
 
+def _parted(m: BimModel, r: Room, q: ak.Ask) -> bool:
+    """The question is where this room was parted from the next: both parts stand on it."""
+    return q.kind == ak.SPLIT and r.outline_question is not None and m.questions[r.outline_question].cause == q.text
+
+
 def no_skirting(m: BimModel, r: Room, asks: Sequence[ak.Ask]) -> ak.Ask | None:
-    """The estimator's answer that leaves this room's skirting out."""
+    """The question whose choice leaves this room's skirting out; the choice is a guess while it waits."""
     for q in asks:
         if _about(m, r, q.rooms) and ((q.kind == ak.SKIRTING and q.choice != "all") or (q.kind == ak.APART and q.choice == "in, no skirting")):
             return q
@@ -186,7 +195,7 @@ def _beside(m: BimModel, r: Room, holes) -> float:
         u = d[0] / long, d[1] / long
         for ring in (m.holes[i].outline for i in holes):
             marks = sorted({0.0, long, *(min(long, max(0.0, g.dot(g.sub(p, e.start), u))) for p in ring)})
-            for a, b in zip(marks, marks[1:], strict=False):
+            for a, b in pairwise(marks):
                 at = e.start[0] + u[0] * (a + b) / 2, e.start[1] + u[1] * (a + b) / 2
                 found += (b - a) * any(g.point_in((at[0] - u[1] * w, at[1] + u[0] * w), [ring]) for w in (IN_M, -IN_M))
     return found
@@ -202,7 +211,7 @@ def _scaled(x: Line, asks: Sequence[ak.Ask]) -> Line:
     if q is None or x.unit == "nr":
         return x
     if q.waits:
-        return replace(x, waits=tuple(sorted((*x.waits, q.number))))
+        x = replace(x, waits=tuple(sorted((*x.waits, q.number))))
     return x if q.choice == "yes" else replace(x, basis=Basis.ASSUMED, questions=(*x.questions, SCALED_NO))
 
 
@@ -272,17 +281,19 @@ def _doors(m: BimModel, st: str) -> list[Line]:
 
 def _doubted(m: BimModel, o: Opening) -> bool:
     size = o.leaf_size.width if o.leaf_size else o.width
-    return size.basis in (Basis.ASSUMED, Basis.MISSING) or any(c.startswith("Please check") for c in _asked(m, o.id))
+    return size.basis in (Basis.ASSUMED, Basis.MISSING) or o.width.number is None or any(c.startswith("Please check") for c in _asked(m, o.id))
 
 
 def _size(o: Opening) -> str:
     def mm(w: Value, x: Value) -> str:
+        if w.number is None:
+            return "width not read" + (f", {x.number * 1000:.0f} mm high" if x.number is not None else "")
         return f"{w.number * 1000:.0f} x {x.number * 1000:.0f} mm" if x.number is not None else f"{w.number * 1000:.0f} mm wide, height not printed"
     fire = "" if o.fire in ("not said", "none") else f", fire rating {o.fire}"
     if o.leaf_size is not None:
         leaf = {"pair": "pair, both leaves together ", "single": "single leaf ", "sliding": "sliding leaf "}.get(o.leaf, "leaf ")
         return leaf + mm(o.leaf_size.width, o.leaf_size.height) + fire
-    seen = "as the schedule prints it" if o.width.basis is Basis.SCHEDULE else "as drawn: no size printed"
+    seen = "as the schedule prints it" if o.width.basis is Basis.SCHEDULE else "no size printed" if o.width.number is None else "as drawn: no size printed"
     return f"opening {mm(o.width, o.height)}, {seen}{fire}"
 
 

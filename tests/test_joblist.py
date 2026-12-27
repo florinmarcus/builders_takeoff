@@ -126,6 +126,28 @@ def test_what_is_not_in_the_list_is_said():
     assert said["Inside doors"] is None and said["Storey heights and wall heights"] is None and "Floor area" not in said
 
 
+def test_a_door_with_no_width_is_counted_and_the_skirting_beside_it_is_named():
+    m, got = lines(readings(g_doors=d.doors(d.door(1, "P", (5.05, 3.0), hole_w=[None, "missing"], leaf_w=[None, "missing"]))))
+    x = get(got, G, li.INSIDE_DOOR)
+    assert (x.quantity, x.what, x.basis) == (1, "single leaf width not read, 2040 mm high", Basis.ASSUMED) and h.NO_WIDTH in x.questions
+    assert [y.what for y in got if y.item == li.PERIMETER and y.storey == G] == ["Utility", li.TOTAL]
+    assert [(n.name, n.storey) for n in needs.left_out(m, ())] == [("Skirting: Kitchen + Dining Room (one open space)", G), ("Skirting: Garage", G)]
+
+
+def test_a_ceiling_only_the_plan_calls_flat_is_a_question_too():
+    a = d.ground()
+    a["rooms"]["R3"]["ceiling"] = "flat"
+    x = get(lines(readings(ground=a))[1], G, li.CEILING, "Garage")
+    assert x.basis is Basis.ASSUMED and h.CEILING in x.questions
+
+
+def test_a_storey_with_its_stair_drawn_does_not_look_for_it_in_the_corridor():
+    a = d.upper()
+    assert h.STAIR_IN in get(lines(readings())[1], F, li.FLOOR, "Landing").questions
+    a["rooms"]["R2"]["ceiling"] = "none"
+    assert get(lines(readings(upper=a))[1], F, li.FLOOR, "Landing").clear
+
+
 # ---- two readings --------------------------------------------------------------------------------------------
 
 def test_two_readings_over_two_percent_apart_are_a_question_and_the_total_says_so():
@@ -271,6 +293,38 @@ def test_one_space_parted_where_the_estimator_said():
     assert get(got, G, li.FLOOR, li.TOTAL).quantity == pytest.approx(29.59)
     room = m.rooms[kitchen.room]
     assert m.questions[room.outline_question].answer == "answer: two"
+
+
+@pytest.mark.parametrize("said", [None, "unknown"])
+def test_a_space_parted_for_now_is_held_and_both_parts_wait(said):
+    asks = (ask(4, ak.SPLIT, "two", rooms=((G, "Kitchen"),), corner=(2.1, 3.9), answer=said),)
+    _, got = lines(readings(), asks)
+    for name, m2 in (("Kitchen", 8.19), ("Dining Room", 17.4)):
+        for item in (li.FLOOR, li.CEILING, li.PERIMETER):
+            x = get(got, G, item, name)
+            assert x.waits == (4,) and x.basis is Basis.ASSUMED
+        assert get(got, G, li.FLOOR, name).quantity == pytest.approx(m2) and h.UNSURE_SIDE not in get(got, G, li.FLOOR, name).questions
+
+
+@pytest.mark.parametrize("wrong", [{"along": "z"}, {"corner": None}, {"rooms": ()}])
+def test_a_split_that_does_not_say_where_is_an_error(wrong):
+    with pytest.raises(ValueError, match="question 4"):
+        ask(4, ak.SPLIT, "two", **{"rooms": ((G, "Kitchen"),), "corner": (2.1, 3.9), **wrong})
+
+
+def test_skirting_left_out_by_a_guess_is_listed_apart_and_the_total_waits():
+    asks = (ask(2, ak.SKIRTING, "not wet", rooms=((F, "Bathroom"),)),)
+    m, got = lines(readings(), asks)
+    x, total = get(got, F, li.PERIMETER, "Bathroom"), get(got, F, li.PERIMETER, li.TOTAL)
+    assert x.apart and x.waits == (2,) and x.quantity == pytest.approx(17.8)
+    assert total.quantity == pytest.approx(22.0) and total.waits == (2,) and "Bathroom, 17.80 m" in total.how
+    assert needs.left_out(m, asks) == []
+
+
+def test_a_guess_not_to_scale_is_a_question_until_answered():
+    _, got = lines(readings(), (ask(1, ak.SCALING, "no"),))
+    x = get(got, F, li.FLOOR, "Bathroom")
+    assert x.waits == (1,) and x.basis is Basis.ASSUMED
 
 
 def test_a_ceiling_the_estimator_called_flat_is_said_not_drawn():

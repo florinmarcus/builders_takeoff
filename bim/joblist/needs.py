@@ -73,12 +73,17 @@ def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], needs: Sequen
 
 
 def left_out(m: BimModel, asks: Sequence[ak.Ask]) -> list[NotMeasured]:
-    """The rooms whose skirting an answer leaves out, and those that are all hole or open above: said by name, not dropped."""
+    """The rooms whose skirting an answer leaves out, and those with a door of no known width, and those that are all hole or open above: said by name, not dropped."""
     rooms = [r for r in m.rooms.values() if li.is_listed(r)]
     gone = [NotMeasured(f"{what}: {li.called(m, r)}", r.storey, why, "The stair drawings and the sections.") for r in rooms for what, area, why in (
         ("Floor", qty.floor_area, "Its floor is all hole."), ("Ceiling", qty.ceiling_area, "The floor above is open over it.")) if (v := area(m, r.id).number) is not None and v < h.SCRAP_M2]
-    found = [(r, li.no_skirting(m, r, asks)) for r in rooms]
-    return gone + [NotMeasured(f"Skirting: {li.called(m, r)}", r.storey, f"Left out by the answer to question {q.number}.", "Nothing to do, unless the answer changes.") for r, q in found if q]
+    for r in rooms:
+        q, name = li.no_skirting(m, r, asks), f"Skirting: {li.called(m, r)}"
+        if q and not q.waits:
+            gone.append(NotMeasured(name, r.storey, f"Left out by the answer to question {q.number}.", "Nothing to do, unless the answer changes."))
+        elif r.outline_area is not None and li.skirting(m, r.id)[0].number is None:
+            gone.append(NotMeasured(name, r.storey, "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan."))
+    return gone
 
 
 __all__ = ["NEEDS", "Need", "NotMeasured", "left_out", "not_measured"]
