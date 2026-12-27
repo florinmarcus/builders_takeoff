@@ -1,0 +1,106 @@
+{
+  "tree": "808a123c596090ab8c096b21dacea91c496f4734",
+  "head": "d221c9bc5c6dfc6d0bd67834aa276c653b5de8bd",
+  "base": "6efa0cfd98d7fbd8704e858af6509de53620a3d7",
+  "branch": "claude/bim-w1.279",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T17:33:10Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.279.md",
+    "requirements/briefs/W1.278.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/held.py",
+      "problem": "In `_doors.outside()`, an outside door (tagged in an outside wall, or a loose tag by one) with no printed size returns early, so no opening is held. Its question is asked on the storey only. `lines.skirting` therefore measures the room beside it as if there were no door. The skirting line is too long, carries no question about it and can show as \"two readings agree\", and the storey and house totals include it. quantities.md says of skirting: \"A door of no known width: no line, but the room is named\". The \"an outside door with no size\" test only checks that something is said, so it does not catch this.",
+      "fix": "Make the rooms beside that door know about it. For example, hold the opening with a missing width, as `_doors` does for inside doors, so `skirting` gives no line and `needs.left_out` names the room. If it must stay uncounted, instead put the question on the adjacent room(s) and withhold or doubt their skirting line. Add a test in tests/test_joblist.py showing that the room beside a sizeless outside door has no clear skirting line, and update the doors row in quantities.md if the count behaviour changes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "bim/reader/job/door_tags.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/held.py",
+          "problem": "In `_doors.outside()`, an outside door (tagged in an outside wall, or a loose tag by one) with no printed size returns early, so no opening is held. Its question is asked on the storey only. `lines.skirting` therefore measures the room beside it as if there were no door. The skirting line is too long, carries no question about it and can show as \"two readings agree\", and the storey and house totals include it. quantities.md says of skirting: \"A door of no known width: no line, but the room is named\". The \"an outside door with no size\" test only checks that something is said, so it does not catch this.",
+          "fix": "Make the rooms beside that door know about it. For example, hold the opening with a missing width, as `_doors` does for inside doors, so `skirting` gives no line and `needs.left_out` names the room. If it must stay uncounted, instead put the question on the adjacent room(s) and withhold or doubt their skirting line. Add a test in tests/test_joblist.py showing that the room beside a sizeless outside door has no clear skirting line, and update the doors row in quantities.md if the count behaviour changes."
+        }
+      ],
+      "seconds": 56.1,
+      "tokens": {
+        "input": 142683,
+        "output": 7857
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/joblist_house.py",
+        "tests/test_inside_doors.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.5,
+      "tokens": {
+        "input": 161783,
+        "output": 1906
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.278.md",
+        "requirements/briefs/W1.279.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.9,
+      "tokens": {
+        "input": 125716,
+        "output": 3974
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 98.7,
+  "tokens": {
+    "input": 430182,
+    "output": 13737
+  }
+}

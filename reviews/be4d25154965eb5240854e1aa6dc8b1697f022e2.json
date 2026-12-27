@@ -1,0 +1,124 @@
+{
+  "tree": "be4d25154965eb5240854e1aa6dc8b1697f022e2",
+  "head": "76f1cc7af04aec1dcfc620b75da82550e0b4e634",
+  "base": "3788b4a76c18619a75f73771538f10cf2562f873",
+  "branch": "claude/bim-w1.280",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T19:25:45Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.280.md",
+    "requirements/briefs/W1.279.md",
+    "requirements/briefs/W1.278.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "Under \"Questions put to the estimator\", the page says \"As P276 says: as soon as the BIM model exists, only what the drawings cannot answer, each cause once, at most about 10.\" P276 does not say this. Its parking-lot row says to ask at a few set stages, 3 to 5 at a time. The link goes to the per-schedule-column design, which asks before any door is placed. \"Once the BIM model exists, at most about 10\" is the W1.272 brief's first use of P276 (\"Changes, 27 Dec 2026\"). A session building the next question step from this page would take the wrong rule as P276's.",
+      "fix": "Attribute the rule to the brief, for example: \"The first use of P276 ([W1.272](../../requirements/briefs/W1.272.md), changes of 27 Dec): once the BIM model exists, only what the drawings cannot answer, each cause once, at most about 10.\" Drop the link to the schedule-column anchor."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 85.2,
+      "tokens": {
+        "input": 214394,
+        "output": 11717
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "bim/joblist/places.py",
+        "bim/reader/job/door_tags.py",
+        "tests/joblist_house.py",
+        "tests/test_inside_doors.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.4,
+      "tokens": {
+        "input": 326289,
+        "output": 5708
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.9,
+      "tokens": {
+        "input": 49981,
+        "output": 1313
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.278.md",
+        "requirements/briefs/W1.279.md",
+        "requirements/briefs/W1.280.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "Under \"Questions put to the estimator\", the page says \"As P276 says: as soon as the BIM model exists, only what the drawings cannot answer, each cause once, at most about 10.\" P276 does not say this. Its parking-lot row says to ask at a few set stages, 3 to 5 at a time. The link goes to the per-schedule-column design, which asks before any door is placed. \"Once the BIM model exists, at most about 10\" is the W1.272 brief's first use of P276 (\"Changes, 27 Dec 2026\"). A session building the next question step from this page would take the wrong rule as P276's.",
+          "fix": "Attribute the rule to the brief, for example: \"The first use of P276 ([W1.272](../../requirements/briefs/W1.272.md), changes of 27 Dec): once the BIM model exists, only what the drawings cannot answer, each cause once, at most about 10.\" Drop the link to the schedule-column anchor."
+        }
+      ],
+      "seconds": 56.0,
+      "tokens": {
+        "input": 519978,
+        "output": 8168
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 192.6,
+  "tokens": {
+    "input": 1110642,
+    "output": 26906
+  }
+}

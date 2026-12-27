@@ -1,0 +1,124 @@
+{
+  "tree": "d730b136fd9c57bee6978f553106c8a3f51dc8f8",
+  "head": "a06030a2ca079faa6a52f90decaeaf1b331951fc",
+  "base": "3788b4a76c18619a75f73771538f10cf2562f873",
+  "branch": "claude/bim-w1.280",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T19:00:16Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.280.md",
+    "requirements/briefs/W1.279.md",
+    "requirements/briefs/W1.278.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/needs.py",
+      "problem": "`left_out` adds an \"Open ways with no door in them: N\" row for each storey, and no test would fail if that row were lost or its count were wrong. The \"an open way\" case in tests/test_joblist.py still passes without it, because the opening also changes the skirting quantities. Nothing in tests/ asserts the row.",
+      "fix": "Add a test in tests/test_joblist.py that holds readings with `kind=\"opening\"` doors, such as two on the ground floor and none upstairs. Assert that `needs.left_out(held)` has exactly one row, `(\"Open ways with no door in them: 2\", \"Ground floor\")`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 77.0,
+      "tokens": {
+        "input": 440229,
+        "output": 10362
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "bim/joblist/places.py",
+        "bim/reader/job/door_tags.py",
+        "tests/joblist_house.py",
+        "tests/test_inside_doors.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/needs.py",
+          "problem": "`left_out` adds an \"Open ways with no door in them: N\" row for each storey, and no test would fail if that row were lost or its count were wrong. The \"an open way\" case in tests/test_joblist.py still passes without it, because the opening also changes the skirting quantities. Nothing in tests/ asserts the row.",
+          "fix": "Add a test in tests/test_joblist.py that holds readings with `kind=\"opening\"` doors, such as two on the ground floor and none upstairs. Assert that `needs.left_out(held)` has exactly one row, `(\"Open ways with no door in them: 2\", \"Ground floor\")`."
+        }
+      ],
+      "seconds": 50.4,
+      "tokens": {
+        "input": 561342,
+        "output": 6860
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 46953,
+        "output": 968
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.278.md",
+        "requirements/briefs/W1.279.md",
+        "requirements/briefs/W1.280.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 49.3,
+      "tokens": {
+        "input": 515184,
+        "output": 7152
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 184.1,
+  "tokens": {
+    "input": 1563708,
+    "output": 25342
+  }
+}

@@ -1,0 +1,259 @@
+"""The BIM model to the lines of a list (design: architecture/design/quantities.md, "What each line is"). Plain code, read only; it knows no measuring standard.
+
+Every line names the elements it was read from, how, and the doubts that reach it. What was not found is no line, never a 0.
+"""
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, replace
+
+from bim.bimmodel import Basis, BimModel, Opening, Room, Source, Value
+from bim.bimmodel import geometry as g
+from bim.bimmodel import quantities as qty
+from bim.joblist import asks as ak
+from bim.joblist import places as pl
+from bim.joblist.doubts import DOORS, KINDS, ROOM, WALLS, Doubt
+from bim.joblist.held import SCRAP_M2, Held, is_listed
+
+(FLOOR, CEILING, PERIMETER), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND) = ROOM, DOORS, WALLS
+TOTAL, HOUSE = "All rooms listed", "Whole house"
+BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
+NO_LENGTH = 0.005                         # m: less than this is no skirting at all
+WEAKEST = (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID)
+
+
+@dataclass(frozen=True)
+class Line:
+    storey: str
+    item: str
+    what: str                             # the room, size or band
+    quantity: float
+    unit: str
+    known: Basis                          # how the number is known, apart from what is in doubt
+    elements: tuple[str, ...]
+    sources: tuple[Source, ...]
+    how: str
+    room: str | None = None               # the room it is about, so two readings can be paired by place
+    apart: bool = False                   # listed, and in no total
+    doubt: bool = False                   # doors: the ones in doubt, a line of their own beside the clear ones of that size
+    doubts: tuple[Doubt, ...] = ()        # all that reach it, and the questions that only name it
+    own: tuple[Doubt, ...] = ()           # a total's own, beyond its lines'
+
+    @property
+    def basis(self) -> Basis:
+        """The one place a line's state is decided: a doubt that can change its item makes it a question, else it is as known."""
+        return Basis.ASSUMED if any(d.moves(self.item) and KINDS[d.kind].guess for d in self.doubts) else self.known
+
+    @property
+    def clear(self) -> bool:
+        """Measured by code or said by the estimator, and no doubt reaches it: not that anyone checked it."""
+        return self.basis not in WEAKEST[:3] and not self.waits
+
+    @property
+    def questions(self) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(d.text for d in self.doubts if d.waits is None))
+
+    @property
+    def waits(self) -> tuple[int, ...]:
+        """The questions to the estimator it waits for, by number."""
+        return tuple(sorted({d.waits for d in self.doubts if d.waits is not None}))
+
+    @property
+    def key(self) -> tuple[str, str, str, bool]:
+        """What no other line of the list has: `keyed` raises when two share one."""
+        return self.storey, self.item, self.room or self.what, self.doubt
+
+
+def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple[str, str, str, bool], Line]:
+    """The lines by key, `room` naming each room as another reading does. Two with one key are an error: one would stand for the other."""
+    out = {}
+    for x in lines:
+        key = replace(x, room=room(x.room)).key if x.room else x.key
+        if key in out:
+            raise ValueError(f"two lines of the list have one key: {key}")
+        out[key] = x
+    return out
+
+
+def lines(h: Held) -> list[Line]:
+    """Every line, storey by storey, then the house's totals, each with the doubts that reach it."""
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st), *_doors(h, st), *_walls(h.model, st))])
+    keyed(out)                                                # no two may share a key
+    on: dict[tuple, list[Doubt]] = {}
+    for d in h.doubts:
+        for x in _reached(h, out, d):
+            on.setdefault(x.key, []).append(d)
+    return doubted(out, lambda x: on.get(x.key, ()))
+
+
+def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
+    """The lines a doubt reaches: those on its elements; and where it finds none, or more may be there, the storey's total, or every line of an item with none."""
+    out, k = [], KINDS[d.kind]
+    for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
+        here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
+        hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
+        family = next((f for f in (DOORS, WALLS) if item in f), (item,))
+        rooms = [i for i in d.about if i in h.model.rooms]
+        settled = (rooms and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms)) or any(
+            x.storey == d.storey and x.item in family and x.what != TOTAL and set(d.about) & set(x.elements) for x in lines)      # no line of it, and none is missing: a stair, or a door of the other kind
+        if item in k.adds or (not hit and not settled):
+            hit += total_of(lines, d.storey, item) if item in ROOM else here
+        out += hit
+    return out
+
+
+def total_of(lines: Sequence[Line], st: str, item: str) -> list[Line]:
+    """The total something on this storey would add to: the storey's, or the house's when the storey has none."""
+    return next(([x] for s in (st, HOUSE) for x in lines if (x.storey, x.item, x.what) == (s, item, TOTAL)), [])
+
+
+def doubted(lines: Sequence[Line], found: Callable[[Line], Iterable[Doubt]]) -> list[Line]:
+    """The one way to put doubts on lines. Every total follows its lines, and keeps its own."""
+    out = []
+    for x in lines:
+        new = [d for d in dict.fromkeys(found(x)) if d not in (*x.doubts, *x.own)]
+        out.append(x if not new else replace(x, own=(*x.own, *new)) if x.what == TOTAL else replace(x, doubts=(*x.doubts, *new), how="; ".join((x.how, *(d.found for d in new if d.found)))))
+    return with_totals(out)
+
+
+def with_totals(lines: Sequence[Line]) -> list[Line]:
+    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end."""
+    own, had = [x for x in lines if x.what != TOTAL], {(x.storey, x.item): x.own for x in lines if x.what == TOTAL}
+    out, storeys = [], list(dict.fromkeys(x.storey for x in own))
+    for st in storeys:
+        here = [x for x in own if x.storey == st]
+        out += [*(x for x in here if x.room), *_totals(st, [x for x in here if x.room], had, ()), *(x for x in here if not x.room)]
+    return out + (_totals(HOUSE, [x for x in own if x.room], had, [x for x in out if x.what == TOTAL]) if len(storeys) > 1 else [])
+
+
+def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line]) -> list[Line]:
+    """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer. A house takes its `storeys`' own doubts too."""
+    out = []
+    for item in ROOM:
+        all_, own, of = [x for x in rooms if x.item == item], had.get((st, item), ()), [x for x in storeys if x.item == item and x.own]
+        parts = [x for x in all_ if not x.apart]
+        if not parts:
+            continue
+        unit, doubts = parts[0].unit, tuple(dict.fromkeys(d for ds in (*(x.doubts for x in parts), *(x.own for x in of), own) for d in ds))
+        said = [f"the {len(parts)} rooms added up"]
+        for bases, name in ((WEAKEST[:2], "is a question"), ((Basis.BY_EYE,), "was partly read by eye"), ((Basis.SAID,), "rests on your answers")):
+            if some := sum(x.quantity for x in parts if x.basis in bases):
+                said.append(f"{some:.2f} {unit} {name}")
+        for n in sorted({n for x in all_ for n in x.waits}):
+            some = [x for x in parts if n in x.waits]
+            said.append(f"question {n}: " + ("all of it waits" if len(some) == len(parts) else f"{sum(x.quantity for x in some):.2f} {unit} of it waits" if some else "waits, listed apart"))
+        said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
+        said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
+        late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
+        out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any(x.known is b for x in parts)), Basis.CALCULATED),
+                        _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own))
+    return out
+
+
+def called(m: BimModel, r: Room) -> str:
+    """The room's name as printed; two names: both. None: what else the sheet prints there."""
+    if r.names:
+        return " + ".join(r.names) + (" (one open space)" if len(r.names) > 1 else "")
+    prints = m.questions[r.names_question].cause.partition('The sheet prints "')[2].rpartition('" there.')[0]
+    return "Room with no name read" + (f' (sheet prints "{prints.replace(chr(34), "")}")' if prints else "")
+
+
+def no_skirting(h: Held, room: str) -> ak.Ask | None:
+    """The question whose choice leaves this room's skirting out: an answer before a guess that waits for one."""
+    out = [q for q in h.asks if room in h.asked[q.number][0] and ((q.kind == ak.SKIRTING and q.choice != "all") or (q.kind == ak.APART and q.choice == "in, no skirting"))]
+    return min(out, key=lambda q: q.waits, default=None)
+
+
+def _rooms(h: Held, st: str) -> list[Line]:
+    m, out = h.model, {item: [] for item in ROOM}
+    for r in (r for r in m.rooms.values() if r.storey == st and is_listed(r)):
+        aside = any(q.kind == ak.APART and q.choice == "apart" and r.id in h.asked[q.number][0] for q in h.asks)
+        eyed = tuple(m.walls[i].source for i in _along(r) if m.walls[i].basis is Basis.BY_EYE)
+        cut, over, told = qty.holes_in_floor(m, r.id), qty.holes_in_ceiling(m, r.id), r.ceiling_told
+
+        def line(item: str, v: Value, unit: str, elements, sources, how: str, r=r, eyed=eyed, aside=aside) -> None:
+            out[item].append(Line(st, item, called(m, r), v.number, unit, v.basis, elements, _once((r.source, *eyed, *sources)),
+                                  how + ("; its doors and walls stay in their own counts" if aside else ""), r.id, aside))
+        for item, v, holes, where in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it"), (CEILING, qty.ceiling_area(m, r.id), over, "the hole in the floor above")):
+            if v.number < SCRAP_M2:
+                continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
+            how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
+                f", less {off:.2f} m2 for {where}{', read by eye' if m.holes[i].basis is Basis.BY_EYE else ''}" for i, off in holes.items())
+            how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
+            if item == CEILING:
+                how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
+            line(item, v, "m2", (r.id, *holes), (*(m.holes[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
+        none = no_skirting(h, r.id)
+        v, doors = skirting(h, r.id)
+        if v.number is None or v.number < NO_LENGTH or (none and not none.waits):
+            continue                                          # said on the "not measured" page
+        aside = aside or none is not None
+        line(PERIMETER, v, "m", (r.id, *_along(r), *doors), [m.openings[i].source for i in doors],
+             f"round the room along its walls, less {len(doors)} door opening(s)" + (f"; for now in no total, until question {none.number} is answered" if none else ""), aside=aside)
+    return [x for item in out for x in out[item]]
+
+
+def _along(r: Room) -> tuple[str, ...]:
+    return _once(e.id for loop in r.loops for e in loop if e.kind in ("wall", "end"))
+
+
+def skirting(h: Held, room: str) -> tuple[Value, tuple[str, ...]]:
+    """Round the room along walls and boxings, less each door's and open way's hole on every side of the room it opens to; and those openings. A side with
+    nothing drawn on it, and a glass screen, is left out."""
+    m, r = h.model, h.model.rooms[room]
+    off = {o.id: x[room] for o in m.openings.values() if o.storey == r.storey and o.kind != "window" and room in (x := pl.doorway(m, o))}
+    if any(m.openings[i].width.number is None for i in off):
+        return Value(None, Basis.MISSING, r.outline_question), tuple(off)
+    drawn = [e for loop in r.loops for e in loop if e.kind not in pl.BARE and (r.storey, e.id) not in h.screens]
+    return Value(sum(g.length((e.start, e.end)) for e in drawn) - sum(off.values()), r.outline_basis), tuple(off)
+
+
+def _doors(h: Held, st: str) -> list[Line]:
+    """Doors with one leaf, size and fire rating are one line. The size is the leaf's; an outside door's is its hole's."""
+    m, groups = h.model, {}
+    for o in (o for o in m.openings.values() if o.storey == st and o.kind == "door"):
+        item = OUTSIDE_DOOR if m.walls[o.wall].external else INSIDE_DOOR
+        groups.setdefault((item == OUTSIDE_DOOR, _size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
+    return [Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, len(doors), "nr", Basis.CALCULATED, tuple(o.id for o in doors), _once(o.source for o in doors),
+                 "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])]
+
+
+def _size(o: Opening) -> str:
+    def mm(w: Value, x: Value) -> str:
+        if w.number is None:
+            return "width not read" + (f", {x.number * 1000:.0f} mm high" if x.number is not None else "")
+        return f"{w.number * 1000:.0f} x {x.number * 1000:.0f} mm" if x.number is not None else f"{w.number * 1000:.0f} mm wide, height not printed"
+    fire = "" if o.fire in ("not said", "none") else f", fire rating {o.fire}"
+    if o.leaf_size is not None:
+        leaf = {"pair": "pair, both leaves together ", "single": "single leaf ", "sliding": "sliding leaf "}.get(o.leaf, "leaf ")
+        return leaf + mm(o.leaf_size.width, o.leaf_size.height) + fire
+    seen = "as the schedule prints it" if o.width.basis is Basis.SCHEDULE else "no size printed" if o.width.number is None else "as drawn: no size printed"
+    return f"opening {mm(o.width, o.height)}, {seen}{fire}"
+
+
+def _walls(m: BimModel, st: str) -> list[Line]:
+    walls, out = [w for w in m.walls.values() if w.storey == st], []
+
+    def line(item: str, what: str, of, number: float, how: str) -> None:
+        t = sorted(round(w.thickness * 1000) for w in of)
+        out.append(Line(st, item, what, number, "m", next((b for b in WEAKEST if any(w.basis is b for w in of)), Basis.CALCULATED), tuple(w.id for w in of), _once(w.source for w in of),
+                        f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")))
+    for lo, hi in zip(BANDS_MM, (*BANDS_MM[1:], 1e9), strict=True):
+        if band := [w for w in walls if not w.external and lo <= round(w.thickness * 1000, 6) < hi]:
+            line(INSIDE_WALL, f"{lo} mm thick and over" if hi == 1e9 else f"{lo} to {hi} mm thick" if lo else f"under {hi} mm thick", band, sum(w.length for w in band), "each wall along its middle, added up")
+    outside = [w for w in walls if w.external]
+    if outside and m.is_closed(st):
+        ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
+        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, "round the ring of outside walls, along the middle")
+        line(ROUND, "all", ring, qty.outer_girth(m, st).number, "round the outside face of the ring of outside walls")
+    elif outside:
+        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), "the outside walls read, added up: they do not all meet")
+    return out
+
+
+def _once(x: Iterable) -> tuple:
+    return tuple(dict.fromkeys(x))
+
+
+__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROUND", "TOTAL", "Line", "called", "doubted", "keyed", "lines", "no_skirting", "skirting",
+           "total_of", "with_totals"]

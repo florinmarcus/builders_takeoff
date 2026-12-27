@@ -1,0 +1,132 @@
+{
+  "tree": "6a9ba3ee8217e2514b8fbd01d0f77ae7a7d41891",
+  "head": "0fefae7340ff1e6f6b6bdf2044c47be7936a7e8f",
+  "base": "6efa0cfd98d7fbd8704e858af6509de53620a3d7",
+  "branch": "claude/bim-w1.278",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T16:54:50Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.278.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "problem": "An estimator's answer can be silently lost on a room with no name read and two or more printed texts, giving wrong totals. `held._places` matches a question's room ref against each printed text separately, so the question is held on the room. `lines._about` matches only against `_prints()`, which is the joined string (\"A, B\") taken from the NO_NAME cause. A ref \"A\" therefore never matches. An answer of 'apart', 'in, no skirting', a skirting choice or a split does not change that room's lines, and they do not wait for it. The question text is also filtered out of the line's questions.",
+      "fix": "Make `lines` use the same room match as `held`, preferably by reading which rooms the estimator's question was held on (`m.questions` with cause == q.text) instead of matching names a second time. Where one question covers both rooms and units, keep the two apart. Add a test: a nameless room with two printed texts, an APART question naming one of them, and an assertion that the line is apart and out of the total."
+    },
+    {
+      "file": "bim/joblist/held.py",
+      "problem": "A question to the estimator whose room ref or storey name matches no room fails silently. This covers a typo, a name the reading did not read, or a place outside every room. For APART, SKIRTING, CEILING and a split still on 'one', nothing is reported. The answer (for example 'apart' for the garage) changes nothing, the room stays in the totals, and no line or question says so. A by-eye bay or ceiling with no room is reported; these are not.",
+      "fix": "In `hold`, after the storeys are held, check every (storey, ref) in each Ask's `rooms` and `units` against the held rooms. For one that matches nothing, raise ValueError naming the question and ref, or put a question on the storey saying the answer could not be applied. Add a test for an unknown room name and one for an unknown storey."
+    },
+    {
+      "file": "tests/test_joblist.py",
+      "problem": "Three rules that keep or take space off the list have no test. (1) A space under 0.25 m2 is not a room line, only a question (`SCRAP`, `lines.is_listed`; quantities.md states this). `test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines` builds no scrap: it has a stair space and a 20 mm wall, and `joblist_house.py` has no room that small. (2) A 'void' printed in a room raises `VOID_IN`. (3) A floor that is all hole raises `ALL_HOLE`. Any of these could be removed or broken and no test here would catch it.",
+      "fix": "Add small drawn cases. (1) A room with `outline_m2` and loops under 0.25 m2: assert it has no floor, ceiling or skirting line and that `h.SCRAP` is asked on its element. (2) An `unsure_texts` entry 'Void' inside a room: assert `h.VOID_IN` is on that room's floor line. (3) A seen hole covering a room's whole floor: assert there is no floor line, `h.ALL_HOLE` is asked on that room, and `needs.left_out` names 'Floor: <room>'."
+    },
+    {
+      "file": "proto/w1232/doors.py",
+      "problem": "A door tag can vanish from the list silently. `stands` (line 171) lets an inside place the AI called 'lift door' or 'outside door or window' take a tag. The `asked` loop then skips that place (`what not in DOORS and what != OPEN`), so the tag is in no `doors`, `not_held` or `outside` entry. It is also left out of `loose_tags`, which filters on `given.given.values()`, and `unplaced` does not hold it. `held.py` then raises no line and no question. This breaks `quantities.md` ('any other tag ... with no door found: a question, and no count') and the brief's rule that a silent drop is fixed.",
+      "fix": "Treat a tag as placed only if its mark is on a row actually saved in `doors`, `not_held` or `outside`. Send every other given mark to `loose_tags` or `tags_with_no_door`, so that `held.py` asks about it. Add a drawn small case with a tag at a place called 'lift door' or 'outside door or window' on an inside wall."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "tests/joblist_house.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "problem": "An estimator's answer can be silently lost on a room with no name read and two or more printed texts, giving wrong totals. `held._places` matches a question's room ref against each printed text separately, so the question is held on the room. `lines._about` matches only against `_prints()`, which is the joined string (\"A, B\") taken from the NO_NAME cause. A ref \"A\" therefore never matches. An answer of 'apart', 'in, no skirting', a skirting choice or a split does not change that room's lines, and they do not wait for it. The question text is also filtered out of the line's questions.",
+          "fix": "Make `lines` use the same room match as `held`, preferably by reading which rooms the estimator's question was held on (`m.questions` with cause == q.text) instead of matching names a second time. Where one question covers both rooms and units, keep the two apart. Add a test: a nameless room with two printed texts, an APART question naming one of them, and an assertion that the line is apart and out of the total."
+        },
+        {
+          "file": "bim/joblist/held.py",
+          "problem": "A question to the estimator whose room ref or storey name matches no room fails silently. This covers a typo, a name the reading did not read, or a place outside every room. For APART, SKIRTING, CEILING and a split still on 'one', nothing is reported. The answer (for example 'apart' for the garage) changes nothing, the room stays in the totals, and no line or question says so. A by-eye bay or ceiling with no room is reported; these are not.",
+          "fix": "In `hold`, after the storeys are held, check every (storey, ref) in each Ask's `rooms` and `units` against the held rooms. For one that matches nothing, raise ValueError naming the question and ref, or put a question on the storey saying the answer could not be applied. Add a test for an unknown room name and one for an unknown storey."
+        }
+      ],
+      "seconds": 69.7,
+      "tokens": {
+        "input": 317575,
+        "output": 9418
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_joblist.py",
+          "problem": "Three rules that keep or take space off the list have no test. (1) A space under 0.25 m2 is not a room line, only a question (`SCRAP`, `lines.is_listed`; quantities.md states this). `test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines` builds no scrap: it has a stair space and a 20 mm wall, and `joblist_house.py` has no room that small. (2) A 'void' printed in a room raises `VOID_IN`. (3) A floor that is all hole raises `ALL_HOLE`. Any of these could be removed or broken and no test here would catch it.",
+          "fix": "Add small drawn cases. (1) A room with `outline_m2` and loops under 0.25 m2: assert it has no floor, ceiling or skirting line and that `h.SCRAP` is asked on its element. (2) An `unsure_texts` entry 'Void' inside a room: assert `h.VOID_IN` is on that room's floor line. (3) A seen hole covering a room's whole floor: assert there is no floor line, `h.ALL_HOLE` is asked on that room, and `needs.left_out` names 'Floor: <room>'."
+        }
+      ],
+      "seconds": 28.3,
+      "tokens": {
+        "input": 167726,
+        "output": 4056
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.278.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/doors.py",
+          "problem": "A door tag can vanish from the list silently. `stands` (line 171) lets an inside place the AI called 'lift door' or 'outside door or window' take a tag. The `asked` loop then skips that place (`what not in DOORS and what != OPEN`), so the tag is in no `doors`, `not_held` or `outside` entry. It is also left out of `loose_tags`, which filters on `given.given.values()`, and `unplaced` does not hold it. `held.py` then raises no line and no question. This breaks `quantities.md` ('any other tag ... with no door found: a question, and no count') and the brief's rule that a silent drop is fixed.",
+          "fix": "Treat a tag as placed only if its mark is on a row actually saved in `doors`, `not_held` or `outside`. Send every other given mark to `loose_tags` or `tags_with_no_door`, so that `held.py` asks about it. Add a drawn small case with a tag at a place called 'lift door' or 'outside door or window' on an inside wall."
+        }
+      ],
+      "seconds": 52.6,
+      "tokens": {
+        "input": 382474,
+        "output": 7459
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 150.7,
+  "tokens": {
+    "input": 867775,
+    "output": 20933
+  }
+}

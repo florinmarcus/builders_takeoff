@@ -1,0 +1,619 @@
+"""What a doubt does to the list (W1.280; architecture/design/quantities.md, "Doubts"). The house is drawn in `joblist_house.py`; numbers by hand."""
+from __future__ import annotations
+
+import random
+from dataclasses import replace
+
+import pytest
+
+from bim.bimmodel import Basis, Source, Value
+from bim.joblist import asks as ak
+from bim.joblist import by_eye as eye
+from bim.joblist import held as h
+from bim.joblist import lines as li
+from bim.joblist import needs
+from bim.joblist import places as pl
+from bim.joblist.compare import compare, pair_rooms
+from bim.joblist.doubts import KINDS, Doubt, of_reader, text
+from tests import joblist_house as d
+
+SEEN = Source("S-1", 1, "read by eye: a section")
+G, F, OPEN = "Ground floor", "First floor", "Kitchen + Dining Room (one open space)"
+IN_THE_WALL = d.door(1, "P", (5.05, 3.0))
+NO_WIDTH = d.door(1, "P", (5.05, 3.0), mark=None, hole_w=[None, "missing"], leaf_w=[None, "missing"])
+SWING = {"outside": [{"id": "K1", "wall": "E", "at": [8.15, 3.0]}], "doors": [], "places": {"K1": {"at": [8.15, 3.0], "leaves": 1}}}
+
+
+def one(a=None, doors=None, seen=(), asks=()):
+    """The ground floor alone: no stair is looked for, so nothing is in doubt but what the case adds."""
+    return h.hold([h.Reading(G, a or d.ground(), doors or d.doors(), 50, "P-1", seen=tuple(seen))], asks)
+
+
+def house(a=None, u=None, doors=None, seen_g=(), seen_f=(), asks=()):
+    return h.hold([h.Reading(G, a or d.ground(), doors or d.doors(), 50, "P-1", seen=tuple(seen_g)), h.Reading(F, u or d.upper(), d.doors(), 50, "P-1", seen=tuple(seen_f))], asks)
+
+
+def changed(**more):
+    return {**d.ground(), **more}
+
+
+def printed(a, *texts):
+    a["unsure_texts"] = [{"text": t, "box": [*d.at(x - 0.1, y + 0.1), *d.at(x + 0.1, y - 0.1)]} for t, x, y in texts]
+    return a
+
+
+def asked(cause, *elements):
+    return [{"id": "Q1", "cause": cause, "elements": list(elements)}]
+
+
+def in_doubt(held, st=G):
+    """The lines of a storey that are a question, but for the ceilings nobody drew flat."""
+    return {(x.item, x.what) for x in li.lines(held) if x.storey == st and x.basis is Basis.ASSUMED and x.item != li.CEILING}
+
+
+def get(lines, st, item, what):
+    return next(x for x in lines if (x.storey, x.item, x.what) == (st, item, what))
+
+
+def ask(n, kind, meanwhile, answer=None, **more):
+    return ak.Ask(n, kind, f"Question {n}?", {c: f"answer: {c}" for c in ak.CHOICES[kind]}, meanwhile, answer=answer, **more)
+
+
+SKIRT, FLOORS = li.PERIMETER, li.FLOOR
+ALL = li.TOTAL
+BOTH_SIDES = {(SKIRT, OPEN), (SKIRT, "Garage"), (SKIRT, ALL)}
+
+
+# ---- the table ----------------------------------------------------------------------------------------------
+
+def test_a_plain_house_has_no_line_in_doubt():
+    assert in_doubt(one()) == set()
+
+
+def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model():
+    held = house(printed(d.ground(), ("Lift", 6.5, 3.0), ("Store", 1.0, 1.0)), doors=d.doors(NO_WIDTH))
+    assert {x.kind for x in held.doubts} <= set(KINDS) and {x.text for x in held.doubts} <= {q.cause for q in held.model.questions.values()}
+
+
+# Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside.
+# After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
+CHANGES = """level - status - finish - type - stair - open_plan - no_name - words - screen - no_effect -
+    scrap +fc side fcs joined fcs stair_beside fcs stair_in fcs lift_in fcs void_in fcs hole_lost fcs floor_hole fs open_above c ceiling_hole c all_hole f all_open c ceiling c slopes c
+    two_parts fcs at_hole s at_screen s units s room_lost +fcs no_rooms +fcs space wer+fcs no_ring er open_end wes inside_wall_lost fcs+w outside_wall_lost fcs+er reader fcswer
+    door ios way s no_width ios inside_door_lost s+i outside_door_lost s+o door_lost s+io lift_door s scale fcswer not_scaled fcswer
+    ask_scaling waits:fcswer ask_skirting waits:s ask_apart waits:fcs ask_split waits:fcs ask_parted fcs ask_ceiling c differ fcsiower second fcsiower only_second fcsiower looked fcsiower"""
+
+
+def test_the_table_is_as_said_by_hand():
+    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND), "fcsiower", strict=True))
+    want = {k.replace("ask_", "ask "): v for k, v in zip(CHANGES.split()[::2], CHANGES.split()[1::2], strict=True)}
+    assert set(want) == set(KINDS)
+    for kind, said in want.items():
+        now, _, more = said.removeprefix("waits:").strip("-").partition("+")
+        k = KINDS[kind]
+        assert ({letter[x] for x in k.changes}, {letter[x] for x in k.adds}, k.guess) == (set(now), set(more), not said.startswith("waits")), kind
+
+
+@pytest.mark.parametrize("kind", sorted(KINDS))
+def test_only_the_table_says_what_a_kind_changes(kind):
+    k = KINDS[kind]
+    for x in li.lines(one()):
+        now = replace(x, known=Basis.CALCULATED, doubts=(Doubt(kind, G, "Hm?"),))
+        assert now.clear is (x.item not in (*k.changes, *k.adds) or not k.guess)      # one that waits for an answer is told by its number
+
+
+@pytest.mark.parametrize(("cause", "kind"), [
+    ("G1, an open line: where does it stand?", "joined"), ("a side of the outline is a line code drew: what stands there?", "side"), ("G1, a wall's end that stands open, no wall ahead: what stands there?", "open_end"),
+    ("an empty space of 3.20 m2 at (3.00, 2.00) is no room: a shaft?", "space"), ("about 4.3 m2 at (1.00, 2.00) is held as no room; is a wall missed there?", "space"),
+    ("ceiling height not printed or not told for this room", None), ("what nobody foresaw", "reader")])
+def test_a_question_of_the_reading_is_turned_into_a_kind(cause, kind):
+    assert of_reader(cause)[0] == kind
+
+
+def test_a_question_of_the_reading_we_do_not_know_may_change_the_room_and_the_walls():
+    got = in_doubt(one(changed(questions=asked("What nobody foresaw?", "RG3"))))
+    assert got == {(FLOORS, "Garage"), (SKIRT, "Garage"), (FLOORS, ALL), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick"), (li.OUTSIDE_WALL, "all"), (li.ROUND, "all")}
+
+
+def test_the_ids_of_the_reading_are_said_in_words():
+    a = changed(questions=asked("RG3 is 17.40 m2, beside RG2, W9 and G7: a wall missed?", "RG3"))
+    a["walls"]["P"]["id"], a["rooms"]["R2"]["names"] = "W9", []
+    assert any(x.text == "Garage is 17.40 m2, beside a space with no name, a wall and a place on the plan: a wall missed?" for x in one(a).doubts)
+
+
+# ---- what is found, or may be there, and is not held ----------------------------------------------------------
+
+LOST = {"mark": "D9", "hole": [1.0, 2.1]}
+
+
+@pytest.mark.parametrize(("doors", "more"), [
+    ({"doors": [], "outside": [], "not_held": [{"id": "D7", "mark": "D7", "wall": "P", "at": [5.05, 3.0], "rule": "x"}]}, set()),
+    ({"doors": [], "outside": [], "said": {"D7": "lift door"}, "places": {"D7": {"wall": "P", "at": [5.05, 3.0]}}}, set()),
+    ({"doors": [], "outside": [], "said": {"D7": "outside door or window"}, "places": {"D7": {"wall": "P", "at": [5.05, 3.0]}}}, set()),
+    ({"doors": [], "outside": [], "loose_tags": [{**LOST, "at": [5.05, 3.0]}]}, set()),
+    (d.doors(d.door(1, "Z", (5.05, 3.0))), set()),
+    (d.doors(d.door(1, "P", (5.05, 3.0), 9.0)), set()),
+    (d.doors(NO_WIDTH), {(li.INSIDE_DOOR, "single leaf width not read, 2040 mm high")}),
+    (d.doors(d.door(1, "P", (5.05, 3.0), doubts=["no swing is drawn"])), {(li.INSIDE_DOOR, "single leaf 826 x 2040 mm")}),
+    (d.doors(d.door(1, "P", (5.05, 3.0), kind="opening", leaf="not said", leaf_w=None, leaf_h=None, doubts=["the wall is drawn right through"])), set())])
+def test_a_door_that_may_be_there_doubts_the_skirting_on_both_sides(doors, more):
+    want = {x for x in BOTH_SIDES if NO_WIDTH not in doors["doors"] or x[1] == ALL}   # with no width the two rooms have no skirting line at all
+    assert in_doubt(one(doors=doors)) == want | more
+
+
+@pytest.mark.parametrize("doors", [
+    SWING, {"doors": [], "outside": [{**LOST, "id": "K1", "wall": "E", "at": [8.15, 3.0], "hole": [None, None]}]}, {"doors": [], "outside": [], "loose_tags": [{**LOST, "at": [8.9, 3.0], "hole": [None, None]}]}])
+def test_an_outside_door_with_no_size_doubts_the_room_behind_it(doors):
+    held = one(doors=doors)                                   # one held with no width leaves the garage no line at all
+    assert not any(x.clear for x in li.lines(held) if x.item == SKIRT and x.what in ("Garage", ALL))
+    assert next(x for x in li.lines(held) if x.what == OPEN and x.item == SKIRT).clear
+
+
+def test_a_tag_with_no_place_doubts_every_door_and_the_skirting_of_the_storey():
+    got = in_doubt(one(doors={**d.doors(IN_THE_WALL), "tags_with_no_door": ["D9"]}))
+    assert got == {(li.INSIDE_DOOR, "single leaf 826 x 2040 mm"), (SKIRT, ALL)}
+
+
+@pytest.mark.parametrize(("a", "want"), [
+    (changed(not_held=[{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x", "message": "It lies over another."}]), {(FLOORS, ALL), (SKIRT, ALL)}),
+    (changed(not_held=[{"id": "X", "what": "wall", "rule": "x", "message": "Too thin."}]), {(FLOORS, ALL), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}),
+    (changed(questions=asked("P: a wall's end that stands open, 0.4 m: what stands there?", "P")), {*BOTH_SIDES, (li.INSIDE_WALL, "60 to 120 mm thick")}),
+    (changed(questions=asked("an empty space of 3.20 m2 at (3.00, 2.00) is no room", "P")), {*BOTH_SIDES, (FLOORS, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}),
+    (printed(d.ground(), ("Stair", 12.0, 3.0)), {(FLOORS, ALL), (SKIRT, ALL)})])
+def test_what_is_found_and_not_held_doubts_the_totals_it_would_add_to(a, want):
+    assert in_doubt(one(a)) == want
+
+
+def test_an_inside_wall_refused_doubts_the_rooms_round_it():
+    a = d.ground()
+    a["walls"]["X"] = {**d.wall(((3.0, 0.0), (3.0, 1.0)), ((3.02, 0.0), (3.02, 1.0))), "id": "X"}
+    assert in_doubt(one(a)) == {(FLOORS, OPEN), (FLOORS, ALL), (SKIRT, OPEN), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}
+
+
+def test_a_storey_with_no_room_held_doubts_the_house():
+    got = li.lines(house(u={**d.upper(), "rooms": {}, "names_read": []}))
+    assert all(text("no_rooms") in get(got, li.HOUSE, item, ALL).questions for item in (FLOORS, li.CEILING, SKIRT))
+    assert get(got, G, FLOORS, "Garage").clear and text("no_rooms") not in get(got, G, FLOORS, ALL).questions
+
+
+def test_two_things_lost_in_the_same_words_are_two():
+    held = one(changed(not_held=[{"id": f"X{n}", "what": "wall", "rule": "x", "message": "Too thin."} for n in (1, 2)]))
+    assert len({x.text for x in held.doubts if x.kind == "inside_wall_lost"}) == 2
+
+
+def test_a_doubt_on_a_space_that_has_no_line_doubts_no_total():
+    a = stair_below()
+    a["questions"] = asked("a side of the outline is a line code drew: what stands there?", "RG2")       # a side of the stair, which is in no total anyway
+    assert in_doubt(one(a)) == set()
+    dry = (ask(2, ak.SKIRTING, "all", "not wet", rooms=((G, "Garage"),)),)
+    assert in_doubt(one(printed(d.ground(), ("Lift", 6.5, 3.0)), asks=dry)) == {(FLOORS, "Garage"), (FLOORS, ALL)}
+
+
+def test_a_total_says_more_may_be_there_only_when_it_may():
+    on_a_line, lost = one(printed(d.ground(), ("Lift", 6.5, 3.0))), one(printed(d.ground(), ("Lift", 12.0, 3.0)))
+    assert [("more may be there" in get(li.lines(x), G, FLOORS, ALL).how) for x in (on_a_line, lost)] == [False, True]
+
+
+# ---- what the sheet prints ----------------------------------------------------------------------------------
+
+def test_a_printed_area_does_not_hide_a_lift():
+    a = printed(d.ground(), ("Lift", 6.5, 3.0))
+    a["rooms"]["R3"]["printed_m2"] = 17.4
+    x = get(li.lines(one(a)), G, FLOORS, "Garage")
+    assert not x.clear and text("lift_in") in x.questions
+
+
+def test_a_printed_area_against_a_side_we_drew_is_a_question_with_both_areas():
+    a = d.ground()
+    a["rooms"]["R3"].update(printed_m2=12.0, outline_basis="assumed")
+    x = get(li.lines(one(a)), G, FLOORS, "Garage")
+    assert not x.clear and "12.00 m2" in x.how and "17.40 m2" in x.how
+
+
+def test_a_second_name_printed_in_a_room_is_said_on_its_line_and_changes_nothing():
+    x = get(li.lines(one(printed(d.ground(), ("Store", 6.5, 3.0)))), G, FLOORS, "Garage")
+    assert x.clear and any('"Store"' in q for q in x.questions)
+
+
+def test_a_hole_answers_only_for_the_word_printed_in_it():
+    hole = [eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))]
+    x = get(li.lines(house(u=printed(d.upper(), ("Stair", 1.0, 1.0), ("Lift", 4.0, 5.0)), seen_f=hole)), F, FLOORS, "Landing")
+    assert text("lift_in") in x.questions and text("stair_in") not in x.questions
+
+
+@pytest.mark.parametrize("word", ["Void", "Lift"])
+def test_a_void_or_lift_upstairs_doubts_the_ceiling_under_it_and_no_other(word):
+    flat, hole = [eye.Ceiling(("Kitchen", "Garage", "Utility"), "flat", SEEN)], [eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))]
+    got = li.lines(house(u=printed(d.upper(), (word, 6.5, 3.0)), seen_g=flat, seen_f=hole))
+    assert text("open_above") in get(got, G, li.CEILING, "Garage").questions and not get(got, G, li.CEILING, "Garage").clear
+    assert get(got, G, li.CEILING, OPEN).questions == (text("open_plan"),) and get(got, G, FLOORS, "Garage").clear
+
+
+def stair_upstairs(found):
+    u = d.upper()                                             # the landing is the stair's own space, or a corridor with the stair somewhere in it
+    u["rooms"]["R1"]["ceiling"] = "none" if found else "not said"
+    return u
+
+
+@pytest.mark.parametrize("found", [True, False])
+def test_a_stair_upstairs_doubts_the_ceilings_under_it_and_no_other(found):
+    got = li.lines(house(a=stair_below(), u=stair_upstairs(found)))
+    assert [x.what for x in got if x.storey == G and x.item == li.CEILING and text("open_above") in x.questions] == [OPEN, ALL]
+
+
+def stair_below():
+    a = d.ground()
+    a["rooms"]["R2"]["ceiling"] = "none"
+    return a
+
+
+def test_a_storey_we_cannot_lay_over_the_one_below_doubts_all_its_ceilings(monkeypatch):
+    monkeypatch.setattr(pl, "shift_down", lambda *_: None)
+    got = li.lines(house(a=stair_below(), u=stair_upstairs(True)))
+    assert text("open_above") in get(got, G, li.CEILING, ALL).questions and text("open_above") not in get(got, F, li.CEILING, ALL).questions
+
+
+# ---- which kind a finding is, and what is none ----------------------------------------------------------------
+
+def kinds(held):
+    """The kinds held, but for those any house has."""
+    return sorted(x.kind for x in held.doubts if x.kind not in ("level", "status", "type", "finish", "ceiling", "open_plan"))
+
+
+def outside_wall_refused():
+    a = d.ground()
+    a["walls"]["X"] = {**d.wall(((9.0, 0.0), (9.0, 1.0)), ((9.02, 0.0), (9.02, 1.0)), True), "id": "X"}
+    return a
+
+
+def parted_and_printed(m2):
+    a = d.ground()
+    a["rooms"]["R1"]["printed_m2"] = m2
+    return a
+
+
+PLACE = {"D7": {"wall": "P", "at": [5.05, 3.0]}}
+PART = (ask(4, ak.SPLIT, "one", "two", rooms=((G, "Kitchen"),), corner=(2.1, 3.9)),)
+
+
+@pytest.mark.parametrize(("held", "want"), [
+    (lambda: one(), []),
+    (lambda: one(changed(glass=[{"id": "S1", "what": "not a screen"}])), []),
+    (lambda: one(changed(glass=[{"id": "S1", "what": "glass screen"}])), ["screen"]),
+    (lambda: one(outside_wall_refused()), ["outside_wall_lost"]),
+    (lambda: one(changed(not_held=[{"id": "RG3", "what": "room", "rule": "room-area", "message": "Held after all."}])), []),
+    (lambda: one(changed(questions=asked("G1, an open line: where does it stand?", "RG1", "RG3"))), ["joined"]),
+    (lambda: one(stair_below() | {"questions": asked("G1, an open line: where does it stand?", "RG1", "RG2")}), ["joined", "stair", "stair_beside"]),
+    (lambda: one(changed(questions=asked("ceiling height not printed or not told for this room", "RG1"))), []),
+    (lambda: one(doors=d.doors(d.door(1, "Z", (5.05, 3.0)))), ["inside_door_lost"]),
+    (lambda: one(doors=d.doors(d.door(1, "E", (8.15, 3.0), 9.0))), ["outside_door_lost"]),
+    (lambda: one(doors=d.doors(outside=[{**LOST, "id": "K1", "wall": "Z", "at": [8.15, 3.0]}])), ["outside_door_lost"]),
+    (lambda: one(doors=d.doors(outside=[{"id": "K1", "wall": "E", "at": [8.15, 3.0]}])), []),
+    (lambda: one(doors=SWING), ["outside_door_lost"]),
+    (lambda: one(doors={**d.doors(), "said": {"D7": "lift door"}, "places": PLACE}), ["lift_door"]),
+    (lambda: one(doors={**d.doors(), "said": {"D7": "not a door"}, "places": PLACE}), []),
+    (lambda: one(doors={**d.doors(loose=[{**LOST, "at": [8.9, 3.0]}]), "tags_with_no_door": ["D9"]}), ["door"]),
+    (lambda: one(doors=d.doors(d.door(1, "P", (5.05, 3.0), kind="opening", leaf="not said", leaf_w=None, leaf_h=None, doubts=["the wall is drawn right through"]))), ["way"]),
+    (lambda: one(parted_and_printed(25.6), asks=PART), []),
+    (lambda: one(parted_and_printed(20.0), asks=PART), ["two_parts", "two_parts"]),
+    (lambda: one(asks=(ask(2, ak.SKIRTING, "all", "not wet", rooms=((G, "Utility"),), units=((G, "Kitchen"),)),)), []),
+    (lambda: one(asks=(ask(2, ak.SKIRTING, "all", "not wet, not behind units", rooms=((G, "Utility"),), units=((G, "Kitchen"),)),)), ["units"]),
+    (lambda: one(seen=[eye.Hole("Utility", (9.0, 9.0), SEEN, (0.0, 4.0))]), ["floor_hole"]),
+    (lambda: one(seen=[eye.Hole("Attic", (1.0, 1.0), SEEN, (0.0, 4.0))]), ["floor_hole"]),
+    (lambda: one(seen=[eye.Bay("Attic", (1.5, -0.3), 1.6, 1.0, 0.5, SEEN)]), ["outside_wall_lost"]),
+    (lambda: one(seen=[eye.Ceiling(("Attic",), "flat", SEEN)]), ["no_effect"])])
+def test_what_kind_each_finding_is(held, want):
+    assert kinds(held()) == want
+
+
+# ---- a door comes off every side its hole faces -------------------------------------------------------------
+
+def test_a_door_in_a_wall_with_one_room_on_both_faces_comes_off_twice():
+    a = d.ground()
+    a["walls"]["N1"] = {**d.wall(((6.5, 0.0), (6.5, 4.0)), ((6.6, 0.0), (6.6, 4.0))), "id": "N1"}
+    a["rooms"]["R3"]["loops"] = [d.loop(((5.1, 0), "wall", "S", "b"), ((6.5, 0), "wall", "N1", "a"), ((6.5, 4.0), "end", "N1", None), ((6.6, 4.0), "wall", "N1", "b"),
+                                        ((6.6, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 6.0), "wall", "N", "b"), ((5.1, 6.0), "wall", "P", "b"))]
+    a["rooms"]["R3"]["outline_m2"], a["names_read"][-1]["at"] = 17.0, d.at(7.5, 5.0)
+    # 17.8 round the room, and 4.0 up one side of the short wall and down the other: 25.8, less 0.9 twice
+    assert get(li.lines(one(a, d.doors(d.door(1, "N1", (6.55, 2.0))))), G, SKIRT, "Garage").quantity == pytest.approx(24.0)
+
+
+def test_a_door_in_a_wall_read_as_two_leaves_comes_off_the_rooms_on_both_sides():
+    a = d.ground()                                            # a second leaf, 50 mm further on: the garage is 2.75 m wide, 2 x (2.75 + 6.0) = 17.5
+    a["walls"]["P2"] = {**d.wall(((5.15, 0.0), (5.15, 6.0)), ((5.25, 0.0), (5.25, 6.0))), "id": "P2"}
+    a["rooms"]["R3"].update(outline_m2=16.5, loops=[d.loop(((5.25, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 6.0), "wall", "N", "b"), ((5.25, 6.0), "wall", "P2", "b"))])
+    got = li.lines(one(a, d.doors(IN_THE_WALL)))
+    assert get(got, G, SKIRT, "Garage").quantity == pytest.approx(16.6) and get(got, G, SKIRT, OPEN).quantity == pytest.approx(21.1)
+
+
+def test_a_door_opens_to_the_nearest_room_and_not_the_one_behind_it():
+    a = d.ground()                                            # a duct 0.15 m deep between the wall and a second one; the garage starts behind both
+    a["walls"]["P2"] = {**d.wall(((5.25, 0.0), (5.25, 6.0)), ((5.35, 0.0), (5.35, 6.0))), "id": "P2"}
+    a["rooms"]["R3"].update(outline_m2=15.9, loops=[d.loop(((5.35, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 6.0), "wall", "N", "b"), ((5.35, 6.0), "wall", "P2", "b"))])
+    a["rooms"]["R4"] = d.room("RG4", ["Duct"], d.loop(((5.25, 0), "wall", "P2", "a"), ((5.25, 6.0), "wall", "N", "b"), ((5.1, 6.0), "wall", "P", "b"), ((5.1, 0), "wall", "S", "b")), 0.9)
+    a["names_read"].append({"name": "Duct", "at": d.at(5.2, 3.0)})
+    got = li.lines(one(a, d.doors(IN_THE_WALL)))
+    assert [get(got, G, SKIRT, x).quantity for x in ("Duct", "Garage")] == [pytest.approx(12.3 - 0.9), pytest.approx(17.3)]
+
+
+def test_a_door_across_the_end_of_a_wall_comes_off_each_room_by_its_share():
+    # 1.0 m wide, 4.25 to 5.25: 0.75 on the kitchen, 0.15 on the garage, and the 0.1 at the wall's end goes to the larger
+    got = li.lines(one(doors=d.doors(outside=[{**LOST, "id": "K1", "wall": "S", "at": [4.75, -0.15]}])))
+    assert get(got, G, SKIRT, OPEN).quantity == pytest.approx(22.0 - 0.85) and get(got, G, SKIRT, "Garage").quantity == pytest.approx(17.8 - 0.15)
+
+
+def test_a_room_with_no_length_left_has_no_skirting_line_and_is_named(monkeypatch):
+    held, real = one(), li.skirting
+    monkeypatch.setattr(li, "skirting", lambda h_, i: (Value(0.0, Basis.CALCULATED), ()) if h_.model.rooms[i].names == ("Utility",) else real(h_, i))
+    assert (SKIRT, "Utility") not in {(x.item, x.what) for x in li.lines(held)}
+    assert [(n.name, n.why) for n in needs.left_out(held)] == [("Skirting: Utility", "No wall is left on any side of it.")]
+
+
+def test_open_ways_are_counted_by_storey_on_the_not_measured_page():
+    ways = [d.door(n, "P", (5.05, y), kind="opening", leaf="not said", leaf_w=None, leaf_h=None) for n, y in ((1, 1.0), (2, 4.0))]
+    assert [(n.name, n.storey) for n in needs.left_out(house(doors=d.doors(*ways, d.door(3, "U", (2.05, 5.0), 0.8))))] == [("Open ways with no door in them: 2", G)]
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_a_door_between_two_bays_of_one_wall_is_held(order):
+    bays = [eye.Bay(room, (x, -0.3), 1.6, 1.0, 0.5, SEEN) for room, x in (("Kitchen", 1.5), ("Garage", 6.5))][::order]
+    held = one(doors=d.doors(outside=[{**LOST, "id": "K1", "wall": "S", "at": [4.5, -0.15]}]), seen=bays)
+    assert [x.quantity for x in li.lines(held) if x.item == li.OUTSIDE_DOOR] == [1] and not [x for x in held.doubts if x.kind == "outside_door_lost"]
+
+
+def test_a_glass_screen_is_in_no_skirting_and_is_asked_about():
+    u = d.upper()                                             # the bathroom cut in two by a screen 2.9 m long: walls alone 3.0 + 2.9 + 3.0 each
+    u["rooms"]["R2"].update(outline_m2=8.7, loops=[d.loop(((5.1, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 3.0), "other", "S1", None), ((5.1, 3.0), "wall", "P", "b"))])
+    u["rooms"]["R3"] = d.room("RG3", ["Ensuite"], d.loop(((5.1, 3.0), "other", "S1", None), ((8.0, 3.0), "wall", "E", "b"), ((8.0, 6.0), "wall", "N", "b"), ((5.1, 6.0), "wall", "P", "b")), 8.7)
+    u["names_read"] = [*u["names_read"][:-1], {"name": "Bathroom", "at": d.at(6.5, 1.0)}, {"name": "Ensuite", "at": d.at(6.5, 5.0)}]
+    u["glass"] = [{"id": "S1", "start": [5.1, 3.0], "end": [8.0, 3.0], "what": "glass screen", "space": "RG2"}]
+    held = house(u=u)
+    for name in ("Bathroom", "Ensuite"):
+        x = get(li.lines(held), F, SKIRT, name)
+        assert x.quantity == pytest.approx(8.9) and not x.clear and text("at_screen", "2.9") in x.questions
+    assert any(x.kind == "screen" for x in held.doubts)
+
+
+# ---- the questions to the estimator -------------------------------------------------------------------------
+
+def two_bedrooms():
+    u = d.upper()
+    u["rooms"]["R1"]["names"], u["rooms"]["R2"]["names"] = ["Bedroom"], ["Bedroom"]
+    u["names_read"] = [{"name": "Bedroom", "at": d.at(2.0, 3.0)}, {"name": "Bedroom", "at": d.at(6.5, 3.0)}]
+    return u
+
+
+@pytest.mark.parametrize("more", [{"seen_f": [eye.Ceiling(("Bedroom",), "flat", SEEN)]}, {"seen_f": [eye.Hole("Bedroom", (1.0, 1.0), SEEN, (0.0, 0.0))]},
+                                  {"asks": (ask(3, ak.APART, "in", rooms=((F, "Bedroom"),)),)}])
+def test_a_name_two_rooms_have_stops_the_run(more):
+    with pytest.raises(ValueError, match=r"2 rooms go by the name 'Bedroom'.*\(2\.0, 3\.0\) or \(6\.5, 3\.0\)"):
+        house(u=two_bedrooms(), **more)
+
+
+def test_a_place_in_the_room_tells_two_of_one_name_apart():
+    got = [x for x in li.lines(house(u=two_bedrooms(), seen_f=[eye.Ceiling(((6.5, 3.0),), "flat", SEEN)])) if (x.storey, x.item, x.what) == (F, li.CEILING, "Bedroom")]
+    assert sorted((round(x.quantity, 1), text("ceiling") in x.questions) for x in got) == [(17.4, False), (30.0, True)]
+
+
+def test_the_order_of_the_questions_changes_nothing():
+    two = ask(2, ak.SKIRTING, "all", "not wet", rooms=((F, "Bathroom"),)), ask(3, ak.APART, "in, no skirting", rooms=((F, "Bathroom"),))
+    assert li.lines(house(asks=two)) == li.lines(house(asks=two[::-1]))
+
+
+@pytest.mark.parametrize("answer", [None, "in"])
+def test_a_question_on_a_stair_says_that_it_changes_nothing(answer):
+    u = d.upper()
+    u["rooms"]["R1"]["ceiling"] = "none"
+    held = house(u=u, asks=(ask(3, ak.APART, "apart", answer, rooms=((F, "Landing"),)),))
+    assert any("Question 3" in x.text and "changes nothing" in x.text for x in held.doubts) and not any(x.waits for x in li.lines(held))
+
+
+def test_a_room_listed_apart_says_that_its_doors_and_walls_are_still_counted():
+    got = li.lines(house(doors=d.doors(IN_THE_WALL), asks=(ask(3, ak.APART, "apart", "apart", rooms=((G, "Garage"),)),)))
+    x = get(got, G, FLOORS, "Garage")
+    assert x.apart and "doors and walls stay in their own counts" in x.how and get(got, G, li.INSIDE_DOOR, "single leaf 826 x 2040 mm").quantity == 1
+
+
+def test_a_space_parted_twice_still_says_what_was_printed_of_the_whole():
+    u = d.upper()
+    u["rooms"]["R1"].update(printed_m2=20.0, outline_basis="assumed", names=["Landing", "Study"], loops=[d.loop(
+        ((0, 0), "wall", "S", "b"), ((2.0, 0), "wall", "S", "b"), ((5.0, 0), "wall", "P", "a"), ((5.0, 3.0), "wall", "P", "a"), ((5.0, 6.0), "wall", "N", "b"), ((0, 6.0), "wall", "W", "b"))])
+    u["names_read"] = [{"name": "Landing", "at": d.at(1.0, 3.0)}, {"name": "Study", "at": d.at(4.0, 1.0)}, {"name": "Bathroom", "at": d.at(6.5, 3.0)}]
+    asks = ask(4, ak.SPLIT, "one", "two", rooms=((F, "Landing"),), corner=(2.0, 0.0)), ask(5, ak.SPLIT, "one", "two", rooms=((F, "Study"),), corner=(5.0, 3.0), along="x")
+    held = house(u=u, asks=asks)
+    assert len({i for x in held.doubts if x.kind == "two_parts" for i in x.about}) == 3
+
+
+# ---- two readings -------------------------------------------------------------------------------------------
+
+def both(a, b):
+    return compare(li.lines(a), li.lines(b), pair_rooms(a.model, b.model))[0]
+
+
+def test_what_only_the_second_reading_doubts_is_on_the_line():
+    a, b = one(doors=d.doors(IN_THE_WALL)), one(printed(d.ground(), ("Lift", 6.5, 3.0)), {**d.doors({**IN_THE_WALL, "doubts": ["two tags stand by it"]}), "tags_with_no_door": ["D9"]})
+    assert in_doubt(a) == set()
+    got = {(x.item, x.what): x.questions for x in both(a, b) if not x.clear and x.item != li.CEILING}
+    assert set(got) == {*BOTH_SIDES, (FLOORS, "Garage"), (FLOORS, ALL), (li.INSIDE_DOOR, "single leaf 826 x 2040 mm")}
+    assert text("second", text("lift_in")) in got[FLOORS, "Garage"] and any("two tags" in q for q in got[SKIRT, OPEN]) and any("D9" in q for q in got[SKIRT, ALL])
+
+
+def test_a_doubt_of_the_second_reading_goes_on_the_doors_it_is_about():
+    clear, checked = d.door(1, "P", (5.05, 1.0)), d.door(2, "P", (5.05, 4.0))
+    a, b = one(doors=d.doors(clear, {**checked, "doubts": ["two tags"]})), one(doors=d.doors({**clear, "doubts": ["two tags"]}, checked))
+    assert [x.clear for x in both(a, one(doors=d.doors(clear, {**checked, "doubts": ["two tags"]}))) if x.item == li.INSIDE_DOOR] == [True, False]
+    assert not any(x.clear for x in both(a, b) if x.item == li.INSIDE_DOOR)
+
+
+def test_what_the_second_reading_read_by_eye_is_not_clear_in_the_first():
+    a = li.lines(one())
+    b = [replace(x, known=Basis.BY_EYE) if x.what == "Garage" and x.item == FLOORS else x for x in a]
+    x = get(compare(a, b, {x.room: x.room for x in a if x.room})[0], G, FLOORS, "Garage")
+    assert not x.clear and any("read by eye" in q for q in x.questions)
+
+
+def test_what_changes_nothing_in_the_second_reading_doubts_nothing():
+    x = get(both(one(), one(printed(d.ground(), ("Store", 6.5, 3.0)))), G, FLOORS, "Garage")
+    assert x.clear and x.questions == ()
+
+
+def test_a_room_only_the_second_reading_found_doubts_the_total_however_small():
+    a = li.lines(one())
+    cupboard = replace(get(a, G, FLOORS, "Garage"), what="Cupboard", room="R9", quantity=0.3)
+    got, _, extra = compare(a, [cupboard, *a], {x.room: x.room for x in a if x.room and x.room != "R9"})
+    x = get(got, G, FLOORS, ALL)
+    assert [y.what for y in extra] == ["Cupboard"] and not x.clear and any("Cupboard, 0.30 m2" in q for q in x.questions)
+
+
+def test_a_door_only_the_second_reading_found_doubts_the_doors_and_both_rooms_however_small():
+    small = d.door(2, "P", (5.05, 5.0), 0.3)                  # 0.3 m of 21.1 m: under 2%
+    got = both(one(doors=d.doors(IN_THE_WALL)), one(doors=d.doors(IN_THE_WALL, small)))
+    assert {(x.item, x.what) for x in got if not x.clear and x.item != li.CEILING} == {*BOTH_SIDES, (li.INSIDE_DOOR, "single leaf 826 x 2040 mm")}
+
+
+def test_a_door_read_with_two_sizes_doubts_no_other_door():
+    other = d.door(2, "P", (5.05, 5.0), 0.8)
+    got = both(one(doors=d.doors(IN_THE_WALL, other)), one(doors=d.doors(IN_THE_WALL, {**other, "leaf_w": [0.7, "schedule"]})))
+    assert [(x.what, x.clear) for x in got if x.item == li.INSIDE_DOOR] == [("single leaf 726 x 2040 mm", False), ("single leaf 826 x 2040 mm", True)]
+
+
+def test_nothing_in_both_readings_agrees():
+    a = [replace(x, quantity=0.0) for x in li.lines(one()) if x.what != ALL]
+    assert all(r.agrees for r in compare(a, a, {x.room: x.room for x in a if x.room})[1])
+
+
+# ---- a house with a finding of most kinds on each storey -------------------------------------------------------
+
+def rich():
+    """Two storeys with a finding of most kinds on each, drawn on one origin: what stands above and what stands below have the same places."""
+    def storey(a, name, mark):
+        a = printed(a, ("Lift", 6.5, 3.0), ("Store", 6.5, 4.0), ("Stair", 12.0, 3.0))
+        a["not_held"] = [{"id": "X", "what": "wall", "rule": "x", "message": "Too thin."}] * 3
+        a["walls"]["X"] = {**d.wall(((6.0, 0.0), (6.0, 1.0)), ((6.02, 0.0), (6.02, 1.0))), "id": "X"}
+        a["questions"] = asked("G1, a wall's end that stands open: what stands there?", "P")
+        doors = d.doors(d.door(1, "P", (5.05, 1.0), mark=f"{mark}1", fire="FD30"), d.door(2, "P", (5.05, 3.0), 0.8, mark=None, leaf_w=None, hole_w=[0.8, "scaled"], hole_h=[None, "missing"], doubts=["no tag"]),
+                        d.door(3, "Z", (5.05, 5.0), mark=f"{mark}3"), outside=[{"id": "K1", "wall": "S", "at": [2.5, -0.15], "hole": [1.0, 2.1], "mark": f"{mark}4"}], loose=[{"mark": f"{mark}5", "at": [8.9, 3.0], "hole": [2.4, 2.1]}])
+        return h.Reading(name, a, doors, 50, "P-1", seen=(eye.Ceiling(("Garage",), "flat", SEEN),) if name == G else (eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0)),))
+    return h.hold([storey(d.ground(), G, "G"), storey(d.upper(), F, "F")], (ask(5, ak.CEILING, "flat", "flat", rooms=((G, "Utility"),)), ask(3, ak.APART, "apart", rooms=((F, "Bathroom"),))))
+
+
+def test_a_doubt_stays_on_its_own_storey():
+    held = rich()
+    m = held.model
+    storey = {i: x.storey for group in (m.rooms, m.walls, m.openings) for i, x in group.items()}
+    assert all(storey.get(i, d_.storey) == d_.storey for d_ in held.doubts for i in d_.about)
+    by = {st: sorted(x.kind for x in held.doubts if x.storey == st) for st in (G, F)}
+    assert [by[G].count(k) for k in ("inside_wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above")] == [4, 1, 2, 1, 1, 1, 1]
+    assert [by[F].count(k) for k in ("inside_wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above", "floor_hole", "ceiling_hole", "stair_in")] == [4, 1, 2, 1, 1, 1, 0, 0, 0, 0]
+    assert len({(x.storey, x.text) for x in held.doubts if x.kind == "inside_wall_lost"}) == 8      # three in the same words are three
+
+
+def test_the_words_of_each_line():
+    got = {(x.storey, x.item, x.what): (round(x.quantity, 2), x.how) for x in li.lines(rich())}
+    area, apart, round_ = "area inside the walls, scaled", "; its doors and walls stay in their own counts", "round the room along its walls, less 3 door opening(s)"
+    assert {k: v for k, v in got.items() if k[0] == G and k[1] in (li.CEILING, SKIRT) and k[2] != ALL} == {
+        (G, li.CEILING, OPEN): (19.59, area + ", less 6.00 m2 for the hole in the floor above, read by eye; taken as flat"),
+        (G, li.CEILING, "Utility"): (4.0, area + "; flat: said by the estimator"), (G, li.CEILING, "Garage"): (17.4, area + "; flat: read by eye from a section"),
+        (G, SKIRT, OPEN): (19.3, round_), (G, SKIRT, "Utility"): (8.0, "round the room along its walls, less 0 door opening(s)"), (G, SKIRT, "Garage"): (13.7, round_)}
+    assert got[F, FLOORS, "Landing"] == (24.0, area + ", less 6.00 m2 for the hole in it, read by eye") and got[F, FLOORS, "Bathroom"] == (17.4, area + apart)
+    waits = "question 3: waits, listed apart; not in it, listed apart: Bathroom, 17.40 m2"
+    theirs = "the Ground floor total is a question of its own; the First floor total is a question of its own"
+    assert got[F, FLOORS, ALL] == (24.0, f"the 1 rooms added up; 24.00 m2 was partly read by eye; {waits}; more may be there")
+    assert got[li.HOUSE, FLOORS, ALL] == (70.99, f"the 4 rooms added up; 21.40 m2 is a question; 24.00 m2 was partly read by eye; {waits}; {theirs}")
+    assert {k[2]: v for k, v in got.items() if k[0] == F and k[1] in (li.INSIDE_DOOR, li.OUTSIDE_DOOR)} == {
+        "opening 800 mm wide, height not printed, as drawn: no size printed": (1, "counted"), "single leaf 826 x 2040 mm, fire rating FD30": (1, "counted: F1"),
+        "opening 1000 x 2100 mm, as the schedule prints it": (1, "counted: F4"), "opening 2400 x 2100 mm, as the schedule prints it": (1, "counted: F5")}
+
+
+def test_each_room_and_door_of_a_reading_pairs_with_itself():
+    m = rich().model
+    assert pair_rooms(m, m) == {i: i for i in (*m.rooms, *m.openings)}
+
+
+def test_a_stair_on_the_second_storey_doubts_the_one_under_it_alone():
+    top, flat = "Second floor", {"questions": []}
+    held = h.hold([h.Reading(st, a | flat, d.doors(), 50, "P-1") for st, a in ((G, stair_below()), (F, stair_upstairs(True)), (top, stair_upstairs(True)))])
+    assert [(x.storey, len(x.about)) for x in held.doubts if x.kind == "open_above"] == [(G, 1)]       # over the first floor's own stair there is no ceiling
+
+
+def test_a_text_in_a_room_with_no_name_is_said_there_and_not_twice():
+    a = printed(d.ground(), ("Store", 1.0, 5.0))
+    a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
+    held = one(a)
+    assert kinds(held) == ["no_name"] and 'Room with no name read (sheet prints "Store")' in {x.what for x in li.lines(held)}
+
+
+# ---- what always holds, on houses drawn at random ------------------------------------------------------------
+
+def random_storey(by):
+    """Columns of rooms between outside walls, drawn at random: the reading, each room as (id, name, x0, x1, y0, y1, on the south wall), its doors and its lift words."""
+    wide, long, t = round(by.uniform(8, 14), 2), round(by.uniform(6, 10), 2), 0.1
+    o, i = [(-0.3, -0.3), (wide + 0.3, -0.3), (wide + 0.3, long + 0.3), (-0.3, long + 0.3)], [(0, 0), (wide, 0), (wide, long), (0, long)]
+    walls = {n: d.wall((o[k], o[(k + 1) % 4]), (i[k], i[(k + 1) % 4]), True) for k, n in enumerate("SENW")}
+    cuts, rooms, names, info, x0 = by.randint(1, 3), {}, [], [], 0.0
+    for c in range(cuts + 1):
+        x1 = wide if c == cuts else round(wide / (cuts + 1) * (c + 1) + by.uniform(-0.4, 0.4), 2)
+        west, east = f"V{c - 1}" if c else "W", f"V{c}" if c < cuts else "E"
+        if c < cuts:
+            walls[east] = d.wall(((x1, 0), (x1, long)), ((x1 + t, 0), (x1 + t, long)))
+        y0, south, high = 0.0, "S", by.randint(1, 3)
+        for r in range(high):
+            y1, north = (long, "N") if r == high - 1 else (round(long * (r + 1) / high + by.uniform(-0.3, 0.3), 2), f"H{c}{r}")
+            if north != "N":
+                walls[north] = d.wall(((x0, y1), (x1, y1)), ((x0, y1 + t), (x1, y1 + t)))
+            rid, name = f"R{len(rooms) + 1}", f"Room {len(rooms) + 1}"
+            rooms[rid] = d.room(f"RG{len(rooms) + 1}", [name], d.loop(((x0, y0), "wall", south, "b"), ((x1, y0), "wall", east, "b" if east == "E" else "a"), ((x1, y1), "wall", north, "b" if north == "N" else "a"),
+                                                                    ((x0, y1), "wall", west, "b")), (x1 - x0) * (y1 - y0), "corridor" if not rooms else "room")
+            names.append((name, ((x0 + x1) / 2, (y0 + y1) / 2)))
+            info.append((rid, name, x0, x1, y0, y1, south == "S"))
+            y0, south = y1 + t, north
+        x0 = x1 + t
+    return d.storey(walls, rooms, names), info, wide * long - sum(abs(w["face_a"][1][0] - w["face_a"][0][0] + w["face_a"][1][1] - w["face_a"][0][1]) * t for n, w in walls.items() if n[0] in "VH")
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_what_always_holds_on_a_house_drawn_at_random(seed):
+    by, storeys, drawn = random.Random(seed), [G, F, "Second floor"], []
+    for st in storeys[:by.randint(1, 3)]:
+        a, info, inside = random_storey(by)
+        doors, off, unsure = [], dict.fromkeys((x[1] for x in info), 0.0), {}
+        for (_, east, _, x1, y0, y1, _), (_, west, x2, _, y2, y3, _) in ((p, q) for p in info for q in info if abs(p[3] + 0.1 - q[2]) < 1e-6):
+            low, high = max(y0, y2), min(y1, y3)
+            if high - low > 1.2 and by.random() < 0.6:        # a door 0.9 m wide where two rooms share a wall
+                check = by.random() < 0.3
+                doors.append(d.door(len(doors) + 1, next(n for n, w in a["walls"].items() if n[0] == "V" and w["face_a"][0][0] == x1), ((x1 + x2) / 2, (low + high) / 2), doubts=["two tags"] * check))
+                for name in (east, west):
+                    off[name] += 0.9
+                    unsure[name, SKIRT] = unsure.get((name, SKIRT), False) or check
+        _, name, x0, x1, y0, y1, _ = by.choice([x for x in info if x[6]])
+        out = [{"id": "K1", "wall": "S", "at": [(x0 + x1) / 2, -0.15], "hole": [1.0, 2.1], "mark": "X1"}] * by.randint(0, 1)
+        off[name] += len(out)
+        _, name, x0, x1, y0, y1, _ = by.choice(info)
+        if by.random() < 0.5:
+            printed(a, ("Lift", (x0 + x1) / 2, (y0 + y1) / 2))
+            unsure[name, FLOORS] = unsure[name, SKIRT] = True
+        for x in a["rooms"].values():
+            x["printed_m2"] = round(x["outline_m2"], 2) if by.random() < 0.3 else None
+        a["not_held"] = [{"id": "X", "what": "room", "rule": "x", "message": "It lies over another."}] * (by.random() < 0.2)
+        drawn.append((st, a, d.doors(*doors, outside=out), info, off, unsure, inside))
+    pick = [(st, x[1]) for st, _, _, info, *_ in drawn for x in info]
+    asks = [x for x in (ask(1, ak.SCALING, "yes"), ask(2, ak.SKIRTING, "all", rooms=(by.choice(pick),)), ask(3, ak.APART, "apart", rooms=(by.choice(pick),)), ask(5, ak.CEILING, "flat", rooms=(by.choice(pick),)))
+            if by.random() < 0.5]
+    asks = ak.answered(asks, {str(x.number): by.choice(ak.CHOICES[x.kind]) for x in asks if by.random() < 0.6})
+    held, turned = (h.hold([h.Reading(st, a, doors, 50, "P-1") for st, a, doors, *_ in drawn], x) for x in (asks, asks[::-1]))
+    got = li.lines(held)
+    assert held.refused == [] and got == li.lines(turned)
+    assert all(x.quantity > 0 for x in got) and li.with_totals(got) == got
+    assert not any(x.clear and any(z.moves(x.item) for z in (*x.doubts, *x.own)) for x in got)
+    for st, a, doors, info, off, unsure, inside in drawn:
+        rooms = {(x.what, x.item): x for x in got if x.storey == st}
+        assert sum(x.quantity for (name, item), x in rooms.items() if item == FLOORS and name != ALL) == pytest.approx(inside, abs=0.1)
+        assert sum(x.quantity for x in got if x.storey == st and x.unit == "nr") == len(doors["doors"]) + len(doors["outside"])
+        for _, name, x0, x1, y0, y1, _ in info:
+            if (name, SKIRT) in rooms:
+                assert rooms[name, SKIRT].quantity == pytest.approx(2 * (x1 - x0 + y1 - y0) - off[name])
+            else:
+                assert any(n.name == f"Skirting: {name}" for n in needs.left_out(held))
+        assert not any(rooms[k].clear for k, bad in unsure.items() if bad and k in rooms)
+        if a["not_held"]:
+            assert not any(rooms[ALL, item].clear for item in (FLOORS, li.CEILING, SKIRT) if (ALL, item) in rooms)

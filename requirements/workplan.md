@@ -12,7 +12,7 @@ firm look (Florin, 26 Dec).
 | Step | What a firm gets | For | State |
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
-| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.276 |
+| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 and W1.281 |
 | 3 | wall, floor and ceiling finishes, from the rooms | both | not designed |
 | 4 | floors, roof, foundations and the rest | first firm | not designed |
 | 5 | one live tender with each firm | both | after the holdout score |
@@ -35,7 +35,7 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 <a id="next"></a>
 Next, in order (27 Dec):
 
-1. join the front door (W1.274: a folder of PDFs in, the sheets, storeys and scale found) to the list (W1.276), so one command goes
+1. join the front door (W1.274: a folder of PDFs in, the sheets, storeys and scale found) to the list (W1.281), so one command goes
    from folder to list, with the questions asked as they arise (P276);
 2. bays left out in silence (P303), and other wrong areas with no question;
 3. the same whole run on the second firm's two practice jobs (ADR 0116's order again);
@@ -48,7 +48,7 @@ Next, in order (27 Dec):
 | ID | Item | Who | State |
 |---|---|---|---|
 | W1.270 | How far we can trust the AI count that rooms and doors are scored against: planted mistakes, and a sample for a person; measuring only | developer | part A done (27 Dec), known floors: a fresh AI session caught 49 / 52 of 54 planted mistakes; on the real count 5 of 896 rooms and doors are wrong, all in one job, and the drawing reader misses the same 5; the manager decides if the count is corrected (P309). Part B waits for Florin: [result](../architecture/results/evals.md#how-far-we-trust-the-count), [brief](briefs/W1.270.md) |
-| W1.160 | Quantities from the BIM model: plain code from geometry under our NRM-based measuring rules, one named rule per quantity, each with its source ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md) decision 4) | developer | next: W1.276 builds part of it |
+| W1.160 | Quantities from the BIM model: plain code from geometry under our NRM-based measuring rules, one named rule per quantity, each with its source ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md) decision 4) | developer | next: W1.277 and W1.278 build part of it |
 | W1.16 | Eval runner and scorer on Florin's laptop ([evals](../architecture/design/evals.md)) | manager | built; no default drafter until the BIM route drafts |
 | W1.11 | NRM 8-word-run hash list from the private copy, for the commit gate (ADR 0049) | developer | later |
 

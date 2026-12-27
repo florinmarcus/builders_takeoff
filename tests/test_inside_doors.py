@@ -14,6 +14,7 @@ from bim.reader.job.door_tags import (
     Named,
     Size,
     Tag,
+    at_no_door,
     give_tags,
     printed_size,
     rooms_agree,
@@ -1412,6 +1413,12 @@ def test_a_size_that_may_be_wrong_is_a_question(r, leaves, drawn, word):
 def test_a_tag_goes_to_the_one_door_clearly_nearest():
     got = give_tags([Tag("D1", (2.4, 0.5)), Tag("D2", (9.0, 0.4))], {"K1": (2.45, 0.05), "K2": (9.1, 0.05)})
     assert got.given == {"K1": "D1", "K2": "D2"} and got.doubts == {} and got.no_door == ()
+
+
+def test_a_tag_given_to_a_place_that_is_no_door_is_not_lost():
+    tags = [Tag("D1", (2.4, 0.5)), Tag("L1", (9.0, 0.4)), Tag("D3", (30.0, 0.4))]
+    given = give_tags(tags, {"K1": (2.45, 0.05), "K2": (9.1, 0.05)}).given      # K2 is a lift's door: it is never saved
+    assert given["K2"] == "L1" and [t.mark for t in at_no_door(tags, {given["K1"], None})] == ["L1", "D3"]
 
 
 def test_a_tag_between_two_doors_goes_to_neither():
