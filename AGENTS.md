@@ -36,6 +36,7 @@ Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan
 lines (vector) or a picture (scan, image): two ways in, one flow, joined at the resolver
 ([bim-reader.md](architecture/design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow), [drawing survey](architecture/design/drawing-survey.md)). What is
 built, part by part: [ARCHITECTURE, Parts](architecture/ARCHITECTURE.md#parts). NRM quantities have no code and no design doc.
+The AI's wall traces are [a known exception to principle 3](architecture/design/bim-reader-job.md#known-exception), waiting for Florin.
 
 Code goes first at every level: job, page, drawing, BIM model. Words: **BIM model** (the building we build),
 **IFC file** (its saved format), **drawing reader** (code that finds and measures elements on a drawing), **BIM

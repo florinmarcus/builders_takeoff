@@ -119,7 +119,7 @@ This shows how a habit change is kept to the drawings that show the habit (desig
 
 ```mermaid
 flowchart LR
-    h["a change under<br/>bim/reader/habits/H.py"] --> loo{"leave-one-out (by hand, -m bim):<br/>every bench sheet<br/>without flavour H"}
+    h["a change under<br/>bim/reader/habits/H.py"] --> loo{"leave-one-out, sheets without flavour H:<br/>tiny bench on every push,<br/>Duplex bench by hand (-m bim)"}
     loo -- "H.detect is None and<br/>hashes with H = without H" --> ok1["pass"]
     h --> rr{"real_run.py --check:<br/>per job, habits detected<br/>and stage hashes"}
     rr -- "a job moved where<br/>H is not detected" --> fail["FAIL; --update refuses"]
@@ -128,7 +128,7 @@ flowchart LR
 
 | Gate | Where | Rule |
 |---|---|---|
-| leave-one-out | `tests/test_habit_isolation.py`, by hand: `uv run pytest -q -m bim` | for each habit H and every bench sheet (the Duplex, every style, both media, every flavour set without H's flavour): `H.detect` is None, and the stage hashes with H registered equal those with H removed. The registry's ids are flavours of `bim/firm_sheet.py` |
+| leave-one-out | `tests/test_habit_isolation.py`: the tiny bench on every push; the Duplex bench by hand, `uv run pytest -q -m bim` | for each habit H and every bench sheet without H's flavour (tiny: vector sheets drawn by code, every style; the Duplex: every style, both media, every flavour set): `H.detect` is None, and the stage hashes with H registered equal those with H removed. The registry's ids are flavours of `bim/firm_sheet.py` |
 | real plans | `tools/real_run.py --check` / `--update` | the baseline holds per job the habits detected and three stage hashes: candidates (the finders' output), bands, externals; numbers and hashes only. A change under `habits/H.py` since the baseline's commit that moves a job where H was not detected (before or now) fails `--check`, and `--update` refuses it. Fails closed: a job with baseline hashes and none (or fewer) now, as when it stops early, has every stage moved |
 | core growth | review | a core fix comes with a failing test on hand-made `Band` objects (`tests/test_core_bands.py`); a commit touches the core or habits, never both; a core commit says `Core change: <reason>` (gates PR #119) |
 
