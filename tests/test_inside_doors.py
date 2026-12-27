@@ -564,6 +564,15 @@ def test_a_page_that_is_another_table_does_not_go_on(heads, more):
     assert rows["D1"].unread == "" and set(rows) <= {"D1", "D3"} and (heads[0] == "Window Ref" or "D3" not in rows)
 
 
+@pytest.mark.parametrize("marks", [("A.1", "A.2", "A.3"), ("X-05", "X-06", "X-07"), ("QX 07", "QX 08", "QX 09"), ("Unit 1", "Unit 2", "Unit 3"), ("Q/1", "Q/2", "Q/3")])
+@pytest.mark.parametrize("blank", [0, 1])
+def test_a_row_with_only_its_mark_filled_is_a_row_and_no_title(marks, blank):
+    rows = read_schedule(*table(HEADS, [[m, *(("", "") if i == blank else ("790", "30"))] for i, m in enumerate(marks)])).rows
+    if marks[0] != "Unit 1" or blank:                                      # with no row before it, "Unit 1" alone may be a title
+        assert set(rows) == set(marks) and all(r.unread == "" for r in rows.values())
+        assert rows[marks[blank]].leaves == ()
+
+
 def test_only_the_last_table_of_a_page_goes_on_to_the_next():
     door, other = table(HEADS, [["D1", "790", "30"]]), table(["Ref", "Item", "Plate Width"], [["H1", "plate", "300"]], title="Ironmongery", y0=80, wide=28)
     rows = read_pages([(door[0] + other[0], door[1] + other[1]), table(["D2", "740", "30"], [], title="")]).rows

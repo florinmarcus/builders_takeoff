@@ -23,6 +23,7 @@ SIZE = re.compile(r"(\d{3,4})\s*x\s*(?:(\d{3,4})|\(\s*(\d{3,4})\s*-\s*(\d{1,3})\
 NUMBER = re.compile(r"(\d{3,4}|\d{1,2},\d{3})(?:\s*mm)?", re.IGNORECASE)
 SIDE_M = (0.3, 4.0)
 LONE = re.compile(r"(?<![\w.,/-])(\d{3,4})(?:\s*mm)?(?![\w.,/-])", re.IGNORECASE)      # a number that stands by itself: a mark or a room may hold others
+MARK = re.compile(r"(?=\S*\d)\S+|[A-Za-z]{1,2} \d+[A-Za-z]?")                              # one word with a number in it, or a letter or two and a number
 ANY = re.compile(r"(?<!\d)(\d{3,4})(?!\d)")
 OTHER = re.compile(r"\d\s*(?:['\u2019\u2032\x22]|(?:ft|feet|in|inch|inches|cm|m)\b)|\d{7,8}", re.IGNORECASE)   # other units; a width and height run together
 
@@ -231,7 +232,9 @@ def _read(t: _Table, words: Sequence[Word], before: _Going | None = None) -> tup
         now = [_column(c) for c in cells]
         at = None if any(re.search(r"\d{3}", c) for c in cells) else _mark_column(now)
         line, alone = _plain(" ".join(cells)), sum(bool(c) for c in cells) == 1
-        title_like = alone and (_strange(line) or _says("windows", line))
+        form = "" if mark is None else re.sub(r"\d+", "0", _plain(cells[mark]))
+        title_like = alone and (_strange(line) or _says("windows", line)) and not (
+            mark is not None and cells[mark] and (form in forms or MARK.fullmatch(cells[mark].strip())))      # a row with only its mark filled
         if at is not None:
             columns, mark, two_rows, begun, heading = now, at, False, False, " ".join(cells)
             on, forms, other = False, frozenset(), False
@@ -239,7 +242,6 @@ def _read(t: _Table, words: Sequence[Word], before: _Going | None = None) -> tup
         elif mark is not None and re.search(r"\d", cells[mark]) and len(cells[mark].split()) <= 2 and not title_like:
             begun = True
             if (told := _schedule(columns, mark, title, heading)) is not None:
-                form = re.sub(r"\d+", "0", _plain(cells[mark]))
                 why = [told, "a line between the rows may be another table's title" if other else "",
                        "the row stands overleaf and its mark is not written as those before" if on and form not in forms else ""]
                 rows.append(_row(cells, columns, mark, two_rows, [x for x in why if x and x != "windows"], told == "windows"))
