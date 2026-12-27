@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+from collections import Counter
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -73,11 +74,15 @@ def number_of(storey: str) -> int | None:
     return int(m[1]) if m else None
 
 
+MISPRINT = 0.1
+
+
 def ground_level(storeys: Iterable[str], twice: Iterable[tuple[int, str]]) -> int | None:
     """The number this job gives its ground floor. A title that says both settles it; else 0, where the job has a level 0, a level below it, or a floor called
-    ground. None: nothing says, or titles disagree; then a level keeps its number for a name."""
+    ground. None: nothing says, or titles disagree (more than one in ten: fewer are misprints); then a level keeps its number for a name."""
     names = set(storeys)
-    grounds = {n - int(LEVELS[s]) for n, s in twice if s in LEVELS and LEVELS[s] == int(LEVELS[s]) and s != "attic"}
+    said_ = Counter(n - int(LEVELS[s]) for n, s in twice if s in LEVELS and LEVELS[s] == int(LEVELS[s]) and s != "attic")
+    grounds = {n for n, k in said_.items() if k > MISPRINT * said_.total()}
     if not grounds and ("ground" in names or any((n := number_of(s)) is not None and n <= 0 for s in names)):
         return 0
     return grounds.pop() if len(grounds) == 1 else None

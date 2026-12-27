@@ -501,3 +501,27 @@ def test_a_few_dimensions_of_many_settle_nothing():
     assert got.how == "stated" and got.doubts                            # three of forty fit by chance
     got = check([(100.0 * n * k, float(n)) for n, k in zip(range(20, 60), [1.0] * 9 + [1.13 + 0.04 * j for j in range(31)], strict=True)], ((100, ""),), "A3", "A1")
     assert (got.how, got.doubts) == ("checked", ())                      # nine do, and no other scale has more than one or two
+
+
+# ---- seen on the practice jobs ---------------------------------------------------------------------------------------------------------------
+
+def test_one_misprint_does_not_undo_the_numbering_of_a_job():
+    from bim.reader.job.storeys import ground_level
+
+    said = [(1, "first")] * 12 + [(2, "second")] * 7
+    assert ground_level((), [*said, (0, "third")]) == 0
+    assert ground_level((), [*said[:3], (0, "third")]) is None               # one of four is no misprint
+
+
+def test_a_plan_found_by_the_sheets_title_is_not_lost_by_its_own(go):
+    """Its own title stands too far off to be matched."""
+    s = one("GA Ground Floor Plan")
+    s.titled(520, 60, "GA Plan - Ground Floor")
+    got = go(a=s)
+    assert got.plans == {"ground": "a.pdf"} and not got.asked
+
+
+def test_a_plan_at_the_scale_of_a_detail_does_not_go_first(go):
+    detail = one("Lift - Ground Floor Plan", "QX/701", bscale="1 : 20", scale=20, after=lambda s: s.dims(80, 480, [30.0] * 8, 20))
+    got = go(a=detail, b=ground(bscale="1 : 100", scale=100))
+    assert got.plans == {"ground": "b.pdf"} and "which plan of a floor to measure" in got.asked

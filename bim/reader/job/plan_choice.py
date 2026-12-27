@@ -78,6 +78,10 @@ def _floor(storey: str, house: str = "", part: str = "") -> str:
     return f"the {storey} floor" + (f" of {house}" if house else "") + (f", part {part}" if part else "")
 
 
+def _shows(d: Drawing) -> tuple:
+    return d.said.kind, d.said.storeys, d.said.part, d.said.building.lower(), d.said.status
+
+
 def _where(drawings: Iterable[Drawing]) -> dict:
     """The places and the ids a question is about."""
     ds = list(drawings)
@@ -147,6 +151,7 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
     out.left_out += [(d.id, "a page of words, no drawing on it") for d in drawings if not d.said.kind and d.id not in unnamed]
     lists = {p.id for p in pages if sum(d.box is None for d in p.drawings) >= LIST and all(d.said.kind == "other" for d in p.drawings if d.box)}       # a list of the job's drawings; a floor it names that has no plan shows below
     unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None and d.page not in lists
+                and not any(o.page == d.page and o.box and o.named_by == "the sheet's title" and _shows(o) == _shows(d) for o in drawings)       # the sheet's title found the same plan
                 and (d.named_by == "the sheet's title" or d.scale_by == "by its title")            # else a bare word: a floor that has no plan shows below
                 and (d.said.storeys or has(plain(d.title), ["floor", "floors"]) and not any(o.page == d.page and o.said.kind == "floor plan" and o.box for o in drawings))]      # "Floor Plans" over them all; "Tree Plan"
     if unplaced:
@@ -202,8 +207,9 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mappin
         parts = {"": best}
     got = []
     for part, same in sorted(parts.items()):
+        small = max((n for d in same for n, _ in d.scales), default=0)         # a plan at 1:20 beside plans at 1:100 is a detail
         most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none
-        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
+        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and 2 * max(n for n, _ in d.scales) < small, 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
     return got, spare
 
 
