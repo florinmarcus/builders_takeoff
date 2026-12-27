@@ -54,6 +54,51 @@ def test_no_place_left_is_said_not_skipped():
         plant.plant(floors(6))                          # 6 floors of at most 8 hold 48, not 54
 
 
+def mixed() -> dict:
+    """The made-up floor with a room without a name (r0), a cupboard (r2) with its door d1, and a lift door (d14)."""
+    f = floor()
+    rooms, doors = plant.by_id(f["rooms"]), plant.by_id(f["doors"])
+    rooms["r0"]["name"], rooms["r2"]["kind"], doors["d14"]["lift_door"] = None, "cupboard", True
+    return f
+
+
+OPEN = {f"r{n}" for n in range(16, 24)}
+NOT_EASY = {"d1", "d2"} | {f"d{n}" for n in range(15, 24)}          # d1 and d2 stand at the cupboard, the rest slide
+SHUT_BIG = {f"r{n}" for n in range(16)} - {"r2"}
+
+
+@pytest.mark.parametrize("kind, subtle, want", [
+    ("room missing", True, OPEN | {"r0"}), ("room missing", False, {f"r{n}" for n in range(1, 16)}),
+    ("one room made two", True, OPEN), ("one room made two", False, SHUT_BIG),
+    ("a room not there", True, OPEN), ("a room not there", False, SHUT_BIG),
+    ("door missing", True, NOT_EASY), ("door missing", False, {f"d{n}" for n in range(14)} - {"d1", "d2"}),
+])
+def test_which_items_are_subtle_and_which_are_clear(kind, subtle, want):
+    assert {c["id"] for c in plant.choices(mixed(), kind, subtle)} == want
+
+
+@pytest.mark.parametrize("kind", ["two rooms made one", "point in the wrong room"])
+def test_subtle_pairs_are_open_to_each_other_and_clear_ones_have_a_door_between_two_named_rooms(kind):
+    f = mixed()
+    subtle, clear = ({(c["id"], c["other"]) for c in plant.choices(f, kind, s)} for s in (True, False))
+    assert subtle == {p for n in range(16, 24, 2) for p in ((f"r{n}", f"r{n + 1}"), (f"r{n + 1}", f"r{n}"))}
+    assert clear == {p for n in range(3, 15) for p in ((f"r{n}", f"r{n + 1}"), (f"r{n + 1}", f"r{n}"))}
+
+
+def test_a_subtle_extra_door_stands_between_two_open_rooms_and_a_clear_one_in_plain_wall():
+    f = mixed()
+    assert sorted(c["to"] for c in plant.choices(f, "door too many", True)) == [[6.0 * n + 3, 0.0] for n in range(16, 24, 2)]
+    assert all(c["to"] in f["plain"] for c in plant.choices(f, "door too many", False))
+
+
+def test_a_door_moved_a_little_is_subtle_and_one_moved_far_is_clear():
+    f = mixed()
+    f["plain"] += [[4.0, 0.0]]                                        # 1.0 m from d0: nearer than either rule takes
+    moved = {s: [math.dist(*c["places"]) for c in plant.choices(f, "door in the wrong wall", s)] for s in (True, False)}
+    assert moved[True] and all(1.2 <= m <= 2.5 for m in moved[True])
+    assert moved[False] and all(m > 2.5 for m in moved[False])
+
+
 def test_a_subtle_width_is_50_mm_out_and_a_clear_one_200():
     real = floors()
     copies, rows = plant.plant(real)
