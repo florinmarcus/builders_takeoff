@@ -119,19 +119,24 @@ def _unbroken(base: Strip, layers: Sequence[_Layer]) -> list[Strip]:
 
 
 def join(layers: Layered, pieces: Sequence[Strip], traces: Sequence[Strip], fits: Callable[[Strip], bool]) -> Joined:
-    """The pieces and the AI's traces settled, then the walls of layers with them: only one that has a layer the traces left standing by itself, more than
-    a scrap in a corner, and only such strips are asked about. No trace gives way: where the AI traced the whole wall, that stands; but a joined wall that would have to move on to
-    a trace's lines by more than a drawn line is asked about, not moved. `fits`: the BIM model takes a wall by itself."""
+    """The pieces and the AI's traces settled as on a floor with no layers; then the walls of layers against that result, never the result against itself
+    again: a second settling can move what the first one left. Joined is only a wall that has a layer the traces left standing by itself, more than a scrap
+    in a corner; only such strips are asked about. No trace gives way: where the AI traced the whole wall, that stands; a trace that runs into a joined wall
+    stops at it. A joined wall that would have to move on to a trace's lines by more than a drawn line is asked about, not moved. `fits`: the BIM model
+    takes a wall by itself."""
     done = settle(pieces, traces)
     alone = {p.id.split("/")[0] for p in done.pieces if g.length(p.face_a) > THICKEST_M}
     said = Layered(tuple(w for w in layers.walls if alone & {*w[1]}), tuple(u for u in layers.unclear if alone & {*u.strips}))
     refused = tuple(x for x in said.walls if not fits(x[0]))
     said = replace(said, walls=tuple(x for x in said.walls if x not in refused))
+    stand = {s.id for s in done.traces}
     while said.walls:
-        tried = settle(pieces, [*(replace(t, kept=True) for t in traces), *(w for w, _ in said.walls)])
+        tried = settle([*done.pieces, *(replace(t, kept=True) for t in done.traces)], [w for w, _ in said.walls])
         away = [(w, ids) for w, ids in said.walls if any(_moved(t, w) for t in tried.traces if t.id.split("/")[0] == w.id)]
         if not away:
-            done = replace(tried, traces=tuple(replace(t, kept=False) for t in tried.traces))
+            each = [settle(tried.traces, [t]) for t in done.traces]
+            done = Settled(tuple(p for p in tried.pieces if p.id not in stand), (*(t for x in each for t in x.traces), *tried.traces),
+                           tuple(dict.fromkeys(pair for x in (done, tried, *each) for pair in x.gave_way)))
             break
         said = Layered(tuple(x for x in said.walls if x not in away), (*said.unclear, *(Unclear(ids, AWAY) for _, ids in away)))
     return Joined(done, said, refused)

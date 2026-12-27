@@ -325,7 +325,7 @@ flowchart TD
   scratch reading. The BIM model holds no curved wall.
 
 <a id="one-wall-of-layers"></a>
-### One wall of several layers (built, W1.266)
+### One wall of several layers (built, W1.266, W1.267)
 
 An outside wall is often drawn as layers: an outer leaf, insulation or a cavity, an inner leaf. Code finds each filled or hatched layer as a strip of its own, and the AI calls each one "outside wall". It should also trace the whole wall; where it does not,
 one layer alone was held, and the rooms behind ran into each other through the rest of the thickness. This step makes the one wall from the layers. Used today by the rough [rooms reading](bim-model-inside.md#result-of-layered-walls), just before
@@ -357,6 +357,7 @@ flowchart TD
 - **When it is a question.** An inside wall between two layers; two strips that lie on each other by more than half of the thinner one, neither inside the other, for that is one layer read twice, not two layers; a layer that runs along less than 80% of the longest one, so the wall is thicker on a stretch nobody has said; layers that make more than 600 mm; a trace of the AI's of the same wall on other lines, more than a drawn line (25 mm) away. Then nothing is joined, the strips are held as before, and the question names them.
 - **A layer in pieces is one layer,** over one unbroken stretch (pieces a join, 10 mm, apart at most, `JOIN_M`): pieces on the same two lines are counted together, whichever layer they are of. Where every layer stops, at a window, the wall is parted: one wall on each side, and each side is looked at by itself. A layer that runs on under the window holds the stretch together.
 - **Its ends.** Layers stop at different places in a corner. Ends no further apart than the wall is thick are one end, at the longest layer; [the settling](#pieces-and-traces-settled) stops it at a wall it runs into. Further apart, the wall ends where the first layer does.
+- **One wall of layers leaves the rest of the floor alone** (W1.267). The strips and the AI's traces settle first, as on a floor with no layers. Then only the joined walls are settled against that result, and each trace that runs into one stops at it. The result is not settled against itself again, for a second settling can move what the first one left. What gave way in any of these steps is listed.
 - **The AI's own trace of the whole wall comes first.** No trace gives way to a joined wall: it fills only what the traces leave open. Where the traces left no layer standing alone, for more than a scrap in a corner (600 mm), nothing is joined and nothing is asked.
 - **Where the limits come from.** 160 mm, 80% of the shorter and 600 mm are the [leaf pairing](bim-reader.md#rules-and-tolerances-first-values-set-before-any-finder-each-goes-into-the-rules-register) of the drawing reader's design, written on 18 Dec, before any of these floors was read for rooms; its least gap of 40 mm is left out, for layers may touch. 600 mm is also the most the BIM model takes for a new outside wall (`THICK_M`); an old wall may be thicker there, never here. Parallel is `PARALLEL_DEG`, the same
   line `TYPE_THICK_M`; more than half is `SHARE`, as for [one wall read twice](#pieces-and-traces-settled). The 80% of the longest one is the same number, used the other way round. None comes from a wall on a firm's sheet.

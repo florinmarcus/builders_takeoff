@@ -7,7 +7,7 @@ import math
 import pytest
 
 from bim.reader.job.layers import ACROSS, AWAY, INSIDE, PART, THICK, join, layered
-from bim.reader.job.settle import Strip
+from bim.reader.job.settle import Strip, settle
 
 
 def strip(i, lo, hi, a=0.0, b=10.0):
@@ -139,7 +139,8 @@ def test_the_joined_wall_stops_at_a_wall_it_runs_into():
 
 def test_a_partition_traced_up_to_one_layer_stops_at_the_wall():
     inside = Strip("T", ((4, 0.12), (4, 3)), ((4.1, 0.12), (4.1, 3)))
-    assert settled([OUTER, INNER], [inside])[1]["T"] == (4, 0.35, 4.1, 3)
+    got, held = settled([OUTER, INNER], [inside])
+    assert held["T"] == (4, 0.35, 4.1, 3) and ("T", "J1") in got.settled.gave_way
 
 
 def test_a_wall_the_bim_model_does_not_take_is_handed_back_and_the_layers_stay():
@@ -219,3 +220,29 @@ def test_a_joined_wall_is_never_moved_on_to_a_trace_that_stands_elsewhere():
 
 def test_a_joined_wall_goes_on_a_traces_lines_by_a_drawn_line():
     assert settled([OUTER, INNER], [strip("T", 0.02, 0.37, 0, 4)])[1]["J1"] == (4, 0.02, 10, 0.37)
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_one_wall_of_layers_does_not_touch_how_the_rest_of_the_floor_settles(order):
+    thin, whole = strip("T1", 20.02, 20.12, 1, 9), strip("T2", 20, 20.35)
+    pair, leaf = [thin, whole][::order], strip("C", 20.2, 20.35, 2, 5)
+    alone = settle([leaf], pair)
+    got, held = settled([OUTER, INNER, leaf], pair)
+    assert held.pop("J1") == (0, 0, 10, 0.35)
+    assert got.settled.pieces == alone.pieces and [t for t in got.settled.traces if t.id != "J1"] == [*alone.traces]
+    assert {*alone.gave_way} < {*got.settled.gave_way} and {("A", "J1"), ("B", "J1")} <= {*got.settled.gave_way}
+
+
+def test_what_was_settled_is_not_settled_a_second_time():
+    pieces = [strip("P", 20.13, 20.28, 2, 3), strip("Q", 20.1, 20.35, 4, 9)]                   # the trace takes Q's lines, and then P lies inside it
+    traces = [strip("T", 20.21, 20.46, 0.1, 6.1), Strip("U", ((0.2, 22), (0.2, 28)), ((0.55, 22), (0.55, 28)))]
+    alone = settle(pieces, traces)
+    got, _ = settled([OUTER, INNER, *pieces], traces)
+    assert got.settled.pieces == alone.pieces and got.settled.traces[:-1] == alone.traces and "P" in {p.id for p in alone.pieces}
+
+
+def test_the_mark_is_for_this_step_only():
+    pieces = [OUTER, INNER, strip("N", 20, 20.1), strip("M", 23, 23.1)]
+    new = Strip("N", pieces[2].face_a, pieces[2].face_b, kept=True)                          # a new wall held with its type keeps its own mark
+    got = join(layered(pieces[:2], []), [*pieces[:2], new, pieces[3]], [strip("T", 26, 26.3)], lambda w: True).settled
+    assert {s.id: s.kept for s in (*got.pieces, *got.traces)} == {"N": True, "M": False, "T": False, "J1": False}

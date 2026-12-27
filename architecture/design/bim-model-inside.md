@@ -1267,7 +1267,7 @@ The 37 saved readings built again by code, no AI call. Reading 1 / 2; F-002 grou
 <a id="result-of-layered-walls"></a>
 ### Result of one wall of several layers (W1.266, 27 Dec 2026)
 
-**On B-004's fourth floor 7 more rooms are sure in each reading. On every other job no room changes, so for rooms the rule is not proved on a second job.** [What the rule is](bim-reader-job.md#one-wall-of-layers). All 19 floors are known floors: **nothing here is blind.**
+**7 more rooms are sure in each reading, all on one floor of one job, B-004's fourth, and it is not blind. No room changes on any other job, so for rooms the rule is not proved on a second job.** [What the rule is](bim-reader-job.md#one-wall-of-layers). All 19 floors are known floors: **nothing here is blind.**
 
 The 37 saved readings built again by code; the AI was asked only about gaps and spaces that are new or changed. Reading 1 / 2; F-002 ground has one reading only:
 
@@ -1289,6 +1289,7 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 - **Signs of a second space** (W1.265): the same 6 / 6, in the same rooms. None fires because a wall changed.
 - **One fault found by looking, and mended.** The first version joined four strips on B-004's fourth floor that lie half on each other: pieces of one wall that leans a little, read several times. The joined wall was then moved about 100 mm on to the AI's trace beside it, and one sure room was lost. Such strips are now a question, and no joined wall is moved by more than a drawn line. Drawn cases added.
 - **A second fault, found in review and mended.** Pieces of the longest layer were not counted together, so a wall cut by a window could be joined on one side of it only, with nothing said. Pieces of every layer are now counted together, one unbroken stretch at a time. No score changed.
+- **A third fault, found in the second review and mended in W1.267.** While a joined wall was settled, no trace of the AI's gave way to another, anywhere on the floor: a thin trace could stay where a later one had the whole wall. The floor now settles first, as if it had no layers, and only the joined walls after it. Drawn case, both orders. All 37 readings built again, each column added up by code: no wall, no room, no door and no score changed. At one corner of F-007's ground floor the joined wall now stops at the trace, not the trace at it; both are then run to the same corner.
 - **Questions:** 376 / 369 to 374 / 369 in all. B-004's basement has 4 / 4 more for no gain: its strips run only part of the way beside each other, lie on each other, or make too thick a wall.
 - **The bay window** of F-007's first floor is still not asked about (P303): its wall is now held whole, right across the bay.
 - **AI calls** in the final readings: 4 for gaps and spaces, none for doors.
