@@ -910,7 +910,7 @@ flowchart LR
       | thickness | one number under 300, with or without mm |
       | count | one number of one or two digits |
 
-    - A line with a number and no mark of its own belongs to no door we can name: the row above it is a question.
+    - A line with a number and no mark of its own may belong to the row above it or below it: both are questions.
     - The price is known: a column we do not understand that prints any number makes every door in it a question. Teaching the column its word is the way out, never a softer rule.
   - **Every page of a file is read, in order (W1.258).** A page's first table goes on from the last table of the page before only when its columns stand at the same places and no other line is printed above it; then those headings hold. Overleaf, a mark written in another form than those before makes it and the rows after it questions.
   - A line between the rows with a word we do not know may be another table's title: the rows after it are questions. A floor's name is not, nor a row with only its mark filled.
