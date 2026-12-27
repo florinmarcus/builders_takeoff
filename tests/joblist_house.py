@@ -64,6 +64,20 @@ def upper():
     return storey({**ring(), "P": parting()}, {"R1": west, "R2": east("RG2", "Bathroom")}, [("Landing", (2.0, 3.0)), ("Bathroom", (6.5, 3.0))])
 
 
+def moved(a, by):
+    """The storey drawn `by` metres further east on the sheet."""
+    a = copy(a)
+    for w in a["walls"].values():
+        for f in ("face_a", "face_b"):
+            w[f] = [[x + by, y] for x, y in w[f]]
+    for r in a["rooms"].values():
+        for e in (e for loop in r["loops"] for e in loop):
+            e.update({k: [e[k][0] + by, e[k][1]] for k in ("from", "to")})
+    for n in a["names_read"]:
+        n["at"][0] += by * 1000 / 50
+    return a
+
+
 def door(n, wall_id, place, wide=0.9, **more):
     return {"id": f"D{n}", "kind": "door", "wall": wall_id, "at": list(place), "hole_w": [wide, "schedule"], "hole_h": [2.1, "schedule"], "leaf": "single",
             "leaf_w": [wide - 0.074, "schedule"], "leaf_h": [2.04, "schedule"], "mark": f"D{n}", "doubts": [], **more}

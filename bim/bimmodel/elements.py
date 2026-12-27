@@ -284,6 +284,38 @@ class Room(RoomIn):
 
 
 @dataclass(frozen=True)
+class Under:
+    """What a hole in a floor opens below: the storey, and `shift`, what to add to a point on the hole's plan to get the same place on that
+    storey's plan (each storey is drawn on its own origin)."""
+    storey: str
+    shift: Pt
+    basis: Basis
+    question: str | None = None
+
+
+@dataclass(frozen=True)
+class HoleIn:
+    """A hole in a storey's floor (W1.272; bim-model-inside.md): a stairwell, a lift, a void. `outline`: its corners in order, on the plan of the
+    storey whose floor it cuts. `under`: whose ceiling it opens; None: not known."""
+    storey: str
+    outline: tuple[Pt, ...]
+    source: Source
+    basis: Basis
+    question: str | None = None
+    under: Under | None = None
+
+
+@dataclass(frozen=True)
+class Hole(HoleIn):
+    id: str = ""
+
+    @property
+    def below(self) -> list[Pt]:
+        """The outline on the plan of the storey below; empty when that is not known."""
+        return [(x + self.under.shift[0], y + self.under.shift[1]) for x, y in self.outline] if self.under else []
+
+
+@dataclass(frozen=True)
 class Accepted:
     id: str
     accepted: bool = field(default=True, init=False)

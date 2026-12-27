@@ -17,7 +17,7 @@ from proto.w1272.house import shown
 
 FONT = "Arial"
 HEAD, TOTAL, BAND = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "E8ECF2", "F4F6F9"))
-STATUS = {"sure": ("Sure", "DDF0E0"), "read by eye": ("Read by eye", "D9ECF7"), "question": ("Question", "FBE5CC"), "said by the estimator": ("Sure, by your answer", "E3DDF3")}
+STATUS = {"readings agree": ("Two readings agree", "DDF0E0"), "read by eye": ("Read by eye", "D9ECF7"), "question": ("Question", "FBE5CC"), "said by the estimator": ("By your answer", "E3DDF3")}
 LINE = Border(bottom=Side(style="thin", color="D0D5DD"))
 
 
@@ -78,11 +78,12 @@ def main(out: Path) -> None:
     first, qty, ask, new, gone = wb.active, *(wb.create_sheet(n) for n in ("Quantities", "Questions", "What changed", "Not measured"))
     first.title = "Read me first"
 
-    page(qty, f"{got['job']}: quantities, a draft to check", "Lengths in m, areas in m2, nr is a count. No prices. The room, wall and door numbers are the ones on the marked plans.", "E4", "L")
+    page(qty, f"{got['job']}: quantities, a draft to check", "NOBODY HAS CHECKED THESE NUMBERS. Lengths in m, areas in m2, nr is a count. No prices. The room, wall and door numbers are the ones on the marked plans.", "E4", "L")
+    qty["A2"].font = Font(name=FONT, size=11, bold=True, color="B00020")
     rows = [(x["n"], x["storey"], x["item"], x["what"] + (" (listed apart)" if x["apart"] else ""), x["quantity"] if x["unit"] == "nr" else round(x["quantity"], 2), x["unit"],
              STATUS[x["status"]][0] + (f": see {nums([number[c] for c in x['questions']] or x['waits'])}" if x["status"] == "question" else ""), nums(x["waits"]) or None, x["how"],
              ids(x["elements"]) if x["what"] != "All rooms listed" else "the rooms above", "\n".join(x["sources"]), x["nrm1"]) for x in lines]
-    end = table(qty, 3, ("Line", "Storey", "Item", "Room, size or type", "Quantity", "Unit", "Sure or question", "Waits for your answer to", "How it was worked out", "On the marked plan", "Drawing", "NRM 1"),
+    end = table(qty, 3, ("Line", "Storey", "Item", "Room, size or type", "Quantity", "Unit", "How far to trust it", "Waits for your answer to", "How it was worked out", "On the marked plan", "Drawing", "NRM 1"),
                 (6, 13, 24, 30, 10, 6, 20, 13, 52, 28, 44, 8), rows)
     for n, x in enumerate(lines, 4):
         qty.cell(n, 5).number_format = "0" if x["unit"] == "nr" else "0.00"
@@ -119,8 +120,8 @@ def main(out: Path) -> None:
     def total(storey, item):
         return next((x for x in lines if x["storey"] == storey and x["item"] == item and x["what"] == "All rooms listed"), None)
     count = {k: sum(x["status"] == k for x in lines) for k in STATUS}
-    text = [("h", f"{got['job']}: first list from the drawings"), ("p", "A draft for an estimator to check. No prices. Do not order or quote from it."), ("", ""),
-            ("h2", "What is in it"), ("p", f"{len(lines)} lines: floors, ceilings, skirting lengths, doors and wall lengths, room by room. " + "; ".join(f"{n} {STATUS[k][0].lower()}" for k, n in count.items() if n) + "."),
+    text = [("h", f"{got['job']}: first list from the drawings"), ("p", "Nobody has checked these numbers. It is a draft for an estimator to check. No prices. Do not order or quote from it."), ("", ""),
+            ("h2", "What is in it"), ("p", f"{len(lines)} lines: floors, ceilings, skirting lengths, doors and wall lengths, room by room. " + "; ".join(f"{STATUS[k][0].lower()}: {n}" for k, n in count.items() if n) + "."),
             ("p", f"{sum(bool(x['waits']) for x in lines)} lines also wait for an answer from you: {len(waiting)} question{'s' if len(waiting) > 1 else ''}, on the Questions sheet. They stand on a guess until then, and the sheet says which.")]
     for i in ("Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"):
         t = total("Whole house", i)
@@ -131,12 +132,12 @@ def main(out: Path) -> None:
             text.append(("p", f"{i}, whole house: {t['quantity']:.1f} {t['unit']}. Of it {inside['question']:.1f} {t['unit']} is a question and {inside['read by eye']:.1f} {t['unit']} rests on something read by eye."
                          + "".join(f" Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in apart)))
     text += [("", ""), ("h2", "What the words mean"),
-             ("p", "Sure: our code measured it on the plan, two separate readings agree within 2%, and nothing we read speaks against it. Nobody has checked it."),
+             ("p", "Two readings agree: our code measured or counted it twice, within 2%, and nothing we read speaks against it. Both can be wrong in the same way: it is not checked."),
              ("p", "Read by eye: a size or a flat ceiling was looked up on a sheet by eye, not measured by code. The Drawing column names the sheet. Please check it."),
              ("p", "Question: the number is our best reading, and something is in doubt. The question's number is beside it."),
              ("p", "Waits for your answer: the number will stay or change with what you say."), ("", ""),
              ("h2", "Read this before you use a number"),
-             ("p", next((f"A hole in a floor is still in our numbers. {q['cause']} The totals are too high by as much; part of the ceiling below it is not there either." for q in got["questions"] if q["cause"].startswith("Not taken off the floor")), "")),
+             ("p", next((f"A hole in a floor is still in our numbers, so the totals are too high. {q['cause']}" for q in got["questions"] if q["cause"].startswith("Not taken off the floor")), "")),
              ("p", "Two sheets print slightly different sizes for the same rooms (under 1% apart): the floor plan and the joist plan. We measured the floor plan."),
              ("p", "Walls are lengths only. There are no heights, so no brick, block, plaster or paint areas. Windows are not in it. See the Not measured sheet."),
              ("p", "We know this house: our code was built with it in view. The list shows what can be done, not how right it will be on a new job.")]

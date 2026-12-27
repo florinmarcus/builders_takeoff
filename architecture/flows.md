@@ -36,6 +36,7 @@ flowchart LR
 | `tools/duplex_ai_run.py` | `architecture/design/bim-reader.md` |
 | `bim/bimmodel/` | `architecture/design/bim-model.md` |
 | `bim/bimmodel/room_rules.py` | `architecture/design/bim-model-inside.md` |
+| `bim/bimmodel/hole_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/regions.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |
 | `bim/joblist/` | `architecture/design/quantities.md` |

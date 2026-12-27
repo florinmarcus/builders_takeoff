@@ -264,16 +264,45 @@ class RoomTotals:
 
 
 def floor_area(model: BimModel, rid: str) -> Value:
-    """The room's floor, m2: the area inside its outline; the printed area where the outline is missing, or assumed.
-    Assumed, with the question, when the outline or a wall it runs along is assumed and nothing is printed."""
+    """The room's floor, m2: the area inside its outline less the holes cut in it; the printed area where the outline is missing, or
+    assumed with no hole in it (a print does not say whether the hole is counted). Assumed, with the question, when the outline or
+    a wall it runs along is assumed and nothing is printed."""
+    return _area_less(model, rid, holes_in_floor(model, rid))
+
+
+def ceiling_area(model: BimModel, rid: str) -> Value:
+    """The room's ceiling if it is flat, m2: as its floor, less the holes in the floor above and not those in its own."""
+    return _area_less(model, rid, holes_in_ceiling(model, rid))
+
+
+def holes_in_floor(model: BimModel, rid: str) -> dict[str, float]:
+    """The holes cut in the room's floor, and the m2 each takes off it."""
     r = model.rooms[rid]
-    walls = model.walls
+    return _shared(r, {h.id: h.outline for h in model.holes.values() if h.storey in r.storeys})
+
+
+def holes_in_ceiling(model: BimModel, rid: str) -> dict[str, float]:
+    """The holes in the floor above that open over the room, and the m2 each takes off its ceiling."""
+    r = model.rooms[rid]
+    return _shared(r, {h.id: h.below for h in model.holes.values() if h.under and h.under.storey in r.storeys})
+
+
+def _shared(r, outlines: dict[str, Iterable[Pt]]) -> dict[str, float]:
+    each = {i: g.shared_area(r.points, [list(o)]) for i, o in outlines.items()} if r.loops else {}
+    return {i: a for i, a in each.items() if a > 1e-4}
+
+
+def _area_less(model: BimModel, rid: str, off: dict[str, float]) -> Value:
+    r = model.rooms[rid]
+    walls, holes = model.walls, [model.holes[i] for i in off]
     along = dict.fromkeys(e.id for loop in r.loops for e in loop if e.kind in ("wall", "end"))
-    outline = _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(walls[i]))],
-                  lambda: r.outline_area)
-    if outline.basis in UNANSWERED and r.printed_area is not None and r.printed_area.number is not None:
+    outline = _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(walls[i]))], lambda: r.outline_area)
+    if outline.basis in UNANSWERED and not off and r.printed_area is not None and r.printed_area.number is not None:
         return r.printed_area
-    return outline
+    cut = [Value(0.0, h.basis, h.question) for h in holes]
+    if any(h.storey not in r.storeys for h in holes):         # over a ceiling: the place on this plan counts too
+        cut += [Value(0.0, h.under.basis, h.under.question) for h in holes]
+    return _of([outline, *cut], lambda: r.outline_area - sum(off.values()))
 
 
 def rooms_by_storey(model: BimModel) -> tuple[RoomTotals, ...]:
@@ -288,7 +317,7 @@ def rooms_by_storey(model: BimModel) -> tuple[RoomTotals, ...]:
         floor = {r.id: floor_area(model, r.id) for r in has}
         out.append(RoomTotals(
             storey, tuple(r.id for r in rooms), _cover([(i, v, "no outline and no printed area") for i, v in floor.items()]),
-            _cover([(r.id, floor[r.id], "no outline and no printed area") if r.ceiling == "flat" else
+            _cover([(r.id, ceiling_area(model, r.id), "no outline and no printed area") if r.ceiling == "flat" else
                     (r.id, Value(None, Basis.MISSING), f"ceiling {r.ceiling}") for r in has]),
             tuple(r.id for r in rooms if r.ceiling == "none"), _unique([r.source for r in rooms])))
     return tuple(out)
@@ -423,6 +452,6 @@ def _outer(loop, thick: dict[str, float]) -> list[Pt]:
     return pts
 
 
-__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "PartitionTotals", "RoomTotals", "WallAreas", "centre_line", "face_areas", "face_height", "floor_area", "opening_area",
-           "opening_perimeter", "opening_totals", "outer_girth", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
+           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
            "wall_height"]

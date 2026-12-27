@@ -1,6 +1,7 @@
 # 0121. A first whole list, on a house we know, before wall heights
 
-Date: 2026-12-27. Status: **accepted** by Florin on 27 Dec 2026 (his yes came through the manager).
+Date: 2026-12-27. Status: points 1 to 3 **accepted** by Florin on 27 Dec 2026 (his yes came through the manager).
+**Point 4 is not approved**: it is the manager's, a trial for this one list, and waits for Florin.
 Brief: [W1.272](../requirements/briefs/W1.272.md). Design: [quantities.md](../architecture/design/quantities.md).
 
 ## Context
@@ -16,7 +17,9 @@ what they make together, or what is missing between them.
 2. **On F-007**, a two-storey house of the first firm, because its drawings are the furthest along: two saved readings of both floors.
 3. **Gaps are asked as they arise.** Florin, 27 Dec 2026: "instead of discuss the gaps at the end, we discuss the gaps as soon as they arrive".
    The list does not wait for an answer: it stands on a named guess, and a run with the answer makes it again.
-4. **What a person sees on another sheet may go in, as "read by eye"**, never as measured, and never as sure.
+4. **Not approved by Florin; a trial for this one list; waits for Florin.** What is read by eye on another sheet goes in as "read by eye", with its
+   sheet, never as measured. It is an exception to [principle 3](../architecture/ARCHITECTURE.md#principles): code did not find or measure it. If the
+   answer is no, those facts come out by a rerun without them, and their lines are questions again.
 
 ## What it will show, and what it will not
 

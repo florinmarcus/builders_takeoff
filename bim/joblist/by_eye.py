@@ -1,6 +1,6 @@
 """What a look at another sheet adds to a saved reading (design: architecture/design/quantities.md, "Read by eye from another sheet").
 
-No code measured these: each is held as read by eye, with its sheet and page, and no line that rests on one is sure.
+No code measured these: each is held as read by eye, with its sheet and page, and a line that rests on one says so.
 """
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from itertools import pairwise
 from bim.bimmodel import Basis, Source
 from bim.bimmodel import geometry as g
 
+SQUARE = 0.02                             # two sides within about one degree of square
 Ref = str | tuple[float, float]           # a room: its name as printed, or a place in it, metres on the storey's plan
 
 
@@ -32,10 +33,13 @@ class Ceiling:
 
 @dataclass(frozen=True)
 class Hole:
-    """An opening in the floor of `room`, by its two printed sizes, metres; `below`: the rooms under it on the storey below, named there."""
+    """An opening in the floor of `room`, a rectangle in one corner of it. `sides`: its two printed sizes, metres, the first along the wall that runs
+    nearer east to west; `corner`: a place near that corner of the room. `below`: the rooms under it on the storey below, named there, asked about
+    when the hole cannot be held."""
     room: Ref
     sides: tuple[float, float]
     source: Source
+    corner: tuple[float, float] | None = None
     below: tuple[Ref, ...] = ()
 
 
@@ -75,6 +79,19 @@ def with_bay(answers: dict, b: Bay) -> dict | None:
                     "rooms": {**others, rid: {**room, "loops": [new, *room["loops"][1:]], "outline_m2": _area(new) - sum(map(_area, room["loops"][1:])),
                                                           "outline_basis": Basis.BY_EYE.value, "by_eye": b.source}}}
     return None
+
+
+def outline(h: Hole, loop: Sequence[tuple[float, float]]) -> tuple[tuple[float, float], ...] | None:
+    """The hole's corners on the room's plan: its sizes laid along the room's two sides from the corner named. None: no corner, or not a square one."""
+    if h.corner is None:
+        return None
+    n = min(range(len(loop)), key=lambda i: math.dist(loop[i], h.corner))
+    p, ends = loop[n], (loop[n - 1], loop[(n + 1) % len(loop)])
+    u, v = sorted(((g.sub(q, p)[0] / math.dist(p, q), g.sub(q, p)[1] / math.dist(p, q)) for q in ends), key=lambda x: -abs(x[0]))
+    if abs(g.dot(u, v)) > SQUARE:
+        return None
+    a, b = h.sides
+    return p, (p[0] + u[0] * a, p[1] + u[1] * a), (p[0] + u[0] * a + v[0] * b, p[1] + u[1] * a + v[1] * b), (p[0] + v[0] * b, p[1] + v[1] * b)
 
 
 def wall_at(parted: dict, wall: str, place: Sequence[float]) -> str:
@@ -132,4 +149,4 @@ def _five(w: dict, e: dict, b: Bay) -> tuple[dict, list]:
     return walls, path
 
 
-__all__ = ["Bay", "Ceiling", "Hole", "Level", "Ref", "is_room", "wall_at", "with_bay"]
+__all__ = ["Bay", "Ceiling", "Hole", "Level", "Ref", "is_room", "outline", "wall_at", "with_bay"]

@@ -3,7 +3,7 @@
 **Purpose:** what the list holds, where each number comes from, and what it says when there is none. Run on one
 known house (F-007): no proof.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/joblist/`. The BIM model it reads:
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/joblist/`. Reads:
 > [bim-model.md](bim-model.md), [rooms and inside doors](bim-model-inside.md).
 
 ## Where it sits
@@ -29,10 +29,10 @@ guess names its question; no line knows a standard.
 
 ## One BIM model for the house
 
-`held.hold(storeys)` offers each storey's saved walls, doors and rooms again. Ids run on through the house: `W1 ...`, `R1 ...`, `O1 ...`.
+`held.hold(storeys)` offers each storey's saved walls, doors and rooms again.
 A storey's level and height are not on a plan: they go in as **missing**, with one question, unless a level is read from a section. A storey whose outside walls do not meet is left open, with a question: its rooms still count, its inside area does not exist.
 
-What the BIM model has no place for goes in as a question on the element:
+What it has no place for is a question on the element:
 
 | The reading says | The BIM model holds |
 |---|---|
@@ -46,22 +46,22 @@ What the BIM model has no place for goes in as a question on the element:
 ## What each line is
 
 A line has: storey, item, what (room, type or size), quantity, unit, basis, element ids, source (sheet, page, how) and its questions.
-Its status is **sure** (measured, nothing speaks against it, both readings agree; not checked by a person), **read by eye** or **question**.
+Its status is **two readings agree** (within 2%, nothing speaks against it; nobody has checked it, and the list says so on top), **read by eye** or **question**.
 Beside its status it may **wait** for an answer.
 
 | Item | How it is worked out | A question when |
 |---|---|---|
-| Floor area, by room | the area inside the room's outline, to the wall faces as drawn | its outline is assumed |
-| Floor area, total | the sum of the rooms listed | any of them is a question; the sure part is named |
-| Ceiling area, by room and in total | the floor area | no section draws it, or it is not flat |
-| Room perimeter less doors (for skirting) | the outline's sides along walls and boxings, less the hole width of each door on them | the outline or a door's width is assumed |
+| Floor area, by room | the area inside the room's outline, to the wall faces as drawn, less the holes in it | its outline is assumed |
+| Floor area, total | the sum of the rooms listed | any of them is a question; how much is named |
+| Ceiling area, by room and in total | the area inside the outline, less the holes in the floor above; all open: no line, but named | no section draws it, or it is not flat |
+| Room perimeter less doors (for skirting) | the outline's sides along walls and boxings, less the hole width of each door on them | the outline or a door's width is assumed, or it runs beside a hole |
 | Inside doors | counted by leaf, leaf size and fire rating | the size is assumed, or the door is in doubt |
 | Outside doors | counted by the printed size of the hole | the leaf is not said (a note, not a doubt) |
 | Inside walls, length | along the middle, doors and openings not taken off, by band of drawn thickness | never by itself; its type is a question of its own |
 | Outside walls, length | along the middle: the closed ring; with no ring, the walls held, added up | there is no ring: a rough length |
 | Outside walls, length round the outside | the ring moved out by half the thickness | with no ring it is not measured |
 
-Not lines, but questions: a stair or void, and a space under 0.25 m2 (a scrap between drawn lines).
+Not lines, but questions: a stair or void, and a space under 0.25 m2.
 
 Thickness bands: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over, finishes included.
 
@@ -70,17 +70,17 @@ Thickness bands: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over, f
 ## Read by eye from another sheet
 
 Other sheets can settle what the plan leaves open, and no code reads them yet. What a look at one finds goes in as `Basis.BY_EYE`, its source the sheet,
-page and what was seen, through the validator. An exception to principle 3, for this trial: such a line is never sure.
+page and what was seen, through the validator. It breaks principle 3: **a trial for this one list, not approved; waits for Florin** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md)). The line says "read by eye".
 
 | Seen | What it does |
 |---|---|
 | `Level` | the storey's floor level |
 | `Ceiling` | the named rooms are flat, or not |
 | `Bay` | the straight wall across a bay becomes five, and the room runs into it: code, from three printed sizes, sides at 45 degrees |
-| `Hole` | nothing yet. **The BIM model cannot hold a hole in a floor**, so the room's floor line, and the ceiling below, become questions that give the size (P321) |
+| `Hole` | [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor): its two printed sizes laid from a corner of the room. Not held: a question on the rooms |
 
-The smallest change: one new element, a hole with outline, basis and source, on the storey whose floor it cuts. That floor, and the ceiling below, are
-then less what they share with it.
+Each storey is drawn on its own origin. Code lays them over each other by the move that puts most corners of the outside walls on one another; too
+few, or two moves as good: a question.
 
 <a id="questions-put-to-the-estimator"></a>
 
@@ -106,9 +106,8 @@ flowchart LR
 
 - **An answer is never typed into the list.** It is a line in an answers file, and one command makes everything again:
   `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
-- What it settles in the BIM model has the basis `said by the estimator` and the question's id; it counts as sure, named apart.
+- What it settles in the BIM model has the basis `said by the estimator` and the question's id; it is named apart.
 - Kept with the job, outside git: the answer and its date. **Never who.**
-- Totals say how much of them waits for each question.
 
 **Our own questions** come after, one for each cause: what our reading missed, doubts or had refused. They are to check on the plan.
 

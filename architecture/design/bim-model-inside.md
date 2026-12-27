@@ -93,7 +93,7 @@ every number, plus the ids left out and why. It is printed as "at least", never 
 | partition by type and status: length; area one side, gross and net; area of both faces, net | axis length; the mean face from `wall_areas`; face a plus face b | `int_wall.*`; 2.7.1; section 20 for framed ones |
 | lining by type: length; area gross and net | `length` x `height`; less the host's openings where they fall inside the lining | `wall_finish.stud_lining_finish`, `plasterboard_board`; 3.1.1; section 20 |
 | doors by leaf size, leaf, fire rating and status | a count. With no printed leaf size: by printed hole size; with neither, one size group, "not printed", its measured widths beside it. Still split by leaf, fire, status and storey | `int_door.*`; 2.8.1; section 24 |
-| floor and ceiling area by room | area inside the outline less inner loops; the printed area where the outline is missing or disagrees. Ceiling only when `flat`; a stair or void has neither; the rest are listed | `floor_finish.*`; 3.2.1; section 28. `ceiling.*`, `false_ceiling.*`; 3.3.1, 3.3.2; sections 20, 28, 29, 30 |
+| floor and ceiling area by room | area inside the outline less inner loops, less [the holes](#a-hole-in-a-floor) in it (floor) or above it (ceiling); the printed area where the outline is missing or disagrees. Ceiling only when `flat`; a stair or void has neither; the rest are listed | `floor_finish.*`; 3.2.1; section 28. `ceiling.*`, `false_ceiling.*`; 3.3.1, 3.3.2; sections 20, 28, 29, 30 |
 | wall finish by room, split by what is behind it: lining, or wall by status (new, existing, not said) and inside or outside | each edge x the lower of the ceiling and its wall's or lining's head; above a low lining the strip is its host's; less openings on those edges up to that height. An existing wall whose height is missing is taken to reach the ceiling, `assumed`, with its question. Reveals not included, and said | `wall_finish.*`; 3.1.1; sections 28, 29 |
 | skirting by room | the same edges' length less the width of every opening that reaches the floor | `floor_finish.*_skirting_m`; 3.2.1; section 22 |
 
@@ -177,6 +177,35 @@ flowchart TD
   refused (`room-edge`).
 - **Order of adds on a storey:** types, existing and outside walls, new walls, linings and openings, rooms, then the close where there is one. A wall
   found after the rooms means the whole job is rebuilt, as the job design says.
+
+<a id="a-hole-in-a-floor"></a>
+### A hole in a floor (built, W1.272)
+
+A stairwell, a lift or a void cuts the floor of one storey and opens the ceiling of the one below. Without it the landing's floor is far too large.
+
+```mermaid
+flowchart LR
+    h["HoleIn: storey, outline,<br/>source, basis, question<br/>under: storey below + shift"] -- "add_hole, after the rooms" --> c{"hole-in-storey<br/>holes-overlap<br/>hole-under"}
+    c -- "fails" --> r["Refused"]
+    c -- "passes" --> held[("holes, ids H1 ...")]
+    held --> f["floor_area of its rooms:<br/>less what they share"]
+    held -- "moved by the shift" --> cl["ceiling_area of the rooms below:<br/>less what they share"]
+```
+
+- **`under`** says whose ceiling it opens, and `shift`: what to add to a place on the hole's plan to get the same place on that storey's plan, since each
+  storey has its own origin. It has a basis of its own. Not known: none, and no ceiling changes.
+- **The room's outline stays whole.** So the floor check, a room's sides and its own ceiling do not change; only its floor area does.
+- **The basis** of the area is the weakest of the outline's and the hole's (for a ceiling, the shift's too).
+- **A printed room area** is not used where a hole lies in the room: the print does not say whether the hole is counted.
+
+| Id | Rule | Tolerance | Must refuse |
+|---|---|---|---|
+| `bad-geometry` | 3 or more corners, finite, the sides cross nowhere, 0.01 m2 or more; no part of it is `missing` | - | a figure of eight |
+| `hole-in-storey` | the hole lies in the rooms held on its storey and the inside walls between them; so it is never under or beyond an outside wall, also where the outside walls do not close | 10 mm a side | a stairwell through the front wall; a hole before its rooms |
+| `holes-overlap` | two holes of a storey share under 0.01 m2 | - | one hole read from two sheets |
+| `hole-under` | the storey below is held, of the same part, and its floor is lower (a level not read waits) | - | the storey above; the storey itself |
+
+Not built: code that finds a hole on a drawing (P321).
 
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)

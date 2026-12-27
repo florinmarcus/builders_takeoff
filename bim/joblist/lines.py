@@ -19,6 +19,7 @@ INSIDE_DOOR, OUTSIDE_DOOR = "Inside door", "Outside door"
 INSIDE_WALL, OUTSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length along the middle", "Outside wall, length round the outside"
 TOTAL, HOUSE = "All rooms listed", "Whole house"
 BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
+IN_M = 0.03                                                   # this far in from a wall, a hole that runs along it has begun
 BESIDE_M = (0.05, 0.1, 0.2, 0.3)                              # how far off a wall's face a door looks for the room it opens to
 NOT_ON_LINES = (h.LEVEL, h.STATUS, h.SCALE, h.FINISH)         # questions about the whole house: said once, not on every line
 
@@ -40,8 +41,9 @@ class Line:
     apart: bool = False                   # listed, and in no total
 
     @property
-    def sure(self) -> bool:
-        """Measured by code or said by the estimator, and nothing against it. What was read by eye is not sure; nor is what waits for an answer."""
+    def clear(self) -> bool:
+        """Measured by code or said by the estimator, and nothing we know speaks against it: not that anyone checked it. What was read by eye is
+        not clear; nor is what waits for an answer."""
         return self.basis not in (Basis.ASSUMED, Basis.MISSING, Basis.BY_EYE) and not self.waits
 
     @property
@@ -107,7 +109,7 @@ def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) 
         mine = {q.kind: q for q in asks if _about(m, r, q.rooms)}
         texts = {q.text for q in asks}
         waits = {i: tuple(q.number for k, q in mine.items() if q.waits and i in ITEMS[k]) for i in out}
-        asked = [c for c in _asked(m, r.id) if c not in NOT_ON_LINES and c != h.CEILING and c not in texts]
+        asked = [c for c in _asked(m, r.id) if c not in NOT_ON_LINES and c not in (h.CEILING, h.OPEN_ABOVE, h.ALL_HOLE) and c not in texts]
         on = {FLOOR: [c for c in asked if not c.startswith(h.CEILING_HOLE)], CEILING: [c for c in asked if not c.startswith(h.FLOOR_HOLE)]}
         on[PERIMETER] = on[FLOOR]
         hole = {i: any(c.startswith((h.FLOOR_HOLE, h.CEILING_HOLE)) for c in on[i]) for i in out}
@@ -118,11 +120,15 @@ def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) 
             out[item].append(Line(st, item, name, number, unit, Basis.ASSUMED if hole[item] else basis, elements, _once(sources), how, tuple(dict.fromkeys([*on[item], *causes])),
                                   r.id, waits[item], apart is not None and apart.choice == "apart"))
         by = "area inside the walls" + (", part of them read by eye" if seen else "") + ", scaled"
-        line(FLOOR, area.number, "m2", area.basis, (r.id,), (r.source, *seen), by)
+        cut, over = qty.holes_in_floor(m, r.id), qty.holes_in_ceiling(m, r.id)
+        top = qty.ceiling_area(m, r.id)
+        if area.number >= h.SCRAP_M2:
+            line(FLOOR, area.number, "m2", area.basis, (r.id, *cut), (r.source, *seen, *(m.holes[i].source for i in cut)), by + _less(m, cut, "the hole in it"))
         told, drawn = r.ceiling_told, r.ceiling == "flat"
-        basis = Basis.ASSUMED if not drawn else _weaker(area.basis, told.basis) if told else area.basis
-        line(CEILING, area.number, "m2", basis, (r.id,), (r.source, *seen, *([told.source] if told else [])), _ceiling_said(r),
-             () if drawn else (SLOPES,) if r.ceiling != "not said" else (h.CEILING,))
+        basis = Basis.ASSUMED if not drawn else _weaker(top.basis, told.basis) if told else top.basis
+        if top.number >= h.SCRAP_M2:
+            line(CEILING, top.number, "m2", basis, (r.id, *over), (r.source, *seen, *([told.source] if told else []), *(m.holes[i].source for i in over)),
+                 "area inside the walls" + _less(m, over, "the hole in the floor above") + "; " + _ceiling_said(r), () if drawn else (SLOPES,) if r.ceiling != "not said" else (h.CEILING,))
         skirt = next((q for q in asks if q.kind == ak.SKIRTING), None)
         if no_skirting(m, r, asks):
             continue                                          # said on the "not measured" page
@@ -133,14 +139,16 @@ def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) 
             if units and skirt.waits:
                 waits = {**waits, PERIMETER: (*waits[PERIMETER], skirt.number)}
             behind = units and skirt.choice == ak.CHOICES[ak.SKIRTING][2]
-            line(PERIMETER, v.number, "m", Basis.ASSUMED if behind else v.basis, (r.id, *along, *doors), (r.source, *seen, *(m.openings[d].source for d in doors)),
+            beside = _beside(m, r, cut)
+            line(PERIMETER, v.number, "m", Basis.ASSUMED if behind or beside else v.basis, (r.id, *along, *doors), (r.source, *seen, *(m.openings[d].source for d in doors)),
                  f"round the room along its walls, less {len(doors)} door opening(s)" + ("; the open side is left out" if open_side else ""),
-                 [*(c for c in _asked(m, *doors) if c.startswith("Please check")), *([UNITS] if behind else [])], waits=waits)
+                 [*(c for c in _asked(m, *doors) if c.startswith("Please check")), *([UNITS] if behind else []), *([f"About {beside:.1f} m of this length runs beside the hole in the floor. {AT_HOLE}"] if beside else [])], waits=waits)
     return [x for item in out for x in out[item]]
 
 
 ITEMS = {ak.SCALING: (FLOOR, CEILING, PERIMETER), ak.SKIRTING: (PERIMETER,), ak.APART: (FLOOR, CEILING, PERIMETER), ak.SPLIT: (FLOOR, CEILING, PERIMETER), ak.CEILING: (CEILING,)}
 SLOPES = "This ceiling is not flat, so its area is more than the floor's. How steep is it?"
+AT_HOLE = "Is there skirting along it, or a stair string or nothing?"
 UNITS = "No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs."
 SCALED_NO = "You said not to scale from the sheet. Please check this against the printed sizes."
 
@@ -160,9 +168,28 @@ def no_skirting(m: BimModel, r: Room, asks: Sequence[ak.Ask]) -> ak.Ask | None:
 
 def _ceiling_said(r: Room) -> str:
     if r.ceiling_told is None:
-        return "taken as the floor area: nothing on the sheet says otherwise"
+        return "taken as flat: nothing on the sheet says otherwise"
     by = {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(r.ceiling_told.basis, "for now, until you answer")
-    return f"taken as the floor area; {r.ceiling}: {by}"
+    return f"{r.ceiling}: {by}"
+
+
+def _less(m: BimModel, holes: dict[str, float], what: str) -> str:
+    by = {Basis.BY_EYE: ", read by eye"}
+    return "".join(f", less {off:.2f} m2 for {what}{by.get(m.holes[i].basis, '')}" for i, off in holes.items())
+
+
+def _beside(m: BimModel, r: Room, holes) -> float:
+    """How much of the room's walls runs along the holes in its floor, metres."""
+    found = 0.0
+    for e in (e for loop in r.loops for e in loop if e.kind not in ("open", "assumed")):
+        long, d = g.length((e.start, e.end)), g.sub(e.end, e.start)
+        u = d[0] / long, d[1] / long
+        for ring in (m.holes[i].outline for i in holes):
+            marks = sorted({0.0, long, *(min(long, max(0.0, g.dot(g.sub(p, e.start), u))) for p in ring)})
+            for a, b in zip(marks, marks[1:], strict=False):
+                at = e.start[0] + u[0] * (a + b) / 2, e.start[1] + u[1] * (a + b) / 2
+                found += (b - a) * any(g.point_in((at[0] - u[1] * w, at[1] + u[0] * w), [ring]) for w in (IN_M, -IN_M))
+    return found
 
 
 def _weaker(a: Basis, b: Basis) -> Basis:
@@ -180,7 +207,7 @@ def _scaled(x: Line, asks: Sequence[ak.Ask]) -> Line:
 
 
 def _total(st: str, item: str, rooms: Sequence[Line]) -> Line:
-    """The rooms added up, and how much of it is sure, was read by eye, is a question, or waits for an answer."""
+    """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer."""
     parts, unit = [x for x in rooms if not x.apart], rooms[0].unit
 
     def share(*bases: Basis) -> float:
