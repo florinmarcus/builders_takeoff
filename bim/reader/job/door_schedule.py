@@ -22,6 +22,9 @@ HEAD_MM = 25.0                # the heading stands this near above the first row
 SIZE = re.compile(r"(\d{3,4})\s*x\s*(?:(\d{3,4})|\(\s*(\d{3,4})\s*-\s*(\d{1,3})\s*\))(?:\s*x\s*\d{2,3})?(?!\s*x?\s*\d)", re.IGNORECASE)
 NUMBER = re.compile(r"(\d{3,4}|\d{1,2},\d{3})(?:\s*mm)?", re.IGNORECASE)
 SIDE_M = (0.3, 4.0)
+LONE = re.compile(r"(?<![\w.,/-])(\d{3,4})(?:\s*mm)?(?![\w.,/-])", re.IGNORECASE)      # a number that stands by itself: a mark or a room may hold others
+ANY = re.compile(r"(?<!\d)(\d{3,4})(?!\d)")
+OTHER = re.compile(r"\d\s*(?:['\u2019\u2032\x22]|(?:ft|feet|in|inch|inches|cm|m)\b)|\d{7,8}", re.IGNORECASE)   # other units; a width and height run together
 
 
 @dataclass(frozen=True)
@@ -52,8 +55,24 @@ class _Table:
 
 def read_schedule(words: Sequence[Word], rules: Sequence[Line]) -> Schedule:
     """`words` and `rules` (straight lines) of a page as displayed, mm, y down. Every ruled table that is a door schedule."""
-    got = [_read(t, words) for t in _tables(rules)]
-    return Schedule(together([r for rows, _ in got for r in rows]), tuple(dict.fromkeys(h for _, heads in got for h in heads)))
+    return read_pages([(words, rules)])
+
+
+def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]]) -> Schedule:
+    """The pages of one file, in order. The first table of a page goes on from the last of the page before when its columns stand at the same
+    places and it says nothing else of itself: then the headings printed there hold for it too."""
+    rows: list[Row] = []
+    heads: list[tuple[str, str]] = []
+    going: _Going | None = None
+    for words, rules in pages:
+        last: tuple[float, _Going | None] = (-math.inf, None)
+        for n, t in enumerate(_tables(rules)):
+            got = _read(t, words, going if n == 0 else None)
+            rows += got[0]
+            heads += got[1]
+            last = max(last, (t.ys[-1], got[2]), key=lambda x: x[0])
+        going = last[1]
+    return Schedule(together(rows), tuple(dict.fromkeys(heads)))
 
 
 def together(rows: Iterable[Row]) -> dict[str, Row]:
@@ -166,14 +185,35 @@ def _column(heading: str) -> _Column:
     claims = bool(side) and any(kind in ("leaf", "hole") for kind, _, _ in found)
     kind, ways, more = found[0] if found else ("", [], [])
     known = {*" ".join(ways).split(), *more, *(WORDS["size"] if kind in ("clear", "frame", "leaf", "hole") else [])}
+    if kind == "thick" and set(here) <= known:                # how thick a thing is says nothing of how wide
+        return _Column(kind, "", True, False, False, "not told", False)
     leaf_is = "one leaf" if _says("one_leaf", text) else "both leaves" if _says("both_leaves", text) else "not told"
     sure, door = bool(kind) and set(here) <= known, bool(side) and set(here) <= {"door", *WORDS["size"]}
     return _Column(kind, side, sure, claims, door or (sure and claims), leaf_is, kind == "mark" and set(here) <= set(WORDS["bare_mark"]))
 
 
-def _read(t: _Table, words: Sequence[Word]) -> tuple[list[Row], list[tuple[str, str]]]:
-    """The rows under each heading row of the table. Several tables may stand one under the other in the same columns: a new heading, or a
-    title between the rows, starts afresh."""
+@dataclass(frozen=True)
+class _Going:
+    """What a table that may go on overleaf has said: where its columns stand, its headings and its title."""
+    xs: tuple[float, ...]
+    columns: tuple[_Column, ...]
+    mark: int
+    two_rows: bool
+    title: tuple[str, ...]
+    heading: str
+    forms: frozenset[str]                 # how its marks are written, the numbers left out
+    other: bool                           # a line between its rows may have been another table's title
+
+
+def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
+    """Its columns stand where the other's did, and every line printed above it was above the other too."""
+    return before is not None and len(t.xs) == len(before.xs) and all(abs(a - b) <= 2 * NEAR_MM for a, b in zip(t.xs, before.xs, strict=True)) and (
+        {_plain(x) for x in title} <= {"", *map(_plain, before.title)})
+
+
+def _read(t: _Table, words: Sequence[Word], before: _Going | None = None) -> tuple[list[Row], list[tuple[str, str]], _Going | None]:
+    """The rows under each heading row of the table, and what it leaves for the next page. Several tables may stand one under the other in the
+    same columns: a new heading, or a title between the rows, starts afresh. `before`: the table that ended the page before."""
     x0, x1 = t.xs[0], t.xs[-1]
     mine = [w for w in words if x0 - 1 <= _mid(w)[0] <= x1 + 1 and t.ys[0] - HEAD_MM <= _mid(w)[1] <= t.ys[-1]]
     title = _lines([w for w in mine if _mid(w)[1] < t.ys[0]])
@@ -181,22 +221,44 @@ def _read(t: _Table, words: Sequence[Word]) -> tuple[list[Row], list[tuple[str, 
     heads: list[tuple[str, str]] = []
     columns: list[_Column] = []
     mark, two_rows, begun, heading = None, False, False, ""
+    forms: frozenset[str] = frozenset()
+    other = False
+    if on := _goes_on(t, title, before):
+        columns, mark, two_rows, title, heading = list(before.columns), before.mark, before.two_rows, list(before.title), before.heading
+        forms, other = before.forms, before.other
     for ya, yb in zip(t.ys, t.ys[1:], strict=False):
         cells = [_cell(mine, xa, ya, xb, yb) for xa, xb in zip(t.xs, t.xs[1:], strict=False)]
         now = [_column(c) for c in cells]
         at = None if any(re.search(r"\d{3}", c) for c in cells) else _mark_column(now)
+        line, alone = _plain(" ".join(cells)), sum(bool(c) for c in cells) == 1
+        title_like = alone and (_strange(line) or _says("windows", line))
         if at is not None:
             columns, mark, two_rows, begun, heading = now, at, False, False, " ".join(cells)
+            on, forms, other = False, frozenset(), False
             heads += [(" ".join(h.split()), " ".join((c.kind, c.side)) if c.sure else "") for h, c in zip(cells, now, strict=True)]
-        elif mark is not None and re.search(r"\d", cells[mark]) and len(cells[mark].split()) <= 2:
+        elif mark is not None and re.search(r"\d", cells[mark]) and len(cells[mark].split()) <= 2 and not title_like:
             begun = True
             if (told := _schedule(columns, mark, title, heading)) is not None:
-                rows.append(_row(cells, columns, mark, two_rows, told))
-        elif _says("doors", _plain(" ".join(cells))) or _says("windows", _plain(" ".join(cells))):
-            title = [" ".join(" ".join(cells).split())]
+                form = re.sub(r"\d+", "0", _plain(cells[mark]))
+                why = [told, "a line between the rows may be another table's title" if other else "",
+                       "the row stands overleaf and its mark is not written as those before" if on and form not in forms else ""]
+                rows.append(_row(cells, columns, mark, two_rows, [x for x in why if x and x != "windows"], told == "windows"))
+                other = other or (on and form not in forms)                                     # and no row after it is sure
+                forms |= frozenset() if on else {form}
+        elif _says("doors", line) or _says("windows", line):
+            title, other = [" ".join(" ".join(cells).split())], False
+        elif mark is not None and _strange(line) and ((alone and (begun or on or cells[mark])) or (begun and cells[mark])):
+            other = True
+        elif on and not begun and not alone:                              # overleaf, a first row of words: headings of its own
+            mark = None
         elif mark is not None and not begun and any(c.side or c.kind for c in now):
             two_rows = True
-    return rows, heads
+    return rows, heads, None if mark is None else _Going(t.xs, tuple(columns), mark, two_rows, tuple(title), heading, forms, other)
+
+
+def _strange(text: str) -> bool:
+    """A line with a word that is neither a floor nor another plain word of a door schedule's title; words of size alone are no title."""
+    return not set(_plain(text).split()) <= set(WORDS["size"]) and any(w not in WORDS["title"] and not re.search(r"\d", w) for w in _plain(text).split())
 
 
 def _mark_column(columns: Sequence[_Column]) -> int | None:
@@ -220,19 +282,20 @@ def _schedule(columns: Sequence[_Column], mark: int, title: Sequence[str], headi
     if columns[mark].bare:
         return "the heading does not say that its numbers are the doors' own"
     about = [x for x in lines if _says("doors", x) or "schedule" in x]
-    if not doors or any(w not in WORDS["title"] and not re.search(r"\d", w) for x in about for w in x.split()):
+    if not doors or any(_strange(x) for x in about):
         return "the table's title does not say plainly that its rows are doors"
     return "windows" if windows else ""
 
 
-def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: bool, told: str) -> Row:
+def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: bool, why: Sequence[str], windows: bool) -> Row:
     seen: dict[tuple[str, str], set[float]] = defaultdict(set)
     pairs: set[tuple[tuple[float, float], ...]] = set()
     said: set[str] = set()
-    doubts = [told] if told and told != "windows" else []
-    rooms, fire, loose = [], "not said", False
+    doubts = list(why)
+    rooms, fire, lone = [], "not said", False
     for cell, c in zip(cells, columns, strict=True):
         text = " ".join(cell.split())
+        lone = lone or _may_hold_a_leaf(text, c)
         if not text or text.lower() in WORDS["nothing"]:
             if c.kind == "fire" and c.sure and text:
                 fire = "none"
@@ -252,12 +315,15 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
                 seen[c.kind, c.side].add(n)
             elif re.search(r"\d" if c.side else r"\d{2}", text):
                 doubts.append(f"a printed {c.kind} size could not be read")
+            elif c.side:
+                doubts.append(f"words stand where the {c.kind} size should be")
             if c.kind == "leaf" and (sizes or n is not None):                              # only a column that gives a width speaks of one leaf or both
                 said.add(c.leaf_is)
         elif re.search(r"\d{2}", text):
             if c.claims:
                 doubts.append("a printed size stands under a heading that is not understood")
-            loose = loose or bool(c.side)
+            elif c.kind not in ("clear", "frame") and _sizes(text) or (not c.sure and c.side):   # it may be the leaf's: no door is sure beside it
+                doubts.append("a printed size stands under a heading that does not say whose it is")
     if seen["leaf", "width"]:
         pairs.add(((min(seen["leaf", "width"]), min(seen["leaf", "height"], default=None)),))
     leaves = min(pairs, key=lambda p: (len(p), p[0][0]), default=())
@@ -268,12 +334,20 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
         doubts.append("two columns print different sizes for one thing")
     if any(h is not None and w > h for w, h in (*leaves, (hole_w or 0, hole_h))):
         doubts.append("a printed size is wider than it is high: which side is which is not told")
-    if told == "windows" and not leaves:
+    if lone and not leaves:
+        doubts.append("no leaf size is read, and a number that may be one stands under another heading")
+    if windows and not leaves:
         doubts.append("the schedule holds windows too, and the row prints no leaf")
-    if loose and not leaves and hole_w is None:
-        doubts.append("a printed size stands under a heading that does not say whose it is")
     leaf_is = next(iter(said - {"not told"}), "not told")
     return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, leaf_is, fire, "; ".join(dict.fromkeys(doubts)))
+
+
+def _may_hold_a_leaf(text: str, c: _Column) -> bool:
+    """A number the size of a door stands in a cell whose heading does not say what it measures."""
+    if c.sure and (c.side or c.kind in ("hole", "leaf", "thick", "count")):
+        return False
+    way = LONE if c.sure else ANY
+    return bool(OTHER.search(text)) or any(SIDE_M[0] <= int(m[1]) / 1000 <= SIDE_M[1] for m in way.finditer(text))
 
 
 def _sizes(text: str) -> tuple[tuple[float, float], ...]:
@@ -319,4 +393,4 @@ def _says(name: str, plain: str) -> bool:
     return any(re.search(w, plain) for w in WORDS[name])
 
 
-__all__ = ["Row", "Schedule", "read_schedule", "together"]
+__all__ = ["Row", "Schedule", "read_pages", "read_schedule", "together"]

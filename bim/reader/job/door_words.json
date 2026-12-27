@@ -1,19 +1,21 @@
 {
- "about": "What a door schedule's headings say (W1.254, W1.256). A heading is read as small letters and digits, spaces between. count: the column counts things; it says nothing of a size and is no mark. kinds: the first whose word (is) stands in the heading wins, in this order; the heading is understood only when every other word is one of that kind's own (with) or a size word. title: the words a table's title may hold beside floor and sheet numbers; any other makes its rows questions. A new firm's word is a line here, never code.",
+ "about": "What a door schedule's headings say (W1.254, W1.256). A heading is read as small letters and digits, spaces between. count: the column counts things; it says nothing of a size and is no mark; nor does the kind thick. kinds: the first whose word (is) stands in the heading wins, in this order; the heading is understood only when every other word is one of that kind's own (with) or a size word. title: the words a table's title may hold beside floor and sheet numbers; any other makes its rows questions. A new firm's word is a line here, never code.",
  "count": ["\\bno of\\b", "\\bnos\\b", "\\bnumber of\\b", "\\bnr\\b", "\\bqty\\b", "\\bquantity\\b", "\\bcount\\b", "\\btotal\\b", "\\bno leaves\\b", "\\bno leaf\\b", "\\bleaves no\\b", "\\bleaf no\\b"],
  "kinds": [
+  ["thick", ["thickness", "thick"], ["wall", "door", "leaf", "frame", "nominal", "overall", "mm"]],
   ["clear", ["clear"], ["min", "minimum", "opening", "way", "door"]],
   ["frame", ["frame"], ["door", "overall"]],
   ["leaf", ["leaf", "leaves"], ["door", "finish", "finished", "one", "each", "per", "both", "of", "nominal", "overall"]],
-  ["hole", ["structural", "so", "s o"], ["door", "opening", "nominal", "structural"]],
+  ["hole", ["structural", "so", "s o", "struct opening", "struct openings", "struct opng", "struct opg", "struc opening", "struc openings", "struc opng", "struc opg", "str opening", "str openings", "str opng", "str opg"],
+   ["door", "opening", "openings", "opng", "opg", "nominal", "structural"]],
   ["fire", ["fire"], ["rating", "resistance", "door", "mins", "minutes"]],
   ["room", ["room", "location", "from", "to"], ["room", "name", "from", "to", "location", "door"]],
-  ["mark", ["mark", "ref", "reference", "tag", "no", "number"], ["door", "mark", "ref", "reference", "tag", "no", "number"]]
+  ["mark", ["mark", "ref", "reference", "tag", "no", "number", "id"], ["door", "mark", "ref", "reference", "tag", "no", "number", "id"]]
  ],
  "size": ["size", "sizes", "dimension", "dimensions", "width", "w", "height", "h", "ht", "mm", "x", "by"],
  "width": ["width", "w"],
  "height": ["height", "h", "ht"],
- "bare_mark": ["no", "number"],
+ "bare_mark": ["no", "number", "id"],
  "one_leaf": ["\\bone leaf\\b", "\\beach\\b", "\\bper leaf\\b"],
  "both_leaves": ["\\bboth leaves\\b"],
  "doors": ["\\bdoors?\\b"],

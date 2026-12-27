@@ -83,6 +83,13 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
     return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels)
 
 
+def read_door_sheets(pdf: Path) -> list[DoorSheet]:
+    """Every page of a file."""
+    import pymupdf
+
+    return [read_door_sheet(pdf, n) for n in range(pymupdf.open(pdf).page_count)]
+
+
 def _long(s: Line) -> bool:
     return max(abs(s[0][0] - s[1][0]), abs(s[0][1] - s[1][1])) > DOT_MM
 
@@ -107,4 +114,4 @@ def _middle(ps: Sequence[Pt]) -> list[Line]:
     return []
 
 
-__all__ = ["DoorSheet", "read_door_sheet"]
+__all__ = ["DoorSheet", "read_door_sheet", "read_door_sheets"]

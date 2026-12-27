@@ -1013,6 +1013,7 @@ built on these five floors, and code was fitted while the count of doors was in 
   - The sheets we hold do print heights, but no step reads them (looked up as text, 27 Dec, a count only). B-004: 3 wall type sheets print a greatest height by type and floor, for all four floors; 8 ceiling plans print some floor to ceiling heights; 3 sections print floor levels.
     F-007: 2 section sheets name floor to ceiling and floor to floor heights. A type's greatest height is a limit, not each wall's own height.
 - **After W1.256** (the schedule reader's rules made strict) the ten saved answers were run again: the same doors, tags, sizes and doubts, so the table stands.
+- **Widths counted apart since W1.258:** all 100 / 100 were read off a schedule. 6 / 6 more doors with a printed width are held with one measured on the plan; 3 / 3 of those are within 10%. They were never in the 100.
 - Lift doors (6) are not in the numbers; none was held as a door.
 
 <a id="result-of-inside-doors-on-five-more-jobs"></a>
@@ -1063,9 +1064,41 @@ Two readings, reading 1 / 2. The ceiling: doors with a held wall between the rig
 | F-008: two tags as near, or the row's own size not readable | 7 / 7 | - |
 
 **The biggest cause is the dashed swing.** A finder that joins the dashes of one circle would win at most 34 / 30 doors: found 105 / 109 of 133 (79% / 82%), and five floors at 80% or more in place of three. It would not lift the widths: at most 6 more, all on F-008. That needs the schedule read to its last page (31 / 32 doors have
-nothing else known in their way, up to 50 with the dashes), then heading words for three jobs. These are upper limits, counted and not tried. Nothing was changed after the result was seen (P296, P297, P298).
+nothing else known in their way, up to 50 with the dashes; [done since](#result-of-the-schedule-reader): 20 / 21 won), then heading words for three jobs. These are upper limits, counted and not tried. Nothing was changed after the result was seen (P296, P297, P298).
 
 What this says of the first run: B-004 and F-007 draw their swings as whole lines, and each of their schedule sheets is one page. The finder was right for those two offices and had met no other.
+
+<a id="result-of-the-schedule-reader"></a>
+### Result of the schedule read whole, on all 13 known floors (W1.258, 27 Dec 2026)
+
+The 26 saved readings run again with their saved AI answers: no AI call, the same places and the same doors. **Not blind:** these schedules were seen. From here on mark 2 counts only widths **read off a schedule**; a width measured on the plan is counted apart. Reading 1 / 2:
+
+| | Five floors built on | Eight floors of five more jobs |
+|---|---|---|
+| doors counted; with a printed width | 118; 111 | 133; 105 |
+| found | 104 / 103, unchanged | 71 / 79, unchanged |
+| **sure** before | 92 / 91 | 6 / 8 |
+| **sure** with the first change alone: a size not understood is a question | 92 / 91 | **0 / 0** |
+| **sure** with all of it | 92 / 91 | **0 / 0** |
+| **width read off a schedule, within 10%**, before | 100 / 100 (90%) | 2 / 2 (2%) |
+| the same, with all of it | 100 / 100 (90%) | **22 / 23 (21% / 22%)** |
+| width measured on the plan: doors, and within 10%, before | 6 / 6, 3 / 3 | 48 / 49, 16 / 17 |
+| the same, with all of it | 6 / 6, 3 / 3 | 28 / 28, 13 / 13 |
+| wrong size, wrong tag or false door without a flag | 0 / 0 | 0 / 0 |
+
+- **Mark 2 is still failed on the eight floors.** Read off a schedule: F-008 ground 11 / 11 of 25, F-008 first 10 / 11 of 40, F-012 ground 1 / 1 of 8, F-005 and F-011 none of 11 and 21.
+- **Every schedule-read width on these floors is a question,** none is sure. For 10 / 13 found doors of F-008 the only doubt is that the leaf's size is still to be settled: the hole is printed, its leaf is not.
+- The wrong width W1.257 names on F-012 was a measured one. It is still held and still flagged; it now counts among the measured.
+
+**Why a printed width is not read off the schedule** (83 / 82 of 105), the first cause:
+
+| Cause | Doors |
+|---|---|
+| no place held for the door (mostly dashed swings, P296) | 49 / 45 |
+| two tags as near to one door, or one to two (F-008) | 11 / 11 |
+| the row found, its size not readable: F-008 prints half millimetres (8), F-005 has heading words of its own (2) | 10 / 10 |
+| the plan prints no tag at the door (F-012) | 7 / 7 |
+| the leaf's heading does not say leaf (F-011) | 6 / 9 |
 
 ## What the documents in git cannot tell us
 

@@ -55,7 +55,7 @@ class Size:
 
 
 def tags_on(words: Sequence[Word], marks: Collection[str]) -> list[Tag]:
-    """Every place a mark of the schedule is printed, whole or in two parts side by side."""
+    """Every place a mark of the schedule is printed, whole or in two parts, side by side or one under the other."""
     want: dict[str, list[str]] = defaultdict(list)
     for m in marks:
         want[_key(m)].append(m)
@@ -68,12 +68,27 @@ def tags_on(words: Sequence[Word], marks: Collection[str]) -> list[Tag]:
     out = [Tag(m, _middle(b)) for t, b in words if (m := mark(t)) is not None]
     starts = [(t, b) for t, b in words if any(k.startswith(_key(t)) and k != _key(t) for k in want) and _key(t)]
     for t, b in starts:
+        if _key(t) in want:
+            continue
+        beside = []
         for u, c in words:
             gap = c[0] - b[2]
-            if (m := mark(t + u)) is not None and _key(u) and _key(t) not in want and abs(_middle(c)[1] - _middle(b)[1]) < 0.5 * (b[3] - b[1]) and (
+            if (m := mark(t + u)) is not None and _key(u) and abs(_middle(c)[1] - _middle(b)[1]) < 0.5 * (b[3] - b[1]) and (
                     -0.5 * (b[3] - b[1]) <= gap <= SPLIT * (b[3] - b[1])):
-                out.append(Tag(m, ((b[0] + c[2]) / 2, _middle(b)[1])))
+                beside.append(Tag(m, ((b[0] + c[2]) / 2, _middle(b)[1])))
+        u, c = _below(b, words)
+        m = mark(t + u) if _key(u) and _key(u) not in want else None
+        if m is None or not beside:                           # a part beside and a part below: which is the tag's own is not told
+            out += beside if m is None else [Tag(m, (_middle(b)[0], (b[1] + c[3]) / 2))]
     return out
+
+
+def _below(b, words: Sequence[Word]) -> tuple[str, tuple]:
+    """The word on the next line, right under this one and in letters as high; "" for none."""
+    high = b[3] - b[1]
+    near = [(c[1] - b[3], u, c) for u, c in words if -0.5 * high <= c[1] - b[3] <= SPLIT * high and _middle(c)[1] > b[3]
+            and abs(_middle(c)[0] - _middle(b)[0]) <= 0.5 * high and high / SPLIT <= c[3] - c[1] <= SPLIT * high]
+    return min(near)[1:] if near else ("", b)
 
 
 def give_tags(tags: Sequence[Tag], doors: Mapping[str, Pt], swept: Mapping[str, Sequence[Sequence[Pt]]] | None = None) -> Given:

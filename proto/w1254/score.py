@@ -3,7 +3,8 @@
     python proto/w1254/score.py CONFIG.json RUN_DIR DOORS_DIR COUNTS_DIR SIZES_DIR PLAN_ID
 
 Rules: requirements/briefs/W1.254.md, "Scoring rules". RUN_DIR: the reading of walls and rooms with its score.json (which counted room is which held
-one). Reads DOORS_DIR/doors.json; writes DOORS_DIR/door_score.json; prints counts only.
+one). "within": widths read off a schedule only; "measured": those
+measured on the plan, apart (W1.258). Reads DOORS_DIR/doors.json; writes DOORS_DIR/door_score.json; prints counts only.
 """
 from __future__ import annotations
 
@@ -88,8 +89,10 @@ def score(config: Path, run: Path, new: Path, counts: Path, sizes: Path, plan_id
             r["size"] = "unclear, not scored"
         elif want is not None:
             part = y and (y["leaf_w"] if leaf is not None else y["hole_w"])
-            printed = part and (part[1] == "schedule" or bool(y["mark"]))                             # a doubtful printed size is held as assumed
-            r |= {"size": "none held" if not printed else "within 10%" if abs(part[0] / want - 1) <= WITHIN else "wrong", "of": "leaf" if leaf is not None else "hole"}
+            printed = part and part[1] in ("schedule", "assumed")                                    # a doubtful printed size is held as assumed
+            plan = y["hole_w"] if y and not printed and y["hole_w"][1] == "scaled" else None             # measured on the plan: counted apart
+            r |= {"size": "none held" if not printed else "within 10%" if abs(part[0] / want - 1) <= WITHIN else "wrong", "of": "leaf" if leaf is not None else "hole",
+                  "measured": None if plan is None else abs(plan[0] / want - 1) <= WITHIN}
             if y and y["mark"]:
                 r |= {"second_sheet": y["second_sheet"], "tag_right": key(y["mark"]) == key(z["tag"])}
         if y:
@@ -106,7 +109,8 @@ def score(config: Path, run: Path, new: Path, counts: Path, sizes: Path, plan_id
     lone = [y for y in lone if not any(math.dist(y["at"], p) <= 1.0 for p in lifts)]
     sized = [r for r in rows if r["size"] in ("within 10%", "wrong", "none held")]
     out = {"doors": len(rows), "lifts": len(lifts), "place": sum(r["place"] for r in rows), "found": sum(r["found"] for r in rows), "sure": sum(r["sure"] for r in rows),
-           "sized": len(sized), "within": sum(r["size"] == "within 10%" for r in sized), "none_held": sum(r["size"] == "none held" for r in sized),
+           "sized": len(sized), "within": sum(r["size"] == "within 10%" for r in sized), "measured": sum(r["measured"] is not None for r in sized), "measured_within": sum(bool(r["measured"]) for r in sized),
+           "none_held": sum(r["size"] == "none held" for r in sized),
            "wrong": sum(r["size"] == "wrong" for r in sized), "wrong_no_flag": sum(r["size"] == "wrong" and not r["doubts"] for r in sized),
            "hole_only": sum(r.get("of") == "hole" for r in sized), "false": len(lone), "false_no_flag": sum(not y["doubts"] for y in lone),
            "second_sheet": sum(r["second_sheet"] for r in rows), "wrong_tag": sum(r.get("tag_right") is False for r in rows),
