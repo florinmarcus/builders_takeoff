@@ -142,7 +142,7 @@ def _rooms(m: BimModel, st: str, rooms: Sequence[Room], asks: Sequence[ak.Ask]) 
             line(FLOOR, area.number, "m2", area.basis, (r.id, *cut), (r.source, *seen, *(m.holes[i].source for i in cut)), by + _less(m, cut, "the hole in it"))
         told = r.ceiling_told
         drawn = told is not None and r.ceiling == "flat"
-        basis = Basis.ASSUMED if not drawn else _weaker(top.basis, told.basis)
+        basis = Basis.ASSUMED if not drawn else top.basis
         if top.number >= h.SCRAP_M2:
             line(CEILING, top.number, "m2", basis, (r.id, *over), (r.source, *seen, *([told.source] if told else []), *(m.holes[i].source for i in over)),
                  "area inside the walls" + _less(m, over, "the hole in the floor above") + "; " + _ceiling_said(r), () if drawn else (h.CEILING,) if r.ceiling in ("flat", "not said") else (SLOPES,))

@@ -7,7 +7,7 @@ from dataclasses import replace
 
 import pytest
 
-from bim.bimmodel import Basis, HoleIn, Source, StoreyIn, Under, Value
+from bim.bimmodel import Basis, HoleIn, Source, StoreyIn, Told, Under, Value
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.elements import Edge
 from tests.test_bim_model import refuse
@@ -129,3 +129,13 @@ def test_an_area_printed_in_a_room_with_a_hole_is_not_used_for_its_floor():
     assert qty.floor_area(m, "R1").number == 12.4
     assert m.add_hole(HoleIn("00", box(0, 0, 1, 1), EYE, Basis.BY_EYE)).accepted
     assert qty.floor_area(m, "R1") == Value(pytest.approx(11.0), Basis.ASSUMED, q)
+
+
+def test_a_ceiling_is_known_no_better_than_what_told_us_it_is_flat():
+    m = new(*shell(), PARTITION)
+    q = m.ask("Is this ceiling flat?", "00", ("00",)).id
+    assert m.add_room(room(ceiling="flat", ceiling_told=Told(Basis.ASSUMED, SRC, q))).accepted
+    assert m.add_room(room(EAST, names=("Store",), label=((5, 1),), ceiling="flat", ceiling_told=Told(Basis.BY_EYE, EYE))).accepted
+    assert qty.ceiling_area(m, "R1") == Value(pytest.approx(12.0), Basis.ASSUMED, q) and qty.floor_area(m, "R1").basis is Basis.CALCULATED
+    assert qty.ceiling_area(m, "R2") == Value(pytest.approx(11.6), Basis.BY_EYE)
+    assert qty.rooms_by_storey(m)[0].ceiling.total.basis is Basis.ASSUMED

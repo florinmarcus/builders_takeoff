@@ -314,6 +314,13 @@ def test_a_bay_or_an_answer_does_not_settle_another_doubt_on_the_outline(cause, 
         assert x.basis is Basis.ASSUMED and said in x.questions and not x.waits
 
 
+def test_an_answer_does_not_hide_that_a_bay_was_read_by_eye():
+    two = (ask(4, ak.SPLIT, "one", rooms=((G, "Kitchen"),), corner=(2.1, 3.9), answer="two"),)
+    _, got = lines(readings(seen_g=[eye.Bay("Kitchen", (3.6, -0.3), 1.0, 0.6, 0.4, SEEN)]), two)
+    for item in (li.FLOOR, li.PERIMETER):
+        assert all(get(got, G, item, x).basis is Basis.BY_EYE and not get(got, G, item, x).clear for x in ("Kitchen", "Dining Room"))
+
+
 def test_a_bay_with_no_such_room_is_said():
     m, _ = lines(readings(seen_g=[eye.Bay("Lounge", (2.5, -0.3), 2.0, 1.4, 0.6, SEEN)]))
     assert any("bay was seen by eye" in q.cause for q in m.questions.values())

@@ -75,6 +75,8 @@ def split(answers: dict, a: Ask, up) -> dict | None:
             return None
         printed = room["printed_m2"]                          # of the whole: neither half may keep it, so it is checked against their sum
         both = sum(g.shoelace_area([tuple(e["from"]) for e in part]) for part in parts)
+        known = Basis(room["outline_basis"])                  # an answer settles where the line runs, and no other doubt
+        basis = (Basis.ASSUMED if a.waits else known if known in (Basis.ASSUMED, Basis.BY_EYE) else Basis.SAID).value
         out = {}
         for i, x in answers["rooms"].items():
             if i != rid:
@@ -84,7 +86,7 @@ def split(answers: dict, a: Ask, up) -> dict | None:
                 shape = [[tuple(e["from"]) for e in part]]
                 names = [z["name"] for z in answers["names_read"] if z["name"] in room["names"] and g.point_in(up(z["at"]), shape)]
                 out[f"{i}/{n}"] = {**room, "region": f"{room['region']}/{n}", "was": room["region"], "names": names, "loops": [part], "outline_m2": g.shoelace_area(shape[0]),
-                                   "outline_basis": (Basis.ASSUMED if a.waits or room["outline_basis"] == Basis.ASSUMED.value else Basis.SAID).value, "asked": a.number, "printed_m2": None, "printed_whole": (printed, both)}
+                                   "outline_basis": basis, "asked": a.number, "printed_m2": None, "printed_whole": (printed, both)}
         return {**answers, "rooms": out}
     return None
 

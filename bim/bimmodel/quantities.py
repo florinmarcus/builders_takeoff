@@ -271,8 +271,12 @@ def floor_area(model: BimModel, rid: str) -> Value:
 
 
 def ceiling_area(model: BimModel, rid: str) -> Value:
-    """The room's ceiling if it is flat, m2: as its floor, less the holes in the floor above and not those in its own."""
-    return _area_less(model, rid, holes_in_ceiling(model, rid))
+    """The room's ceiling if it is flat, m2: as its floor, less the holes in the floor above and not those in its own. Its basis is no better
+    than that of what told us it is flat."""
+    area, told = _area_less(model, rid, holes_in_ceiling(model, rid)), model.rooms[rid].ceiling_told
+    if told is None or told.basis not in (*UNANSWERED, Basis.BY_EYE, Basis.SAID):
+        return area
+    return _of([area, Value(0.0, told.basis, told.question)], lambda: area.number)
 
 
 def holes_in_floor(model: BimModel, rid: str) -> dict[str, float]:
