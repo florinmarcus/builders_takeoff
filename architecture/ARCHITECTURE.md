@@ -172,6 +172,7 @@ flowchart TD
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, level finders; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights, windows |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
+| [results/inside.md](results/inside.md) | what each run inside the building found, by date; nobody has to read it, no rule lives only there |
 | [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
