@@ -6,7 +6,7 @@ a line, nearest first. D17 numbers in brackets.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from itertools import pairwise
 
 from bim.bimmodel import geometry as g
@@ -25,6 +25,7 @@ from bim.bimmodel.elements import (
     Opening,
     OpeningIn,
     Pt,
+    Question,
     Refused,
     Source,
     StoreyIn,
@@ -71,14 +72,19 @@ def source_missing(source: Source) -> Refused | None:
                    {}, (), "Give the drawing, its page (from 1) and how the element was measured.")
 
 
-def basis_unanswered(measured: Sequence[tuple[str, Basis, str | None]], questions: set[str] | frozenset[str]
+def basis_unanswered(measured: Sequence[tuple[str, Basis, str | None]], questions: Collection[str]
                      ) -> Refused | None:
-    """An assumed or missing number carries the id of a question the BIM model holds (bim-model.md)."""
+    """An assumed or missing number carries the id of a question the BIM model holds; a number the estimator said, the id
+    of one that is answered (bim-model.md)."""
     for name, basis, question in measured:
         if basis in UNANSWERED and (question is None or question not in questions):
             known = "no question id" if question is None else f"question {question}, which is not asked"
             return Refused("basis-unanswered", f"The {name} is {basis.value} with {known}.", {}, (),
                            "Ask the question first (BimModel.ask: cause, storey, ids), then give its id.")
+        held = questions.get(question) if basis is Basis.SAID and isinstance(questions, Mapping) else None
+        if basis is Basis.SAID and (held is None or held.answer is None):
+            return Refused("basis-unanswered", f"The {name} is said by the estimator, and question {question} holds no answer.", {}, (),
+                           "Put the answer on its question first (BimModel.answer), then give the question's id.")
     return None
 
 
@@ -584,6 +590,16 @@ def bad_question(cause: str, storey: str, elements: Sequence[str]) -> Refused | 
         return None
     return Refused("bad-question", "A question needs a cause, a storey, and ids that are not blank.", {}, (),
                    "Name the cause in words, the storey, and the ids it covers.")
+
+
+def bad_answer(question: str, said: str, questions: Mapping[str, Question]) -> Refused | None:
+    """An answer has words and goes on a question held, which has no other answer yet."""
+    held = questions.get(question)
+    if held is not None and said.strip() and held.answer in (None, said):
+        return None
+    why = "is not asked" if held is None else "is answered already" if said.strip() else "has a blank answer"
+    return Refused("bad-answer", f"Question {question} {why}.", {}, (),
+                   "Give the id of a question held and the answer in words. A changed answer: build the BIM model again.")
 
 
 def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | list[tuple[Pt, Wall]]:

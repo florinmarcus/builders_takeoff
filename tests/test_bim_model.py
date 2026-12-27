@@ -500,8 +500,8 @@ def test_check5_walls_added_head_to_head_still_close():
 # ---- basis on every number, basis-unanswered, grouped questions (part B, ADR 0097) --------------------------
 
 def test_basis_the_list_is_fixed():
-    assert [b.value for b in Basis] == ["dimensioned", "scaled", "calculated", "schedule", "inferred", "assumed",
-                                        "missing"]
+    assert [b.value for b in Basis] == ["dimensioned", "scaled", "calculated", "schedule", "inferred", "read by eye",
+                                        "said by the estimator", "assumed", "missing"]
 
 
 @pytest.mark.parametrize("basis", [Basis.DIMENSIONED, Basis.SCALED, Basis.CALCULATED, Basis.SCHEDULE, Basis.INFERRED])
