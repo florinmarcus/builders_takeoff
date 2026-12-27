@@ -9,13 +9,15 @@ smaller.
 
 ```mermaid
 flowchart LR
-    f["Florin<br/>decides, says yes"] <--> m["Manager session<br/>plans, briefs, reviews, merges"]
-    m -->|"brief with item ID"| s["Stream sessions<br/>(cloud)"]
-    m -->|"short side task"| fk["Forks and helper agents<br/>research, search, review"]
-    s -->|"report"| m
-    fk -->|"summary"| m
+    f["Florin<br/>decides, says yes"] <--> m["Manager session<br/>plans, briefs, checks, merges,<br/>archives; no product code"]
+    m -->|"first message:<br/>role and brief"| s["Developer: its own session,<br/>a fresh container;<br/>one piece, then stops"]
+    m -->|"asks for a check"| rv["Reviewer<br/>checks work it did not write,<br/>changes nothing"]
+    s -->|"report, or BLOCKED"| m
+    rv -->|"verdict"| m
+    s -.->|"short look-up or check"| fk["Sub-agent<br/>inside a session"]
+    m -.->|"short look-up or check"| fk
     s --> b[("branch")]
-    m --> b
+    m -->|"plans, briefs"| b
     b -->|"PR into main"| g{"changes .github/,<br/>a gate file or<br/>the reader core?"}
     g -- "no: checks green,<br/>push review ship" --> mm["manager merges<br/>(ADR 0011)"] --> main[("main")]
     g -- yes --> fm["Florin merges"] --> main
@@ -27,11 +29,23 @@ A PR that changes the checks themselves (`.github/` or a gate file), or the draw
 (`bim/reader/core/`, `tools/layers.json`; [the layer gates](testing.md#gates-that-enforce-the-layers)), is merged by Florin. There is no integration
 branch. After the merge, CI deletes the head branch.
 
+**Roles** ([ADR 0117](../../decisions/0117-three-roles-developers-are-separate-sessions.md)). How a session knows its
+role, and the table of who talks to whom, does what, never does what: [AGENTS.md, Your role](../../AGENTS.md). What the
+table does not say:
+
 - **Florin** owns decisions. The manager says what it will do in a few lines and waits for a yes.
-- **Manager** keeps the [work plan](../../requirements/workplan.md), writes briefs, reviews, merges branches.
-- **Stream sessions** do one item at a time from a brief, and report back: what changed, tests, what is left.
-- **Forks and helper agents** do short side tasks: web research, searching stored documents, blind reviews.
-  Their summaries go to the manager; their mistakes are checked before use.
+- **Manager**: keeps the [work plan](../../requirements/workplan.md). It starts each developer as a separate session,
+  with the role and the brief in the first message, and archives that session once its work is merged.
+- **Developer**: a separate session, not a sub-agent of the manager. Its report says what changed, the tests, what is
+  left. Its container starts fresh: no memory, no scratch files and no AWS login from earlier sessions. So **a brief must
+  stand on its own**: every input is in git, in S3 or in the first message, and it says if an AWS login is needed.
+- **Reviewer**: a session or a sub-agent that did not write the work. The headless review in the push gate is one too.
+- **Sub-agent** (also called a helper agent or a fork): still fine inside any session for a short look-up or check: web
+  research, searching stored documents, a blind review. It does not build a piece. Whoever started it checks its answer
+  before use.
+- **Written rules only**: no gate knows a session's role. The merge gate below checks the PR, not who merges it.
+- Older pages say "stream session", "builder" or "worker": read developer. In the big-picture gate below, "worker" is any
+  session or sub-agent that is started.
 - All sessions run in the cloud or on Florin's laptop. Nothing runs on a firm's laptop yet (the old plugin was removed, ADR 0095).
 
 ## The loop for one work item
@@ -316,12 +330,12 @@ the agent that built the gate against a list written first: 7 facts from princip
 
 ## Parking lot: priority, ship cap, weekly sweep (W1.37, ADR 0069)
 
-Florin, 14 Dec: the parking lot was a pile (135 open rows, none ranked). Now every row is ranked and a session knows
-what to pick up.
+Florin, 14 Dec: the parking lot was a pile (135 open rows, none ranked). Now every row is ranked and the manager knows
+what to plan next.
 
 ```mermaid
 flowchart LR
-    s(["session starts"]) --> t["top ship row<br/>python tools/parking.py"]
+    s(["manager plans<br/>the next piece"]) --> t["top ship row<br/>python tools/parking.py"]
     r["new parking-lot row"] --> g{"commit gate:<br/>priority set?<br/>ship rows at most 10?"}
     g -- no --> x["refused, reason"]
     w["weekly: parking.py --stale<br/>later rows unchanged 4 weeks"] --> d["Dropped section,<br/>unless someone argues"]
@@ -330,7 +344,7 @@ flowchart LR
 - **Priorities**: `ship` (first customer), `next` (score work), `later` (no rush). Stale or superseded rows move to
   the Dropped section with a reason and date; done rows are removed. IDs are never reused.
 - **Ship cap**: 10, in order, most important first. One in means one done or moved down. Florin approves the list.
-- **Every session**: the brief it was given, else the top `ship` row.
+- **What to do next**: a developer does the brief it was given, nothing else. The manager plans from the top `ship` row.
 - **Weekly sweep**: `python tools/parking.py --stale [--weeks N]` reads git blame dates of each `later` row's line;
   commits listed in `.git-blame-ignore-revs` (a whole-table reformat) are skipped so they do not reset the clock.
 - **Transition (W1.40)**: the push gate and CI judge a commit's parking lot only if it, or its first parent's, has
