@@ -260,7 +260,8 @@ where its title counts two.
 
 - **A file's name is a hint.** It proves nothing: kind, storey, number and revision come off the page. A code printed on the sheet that also stands in the file's name is taken as the sheet number
   where no label says it, and the record says so. A sheet that a file is named after is not asked for as missing.
-- **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table.
+- **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table;
+  "F. Ground Floor North Elevation" between E and G is a line of a list.
 - **Two lines, one title.** "FIRST FLOOR" over "CEILING PLAN", "GROUND FLOOR PLAN" over "AS EXISTING": lines of one height, one under the other, are joined before anything is read, unless each names
   a kind of drawing itself.
 - **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
