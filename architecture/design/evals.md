@@ -489,7 +489,8 @@ margin starts at 0. Verdict: "not proven: one job only; the margin holds 0".
 4. **One reading a side is allowed**, with a warning. Noise is then not measured, and flips look like gains.
 5. **An item that only becomes shaky** (both readings pass, then one) is in neither b nor c. It shows in the flips and the gain.
 6. **Large jobs weigh more** in the gain: B-004 holds 153 of the 347 rooms above. A floor nobody can read (F-002) thins the gain.
-7. **The count is an AI's and unchecked** ([standard](evals-standard.md#what-fools-us)). A change that copies its mistakes scores as better.
+7. **The count is an AI's, and no person has checked it.** A second AI found 0.6% of it wrong ([W1.270](evals-standard.md#how-far-we-trust-the-count)).
+   A change that copies its mistakes scores as better.
 8. **"Wrong with no flag" sees only what the scorer sees:** an area is checked only where the sheet prints one. A false door gone and
    another new on the same floor is not seen.
 9. **Nothing checks what is typed:** `--unseen`, the question asked (`--rooms`, `--doors`), or how many times it was run. Choose before the
