@@ -19,6 +19,13 @@ TURN_DEG = 35.0               # and turn by less than this from one to the next,
 ROUND_M = 0.015               # every joint of the curve lies this close to one circle
 PIECES = 4
 HIDDEN_M = 0.15               # as much of a curve as this may be hidden by what is drawn over it
+DASH_M = (0.006, 0.3)         # a dash of a curve drawn dashed; shorter is a dot, or a letter's piece
+DASHES = 4                    # as many dashes make a curve
+REGULAR = 1.6                 # dashes are even, and the gaps between them, when most are within this many times of the middle one
+MOST = 0.75                   # most: a dash may be cut short by what is drawn over it, a gap hidden with the dash beside it
+TANGENT_DEG = 8.0             # each dash runs along the circle
+OFF_M = 0.001                 # and an end of it may be drawn this far off
+STRAIGHT_M = 0.5              # dashes that follow each other this far on no circle, or on one twice a door's, are a straight line
 EVEN = 2.0                    # a piece at the end more than this many times as long as most is a straight line that runs on: a jamb
 BESIDE_M = 0.12               # hinge and shut edge stand this close to the wall's body: a frame, a stop
 ALONG_DEG = 12.0              # the shut leaf runs along the wall
@@ -79,11 +86,13 @@ class Candidate:
 
 
 def swings(drawn: Sequence[Line]) -> list[Swing]:
-    """Every door-sized curve among the lines: short pieces joined end to end, all turning one way, on one circle. A true curve comes
-    here cut into short pieces."""
+    """Every door-sized curve among the lines: short pieces joined end to end, all turning one way, on one circle; or the same drawn as
+    dashes with even gaps. A true curve comes here cut into short pieces."""
     out: list[Swing] = []
     pieces = [s for s in drawn if JOIN_M < g.length(s) <= PIECE_M]
-    for chain in _chains(pieces):
+    for chain in [*_dashed(pieces, drawn), *map(_trimmed, _chains(pieces))]:
+        if any(_lies_on(chain, o.curve) for o in out):
+            continue                                          # a dash of a curve that is found
         s = _swing(chain, pieces)
         if s and not any(_same(s, o) for o in out):
             out.append(s)
@@ -174,9 +183,129 @@ def _chains(pieces: Sequence[Line]) -> list[list[Pt]]:
     return out
 
 
+def _dashed(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
+    """Curves drawn as dashes: even dashes that follow each other along one circle with even gaps, as lists of joints."""
+    dashes = _dashes(pieces, drawn)
+    at: dict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+    for i, d in enumerate(dashes):
+        for e in (0, -1):
+            at[_cell(d[e], HIDDEN_M)].append((i, e))
+
+    def ahead(chain: list[list[Pt]], mine: set[int]) -> list[tuple[float, int, list[Pt]]]:
+        """The dashes that carry on in line with the last one, nearest first, each with the gap before it."""
+        tip, way = chain[-1][-1], g.sub(chain[-1][-1], chain[-1][0])
+        x, y = _cell(tip, HIDDEN_M)
+        near = []
+        for i, e in (n for a in (-1, 0, 1) for b in (-1, 0, 1) for n in at.get((x + a, y + b), ())):
+            d = dashes[i] if e == 0 else dashes[i][::-1]
+            step = g.sub(d[0], tip)
+            if i not in mine and JOIN_M < (gap := math.hypot(*step)) <= HIDDEN_M and (
+                    max(abs(_turn(way, step)), abs(_turn(step, g.sub(d[-1], d[0])))) <= TURN_DEG):
+                near.append((gap, i, d))
+        return sorted(near)
+
+    def grown(i: int) -> tuple[list[list[Pt]], set[int]]:
+        """The run of dashes this one is in, both ways, as far as a door opens; empty: a straight line, or a curve that goes on in another size."""
+        mine, chain, run = {i}, [dashes[i]], math.dist(dashes[i][0], dashes[i][-1])
+        for _ in (0, 1):
+            while run <= RADIUS_M[1] * math.radians(SWEEP_DEG[1]):
+                c = _circle([p for d in chain for p in d]) if len(chain) >= DASHES else None
+                r = math.dist(chain[-1][-1], c) if c else math.inf
+                if len(chain) >= DASHES and run > STRAIGHT_M and r > 2 * RADIUS_M[1]:
+                    return [], mine                           # no door in any case: this only saves the walk
+                near = ahead(chain, mine)
+                on = next((n for n in near if c is None or all(abs(math.dist(p, c) - r) <= ROUND_M for p in n[2])), None)
+                if on is None:
+                    if c and any(_bends_on(chain, c, gap, d) for gap, _, d in near):
+                        return [], mine
+                    break
+                run += math.dist(chain[-1][-1], on[2][-1])
+                mine.add(on[1])
+                chain.append(on[2])
+            chain = [d[::-1] for d in reversed(chain)]
+        return chain, mine
+
+    out: list[list[Pt]] = []
+    used: set[int] = set()
+    for i in range(len(dashes)):
+        if i in used:
+            continue
+        chain, mine = grown(i)
+        if len(chain) >= DASHES and _regular([math.dist(d[0], d[-1]) for d in chain[1:-1]]) and (
+                _regular([math.dist(a[-1], b[0]) for a, b in zip(chain, chain[1:], strict=False)])) and _along_circle(chain):
+            used |= mine
+            out.append([p for d in chain for p in d])
+    return out
+
+
+def _bends_on(chain: Sequence[Sequence[Pt]], c: Pt, gap: float, d: Sequence[Pt]) -> bool:
+    """The next dash is one of these, bent the same way, though off their circle: the curve is round in two sizes."""
+    last = chain[-1]
+    if gap > REGULAR * max(math.dist(a[-1], b[0]) for a, b in zip(chain, chain[1:], strict=False)) or (
+            math.dist(d[0], d[-1]) > REGULAR * max(math.dist(x[0], x[-1]) for x in chain)):
+        return False                                          # of another line
+    due = _turn(g.sub(g.midpoint(last[0], last[-1]), c), g.sub(g.midpoint(d[0], d[-1]), c))          # as far as the circle turns to there
+    turn = _turn(g.sub(last[-1], last[0]), g.sub(d[-1], d[0]))
+    return turn * due >= due * due / 2                        # a straight line that runs on from the curve does not turn
+
+
+def _dashes(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
+    """The pieces that stand free, or a few joined end to end and free at both ends, each as its joints: no line of any length ends
+    there. One drawn twice counts once."""
+    def once(lines):
+        return list({tuple(sorted((round(p[0] / JOIN_M), round(p[1] / JOIN_M)) for p in s)): s for s in lines}.values())
+    own = once(pieces)
+    every = [*own, *(s for s in drawn if g.length(s) > PIECE_M)]
+    at: dict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+    for i, s in enumerate(every):
+        for e in (0, 1):
+            at[_cell(s[e])].append((i, e))
+
+    def met(i: int, e: int) -> list[tuple[int, int]]:
+        x, y = _cell(every[i][e])
+        return [(j, f) for a in (-1, 0, 1) for b in (-1, 0, 1) for j, f in at.get((x + a, y + b), ())
+                if (j, f) != (i, e) and math.dist(every[j][f], every[i][e]) <= JOIN_M]
+    out = []
+    seen: set[int] = set()
+    for i, s in enumerate(own):
+        for e in (0, 1):
+            if i in seen or met(i, e):
+                continue
+            chain, j, far = [s[e], s[1 - e]], i, 1 - e          # from its free end on
+            seen.add(i)
+            while len(on := met(j, far)) == 1 and on[0][0] not in seen:
+                j, far = on[0][0], 1 - on[0][1]
+                seen.add(j)
+                chain.append(every[j][far])
+            if not on and DASH_M[0] <= math.dist(chain[0], chain[-1]) <= DASH_M[1]:
+                out.append(chain)
+    return out
+
+
+def _lies_on(chain: Sequence[Pt], curve: Sequence[Pt]) -> bool:
+    return all(min(g.distance_to_segment(p, s) for s in zip(curve, curve[1:], strict=False)) <= ROUND_M for p in chain)
+
+
+def _regular(sizes: Sequence[float]) -> bool:
+    middle = sorted(sizes)[len(sizes) // 2]
+    return sum(middle / REGULAR <= n <= middle * REGULAR for n in sizes) >= MOST * len(sizes)
+
+
+def _along_circle(chain: Sequence[Sequence[Pt]]) -> bool:
+    """Every dash runs along the circle they lie on, not across it."""
+    c = _circle([p for d in chain for p in d])
+    if c is None:
+        return False
+    for d in chain:
+        a, b = d[0], d[-1]
+        off = abs(90 - abs(_turn(g.sub(g.midpoint(a, b), c), g.sub(b, a))))
+        if off > TANGENT_DEG + math.degrees(math.atan2(2 * OFF_M, math.dist(a, b))):
+            return False
+    return True
+
+
 def _swing(chain: Sequence[Pt], pieces: Sequence[Line]) -> Swing | None:
     """The door's curve the joints draw, or None: they lie on one circle, of a leaf's size, open as far as a door."""
-    chain = _trimmed(chain)
     c = _circle(chain) if len(chain) > PIECES else None
     if c is None:
         return None
@@ -235,8 +364,8 @@ def _same(s: Swing, o: Swing) -> bool:
         min(max(math.dist(a, b) for a, b in zip(s.ends, e, strict=True)) for e in (o.ends, o.ends[::-1])) < 0.1)
 
 
-def _cell(p: Pt) -> tuple[int, int]:
-    return math.floor(p[0] / JOIN_M), math.floor(p[1] / JOIN_M)
+def _cell(p: Pt, size: float = JOIN_M) -> tuple[int, int]:
+    return math.floor(p[0] / size), math.floor(p[1] / size)
 
 
 def _turn(a: Pt, b: Pt) -> float:

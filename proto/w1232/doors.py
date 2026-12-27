@@ -1,11 +1,11 @@
 """Scratch (W1.254): the inside doors of a floor. Code finds each place on a held wall where a door may stand; a fresh AI session says, by id,
 what it is; code gives the wall, the place, the tag and the printed size, and offers it to the BIM model (design: bim-reader-job.md, "Inside doors").
 
-    python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved]
+    python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved | --keep EARLIER_OUT_DIR]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "plans": [pdf ...]}: the door schedules, and
 other plans of the same floor that may print the tags. Writes OUT_DIR: words.json (the AI's answer) and doors.json. `--saved`: the answer that is there
-already, no AI call.
+already, no AI call. `--keep`: an earlier run of the same reading; its answers stand for the places that have not changed, and the AI is asked about the others only.
 """
 from __future__ import annotations
 
@@ -52,6 +52,7 @@ from bim.reader.job.sheet_fit import fit
 from bim.reader.scale import scale_of
 from bim.reader.sheet_vectors import read_vectors
 
+SAME_M = 0.005                       # a place this near an earlier one is that place
 BESIDE_M = (0.15, 0.3, 0.5)          # how far past the wall's face to look for the room there
 
 
@@ -85,7 +86,18 @@ def sides(a: dict, h: Host, at: float) -> list[str | None]:
     return out
 
 
-def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool) -> None:
+def same_places(places: dict, hosts: dict, before: dict, said: dict) -> dict[str, dict]:
+    """The earlier answer for each place that stands where it stood, found the same way."""
+    out = {}
+    for i, c in places.items():
+        p = point_on(hosts[c.wall], c.middle)
+        old = [n for n, x in before.items() if (x["wall"], x["how"], x["leaves"], x["broken"]) == (c.wall, c.how, c.leaves, c.broken) and math.dist(x["at"], p) < SAME_M]
+        if len(old) == 1 and old[0] in said:
+            out[i] = {"what": said[old[0]]}
+    return out
+
+
+def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool, keep: Path | None = None) -> None:
     cfg, more = json.loads(config.read_text()), json.loads(sheets.read_text())
     a, found = [json.loads((run / f"{n}.json").read_text()) for n in ("answers", "found")]
     scale, st = found["scale"], cfg["storey"]
@@ -100,13 +112,19 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
 
     def down(p):
         return p[0] / k, -p[1] / k
-    if not saved:
+    kept = same_places(places, hosts, *[json.loads((keep / "doors.json").read_text())[n] for n in ("places", "said")]) if keep else {}
+    kept = {i: x for i, x in kept.items() if i in asked}
+    fresh = [i for i in asked if i not in kept]
+    calls = int(not saved and bool(fresh))
+    if not saved and not fresh:
+        (new / "words.json").write_text(json.dumps({"K": kept}, indent=1))
+    if calls:
         shutil.rmtree(new / "pictures5", ignore_errors=True)
         (new / "pictures5").mkdir()
         lines = [([*around(*[[down(p) for p in w[f]] for f in ("face_a", "face_b")]), down(w["face_a"][0])],
                   (0.9, 0.4, 0) if w["how_found"] == "traced" else (0.6, 0, 0.6)) for w in a["walls"].values()]
         spots, listed = [], []
-        for i in asked:
+        for i in fresh:
             c, h = places[i], hosts[places[i].wall]
             p, q = point_on(h, c.start), point_on(h, c.end)
             lines.append(([down(p), down(q)], (0.9, 0, 0)))
@@ -118,6 +136,9 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             listed.append(f"- {i}: from {units(p, k)} to {units(q, k)}")
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures5", "plan", lines, places=spots)
         got = ask(new, (PROMPTS / "doors.v1.md").read_text() + "\n".join(listed), model, "words")["K"]
+        if set(got) != set(fresh):
+            raise SystemExit("the answer is refused: not the ids asked")
+        (new / "words.json").write_text(json.dumps({"K": {**kept, **got}}, indent=1))
     said = json.loads((new / "words.json").read_text())["K"]
     if set(said) != set(asked) or any(x["what"] not in WHAT for x in said.values()):
         raise SystemExit("the answer is refused: ids missing or unknown, or a word outside the set")
@@ -200,7 +221,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     out = {"doors": doors, "not_held": not_held, "outside": [{"id": i, "wall": places[i].wall, "at": point_on(hosts[places[i].wall], places[i].middle)} for i in outside],
            "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
-           "questions": len(m.questions), "ai_calls": 1}
+           "questions": len(m.questions), "ai_calls": calls, "asked_now": len(fresh) if calls else 0}
     (new / "doors.json").write_text(json.dumps(out, indent=1))
     clean = [d for d in doors if d["kind"] == "door" and not d["doubts"]]
     print(f"{len(places)} places, {len(outside)} outside; held {len(doors)}, sure {len(clean)}, not held {len(not_held)}; tags {len(tags)}, no door {len(unplaced)}; "
@@ -213,5 +234,6 @@ if __name__ == "__main__":
         ap.add_argument(n, type=Path)
     ap.add_argument("--model", default="opus")
     ap.add_argument("--saved", action="store_true")
+    ap.add_argument("--keep", type=Path)
     z = ap.parse_args()
-    main(z.config, z.run, z.sheets, z.out, z.model, z.saved)
+    main(z.config, z.run, z.sheets, z.out, z.model, z.saved, z.keep)

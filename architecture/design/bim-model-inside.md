@@ -1112,6 +1112,52 @@ What this says of the first run: B-004 and F-007 draw their swings as whole line
 | the leaf's heading does not say leaf (F-011) | 6 / 9 |
 | the size's heading has words of its own (F-005) | 2 / 2 |
 
+<a id="result-of-the-dashed-swings"></a>
+### Result of the dashed swings (W1.260, 27 Dec 2026)
+
+[The rule](bim-reader-job.md#inside-doors): dashes on one circle with even gaps are joined, then the tests of a whole curve. All 13 known floors, two saved readings. The saved answers of the AI stand; it was asked, with the same prompt, only about places that are new or changed. **Not blind:** these floors were seen. Reading 1 / 2:
+
+| | Five floors built on, before | now | Eight floors of five more jobs, before | now |
+|---|---|---|---|---|
+| **Found, in the right wall** | 104 / 103 of 118 | same | 71 / 79 of 133 (53% / 59%) | **102 / 106 (77% / 80%)** |
+| Most that could be (a wall held between the right rooms) | | | 115 / 119 | 115 / 119 |
+| Sure | 8 / 8 | same | 0 / 0 | 0 / 0 |
+| **Widths read off a schedule, within 10%** | 100 / 100 of 111 | same | 30 / 31 of 105 (29% / 30%) | **61 / 61 (58%)** |
+| Widths measured on the plan, within 10% | 3 / 3 of 6 / 6 | same | 5 / 5 of 20 / 20 | 10 / 10 of 19 / 19 |
+| Wrong size or wrong tag, flagged or not | 0 / 0 | same | 0 / 0 | 0 / 0 |
+| Places the AI is asked about | 117 / 116 | same | 111 / 119 | 141 / 146 |
+| of these, at no counted door | 6 / 5 | same | 16 / 20 | 18 / 23 |
+| False doors held, all with a question | 1 / 0 | same | 2 / 2 | 3 / 3 |
+| Refused by the BIM model validator, over another door | 0 / 0 | same | 15 / 15 | 5 / 5 |
+
+By floor:
+
+| Floor | Doors | Found before | **Found now** | Widths read off a schedule, now |
+|---|---|---|---|---|
+| F-005 ground | 12 | 2 / 2 | 5 / 5 (42%) | 0 / 0 of 11 |
+| F-008 ground | 25 | 21 / 21 | **25 / 25 (100%)** | 23 / 23 of 25 |
+| F-008 first | 40 | 14 / 19 | 30 / 34 (75% / 85%) | 37 / 37 of 40 |
+| F-009 ground | 16 | 12 / 12 | 12 / 12 (75%, its ceiling) | no schedule |
+| F-011 ground | 12 | 2 / 5 | 9 / 9 (75%) | 0 / 0 of 12 |
+| F-011 first | 9 | 3 / 3 | 4 / 4 (44%) | 0 / 0 of 9 |
+| F-012 ground | 10 | 9 / 9 | 9 / 9 (90%) | 1 / 1 of 8 |
+| F-012 first | 9 | 8 / 8 | 8 / 8 (89%) | no schedule |
+
+- **The dashes are nearly all won:** 31 / 27 of the 34 / 30 doors missed for them. The mark of 80% over all eight floors is just missed: 76.7% and 79.7%.
+- **No false curve is held as a door.** The one new false door is a real door held twice, in the two walls that stand face to face there, with a question on it. New places at no counted door are mostly outside doors drawn dashed: code leaves out 7 / 7 more of them by itself, and the AI was asked about 2 / 3 more.
+- **Two rounds.** The first gave the numbers above. The second changed one thing: a single long dash was also read as a curve of its own, so one door was offered two or three times (F-012, and there before this work). Found and widths off a schedule did not move; refused adds fell from 18 / 18 to 5 / 5. The rule was then made shorter and given more drawn cases, with the same numbers.
+- **16 AI calls,** 12 and then 4, for 165 and 10 places. The floors built on needed none.
+
+Why the doors still missed are missed (31 / 27), and why a printed width is not read (44 / 44 of 105):
+
+| Missed door | Doors | | Width not read | Doors |
+|---|---|---|---|---|
+| a room beside it is not held as counted | 14 / 10 | | no place held for the door | 13 / 13 |
+| a sliding or pocket door (P298) | 9 / 9 | | the leaf's heading does not say leaf (F-011, P297) | 12 / 12 |
+| the wall at the door is not held | 4 / 4 | | the size's heading has words of its own (F-005, P297) | 7 / 7 |
+| the curve is found, and goes to another wall or to none (P299) | 3 / 3 | | the plan prints no tag at the door (F-012) | 7 / 7 |
+| drawn shut, no swing (P292) | 1 / 1 | | two tags as near (F-008, F-011) | 5 / 5 |
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
