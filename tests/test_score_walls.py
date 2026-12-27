@@ -28,10 +28,24 @@ def test_a_courtyard_is_measured_outward_and_a_step_changes_nothing():
     assert sc.total(sc.lay(outside(step)), True) == pytest.approx(32 - 4 * 0.3, abs=0.01)
 
 
-def test_held_walls_run_to_the_corner_or_not_give_the_same_girth():
-    held = [W("W1", True, (0, .15), (10, .15), .3), W("W2", True, (0, 5.85), (10, 5.85), .3),
-            W("W3", True, (.15, 0), (.15, 6), .3), W("W4", True, (9.85, .3), (9.85, 5.7), .3)]
-    assert sc.total(sc.lay(held), True) == pytest.approx(30.8, abs=0.05)
+def ring(across, up):
+    """Four held walls; the two pairs start and stop this far inside the outer corner."""
+    return [W("W1", True, (across, .15), (10 - across, .15), .3), W("W2", True, (across, 5.85), (10 - across, 5.85), .3),
+            W("W3", True, (.15, up), (.15, 6 - up), .3), W("W4", True, (9.85, up), (9.85, 6 - up), .3)]
+
+
+@pytest.mark.parametrize("ends", [(0, .3), (.3, 0), (.15, .15), (0, 0), (0, .15)])
+def test_however_the_held_walls_meet_at_a_corner_the_girth_is_the_same(ends):
+    assert sc.total(sc.lay(ring(*ends)), True) == pytest.approx(30.8, abs=0.1)
+
+
+def test_a_corner_left_open_is_not_filled():
+    assert sc.total(sc.lay(ring(.3, .3)), True) == pytest.approx(2 * 9.4 + 2 * 5.4, abs=0.1)
+
+
+def test_an_inside_wall_that_runs_to_the_middle_of_an_outside_one_stops_at_its_face():
+    walls = [*ring(0, .3), W("I1", False, (5, .15), (5, 5.85), .1)]
+    assert sc.total(sc.lay(walls), False) == pytest.approx(5.4, abs=0.03)
 
 
 def test_a_printed_length_wins():

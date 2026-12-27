@@ -47,19 +47,51 @@ def off(p, w: Wall) -> tuple[float, float]:
     return abs(dx * uy - dy * ux), max(0.0, -t, t - long)
 
 
+def lean(v: Wall, w: Wall) -> float:
+    """The angle between two walls, 0 to 90 degrees."""
+    d = [math.degrees(math.atan2(x.b[1] - x.a[1], x.b[0] - x.a[0])) for x in (v, w)]
+    return abs((d[0] - d[1] + 90) % 180 - 90)
+
+
+def points(w: Wall) -> list[tuple[float, float]]:
+    n = max(1, round(math.dist(w.a, w.b) / STEP))
+    return [(w.a[0] + (w.b[0] - w.a[0]) * (i + 0.5) / n, w.a[1] + (w.b[1] - w.a[1]) * (i + 0.5) / n) for i in range(n)]
+
+
+def corner_left(w: Wall, x: Wall) -> float:
+    """How far w may still run into the body of x, already laid. Where two walls of one kind meet, the corner counts as one
+    thickness in all, whether one runs through it, or both stop at each other's centre line (as the reader holds them)."""
+    if w.outside != x.outside or lean(w, x) < 45:
+        return 0.0
+    into = sum(side <= w.thick / 2 and past <= x.thick for side, past in (off(p, w) for p in points(x))) * STEP
+    return x.thick * max(0.0, 1 - into / w.thick) if w.thick else 0.0
+
+
 def lay(walls: list[Wall]) -> list[Bit]:
-    """No length twice: outside first, longest first; what lies in the body of a wall already laid does not count.
-    An edge of a counted line round the building is whole as it is: its corners are taken off already."""
+    """No length twice: outside first, longest first; what lies in the body of a wall already laid does not count, but for
+    its share of a corner. An edge of a counted line round the building is whole: its corners are taken off already."""
     done, bits = [], []
     for w in sorted((w for w in walls if math.dist(w.a, w.b) > 0), key=lambda w: (not w.outside, -math.dist(w.a, w.b))):
-        long = math.dist(w.a, w.b)
-        n = max(1, round(long / STEP))
-        for i in range(n):
-            p = tuple(w.a[k] + (w.b[k] - w.a[k]) * (i + 0.5) / n for k in (0, 1))
-            if w.length is not None or not any(side <= x.thick / 2 and past == 0 for x in done for side, past in [off(p, x)]):
-                bits.append(Bit(w, p, (w.length if w.length is not None else long) / n))
+        at = points(w)
+        mid = ((w.a[0] + w.b[0]) / 2, (w.a[1] + w.b[1]) / 2)
+        left = {id(x): corner_left(w, x) for x in done} if w.length is None else {}
+
+        def twice(p, x, left=left, mid=mid):
+            side, past = off(p, x)
+            if side > x.thick / 2 or past > 0:
+                return False
+            deep = x.thick / 2 + (side if across(p, x) * across(mid, x) < 0 else -side)
+            return deep > left[id(x)] or off(mid, x)[0] <= x.thick / 2
+        for p in at:
+            if w.length is not None or not any(twice(p, x) for x in done):
+                bits.append(Bit(w, p, (w.length if w.length is not None else math.dist(w.a, w.b)) / len(at)))
         done.append(w)
     return bits
+
+
+def across(p, w: Wall) -> float:
+    """On which side of w's line p lies: the sign."""
+    return (p[0] - w.a[0]) * (w.b[1] - w.a[1]) - (p[1] - w.a[1]) * (w.b[0] - w.a[0])
 
 
 def total(bits, outside: bool) -> float:
@@ -68,11 +100,9 @@ def total(bits, outside: bool) -> float:
 
 def beside(bit: Bit, walls: list[Wall]) -> Wall | None:
     """The nearest wall beside this bit, or None."""
-    def lean(w):
-        d = [math.degrees(math.atan2(x.b[1] - x.a[1], x.b[0] - x.a[0])) for x in (w, bit.wall)]
-        return abs((d[0] - d[1] + 90) % 180 - 90)
-    near = [(max(off(bit.at, w)), w.id, w) for w in walls if math.dist(w.a, w.b) > 0 and lean(w) <= TURN]
-    return min(near)[2] if near and min(near)[0] <= NEAR else None
+    near = [(max(off(bit.at, w)), w) for w in walls if math.dist(w.a, w.b) > 0 and lean(w, bit.wall) <= TURN]
+    far, w = min(near, key=lambda x: x[0], default=(math.inf, None))
+    return w if far <= NEAR else None
 
 
 def ring_walls(corners, printed, thick: float, name: str, court: bool = False) -> list[Wall]:
