@@ -4,7 +4,7 @@
 door counts by size, and floor, ceiling, wall finish and skirting quantities by room. **Built (W1.228): step 1's part**
 (wall types; type, status and own height on inside walls; their checks; length and gross area by type). **Built
 (W1.232): rooms** between walls, their checks, floor and ceiling area by room, the empty regions and the
-[floor check](#the-floor-check). **The rest is designed, not built**: linings, inside doors, wall finish and skirting. Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
+[floor check](#the-floor-check). **Built (W1.254): inside doors**, their size, tag and count ([result](#result-of-inside-doors)). **The rest is designed, not built**: linings, wall finish and skirting. Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
 prices whole buildings, the second prices dry lining, partitions and decoration inside existing ones.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [bim model](bim-model.md) → **this page**.
@@ -301,7 +301,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | Step | What | What a firm gets | Mark, fixed before the run |
 |---|---|---|---|
 | **1** | **New partitions by type on one plan of B-002.** BIM model: `WallTypeIn`; type, status and height on inside walls; the `thickness`, `type-*`, `status-*`, `inside-height`, `lining-is-wall` checks; length and gross area by type. Reading: see below | **second firm: partition length and gross area by type**, each wall with its source; length alone where no height is printed | 80% of the partition runs counted by eye beforehand are held, and no lining among them; length by type within 10% of the length measured by hand on that count. Area is compared with our calibrated take-off and reported, not a mark: height is not known to be there |
-| 2 (the BIM model's part built, the reading not: [W1.254](../../requirements/briefs/W1.254.md)) | Doors and openings in inside walls, on B-004's known floors and F-007's ground floor first, not on step 1's partitions; the door schedule's sizes | door count by size; partition net area, both faces | fixed by the manager, 27 Dec, in place of "the count equals the count by eye": 80% of counted inside doors found in the right wall; of those with a printed leaf size, 80% with the held leaf's width within 10%; no false door without a flag. Net area is reported, not a mark: every partition with a door has one, or its missing number is named |
+| 2 (built, [marks met on four of five floors](#result-of-inside-doors); five more jobs not run yet: [W1.254](../../requirements/briefs/W1.254.md)) | Doors and openings in inside walls, on B-004's known floors and F-007's ground floor first, not on step 1's partitions; the door schedule's sizes | door count by size; partition net area, both faces | fixed by the manager, 27 Dec, in place of "the count equals the count by eye": 80% of counted inside doors found in the right wall; of those with a printed leaf size, 80% with the held leaf's width within 10%; no false door without a flag. Net area is reported, not a mark: every partition with a door has one, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
 | 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks), [W1.246](#result-of-ends-run-on), outside corners [W1.247](#result-of-outside-corners), [W1.248](#result-of-one-word-one-slit)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
@@ -984,6 +984,30 @@ printed for the room, so the sheet may count the cupboard in; the frozen count p
 **Lines that may be a glass screen, joined with no rounded keys** (P291, found by the review of W1.249). No line is lost on the 30 readings. The 12 of W1.249 ask about the very same lines, so their answers stand. On B-004's middle floor one more line is found, in both
 readings; those 18 readings never had the glass question, so no AI was asked about it. Built again, every number in the table above is the same.
 
+<a id="result-of-inside-doors"></a>
+### Result of the inside doors on two jobs (W1.254, 27 Dec 2026)
+
+[How a door is read](bim-reader-job.md#inside-doors). Saved walls and rooms, two readings, a fresh AI session for each floor and reading (10 calls). Scored on the frozen count and a list of printed widths frozen before any code. **Not a blind run:** the finder was
+built on these five floors, and code was fitted while the count of doors was in view. The widths and tags were opened only after code and prompt were committed. Reading 1 / 2:
+
+| Floor | Doors | At the right place | **Found, in the right wall** | Sure | With a printed width | **Held within 10%** |
+|---|---|---|---|---|---|---|
+| B-004 basement | 19 | 17 / 17 | **10 / 10 (53%)** | 10 / 10 | 16 | **11 / 11 (69%)** |
+| B-004 ground | 30 | 29 / 29 | 29 / 28 (97% / 93%) | 20 / 19 | 26 | 26 / 26 (100%) |
+| B-004 first | 35 | 33 / 33 | 33 / 33 (94%) | 31 / 31 | 35 | 31 / 31 (89%) |
+| B-004 fifth | 25 | 23 / 23 | 23 / 23 (92%) | 23 / 23 | 25 | 23 / 23 (92%) |
+| F-007 ground | 9 | 9 / 9 | 9 / 9 (100%) | 8 / 8 | 9 | 9 / 9 (100%) |
+| **All** | **118** | **111 / 111** | **104 / 103 (88% / 87%)** | **92 / 91 (78% / 77%)** | **111** | **100 / 100 (90%)** |
+
+- **No false door, wrong size or wrong tag without a flag,** in either reading. One place that is no inside door was held in reading 1, with three questions on it. No size was wrong, flagged or not.
+- **91 of the 100 sizes came through the second sheet** (B-004's setting-out plans), in each reading. All 91 tags are the listed ones.
+- **The basement fails both marks.** At most 11 of its 19 doors have a held wall between the right two rooms (known before the build). Seven more doors stand at the right place, where the walls held do not show both rooms. Four of its doors print no tag on any sheet we read.
+- **Doors missed, 7:** 6 are drawn closed with no swing, so code marks no place (P292); 1 has no wall held.
+- **Widths missed, 11:** 5 of those closed doors; 4 with no tag printed; 2 tags too near to two doors.
+- **Found, not sure, 12 / 12:** the schedule names a room by another name than the plan, 6; no tag stands by it, 3; its tag stands as near to another door, 2; the wall is drawn right through, 1.
+- **Net areas: none has a number.** Each partition with a door names what is missing: its height, which these readings do not have.
+- Lift doors (6) are not in the numbers; none was held as a door.
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
@@ -1035,5 +1059,5 @@ Planned, not built:
 | Planned | What |
 |---|---|
 | `bim/bimmodel/elements.py`, `bimmodel.py`, `rules.py` | `add_lining` and its checks |
-| `bim/bimmodel/quantities.py` | net areas, linings, wall finish and skirting |
+| `bim/bimmodel/quantities.py` | net areas by type, linings, wall finish and skirting |
 | `bim/reader/labels.py` | step 6: the closed sets above; one thickness range shared with the BIM model, not its own copy |
