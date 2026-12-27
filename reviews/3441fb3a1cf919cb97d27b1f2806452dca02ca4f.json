@@ -1,0 +1,63 @@
+{
+  "tree": "3441fb3a1cf919cb97d27b1f2806452dca02ca4f",
+  "head": "7e216f72713e02d931df0c01f1e6b6033b028a80",
+  "base": "6d78dddd544f1b6f84963c1367c12a51610bed9a",
+  "branch": "claude/bim-w1.254",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T02:04:05Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.254.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.254.md",
+      "problem": "The brief calls itself step 2 of the build order but contradicts that row in `architecture/design/bim-model-inside.md`. The row builds doors on step 1's B-002 partitions. Its mark is that the door count equals the count by eye, and every partition with a door has a net area or a named missing number. The brief builds on B-004, fixes different marks (80% in the right wall, width within 10%, no unflagged false doors) and leaves net areas out of the part B plan. It does not say which wins, and the design is the source of truth, so a part B session would have to guess the job, the marks and whether net areas are in scope.",
+      "fix": "Add a line saying these marks and the B-004 start replace row 2 of the build order, and that part B's first PR updates that row. Or change the row in this change. Either way, say whether partition net area is part of B or moved to a later piece."
+    },
+    {
+      "file": "requirements/briefs/W1.254.md",
+      "problem": "Mark 2 says 'the width within 10%' without saying which width. The design holds two: `width`, the hole in the wall, and `leaf_size`, the leaf (for a pair, both leaves together). The brief also reports that F-007's schedule prints one leaf's width for its pair. The frozen list of 'the printed leaf width of each door' could therefore hold one leaf or both, and be scored against either the hole or the leaf, which can change pass or fail.",
+      "fix": "State that mark 2 compares the held `leaf_size` width (a pair: both leaves together) with the frozen list. Say how that list records a pair when only one leaf is printed (for example, record both the printed figure and the two-leaf total). Say what is compared when only a hole size is printed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.254.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.254.md",
+          "problem": "The brief calls itself step 2 of the build order but contradicts that row in `architecture/design/bim-model-inside.md`. The row builds doors on step 1's B-002 partitions. Its mark is that the door count equals the count by eye, and every partition with a door has a net area or a named missing number. The brief builds on B-004, fixes different marks (80% in the right wall, width within 10%, no unflagged false doors) and leaves net areas out of the part B plan. It does not say which wins, and the design is the source of truth, so a part B session would have to guess the job, the marks and whether net areas are in scope.",
+          "fix": "Add a line saying these marks and the B-004 start replace row 2 of the build order, and that part B's first PR updates that row. Or change the row in this change. Either way, say whether partition net area is part of B or moved to a later piece."
+        },
+        {
+          "file": "requirements/briefs/W1.254.md",
+          "problem": "Mark 2 says 'the width within 10%' without saying which width. The design holds two: `width`, the hole in the wall, and `leaf_size`, the leaf (for a pair, both leaves together). The brief also reports that F-007's schedule prints one leaf's width for its pair. The frozen list of 'the printed leaf width of each door' could therefore hold one leaf or both, and be scored against either the hole or the leaf, which can change pass or fail.",
+          "fix": "State that mark 2 compares the held `leaf_size` width (a pair: both leaves together) with the frozen list. Say how that list records a pair when only one leaf is printed (for example, record both the printed figure and the two-leaf total). Say what is compared when only a hole size is printed."
+        }
+      ],
+      "seconds": 31.6,
+      "tokens": {
+        "input": 221493,
+        "output": 4790
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 31.6,
+  "tokens": {
+    "input": 221493,
+    "output": 4790
+  }
+}
