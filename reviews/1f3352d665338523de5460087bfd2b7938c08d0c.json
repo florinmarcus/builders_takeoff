@@ -1,0 +1,53 @@
+{
+  "tree": "1f3352d665338523de5460087bfd2b7938c08d0c",
+  "head": "ed00b5d8cf851921a5a86937d2327304ce6689ad",
+  "base": "3ff9694a38fdc5bf0f66a75624c9137a859ee4f8",
+  "branch": "claude/bim-w1.262",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T08:01:31Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.262.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.262.md",
+      "problem": "\"The blind counts\" says the printed door widths are listed \"with W1.254's prompt unchanged\", but I found no such prompt in the repo. W1.254 only describes the list in prose, `proto/w1254/` holds only `score.py`, and the freeze table has no hash for it. A fresh session cannot run it unchanged or show that it did, and the printed-width mark depends on that list.",
+      "fix": "Before the first reading, commit the listing prompt as a versioned file (for example `proto/w1254/prompts/list_widths.v1.md`), link it from this brief and add its hash to the freeze table. If the original W1.254 text is lost, say so, commit a new prompt written from W1.254's description, including the fields `score.py` reads (`widths` with `mm` and `is`, `pair`, `leaf_is`), and drop the word \"unchanged\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.262.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.262.md",
+          "problem": "\"The blind counts\" says the printed door widths are listed \"with W1.254's prompt unchanged\", but I found no such prompt in the repo. W1.254 only describes the list in prose, `proto/w1254/` holds only `score.py`, and the freeze table has no hash for it. A fresh session cannot run it unchanged or show that it did, and the printed-width mark depends on that list.",
+          "fix": "Before the first reading, commit the listing prompt as a versioned file (for example `proto/w1254/prompts/list_widths.v1.md`), link it from this brief and add its hash to the freeze table. If the original W1.254 text is lost, say so, commit a new prompt written from W1.254's description, including the fields `score.py` reads (`widths` with `mm` and `is`, `pair`, `leaf_is`), and drop the word \"unchanged\"."
+        }
+      ],
+      "seconds": 31.6,
+      "tokens": {
+        "input": 245044,
+        "output": 4391
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 31.6,
+  "tokens": {
+    "input": 245044,
+    "output": 4391
+  }
+}
