@@ -1,0 +1,130 @@
+{
+  "tree": "750f29b3bd9aa9cd260e7f8eee5de22cb6ba11e6",
+  "head": "b6e9d704db76fe2ced17b6c4851a1d6943f0e993",
+  "base": "5c72ff0e07385297e5d47e113e2fb824761946c0",
+  "branch": "claude/bim-w1.284",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T20:36:42Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.284.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/answers.py",
+      "problem": "A `drops` answer is not applied to both readings, although architecture/design/questions.md says it is. `_taken_out` runs on each reading's own doubts. If only one reading doubts a door (one says 'no swing is drawn', the other does not) and the answer is 'No door there', only that reading loses it. If only the second reading doubted it, the door stays in the list's count and skirting. If only the first did, the second still holds it, so new 'differ' or 'only_second' doubts appear. `shorter` (`h.bare`) has the same per-reading gap. The tests pass the same reading twice, so they cannot catch this.",
+      "fix": "In `work`, collect the answered `drops` and `shorter` places from both readings. Map each element by its lasting name to each reading's own id, then apply the change to both readings, whether or not that reading has the doubt. Add tests where only the first reading, and only the second, doubts the door, asserting that the count and skirting drop it and no new difference question appears."
+    },
+    {
+      "file": "bim/joblist/answers.py",
+      "problem": "A valid answer can crash the run. The choices for `no_name` depend on the doubt's words (`qs.choices` offers `printed` only when the sheet's words are in the text, and `cupboard`/`hall` only when they are not), and both readings share one place. If the two readings differ on whether words are printed in the room, the offered choice (for example `printed`) is applied through `_put` to the other reading's doubt, and `qs.pick` raises ValueError.",
+      "fix": "Resolve each answer once per place, against the options offered for that Spot, and apply that resolved Choice to the doubts of both readings. Still raise for a key that is not among the offered options. Add a test where only one reading has the printed word and the offered choice is answered, in both directions."
+    },
+    {
+      "file": "proto/w1272/workbook.py",
+      "problem": "The workbook crashes after an ordinary answer. Answering \"no\" to a door (`door`, `way` or `no_width`) holds the house again without it, leaving only a `door_out` doubt. If no other place is left under that question, its id is gone from `got[\"questions\"]`, and `words[x[\"question\"]]` in the \"Your answers\" sheet raises KeyError. When the question does survive, `chosen()` cannot find the dropped place and prints the raw key (\"no\") instead of the words chosen.",
+      "fix": "In `house.py`, have each step carry the question's words and the chosen words, taken from the work before that answer (`first`, then each earlier step's work), where the question and its choices still exist. Have `workbook.py` print those. Add a case that answers the only door question \"no\" and builds the workbook."
+    },
+    {
+      "file": "proto/w1272/workbook.py",
+      "problem": "The Questions sheet says causes come with \"the one that can change most lines first\", as `questions.md` (\"The order\") also requires. The code re-sorts `got[\"questions\"]` by `-len(q[\"lines\"])`, which counts lines that only name the question. This throws away the order `Work.questions` worked out, so a name-only question can be listed above one that changes numbers.",
+      "fix": "Drop the re-sort and keep the order from `list.json`: `known = dict(enumerate(got[\"questions\"], len(asks) + 1))`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/answers.py",
+          "problem": "A `drops` answer is not applied to both readings, although architecture/design/questions.md says it is. `_taken_out` runs on each reading's own doubts. If only one reading doubts a door (one says 'no swing is drawn', the other does not) and the answer is 'No door there', only that reading loses it. If only the second reading doubted it, the door stays in the list's count and skirting. If only the first did, the second still holds it, so new 'differ' or 'only_second' doubts appear. `shorter` (`h.bare`) has the same per-reading gap. The tests pass the same reading twice, so they cannot catch this.",
+          "fix": "In `work`, collect the answered `drops` and `shorter` places from both readings. Map each element by its lasting name to each reading's own id, then apply the change to both readings, whether or not that reading has the doubt. Add tests where only the first reading, and only the second, doubts the door, asserting that the count and skirting drop it and no new difference question appears."
+        },
+        {
+          "file": "bim/joblist/answers.py",
+          "problem": "A valid answer can crash the run. The choices for `no_name` depend on the doubt's words (`qs.choices` offers `printed` only when the sheet's words are in the text, and `cupboard`/`hall` only when they are not), and both readings share one place. If the two readings differ on whether words are printed in the room, the offered choice (for example `printed`) is applied through `_put` to the other reading's doubt, and `qs.pick` raises ValueError.",
+          "fix": "Resolve each answer once per place, against the options offered for that Spot, and apply that resolved Choice to the doubts of both readings. Still raise for a key that is not among the offered options. Add a test where only one reading has the printed word and the offered choice is answered, in both directions."
+        }
+      ],
+      "seconds": 50.0,
+      "tokens": {
+        "input": 239606,
+        "output": 6591
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.4,
+      "tokens": {
+        "input": 72669,
+        "output": 1589
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/flows.md",
+        "decisions/0123-a-look-at-the-plan-is-asked-for-too.md",
+        "proto/w1272/house.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.284.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1272/workbook.py",
+          "problem": "The workbook crashes after an ordinary answer. Answering \"no\" to a door (`door`, `way` or `no_width`) holds the house again without it, leaving only a `door_out` doubt. If no other place is left under that question, its id is gone from `got[\"questions\"]`, and `words[x[\"question\"]]` in the \"Your answers\" sheet raises KeyError. When the question does survive, `chosen()` cannot find the dropped place and prints the raw key (\"no\") instead of the words chosen.",
+          "fix": "In `house.py`, have each step carry the question's words and the chosen words, taken from the work before that answer (`first`, then each earlier step's work), where the question and its choices still exist. Have `workbook.py` print those. Add a case that answers the only door question \"no\" and builds the workbook."
+        },
+        {
+          "file": "proto/w1272/workbook.py",
+          "problem": "The Questions sheet says causes come with \"the one that can change most lines first\", as `questions.md` (\"The order\") also requires. The code re-sorts `got[\"questions\"]` by `-len(q[\"lines\"])`, which counts lines that only name the question. This throws away the order `Work.questions` worked out, so a name-only question can be listed above one that changes numbers.",
+          "fix": "Drop the re-sort and keep the order from `list.json`: `known = dict(enumerate(got[\"questions\"], len(asks) + 1))`."
+        }
+      ],
+      "seconds": 30.6,
+      "tokens": {
+        "input": 92658,
+        "output": 4272
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 93.3,
+  "tokens": {
+    "input": 404933,
+    "output": 12452
+  }
+}

@@ -74,6 +74,9 @@ GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and 
         "no_width": ("Skirting", "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan.")}
 
 
+OURS = {"slopes": ("Ceiling area where it slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "not_scaled": ("Sizes checked against the printed ones", PLAN), "door_out": ("A door left out by your answer", PLAN)}
+
+
 def left_out(h: Held) -> list[NotMeasured]:
     """What is held and has no line, said by name: a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
     m, gone = h.model, {}
@@ -86,7 +89,8 @@ def left_out(h: Held) -> list[NotMeasured]:
         elif (long := li.skirting(h, r.id)[0].number) is not None and long < li.NO_LENGTH:
             gone["Skirting", r.id] = "No wall is left on any side of it.", PLAN
     ways = Counter(o.storey for o in m.openings.values() if o.kind == "opening")
-    return [NotMeasured(f"{what}: {li.called(m, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
+    return [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
+        NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()]
 
 

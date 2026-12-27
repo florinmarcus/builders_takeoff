@@ -118,6 +118,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only (the drawing reader's labels come from a Claude session) |
 | Plain quantities from the BIM model: wall and opening areas, centre line, outer girth; partitions by type, floor and ceiling areas, inside doors by size | `bim/bimmodel/quantities.py` | walls and openings: [bim-model.md](design/bim-model.md#storeys-and-wall-heights-w1207); inside: [bim-model-inside.md](design/bim-model-inside.md#the-quantities) | yes; run on real floors for partitions, rooms and doors |
 | The list of a whole job: floors, ceilings, skirting, doors, wall lengths; questions, answers, not measured (W1.272) | `bim/joblist/` | [quantities.md](design/quantities.md) | yes, on buildings drawn by code; run once on one known house; no accuracy shown |
+| The questions on that list: who can answer, one at a time, what each answer changed, the job as if we had stopped sooner (W1.284) | `bim/joblist/questions.py`, `answers.py` | [questions.md](design/questions.md) | yes, on buildings drawn by code and one known house; no person has answered yet |
 | The rest of the quantities, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
 | Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [golden-set.md](design/golden-set.md), [tech-golden.md](design/tech-golden.md) | yes |
@@ -151,6 +152,7 @@ flowchart TD
     bim --> bm["design/bim-model.md"]
     bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (all built but linings:<br/>designed)"]
     bim --> list["design/quantities.md<br/>the list of a whole job"]
+    list --> asked["design/questions.md<br/>its questions and answers"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
     arch --> rf["design/review-file.md"]
@@ -179,6 +181,7 @@ flowchart TD
 | [design/gates.md](design/gates.md) | every gate: what it checks, and how; for a session one has stopped, and for whoever changes one |
 | [design/golden-set.md](design/golden-set.md) | how the golden set and our calibrated take-offs are built, checked and changed; for the answer-key builder and the manager |
 | [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
+| [design/questions.md](design/questions.md) | the questions of that list: who can answer which, the order, what each answer does, what it changed, and what fewer questions would have cost (W1.284) |
 | [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |

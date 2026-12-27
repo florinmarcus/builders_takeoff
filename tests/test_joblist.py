@@ -725,6 +725,44 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
     assert any(x["what"] == "Garage" and x["before"].endswith("listed apart") for x in after["changes"]) and before["changes"] == []
 
 
+def test_the_workbook_says_an_answer_that_took_its_own_question_away(tmp_path: Path):
+    pytest.importorskip("openpyxl")
+    house, setting, saved = drawn_house(tmp_path)
+    from proto.w1272 import workbook
+    spots = {f"no_width|{st}|D1": "no" for st in (G, F)}
+    house.main(Path(saved("house.json", setting)), tmp_path / "out", Path(saved("a.json", {"answers": [{"question": "no_width", "spots": spots, "seconds": 3}]})))
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    assert "no_width" not in {q["id"] for q in got["questions"]} and got["steps"][0]["chosen"] == ["No door there"] and got["steps"][0]["asked"].endswith("Is there a door here?")
+    workbook.main(tmp_path / "out")
+
+
+def test_the_first_sheet_warns_only_of_what_the_answers_left_open_and_the_questions_keep_their_order(tmp_path: Path):
+    openpyxl = pytest.importorskip("openpyxl")
+    house, setting, saved = drawn_house(tmp_path)
+    from proto.w1272 import workbook
+    setting["storeys"][0]["by_eye"] = [{"kind": "hole", "room": "Garage", "sides": [9.0, 9.0], "corner": [5.1, 0.0], "below": [], "sheet": "S-1", "page": 1, "how": "a stair"}]
+
+    def sheets(out, spots):
+        given = {"answers": [{"question": "floor_hole", "spots": spots}] if spots else []}
+        house.main(Path(saved("house.json", setting)), tmp_path / out, Path(saved("a.json", given)))
+        workbook.main(tmp_path / out)
+        book = openpyxl.load_workbook(next((tmp_path / out).glob("*.xlsx")))
+        return " ".join(str(c.value) for row in book["Read me first"] for c in row), json.loads((tmp_path / out / "list.json").read_text()), book["Questions"]
+    first, got, sheet = sheets("one", None)
+    place, = next(q["spots"] for q in got["questions"] if q["id"] == "floor_hole")
+    assert "the totals are too high" in first and "too high" not in sheets("two", {place: "no"})[0]
+    assert all("too high" in sheets(n, {place: n})[0] for n in ("yes", "unknown"))
+    ids = [q["id"] for q in got["questions"]]
+    assert ids.index("finish") > ids.index("ceiling") and [r[2].value.split("\n")[0] for r in sheet.iter_rows(min_row=4) if r[1].value and r[1].value not in ("Answered",)][len(got["asks"]):] == [
+        q["cause"] for q in got["questions"]]
+
+
+def test_a_look_that_names_nothing_on_the_plan_is_an_error(tmp_path: Path):
+    house, setting, _ = drawn_house(tmp_path)
+    with pytest.raises(ValueError, match="has no R77"):
+        house.looks({**setting, "seen": [{"cause": "Is this one room?", "storey": G, "items": [li.FLOOR], "elements": ["R77"]}]})
+
+
 def test_a_doubt_from_the_marked_plans_reaches_every_total_its_room_is_in(tmp_path: Path):
     house, setting, saved = drawn_house(tmp_path)
     for x, room, size, at in zip(setting["storeys"], ("Utility", "Landing"), ([1.0, 1.0], [3.0, 2.0]), ([0.0, 4.0], [0.0, 0.0]), strict=True):      # a hole seen on each storey: no other floor is in doubt
@@ -739,7 +777,7 @@ def test_a_doubt_from_the_marked_plans_reaches_every_total_its_room_is_in(tmp_pa
     (was, _), (now, changes) = run("one", []), run("two", [{"cause": "Is this one room?", "storey": G, "items": [li.FLOOR], "elements": ["R3"]}])
     hit = {k for k in now if "Is this one room?" in now[k]["questions"]}
     assert hit == {(G, "Garage"), (G, li.TOTAL), (li.HOUSE, li.TOTAL)} and all(now[k]["status"] == "question" for k in hit)
-    assert was[li.HOUSE, li.TOTAL]["status"] != "question" and all(now[k] == {**was[k], "questions": now[k]["questions"]} for k in now if k not in hit)
+    assert was[li.HOUSE, li.TOTAL]["status"] != "question" and all(now[k] == {**was[k], "questions": now[k]["questions"], "asked": now[k]["asked"]} for k in now if k not in hit)
     assert not any(x["what"] == "Garage" for x in changes)    # the doubt is on the line before and after: nothing changed it
 
 
@@ -790,9 +828,9 @@ def test_the_first_sheet_says_when_a_house_total_is_itself_a_question(total, roo
     from proto.w1272.house import total_in_words
 
     def line(n, storey, what, m2, status, apart=False):
-        return {"n": n, "storey": storey, "item": li.FLOOR, "what": what, "quantity": m2, "unit": "m2", "status": status, "apart": apart, "questions": [DIFFER] if status == "question" else []}
+        return {"n": n, "storey": storey, "item": li.FLOOR, "what": what, "quantity": m2, "unit": "m2", "status": status, "apart": apart, "asked": ["differ"] if status == "question" else []}
     got = [line(1, G, "Hall", 12.0, room), line(2, G, "Shed", 5.0, "question", True), line(3, li.HOUSE, li.TOTAL, 12.0, total)]
-    assert total_in_words(got, li.FLOOR, {DIFFER: 6}) == f"Floor area, whole house: 12.0 m2. {want} Not in it: shed, 5.0 m2."
+    assert total_in_words(got, li.FLOOR, {"differ": 6}) == f"Floor area, whole house: 12.0 m2. {want} Not in it: shed, 5.0 m2."
     assert total_in_words(got[:2], li.FLOOR, {}) is None
 
 

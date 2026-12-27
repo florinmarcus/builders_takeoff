@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Questions about the drawings</title>
+<style>
+:root { --ink: #1c2733; --soft: #5a6876; --line: #cfd7df; --paper: #f4f6f8; --main: #1f3a5f; --pick: #e2ecf8; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: var(--ink); background: var(--paper); }
+header { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--line); padding: 10px 16px; display: flex; gap: 12px; align-items: center; }
+header .count { flex: 1; font-size: 15px; color: var(--soft); }
+.bar { height: 6px; background: #e3e8ed; border-radius: 3px; margin-top: 5px; }
+.bar div { height: 6px; background: var(--main); border-radius: 3px; }
+main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 23px; line-height: 1.25; margin: 0 0 8px; }
+p { margin: 0 0 10px; }
+.soft { color: var(--soft); font-size: 15px; }
+button { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 10px 16px; min-height: 46px; }
+button:focus-visible { outline: 3px solid #6fa3dc; outline-offset: 2px; }
+.choice { display: block; width: 100%; text-align: left; padding: 13px 16px; margin: 0 0 10px; border: 2px solid var(--line); }
+.choice b { display: block; font-size: 18px; }
+.choice span { display: block; font-size: 14px; color: var(--soft); }
+@media (hover: hover) { .choice:hover { border-color: #8fa3b8; } }
+.choice.on { border-color: var(--main); background: var(--pick); }
+.choice.on b::after { content: " (your answer)"; font-weight: 400; font-size: 14px; }
+.main { background: var(--main); border-color: var(--main); color: #fff; font-weight: 600; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.note { background: #fff6dc; border: 1px solid #ecd9a0; border-radius: 8px; padding: 9px 12px; font-size: 15px; }
+.all { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; min-height: 46px; cursor: pointer; }
+.all input { width: 21px; height: 21px; flex: none; }
+figure { margin: 0 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+figure > img { display: block; width: 100%; max-height: 66vh; object-fit: contain; cursor: zoom-in; }
+figcaption { display: flex; gap: 12px; align-items: flex-end; font-size: 15px; color: var(--soft); padding-top: 8px; }
+figcaption div:first-child { flex: 1; }
+.floor { position: relative; width: 92px; flex: none; border: 1px solid var(--line); line-height: 0; }
+.floor img { width: 100%; }
+.floor i { position: absolute; border: 2px solid #d9150f; background: rgba(217, 21, 15, .15); }
+#big { position: fixed; inset: 0; background: #fff; z-index: 5; overflow: auto; }
+#big img { width: max(100vw, 1500px); display: block; }
+#big button { position: fixed; right: 14px; top: 14px; }
+textarea { width: 100%; height: 170px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+table { border-collapse: collapse; width: 100%; background: #fff; font-size: 15px; margin: 14px 0; }
+td, th { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; vertical-align: top; }
+[hidden] { display: none !important; }
+@media (min-width: 900px) {
+  .two { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(330px, 1fr); gap: 24px; align-items: start; }
+}
+@media (max-width: 899px) {
+  main { padding: 12px; }
+  h1 { font-size: 20px; }
+  figure > img { max-height: 40vh; }
+}
+</style>
+</head>
+<body>
+<header>
+  <button id="back">Back</button>
+  <div class="count"><span id="count"></span><div class="bar"><div id="bar"></div></div></div>
+  <button id="stop">Stop here</button>
+</header>
+<main id="main"></main>
+<div id="big" hidden><img alt="The picture, larger"><button>Close</button></div>
+<script>
+"use strict";
+const DATA = /*DATA*/null;
+const mark = text => { let h = 0; for (const c of text) h = (Math.imul(h, 31) + c.codePointAt(0)) | 0; return h; };
+const KEY = "questions " + DATA.job + " " + mark(JSON.stringify([DATA.before, DATA.questions.map(q => q.places.map(p => [p.place, p.choices.map(c => c.key), p.why]))]));   // answers begun on another page never come up on this one
+const $ = id => document.getElementById(id);
+const steps = DATA.questions.flatMap((q, n) => q.places.map((p, k) => ({ q, p, n, k })));
+let said = {}, seconds = {}, order = [], at = -1, shown = null;                    // place -> choice; question -> seconds; questions as first answered; the step on screen
+
+function el(tag, props = {}, ...kids) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids.filter(x => x !== null && x !== undefined));
+  return e;
+}
+function keep() { try { localStorage.setItem(KEY, JSON.stringify({ said, seconds, order })); } catch (e) { /* nowhere to keep it: the page still works */ } }
+function kept() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+
+// What the answers so far leave with nothing to ask: worked out beforehand, one answer at a time.
+function gone() {
+  let out = new Set();
+  for (let n = 0; n < 9; n++) {                              // an answer that is itself needless makes nothing needless
+    const was = out;
+    out = new Set(steps.filter(({ p }) => p.place in said && !was.has(p.place)).flatMap(({ p }) => p.choices.find(c => c.key === said[p.place]).gone));
+    if (out.size === was.size && [...out].every(x => was.has(x))) break;
+  }
+  return out;
+}
+function live() { const out = gone(); return steps.map((s, i) => i).filter(i => !out.has(steps[i].p.place)); }
+
+// Time counts only while a question is on screen and the page is in view.
+let since = null;
+function clock() {
+  if (since !== null && shown) seconds[shown] = (seconds[shown] || 0) + (performance.now() - since) / 1000;
+  since = shown && !document.hidden ? performance.now() : null;
+}
+document.addEventListener("visibilitychange", clock);
+window.addEventListener("pagehide", () => { clock(); keep(); });
+
+function head(text, share) { $("count").textContent = text; $("bar").style.width = Math.round(share * 100) + "%"; }
+
+function screen(id, ...kids) {
+  clock();
+  shown = id;
+  since = null;
+  clock();
+  $("main").replaceChildren(...kids);
+  window.scrollTo(0, 0);
+}
+
+function start() {
+  at = -1;
+  $("back").hidden = $("stop").hidden = true;
+  const had = kept(), n = DATA.questions.length;
+  head(DATA.job, 0);
+  screen(null, el("h1", { textContent: n + " questions about the drawings" }),
+    el("p", { textContent: "One at a time, the one that matters most first. Some ask about more than one place on the plan: " + steps.length + " places in all." }),
+    el("p", { textContent: "Look at the picture and press the answer. Not sure? Press \"I don't know\". You can go back. You can stop at any time and still send what you have." }),
+    el("p", { className: "soft", textContent: "The page keeps the time each question takes, and no name. Nothing leaves this computer until you send the answers yourself." }),
+    el("div", { className: "row" },
+      had && had.order.length ? el("button", { className: "main", textContent: "Go on where I stopped", onclick: () => { ({ said, seconds, order } = had); go(live().find(i => !(steps[i].p.place in said))); } }) : null,
+      el("button", { className: had && had.order.length ? "" : "main", textContent: had && had.order.length ? "Start again" : "Start", onclick: () => { said = {}; seconds = {}; order = []; go(live()[0]); } })));
+}
+
+function picture(x) {
+  const open = () => { $("big").hidden = false; $("big").querySelector("img").src = x.img; $("big").scrollTo(0, 0); };
+  const [left, top, wide, high] = x.where.map(v => v * 100);
+  const mark = el("i");
+  Object.assign(mark.style, { left: left + "%", top: top + "%", width: wide + "%", height: high + "%" });
+  return el("figure", {}, el("img", { src: x.img, alt: "Part of the " + x.storey.toLowerCase() + " plan, with the place marked", onclick: open }),
+    el("figcaption", {}, el("div", {}, el("b", { textContent: x.storey }), x.rooms ? ": " + x.rooms : "", el("br"), "Press the picture to see it larger."),
+      el("div", { className: "floor", title: "Where it is on this floor" }, el("img", { src: DATA.floors[x.storey], alt: "" }), mark)));
+}
+
+function go(i) {
+  if (i === undefined) return end();
+  at = i;
+  const { q, p, k } = steps[i], here = live(), of = q.places.filter(x => here.some(j => steps[j].p === x)), nth = of.indexOf(p) + 1;
+  const asked = [...new Set(here.map(j => steps[j].n))], no = asked.indexOf(steps[i].n) + 1;
+  $("back").hidden = $("stop").hidden = false;
+  head("Question " + no + " of " + asked.length + (of.length > 1 ? ", place " + nth + " of " + of.length : ""), (no - 1) / asked.length);
+  const rest = of.slice(nth), same = rest.length && rest.every(x => x.choices.map(c => c.key + c.words).join() === p.choices.map(c => c.key + c.words).join());
+  const all = el("input", { type: "checkbox" });
+  const came = performance.now();
+  const answer = c => {
+    if (performance.now() - came < 350) return;               // the second press of a double press is no answer to the next question
+    for (const x of [p, ...(all.checked ? rest : [])]) said[x.place] = c.key;
+    if (!order.includes(q.id)) order.push(q.id);
+    clock();
+    keep();
+    go(live().find(j => j > i && !(all.checked && steps[j].n === steps[i].n)));
+  };
+  const choices = el("div", {}, ...p.choices.map(c => el("button", { className: "choice" + (said[p.place] === c.key ? " on" : ""), onclick: () => answer(c) }, el("b", { textContent: c.words }), el("span", { textContent: c.then }))));
+  const words = el("div", {}, el("h1", { textContent: q.text }), ...p.why.map(t => el("p", { className: "soft", textContent: t })),
+    p.moves ? el("p", { className: "soft", textContent: "It bears on " + p.moves + (p.moves > 1 ? " lines" : " line") + " of the list." }) : el("p", { className: "note", textContent: "Your answer changes no number in the list yet. We keep it." }),
+    same ? el("label", { className: "all" }, all, "Same answer here and in the next " + (rest.length > 1 ? rest.length + " places" : "place")) : null, choices);
+  screen(q.id, p.pictures.length ? el("div", { className: "two" }, el("div", {}, ...p.pictures.map(picture)), words) : words);
+}
+
+function result() {
+  const out = gone(), day = new Date().toISOString().slice(0, 10);
+  return { job: DATA.job, answers: DATA.before.concat(order.map(id => {
+    const q = DATA.questions.find(q => q.id === id), spots = {};
+    for (const p of q.places) if (p.place in said && !out.has(p.place)) spots[p.place] = said[p.place];
+    return { question: id, spots, seconds: Math.round((seconds[id] || 0) * 10) / 10, date: day };
+  }).filter(a => Object.keys(a.spots).length)) };
+}
+
+function end() {
+  at = steps.length;
+  $("back").hidden = false;
+  $("stop").hidden = true;
+  screen(null);                                               // stops the clock before the answers are read
+  const got = result(), text = JSON.stringify(got, null, 1), mine = got.answers.slice(DATA.before.length), left = new Set(live().filter(i => !(steps[i].p.place in said)).map(i => steps[i].n)).size;
+  const total = mine.reduce((n, a) => n + a.seconds, 0), done = el("p", { className: "soft" });
+  const area = el("textarea", { readOnly: true, value: text });
+  const word = (q, spots) => [...new Set(q.places.filter(p => p.place in spots).map(p => p.choices.find(c => c.key === spots[p.place]).words))].join("; ");
+  head(mine.length + " answered" + (left ? ", " + left + " left" : ""), left ? mine.length / (mine.length + left) : 1);
+  screen(null, el("h1", { textContent: left ? "Stopped: " + mine.length + " answered, " + left + " left" : "Done: " + mine.length + " answered" }),
+    el("p", { textContent: "It took " + Math.floor(total / 60) + " min " + Math.round(total % 60) + " s. Now save the answers as a file, or copy them and paste them into the chat." }),
+    el("div", { className: "row" },
+      el("button", { className: "main", textContent: "Save the answers as a file", onclick: () => {
+        const url = URL.createObjectURL(new Blob([text], { type: "application/json" })), a = el("a", { href: url, download: DATA.job + " answers.json" });
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        done.textContent = "Saved as \"" + DATA.job + " answers.json\", where this browser keeps its downloads.";
+      } }),
+      el("button", { className: "main", textContent: "Copy the answers", onclick: async () => {
+        let ok = false;
+        try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { area.focus(); area.select(); ok = document.execCommand("copy"); }
+        done.textContent = ok ? "Copied. Paste it into the chat." : "This browser would not copy it. Select the text below and copy it by hand.";
+      } }),
+      left ? el("button", { textContent: "Go on", onclick: () => go(live().find(i => !(steps[i].p.place in said))) }) : null),
+    done, area,
+    el("table", {}, el("tr", {}, el("th", { textContent: "Question" }), el("th", { textContent: "Your answer" }), el("th", { textContent: "Seconds" })),
+      ...mine.map(a => { const q = DATA.questions.find(q => q.id === a.question); return el("tr", {}, el("td", { textContent: q.text }), el("td", { textContent: word(q, a.spots) }), el("td", { textContent: Math.round(a.seconds) })); })));
+}
+
+$("back").onclick = () => { const before = live().filter(i => i < at); before.length ? go(before[before.length - 1]) : start(); };
+$("stop").onclick = () => end();
+$("big").onclick = () => { $("big").hidden = true; };
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("big").hidden = true; });
+start();
+</script>
+</body>
+</html>

@@ -41,6 +41,7 @@ flowchart LR
 | `bim/bimmodel/regions.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |
 | `bim/joblist/` | `architecture/design/quantities.md` |
+| `bim/joblist/questions.py`, `bim/joblist/answers.py` | `architecture/design/questions.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |
 | `evals/s3paths.py` | `architecture/design/data-map.md` |
