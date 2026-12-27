@@ -1,0 +1,75 @@
+{
+  "tree": "4e4292c71e58271d44fe01451df20cde76ebf500",
+  "head": "0932497dd995dd51a7e55c4f938bb7e73ea2e581",
+  "base": "b085defec6bc5c6cc28ebc910d5264d4c7cf336a",
+  "branch": "claude/evals-w1.273",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T14:24:07Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.273.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/reader_compare.py",
+      "problem": "An item that is counted as won can also be printed under \"Fewer wrong with no flag, but not none in every reading, so not won\", because `Item.fewer` excludes only `cured`, not `won`. Example (traced through the code): before, reading 1 is passed=True, wrong=1 and reading 2 is passed=False, wrong=0; after, both are passed=True, wrong=0. `before` is then (False, False) and `after` is (True, True), so the item is won and counted in b. But `cured` is False (min of the old wrong counts is 0) and `fewer` is True. The report then contradicts its own b count, and `look_lines` says these errors count neither for nor against.",
+      "fix": "Make `fewer` exclude every won item: `return sum(_wrong(self.new)) < sum(_wrong(self.old)) and not self.won` (`won` already includes `cured`). Add a case with the records above to tests/test_reader_compare_holes.py, asserting that b is 1 and that no \"Fewer wrong\" line is printed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/reader_compare.py",
+        "evals/reader_scores.py",
+        "tests/test_reader_compare_holes.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/reader_compare.py",
+          "problem": "An item that is counted as won can also be printed under \"Fewer wrong with no flag, but not none in every reading, so not won\", because `Item.fewer` excludes only `cured`, not `won`. Example (traced through the code): before, reading 1 is passed=True, wrong=1 and reading 2 is passed=False, wrong=0; after, both are passed=True, wrong=0. `before` is then (False, False) and `after` is (True, True), so the item is won and counted in b. But `cured` is False (min of the old wrong counts is 0) and `fewer` is True. The report then contradicts its own b count, and `look_lines` says these errors count neither for nor against.",
+          "fix": "Make `fewer` exclude every won item: `return sum(_wrong(self.new)) < sum(_wrong(self.old)) and not self.won` (`won` already includes `cured`). Add a case with the records above to tests/test_reader_compare_holes.py, asserting that b is 1 and that no \"Fewer wrong\" line is printed."
+        }
+      ],
+      "seconds": 38.0,
+      "tokens": {
+        "input": 143405,
+        "output": 4899
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "decisions/0120-holes-closed-in-the-reader-comparison.md",
+        "requirements/briefs/W1.273.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.9,
+      "tokens": {
+        "input": 135331,
+        "output": 3951
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 67.0,
+  "tokens": {
+    "input": 278736,
+    "output": 8850
+  }
+}
