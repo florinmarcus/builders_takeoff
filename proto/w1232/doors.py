@@ -206,7 +206,8 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],
-                          "leaf_w": [o.leaf_size.width.number, o.leaf_size.width.basis.value] if o.leaf_size else None})
+                          "leaf_w": [o.leaf_size.width.number, o.leaf_size.width.basis.value] if o.leaf_size else None,
+                          "leaf_h": [o.leaf_size.height.number, o.leaf_size.height.basis.value] if o.leaf_size else None, "fire": o.fire, "source": o.source.how})
         else:
             m.ask(f"a door found but not held: {r.message}", st, (i, c.wall))
             not_held.append({**row, "rule": r.rule, "message": r.message})
@@ -218,7 +219,10 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     for t in unplaced:
         m.ask(f"tag {t} is on a plan and no door was found by it", st, (t,))
     by_size = [vars(t) | {"sources": len(t.sources), "measured_widths": [v.number for v in t.measured_widths]} for t in qty.inside_doors_by_size(m)]
-    out = {"doors": doors, "not_held": not_held, "outside": [{"id": i, "wall": places[i].wall, "at": point_on(hosts[places[i].wall], places[i].middle)} for i in outside],
+    out = {"doors": doors, "not_held": not_held, "outside": [{"id": i, "wall": places[i].wall, "at": point_on(hosts[places[i].wall], places[i].middle), "mark": given.given.get(i),
+                                                                "hole": [rows[given.given[i]].hole_w, rows[given.given[i]].hole_h] if i in given.given else None} for i in outside],
+           "loose_tags": [{"mark": t.mark, "at": t.at, "hole": [rows[t.mark].hole_w, rows[t.mark].hole_h], "why": sorted(
+               {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "})} for t in tags if t.mark not in given.given.values()],
            "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
            "questions": len(m.questions), "ai_calls": calls, "asked_now": len(fresh) if calls else 0}
