@@ -1,0 +1,64 @@
+{
+  "tree": "fbbf0e187d93b26c4c52532573caa33f18ff352e",
+  "head": "63c34e10d6cc859c9ee16312921e09d991c65020",
+  "base": "3ff9694a38fdc5bf0f66a75624c9137a859ee4f8",
+  "branch": "claude/docs-w1.261",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T07:59:21Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.261.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "In \"One question per schedule column\", \"How it is kept\" stores who answered as the firm's staff number and says this means there is no personal data in stored records. That is false. A staff number identifies a person, so it is personal data. AGENTS.md rule 6 forbids personal data in stored records, and a builder following this design would store it.",
+      "fix": "Keep only the answer, the time, the forms shown and the schedule file's hash, with no identifier of a person. Remove \"who\" from that bullet and from the diagram node (\"who, when\"). If who answered must be kept, that needs Florin's decision and a new ADR first, and the doc must not call it non-personal data."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "\"When to ask\" says the question is asked with the first drawings sorted, before any door is read. \"What is asked\" requires the question to show how many doors wait on it, and only rows whose sole doubt is that column are asked about. Neither can be known before the schedule rows and doors are read, so a builder has to guess the stage or the count.",
+      "fix": "Choose one. Either ask after the schedules and doors are read, without holding up the run. Or ask at drawing-sort time, after reading the schedule files only, and show the number of schedule rows waiting instead of the number of doors."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "requirements/briefs/W1.261.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "In \"One question per schedule column\", \"How it is kept\" stores who answered as the firm's staff number and says this means there is no personal data in stored records. That is false. A staff number identifies a person, so it is personal data. AGENTS.md rule 6 forbids personal data in stored records, and a builder following this design would store it.",
+          "fix": "Keep only the answer, the time, the forms shown and the schedule file's hash, with no identifier of a person. Remove \"who\" from that bullet and from the diagram node (\"who, when\"). If who answered must be kept, that needs Florin's decision and a new ADR first, and the doc must not call it non-personal data."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "\"When to ask\" says the question is asked with the first drawings sorted, before any door is read. \"What is asked\" requires the question to show how many doors wait on it, and only rows whose sole doubt is that column are asked about. Neither can be known before the schedule rows and doors are read, so a builder has to guess the stage or the count.",
+          "fix": "Choose one. Either ask after the schedules and doors are read, without holding up the run. Or ask at drawing-sort time, after reading the schedule files only, and show the number of schedule rows waiting instead of the number of doors."
+        }
+      ],
+      "seconds": 34.7,
+      "tokens": {
+        "input": 263764,
+        "output": 4966
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 34.7,
+  "tokens": {
+    "input": 263764,
+    "output": 4966
+  }
+}
