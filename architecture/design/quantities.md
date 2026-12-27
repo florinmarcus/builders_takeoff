@@ -1,6 +1,6 @@
-# The list: quantities of a whole job, read from the BIM model (W1.280)
+# The list: quantities of a whole job, read from the BIM model (W1.281)
 
-**Purpose:** what the list holds, where each number comes from, and what makes a line a question. Run on one known house (F-007): no proof.
+**Purpose:** what the list holds, where each number comes from, and what makes a line a question. Run on one known house: no proof.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/joblist/`. Reads:
 > [bim-model.md](bim-model.md), [rooms and inside doors](bim-model-inside.md).
@@ -18,7 +18,7 @@ flowchart LR
     n["needs.py: what a house needs"] --> nm["not measured, and why"]
 ```
 
-Principles 1, 2, 4 and 7. `lines.py` reads a `BimModel` and its doubts, nothing else.
+Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts.
 
 <a id="doubts"></a>
 
@@ -43,7 +43,7 @@ questions as words, and there they become kinds. Words we do not know may change
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it. `lines._reached` says which
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
-**Clear** does not mean that anyone checked it.
+**Clear** does not mean checked.
 
 **A total is never better than its worst line.** `with_totals` works each total out from its lines; a doubt of its own stays on it, and the house
 takes its storeys' too. A later doubt goes on by `doubted`. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.
@@ -83,8 +83,9 @@ it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its tw
 
 ## Questions put to the estimator
 
-As [P276](bim-reader-job.md#one-question-per-schedule-column) says: as soon as the BIM model exists, only what the drawings cannot answer, each
-cause once, at most about 10. Until an answer comes the list stands on a named guess and its lines say they wait.
+Only what the drawings cannot answer, as soon as the BIM model exists. **We ask what the job needs: the number is measured, not limited**
+([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)). One at a time: an answer can settle others. Never the same thing twice: one cause in
+several places is one question that shows them all. The one that changes most comes first. Today a person writes them, in that order. Until an answer comes the list stands on a named guess and its lines say they wait.
 
 | Kind | Choices, and what the code does |
 |---|---|
@@ -95,8 +96,8 @@ cause once, at most about 10. Until an answer comes the list stands on a named g
 | `ceiling` | flat; or sloping: its area is a question |
 
 - An answer goes into an answers file, never into the list; one command makes everything again: `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
-- A name that two rooms have stops the run: say which by a place in it. So does a storey that is not there.
-- One that changes nothing (on a stair, on a room not read) says so.
+- A name that two rooms have stops the run: say which by a place in it. So does an unknown storey.
+- One that changes nothing says so.
 - Kept outside git: the answer and its date. **Never who.**
 
 ## Two readings
@@ -112,13 +113,13 @@ apart, in one only, other doors in a room, or in doubt in the second reading mak
 
 ## Tests
 
-`tests/test_joblist_doubts.py`: each kind of doubt and the lines it reaches; 40 houses drawn at random and what always holds. `tests/test_joblist.py`: the numbers, the
-answers, the one command (house: `tests/joblist_house.py`). `tests/test_bim_answers.py`.
+`tests/test_joblist_doubts.py`: each doubt and its lines; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the one command (house:
+`tests/joblist_house.py`).
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
-| `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | what a look at another sheet adds; the questions to the estimator; item to NRM 1 section |
-| `proto/w1272/` | scratch: the run, its checks, the workbook, the marked plans |
+| `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections |
+| `proto/w1272/` | scratch: run, checks, workbook, marked plans |

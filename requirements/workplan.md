@@ -12,7 +12,7 @@ firm look (Florin, 26 Dec).
 | Step | What a firm gets | For | State |
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
-| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 and W1.280 |
+| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 and W1.281 |
 | 3 | wall, floor and ceiling finishes, from the rooms | both | not designed |
 | 4 | floors, roof, foundations and the rest | first firm | not designed |
 | 5 | one live tender with each firm | both | after the holdout score |
@@ -35,7 +35,7 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 <a id="next"></a>
 Next, in order (27 Dec):
 
-1. join the front door (W1.274: a folder of PDFs in, the sheets, storeys and scale found) to the list (W1.280), so one command goes
+1. join the front door (W1.274: a folder of PDFs in, the sheets, storeys and scale found) to the list (W1.281), so one command goes
    from folder to list, with the questions asked as they arise (P276);
 2. bays left out in silence (P303), and other wrong areas with no question;
 3. the same whole run on the second firm's two practice jobs (ADR 0116's order again);
