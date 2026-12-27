@@ -1,0 +1,188 @@
+{
+  "tree": "c34e7eec465ce59c16f249fb4671a7f74842da94",
+  "head": "0aaadb22cad6ee90b06e319e89a2d61436ade305",
+  "base": "459b18d49297813b7f645b4df2486aba59b67de0",
+  "branch": "claude/bim-w1.272",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T15:14:03Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.272.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/asks.py",
+      "problem": "A split question with meanwhile \"two\", which `Ask` accepts, loses both rooms until it is answered. `held._changed` splits on `choice == \"two\"`, and `split` always marks the parts `Basis.SAID`. The question has no answer (not yet answered, or \"unknown\"), so `add_room` refuses both parts as basis-unanswered, unless some other doubt has already made the room assumed. Their floor, ceiling and skirting then drop out of the list. The module and design say the list stands on `meanwhile` until the answer comes.",
+      "fix": "In `split`, mark the parts `Basis.ASSUMED` while `a.waits`, and `Basis.SAID` only when the question is answered \"two\". Add a test with a split ask whose meanwhile is \"two\", unanswered and \"unknown\": both parts are held, nothing is refused, and their lines wait for that question."
+    },
+    {
+      "file": "bim/joblist/asks.py",
+      "problem": "`Ask.along` is not validated. `split` does `axis = 0 if a.along == \"y\" else 1`, so a typo or unknown value from HOUSE.json is silently treated as \"x\" and parts the room the wrong way (code guideline: an unknown value raises).",
+      "fix": "In `Ask.__post_init__`, raise ValueError unless `along` is \"x\" or \"y\", and add a test for it."
+    },
+    {
+      "file": "bim/joblist/lines.py",
+      "problem": "A door with no width crashes the list or silently drops skirting. The validator accepts a MISSING opening or leaf width, and `held._doors` passes it through (`value()` returns `none`). `_doubted` expects MISSING, but `_size` then runs `w.number * 1000` on None and raises TypeError. For a hole with no width, `skirting` returns a MISSING value and `_rooms` skips the room's perimeter line without saying so. `needs.not_measured` does not report it while other rooms on the storey have the line, and `left_out` does not name it. The brief requires that nothing is silently missing.",
+      "fix": "Make `_size` say the width was not read when `w.number` is None. Name each room whose skirting cannot be worked out, on the not-measured page or as a question, instead of only skipping it. Add a test with a door whose `hole_w` and `leaf_w` are `[None, \"missing\"]`."
+    },
+    {
+      "file": "bim/joblist/needs.py",
+      "problem": "An unanswered guess is reported as the estimator's answer. `Ask.choice` returns `meanwhile` while a question waits, and `meanwhile` may be 'not wet' or 'in, no skirting'. `li.no_skirting` then drops the room's skirting line, and `left_out` prints 'Left out by the answer to question N.' although nobody answered. No remaining line or total says it waits for that question.",
+      "fix": "In `left_out`, when `q.waits`, say the room is left out for now, until question N is answered. Carry that wait number onto the perimeter total (or keep the line, marked as waiting). Add a test with an unanswered skirting question whose `meanwhile` is 'not wet'."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "The \"What each line is\" table says a ceiling is a question when no section draws it. The code does not do that. In `bim/joblist/lines.py`, `drawn = r.ceiling == \"flat\"`, so a room the reading called flat, with no section (`ceiling_told` is None), gets no question on its line. It shows as \"Two readings agree\". `held.hold` still asks \"Is this ceiling flat? No section we looked at cuts through this space\" on that same room, and `lines.py` filters that cause out. An estimator would see an unchecked flat ceiling as clear.",
+      "fix": "Make the two agree. Either keep `h.CEILING` on the ceiling line and give it basis assumed whenever `ceiling_told` is None, with a hand-worked test. Or change the doc to say that a ceiling the plan reading calls flat is taken as flat with no question on its line, and that only \"not said\" or not flat is a question."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "The table says the corridors are assumed for the stair when there are \"two storeys or more, and a storey with no stair\". `bim/joblist/held.py` (`_rooms`) never checks whether the storey has a stair room. With two or more storeys, every corridor (or every room, if there are none) without a hole gets the STAIR_IN question, even where the storey already holds a stair space.",
+      "fix": "Reword the row to what the code does: with two storeys or more, each corridor with no hole cut in it (with no corridors, each room) is assumed, because a stair may be in it. Or add the no-stair-on-this-storey condition to `held.py`, with a test."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "\"What each line is\" says a line's status is \"two readings agree\", \"read by eye\" or \"question\". There is a fourth, \"said by the estimator\" (\"By your answer\" in the workbook), returned by `status()` in `proto/w1272/house.py` for lines with basis `said`.",
+      "fix": "Add the fourth status, said by the estimator: the line rests on an answer."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/hole_rules.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/__init__.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/held.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/asks.py",
+          "problem": "A split question with meanwhile \"two\", which `Ask` accepts, loses both rooms until it is answered. `held._changed` splits on `choice == \"two\"`, and `split` always marks the parts `Basis.SAID`. The question has no answer (not yet answered, or \"unknown\"), so `add_room` refuses both parts as basis-unanswered, unless some other doubt has already made the room assumed. Their floor, ceiling and skirting then drop out of the list. The module and design say the list stands on `meanwhile` until the answer comes.",
+          "fix": "In `split`, mark the parts `Basis.ASSUMED` while `a.waits`, and `Basis.SAID` only when the question is answered \"two\". Add a test with a split ask whose meanwhile is \"two\", unanswered and \"unknown\": both parts are held, nothing is refused, and their lines wait for that question."
+        },
+        {
+          "file": "bim/joblist/asks.py",
+          "problem": "`Ask.along` is not validated. `split` does `axis = 0 if a.along == \"y\" else 1`, so a typo or unknown value from HOUSE.json is silently treated as \"x\" and parts the room the wrong way (code guideline: an unknown value raises).",
+          "fix": "In `Ask.__post_init__`, raise ValueError unless `along` is \"x\" or \"y\", and add a test for it."
+        }
+      ],
+      "seconds": 77.4,
+      "tokens": {
+        "input": 530983,
+        "output": 11102
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "tests/joblist_house.py",
+        "tests/test_bim_answers.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "problem": "A door with no width crashes the list or silently drops skirting. The validator accepts a MISSING opening or leaf width, and `held._doors` passes it through (`value()` returns `none`). `_doubted` expects MISSING, but `_size` then runs `w.number * 1000` on None and raises TypeError. For a hole with no width, `skirting` returns a MISSING value and `_rooms` skips the room's perimeter line without saying so. `needs.not_measured` does not report it while other rooms on the storey have the line, and `left_out` does not name it. The brief requires that nothing is silently missing.",
+          "fix": "Make `_size` say the width was not read when `w.number` is None. Name each room whose skirting cannot be worked out, on the not-measured page or as a question, instead of only skipping it. Add a test with a door whose `hole_w` and `leaf_w` are `[None, \"missing\"]`."
+        },
+        {
+          "file": "bim/joblist/needs.py",
+          "problem": "An unanswered guess is reported as the estimator's answer. `Ask.choice` returns `meanwhile` while a question waits, and `meanwhile` may be 'not wet' or 'in, no skirting'. `li.no_skirting` then drops the room's skirting line, and `left_out` prints 'Left out by the answer to question N.' although nobody answered. No remaining line or total says it waits for that question.",
+          "fix": "In `left_out`, when `q.waits`, say the room is left out for now, until question N is answered. Carry that wait number onto the perimeter total (or keep the line, marked as waiting). Add a test with an unanswered skirting question whose `meanwhile` is 'not wet'."
+        }
+      ],
+      "seconds": 42.0,
+      "tokens": {
+        "input": 552171,
+        "output": 5706
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/flows.md",
+        "decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "The \"What each line is\" table says a ceiling is a question when no section draws it. The code does not do that. In `bim/joblist/lines.py`, `drawn = r.ceiling == \"flat\"`, so a room the reading called flat, with no section (`ceiling_told` is None), gets no question on its line. It shows as \"Two readings agree\". `held.hold` still asks \"Is this ceiling flat? No section we looked at cuts through this space\" on that same room, and `lines.py` filters that cause out. An estimator would see an unchecked flat ceiling as clear.",
+          "fix": "Make the two agree. Either keep `h.CEILING` on the ceiling line and give it basis assumed whenever `ceiling_told` is None, with a hand-worked test. Or change the doc to say that a ceiling the plan reading calls flat is taken as flat with no question on its line, and that only \"not said\" or not flat is a question."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "The table says the corridors are assumed for the stair when there are \"two storeys or more, and a storey with no stair\". `bim/joblist/held.py` (`_rooms`) never checks whether the storey has a stair room. With two or more storeys, every corridor (or every room, if there are none) without a hole gets the STAIR_IN question, even where the storey already holds a stair space.",
+          "fix": "Reword the row to what the code does: with two storeys or more, each corridor with no hole cut in it (with no corridors, each room) is assumed, because a stair may be in it. Or add the no-stair-on-this-storey condition to `held.py`, with a test."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "\"What each line is\" says a line's status is \"two readings agree\", \"read by eye\" or \"question\". There is a fourth, \"said by the estimator\" (\"By your answer\" in the workbook), returned by `status()` in `proto/w1272/house.py` for lines with basis `said`.",
+          "fix": "Add the fourth status, said by the estimator: the line rests on an answer."
+        }
+      ],
+      "seconds": 44.2,
+      "tokens": {
+        "input": 236862,
+        "output": 6610
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.272.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.9,
+      "tokens": {
+        "input": 54804,
+        "output": 1689
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 176.8,
+  "tokens": {
+    "input": 1374820,
+    "output": 25107
+  }
+}
