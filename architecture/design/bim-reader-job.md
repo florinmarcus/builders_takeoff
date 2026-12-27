@@ -889,6 +889,12 @@ flowchart LR
 
 - **The curve** (`doors.py`). Short lines joined end to end, all turning one way, on one circle 0.35 to 1.4 m in radius and open 50 to 200 degrees. A true curve is cut into short pieces first
   (`door_sheet.py`), so both are found alike. A part hidden by another leaf is bridged, up to 0.15 m.
+- **A curve drawn dashed (W1.260).** The dashes are joined first; then every test above applies, as for a whole curve.
+  - A dash is a piece, or a few joined end to end, 6 to 300 mm long, free at both ends: no other line ends there.
+  - The next dash is the nearest one ahead, within 0.15 m, in line with the last and on the circle of those before it. So a line that crosses, or a second swing, does not lead it astray.
+  - Four dashes or more. Three quarters of the dashes, and of the gaps, are within 1.6 times of the middle one: even, but one may be hidden, and the first and the last may be cut short, never longer. Each dash runs along the circle, within 8 degrees and 1 mm at each end: a hatch or a stair's treads do not.
+  - Dashes that go on for 0.5 m on no circle are a straight line. A curve that goes on, evenly dashed, in another size is no swing.
+  - Limit: one dash over 0.15 m, drawn in four pieces or more, was carried on along its circle by the older rule before; there the two-sizes test does not hold.
 - **Its wall.** Hinge and shut edge stand within 0.12 m of a held wall and run along it. Where a leaf opens against a second wall, the wall that is open there wins.
   Two leaves that hang on one side and shut against each other are a pair.
 - **Is the wall open there?** This is read off the page as it looks, not off the file's lines: a file may hold the wall right through, clipped or painted over. Label or threshold in the doorway: still open. Drawn right through: a question.
@@ -922,7 +928,7 @@ flowchart LR
 - **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
   the ground floor's sheet laid on the first floor, 17%.
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
-- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing drawn dashed (P296); a pocket door (P298). A tag with no door is listed, never dropped.
+- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing whose hinge or open leaf stands by another wall that suits it better (P299); a pocket door (P298). A tag with no door is listed, never dropped.
 
 <a id="unseen-tables"></a>
 
@@ -962,7 +968,7 @@ flowchart LR
 **Limits.** The cost is sizes lost to questions, or whole tables unread. A firm's own word in a heading or a title (a job's name, "fire door schedule") needs a line in the words file; until then its rows are questions. The lists are ours: they show what we thought of, not every table, and list 2 shows that a list written with the reader
 proves little. Only two firms' real schedules have been read.
 
-Result: [80% on four of the five floors it was built on](bim-model-inside.md#result-of-inside-doors), [53% / 59% on eight others](bim-model-inside.md#result-of-inside-doors-on-five-more-jobs). The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
+Result: [80% on four of the five floors it was built on](bim-model-inside.md#result-of-inside-doors), [53% / 59% on eight others](bim-model-inside.md#result-of-inside-doors-on-five-more-jobs), [77% / 80% with dashed swings](bim-model-inside.md#result-of-the-dashed-swings), no longer blind. The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
 
 ## The run report
 
@@ -1126,7 +1132,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
-| `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, breaks and their wall; a page's lines, words and ink, **built** (W1.254); tests in `tests/test_inside_doors.py` |
+| `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |

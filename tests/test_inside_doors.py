@@ -160,6 +160,189 @@ def test_a_curve_cut_by_a_leaf_drawn_over_it_is_whole():
     assert found([W], GAP + SWING[:2] + SWING[3:]) == [("W1", "swing", 1, 2.0, 2.9)]
 
 
+def dashed(c, r, a0, a1, on, off, cuts=1):
+    """A curve drawn as dashes `on` metres long with `off` metres between, each of `cuts` joined pieces."""
+    out, a, end = [], 0.0, math.radians(abs(a1 - a0)) * r
+    way = 1 if a1 > a0 else -1
+    while a < end - 1e-6:
+        b = min(a + on, end)
+        out += arc(c, r, a0 + way * math.degrees(a / r), a0 + way * math.degrees(b / r), cuts)
+        a = b + off
+    return out
+
+
+DASHES = [(0.012, 0.012, 1), (0.05, 0.03, 1), (0.1, 0.05, 2), (0.14, 0.07, 3), (0.2, 0.05, 4), (0.18, 0.06, 1)]
+
+
+@pytest.mark.parametrize("dash", DASHES)
+@pytest.mark.parametrize("r, open_", [(0.84, 90), (0.6, 90), (0.84, 135)])
+def test_a_swing_drawn_dashed_is_a_door(dash, r, open_):
+    drawn = level(0, 0.1, (0, 2), (2.06 + r, 6)) + dashed((2.03, 0.1), r, 0, open_, *dash)
+    [c] = places([W], drawn)
+    assert (c.how, c.leaves, c.broken) == ("swing", 1, True)
+    assert c.end - c.start == pytest.approx(r, abs=0.02)
+
+
+@pytest.mark.parametrize("ahead, long, bend, is_door", [
+    (0.03, 0.05, 25, False),                                                                # one more dash, bent more: round in two sizes
+    (0.12, 0.05, 25, True),                                                                 # too far on, too long, or bent back: of another line
+    (0.03, 0.15, 25, True),
+    (0.03, 0.05, -25, True),
+])
+def test_a_dash_past_the_end_of_a_dashed_swing(ahead, long, bend, is_door):
+    way = math.radians(180 + bend)
+    a = (2.03 + ahead * math.cos(way), 0.94 + ahead * math.sin(way))
+    stray = (a, (a[0] + long * math.cos(way), a[1] + long * math.sin(way)))
+    got = swings([s for s in dashed((2.03, 0.1), 0.84, 0, 90, 0.05, 0.02934)] + [stray])
+    assert len(got) == is_door
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_dashes_in_any_order_and_drawn_either_way_round(dash):
+    d = dashed((2.03, 0.1), 0.84, 0, 90, *dash[:2])
+    mixed = [s[::-1] if i % 2 else s for i, s in enumerate(d)]
+    mixed = mixed[len(d) // 2:] + mixed[:len(d) // 2]                                                           # the first drawn is in the middle
+    assert len(swings(mixed)) == 1
+    assert found([W], GAP + mixed) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+def test_four_dashes_with_the_first_drawn_outwards():                                       # followed both ways from any of them
+    first, *rest = dashed((2.03, 0.1), 0.84, 0, 90, 0.25, 0.1065)
+    assert len(rest) == 3
+    assert found([W], GAP + [first[::-1], *rest]) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+def test_the_first_and_the_last_dash_may_be_cut_short():
+    d = [s for a, b in [(0, 4), (10, 28), (34, 52), (58, 76), (82, 90)] for s in arc((2.03, 0.1), 0.6, a, b, 1)]
+    assert found([W], level(0, 0.1, (0, 2), (2.66, 6)) + d) == [("W1", "swing", 1, 2.0, 2.6)]
+
+
+def test_short_dashes_with_ends_a_millimetre_off():                                         # as a sheet rounds them
+    d = [((a[0], a[1]), (b[0] + (0.001 if i % 2 else -0.001), b[1] - (0.001 if i % 3 else -0.001))) for i, (a, b) in enumerate(dashed((2.03, 0.1), 0.84, 0, 90, 0.008, 0.012))]
+    assert found([W], GAP + d) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+def turned(lines, by):
+    """Each line turned about its own middle."""
+    out = []
+    for a, b in lines:
+        m, n, t = g.midpoint(a, b), math.dist(a, b) / 2, math.atan2(b[1] - a[1], b[0] - a[0]) + math.radians(by)
+        out.append(((m[0] - n * math.cos(t), m[1] - n * math.sin(t)), (m[0] + n * math.cos(t), m[1] + n * math.sin(t))))
+    return out
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_a_dashed_swing_drawn_twice_is_one_door(dash):
+    d = dashed((2.03, 0.1), 0.84, 0, 90, *dash)
+    assert found([W], GAP + d + [s[::-1] for s in d]) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+@pytest.mark.parametrize("long", [0.03, 0.6])
+@pytest.mark.parametrize("ends", [(0,), (1,), (0, 1)])
+def test_short_lines_that_other_lines_run_to_are_no_dashes(long, ends):                     # the teeth of a comb, a front with ribs
+    teeth = dashed((3, 0.1), 0.84, 0, 90, 0.05, 0.03)
+    ribs = [(s[e], (3 + (s[e][0] - 3) * (1 + long / 0.84), 0.1 + (s[e][1] - 0.1) * (1 + long / 0.84))) for s in teeth for e in ends]
+    assert swings(teeth) and swings(teeth + ribs) == []
+
+
+def test_dashes_that_branch_are_no_dashes():                                                # two short lines run on from the end of each
+    teeth = dashed((3, 0.1), 0.84, 0, 90, 0.05, 0.03)
+    forks = [(b, (b[0] + 0.02 * math.cos(w), b[1] + 0.02 * math.sin(w))) for _, b in teeth for w in (0.3, 2.0)]
+    assert swings(teeth + forks) == []
+
+
+def test_a_long_dash_of_many_pieces_is_no_second_swing():                                   # its ends drawn a little off, as a sheet rounds them
+    off = [0.001, -0.001, 0.0, 0.001, 0.001, -0.001, 0.0]
+    drawn = [tuple((x, y + off[round(x * 1000) % 7]) for x, y in s) for s in dashed((2.03, 0.1), 0.84, 0, 90, 0.2, 0.05, 4)]
+    assert len(swings(drawn)) == 1
+    assert found([W], GAP + drawn) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+@pytest.mark.parametrize("hidden", [3, 4])
+def test_a_dashed_swing_with_a_dash_hidden_by_a_label_is_whole(hidden):
+    drawn = dashed((2.03, 0.1), 0.84, 0, 90, 0.05, 0.03)
+    assert found([W], GAP + drawn[:hidden] + drawn[hidden + 1:]) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+@pytest.mark.parametrize("dash", DASHES)
+@pytest.mark.parametrize("a, b", [((2.5, -1), (2.5, 2)), ((2, -0.2), (3.4, 1.4)), ((2.87, 0.1), (2.87, 2))])
+def test_a_dashed_line_over_a_dashed_swing_does_not_lead_it_astray(dash, a, b):             # across it, slanting, and on from its shut end
+    n = math.dist(a, b)
+    line = [tuple((a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n) for t in (s, s + dash[0])) for i in range(int((n - dash[0]) / (dash[0] + dash[1])) + 1) for s in [i * (dash[0] + dash[1])]]
+    assert found([W], GAP + dashed((2.03, 0.1), 0.84, 0, 90, *dash) + line) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_a_dashed_pair_is_one_door_with_two_leaves(dash):
+    drawn = level(0, 0.1, (0, 2), (3.4, 6)) + dashed((2.0, 0.1), 0.7, 90, 0, *dash) + dashed((3.4, 0.1), 0.7, 90, 180, *dash)
+    assert found([W], drawn) == [("W1", "swing", 2, 2.0, 3.4)]
+
+
+@pytest.mark.parametrize("dash", DASHES)
+def test_two_dashed_swings_that_cross_stay_two(dash):
+    got = swings(dashed((2.03, 0.1), 0.84, 0, 90, *dash) + dashed((2.87, 0.1), 0.84, 180, 90, *dash))
+    assert sorted((round(s.hinge[0], 1), round(s.radius, 1)) for s in got) == [(2.0, 0.8), (2.9, 0.8)]
+
+
+@pytest.mark.parametrize("dash", DASHES)
+@pytest.mark.parametrize("curve, why", [
+    (lambda d: dashed((3, 0.85), 0.75, 0, 360, *d), "a turning circle"),
+    (lambda d: dashed((3, 0.1), 0.84, 0, 270, *d), "most of a round table"),
+    (lambda d: dashed((3, 0.1), 1.9, 0, 90, *d), "a curved stair"),
+    (lambda d: dashed((3, 0.1), 0.2, 0, 90, *d), "a basin's corner"),
+    (lambda d: dashed((3, 1.0), 0.84, 0, 90, *d), "an arc away from the wall"),
+    (lambda d: dashed((3, 0.1), 0.84, 0, 25, *d), "a scrap of a curve"),
+    (lambda d: dashed((3, 0.1), 500, 90, 90.2, *d), "a line above, straight"),
+])
+def test_what_is_dashed_and_no_swing(dash, curve, why):
+    assert found([W], level(0, 0.1, (0, 6)) + curve(dash)) == [], why
+
+
+@pytest.mark.parametrize("dash", DASHES[:4])                                                  # the longest dash was carried on by itself before
+def test_a_dashed_worktops_end_round_in_two_sizes_is_no_swing(dash):
+    end = dashed((3 + 0.49 * math.sqrt(0.5), 0.1 + 0.49 * math.sqrt(0.5)), 0.35, 45 + 100 * dash[1], 170, *dash)
+    assert found([W], level(0, 0.1, (0, 6)) + dashed((3, 0.1), 0.84, 0, 45, *dash) + end) == []
+
+
+def spokes(c, r, a0, a1, n, long):
+    """Short lines that stand across a circle: a hatch round a bend, a stair's treads."""
+    out = []
+    for i in range(n):
+        a = math.radians(a0 + (a1 - a0) * i / (n - 1))
+        out.append((*[(c[0] + (r + d) * math.cos(a), c[1] + (r + d) * math.sin(a)) for d in (-long / 2, long / 2)],))
+    return out
+
+
+def rows(x0, x1, y0, y1, on, off, step, lean=0.0):
+    """A hatch of dashed lines, every other row shifted."""
+    out, y, n = [], y0, 0
+    while y < y1:
+        x = x0 + (on + off) / 2 * (n % 2)
+        while x < x1:
+            out.append(((x, y), (x + on * math.cos(lean), y + on * math.sin(lean))))
+            x += on + off
+        y, n = y + step, n + 1
+    return out
+
+
+@pytest.mark.parametrize("drawn, why", [
+    (spokes((3, 0.1), 0.84, 0, 90, 14, 0.03), "short lines across the circle, not along it"),
+    (rows(2, 4, 0.12, 1.2, 0.06, 0.04, 0.05), "a dashed hatch"),
+    (rows(2, 4, 0.12, 1.2, 0.06, 0.04, 0.05, math.radians(45)), "a dashed hatch that leans"),
+    (rows(2, 4, 0.12, 1.2, 0.02, 0.02, 0.02, math.radians(20)), "a fine hatch"),
+    (dashed((3, 0.1), 0.84, 0, 90, 0.005, 0.01), "a row of dots"),
+    (dashed((3, 0.1), 1.3, 0, 90, 0.36, 0.05), "long lines, a front of many sides"),
+    (dashed((3, 0.1), 0.6, 0, 90, 0.28, 0.05), "three dashes only"),
+    (turned(dashed((3, 0.1), 0.84, 0, 90, 0.1, 0.05), 12), "dashes askew to the circle"),
+    ([s for i in range(8) for a, b in [(0, 2.5), (5, 10)] for s in arc((3, 0.1), 0.84, 12.5 * i + a, 12.5 * i + b, 1)], "every other dash half as long"),
+    ([s for i in range(7) for a, b in [(0, 4), (5.5, 9.5)] for s in arc((3, 0.1), 0.84, 13 * i + a, 13 * i + b, 1)], "gaps by turns narrow and wide"),
+    ([s for i, s in enumerate(dashed((3, 0.1), 0.84, 0, 90, 0.03, 0.03)) if i % 7 in (0, 1, 3)], "gaps that are not even"),
+    ([s for i in range(5) for s in arc((3, 0.1), 0.84, 18 * i, 18 * i + (4 if i % 2 else 14), 1)], "dashes of all lengths"),
+])
+def test_what_only_lies_like_dashes_is_no_curve(drawn, why):
+    assert swings(drawn) == [], why
+
+
 def test_a_swing_stands_for_the_break_it_lies_over_even_when_a_label_fills_part_of_it():
     label = [((2.0 + i * 0.05, 0.1), (2.0 + i * 0.05, 0.12)) for i in range(7)]             # letters at one end of the doorway
     drawn = GAP + SWING + label
