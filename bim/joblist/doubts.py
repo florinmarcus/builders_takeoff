@@ -1,0 +1,119 @@
+"""The one table of doubts (design: architecture/design/quantities.md, "Doubts"): what each kind of question can change. A line's state is worked out
+from the doubts that reach it and from nothing else; no code reads a question's words to know what it does."""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
+INSIDE_DOOR, OUTSIDE_DOOR = "Inside door", "Outside door"
+INSIDE_WALL, OUTSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length along the middle", "Outside wall, length round the outside"
+ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND)      # rooms have totals; doors and walls have none
+
+
+@dataclass(frozen=True)
+class Kind:
+    text: str = "{}"                      # the question in plain words, {} for what the case adds
+    changes: tuple[str, ...] = ()         # the items whose lines on its elements it can change
+    adds: tuple[str, ...] = ()            # the items more of which may be there: their total is in doubt
+    named_on: tuple[str, ...] = ()        # the items whose lines name it, though it changes nothing
+    guess: bool = True                    # False: the number stands, and only waits for the answer
+
+
+K = Kind
+KINDS = {
+    # what a thing is, not how much of it there is
+    "level": K("Storey and wall heights are not taken yet, so no wall area is measured. The section drawings are the next step."),
+    "status": K("Is all of this new work? The plan does not say of each wall and door."),
+    "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room."),
+    "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL,)),
+    "stair": K("What size is the stair? It is not measured, and this space is not in the floor or ceiling areas."),
+    "open_plan": K("One open space has more than one name. Is it one floor finish throughout, or where does it change?", named_on=ROOM),
+    "no_name": K("What is this room? No name was read for it.{}", named_on=ROOM),
+    "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),
+    "screen": K("A glass screen stands between two spaces. It is in no wall length and not measured. What is it made of?"),
+    "no_effect": K(),
+    # the rooms
+    "scrap": K("Is this a boxing or a gap in the drawn lines? It is a leftover space under 0.25 m2, and is not in the list as a room.", adds=(FLOOR, CEILING)),
+    "side": K("One side of this room is a line our code drew. What stands there?", ROOM),
+    "joined": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be? Their area together is not in doubt.", ROOM),
+    "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM),
+    "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off. How much should come off?", ROOM),
+    "lift_in": K("A lift is printed inside this area and is not taken off. Does the floor or the ceiling stop at it?", ROOM),
+    "void_in": K("A void is printed inside this area and is not taken off. How much should come off?", ROOM),
+    "hole_lost": K("The sheet prints {} where we hold no room. How much floor and ceiling should come off for it?", ROOM),
+    "floor_hole": K("Not taken off the floor: {}", (FLOOR, PERIMETER)),
+    "open_above": K("The floor above may be open over this space, for a stair, a lift or a void, and nothing is taken off this ceiling for it. How much is open?", (CEILING,)),
+    "ceiling_hole": K("Not taken off the ceiling: {}", (CEILING,)),
+    "all_hole": K("The floor of this space is all hole, so no floor is measured. Is that right?", (FLOOR,)),
+    "all_open": K("The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?", (CEILING,)),
+    "ceiling": K("Is this ceiling flat? No section we looked at cuts through this space, so it is taken as flat.", (CEILING,)),
+    "slopes": K("This ceiling is not flat, so its area is more than the floor's. How steep is it?", (CEILING,)),
+    "two_parts": K("The sheet prints {} m2 for this open space, and its two parts measure {} m2 together. Which is right?", ROOM),
+    "at_hole": K("About {} m of this length runs beside the hole in the floor. Is there skirting along it, or a stair string or nothing?", (PERIMETER,)),
+    "at_screen": K("A glass screen, {} m of it, is a side of this room and is left out of its skirting. Does any skirting run along it?", (PERIMETER,)),
+    "units": K("No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs.", (PERIMETER,)),
+    "room_lost": K("A room was found and could not be held, so it is in no quantity: {}", adds=ROOM),
+    "no_rooms": K("No room is held on this storey, so none of its floor, ceiling or skirting is in a total. What rooms does it have?", adds=ROOM),
+    "space": K("About {} m2 between these walls is in no room. Is it outside, a room or a shaft we did not read, or was a wall missed?", WALLS, ROOM),
+    # the walls
+    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND)),
+    "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, PERIMETER)),
+    "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL,)),
+    "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
+    "reader": K(changes=(*ROOM, *WALLS)),                     # a question of the reading we have no words of our own for: it may change all it is about
+    # the doors
+    "door": K("Please check this door: {}.", (*DOORS, PERIMETER)),
+    "way": K("Please check this open way: {}.", (PERIMETER,)),
+    "no_width": K("The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured.", (*DOORS, PERIMETER)),
+    "inside_door_lost": K("{}", (PERIMETER,), (INSIDE_DOOR,)),
+    "outside_door_lost": K("{}", (PERIMETER,), (OUTSIDE_DOOR,)),
+    "door_lost": K("{}", (PERIMETER,), DOORS),
+    "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", (PERIMETER,)),
+    # the sheet, and what the estimator is asked
+    "scale": K("The sheet says not to scale from it, and most sizes here are scaled. May we use them, or will you check them against the printed sizes?", (*ROOM, *WALLS)),
+    "not_scaled": K("This was scaled, and the sheet is not to be scaled from. Please check this against the printed sizes.", (*ROOM, *WALLS)),
+    "ask scaling": K(changes=(*ROOM, *WALLS), guess=False),
+    "ask skirting": K(changes=(PERIMETER,), guess=False),
+    "ask apart": K(changes=ROOM, guess=False),
+    "ask split": K(changes=ROOM, guess=False),
+    "ask parted": K(changes=ROOM),
+    "ask ceiling": K(changes=(CEILING,)),
+    # the two readings, and a look at the marked plans
+    "differ": K("Our two readings of the sheet are more than 2% apart here. Which is right? Both numbers are on the line.", (*ROOM, *DOORS, *WALLS)),
+    "second": K("Our second reading only: {}", (*ROOM, *DOORS, *WALLS)),
+    "only_second": K("The second reading found this and the first did not: {}. Is it there?", (*ROOM, *DOORS, *WALLS)),
+    "looked": K(changes=(*ROOM, *DOORS, *WALLS)),
+}
+READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
+    ("^(ceiling height|storey height|existing wall's height)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names", None),
+    ("an open line: where", "joined"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
+    ("area read, no name", "no_effect"), ("", "reader")))
+
+
+@dataclass(frozen=True)
+class Doubt:
+    kind: str
+    storey: str
+    text: str
+    about: tuple[str, ...] = ()           # the elements held it is about; the storey's own name: all of the storey; none: we do not know which
+    waits: int | None = None              # the number of the question to the estimator that would settle it
+    found: str = ""                       # what the line says of it, beside how it was worked out
+
+    def moves(self, item: str) -> bool:
+        """Whether it can change a line of the item: what makes the line no longer clear."""
+        k = KINDS[self.kind]
+        return item in k.changes or item in k.adds
+
+
+def text(kind: str, *words: object) -> str:
+    return KINDS[kind].text.format(*(words or ("",)))
+
+
+def of_reader(cause: str) -> tuple[str | None, str]:
+    """A saved question of the reading: its kind, and its words. None: one we ask ourselves."""
+    kind, m = next((kind, m) for find, kind in READER if (m := find.search(cause)))
+    return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
+
+
+__all__ = ["DOORS", "FLOOR", "KINDS", "PERIMETER", "ROOM", "WALLS", "Doubt", "of_reader", "text"]

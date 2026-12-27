@@ -86,7 +86,7 @@ def split(answers: dict, a: Ask, up) -> dict | None:
                 shape = [[tuple(e["from"]) for e in part]]
                 names = [z["name"] for z in answers["names_read"] if z["name"] in room["names"] and g.point_in(up(z["at"]), shape)]
                 out[f"{i}/{n}"] = {**room, "region": f"{room['region']}/{n}", "was": room["region"], "names": names, "loops": [part], "outline_m2": g.shoelace_area(shape[0]),
-                                   "outline_basis": basis, "asked": a.number, "printed_m2": None, "printed_whole": (printed, both)}
+                                   "outline_basis": basis, "asked": a.number, "printed_m2": None, "printed_whole": (printed, both) if printed else room.get("printed_whole", (None, both))}
         return {**answers, "rooms": out}
     return None
 

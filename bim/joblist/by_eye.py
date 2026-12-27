@@ -96,9 +96,9 @@ def outline(h: Hole, loop: Sequence[tuple[float, float]]) -> tuple[tuple[float, 
 
 def wall_at(parted: dict, wall: str, place: Sequence[float]) -> str:
     """The wall that now stands where a wall put aside for a bay stood."""
-    for old, walls in parted.items():
-        if wall == old:
-            return min(walls, key=lambda i: g.distance_to_segment(tuple(place), tuple(map(tuple, walls[i]["face_a"]))))
+    while wall in parted:                                     # a piece may be parted again, for a second bay
+        walls = parted[wall]
+        wall = min(walls, key=lambda i: g.distance_to_segment(tuple(place), tuple(map(tuple, walls[i]["face_a"]))))
     return wall
 
 

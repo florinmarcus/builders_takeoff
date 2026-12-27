@@ -81,7 +81,7 @@ def main(out: Path) -> None:
     page(qty, f"{got['job']}: quantities, a draft to check", "NOBODY HAS CHECKED THESE NUMBERS. Lengths in m, areas in m2, nr is a count. No prices. The room, wall and door numbers are the ones on the marked plans.", "E4", "L")
     qty["A2"].font = Font(name=FONT, size=11, bold=True, color="B00020")
     rows = [(x["n"], x["storey"], x["item"], x["what"] + (" (listed apart)" if x["apart"] else ""), x["quantity"] if x["unit"] == "nr" else round(x["quantity"], 2), x["unit"],
-             STATUS[x["status"]][0] + (f": see {nums([number[c] for c in x['questions']] or x['waits'])}" if x["status"] == "question" else ""), nums(x["waits"]) or None, x["how"],
+             STATUS[x["status"]][0] + (f": see {see}" if (see := nums([number[c] for c in x["questions"]])) else ""), nums(x["waits"]) or None, x["how"],
              ids(x["elements"]) if x["what"] != "All rooms listed" else "the rooms above", "\n".join(x["sources"]), x["nrm1"]) for x in lines]
     end = table(qty, 3, ("Line", "Storey", "Item", "Room, size or type", "Quantity", "Unit", "How far to trust it", "Waits for your answer to", "How it was worked out", "On the marked plan", "Drawing", "NRM 1"),
                 (6, 13, 24, 30, 10, 6, 20, 13, 52, 28, 44, 8), rows)
@@ -125,7 +125,8 @@ def main(out: Path) -> None:
     text += [("", ""), ("h2", "What the words mean"),
              ("p", "Two readings agree: our code measured or counted it twice, within 2%, and nothing we read speaks against it. Both can be wrong in the same way: it is not checked."),
              ("p", "Read by eye: a size or a flat ceiling was looked up on a sheet by eye, not measured by code. The Drawing column names the sheet. Please check it."),
-             ("p", "Question: the number is our best reading, and something is in doubt. The question's number is beside it."),
+             ("p", "Question: the number is our best reading, and something is in doubt."),
+             ("p", "See 7, 9: the numbers of all that is asked about a line, on the Questions sheet. Beside a line that is no question they change no quantity: the name of a room, the type of a wall."),
              ("p", "Waits for your answer: the number will stay or change with what you say."), ("", ""),
              ("h2", "Read this before you use a number"),
              ("p", next((f"A hole in a floor is still in our numbers, so the totals are too high. {q['cause']}" for q in got["questions"] if q["cause"].startswith("Not taken off the floor")), "")),

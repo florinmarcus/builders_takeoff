@@ -5,11 +5,8 @@ from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from bim.bimmodel import BimModel
-from bim.bimmodel import quantities as qty
-from bim.joblist import asks as ak
-from bim.joblist import held as h
 from bim.joblist import lines as li
+from bim.joblist.held import Held, is_listed
 
 
 @dataclass(frozen=True)
@@ -73,20 +70,24 @@ def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], needs: Sequen
     return out
 
 
-def left_out(m: BimModel, asks: Sequence[ak.Ask]) -> list[NotMeasured]:
-    """The rooms whose skirting an answer leaves out, and those with a door of no known width, those that are all hole or open above, and the open ways: said by name, not dropped."""
-    rooms = [r for r in m.rooms.values() if li.is_listed(r)]
-    gone = [NotMeasured(f"{what}: {li.called(m, r)}", r.storey, why, "The stair drawings and the sections.") for r in rooms for what, area, why in (
-        ("Floor", qty.floor_area, "Its floor is all hole."), ("Ceiling", qty.ceiling_area, "The floor above is open over it.")) if (v := area(m, r.id).number) is not None and v < h.SCRAP_M2]
-    ways = Counter(o.storey for o in m.openings.values() if o.kind == "opening")
-    gone += [NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", "The plan.") for st, n in ways.items()]
-    for r in rooms:
-        q, name = li.no_skirting(m, r, asks), f"Skirting: {li.called(m, r)}"
+GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and the sections."), "all_open": ("Ceiling", "The floor above is open over it.", "The stair drawings and the sections."),
+        "no_width": ("Skirting", "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan.")}
+
+
+def left_out(h: Held) -> list[NotMeasured]:
+    """What is held and has no line, said by name: a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
+    m, gone = h.model, {}
+    for r in (r for r in m.rooms.values() if is_listed(r)):
+        for what, *said in (GONE[d.kind] for d in h.doubts if d.kind in GONE and r.id in d.about):
+            gone[what, r.id] = said
+        q = li.no_skirting(h, r.id)
         if q and not q.waits:
-            gone.append(NotMeasured(name, r.storey, f"Left out by the answer to question {q.number}.", "Nothing to do, unless the answer changes."))
-        elif r.outline_area is not None and li.skirting(m, r.id)[0].number is None:
-            gone.append(NotMeasured(name, r.storey, "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan."))
-    return gone
+            gone["Skirting", r.id] = f"Left out by the answer to question {q.number}.", "Nothing to do, unless the answer changes."
+        elif (long := li.skirting(h, r.id)[0].number) is not None and long < li.NO_LENGTH:
+            gone["Skirting", r.id] = "No wall is left on any side of it.", PLAN
+    ways = Counter(o.storey for o in m.openings.values() if o.kind == "opening")
+    return [NotMeasured(f"{what}: {li.called(m, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
+        NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()]
 
 
 __all__ = ["NEEDS", "Need", "NotMeasured", "left_out", "not_measured"]
