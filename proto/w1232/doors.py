@@ -37,8 +37,8 @@ from bim.reader.job.door_offer import (
     offset,
     sizes,
 )
-from bim.reader.job.door_schedule import read_schedule, together
-from bim.reader.job.door_sheet import read_door_sheet
+from bim.reader.job.door_schedule import read_pages, together
+from bim.reader.job.door_sheet import read_door_sheet, read_door_sheets
 from bim.reader.job.door_tags import (
     Named,
     Tag,
@@ -123,8 +123,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         raise SystemExit("the answer is refused: ids missing or unknown, or a word outside the set")
 
     # the tags: on this sheet first, then on the others that line up with it
-    printed = [read_door_sheet(Path(f)) for f in more["schedules"]]
-    rows = together(r for s in printed for r in read_schedule(s.words, s.rules).rows.values())
+    rows = together(r for f in more["schedules"] for r in read_pages((s.words, s.rules) for s in read_door_sheets(Path(f))).values())
     x0, y0, x1, y1 = cfg["plan_box_mm"]
     tags = [Tag(t.mark, (t.at[0] * k, -t.at[1] * k), own=True) for t in tags_on(page.words, rows) if x0 <= t.at[0] <= x1 and y0 <= t.at[1] <= y1]
     here = {t.mark for t in tags}

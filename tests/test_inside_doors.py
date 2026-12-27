@@ -9,7 +9,7 @@ import pytest
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Basis
 from bim.reader.job.door_offer import doubts, kind_and_leaf, offset, sizes
-from bim.reader.job.door_schedule import Row, read_schedule, together
+from bim.reader.job.door_schedule import Row, read_pages, together
 from bim.reader.job.door_tags import (
     Named,
     Size,
@@ -21,6 +21,10 @@ from bim.reader.job.door_tags import (
 )
 from bim.reader.job.doors import FACE_M, Host, candidates, swings
 from bim.reader.job.sheet_fit import fit
+
+
+def read_schedule(words, rules):
+    return read_pages([(words, rules)])
 
 
 def arc(c, r, a0, a1, n=12):
@@ -238,7 +242,7 @@ FULL = ["Ref", "Location", "Structural Width", "Structural Height", "Frame Width
 def test_the_heading_says_which_number_is_the_hole_the_frame_and_the_leaf():
     rows = [["D1", "Lobby", "900", "2100", "880", "800", "2050", "FD30S"], ["D2", "Blue room", "1580", "2100", "780", "740", "2050", "-"]]
     s = read_schedule(*table(FULL, rows))
-    a, b = s.rows["D1"], s.rows["D2"]
+    a, b = s["D1"], s["D2"]
     assert (a.hole_w, a.hole_h, a.leaves, a.fire, a.rooms) == (0.900, 2.100, ((0.800, 2.050),), "FD30S", ("Lobby",))
     assert (b.hole_w, b.leaves, b.fire) == (1.580, ((0.740, 2.050),), "none")
 
@@ -247,64 +251,64 @@ def test_the_columns_in_another_order_give_the_same_sizes():
     order = [6, 4, 0, 2, 5, 3, 1, 7]
     row = ["D1", "Lobby", "900", "2100", "880", "800", "2050", "FD30S"]
     s = read_schedule(*table([FULL[i] for i in order], [[row[i] for i in order]] * 1 + [[("D2" if i == 0 else row[i]) for i in order]]))
-    assert (s.rows["D1"].hole_w, s.rows["D1"].leaves) == (0.900, ((0.800, 2.050),))
+    assert (s["D1"].hole_w, s["D1"].leaves) == (0.900, ((0.800, 2.050),))
 
 
 def test_the_clear_way_is_never_the_leaf_and_a_size_cell_gives_both_leaves():
     heads = ["Mark", "From Room", "To Room", "Clear\nwidth", "SO Width", "SO Height", "Leaf Size"]
     s = read_schedule(*table(heads, [["A.1", "Lobby", "Den", "1250", "1370", "2110", "640 x (2060-5)\nx 45,"], ["A.2", "Lobby", "WC", "750", "890", "2110", "810 x 2060 x 45"]]))
-    assert s.rows["A.2"].leaves == ((0.810, 2.060),) and s.rows["A.2"].rooms == ("Lobby", "WC") and s.rows["A.2"].hole_w == 0.890
-    assert s.rows["A.1"].leaves == ((0.640, 2.055),)
+    assert s["A.2"].leaves == ((0.810, 2.060),) and s["A.2"].rooms == ("Lobby", "WC") and s["A.2"].hole_w == 0.890
+    assert s["A.1"].leaves == ((0.640, 2.055),)
     two = read_schedule(*table(heads, [["A.1", "Lobby", "Den", "1250", "1370", "2110", "640 x 2060,\n640 x 2060"], ["A.2", "", "", "", "", "", ""]]))
-    assert two.rows["A.1"].leaves == ((0.640, 2.060), (0.640, 2.060))
+    assert two["A.1"].leaves == ((0.640, 2.060), (0.640, 2.060))
 
 
 def test_numbers_under_no_known_heading_give_no_size():
     s = read_schedule(*table(["Ref", "Width", "W2"], [["D1", "900", "800"], ["D2", "790", "740"]]))
-    assert s.rows["D1"].hole_w is None and s.rows["D1"].leaves == ()
-    assert "D1" in s.rows and s.rows["D1"].unread                                          # it holds numbers nobody can name
+    assert s["D1"].hole_w is None and s["D1"].leaves == ()
+    assert "D1" in s and s["D1"].unread                                          # it holds numbers nobody can name
 
 
 def test_a_table_with_no_rules_and_one_of_windows_give_no_rows():
     rows = [["D1", "Lobby", "900", "2100", "880", "800", "2050", "-"], ["D2", "Lobby", "900", "2100", "880", "800", "2050", "-"]]
-    assert read_schedule(*table(FULL, rows, ruled=False)).rows == {}
+    assert read_schedule(*table(FULL, rows, ruled=False)) == {}
     windows = ["Ref", "Location", "Structural Width", "Structural Height"]
-    assert read_schedule(*table(windows, [["W1", "Lobby", "900", "2100"], ["W2", "Lobby", "900", "1000"]], title="Window Schedule")).rows == {}
+    assert read_schedule(*table(windows, [["W1", "Lobby", "900", "2100"], ["W2", "Lobby", "900", "1000"]], title="Window Schedule")) == {}
 
 
 def test_a_schedule_that_is_not_for_doors_gives_no_rows():
     rows = [["R1", "Lobby", "900", "2100"], ["R2", "Lobby", "900", "2100"]]
     heads = ["Ref", "Location", "Structural Width", "Structural Height"]
-    assert read_schedule(*table(heads, rows, title="Hatch Schedule")).rows == {}
-    assert read_schedule(*table(heads, rows, title="Windows, for doors see A2")).rows == {}
-    assert set(read_schedule(*table(heads, rows, title="Doors")).rows) == {"R1", "R2"}
+    assert read_schedule(*table(heads, rows, title="Hatch Schedule")) == {}
+    assert read_schedule(*table(heads, rows, title="Windows, for doors see A2")) == {}
+    assert set(read_schedule(*table(heads, rows, title="Doors"))) == {"R1", "R2"}
 
 
 def test_the_mark_is_the_doors_not_its_types():
     s = read_schedule(*table(["Type Mark", "Mark", "Door Leaf Width"], [["T3", "D1", "800"], ["T3", "D2", "740"]]))
-    assert set(s.rows) == {"D1", "D2"} and s.rows["D2"].leaves == ((0.740, None),)
+    assert set(s) == {"D1", "D2"} and s["D2"].leaves == ((0.740, None),)
 
 
 @pytest.mark.parametrize("cell", ["2060 x 810", "810 x 9999", "640 x 2060, 640 x 2060, 640 x 2060", "800/740"])
 def test_a_leaf_size_that_cannot_be_read_for_sure_says_so(cell):
     s = read_schedule(*table(["Mark", "Room", "Leaf Size"], [["D1", "Lobby", cell], ["D2", "Lobby", "810 x 2060"]], wide=70))
-    assert s.rows["D1"].unread and not s.rows["D2"].unread
+    assert s["D1"].unread and not s["D2"].unread
 
 
 def test_a_width_no_door_has_is_not_read():
     s = read_schedule(*table(["Mark", "Room", "Door Leaf Width"], [["D1", "Lobby", "8000"], ["D2", "Lobby", "800"]]))
-    assert s.rows["D1"].unread and s.rows["D1"].leaves == ()
+    assert s["D1"].unread and s["D1"].leaves == ()
 
 
 def test_a_heading_that_says_both_leaves_is_not_doubled():
     s = read_schedule(*table(["Mark", "Room", "Width both leaves"], [["D1", "Lobby", "1480"], ["D2", "Lobby", "1480"]]))
-    assert s.rows["D1"].leaf_is == "both leaves" and printed_size(s.rows["D1"], 2, 1.48).leaf_w == 1.480
+    assert s["D1"].leaf_is == "both leaves" and printed_size(s["D1"], 2, 1.48).leaf_w == 1.480
 
 
 def test_a_mark_printed_twice_in_the_schedule_with_two_sizes_is_doubtful():
     a = ["D1", "Lobby", "900", "2100", "880", "800", "2050", "-"]
     s = read_schedule(*table(FULL, [a, ["D1", "Lobby", "790", "2100", "780", "740", "2050", "-"]]))
-    assert s.rows["D1"].unread
+    assert s["D1"].unread
 
 
 # ---- tables the reader was not made for ----------------------------------------------------------------------------
@@ -356,7 +360,7 @@ UNSEEN = [
     ("leaves and width in one heading", [("Door Schedule", ["Ref", "Leaf Width (No. of leaves)"], [["D1", "740 (2)"]])],
      {"D1": 1480}, {"D1": 2}, "question"),
     ("a leaf's thickness", [("Door Schedule", ["Ref", "Leaf Thickness", "Structural Width"], [["D1", "444", "900"]])],
-     {"D1": 790}, {}, "right"),
+     {"D1": 790}, {}, "question"),
     ("size with thickness", [("Door Schedule", ["Ref", "Leaf Size (W x H x T)"], [["D1", "790 x 2050 x 44"]])],
      {"D1": 790}, {}, "question"),
     ("active leaf only", [("Door Schedule", ["Ref", "Active Leaf Width", "Structural Width"], [["D1", "790", "1330"]])],
@@ -382,7 +386,7 @@ UNSEEN = [
     ("removed doors in the same table", [("Doors to be removed", ["Ref", "Leaf Width"], [["D1", "790"]])],
      {"D1": 0}, {}, "question"),
     ("sizes of the lining", [("Door Schedule", ["Ref", "Lining Width", "Leaf Width"], [["D1", "132", "790"]])],
-     {"D1": 790}, {}, "right"),
+     {"D1": 790}, {}, "question"),
     # a third list, after that repair; the last of it got a sure size at first, where no leaf was drawn
     ("spare and stock doors", [("Stock Doors", ["Ref", "Leaf Width"], [["S1", "790"]])],
      {"S1": 0}, {}, "question"),
@@ -391,13 +395,13 @@ UNSEEN = [
     ("fire doors with intumescent", [("Fire Door Schedule", ["Ref", "Leaf Width", "Fire Rating"], [["D1", "790", "30"]])],
      {"D1": 790}, {}, "question"),
     ("order list", [("Door Schedule", ["Item No", "Door Ref", "Leaf Width", "Order Qty"], [["1", "D1", "790", "2"]])],
-     {"D1": 790, "1": 0}, {}, "right"),
+     {"D1": 790, "1": 0}, {}, "question"),
     ("wall opening widths", [("Door Schedule", ["Ref", "Wall Thickness", "Structural Opening Width"], [["D1", "125", "900"]])],
      {"D1": 800}, {}, "right"),
     ("glass size in a leaf column", [("Door Schedule", ["Ref", "Leaf", "Size"], [["D1", "glazed", "300 x 900"]])],
      {"D1": 790}, {}, "question"),
     ("size of handle", [("Door Schedule", ["Ref", "Leaf Width", "Handle Height"], [["D1", "790", "1050"]])],
-     {"D1": 790}, {}, "right"),
+     {"D1": 790}, {}, "question"),
     ("two leaves on two lines", [("Door Schedule", ["Ref", "Leaf Width"], [["D1", "790\n440"]])],
      {"D1": 1230}, {"D1": 2}, "question"),
     ("leaf width in two units", [("Door Schedule", ["Ref", "Leaf Width"], [["D1", "790 (2ft 7)"]])],
@@ -416,7 +420,7 @@ def test_no_table_the_reader_was_not_made_for_gives_a_sure_wrong_size(tables, tr
     for k, (title, heads, rows) in enumerate(tables):
         w, r = table(heads, rows, title=title, y0=20 + 60 * k, wide=45)
         words, rules = words + w, rules + r
-    rows = read_schedule(words, rules).rows
+    rows = read_schedule(words, rules)
     did = set()
     for mark, r in rows.items():
         for drawn in (None, true.get(mark, 0) / 1000 or None):
@@ -446,7 +450,7 @@ def pair_row(head, width, hole=None):
     heads, cells = ["Mark", "Room", head], ["D1", "Lobby", width]
     if hole:
         heads, cells = [*heads, "Structural Width"], [*cells, hole]
-    return read_schedule(*table(heads, [cells, ["D2", *cells[1:]]], wide=70)).rows["D1"]
+    return read_schedule(*table(heads, [cells, ["D2", *cells[1:]]], wide=70))["D1"]
 
 
 @pytest.mark.parametrize("width", ["1480", "740"])
@@ -463,40 +467,52 @@ CELLS = [
     (["Ref", "Leaf Width", "Each Leaf"], ["D1", "740", "solid"], [740], "not told", "not said", ""),
     (["Ref", "Leaf Width", "Fire Rating"], ["D1", "740", "-"], [740], "not told", "none", ""),
     (["Ref", "Leaf Width", "Fire Rating"], ["D1", "740", ""], [740], "not told", "not said", ""),
-    (["Ref", "Leaf Width", "Glass Width"], ["D1", "740", "310"], [740], "not told", "not said", ""),
-    (["Ref", "Structural Size", "Leaf"], ["D1", "900", "solid"], [], "not told", "not said", "hole size could not be read"),
+    (["Ref", "Leaf Width", "Glass Width"], ["D1", "740", "310"], [740], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Width", "Door Width"], ["D1", "900", "790"], [], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Width", "Panel"], ["D1", "900", "790 x 2050"], [], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Width", "Door Width"], ["D1", "900", ""], [], "not told", "not said", ""),
+    (["Ref", "Structural Width", "Leaf Size"], ["D1", "900", "to follow"], [], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Width", "Leaf Size"], ["D1", "900", "n/a"], [], "not told", "not said", ""),
+    (["Ref", "Leaf Width", "Frame Width"], ["D1", "740", "830"], [740], "not told", "not said", ""),
+    (["Ref", "Structural Width", "Thickness (mm)", "Wall Thickness"], ["D1", "900", "44", "125"], [], "not told", "not said", ""),
+    (["Ref", "Structural Width", "Leaf Thickness (mm)"], ["D1", "900", "44"], [], "not told", "not said", ""),
+    (["Ref", "Structural Width", "Leaf Size & Thickness"], ["D1", "900", "790 x 2050 x 44"], [], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Width", "Width & Thickness"], ["D1", "900", "790"], [], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Width", "Thickness"], ["D1", "900", "790 x 2050"], [], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Width", "Glass Thickness (mm)"], ["D1", "900", "310"], [], "not told", "not said", "prints what is not read"),
+    (["Ref", "Structural Size", "Leaf"], ["D1", "900", "solid"], [], "not told", "not said", "prints what is not read"),
     (["Ref", "Leaf Width", "Leaf Height"], ["D1", "2050", "790"], [2050], "not told", "not said", "wider than it is high"),
 ]
 
 
 @pytest.mark.parametrize("heads, cells, widths, leaf_is, fire, doubt", CELLS)
 def test_what_a_row_holds_and_doubts(heads, cells, widths, leaf_is, fire, doubt):
-    r = read_schedule(*table(heads, [cells], wide=45)).rows["D1"]
+    r = read_schedule(*table(heads, [cells], wide=45))["D1"]
     assert [round(1000 * w) for w, _ in r.leaves] == widths and r.fire == fire and leaf_is in (None, r.leaf_is)
     assert (doubt in r.unread) if doubt else r.unread == ""
 
 
 def test_in_a_window_and_door_schedule_the_doubt_is_on_the_rows_with_no_leaf():
-    rows = read_schedule(*table(["Ref", "Structural Width", "Leaf Width"], [["D1", "900", "790"], ["W1", "1250", ""]], title="Window and Door Schedule")).rows
+    rows = read_schedule(*table(["Ref", "Structural Width", "Leaf Width"], [["D1", "900", "790"], ["W1", "1250", ""]], title="Window and Door Schedule"))
     assert rows["D1"].unread == "" and "windows too" in rows["W1"].unread
 
 
 def test_a_line_between_the_rows_is_no_second_heading_row():
-    rows = read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"], ["", "Height"], ["D2", "740"]])).rows
+    rows = read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"], ["", "Height"], ["D2", "740"]]))
     assert [rows[m].unread for m in ("D1", "D2")] == ["", ""]
 
 
 def test_a_second_heading_row_that_changes_what_a_column_says_is_a_question():
-    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "in oak", ""], ["D1", "880", "solid"]])).rows["D1"]
+    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "in oak", ""], ["D1", "880", "solid"]]))["D1"]
     assert r.unread == ""                                                                    # it says nothing of a size
-    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "frame width", ""], ["D1", "880", "solid"]])).rows["D1"]
+    r = read_schedule(*table(["Ref", "Leaf Width", "Core"], [["", "frame width", ""], ["D1", "880", "solid"]]))["D1"]
     assert r.unread == "the headings stand in two rows"
 
 
 def test_a_title_that_names_another_thing_is_a_question_though_the_heading_says_door():
-    assert "title" in read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Gate Schedule")).rows["D1"].unread
-    assert read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Level 1")).rows["D1"].unread == ""
-    assert read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"]], title="Door Schedule L77")).rows["D1"].unread == ""
+    assert "title" in read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Gate Schedule"))["D1"].unread
+    assert read_schedule(*table(["Door Ref", "Leaf Width"], [["D1", "790"]], title="Level 1"))["D1"].unread == ""
+    assert read_schedule(*table(["Ref", "Leaf Width"], [["D1", "790"]], title="Door Schedule L77"))["D1"].unread == ""
 
 
 def test_two_printed_leaves_fit_a_drawn_pair_and_not_a_single_door():
@@ -516,6 +532,650 @@ def test_the_hole_and_the_drawn_pair_together_settle_one_leaf_or_both(width):
     for hole, drawn in (("1580", None), (None, 1.5)):                                      # one of them alone settles nothing
         s = printed_size(pair_row("Door Leaf Width", width, hole), 2, drawn)
         assert any("one leaf or both" in d for d in s.doubts) and s.how == "", (hole, drawn)
+
+
+# ---- a schedule of several pages (W1.258) ---------------------------------------------------------------------------
+
+HEADS = ["Ref", "Leaf Width", "Fire Rating"]
+
+
+def pages(*ps):
+    return read_pages([table(h, rows, **k) for h, rows, k in ps])
+
+
+def test_a_page_that_goes_on_with_the_same_columns_keeps_the_headings():
+    rows = pages((HEADS, [["D1", "790", "30"]], {}), (["D2", "740", "30"], [["D3", "690", "-"]], {"title": ""}), (["D4", "840", "60"], [], {"title": "", "y0": 60}))
+    assert {m: (round(1000 * r.leaves[0][0]), r.unread) for m, r in rows.items()} == {"D1": (790, ""), "D2": (740, ""), "D3": (690, ""), "D4": (840, "")}
+
+
+def test_a_page_with_its_own_headings_starts_afresh():
+    rows = pages((HEADS, [["D1", "790", "30"]], {}), (["Ref", "Structural Width", "Fire Rating"], [["D2", "900", "30"]], {}))
+    assert rows["D2"].leaves == () and rows["D2"].hole_w == 0.9
+
+
+@pytest.mark.parametrize("heads, more", [
+    (["D2", "740", "30"], {"title": "", "wide": 32}),                       # columns elsewhere
+    (["D2", "740"], {"title": ""}),                                         # a column less
+    (["D2", "740", "30", "x"], {"title": ""}),                              # a column more
+    (["D2", "740", "30"], {"title": "Ironmongery"}),
+    (["D2", "740", "30"], {"title": "Ironmongery Schedule"}),
+    (["Code", "Plate", "Finish"], {"title": ""}),
+    (["D2", "740", "30"], {"title": "Window Schedule"}),
+    (["Window Ref", "Leaf Width", "Fire Rating"], {"title": ""}),
+])
+def test_a_page_that_is_another_table_does_not_go_on(heads, more):
+    rows = pages((HEADS, [["D1", "790", "30"]], {}), (heads, [["D3", "690", "30"]], more))
+    assert rows["D1"].unread == "" and set(rows) <= {"D1", "D3"} and (heads[0] == "Window Ref" or "D3" not in rows)
+
+
+@pytest.mark.parametrize("marks", [("A.1", "A.2", "A.3"), ("X-05", "X-06", "X-07"), ("QX 07", "QX 08", "QX 09"), ("Q/1", "Q/2", "Q/3")])
+@pytest.mark.parametrize("blank", [0, 1])
+def test_a_row_with_only_its_mark_filled_is_a_row_and_no_title(marks, blank):
+    rows = read_schedule(*table(HEADS, [[m, *(("", "") if i == blank else ("790", "30"))] for i, m in enumerate(marks)]))
+    assert set(rows) == set(marks) and all(r.unread == "" for r in rows.values())
+    assert rows[marks[blank]].leaves == ()
+
+
+def test_only_the_last_table_of_a_page_goes_on_to_the_next():
+    door, other = table(HEADS, [["D1", "790", "30"]]), table(["Ref", "Item", "Plate Width"], [["H1", "plate", "300"]], title="Ironmongery", y0=80, wide=28)
+    rows = read_pages([(door[0] + other[0], door[1] + other[1]), table(["D2", "740", "30"], [], title="")])
+    assert set(rows) == {"D1"}
+
+
+def test_a_page_between_that_is_no_schedule_ends_it():
+    rows = pages((HEADS, [["D1", "790", "30"]], {}), (["Item", "Note"], [["a", "b"]], {"title": "", "wide": 40}), (["D2", "740", "30"], [], {"title": ""}))
+    assert set(rows) == {"D1"}
+
+
+def test_one_mark_on_two_pages_with_two_rows_is_not_trusted():
+    rows = pages((HEADS, [["D1", "790", "30"]], {}), (["D1", "740", "30"], [], {"title": ""}))
+    assert "twice" in rows["D1"].unread
+    assert pages((HEADS, [["D1", "790", "30"]], {}), (["D1", "790", "30"], [], {"title": ""}))["D1"].unread == ""
+
+
+# Tables written after the reader stood still, in five lists (W1.258, W1.259); each list's first run is in architecture/design/bim-reader-job.md, "Unseen
+# tables". Pages, each a list of tables (title, headings, rows); the true leaf and hole of each mark in mm (0: none, or no door); leaves; the verdict.
+UNSEEN_PAGES = [
+    ("overleaf: windows, same columns, a title in the first row", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Windows', ''], [['W1', '900']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: ironmongery, same columns, own headings", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Item', 'Length'], [['H1', '450']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: ironmongery, title only as a row", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Ironmongery', ''], [['H1', '450']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: screens, title in the first row", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Glazed screens', ''], [['S1', '900']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: the headings again, sides swapped", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Leaf Height'], [['D1', '790', '2050']])],
+      [('', ['Ref', 'Leaf Height', 'Leaf Width'], [['D2', '2050', '740']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "right"),
+    ("overleaf: headings in other words", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Ref', 'Frame Width'], [['D2', '830']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "question"),
+    ("overleaf: a legend with numbers", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['1', 'Hinges 100'], [['2', '300']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: a legend, a title above it", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('Notes', ['1', '450'], [['2', '300']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: a list of parts, no title", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['P1', '450'], [['P2', '300']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("two tables on page one, the second goes on", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']]), ('Frames', ['Ref', 'Frame Width'], [['F1', '830']])],
+      [('', ['F2', '840'], [])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("three pages, a revision table between", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('Revisions', ['Rev', 'Note'], [['A', 'first']])],
+      [('', ['D2', '740'], [])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "right"),
+    ("a mark twice overleaf, first with no size", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '']])],
+      [('', ['D1', '740'], [])],
+     ], {'D1': (740, 0)}, {}, "question"),
+    ("two buildings, one mark, a page each", [
+      [('Plot 1 Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('Plot 2 Door Schedule', ['Ref', 'Leaf Width'], [['D1', '690']])],
+     ], {'D1': (0, 0)}, {}, "question"),
+    ("struct opening beside the finished opening", [
+      [('Door Schedule', ['Ref', 'Struct Opening Width', 'Finished Opening Width'], [['D1', '900', '860']])],
+     ], {'D1': (0, 900)}, {}, "question"),
+    ("struct opening of the wall steel", [
+      [('Door Schedule', ['Ref', 'Struct Opening Lintel Width'], [['D1', '1200']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("struct opng for a duct", [
+      [('Door Schedule', ['Ref', 'Struct Opng Duct', 'Leaf Width'], [['D1', '300', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("street opening", [
+      [('Door Schedule', ['Ref', 'Str Opening', 'Leaf Width'], [['D1', '6000', '790']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("thickness, then a width typed there", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Wall Thickness'], [['D1', '900', '1200']])],
+     ], {'D1': (0, 900)}, {}, "question"),
+    ("wall and door thickness in one cell", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Wall / Door Thickness'], [['D1', '790', '125 / 44']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("thickness and width in one heading", [
+      [('Door Schedule', ['Ref', 'Leaf Width / Thickness'], [['D1', '790']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("thickness and width in one cell", [
+      [('Door Schedule', ['Ref', 'Leaf Thickness'], [['D1', '44 x 790']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("a door id and a room id", [
+      [('Door Schedule', ['Door ID', 'Room ID', 'Leaf Width'], [['D1', '12', '790']])],
+     ], {'D1': (790, 0), '12': (0, 0)}, {}, "question"),
+    ("an id of the type", [
+      [('Door Schedule', ['Type ID', 'Leaf Width'], [['T1', '790']])],
+     ], {'T1': (0, 0)}, {}, "no rows"),
+    ("a bare id", [
+      [('Door Schedule', ['ID', 'Leaf Width'], [['1', '790']])],
+     ], {'1': (0, 0)}, {}, "question"),
+    ("hole read, leaf under Panel Width", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Panel Width'], [['D1', '900', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf under Leaf, bare number", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf'], [['D1', '900', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf under Door, bare number", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Door'], [['D1', '900', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf under Type, a code", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Type'], [['D1', '900', 'FD30 790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf in the notes", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '900', '790 leaf']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf as 2'6", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['D1', '900', '2\'6"']])],
+     ], {'D1': (762, 900)}, {}, "question"),
+    ("leaf read, hole to be confirmed", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['D1', 'tbc', '790']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("openings width of windows and doors", [
+      [('Openings Schedule', ['Ref', 'Structural Openings Width'], [['O1', '1200']])],
+     ], {'O1': (0, 0)}, {}, "no rows"),
+    ("tag of a panel", [
+      [('Panels', ['Tag', 'Leaf Width'], [['P1', '600']])],
+     ], {'P1': (0, 0)}, {}, "question"),
+    ("frames after the doors, one line between, same page", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['Frame sizes', ''], ['D2', '830']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "question"),
+    ("a line of the maker's name between the rows", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['By Acme', ''], ['D2', '740']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "question"),
+    ("hatches, a line of two cells between", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['Hatches', 'access'], ['H1', '450']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: a line of two cells, then hatches with D marks", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Hatches', 'access'], [['D2', '450']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: wardrobe doors titled", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Wardrobe doors', ''], [['D2', '450']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: a line of windows, not in the first cell", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Note'], [['D1', '790', '']])],
+      [('', ['', 'Windows', ''], [['D9', '900', '']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: a title above, further off", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('Cupboards', ['D2', '450'], [])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: a floor line", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['First Floor', ''], [['D2', '740']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "right"),
+    ("overleaf: floor in the mark", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['XG1', '790']])],
+      [('', ['XF1', '740'], [])],
+     ], {'XG1': (790, 0), 'XF1': (740, 0)}, {}, "question"),
+    ("overleaf: units change in a line", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['All in inches', ''], [['D2', '400']])],
+     ], {'D1': (790, 0), 'D2': (1016, 0)}, {}, "question"),
+    ("overleaf: the columns moved a little", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Ref', 'Leaf Width', 'Leaf Height'], [['D2', '740', '2050']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "question"),
+    ("windows and doors, windows overleaf with D marks", [
+      [('Door and Window Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['W1', '900'], [['D2', '740']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "question"),
+    ("revised row at the end, same mark", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['D2', '740'], [['D1', '840']])],
+     ], {'D1': (840, 0), 'D2': (740, 0)}, {}, "question"),
+    ("hole read, leaf under Set Width", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Set Width'], [['D1', '900', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf in the type code, joined", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Type'], [['D1', '900', 'L790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf in the type code, with a stroke", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Type'], [['D1', '900', 'A/790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, two leaves in the notes", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '1300', '790+440']])],
+     ], {'D1': (1230, 1300)}, {'D1': 2}, "question"),
+    ("hole read, leaf in the notes as feet", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '900', '2\'6" leaf']])],
+     ], {'D1': (762, 900)}, {}, "question"),
+    ("hole read, leaf in the room cell", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Location'], [['D1', '900', 'Store 790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf in the fire cell", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Fire Rating'], [['D1', '900', 'FD30 790 leaf']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf in the mark cell", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width'], [['D1 (790)', '900']])],
+     ], {'D1 (790)': (790, 900)}, {}, "question"),
+    ("hole read, a clear width, no leaf", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Clear Width'], [['D1', '900', '750']])],
+     ], {'D1': (0, 900)}, {}, "right"),
+    ("hole read, leaf under a heading left empty", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', ''], [['D1', '900', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf under Frame", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Frame'], [['D1', '900', '790 leaf']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole and leaf width in one cell of the hole", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width'], [['D1', '900 (790)']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("structural width of the leaf", [
+      [('Door Schedule', ['Ref', 'Structural Leaf Width'], [['D1', '790']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("thickness under Leaf with mm", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf mm'], [['D1', '900', '44']])],
+     ], {'D1': (0, 900)}, {}, "question"),
+    ("overall thickness in the leaf width's place", [
+      [('Door Schedule', ['Ref', 'Overall Thickness', 'Leaf Width'], [['D1', '790', '44']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("struct opening height only", [
+      [('Door Schedule', ['Ref', 'Struct Opening Height', 'Leaf Width'], [['D1', '2100', '790']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("id and ref", [
+      [('Door Schedule', ['ID', 'Door Ref', 'Leaf Width'], [['1', 'D1', '790']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("shutters, a two cell line, marks alike", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['Shutters', 'steel'], ['D2', '450']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("a line with a number in it between", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['Phase 2 cupboards', ''], ['D2', '450']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("a line with a number, two words, between", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['Cupboards 2', ''], ['D2', '450']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("a line in the size column between", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['', 'Cupboards'], ['D2', '450']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("cupboards right under the headings", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Cupboards', ''], ['D2', '450']])],
+     ], {}, {}, "question"),
+    ("overleaf: cupboards line then more pages", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Cupboards', ''], [['D2', '450']])],
+      [('', ['D3', '460'], [])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: page two is ironmongery sets keyed by door", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['D1', '300'], [])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: page two keyed by door, first seen there", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Note'], [['D1', '790', '']])],
+      [('Ironmongery', ['D2', '300', 'plate'], [])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("hole read, leaf in the maker's code", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Code'], [['D1', '900', 'XY790Z']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf in the maker's long code", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Code'], [['D1', '900', 'XY07902050']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf as 79 cm", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '900', 'leaf 79 cm']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf as 0.79 m", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '900', 'leaf 0.79 m']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf as 2 ft 6", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '900', '2ft 6 leaf']])],
+     ], {'D1': (762, 900)}, {}, "question"),
+    ("hole read, leaf under Clear Leaf", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Clear Leaf Width'], [['D1', '900', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf under Clear Door", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Clear Door Width'], [['D1', '900', '790']])],
+     ], {'D1': (0, 900)}, {}, "right"),
+    ("hole read, leaf under Overall Door Width", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Overall Door Width'], [['D1', '900', '790']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf under Frame and Door Width", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Frame Door Width'], [['D1', '900', '790']])],
+     ], {'D1': (0, 900)}, {}, "right"),
+    ("struct opening with a leaf in it", [
+      [('Door Schedule', ['Ref', 'Struct Opening for Leaf'], [['D1', '790']])],
+     ], {'D1': (790, 890)}, {}, "question"),
+    ("thickness column, leaf code", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Thickness', 'Leaf'], [['D1', '900', '44', '790 x 2050']])],
+     ], {'D1': (790, 900)}, {}, "right"),
+    ("no id, a number and a type", [
+      [('Door Schedule', ['ID', 'Type', 'Leaf Width'], [['1', 'A', '790']])],
+     ], {}, {}, "question"),
+    ("omitted line between", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790'], ['Omitted', ''], ['D2', '740']])],
+     ], {'D1': (790, 0), 'D2': (0, 0)}, {}, "question"),
+    ("floor line between", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Ground Floor', ''], ['D1', '790'], ['First Floor', ''], ['D2', '740']])],
+     ], {'D1': (790, 0), 'D2': (740, 0)}, {}, "right"),
+    ("overleaf: three columns, a drawing register", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Fire Rating'], [['D1', '790', '30']])],
+      [('', ['Drawing', 'Scale', 'Rev'], [['A1', '100', 'B'], ['A2', '500', 'C']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: a register with no headings", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Fire Rating'], [['D1', '790', '30']])],
+      [('', ['A1', '500', 'B'], [])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("overleaf: headings read as size but not mark", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Panel', 'Width'], [['D2', '600']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("overleaf: the headings with a digit", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+      [('', ['Ref 2', 'Glass Width'], [['D2', '600']])],
+     ], {'D1': (790, 0)}, {}, "question"),
+    ("page two of another file kind first", [
+      [('Notes', ['a', 'b'], [['1', '2']])],
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['D1', '790']])],
+     ], {'D1': (790, 0)}, {}, "right"),
+    ("hole read, leaf as w790", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Spec'], [['D1', '900', 'w790 h2050']])],
+     ], {'D1': (790, 900)}, {}, "question"),
+    ("hole read, leaf as 31in", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '900', '31in leaf']])],
+     ], {'D1': (787, 900)}, {}, "question"),
+    ("hole read, leaf as 31 and a quote mark", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Notes'], [['D1', '900', '31" leaf']])],
+     ], {'D1': (787, 900)}, {}, "question"),
+    ("hole read, leaf in the frame's own column", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Frame Width'], [['D1', '900', '790']])],
+     ], {'D1': (0, 900)}, {}, "right"),
+    ("hole read, leaf counted", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'No of Leaves'], [['D1', '1300', '2']])],
+     ], {'D1': (0, 1300)}, {'D1': 2}, "right"),
+    ("hole read, a plain row", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Location', 'Fire Rating', 'Colour'], [['D1', '900', 'Store', 'FD30', 'white']])],
+     ], {'D1': (0, 900)}, {}, "right"),
+    ("hole by size, a plain row on the third floor", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Finish'], [['D301', '900', 'oak']])],
+     ], {'D301': (0, 900)}, {}, "right"),
+    ("struct opng under a windows title", [
+      [('Window Schedule', ['Ref', 'Struct Opng Size'], [['W1', '900 x 1200']])],
+     ], {}, {}, "no rows"),
+    ("struct openings, no title", [
+      [('', ['ID', 'Struct Openings Width'], [['1', '900']])],
+     ], {}, {}, "no rows"),
+    ("a plain good row", [
+      [('Door Schedule', ['Ref', 'Location', 'Structural Opening Width', 'Leaf Width', 'Fire Rating'], [['Q1', 'Store 2', '900', '790', 'FD30']])],
+     ], {'Q1': (790, 900)}, {}, "right"),
+    ("leaf to match another door", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', 'as Q2']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("leaf width a letter code", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', 'B']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("a ditto mark for the leaf", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', '790'], ['Q2', '900', '"']])],
+     ], {'Q1': (790, 900), 'Q2': (790, 900)}, {}, "question"),
+    ("a ditto mark for the hole, no leaf column", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width'], [['Q1', '900'], ['Q2', 'do.']])],
+     ], {'Q1': (0, 900), 'Q2': (0, 900)}, {}, "question"),
+    ("leaf only as nothing, said in the title", [
+      [('Door Schedule all leaves 790', ['Ref', 'Structural Opening Width'], [['Q1', '900']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("leaf size said in the heading", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf 790 x 2050'], [['Q1', '900', 'oak']])],
+     ], {'Q1': (790, 900)}, {}, "no rows"),
+    ("leaf size said in the heading, two digits", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf 79 cm'], [['Q1', '900', 'oak']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("a note row under the table", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width'], [['Q1', '900'], ['', 'All leaves 790']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("sizes struck and changed", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790 740']])],
+     ], {'Q1': (740, 0)}, {}, "question"),
+    ("a revision letter by the size", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790 A']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("a tolerance", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790 +/-2']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("millimetres to a half in the leaf, whole hole", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', '790.5']])],
+     ], {'Q1': (790.5, 900)}, {}, "right"),
+    ("half written with a comma", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '900', '790,5']])],
+     ], {'Q1': (790.5, 900)}, {}, "question"),
+    ("European thousands", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Leaf Width'], [['Q1', '1.900', '1.790']])],
+     ], {'Q1': (1790, 1900)}, {}, "question"),
+    ("size with deduction", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '790 x (2050-5)']])],
+     ], {'Q1': (790, 0)}, {}, "right"),
+    ("size with deduction on the width", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '(790-5) x 2050']])],
+     ], {'Q1': (785, 0)}, {}, "question"),
+    ("a side panel beside the leaf", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '790 x 2050 + 300 panel']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("a leaf and a side panel as two sizes", [
+      [('Door Schedule', ['Ref', 'Leaf Size'], [['Q1', '790 x 2050, 300 x 2050']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("count of leaves with a width", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'No of Leaves'], [['Q1', '790', '2']])],
+     ], {'Q1': (1580, 0)}, {'Q1': 2}, "question"),
+    ("count of leaves, one drawn", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'No of Leaves'], [['Q1', '1580', '2']])],
+     ], {'Q1': (1580, 0)}, {'Q1': 2}, "question"),
+    ("fire column holds a height", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Fire Rating'], [['Q1', '900', 'FD30 2050']])],
+     ], {'Q1': (0, 900)}, {}, "question"),
+    ("fire rating of an odd kind", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Fire Rating'], [['Q1', '790', 'FD45']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("room with a size after a dash", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Location'], [['Q1', '900', 'Store - 790']])],
+     ], {'Q1': (790, 900)}, {}, "question"),
+    ("room number of three digits", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Location'], [['Q1', '790', 'Flat 301']])],
+     ], {'Q1': (790, 0)}, {}, "question"),
+    ("mark and type in one cell", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1/T2', '790']])],
+     ], {'Q1/T2': (790, 0)}, {}, "right"),
+    ("two marks in one cell", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1 Q2', '790']])],
+     ], {'Q1 Q2': (0, 0)}, {}, "question"),
+    ("mark over two lines of a merged row", [
+      [('Door Schedule', ['Ref', 'Leaf Width', 'Finish'], [['Q1', '790', 'oak'], ['', '', 'paint'], ['Q2', '740', 'oak']])],
+     ], {'Q1': (790, 0), 'Q2': (740, 0)}, {}, "question"),
+    ("overleaf: a numbered line first", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790']])],
+      [('', ['', '440'], [['Q2', '740']])],
+     ], {'Q1': (1230, 0), 'Q2': (740, 0)}, {'Q1': 2}, "question"),
+    ("overleaf: notes only", [
+      [('Door Schedule', ['Ref', 'Leaf Width'], [['Q1', '790']])],
+      [('', ['All leaves 44 thick', ''], [['Q2', '740']])],
+     ], {'Q1': (790, 0), 'Q2': (740, 0)}, {}, "question"),
+    ("circled figures", [
+      [('Door Schedule', ['Ref', 'Structural Opening Width', 'Set'], [['Q1', '900', '②']])],
+     ], {'Q1': (0, 900)}, {}, "question"),
+]
+
+
+@pytest.mark.parametrize("pages_, true, leaves, want", [u[1:] for u in UNSEEN_PAGES], ids=[u[0] for u in UNSEEN_PAGES])
+def test_no_page_the_reader_was_not_made_for_gives_a_sure_wrong_size_or_hides_a_leaf(pages_, true, leaves, want):
+    drawn_pages = []
+    for tables in pages_:
+        got = [table(heads, rows, title=title, y0=20 + 60 * k, wide=60) for k, (title, heads, rows) in enumerate(tables)]
+        drawn_pages.append(([w for ws, _ in got for w in ws], [r for _, rs in got for r in rs]))
+    did = set()
+    for mark, r in read_pages(drawn_pages).items():
+        leaf, hole = (v / 1000 for v in true.get(mark, (0, 0)))
+        for drawn in (None, leaf or None):
+            s = printed_size(r, leaves.get(mark, 1), drawn)
+            if s.doubts:
+                did.add("question")
+                continue
+            assert leaf or hole, f"{mark} is no door, and has a sure size"
+            assert (s.leaf_w or 0) == leaf, f"{mark}: a leaf printed and not read, or read wrong"
+            assert s.hole_w is None or s.hole_w == hole
+            did.add("right")
+    assert ("question" if "question" in did else "right" if did else "no rows") == want
+
+
+@pytest.mark.parametrize("head, cell, hole", [("Structural Width", "912.5", 0.9125), ("Structural Width", "912.5 mm", 0.9125), ("Structural Size", "912.5 x 2100", 0.9125),
+                                              ("Structural Size", "900 x 2100.5", 0.9), ("Structural Size", "912.5x2100.5", 0.9125)])
+def test_a_size_may_end_in_half_a_millimetre(head, cell, hole):
+    r = read_schedule(*table(["Ref", head], [["D1", cell]]))["D1"]
+    assert (r.hole_w, r.unread) == (hole, "")
+
+
+@pytest.mark.parametrize("cell", ["912.4", "912.25", "912.50", "912,5", "91.5", "912.5.5", ".5", "912.", "912.5 x", "0.9125"])
+def test_other_decimals_are_a_question(cell):
+    assert read_schedule(*table(["Ref", "Structural Width"], [["D1", cell]]))["D1"].unread
+    assert read_schedule(*table(["Ref", "Structural Size"], [["D1", f"{cell} x 2100"]]))["D1"].unread
+
+
+# ---- every cell of the row is accounted for (W1.259): digits put in every cell, in many written forms -------------------
+
+WAYS = ["{n}", "{n}mm", "{n} mm", "({n})", "[{n}]", "{n},", "{n}.", ".{n}", ", {n}", "-{n}", "/{n}", "x{n}", "{n}x2050", "{n} x 2050", "{n}\u00d72050", "{n}*2050",
+        "{n} by 2050", "{n}+440", "{n}/440", "{n} 440", "L{n}", "w{n}", "{n}w", "Leaf {n}", "leaf {n}, store", "Store {n}", "Bedroom {n} x 6", "Flat {n} store",
+        "{n}.5", "{n},5", "{n}\u00bd", "\u00bd", "{n} cm", "{n}cm", "0.{n}", "0.{n} m", "{n}\"", "{n}'", "{n}'6\"", "{n}ft 6", "{n} in", "FD{n}", "FD{n}S", "{n} mins",
+        "FD30 {n}", "30/{n}", "{n}2050", "XY{n}Z", "{n}-{n}", "{n}\n{n}", "{n}*", "{n}?", "D1/{n}", "D1 {n}", "D1 ({n})"]
+NUMBERS = ("790", "79", "30")
+GOOD = [
+    (["Ref", "Location", "Structural Width", "Structural Height", "Frame Width", "Clear Width", "Leaf Width", "Leaf Height", "Fire Rating", "Wall Thickness",
+      "No of Hinges", "Notes"], ["D1", "Study", "900", "2100", "830", "750", "790", "2050", "FD30", "125", "3", "oak"]),
+    (["Ref", "Location", "Structural Width", "Frame", "Fire Rating", "Thickness", "Colour", "Leaf", "Quantity", "Type", ""],
+     ["D1", "Study", "900", "steel", "FD30", "44", "white", "solid", "1", "flush", ""]),
+    (["Ref", "Room", "Structural Size", "Leaf Size", "Frame Size", "Clear Opening Size", "Fire Rating", "Comments"],
+     ["D1", "Study", "900 x 2100", "790 x 2050", "830 x 2080", "750 x 2000", "-", "none"]),
+]
+SIZED = {f"{n}{x}2050" for n in ("790",) for x in ("x", " x ")}
+MAY = {                                                                       # by heading: every cell of the sweep that is fully read; nothing else is
+    **dict.fromkeys(["Structural Width", "Frame Width", "Clear Width", "Leaf Width", "Structural Height", "Leaf Height"], {f"{n}{u}" for n in ("790",) for u in ("", "mm", " mm", ".5")}),
+    **{h: SIZED | {f"{own} x{n}" for n in ("79", "30")} for h, own in
+       (("Structural Size", "900 x 2100"), ("Leaf Size", "790 x 2050"), ("Frame Size", "830 x 2080"), ("Clear Opening Size", "750 x 2000"))},
+    "Leaf": SIZED,
+    "Fire Rating": {"30", "30 mins", "FD30", "FD30S"},
+    **dict.fromkeys(["Wall Thickness", "Thickness"], {f"{n}{u}" for n in ("79", "30") for u in ("", "mm", " mm", ".5")}),
+    **dict.fromkeys(["No of Hinges", "Quantity"], {"79", "30"}),
+    **dict.fromkeys(["Location", "Room"], {c for n in ("79", "30") for c in (f"Study {n}", f"Study {n},", *(f"{a}{w}{b}" for w in (f"Store {n}", f"Flat {n} store")
+                                                                                 for a, b in (("", ""), ("Study ", ""), ("", " Study"))))}),
+}
+
+
+@pytest.mark.parametrize("heads, good", GOOD)
+def test_no_sure_size_comes_out_of_a_row_with_a_cell_not_fully_read(heads, good):
+    assert read_schedule(*table(heads, [good], wide=45))["D1"].unread == ""
+    for i, head in enumerate(heads):
+        for cell in {c for w in WAYS for n in NUMBERS for x in [w.replace("{n}", n)] for c in (x, f"{good[i]} {x}", f"{x} {good[i]}")}:
+            for mark, r in read_schedule(*table(heads, [[*good[:i], cell, *good[i + 1:]]], wide=45)).items():
+                if r.unread or cell == good[i]:
+                    continue
+                if i == 0:                                                     # the mark is the whole cell: only a tag printed so on the plan can be it
+                    assert mark == cell and not {"mm", "cm", "x"} & {mark[-2:], mark[3:4]} and " " not in mark.removeprefix("D1")
+                    continue
+                assert cell in MAY.get(head, ()), f"{head!r} {cell!r} is not read, and the door is sure"
+                if head.startswith(("Structural", "Leaf")):                     # and the number held is the one printed
+                    held = {"Structural": (r.hole_w, r.hole_h), "Leaf": r.leaves[0] if r.leaves else ()}[head.split()[0]]
+                    assert float(cell.split("x")[0].removesuffix("mm")) / 1000 in held
+
+
+@pytest.mark.parametrize("lines", [[["D1", "790", "30"], ["", "440", ""]], [["", "440", ""], ["D1", "790", "30"]], [["D1", "790", "30"], ["", "", "790"]],
+                                   [["D1", "790", "30"], ["", "less \u00bd", ""]], [["D1", "790", "30"], ["Note", "all leaves 740", ""]]])
+def test_a_line_with_a_number_and_no_mark_makes_the_rows_beside_it_questions(lines):
+    assert "no mark of its own" in read_schedule(*table(HEADS, lines))["D1"].unread
+    assert read_schedule(*table(HEADS, [["", "Level 1", ""], ["D1", "790", "30"]]))["D1"].unread == ""
+
+
+# ---- words with one plain meaning (W1.258): each kept, and each beside a word that makes it something else ------------
+
+@pytest.mark.parametrize("head, cell, hole", [("Struct. Opening Width", "900", 0.9), ("Struct Opng", "900 x 2100", 0.9), ("Structural Openings (W x H)", "900 x 2100", 0.9), ("Str. Opg Size", "900 x 2100", 0.9)])
+def test_short_words_for_the_hole(head, cell, hole):
+    r = read_schedule(*table(["Ref", head], [["D1", cell]]))["D1"]
+    assert (r.hole_w, r.unread) == (hole, "")
+
+
+@pytest.mark.parametrize("title, heads, cells", [
+    ("Door Schedule", ["Ref", "Struct Steel Size"], ["D1", "152 x 890"]),
+    ("Door Schedule", ["Ref", "Struc Width"], ["D1", "900"]),
+    ("Door Schedule", ["Ref", "Str Width"], ["D1", "900"]),
+    ("Door Schedule", ["Ref", "Vent Opng Size"], ["D1", "300 x 600"]),
+    ("Door Schedule", ["Ref", "Glazed Opg Width"], ["D1", "600"]),
+    ("Door Schedule", ["Ref", "Openings Width"], ["D1", "750"]),
+    ("Fire Door Ironmongery Schedule", ["Ref", "Leaf Width"], ["D1", "750"]),
+    ("Fire Damper Schedule", ["Ref", "Leaf Width"], ["D1", "750"]),
+    ("Fire Schedule", ["Ref", "Leaf Width"], ["D1", "750"]),
+])
+def test_a_known_word_beside_an_unknown_one_stays_a_question(title, heads, cells):
+    r = read_schedule(*table(heads, [cells], title=title, wide=50)).get("D1")
+    assert r is None or r.unread
+
+
+def test_a_leafs_thickness_makes_no_door_schedule():
+    assert read_schedule(*table(["Ref", "Leaf Thickness (mm)"], [["S1", "300"]], title="Shutters")) == {}
+
+
+def test_an_id_is_a_mark_only_of_the_door():
+    assert "D1" in read_schedule(*table(["Door ID", "Leaf Width"], [["D1", "790"]]))
+    assert read_schedule(*table(["Room ID", "Leaf Width"], [["12", "790"]])) == {}
+
+
+# ---- a tag on two lines (W1.258) -----------------------------------------------------------------------------------
+
+def test_a_tag_on_two_lines_is_one_tag():
+    ws = [("DX", (10, 10, 13, 12)), ("07", (10.4, 12.6, 12.8, 14.6))]
+    (t,) = tags_on(ws, ["DX07"])
+    assert t.mark == "DX07" and t.at == pytest.approx((11.5, 12.3), abs=0.3)
+
+
+@pytest.mark.parametrize("below", [
+    ("07", (10.4, 16.5, 12.8, 18.5)),                                       # too far below
+    ("07", (14.5, 12.6, 16.9, 14.6)),                                       # not under it
+    ("07", (10.4, 7.4, 12.8, 9.4)),                                         # above it
+    ("07", (10.4, 12.6, 15.0, 17.0)),                                       # other letters: over twice as high
+])
+def test_two_lines_that_do_not_belong_together_are_no_tag(below):
+    assert tags_on([("DX", (10, 10, 13, 12)), below], ["DX07"]) == []
+
+
+def test_the_nearest_line_below_is_the_tags_own():
+    ws = [("DX", (10, 10, 13, 12)), ("07", (10.4, 12.2, 12.8, 14.2)), ("08", (10.4, 14.4, 12.8, 16.4))]
+    assert [t.mark for t in tags_on(ws, ["DX07", "DX08"])] == ["DX07"]
+
+
+def test_a_whole_tag_takes_no_line_below_and_a_whole_tag_below_is_its_own():
+    top, below = (10, 10, 13, 12), (10.4, 12.6, 12.8, 14.6)
+    assert [t.mark for t in tags_on([("DX1", top), ("2", below)], ["DX1", "DX12"])] == ["DX1"]
+    assert [t.mark for t in tags_on([("DX", top), ("7", below)], ["7", "DX7"])] == ["7"]
+
+
+def test_a_part_beside_and_a_part_below_give_no_tag():
+    ws = [("DX", (10, 10, 13, 12)), ("07", (10.4, 12.6, 12.8, 14.6)), ("08", (13.5, 10, 15.9, 12))]
+    assert tags_on(ws, ["DX07", "DX08"]) == []
 
 
 def test_what_needs_no_settling_names_nothing_that_settled_it():
@@ -823,3 +1483,18 @@ def test_a_table_ruled_with_thin_bars_has_one_rule_for_each(tmp_path):
     doc.save(tmp_path / "a.pdf")
     rules = read_door_sheet(tmp_path / "a.pdf").rules
     assert sorted((round(a[0] - b[0]), round(abs(a[1] - b[1]))) for a, b in rules) == [(-71, 0), (0, 71)]
+
+
+def test_every_page_of_a_schedule_file_is_read(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheets
+    k, doc = 72 / 25.4, pymupdf.open()
+    for words, rules in (table(HEADS, [["D1", "790", "30"]]), table(["D2", "740", "30"], [["D3", "690", "30"]], title="")):
+        page = doc.new_page(width=600, height=400)
+        for a, b in rules:
+            page.draw_line([v * k for v in a], [v * k for v in b])
+        for w, (x0, _, _, y1) in words:
+            page.insert_text((x0 * k, y1 * k), w, fontsize=5)
+    doc.save(tmp_path / "a.pdf")
+    rows = read_pages((s.words, s.rules) for s in read_door_sheets(tmp_path / "a.pdf"))
+    assert {m: r.leaves[0][0] for m, r in rows.items()} == {"D1": 0.79, "D2": 0.74, "D3": 0.69}
