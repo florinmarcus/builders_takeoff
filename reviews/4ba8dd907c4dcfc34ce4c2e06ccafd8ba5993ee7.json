@@ -1,0 +1,98 @@
+{
+  "tree": "4ba8dd907c4dcfc34ce4c2e06ccafd8ba5993ee7",
+  "head": "1b4c397c41584503501b8c86c43125a854e8f4a4",
+  "base": "82be31e09468087d95d7499a70e127667f560b86",
+  "branch": "claude/evals-w1.269",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T12:55:35Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.269.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/reader_scores.py",
+      "problem": "`room_records` silently treats any `question` other than \"sure\" as \"found\", the looser pass (`... if question == \"sure\" else r[\"result\"] != \"not held\"`). A mistyped question from `read()` or `room_records()` gives looser scores with no error. This is the silent default that code-guidelines rule 7 forbids; only the command line's `choices` prevents it.",
+      "fix": "Raise `BadScores` when `question` is not in `ROOM_QUESTIONS`, and do the same in `door_records` with `DOOR_QUESTIONS` (it now accepts any row key, such as \"place\"). Add a test for both."
+    },
+    {
+      "file": "tests/test_reader_compare.py",
+      "problem": "Several new rules that stop a run have no test, so removing them would go unnoticed: an unknown room result and an unknown door size result (`reader_scores.py`), and an item scored in one reading but not in another (`reader_compare.pair`). The path where `plan_of_doors` takes the plan from a folder named by the plan id is also untested, as is its \"which plan?\" refusal.",
+      "fix": "Add one test for each of the three refusals with `pytest.raises(BadScores, match=...)`. Add a `door_score.json` case with no `score.json` above it: one inside a plan-named folder that reads correctly, and one outside any such folder that is refused."
+    },
+    {
+      "file": "evals/reader_compare.py",
+      "problem": "`part_read` collects `i.floor` alone, while `units()` and `pair()` key a floor by job and floor. In a file of records, which the design allows, floor ids such as \"g\" repeat across jobs. Two part-read floors in different jobs are then printed as \"1 floor not read in every reading\".",
+      "fix": "Count `{(i.job, i.floor) for ...}` and add a test with the same floor id in two jobs, each read once out of two readings."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/compare.py",
+        "evals/paired.py",
+        "evals/reader_compare.py",
+        "evals/reader_scores.py",
+        "tests/test_reader_compare.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/reader_scores.py",
+          "problem": "`room_records` silently treats any `question` other than \"sure\" as \"found\", the looser pass (`... if question == \"sure\" else r[\"result\"] != \"not held\"`). A mistyped question from `read()` or `room_records()` gives looser scores with no error. This is the silent default that code-guidelines rule 7 forbids; only the command line's `choices` prevents it.",
+          "fix": "Raise `BadScores` when `question` is not in `ROOM_QUESTIONS`, and do the same in `door_records` with `DOOR_QUESTIONS` (it now accepts any row key, such as \"place\"). Add a test for both."
+        },
+        {
+          "file": "tests/test_reader_compare.py",
+          "problem": "Several new rules that stop a run have no test, so removing them would go unnoticed: an unknown room result and an unknown door size result (`reader_scores.py`), and an item scored in one reading but not in another (`reader_compare.pair`). The path where `plan_of_doors` takes the plan from a folder named by the plan id is also untested, as is its \"which plan?\" refusal.",
+          "fix": "Add one test for each of the three refusals with `pytest.raises(BadScores, match=...)`. Add a `door_score.json` case with no `score.json` above it: one inside a plan-named folder that reads correctly, and one outside any such folder that is refused."
+        },
+        {
+          "file": "evals/reader_compare.py",
+          "problem": "`part_read` collects `i.floor` alone, while `units()` and `pair()` key a floor by job and floor. In a file of records, which the design allows, floor ids such as \"g\" repeat across jobs. Two part-read floors in different jobs are then printed as \"1 floor not read in every reading\".",
+          "fix": "Count `{(i.job, i.floor) for ...}` and add a test with the same floor id in two jobs, each read once out of two readings."
+        }
+      ],
+      "seconds": 46.8,
+      "tokens": {
+        "input": 191686,
+        "output": 6410
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "decisions/0118-a-reader-change-is-compared-by-job.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.269.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.9,
+      "tokens": {
+        "input": 75412,
+        "output": 2552
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 64.7,
+  "tokens": {
+    "input": 267098,
+    "output": 8962
+  }
+}
