@@ -905,7 +905,7 @@ flowchart LR
 - **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
   the ground floor's sheet laid on the first floor, 17%.
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
-- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold. A tag with no door is listed, never dropped.
+- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing drawn dashed (P296); a pocket door (P298). Of a schedule only the first page is read (P297). A tag with no door is listed, never dropped.
 
 <a id="unseen-tables"></a>
 
@@ -925,7 +925,7 @@ flowchart LR
 **Limits.** The cost is sizes lost to questions, or whole tables unread. A firm's own word in a heading or a title (a job's name, "fire door schedule") needs a line in the words file; until then its rows are questions. The lists are ours: they show what we thought of, not every table, and list 2 shows that a list written with the reader
 proves little. Only two firms' real schedules have been read.
 
-Result: [80% on four of five floors](bim-model-inside.md#result-of-inside-doors). The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
+Result: [80% on four of the five floors it was built on](bim-model-inside.md#result-of-inside-doors), [53% / 59% on eight others](bim-model-inside.md#result-of-inside-doors-on-five-more-jobs). The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
 
 ## The run report
 
