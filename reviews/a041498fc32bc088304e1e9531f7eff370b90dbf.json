@@ -1,0 +1,78 @@
+{
+  "tree": "a041498fc32bc088304e1e9531f7eff370b90dbf",
+  "head": "ff59ff38372f62c013eb26c2b8b0d566962166b7",
+  "base": "9fe17bdbeb1f873edc4b1f54de17cefcc79b3515",
+  "branch": "claude/bim-w1.258",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T05:35:44Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.258.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/door_schedule.py",
+      "problem": "In `_read`, a real door row with only its mark filled is taken for another table's title when the mark has a letter part split from its number, such as \"A.2\", \"D-05\" or \"DX 07\". `_plain` turns \"A.2\" into \"a 2\", `_strange` sees the unknown word \"a\", and `title_like` becomes true. The row is silently dropped (before this change it gave a row with no sizes). After the first door row it also sets `other=True`, so every later row of the table gets the false doubt \"a line between the rows may be another table's title\". The existing test with [\"A.2\", \"\", ...] only checks A.1, so it does not catch this.",
+      "fix": "Do not treat a lone mark cell as a title when it is written as a mark. For example, exempt a single unspaced token holding a digit, and a cell whose digits-removed form is already in `forms`. Keep \"Cupboards 2\" and \"Phase 2 cupboards\" as title lines. Add a test with marks like \"A.1\", a blank \"A.2\" and then \"A.3\": A.2 is still a row, and A.3 carries no doubt."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/door_words.json",
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/door_schedule.py",
+          "problem": "In `_read`, a real door row with only its mark filled is taken for another table's title when the mark has a letter part split from its number, such as \"A.2\", \"D-05\" or \"DX 07\". `_plain` turns \"A.2\" into \"a 2\", `_strange` sees the unknown word \"a\", and `title_like` becomes true. The row is silently dropped (before this change it gave a row with no sizes). After the first door row it also sets `other=True`, so every later row of the table gets the false doubt \"a line between the rows may be another table's title\". The existing test with [\"A.2\", \"\", ...] only checks A.1, so it does not catch this.",
+          "fix": "Do not treat a lone mark cell as a title when it is written as a mark. For example, exempt a single unspaced token holding a digit, and a cell whose digits-removed form is already in `forms`. Keep \"Cupboards 2\" and \"Phase 2 cupboards\" as title lines. Add a test with marks like \"A.1\", a blank \"A.2\" and then \"A.3\": A.2 is still a row, and A.3 carries no doubt."
+        }
+      ],
+      "seconds": 59.0,
+      "tokens": {
+        "input": 319488,
+        "output": 7986
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "proto/w1254/score.py",
+        "requirements/briefs/W1.258.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.4,
+      "tokens": {
+        "input": 188330,
+        "output": 5078
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 94.5,
+  "tokens": {
+    "input": 507818,
+    "output": 13064
+  }
+}
