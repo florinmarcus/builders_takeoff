@@ -3,6 +3,40 @@
 **Nobody has to read this page.** It keeps what the runs found. The rules are on the
 [design page](../design/bim-reader-job.md#front-door); what is open is in the [parking lot](../../requirements/parking-lot.md).
 
+## Nothing lost, fewer needless questions (W1.282, W1.283, 27 Dec 2026)
+
+**Known jobs only, no proof for a new one.** Ten practice jobs, before (W1.274 as first built) and after the six rules. The AI's saved names were used where the
+drawing was the same; it named about 940 more, drawings that had no line anywhere before.
+
+| | Before | After |
+|---|---|---|
+| Files, pages and drawings with no end, ten jobs | not counted | 0 of 17,635 |
+| Lost, 90 random drawn folders | 25 things in the first 80 | 0; the same answer in any order and with any file names |
+| Known floors on the hand's sheet, at the right scale | 14 of 20 | 15 of 20 |
+| ... on another fair sheet, asked about | 4 | 4 (F-005, F-008, two each) |
+| ... on a wrong sheet, asked about | 2 | 1 (B-004 basement: a draft with notes over it) |
+| ... on a wrong sheet, not asked about | 0 | 0 |
+| Floors put forward; of these, plan asked about | 36; 29 | 35; 25 |
+| Questions, all ten jobs | 48 | 42 |
+
+| Job | Questions before | After | What moved |
+|---|---|---|---|
+| F-002 | 3 | 4 | the existing second floor is shown and asked about; it was in no list before |
+| F-005 | 7 | 6 | one sheet in two files is one |
+| F-007 | 1 | 1 | |
+| F-008 | 1 | 1 | the ground floor's box holds the store at the foot (was P335) |
+| F-009 | 0 | 0 | |
+| F-011 | 9 | 4 | "SF" is the second floor, no attic; scales settled by the dimensions |
+| F-012 | 2 | 3 | sheets of several drawings, not named before |
+| F-013 | 8 | 6 | general plans go ahead, not a structure and drainage layout; still no scale |
+| B-002 | 6 | 6 | two ceiling plans asked about; one scale settled |
+| B-004 | 11 | 11 | the current first and fifth floor plans go ahead; two floors that were none are gone |
+
+**Helps one job only** (seen on B-004, drawn as cases, not proved elsewhere): a line of a list of notes is no title; a fire diagram is a fire plan; one misprint in ten does
+not undo the numbering of the levels; a plan at 1:25 or larger goes last; "L10/330" is no floor.
+**Still open**: on B-004 one question holds up to 100 plans of one floor (P332). **Not checked by eye**: floors with no hand settings on F-005 and F-012 (second).
+**Not run**: a job never seen; the rough reader behind the new boxes.
+
 ## A folder of PDFs in, a plan of every floor out (W1.274, 27 Dec 2026)
 
 Ten practice jobs, 7 to 2,306 pages each. 20 floors of nine of them have settings made by hand; the hand's sheet is one fair choice, not the truth, so
