@@ -1,0 +1,62 @@
+{
+  "tree": "5111bc9f6ccef8dd804d1900441bc59d59de2ef8",
+  "head": "a391c475d9ed71b17a5ddbd4541d0a244196815f",
+  "base": "d9fb451fff63438a098103153ffa8dee5b276584",
+  "branch": "claude/bim-w1.260",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T07:51:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.260.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/doors.py",
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.5,
+      "tokens": {
+        "input": 74755,
+        "output": 2259
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "requirements/briefs/W1.260.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.0,
+      "tokens": {
+        "input": 247451,
+        "output": 3853
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 44.5,
+  "tokens": {
+    "input": 322206,
+    "output": 6112
+  }
+}
