@@ -9,7 +9,7 @@ from itertools import combinations
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
-from bim.bimmodel.rules import PARALLEL_DEG, THICK_M, TYPE_THICK_M
+from bim.bimmodel.rules import JOIN_M, PARALLEL_DEG, THICK_M, TYPE_THICK_M
 from bim.reader.job.settle import SHARE, Settled, Strip, settle
 
 GAP_M = 0.160                 # the widest space between two layers (bim-reader.md, "leaf pairing")
@@ -71,23 +71,17 @@ def layered(outside: Sequence[Strip], inside: Sequence[Strip]) -> Layered:
     left, walls, unclear = sorted(outside, key=lambda s: -g.length(s.face_a)), [], []
     while left:
         base = left[0]
-        wall = _layers(base, [base])
-        others = _layers(base, left[1:])
-        while True:
-            near = [x for x in others if x not in wall and _gap(wall, x) <= GAP_M and _together(wall[0], x) >= ALONG * min(wall[0].cover, x.cover)]
-            if not near:
-                break
-            wall.append(near[0])
+        wall = _wall(base, left)
         ids = tuple(s.id for x in wall for s in x.strips)
         left = [s for s in left if s.id not in ids]
         lo, hi = min(x.lo for x in wall), max(x.hi for x in wall)
-        if hi - lo <= wall[0].hi - wall[0].lo + TYPE_THICK_M:
-            continue                                          # one strip, or others inside it
+        if any(hi - lo <= x.hi - x.lo + TYPE_THICK_M for x in wall):
+            continue                                          # one layer, or others inside it
         if any(x.lo > lo and x.hi < hi and _together(wall[0], x) > 0 and not any(x.lo >= y.lo and x.hi <= y.hi for y in wall) for x in _layers(base, inside)):
             unclear.append(Unclear(ids, INSIDE))
         elif any(_across(x, y) for x, y in combinations(wall, 2)):
             unclear.append(Unclear(ids, ACROSS))
-        elif any(_together(wall[0], x) < ALONG * wall[0].cover for x in wall):
+        elif any(_together(wall[0], x) < ALONG * max(y.cover for y in wall) for x in wall):
             unclear.append(Unclear(ids, PART))
         elif hi - lo > THICKEST_M:
             unclear.append(Unclear(ids, THICK))
@@ -96,6 +90,32 @@ def layered(outside: Sequence[Strip], inside: Sequence[Strip]) -> Layered:
             s0, s1 = _end([x.start for x in wall], hi - lo), -_end([-x.end for x in wall], hi - lo)
             walls.append((Strip(f"J{len(walls) + 1}", _face(base, first, s0, s1, min), _face(base, last, s0, s1, max)), ids))
     return Layered(tuple(walls), tuple(unclear))
+
+
+def _wall(base: Strip, strips: Sequence[Strip]) -> list[_Layer]:
+    """The layers side by side with the base's own, over the unbroken stretch it stands in: where every layer stops, at a window, the wall is parted."""
+    strips = _unbroken(base, _layers(base, strips))
+    while True:
+        layers = _layers(base, strips)
+        wall = [next(x for x in layers if base in x.strips)]
+        while near := [x for x in layers if x not in wall and _gap(wall, x) <= GAP_M and _together(wall[0], x) >= ALONG * min(wall[0].cover, x.cover)]:
+            wall.append(near[0])
+        strips = _unbroken(base, wall)
+        if len(strips) == sum(len(x.strips) for x in wall):
+            return wall
+
+
+def _unbroken(base: Strip, layers: Sequence[_Layer]) -> list[Strip]:
+    """The strips that stand in one run with the base, a join apart at most, none further across than the thickest wall."""
+    seen = [(s, span) for x in layers if x.lo < THICKEST_M and x.hi > -THICKEST_M for s, span in zip(x.strips, x.spans, strict=True)]
+    lo, hi = next(span for s, span in seen if s is base)
+    while True:
+        run = [(a, b) for _, (a, b) in seen if b >= lo - JOIN_M and a <= hi + JOIN_M]
+        grown = min(a for a, _ in run), max(b for _, b in run)
+        if grown == (lo, hi):
+            break
+        lo, hi = grown
+    return [s for s, (a, b) in seen if a >= lo and b <= hi]
 
 
 def join(layers: Layered, pieces: Sequence[Strip], traces: Sequence[Strip], fits: Callable[[Strip], bool]) -> Joined:

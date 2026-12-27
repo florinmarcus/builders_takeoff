@@ -69,6 +69,7 @@ def test_a_face_that_leans_a_hair_stays_on_its_line():
     ([OUTER], "one strip"),
     ([OUTER, strip("B", 0.0, 0.1)], "one layer found twice"),
     ([OUTER, strip("B", 0.0, 0.13)], "found twice, once with its render line"),
+    ([strip("A", 0, 0.2), strip("B", -0.02, 0.1)], "a part of it found again, a line's thickness out"),
     ([OUTER, strip("B", 0.28, 0.39)], "0.17 m apart: a duct, a slot, two walls"),
     ([OUTER, strip("B", 0.21, 0.35, 9, 14)], "side by side along 1 m only"),
     ([OUTER, Strip("B", ((0, 0.21), (10, 0.31)), ((0, 0.35), (10, 0.45)))], "it runs off at an angle"),
@@ -85,12 +86,13 @@ def test_what_is_not_one_wall(strips, why):
     ([OUTER, strip("B", 0.21, 0.35, 0, 4.5), strip("B", 0.21, 0.29, 5, 10)], [], PART),
     ([OUTER, strip("B", 0.21, 0.35, 0, 4.5), strip("B", 0.27, 0.35, 5, 10)], [], PART),
     ([OUTER, strip("B", 0.04, 0.16)], [], ACROSS),
+    ([strip("A", 0, 0.11, 0, 6), strip("B", 0.21, 0.35, 0, 4.5), strip("C", 0.21, 0.35, 4.8, 10)], [], PART),
     ([OUTER, strip("B", 0.15, 0.25, 0, 4.5), strip("B", 0.18, 0.28, 5, 10)], [], PART),
     ([strip("A", 0, 0.3), strip("B", 0.3, 0.62)], [], THICK),
 ])
 def test_what_is_asked(strips, inside, why):
     got = layered(strips, inside)
-    assert got.walls == () and [(sorted({*u.strips}), u.why) for u in got.unclear] == [(["A", "B"], why)]
+    assert got.walls == () and [({*u.strips} - {"C"}, u.why) for u in got.unclear] == [({"A", "B"}, why)]
 
 
 def test_an_inside_wall_elsewhere_or_in_a_layer_asks_nothing():
@@ -158,6 +160,42 @@ def test_what_a_trace_in_the_middle_leaves_open_is_filled_on_both_sides():
 def test_only_the_wall_that_does_not_fit_is_handed_back():
     got, held = settled([OUTER, INNER, strip("C", 8, 8.11), strip("D", 8.2, 8.3)], fits=lambda w: w.face_a[0][1] < 5)
     assert set(held) == {"J1", "C", "D"} and [w.id for w, _ in got.refused] == ["J2"]
+
+
+def test_layers_cut_by_the_same_window_are_one_wall_on_each_side_of_it():
+    cut = [strip("A", 0, 0.11, 0, 4), strip("B", 0.21, 0.35, 0, 4), strip("C", 0, 0.11, 5.4, 10), strip("D", 0.21, 0.35, 5.4, 10)]
+    assert sorted(walls(layered(cut, []))) == [(0, 4, 0, 0.35, "AB"), (5.4, 10, 0, 0.35, "CD")]
+    assert walls(layered([*cut, strip("E", 0.45, 0.5)], [])) == [(0, 10, 0, 0.5, "ABCDE")]                       # a layer that runs on under the window
+
+
+def test_a_wall_in_line_far_away_does_not_hide_a_layer():
+    assert walls(layered([OUTER, INNER, strip("C", 0.21, 0.35, 20, 29)], [])) == [(0, 10, 0, 0.35, "AB")]
+
+
+@pytest.mark.parametrize("far", [[], [strip("D", 8, 8.3, 9.5, 18)]])
+def test_a_layer_beside_a_part_is_asked_about_though_its_line_goes_on_elsewhere(far):
+    got = layered([OUTER, strip("B", 0.21, 0.35, 0, 4), strip("C", 0.21, 0.35, 17.5, 26), *far], [])
+    assert got.walls == () and [(sorted(u.strips), u.why) for u in got.unclear] == [(["A", "B"], PART)]
+
+
+def test_a_strip_that_is_no_layer_does_not_bridge_a_window():
+    cut = [strip("A", 0, 0.11, 0, 4), strip("B", 0.21, 0.35, 0, 4), strip("C", 0, 0.11, 5.4, 10), strip("D", 0.21, 0.35, 5.4, 10)]
+    assert sorted(walls(layered([*cut, strip("E", 0.55, 0.59, 3, 6)], []))) == [(0, 4, 0, 0.35, "AB"), (5.4, 10, 0, 0.35, "CD")]
+
+
+@pytest.mark.parametrize("at", [4, 6])
+def test_every_layer_parted_at_one_place_by_less_than_a_join_is_one_wall(at):
+    cut = [strip(i, lo, hi, *span) for i, lo, hi, span in (("A", 0, 0.11, (0, at)), ("B", 0, 0.11, (at + 0.005, 10)), ("C", 0.21, 0.35, (0, at)), ("D", 0.21, 0.35, (at + 0.005, 10)))]
+    assert walls(layered(cut, [])) == [(0, 10, 0, 0.35, "ABCD")]
+
+
+def test_the_longest_wall_is_the_first():
+    pair = [strip("C", 8, 8.11, 0, 3), strip("D", 8.2, 8.3, 0, 3)]
+    assert [ids for _, ids in layered([*pair, OUTER, INNER], []).walls] == [("A", "B"), ("C", "D")]
+
+
+def test_a_layer_in_two_pieces_that_touch_is_one_layer():
+    assert walls(layered([strip("A", 0, 0.11, 0, 6), strip("C", 0, 0.11, 6.005, 10), INNER], [])) == [(0, 10, 0, 0.35, "ABC")]
 
 
 def test_layers_whose_plaster_lines_lap_are_layers():

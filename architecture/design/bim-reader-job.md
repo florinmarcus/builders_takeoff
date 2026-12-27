@@ -335,29 +335,31 @@ one layer alone was held, and the rooms behind ran into each other through the r
 flowchart TD
     strips["strips code found that the AI<br/>calls an outside wall, by id"] --> beside{"side by side: parallel,<br/>160 mm apart or less,<br/>along 80% of the shorter one?"}
     beside -- no --> own["walls of their own, as before"]
-    beside -- yes --> between{"does an inside wall<br/>stand between them?"}
+    beside -- yes --> need{"did the AI's traces leave<br/>one of the layers standing by itself?"}
+    need -- no --> traced["the AI's trace of the whole wall stands;<br/>nothing is joined, nothing is asked"]
+    need -- yes --> between{"does an inside wall<br/>stand between them?"}
     between -- yes --> ask["a question; nothing is joined"]
     between -- no --> lie{"does each layer stand beside the next,<br/>not half on it?"}
     lie -- no --> ask
-    lie -- yes --> long{"do they run together along<br/>80% of the longer one?"}
+    lie -- yes --> long{"do they run together along<br/>80% of the longest one?"}
     long -- "no: where does the<br/>thicker wall stop?" --> ask
     long -- yes --> thick{"600 mm or less in all?"}
     thick -- no --> ask
-    thick -- yes --> need{"did the AI's traces leave<br/>one of the layers standing by itself?"}
-    need -- no --> traced["the AI's trace of the whole wall stands"]
-    need -- yes --> one["one wall, from the outermost face<br/>to the innermost one"]
-    one --> settle["settled last, after the AI's own traces:<br/>a layer in it gives way, a trace is only filled up"]
-    settle --> add["offered to the BIM model validator"]
+    thick -- yes --> one["one wall, from the outermost face<br/>to the innermost one"]
+    one --> settle{"settled last, after the AI's own traces:<br/>would it have to move more than 25 mm<br/>on to a trace of the same wall?"}
+    settle -- yes --> ask
+    settle -- "no: a layer in it gives way,<br/>a trace is only filled up" --> add["offered to the BIM model validator"]
 ```
 
 - **What makes parallel lines one wall.** Three things together: the AI calls each strip an outside wall; code finds them side by side; nothing the AI calls an inside wall stands between. Lines alone never make a wall.
 - **Which face is the room's.** The outermost line of the last layer on the room's side; the open air has the outermost line on the other. Both are faces of strips, measured on drawn lines; no face is worked out from a thickness. Which side the room is on is not decided here: the empty
   space that touches a face is.
-- **When it is a question.** An inside wall between two layers; two strips that lie on each other by more than half of the thinner one, neither inside the other, for that is one layer read twice, not two layers; a layer that runs along only a part of the longer one, so the wall is thicker on a stretch nobody has said; layers that make more than 600 mm; a trace of the AI's of the same wall on other lines, more than a drawn line (25 mm) away. Then nothing is joined, the strips are held as before, and the question names them.
+- **When it is a question.** An inside wall between two layers; two strips that lie on each other by more than half of the thinner one, neither inside the other, for that is one layer read twice, not two layers; a layer that runs along less than 80% of the longest one, so the wall is thicker on a stretch nobody has said; layers that make more than 600 mm; a trace of the AI's of the same wall on other lines, more than a drawn line (25 mm) away. Then nothing is joined, the strips are held as before, and the question names them.
+- **A layer in pieces is one layer,** over one unbroken stretch (pieces a join, 10 mm, apart at most, `JOIN_M`): pieces on the same two lines are counted together, whichever layer they are of. Where every layer stops, at a window, the wall is parted: one wall on each side, and each side is looked at by itself. A layer that runs on under the window holds the stretch together.
 - **Its ends.** Layers stop at different places in a corner. Ends no further apart than the wall is thick are one end, at the longest layer; [the settling](#pieces-and-traces-settled) stops it at a wall it runs into. Further apart, the wall ends where the first layer does.
 - **The AI's own trace of the whole wall comes first.** No trace gives way to a joined wall: it fills only what the traces leave open. Where the traces left no layer standing alone, for more than a scrap in a corner (600 mm), nothing is joined and nothing is asked.
 - **Where the limits come from.** 160 mm, 80% of the shorter and 600 mm are the [leaf pairing](bim-reader.md#rules-and-tolerances-first-values-set-before-any-finder-each-goes-into-the-rules-register) of the drawing reader's design, written on 18 Dec, before any of these floors was read for rooms; its least gap of 40 mm is left out, for layers may touch. 600 mm is also the most the BIM model takes for a new outside wall (`THICK_M`); an old wall may be thicker there, never here. Parallel is `PARALLEL_DEG`, the same
-  line `TYPE_THICK_M`; more than half is `SHARE`, as for [one wall read twice](#pieces-and-traces-settled). The 80% of the longer one is the same number, used the other way round. None comes from a wall on a firm's sheet.
+  line `TYPE_THICK_M`; more than half is `SHARE`, as for [one wall read twice](#pieces-and-traces-settled). The 80% of the longest one is the same number, used the other way round. None comes from a wall on a firm's sheet.
 - **No check and no tolerance of the BIM model changed.** The wall is offered like any other and may be refused.
 - **Limits.** A layer no finder finds, or the AI does not call an outside wall, is not in the wall: a lining, a render line. A wall in layers with only one layer found is held by that one. Layers of a curved wall are not joined. A question about layers marks no room: the rooms beside are as sure as the strips they rest on, as before (P304).
 

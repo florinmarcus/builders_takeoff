@@ -1274,7 +1274,7 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 | | Rooms | Found, before | **Found, after** | Sure, before | **Sure, after** | Wrong with no flag, before and after |
 |---|---|---|---|---|---|---|
 | B-004, fourth floor | 42 | 26 / 29 | **34 / 38** | 23 / 25 | **30 / 32** | 0 / 0 |
-| B-004, the four other floors | 150 | 147 / 147 | 147 / 147 | 134 / 131 | 134 / 131 | 0 / 0 |
+| B-004, the four other floors | 111 | 108 / 108 | 108 / 108 | 97 / 96 | 97 / 96 | 0 / 0 |
 | every other job | 194 / 202 | 174 / 176 | 174 / 176 | 128 / 127 | 128 / 127 | 0 / 0 |
 | all | 347 / 355 | 308 / 313 | **316 / 322** | 248 / 248 | **255 / 255** | 0 / 0 |
 
@@ -1288,7 +1288,8 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 - **Doors:** places, sizes and tags are the same. One fewer counts as found, on B-004's fourth floor in reading 1: the count wants the door's wall between the door's two rooms. One of them was part of the space of 122 m2, which touched the wall; it is now a room of its own, and a scrap of 0.6 m2 stands between it and the door. Sure 18 / 18, sizes right 208 / 208, wrong with no flag 0 / 0, before and after.
 - **Signs of a second space** (W1.265): the same 6 / 6, in the same rooms. None fires because a wall changed.
 - **One fault found by looking, and mended.** The first version joined four strips on B-004's fourth floor that lie half on each other: pieces of one wall that leans a little, read several times. The joined wall was then moved about 100 mm on to the AI's trace beside it, and one sure room was lost. Such strips are now a question, and no joined wall is moved by more than a drawn line. Drawn cases added.
-- **Questions:** 376 / 369 to 375 / 368 in all. B-004's basement has 4 / 3 more for no gain: its strips run only part of the way beside each other, lie on each other, or make too thick a wall.
+- **A second fault, found in review and mended.** Pieces of the longest layer were not counted together, so a wall cut by a window could be joined on one side of it only, with nothing said. Pieces of every layer are now counted together, one unbroken stretch at a time. No score changed.
+- **Questions:** 376 / 369 to 374 / 369 in all. B-004's basement has 4 / 4 more for no gain: its strips run only part of the way beside each other, lie on each other, or make too thick a wall.
 - **The bay window** of F-007's first floor is still not asked about (P303): its wall is now held whole, right across the bay.
 - **AI calls** in the final readings: 4 for gaps and spaces, none for doors.
 
