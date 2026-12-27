@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -28,17 +27,10 @@ from pathlib import Path
 from evals import count_once as CO
 from evals import judge as J
 from evals import run as R
+from evals.paired import binom_p
 from evals.score import TOLERANCE
 
 ALPHA = 0.05
-
-
-def binom_p(lost: int, won: int) -> float:
-    """Exact two-sided McNemar p (binomial, p = 0.5) for lost against won."""
-    n, k = lost + won, min(lost, won)
-    if n == 0:
-        return 1.0
-    return min(1.0, 2 * sum(math.comb(n, i) for i in range(k + 1)) / 2 ** n)
 
 
 def covered(v: dict | None) -> bool:

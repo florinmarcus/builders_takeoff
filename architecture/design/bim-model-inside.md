@@ -1294,6 +1294,91 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 - **The bay window** of F-007's first floor is still not asked about (P303): its wall is now held whole, right across the bay.
 - **AI calls** in the final readings: 4 for gaps and spaces, none for doors.
 
+## Result of the walls, measured (W1.268)
+<a id="result-of-the-walls"></a>
+
+27 Dec 2026. Measuring only, the reader unchanged. [Brief](../../requirements/briefs/W1.268.md): the rule of measuring and the marks were fixed before any count. The 37 saved readings; two readings of each floor, shown as first / second. **None of this is blind for the reader:** every floor was known. Thirteen were worked on; the six of W1.264 (four here, marked *) were read fresh once, and the code changed after it.
+
+**Truth.** Centre line length in metres, doors and windows in. `C`: from our calibrated take-offs, by printed dimensions or scaled round the building. `A`: a blind **AI count, not a human one**; every inside figure is one. Counted twice in separate sessions, frozen before our figures were worked out: at most 1% apart outside and 3% inside. Both are the same AI, so a mistake it makes twice does not show. On the six floors with a calibrated outside length the count is within 0.5%, but for F-011's ground floor: 3.7% short of the printed dimensions, which win.
+
+| Floor | Outside: truth | Ours | Off | Found | Ring closes | Inside: count | Ours | Off | Found |
+|---|---|---|---|---|---|---|---|---|---|
+| F-005 ground | 83.5 C | 82.6 / 82.6 | -1.1% / -1.1% | 100% / 100% | no / no | 74.7 | 71.3 / 70.9 | -4.6% / -5.1% | 95% / 95% |
+| F-005 first * | 64.7 C | 64.5 / 64.5 | -0.3% / -0.3% | 100% / 100% | yes / yes | 77.7 | 71.4 / 68.7 | -8.1% / **-12%** | 93% / 89% |
+| F-007 ground | 49.4 C | 48.9 / 48.4 | -1.0% / -2.1% | 94% / 94% | no / no | 39.4 | 40.7 / 41.0 | +3.2% / +3.9% | 100% / 100% |
+| F-007 first * | 46.9 A | 45.5 / 45.5 | -3.1% / -3.1% | 91% / 91% | yes / yes | 46.1 | 45.7 / 45.7 | -0.8% / -0.9% | 100% / 100% |
+| F-008 ground | 104.6 A | 108.4 / 105.9 | +3.7% / +1.3% | 100% / 97% | no / no | 122.4 | 123.3 / 123.4 | +0.7% / +0.8% | 100% / 100% |
+| F-008 first | 104.7 A | 101.4 / 103.1 | -3.1% / -1.5% | 99% / 99% | no / no | 184.7 | 183.4 / 184.2 | -0.7% / -0.3% | 100% / 100% |
+| F-009 ground | 103.4 A | 98.2 / 98.7 | -5.0% / -4.5% | 96% / 94% | no / no | 99.0 | 95.4 / 94.8 | -3.7% / -4.3% | 95% / 95% |
+| F-009 first * | 75.9 A | 74.7 / 74.7 | -1.6% / -1.6% | 97% / 97% | no / no | 121.9 | 110.7 / 110.7 | -9.2% / -9.2% | 91% / 91% |
+| F-011 ground | 85.7 C | 85.1 / 89.4 | -0.6% / +4.4% | 96% / 100% | no / no | 57.2 | 56.4 / 59.9 | -1.4% / +4.8% | 100% / 100% |
+| F-011 first | 56.9 A | 63.3 / 63.3 | **+11%** / **+11%** | 100% / 100% | no / no | 60.9 | 61.8 / 61.8 | +1.4% / +1.4% | 100% / 100% |
+| F-012 ground | 80.2 C | 80.1 / 80.1 | -0.1% / -0.1% | 100% / 100% | yes / yes | 62.9 | 62.3 / 62.3 | -0.8% / -0.8% | 100% / 100% |
+| F-012 first | 62.7 C | 62.6 / 62.6 | -0.2% / -0.2% | 100% / 100% | no / yes | 53.4 | 53.9 / 55.0 | +1.0% / +3.1% | 99% / 100% |
+| B-004 basement | 107.1 A | 132.2 / 363.3 | **+23%** / **+239%** | 82% / 88% | no / no | 140.7 | 143.2 / 143.6 | +1.7% / +2.0% | 97% / 97% |
+| B-004 ground | 110.8 A | 116.8 / 116.3 | +5.4% / +5.0% | 99% / 99% | no / no | 199.7 | 199.1 / 197.9 | -0.3% / -0.9% | 100% / 100% |
+| B-004 first | 109.5 A | 109.6 / 109.5 | +0.1% / -0.0% | 100% / 97% | no / no | 198.0 | 197.1 / 200.0 | -0.5% / +1.0% | 98% / 98% |
+| B-004 fourth * | 109.9 A | 109.6 / 109.3 | -0.2% / -0.5% | 98% / 97% | no / no | 217.3 | 202.9 / 202.0 | -6.6% / -7.0% | 95% / 95% |
+| B-004 fifth | 86.1 A | 107.0 / 106.9 | **+24%** / **+24%** | 96% / 98% | no / no | 117.7 | 119.3 / 122.3 | +1.4% / +4.0% | 100% / 100% |
+
+"Found": counted wall with a held wall of the same kind beside it, within 0.3 m.
+
+| Mark | First firm, 12 floors | Second firm (B-004), 5 floors |
+|---|---|---|
+| 1. Outside length within 10% | 11 / 11 | 3 / 3 |
+| 2. Inside length within 10% | 12 / 11 | 5 / 5 |
+| 3. Outside ring closes | **3 / 4** | **0 / 0** |
+| Outside bands: 10%, 25%, 50%, over | 11, 1, 0, 0 / 11, 1, 0, 0 | 3, 2, 0, 0 / 3, 1, 0, 1 |
+| Inside bands: 10%, 25%, 50%, over | 12, 0, 0, 0 / 11, 1, 0, 0 | 5, 0, 0, 0 / 5, 0, 0, 0 |
+| Outside found, by length | 98% / 98% | 95% / 96% |
+| Inside found, by length | 97% / 97% | 98% / 98% |
+
+| Job | Outside, off | Inside, off |
+|---|---|---|
+| F-005 | -0.7% / -0.7% | -6.4% / -8.4% |
+| F-007 | -2.0% / -2.6% | +1.0% / +1.3% |
+| F-008 | +0.3% / -0.1% | -0.2% / +0.2% |
+| F-009 | -3.6% / -3.3% | -6.7% / -7.0% |
+| F-011 | +4.1% / +7.2% | +0.0% / +3.1% |
+| F-012 | -0.1% / -0.1% | +0.0% / +1.0% |
+| B-004 | +9.9% / **+54%** | -1.3% / -0.9% |
+
+A job's figure can hide a bad floor: read it with the table above.
+
+**Not scored.** F-002 (two floors, three readings): a picture, not readable. F-013: its drawings have no text the reader can use, so rooms and walls were never run by this reader. B-002: one floor was used to build the rooms step on (W1.232) and not read again since, so it is not among the saved readings, and no new reading was made. **No area is scored:** no wall has a height with a source.
+
+**What it says**
+- **Lengths are good, the outside line is not finished.** Walls are where they should be, but the ring closes on 3 / 4 of 17 floors, so on the others the outside line has a hole or a wall too many, and is asked about.
+- **A closed ring can still be wrong.** F-007's first floor closes, straight across its bay and its chimney (P303).
+- **One held wall is 220 m long.** In the second reading of B-004's basement a strip that runs off the sheet is held as an outside wall. No check refused it; only the open ring is asked about (P307). Without it that floor is 34% over.
+
+**Held, but not a wall of the count** (metres, first / second reading)
+
+| | First firm | B-004 |
+|---|---|---|
+| Outside | 22.8 / 23.2: about half are low walls outside the building | 77.5 / 298.4: basement 40.4 / 260.3 (the wall held in slices, and the 220 m one); fifth floor 24.1 / 21.6, mostly walls round an outside area; ground 9.0 / 9.0 |
+| Inside | 3.9 / 5.2 | 19.2 / 23.5: mostly linings and boxings |
+
+No glass screen and no furniture was found held as a wall.
+
+**Misses by cause, by length lost** (90.9 / 89.2 m on 17 floors)
+
+| Cause | Metres | Where |
+|---|---|---|
+| Curved inside walls: the AI traces them in short straight pieces, none is held (P302) | 21.9 / 21.9 | F-009, F-005 |
+| A solid wall about 0.7 m thick, held as thin strips along its sides | 19.2 / 12.4 | B-004 basement |
+| Short steps under 2 m in the outside line: chimneys, bays, piers | 16.9 / 18.5 | F-009, F-007; on F-009's ground floor part of it may be the count going round piers |
+| Whole inside walls, mostly under 1 m, by the shafts and stores | 13.4 / 15.3 | B-004 fourth 7.8 / 7.8; F-005 first |
+| Part of an inside wall | 10.2 / 11.3 | B-004 |
+| Other outside lengths | 9.3 / 9.9 | B-004, F-008, F-011 |
+
+By what the reader had there: nothing at all 53.8 / 54.3 m; traced or found but not held 29.5 / 29.7; called no wall by the AI 5.2 / 2.7; held as the other kind 2.4 / 2.5.
+**Few misses are asked about at their place:** 17.0 / 12.4 m have an open wall end with a question within 1 m; on the first firm's inside walls, none. The rooms beside a curved wall are marked not sure.
+
+**How far to trust it.** One floor turns on its truth: F-011's first is +11% on the count and +9% on the calibrated figure whose line is not said. **The scorer was mended after the first scores were seen**: it took half a thickness off at each corner where two held walls stop at each other's centre line, about 3% of the outside. Mended by the brief's rule, with drawn cases; it made most floors closer and moved F-011's first floor over the mark (outside marks 12 / 12 before, 11 / 11 after, first firm). Inside figures did not move. F-009's inside lengths have a calibrated check: ground 110.8 against 99.0 counted (low confidence, other rules), first 121.0 against 121.9.
+
+Scorer and count: `proto/w1268/`; tests: `tests/test_score_walls.py`.
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only

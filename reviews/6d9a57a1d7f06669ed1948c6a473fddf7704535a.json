@@ -1,0 +1,61 @@
+{
+  "tree": "6d9a57a1d7f06669ed1948c6a473fddf7704535a",
+  "head": "6767e5ba69ab4ff0f6c93b1a7c1615f1553d9f30",
+  "base": "82be31e09468087d95d7499a70e127667f560b86",
+  "branch": "claude/bim-w1.268",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T13:02:23Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.268.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_score_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.6,
+      "tokens": {
+        "input": 36597,
+        "output": 986
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "proto/w1268/count.py",
+        "proto/w1268/prompts/count_walls.v1.md",
+        "proto/w1268/score.py",
+        "requirements/briefs/W1.268.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.6,
+      "tokens": {
+        "input": 79232,
+        "output": 2918
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 30.2,
+  "tokens": {
+    "input": 115829,
+    "output": 3904
+  }
+}
