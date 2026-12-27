@@ -1,0 +1,66 @@
+{
+  "tree": "cea1f5f5e96a2c3e36668e7829afeea8b52e78eb",
+  "head": "0b18c4c68fc0346a26add44394a635bbdd001a99",
+  "base": "82be31e09468087d95d7499a70e127667f560b86",
+  "branch": "claude/evals-w1.269",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T12:58:42Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.269.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/compare.py",
+        "evals/paired.py",
+        "evals/reader_compare.py",
+        "evals/reader_scores.py",
+        "tests/test_reader_compare.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.6,
+      "tokens": {
+        "input": 201320,
+        "output": 4706
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "decisions/0118-a-reader-change-is-compared-by-job.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.269.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.4,
+      "tokens": {
+        "input": 167077,
+        "output": 4293
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 65.1,
+  "tokens": {
+    "input": 368397,
+    "output": 8999
+  }
+}
