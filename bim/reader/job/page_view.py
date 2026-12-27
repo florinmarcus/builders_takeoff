@@ -89,9 +89,15 @@ class PageView:
         """The same words in the same places, and the same ink but for a square in a thousand: one sheet printed twice, or taken out of a set."""
         if self.share.shape != other.share.shape or len(self.texts) != len(other.texts):
             return False
-        a, b = (sorted((t.text, round(t.box[0]), round(t.box[1]), t.box[0], t.box[1]) for t in v.texts) for v in (self, other))
-        if any(x[0] != y[0] or abs(x[3] - y[3]) > 1 or abs(x[4] - y[4]) > 1 for x, y in zip(a, b, strict=True)):
-            return False
+        left: dict[str, list[Box]] = {}
+        for t in other.texts:
+            left.setdefault(t.text, []).append(t.box)
+        for t in self.texts:
+            there = left.get(t.text, [])
+            near = min(there, key=lambda b: abs(b[0] - t.box[0]) + abs(b[1] - t.box[1]), default=None)
+            if near is None or abs(near[0] - t.box[0]) > 1 or abs(near[1] - t.box[1]) > 1:
+                return False
+            there.remove(near)
         return all((np.abs(x - y) > MOVED).sum() <= FEW * max(1, ((x > 0) | (y > 0)).sum()) for x, y in ((self.share, other.share), (self.pale, other.pale)))
 
 

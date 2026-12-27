@@ -470,9 +470,9 @@ def test_one_type_of_flat_is_not_the_name_of_the_building(go):
 def test_one_sheet_in_two_files_that_are_not_alike_to_the_byte(go, tmp_path):
     from bim.reader.job.page_view import view
 
-    f, g = (ground(after=a).save(tmp_path / n) for n, a in (("x.pdf", lambda s: (s.text(60, 500, "one"), s.text(60, 520, "two"))), ("y.pdf", lambda s: (s.text(60, 520, "two"), s.text(60.2, 500, "one"), s.line((400, 400), (402, 400), 0.4)))))
+    f, g = (ground(after=a).save(tmp_path / n) for n, a in (("x.pdf", lambda s: (s.text(60, 500, "one"), s.text(60.6, 520, "two"), s.text(120.6, 519.6, "two"))), ("y.pdf", lambda s: (s.text(120.4, 520, "two"), s.text(60, 520, "two"), s.text(60.2, 500, "one"), s.line((400, 400), (402, 400), 0.4)))))
     assert view(f, 0).same_as(view(g, 0))
-    assert not view(f, 0).same_as(view(ground(after=lambda s: (s.text(60, 500, "one"), s.text(60, 520, "two"), s.wall(150, 200, 153, 260))).save(tmp_path / "z.pdf"), 0))
+    assert not view(f, 0).same_as(view(ground(after=lambda s: (s.text(60, 500, "one"), s.text(60, 520, "two"), s.text(120.4, 520, "two"), s.wall(150, 200, 153, 260))).save(tmp_path / "z.pdf"), 0))
 
 
 # ---- 6. the scale ----------------------------------------------------------------------------------------------------------------------------
