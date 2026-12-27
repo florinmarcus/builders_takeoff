@@ -7,7 +7,15 @@ from bim.bimmodel import Basis, BimModel, RoomIn, Source, StoreyIn, Value, WallI
 from bim.bimmodel import geometry as g
 from bim.bimmodel.quantities import floor_area
 from bim.bimmodel.regions import ClosingLine, Pier, empty_regions, free_ends, region_at
-from bim.reader.job.open_lines import Printed, Split, along_walls, open_lines, splits
+from bim.reader.job.open_lines import (
+    Printed,
+    Split,
+    along_walls,
+    one_room,
+    open_lines,
+    splits,
+    stretches,
+)
 
 SRC = Source("made up", 1, "drawn by code")
 
@@ -257,3 +265,67 @@ def test_rooms_held_as_assumed_by_the_bim_model_give_an_assumed_floor():
     assert answer.accepted, answer.message
     floor = floor_area(model, answer.id)
     assert (floor.basis, floor.question, round(floor.number, 2)) == (Basis.ASSUMED, q, round(r.area, 2))
+
+
+# ---- W1.251: one room on both sides of an open line, said by the AI by id, and shown by the sheet -------------------------------
+
+def sheet(*names):
+    """What the sheet prints, as (x, y, area or None), with every area told apart."""
+    def at(region):
+        mine = [n for n in names if g.point_in(n[:2], region.points)]
+        given = tuple(n[2] for n in mine if n[2] is not None)
+        return Printed(len(mine), sum(given) if mine and len(given) == len(mine) else None, given)
+    return at
+
+
+def after(names, *words, boxes=(NIB,), size=(3, 3)):
+    """The spaces' areas once each stretch, in the order code lists them, has its word."""
+    model, _ = held(*ring(*size), *boxes)
+    walls, first = list(model.walls.values()), open_lines(list(model.walls.values()), opened(model), (), sheet(*names))
+    asked = stretches(first.regions)
+    assert len(asked) == len(words)
+    done = one_room(walls, first, (), sheet(*names), [(s.start, s.end) for s, w in zip(asked, words, strict=True) if w == "one room"])
+    return areas(done), len(done.gone) - len(first.gone)
+
+
+def test_a_nib_in_a_room_with_no_printed_area_cuts_nothing_when_the_ai_says_one_room():
+    assert after([(2, 0.5, None)], "one room") == ([8.9], 1)
+
+
+@pytest.mark.parametrize("names, word, why", [
+    ([(2, 0.5, None)], "two rooms", "the AI says two rooms"),
+    ([(2, 0.5, None)], "not sure", "the AI does not know"),
+    ([(2, 0.5, None), (2, 2.5, None)], "one room", "two names printed: the sheet shows two rooms"),
+    ([], "one room", "no name printed: the sheet shows nothing"),
+    ([(2, 0.5, 4.5)], "one room", "the two together do not fit the area printed"),
+    ([(2, 0.5, 4.6), (2, 2.5, 4.2)], "one room", "two names, each with its area"),
+])
+def test_the_line_stays_without_the_word_or_without_the_sheet(names, word, why):
+    assert after(names, word) == ([4.6, 4.3], 0), why
+
+
+def test_two_names_and_one_printed_area_that_the_whole_fits():
+    assert after([(2, 0.5, 8.9), (2, 2.5, None)], "one room") == ([8.9], 1)
+
+
+TWO_NIBS = ((0, 1.0, 1.5, 1.6), (0, 1.0, 3.1, 3.2))           # 3 x 4.7 m in three pieces: 1.55 x 3, 1.6 x 3 and 1.55 x 3, less the nibs
+
+
+def test_a_room_cut_twice_is_whole_only_when_every_stretch_is_one_room():
+    names = [(2, 0.5, None)]
+    assert after(names, "one room", "one room", boxes=TWO_NIBS, size=(3, 4.7)) == ([13.9], 2)
+    assert after(names, "one room", "two rooms", boxes=TWO_NIBS, size=(3, 4.7)) == ([9.3, 4.6], 1)
+
+
+def test_a_piece_between_two_named_rooms_joins_neither():
+    # said to be one room with both: then all three are one space with two names, and the sheet does not show that
+    assert after([(2, 0.5, None), (2, 4, None)], "one room", "one room", boxes=TWO_NIBS, size=(3, 4.7)) == ([4.6, 4.7, 4.6], 0)
+
+
+def test_a_stretch_with_no_word_at_its_place_stays():
+    model, _ = held(*ring(3, 3), NIB)
+    walls, names = list(model.walls.values()), sheet((2, 0.5, None))
+    first = open_lines(walls, opened(model), (), names)
+    (s,) = stretches(first.regions)
+    moved = ((s.start[0], s.start[1] + 0.05), (s.end[0], s.end[1] + 0.05))
+    assert areas(one_room(walls, first, (), names, [moved])) == [4.6, 4.3]

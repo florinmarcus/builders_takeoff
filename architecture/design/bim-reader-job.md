@@ -456,7 +456,7 @@ flowchart TD
 - **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read, and the BIM model refuses to close the storey.
 
 <a id="open-lines"></a>
-### Open lines and edges along a wall (built, W1.244, W1.245)
+### Open lines and edges along a wall (built, W1.244, W1.245, W1.251)
 
 Where the AI says a gap is "open between rooms", code draws a line from the wall's end straight ahead to the next wall. Where the gap is only a nib inside one
 room, that line cuts the room in two, and one half has no name. This shows how code decides. Used today by the rough
@@ -471,13 +471,17 @@ flowchart TD
     alone -- "no" --> both{"do the two together fit it,<br/>and has neither another<br/>it would fit with?"}
     both -- "yes" --> gone["that stretch of the line goes:<br/>one room"]
     both -- "no" --> stays
-    stays --> check{"each room beside it: is an area or size<br/>printed for it?"}
+    stays --> said{"the AI, by the id of the stretch:<br/>one room on both sides?"}
+    said -- "one room" --> sheet{"does the sheet show it: one name in the whole space,<br/>or one printed area the whole fits?"}
+    sheet -- "yes" --> gone
+    sheet -- "no" --> check{"each room beside it: is an area or size<br/>printed for it?"}
+    said -- "two rooms, not sure,<br/>or not asked" --> check
     check -- "yes" --> area["the BIM model's room-area check:<br/>agrees: held as sure;<br/>disagrees: held as assumed"]
     check -- "no" --> mark["held as assumed (W1.245);<br/>one question for each line"]
 ```
 
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
-- **Only the printed area can take a line away.** Beside a room with nothing printed the line stays, right or wrong. A line between two named rooms stays,
+- **By itself code takes a line away only for a printed area.** Beside a room with nothing printed it needs the AI's word too, below. A line between two named rooms stays,
   also where both areas say it is in the wrong place: `room-area` then marks both rooms.
 - **One room, one space.** Where a space would make two rooms whole, or two spaces would each make the same room whole, nobody knows which: every line stays.
 - **So the printed area is used up there.** A room made whole this way fits its print because the print chose it. A wrong pair could fit by chance.
@@ -489,7 +493,13 @@ flowchart TD
 - **An edge that lies along a held wall names that wall.** An open line, an assumed line or a pier's side may run along a wall's face or end, within the 10 mm of
   `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape.
 - **Nothing goes in silence.** The stretches taken away are listed in the run (`open_stretches_gone`).
-- **Limits.** Only a room and one nameless space are tried at a time: where neither of two nameless spaces makes the room whole by itself, it stays cut, and marked.
+- **One room on both sides, said by the AI and shown by the sheet (W1.251).** The gap question has no word for a line across one room, so it says "open between rooms" of that too. After the last build each stretch still held is asked about once more, by an id of its own
+  (`proto/w1232/one_room.py`): "one room", "two rooms" or "not sure". A stretch is the line as far as the same two spaces stand on both sides. Spaces joined by "one room" are taken together, and the stretches between them go only where the sheet shows one room:
+  - one printed name in them all, and where an area is printed too, the whole fits it; or
+  - more names, but one printed area only, and the whole fits it. The space then holds two names, which is a question of its own.
+  - A stretch between them that is "two rooms" or "not sure" keeps them all apart. So does a printed text code cannot place: it may be a second name. With no name at all nothing goes.
+- **The AI's word alone takes nothing away,** and neither does the sheet alone.
+- **Limits.** Without the AI's word only a room and one nameless space are tried at a time. A nameless piece beside a living room and kitchen in one space stays: two names, no area, so the sheet does not show one room.
 
 <a id="two-looks"></a>
 ### The AI is asked for whole walls, then looks again once (W1.242)

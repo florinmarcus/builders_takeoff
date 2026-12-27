@@ -44,8 +44,10 @@ from bim.reader.job.open_lines import (
     Printed,
     along_walls,
     fits,
+    one_room,
     open_lines,
     splits,
+    stretches,
 )
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.screens import one_side_unnamed
@@ -325,8 +327,17 @@ def main(config: Path, run: Path) -> None:
     def says(r):
         who = read_in(r)[1]
         area = area_to_check(who)
-        return Printed(len(who), area[0] if area else None)
+        return Printed(len(who), area[0] if area else None, tuple(a[0] for n in who if (a := area_to_check([n]))))
     opened = open_lines(list(walls.values()), closing, piers, says)          # W1.244: a line cuts no room the sheet says is whole
+    # W1.251: a stretch the AI calls one room on both sides goes where the sheet shows one room. A text code cannot place may be a second name
+    unsure_at = [up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2)) for _, t in printed.unsure]
+
+    def shows(r):
+        p = says(r)
+        return Printed(p.names + sum(g.point_in(x, r.points) for x in unsure_at), p.area, p.given)
+    said_lines = json.loads((run / "lines.json").read_text()) if (run / "lines.json").exists() else []
+    opened = one_room(list(walls.values()), opened, piers, shows, [
+        (tuple(x["start"]), tuple(x["end"])) for x in said_lines if x["what"] == "one room"])
     regions = opened.regions
     outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
     unproven = {}                                             # W1.245: a room that rests on an open line, and its first question
@@ -427,7 +438,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "said_closed_still_open": still_open, "glass": glass,
+           "open_stretches_gone": opened.gone, "open_stretches": [vars(x) for x in stretches(regions)], "lines_asked": said_lines, "said_closed_still_open": still_open, "glass": glass,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

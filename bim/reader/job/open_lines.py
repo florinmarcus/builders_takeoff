@@ -24,9 +24,10 @@ BESIDE_M = 0.01              # this far across an open edge is the space on its 
 
 @dataclass(frozen=True)
 class Printed:
-    """What the sheet prints inside a space: how many names, and the area to check it against, if any."""
+    """What the sheet prints inside a space: how many names, the area to check it against, if any, and each area printed there."""
     names: int
     area: float | None = None
+    given: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -44,9 +45,19 @@ class Split:
 
 @dataclass(frozen=True)
 class Opened:
-    """`gone`: the stretches of open lines taken away."""
+    """`gone`: the stretches of open lines taken away; `lines`: what is left of the closing lines."""
     regions: tuple[Region, ...]
     gone: tuple[Line, ...]
+    lines: tuple[ClosingLine, ...] = ()
+
+
+@dataclass(frozen=True)
+class Stretch:
+    """An open line as far as the same two spaces stand on both sides of it; `line`: its own id, `sides`: places in the list."""
+    line: str | None
+    start: Pt
+    end: Pt
+    sides: tuple[int, int]
 
 
 def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Sequence[Pier],
@@ -68,11 +79,53 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
             whole += [(i, k) for k in beside if fits(regions[k].area + r.area, said[k].area)]
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
         if sure is None:
-            return Opened(tuple(regions), tuple(gone))
+            return Opened(tuple(regions), tuple(gone), tuple(lines))
         cut = [(e.start, e.end) for loop in regions[sure[0]].loops for e in loop
                if e.kind == "open" and across(e, regions) == sure[1]]
         gone += cut
         lines = [piece for c in lines for piece in _without(c, cut)]
+
+
+def stretches(regions: Sequence[Region]) -> list[Stretch]:
+    """What the AI is asked about, one id each: is it one room on both sides (W1.251)?"""
+    out: list[Stretch] = []
+    for i, r in enumerate(regions):
+        for e in sum(r.loops, ()):
+            k = across(e, regions) if e.kind == "open" else None
+            if k is not None and k != i:
+                out.append(Stretch(e.id, e.start, e.end, (min(i, k), max(i, k))))
+    shortest: list[Stretch] = []                               # a long edge of one space may face two others: their edges are the stretches
+    for c in sorted(out, key=lambda c: (math.dist(c.start, c.end), c.start)):
+        if not any(o.line == c.line and _covers((c.start, c.end), (o.start, o.end)) for o in shortest):
+            shortest.append(c)
+    return sorted(shortest, key=lambda c: (c.sides, c.start))
+
+
+def one_room(walls: Sequence[Wall], opened: Opened, piers: Sequence[Pier], printed: Callable[[Region], Printed],
+             said: Sequence[Line]) -> Opened:
+    """`said`: the stretches the AI calls one room on both sides. Spaces joined by them, and by no other open line, are one room where the
+    sheet shows it: one name in them all, which fits the area if one is printed; or one area printed in them, which they fit together."""
+    regions = opened.regions
+    asked = stretches(regions)
+    agreed = [c for c in asked if any(_same((c.start, c.end), s) for s in said)]
+    room = {i: {i} for i in range(len(regions))}
+    for c in agreed:
+        both = room[c.sides[0]] | room[c.sides[1]]
+        for i in both:
+            room[i] = both
+    prints = [printed(r) for r in regions]
+
+    def shown(at: set[int]) -> bool:
+        if any(set(c.sides) <= at and c not in agreed for c in asked):
+            return False                                       # another line between them: two rooms, or not sure
+        names, given = sum(prints[i].names for i in at), [x for i in at for x in prints[i].given]
+        area = sum(regions[i].area for i in at)
+        return (names == 1 and not given) or (names >= 1 and len(given) == 1 and fits(area, given[0]))
+    cut = [(c.start, c.end) for c in agreed if shown(room[c.sides[0]])]
+    if not cut:
+        return opened
+    lines = [piece for c in opened.lines for piece in _without(c, cut)]
+    return Opened(tuple(empty_regions(walls, lines, piers)), (*opened.gone, *cut), tuple(lines))
 
 
 def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]]], walls: Sequence[Wall],
@@ -108,6 +161,15 @@ def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]
 def fits(area: float, printed: float | None) -> bool:
     """The printed area says the space is the whole room."""
     return printed is not None and abs(area - printed) <= printed * AREA_PCT / 100
+
+
+def _same(a: Line, b: Line) -> bool:
+    return any(math.dist(a[0], p) <= FIT_M and math.dist(a[1], q) <= FIT_M for p, q in (b, b[::-1]))
+
+
+def _covers(a: Line, b: Line) -> bool:
+    """The second lies on the first."""
+    return all(g.distance_to_segment(p, a) <= FIT_M for p in b)
 
 
 def across(e: Edge, regions: Sequence[Region]) -> int | None:
@@ -178,4 +240,4 @@ def _point(line: Line, t: float) -> Pt:
     return (line[0][0] + d[0] / n * t, line[0][1] + d[1] / n * t)
 
 
-__all__ = ["across", "Opened", "Printed", "Split", "along_walls", "open_lines", "splits"]
+__all__ = ["Opened", "Printed", "Split", "Stretch", "across", "along_walls", "fits", "one_room", "open_lines", "splits", "stretches"]
