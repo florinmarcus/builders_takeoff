@@ -2,7 +2,7 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page**. How a change is proved: [evals standard](evals-standard.md). Decisions: scores on the drawings-only golden set
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
-> full take-off, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
+> calibrated take-off alone, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
 > ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set
 > ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)), the answer key with our lines and gaps
@@ -139,7 +139,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    rather trust Red Team than myself"). A line changes only by this route:
 
    1. **A fresh measure from the drawings.** Two measures are independent only if they come from separate
-      sources: shared dimensions, one schedule reading, or one worker's file count as one measure.
+      sources: shared dimensions, one schedule reading, or one session's file count as one measure.
    2. **A scope check before calling a firm's figure wrong:** read the specification for the same build-up
       elsewhere in the building, and the firm's rows behind the line. Is our label narrower or wider than the
       rows? Only the calibration side (the estimator team's role, with the answer-key

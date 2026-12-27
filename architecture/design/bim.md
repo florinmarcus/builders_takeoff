@@ -16,9 +16,9 @@ outside-wall prototype stands against it: [bim-reader.md, vector pages and pictu
 
 ## The route: who does what
 
-This diagram is ADR 0094's diagram, drawn with lanes: code makes every number, the AI only names, and the BIM model
+This diagram is ADR 0094's diagram, drawn with lanes: as designed, code makes every number, the AI only names, and the BIM model
 is its own box with one interface (add calls in, Accepted or Refused out). Solid: built and tested. Dashed: not
-built yet.
+built yet. What each step does for each element: [the table](#built-by-element).
 
 ```mermaid
 flowchart LR
@@ -27,7 +27,7 @@ flowchart LR
         direction TB
         job["1. Job<br/>read the title blocks"]
         page["2. Page<br/>find the drawing boxes<br/>and their scales"]
-        drawing["3. Drawing<br/>pull candidates, each with an id;<br/>label where code can; measure<br/>bim/reader: walls, built"]
+        drawing["3. Drawing<br/>pull candidates, each with an id;<br/>label where code can; measure<br/>bim/reader: walls and inside doors"]
         qty["5. Quantities<br/>from the BIM model,<br/>free of any standard"]
         nrm["NRM mapping<br/>one rule id per line,<br/>cited by section"]
         draft["6. Draft take-off<br/>format built in takeoff/,<br/>no draft written yet"]
@@ -36,52 +36,57 @@ flowchart LR
     end
     subgraph bimbox["The BIM model: bim/bimmodel, always valid"]
         direction TB
-        api["4. add calls<br/>add_wall, add_dimensions,<br/>close_storey"]
-        checks{"checks<br/>contract, then rules 1 to 7"}
+        api["4. add calls<br/>add_storey, add_wall, add_opening,<br/>add_room, add_dimensions,<br/>close_storey"]
+        checks{"checks<br/>contract, then the rules<br/>of each element"}
         state[("accepted elements<br/>ids W1, D1 ...<br/>in memory")]
         api --> checks
         checks -- "Accepted: id" --> state
     end
-    subgraph ai["The AI: names only, never a number; not used in step 1"]
+    subgraph ai["The AI, as designed: names only, never a number"]
         direction TB
         aijob["unclear or picture<br/>title blocks"]
-        ailabel["stage 2: label a candidate<br/>by id, when code cannot"]
+        ailabel["stage 2: label every<br/>candidate by id"]
         review["optional reviewer<br/>raises questions only,<br/>changes no number"]
     end
     db[("SQLite evidence<br/>page, mark, crop, how measured<br/>per element")]
     ifc[("IFC file<br/>saved BIM model, P221")]
     pdf --> job
     job -. "code cannot read" .-> aijob
-    drawing -. "code cannot label" .-> ailabel
-    drawing -. "one add call per element<br/>part B" .-> api
-    checks -. "Refused: rule, numbers,<br/>nearby ids, hint" .-> drawing
+    drawing -- "candidates, by id" --> ailabel
+    drawing -- "one add call per element" --> api
+    checks -- "Refused: rule, numbers,<br/>nearby ids, hint" --> drawing
     state -.-> qty
     state -.-> ifc
     state -.-> db
     draft -.-> review
     classDef todo stroke-dasharray: 5 5
-    class job,page,qty,nrm,draft,aijob,ailabel,review,db,ifc todo
+    class job,page,qty,nrm,draft,aijob,review,db,ifc todo
 ```
 
 - **Code lane.** Job, page, drawing, quantities, draft. Everything that makes a number is here (ADR 0094 decision 8).
   The BIM model and the quantities know no measuring standard; NRM is a thin mapping between quantities and the draft,
   so NRM 2 needs no rebuild ([ADR 0097](../../decisions/0097-every-number-has-a-basis-levels-before-areas.md)).
-  Built today: the drawing level for walls (`bim/reader`), which still writes its own IFC file and does not yet call
-  the BIM model (part B of W1.161).
-- **The BIM model lane.** One interface: `add_wall`, `add_dimensions`, `close_storey`. Every call is checked; the
+  Built today: the drawing level for outside walls of one storey (`bim/reader`), which offers each wall to the BIM model
+  validator, on generated sheets and on real plans; and inside walls, rooms and inside doors by the rough rooms reading
+  (`proto/w1232/`, on real plans; its parts in `bim/reader/job/` are product code). Some plain quantities are built:
+  [bim model](bim-model.md#storeys-and-wall-heights-w1207).
+- **The BIM model lane.** One interface: `add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_room`, `add_dimensions`,
+  `close_storey`. Every call is checked; the
   answer is **Accepted** (an id) or **Refused** (rule, numbers, nearby ids, hint), and a refusal leaves the BIM model
-  unchanged. Built: the contract and checks 1 to 7 ([bim model](bim-model.md)).
-- **The AI lane.** Three jobs only: title blocks code cannot read, labels code cannot give (stage 2 below), and the
-  optional reviewer, who raises questions and changes no number. None built; step 1 (walls on generated drawings)
-  uses no AI.
+  unchanged. Built: the contract and the checks on each of these ([bim model](bim-model.md)).
+- **The AI lane, as designed.** Three jobs: title blocks code cannot read (not built), labels (stage 2 below: built, run by a Claude
+  session, never by our server), and the optional reviewer, who raises questions and changes no number (not built).
+  Today there is a fourth: the rough rooms reading (`proto/w1232/`) also asks the AI to trace walls and piers no finder gives whole.
+  Code measures on the drawn lines near each trace, and where an end or a pier's side has none, the AI's own place is kept:
+  [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception).
 - **Evidence.** SQLite keeps why we believe each element: page, mark, crop, how measured (ADR 0094 decision 3).
 
 ## What it holds
 
 This shows the BIM model's elements and how they link, and where each is kept: built ones say "built", the rest are
-not built yet (levels, questions, the IFC file from the BIM model, evidence, traces). A door and a window are
+not built yet (eaves and ridge levels, the IFC file from the BIM model, evidence and traces in SQLite). A door and a window are
 one element, an opening, with its kind (built, W1.216).
-Every number will carry its own basis and, when assumed or missing, a question ([bim model, part B](bim-model.md#part-b-additions-designed-not-built)).
+Every number carries its own basis and, when assumed or missing, a question ([bim model, part B](bim-model.md#part-b-additions-designed-not-built)).
 
 ```mermaid
 erDiagram
@@ -92,11 +97,13 @@ erDiagram
     ROOM }o--|{ WALL : "bounded by"
     DIMENSION_STRING }o--o{ WALL : "measures (P222)"
     STOREY ||--o{ LEVEL : "has (not built)"
-    QUESTION }o--o{ WALL : "lists ids (not built)"
+    QUESTION }o--o{ WALL : "lists ids"
     WALL ||--|| EVIDENCE : "why we believe it"
     WALL ||--o{ TRACE : "each offer and answer"
     STOREY {
         string name "built: open or closed"
+        float floor_level "built: a Value"
+        float height "built: floor to floor, a Value"
         float footprint_area "built: check 5"
     }
     WALL {
@@ -104,6 +111,7 @@ erDiagram
         line axis "built"
         float thickness "built"
         bool external "built"
+        float height "built: inside walls always their own"
     }
     DIMENSION_STRING {
         string id "built: D1, D2 ..."
@@ -126,13 +134,13 @@ erDiagram
         float height "built: floor to ceiling"
     }
     LEVEL {
-        string kind "not built: storey, eaves, ridge"
+        string kind "not built: eaves, ridge"
         float height "not built"
         string basis "not built"
     }
     QUESTION {
-        string id "not built: Q1 ..."
-        string cause "not built: one per cause and storey"
+        string id "built: Q1 ..."
+        string cause "built: one per cause and storey"
     }
     EVIDENCE {
         string drawing "built in memory: Source"
@@ -150,13 +158,13 @@ erDiagram
 | Kept in | What | Built |
 |---|---|---|
 | the BIM model (memory) | storeys, walls, openings (windows and doors), rooms (W1.232), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
-| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the drawing reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
-| SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3) |
+| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | only the first reader writes one, on our test sheets (`bim/reader/write.py`); from the BIM model: no (P221) |
+| SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3); today each offer, answer and round is a line of the run's trace file (`bim/reader/offer.py`) |
 
-## Next elements, in the order builders price (not built)
+## Next elements, in the order builders price
 
 This shows the elements after walls and levels, a to f in the order builders price, each tied to the route step
-that reads it; one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228); of a, inside doors (W1.254, a
+that reads it (dashed: not built, or built in part as said here); one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228); of a, inside doors (W1.254, a
 prototype step). The rest of b and c, wall finish and skirting above all, is designed, not built: [inside the building](bim-model-inside.md) (W1.227).
 
 ```mermaid
@@ -183,7 +191,7 @@ flowchart LR
     draw --> reader["3. the drawing reader<br/>bim/reader<br/>walls by code"]
     reader -- "external walls,<br/>firm-style sheet" --> gate{"4. the BIM model validator<br/>add API + checks<br/>bim/bimmodel"}
     gate --> ours[("5. our BIM model<br/>always valid")]
-    ours -. "part B:<br/>not built" .-> cmp["6. compare with<br/>the original<br/>bim.compare"]
+    ours --> cmp["6. compare with<br/>the original<br/>bim.score"]
     src --> cmp
     ours -.-> qty["quantities and<br/>a draft line<br/>later (ADR 0098), W1.160"]
     classDef todo stroke-dasharray: 5 5
@@ -195,14 +203,14 @@ flowchart LR
 2. **Code draws PDF plans.** One plan per storey, cut at 1.2 m, printed as an A1 sheet at 1:100 (black walls, the
    first test bed). Built. Part B adds the firm-style sheet: 1:50, hatched walls, door swings, dimension chains
    (`bim.firm_sheet`, [below](#full-circle-step-1-part-b-a-sheet-in-a-firms-style-w1161-increment-2)). Built.
-3. **The drawing reader.** Reads the walls of one storey from a sheet, by code. Built, but today it writes the IFC file
-   itself. On the firm-style sheet it offers external walls to the BIM model validator (`bim.reader.offer`,
+3. **The drawing reader.** Reads the walls of one storey from a sheet, by code, and offers the external ones to the BIM
+   model validator (`bim.reader.offer`; the first test bed's reader, `bim.reader.walls`, writes an IFC file itself:
    [drawing reader](bim-reader.md#from-a-firm-style-sheet-into-the-bim-model-validator-w1161-part-b-increment-3)).
-4. **The BIM model validator.** One add call per element; plain code checks it and answers accepted or refused. Built for external
-   walls, checks 1 to 7 (part A).
+4. **The BIM model validator.** One add call per element; plain code checks it and answers accepted or refused. Built
+   ([bim model](bim-model.md)).
 5. **Our BIM model.** Only what the BIM model validator accepted. Always valid. Held in memory; saving it as an IFC file is P221.
 6. **Compare with the original: the score.** Our walls against the original's, wall by wall, in bands (within 10,
-   25, 50%). Its rules are frozen before the first run (W1.167); the first step ends here.
+   25, 50%). Built: `bim.score`, its rules frozen before the first run ([below](#the-score-our-bim-model-against-the-original-wall-by-wall-w1167)).
 7. **Quantities and a draft line.** Later, not in the first step: "Drawing to BIM model first; quantities and the
    draft later" ([ADR 0098](../../decisions/0098-drawing-to-bim-model-first.md), proposed). W1.160.
 
@@ -210,7 +218,7 @@ flowchart LR
 
 This diagram shows the seven stages every element goes through, in three lanes (code, the AI, the BIM model), from
 a shape on a drawing to an element in our BIM model or a question; same for every element, only stage 5's rules
-differ (ADR 0094 decisions 5, 8, D9 to D11). Dashed: the AI's box, not built and not used in step 1.
+differ (ADR 0094 decisions 5, 8, D9 to D11).
 
 ```mermaid
 flowchart TD
@@ -218,10 +226,10 @@ flowchart TD
         s1["1. find candidates<br/>each gets an id"]
         s2c["2. label<br/>where code can"]
         s3["3. measure<br/>metres + source"]
-        s4["4. offer: one add call<br/>add_wall, add_dimensions"]
+        s4["4. offer: one add call<br/>add_wall, add_opening, add_room"]
     end
-    subgraph ai["The AI: names only; not used in step 1"]
-        s2a["2. label by id<br/>only when code cannot;<br/>never a number"]
+    subgraph ai["The AI, as designed: names only"]
+        s2a["2. label by id;<br/>never a number"]
     end
     subgraph bimbox["The BIM model: the BIM model validator"]
         s5{"5. check<br/>element rules now;<br/>storey rules at close_storey"}
@@ -233,19 +241,18 @@ flowchart TD
         un["7. settle: unresolved<br/>logged with its trace,<br/>becomes a question;<br/>the run goes on"]
     end
     s1 --> s2c --> s3 --> s4 --> s5 --> s6
-    s2c -. "code cannot" .-> s2a -.-> s3
+    s2c -- "walls: every one;<br/>others: code cannot" --> s2a --> s3
     s6 -- "Accepted, with an id" --> ok
     s6 -- "Refused: rule, numbers,<br/>nearby ids, hint" --> rounds
     rounds -- "no: look again" --> s1
     rounds -- "no: measure again" --> s3
     rounds -- "yes" --> un
-    classDef todo stroke-dasharray: 5 5
-    class s2a todo
 ```
 
 1. **Find candidates.** Code pulls shapes from the drawing's vectors. Each candidate gets an id.
-2. **Label.** Code says what each candidate is where it can. The AI labels a candidate by its id only when code
-   cannot (a wall or a lining, a door or a window). The AI never makes a number.
+2. **Label.** The AI labels candidates by id from a closed set: every wall candidate ([W1.172](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)),
+   other things only when code cannot say what they are. By design the AI never makes a number or a position; the rough rooms
+   reading's traces are [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception).
 3. **Measure.** Code measures the candidate in metres and records its source: drawing, page, how measured.
 4. **Offer to the BIM model validator.** One add call per element.
 5. **Check.** The BIM model validator runs the element's own rules at once. Rules about the whole storey (the walls close, the
@@ -259,18 +266,17 @@ flowchart TD
 Every stage writes one trace line: run id, stage, inputs (candidate ids), for an AI call its prompt version, request
 and response, the BIM model validator's answer, the round, the outcome (D11). Traces of firm drawings stay in S3, never in git.
 
-What is built, by element (22 Dec):
+<a id="built-by-element"></a>
+What is built, by element. "Rough": run by the rooms prototype, `proto/w1232/`, one look again in place of 3 rounds:
 
 | Element | 1 find | 2 label | 3 measure | 4 offer | 5 check | 6 answer | 7 settle | Trace |
 |---|---|---|---|---|---|---|---|---|
-| External wall | part B | part B | part B | built (part A) | built: checks 1 to 7 (part A) | built (part A) | not built | not built |
-| Internal wall | part B | part B | part B | built | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only) | built | not built | not built |
-| Door, window | not built | not built | not built | built: `add_opening` (W1.216); the drawing reader does not offer openings yet | built: `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap` | built | not built | not built |
-| Room | not built | not built | not built | built: `add_room` (W1.232); no reader offers rooms yet | built: the room rules | built | not built | not built |
+| External wall | built: four finders and the resolver | built: the drawing expert, in a session | built | built (`bim/reader/offer.py`); rough on real floors | built: checks 1 to 7 | built | built: 3 rounds, then a question | built: one JSON line a step |
+| Internal wall | the same finders; the AI traces what they miss, rough | rough | built (`bim/reader/job/faces.py`) | rough | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only), and [type, status, own height](bim-model-inside.md#the-checks) | built | rough | rough: each wall's answer |
+| Inside door | built ([as built](bim-reader-job.md#inside-doors)) | rough | built | rough (`proto/w1232/doors.py`) | as the next row, and `leaf-size`, `status-unanswered` | built | rough | rough |
+| Window, outside door | not built | not built | not built | built: `add_opening` (W1.216); no reader offers them on `main` | built: `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap` | built | not built | not built |
+| Room | built: the space between held walls (`bim/bimmodel/regions.py`) | built: names off the sheet's text; its ceiling, rough | built | rough (`proto/w1232/build.py`) | built: the room rules | built | rough | rough |
 | Roof | not built | not built | not built | not built | not built | not built | not built | not built |
-
-The drawing reader already finds and measures walls by code ([drawing reader](bim-reader.md), increments 1 and 2), but it does
-not label them, does not record a source, and does not offer them to the BIM model validator. Making it do so is part B.
 
 ## Variation, stage by stage
 
@@ -316,10 +322,10 @@ flowchart TB
 | 1. pages | drawing list (drawing id, page, box on the page, kind, level) and a style profile per sheet (fill colours, line weight bands, hatch angles, layer names: data) | title-block readers as plug-ins; the AI labels a page none can read | no: one page is given |
 | 2. dimension marks | per mark: its line, its ticks or arrows, its text, the span it measures, in paper mm; needs no scale | mark finders as plug-ins | number rows only (wrong on real plans: 30 of 34 refused) |
 | 3. scale, main angle | one checked scale and the drawing's main angle; printed spans (value in metres, the span it measures) | sources (printed text, scale bar, title block) vote; accepted only when spans of dimension marks agree (1%); none agree: a question. Finders measure angles from the main angle | printed text only |
-| 4. walls | resolved walls: faces in sheet metres, leaves, evidence | finders, all run, reading the style profile (a picture page: one more finder reads its pixels, W1.174); the resolver (leaf pairing, outer ring, ranking by evidence); the drawing expert (the AI) labels every candidate, code measures | one finder: hatched rectangles |
-| 5. openings | opening: mark, width, height, host wall | finders for door and window symbols and tags; a schedule as one more source | no |
-| 6. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7; openings in walls (W1.216) |
-| 7. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (later: drawing to BIM model first) |
+| 4. walls | resolved walls: faces in sheet metres, leaves, evidence | finders, all run, reading the style profile (a picture page: one more finder reads its pixels, W1.174); the resolver (leaf pairing, outer ring, ranking by evidence); the drawing expert (the AI) labels every candidate, code measures | four finders (hatch, fill, two lines, pixels), the resolver but for leaf pairing, the labels |
+| 5. openings | opening: mark, width, height, host wall | finders for door and window symbols and tags; a schedule as one more source | inside doors only (W1.254) |
+| 6. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, openings, rooms ([the rules](bim-model.md#rules-and-tolerances-written-before-the-code)) |
+| 7. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | plain quantities only; no NRM mapping, no draft |
 
 The rules every stage follows:
 
@@ -335,7 +341,8 @@ The rules every stage follows:
 5. **The AI is a labeller, never a finder.** As the drawing expert (W1.172) it labels every candidate: it gets tile
    pairs (the page as printed, and the same with numbered candidate lines) and answers per id from a closed set
    (outside wall, inside wall, not a wall), plus the tiles where it sees a wall code missed. Code checks every
-   label. The AI never returns a coordinate or a number; code measures ([drawing reader](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)).
+   label. The AI never returns a coordinate or a number; code measures. The rough rooms reading departs from this:
+   [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception) ([drawing reader](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)).
 6. **Drawing habits are pieces, switched on by evidence.** What one firm's drawings do (a floor pattern, a window
    frame drawn as lines) is one file in `bim/reader/habits/`, run only where its evidence is found, so it cannot move
    a drawing without it ([drawing reader, layers](bim-reader.md#layers-the-core-apart-from-drawing-habits-w1177)).
@@ -386,8 +393,8 @@ black wall shape".
 
 - [bim model](bim-model.md): the BIM model validator, stages 4 to 6. What goes in, what comes back, every rule and its tolerance.
 - [drawing reader](bim-reader.md): stages 1 to 3, for walls today.
-- [drawing reader, a whole job](bim-reader-job.md): designed, not built (W1.222) but for its level finders (W1.230, tested on
-  elevations and sections drawn from the Duplex by `bim/upright_sheet.py`): the drawing list of a job, the
+- [drawing reader, a whole job](bim-reader-job.md): built for walls and rooms of one floor, inside doors and the level finders;
+  the rest designed, not built (W1.222): the drawing list of a job, the
   walls of every storey, parts of a building, heights from elevations and sections, openings; what a picture page
   changes in each step.
 - [drawing survey](drawing-survey.md): what the firms' drawings look like, so the drawn plans (box 2) copy them.
@@ -398,7 +405,7 @@ black wall shape".
   walls](bim-model.md#openings-in-walls-w1216).
 - Built (W1.228): inside walls with a type, a status and their own height, and their length and gross area by type.
 - Built (W1.232): rooms between the walls held, their checks, floor and ceiling area by room, and the floor check
-  ([inside the building](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds)); not yet fed by the drawing reader.
+  ([inside the building](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds)); fed by the rough rooms reading (`proto/w1232/`).
 - Built (W1.254), a prototype step: inside doors, their size, tag and count ([as built](bim-reader-job.md#inside-doors)).
 - Designed, not built: linings ([inside the building](bim-model-inside.md), W1.227).
 - Not built yet, no design doc: the NRM quantities from the BIM model (W1.160).
@@ -406,7 +413,7 @@ black wall shape".
 
 ## The test bed: plans drawn from a BIM model (W1.151)
 
-Box 2 of the full circle. Status: stage 1, step 1. Next: step 1 of the full circle (W1.161; ADR 0094 decision 10):
+Box 2 of the full circle, first form. Step 1 of the full circle (W1.161; ADR 0094 decision 10) came after it and is built:
 code draws the reference BIM model's (first one: the Duplex) ground floor as drawings that look like a firm's (D3), the drawing reader reads its external walls,
 the comparer scores them (D12).
 
@@ -439,8 +446,8 @@ matrix leaves out (checked: our outline of each wall IfcOpenShell cuts matches i
 ## The test (on demand)
 
 `tests/test_bim_plans.py`, marker `bim` (deselected by default): `uv sync --group bim`, then `uv run pytest -m bim`
-(about 2 minutes). Input: the public Duplex Apartment model (buildingSMART community, CC BY 4.0), fetched at test time
-from a pinned commit, sha256 checked, cached outside git. The answer key is read from the BIM model by containment:
+(all tests marked `bim`: [how to run them](loop.md#the-loop-for-one-work-item)). Input: the public Duplex Apartment model (buildingSMART community, CC BY 4.0), fetched at test time
+from a pinned commit, sha256 checked, cached outside git. The reference key is read from the BIM model by containment:
 Level 1 holds 10 rooms, 21 walls, 8 doors, 4 windows; Level 2 holds 10, 25, 8, 18.
 
 Step 1 history (16 Dec): three cuts (0.6, 1.2, 2.0 m) missed 10 walls near the ceiling (S3
@@ -457,7 +464,7 @@ a raw pointer), so the version is pinned.
 ## Stage 1, step 2: sheets, the drawing reader, the comparer (16 Dec)
 
 This diagram shows how a plan becomes a printed sheet, what the drawing reader takes from it, and where the comparer
-will score it against the answer key.
+will score it against the reference key.
 
 ```mermaid
 flowchart LR
@@ -470,7 +477,7 @@ flowchart LR
 
 Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today: the drawing reader returns
 `Wall` objects in sheet metres (y down), the comparer reads wall runs in sheet mm; the step that turns one into the
-other is not written. The drawing reader's own test checks its walls against the answer key directly
+other is not written. The drawing reader's own test checks its walls against the reference key directly
 ([drawing reader](bim-reader.md)).
 
 - `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any drawing reader ran: cut walls black (Revit poche,
@@ -520,7 +527,7 @@ increment 3. Choices, fixed before the code (17 Dec):
 | Line weights | wall outlines 0.35 mm, hatch 0.13 mm, doors and windows 0.18 mm, dimensions 0.13 mm | a firm's heavy cut line, light hatch |
 | Door | leaf as a line from the hinge, square to the wall, as long as the opening; a quarter arc (SVG arc) from the leaf's end back to the far jamb; hinge at the opening's first end, swing to the inside | survey: door swings on 8 of 8 jobs |
 | Window | the opening's outline plus one glass line along the wall's middle | |
-| External walls (the answer key) | walls marked `IsExternal` (Pset_WallCommon) whose outline touches the convex hull of all such walls within 10 mm: the Duplex's party walls are marked external but sit inside | the IFC flag alone would count party walls |
+| External walls (the reference key) | walls marked `IsExternal` (Pset_WallCommon) whose outline touches the convex hull of all such walls within 10 mm: the Duplex's party walls are marked external but sit inside | the IFC flag alone would count party walls |
 | Dimension chains | per side of the external walls' outer hull: tier 1, 1.0 m outside: break points at every corner and opening edge on that side; tier 2, 1.6 m outside: the overall. Witness tick: a 45 degree line 2 mm long; text in whole mm, 2.5 mm high, above the line (turned for vertical sides) | survey: tick-ended chains, 2 or 3 tiers outside |
 | Same drawing twice | byte-identical SVG | a test bed with no noise |
 

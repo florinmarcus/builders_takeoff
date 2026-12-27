@@ -1,5 +1,6 @@
-# proto/w1232: a rough reading of rooms on one plan (scratch, not the drawing reader)
+# proto/w1232: a rough reading of rooms on one plan (a prototype, not the drawing reader)
 
+Every room and door result is run here. Its design page: [drawing reader, a whole job](../../architecture/design/bim-reader-job.md#two-looks).
 Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#build-order), brief
 [W1.232](../../requirements/briefs/W1.232.md). No firm content here: paths and page names come from a config outside git.
 
@@ -13,7 +14,8 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    `build.py` and `label.py ... --before RUN` run as before, on a new BIM model. Run it once a reading.
 6. `glass.py` (W1.249): once, after that. The lines that could be a thin glass screen, by id; the answer goes into `RUN/again/glass`, where `build.py`, `label.py ... rooms --before RUN/again` and `build.py` run.
    `RUN/again` stays the same reading without them. The gap prompt is now `prompts/gaps.v2.md`; v1 was worded for one plan.
-7. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
+7. `doors.py` (W1.254): the inside doors, after the rooms. Its steps: [inside doors](../../architecture/design/bim-reader-job.md#inside-doors).
+8. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
 
 `cases.py`: one small made-up case for each slip met on the real plan.
 

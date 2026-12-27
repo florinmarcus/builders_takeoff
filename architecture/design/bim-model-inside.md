@@ -37,7 +37,7 @@ and its checks (it already takes a door in an inside wall); `wall_areas` (gross,
 **What the code got wrong inside a building** (each run on 26 Dec against `bim/bimmodel`; the first three are fixed
 by W1.228, the fourth for gross area; net waits for step 2):
 
-| Today | Why it matters | Here |
+| Before W1.228 | Why it matters | Here |
 |---|---|---|
 | a 75 mm wall is refused (`thickness`, 100 to 600 mm) | thin stud partitions are real | the range depends on where the wall is |
 | an inside wall with no height takes its storey's floor-to-floor height (3.0 m, not its own 2.7 m) | it runs through the floor above: the area is too big, with no mark | an inside wall must say its height, or say it is missing |
@@ -121,7 +121,8 @@ the window's head.
 
 ## What the AI labels, what code measures
 
-The rule stays: code finds, the AI names by id, code measures; no number from the AI. The answer shape is
+The rule stays: code finds, the AI names by id, code measures; no number from the AI. For walls no finder gives whole, today's rough
+reading departs from it: [a known exception to principle 3, waiting for Florin](bim-reader-job.md#known-exception). The answer shape is
 [the job design's](bim-reader-job.md#labels-one-answer-shape-one-closed-set-for-each-kind-of-id). Changes to its sets:
 
 | Id | The AI says | Code does |

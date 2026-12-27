@@ -12,8 +12,8 @@ fact. The estimator checks it, corrects it and prices it. We never send a price 
 
 ```mermaid
 flowchart LR
-    d[("PDF drawings")] --> r["reader<br/>code first: walls today"] --> b[("BIM model<br/>saved as an IFC file<br/>walls only today")]
-    b -.-> q["quantities<br/>code, NRM rules<br/>not built yet"] -.-> t(["draft take-off<br/>sources, workings,<br/>open questions<br/>not built yet"])
+    d[("PDF drawings")] --> r["reader<br/>code first: walls,<br/>rooms, inside doors"] --> b[("BIM model<br/>checks every element")]
+    b -.-> q["quantities<br/>code; NRM rules<br/>not built yet"] -.-> t(["draft take-off<br/>sources, workings,<br/>open questions<br/>not built yet"])
     classDef todo stroke-dasharray: 5 5
     class q,t todo
 ```
@@ -23,8 +23,8 @@ Solid: built. Dashed: not built yet.
 ## How it works
 
 The route builds a BIM model of the building from the drawings ([ADR 0094](decisions/0094-route-builds-a-bim-model.md)).
-The BIM model will check every element added to it and refuse a bad one with a reason (not built yet). Code then measures the BIM model
-under our rules, written in our own words and citing RICS NRM 1 by section number.
+The BIM model checks every element added to it and refuses a bad one with a reason. Code then measures the BIM model
+under our rules, written in our own words and citing RICS NRM 1 by section number (the NRM step is not built yet).
 
 ## How good is it
 
@@ -49,7 +49,7 @@ The BIM reader is being built; nothing ships to a firm yet ([ADR 0095](decisions
 |---|---|
 | Work on it, with or without an AI agent | [AGENTS.md](AGENTS.md) |
 | See how it works | [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md) |
-| How the AI team builds it: manager, workers, hooks, gates | [loop engineering](architecture/design/loop.md) |
+| How the AI team builds it: manager, developers, hooks, gates | [loop engineering](architecture/design/loop.md) |
 | See why it was built this way | [decisions/](decisions/) |
 
 ```

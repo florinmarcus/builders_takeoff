@@ -25,15 +25,29 @@ because the prototype broke the first one.
 1. **Code finds, the AI labels, code measures.** Code proposes candidates, each with an id. The drawing expert (the
    AI) answers per id from a closed set. It never returns a position, a length, a level, a size or a count: no digit
    anywhere in its answer outside an id. Where the AI traced points (the prototype's walls) two runs differed by up
-   to 8 to 10%; where it only chose, under 1%.
+   to 8 to 10%; where it only chose, under 1%. This is the design; what runs today for rooms departs from it (below).
 2. **One flow, two ways in.** Every finder runs on every page: the vector finders read lines, the pixel finder reads
    pictures. There is no fork ([vector pages and picture pages](bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
 3. **Every number has a basis, and the reader never guesses one.** A number is printed (`dimensioned`, `schedule`),
    measured by code off the drawing at its scale (`scaled`), worked out by code from other numbers (`calculated`),
    or `missing` with a question ([bim model](bim-model.md#part-b-additions-basis-and-questions-built-storeys-built-by-w1207-eaves-and-ridge-designed-not-built)).
-   A number is never borrowed from another part of the building. The reader sets `assumed` in one place only: the
-   faces of a wall nobody drew ([a wall no finder offers](#a-wall-no-finder-offers)). It never sets `size_judged` or
+   A number is never borrowed from another part of the building. The reader sets `assumed` only on
+   what code worked out and marks with a question: the faces of a wall nobody drew ([a wall no finder
+   offers](#a-wall-no-finder-offers), not built); the outline of a room with a side code drew across a gap, one that rests on an
+   [open line](#open-lines), a gap left open or a glass screen with no name on one side, or one the printed area disagrees with; a printed door size under a doubt, and a door's foot on the floor
+   ([inside doors](#inside-doors)). It never sets `size_judged` or
    `thickness_judged`: those flags mark a number the AI judged, and here the AI judges none.
+
+<a id="known-exception"></a>
+**What runs today: a known exception to principle 3, waiting for Florin.** The rough rooms reading (`proto/w1232/`) also asks the AI
+for positions. No finder gives every wall, so the AI traces the walls and piers no strip gives whole, in rough sheet units
+([prompt](../../proto/w1232/prompts/trace_walls.v2.md)). Code then looks for the drawn lines near each trace and measures those.
+
+| Of a trace | Where the number comes from |
+|---|---|
+| a wall's two faces, so its thickness | drawn lines, always; a face with no line near it: the wall is `not measured` and not offered |
+| a wall's end | a line drawn across there, or the face of the wall it meets; with neither, **the AI's own end is kept**, and the wall's source says "as traced" |
+| a pier's side | the nearest drawn line; with none, the AI's own; at a held wall, run just into that wall |
 
 ## The flow
 
@@ -229,7 +243,7 @@ There is one drawing expert conversation for the job, so what it learns on the g
 |---|---|---|
 | outside wall | yes, `external` | |
 | inside wall, not a wall | no (out of scope here) | |
-| party wall | yes, `external`: it is on the ring and the floor cannot close without it | listed with its id and length: "party wall: held, not an outside face". The BIM model cannot mark it yet (wall type and status are not built), so a quantity must leave it out by this list |
+| party wall | yes, `external`: it is on the ring and the floor cannot close without it | listed with its id and length: "party wall: held, not an outside face". The BIM model can hold its type and status (W1.228); which quantities leave it out is not decided (question 6), so until then they leave it out by this list |
 | existing wall | the same | listed: "existing wall: held, not new work" |
 | pier | no. A pier or nib is not a wall of the ring; the ring is walked without it | listed with its measured faces and length; one grouped question. Holding piers in the BIM model is not designed |
 
@@ -277,7 +291,7 @@ flowchart LR
   wall lines meet. The AI chose a label; it gave no number.
 - **The faces are a marked guess.** Nothing draws this wall's faces. They are drawn at the neighbour's thickness,
   and the wall's face points carry basis `assumed`, with a question ("a wall nobody drew: faces from the wall beside
-  it"). This is the only `assumed` the reader sets. On one line with two neighbours that disagree, there are no
+  it"). On one line with two neighbours that disagree, there are no
   faces to draw: no wall is offered.
 - **A corner is two walls**, one on each line, each with its own neighbour's thickness.
 - **The opening in it.** A wall with no drawn faces has no gap for the opening finders to see. So a gap candidate
@@ -391,7 +405,8 @@ flowchart TD
 
 - **It decides nothing the BIM model checks.** Every wall is still offered and may be refused; no check and no tolerance changed. A
   strip whose own shape the BIM model refuses takes no part, and is offered as it is, to be refused and listed.
-- **No number comes from the AI.** A trace's faces are measured on drawn lines before this step. Here they are only cut at a piece's
+- **This step takes no number from the AI.** A trace's faces are measured on drawn lines before it; an end with no line there comes in as traced
+  ([the known exception](#known-exception)). Here faces are only cut at a piece's
   end, or moved on to the piece's line.
 - **Nothing goes in silence.** Each piece or trace that gave way, or was cut or stopped short, is listed with the one it gave way to
   (which may itself give way to another: then it has its own entry). Rounding (`EPS`, 1e-9 m) is no move and is not listed (W1.238).
@@ -577,8 +592,8 @@ flowchart TD
   one round of the three: whoever runs it runs it once; no code counts the rounds. Round 1 stays on disk beside it, with what was shown and what was answered.
 - **What the AI is shown:** the plan, the walls held, the rooms held (shaded), the open places, and for each wall not held the rule that refused it. The
   names listed are the ones code read. It is shown no count and no number of rooms to expect.
-- **The AI gives no number that is used.** A trace is a position to look near: code finds the drawn lines
-  ([faces](#faces-on-one-drawn-line)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
+- **A trace is a position to look near**, not a measurement: code finds the drawn lines
+  ([faces](#faces-on-one-drawn-line); an end with no line there stays as traced: [the known exception](#known-exception)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
 - **An answer is refused** when it names an unknown id or a word outside the set, or leaves out an open place: the script stops with the reason. No code in the
   repo asks again. In W1.242's runs the tester's own driver, not in git, ran a refused step once more, unchanged. A found strip the first
   look does not label is not offered, and the run lists it (P285).
@@ -1143,13 +1158,14 @@ both (a picture with vector text over it) is read both ways, row by row.
 
 ## Build order
 
-Each step is testable alone, on sheets drawn by code, before the next begins. The first steps need no AI: labels are
+Each step is testable alone, on small cases drawn by code, before the next begins. The first steps need no AI: labels are
 given as fixed files, as the one-sheet reader's tests do.
 
-**The sheet generator comes first in every step.** `bim/firm_sheet.py` draws one floor plan and nothing else. Each
-step below names what the generator must gain before that step can be tested. That is real work, not a footnote.
+**A small drawn case comes first in every step, never a new sheet generator** (the same rule as [inside the
+building](bim-model-inside.md#build-order)): a tiny made-up page drawn in the test itself, failing before the code. The third column says
+what the small cases must hold. A real job follows in the same step ([the five steps](evals-standard.md)).
 
-| Order | Step | The generator must first draw | Tested alone by |
+| Order | Step | The small cases hold | Tested alone by |
 |---|---|---|---|
 | 1 | walls of two storeys: a hand-given drawing list, fixed labels, no heights (every height `missing`, with its question); the frame; which wall stands on which | a second storey's plan of the same building, in its own box, shifted on its page | both storeys offered and closed; the upper plan placed; a set-back stretch found; an upper plan that cannot be placed ends as a question |
 | 2 | parts from the rings; storey names; fixed names | a block with a one-storey wing; an oversail | the patches; every wall's part; a wall cut at a junction |
@@ -1221,16 +1237,16 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 5. **Gables.** Build eaves and ridge in the BIM model next, so a gable has an area? Until then every gable is listed
    as not measured. **Recommended: yes, next after openings.**
 6. **Party walls and existing walls.** They are held so the floor closes, and listed so a quantity can leave them
-   out. Marking them in the BIM model needs wall type and status, which is not built. Build that before inside
-   walls, since the second firm's jobs are all existing buildings? **Recommended: yes.**
+   out. Marking them in the BIM model needs wall type and status: built since (W1.228), for inside and outside walls.
+   What is left to decide: which quantities leave them out.
 
 ## What could not be designed from the evidence
 
-- **Opening finders on plans.** The prototype never found an opening on a plan by code (W1.220 was still running).
-  There is no survey of how the work jobs draw windows and doors. The finders above are the shape of the design; the
+- **Windows and outside doors on plans.** Inside doors are found by code ([as built](#inside-doors)). Windows and outside doors
+  are not. There is no survey of how the work jobs draw windows and doors. The finders above are the shape of the design; the
   symbols need a survey first, as the wall styles had.
-- **Schedule tables.** Six of the 8 work jobs have a door and window schedule; their layouts were not studied. "Rows
-  with a tag, a width and a height" is the hand-over, not a design of the table reader.
+- **Window schedules.** The door schedule reader is built ([inside doors](#inside-doors), `door_schedule.py`). Tables of windows
+  were not studied: "rows with a tag, a width and a height" is the hand-over, not a design of that reader.
 - **Drawing boxes on a sheet.** "Frames and title lines" is a first rule; how real sheets separate two drawings was
   not studied.
 - **Tying an elevation to a side of the building.** Title words and a width match are a first rule. Two sides of
@@ -1268,6 +1284,5 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
 | `bim/reader/labels.py` (changed) | the id kinds, their closed sets and the `picks` block, as data |
-| `bim/firm_sheet.py` and beside it (changed) | the generator's new drawings, step by step |
 
 The one-sheet core (`bim/reader/core/`) is closed and is not changed by any of this.

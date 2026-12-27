@@ -45,8 +45,8 @@ table does not say:
   research, searching stored documents, a blind review. It does not build a piece. Whoever started it checks its answer
   before use.
 - **Written rules only**: no gate knows a session's role. The merge gate below checks the PR, not who merges it.
-- Older pages say "stream session", or "worker" for a session that builds an item: read developer. In the big-picture
-  gate below, "worker" is any session or sub-agent that is started.
+- **One name a role.** Older briefs, records and gate messages say "worker", "stream session", "tester" or "loop engineer":
+  read developer; in a gate message "start a worker" means starting any session or sub-agent.
 - **The answer-key builder is not a role here.** It is a restricted AWS login ([evals](evals.md), "Who reads what"). Being
   a developer does not give it by itself.
 - All sessions run in the cloud or on Florin's laptop. Nothing runs on a firm's laptop yet (the old plugin was removed, ADR 0095).
@@ -117,7 +117,8 @@ the way along; the picture shows the last one.
 
 **Test.** The drawing reader's PDF tests need the `bim` group (`uv sync --group bim`). Without it they skip and the run is
 still green. The push gate and CI run without it, so the developer's own run is the only one that covers them. Tests
-marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a public file).
+marked `bim` are left out by default too: `uv run pytest -q -m bim` (about 9 minutes with `-n 4`). They
+fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alone first: several workers fetching it together can fail.
 
 **Evaluate.** Tests run on drawings made by code. They cannot say whether real drawings are read better.
 - What counts: a change to a finder, a habit, the resolver, a rule or tolerance, a prompt, a model setting, a tool, or a step
@@ -370,7 +371,7 @@ flowchart LR
     rd["Read, or a plain cat,<br/>sed, head of a page<br/>under architecture/"] --> log[(".git/bt-opened.log<br/>session, agent, page")]
     e["edit of a repo file"] --> g{"opened: ARCHITECTURE.md<br/>+ the page flows.md<br/>maps to the file?"}
     c["git commit"] -- "every file in it" --> g
-    w["start a worker"] --> h{"opened: ARCHITECTURE.md,<br/>bim.md, bim-model.md?"}
+    w["start a session<br/>or sub-agent"] --> h{"opened: ARCHITECTURE.md,<br/>bim.md, bim-model.md?"}
     log --> g
     log --> h
     g -- no --> x["blocked: names<br/>the pages to open"]
@@ -392,7 +393,7 @@ flowchart LR
   other change of folder beside a commit (`cd`, `git -C`, `env -C`, `GIT_DIR=`, also in `( )` or `bash -c`) is refused:
   commit in its own call. The gate does not follow a `cd` through a shell line; a call with no commit is never blocked.
   A merge leaves out what it takes unchanged from the other side.
-- **Workers**: the Agent, Task and Workflow tools and any `create_session`. Free: the read-only helpers `Explore`,
+- **Starting a session or sub-agent**: the Agent, Task and Workflow tools and any `create_session`. Free: the read-only helpers `Explore`,
   `web-fetch`, `claude-code-guide`, `statusline-setup`.
 - **Brief** (`brief_problem`; git commit-msg hook, push gate, CI): a commit that changes `bim/`, `ai/`, `takeoff/`,
   `tools/`, `tests/` or `evals/` (not the score ledgers) needs a brief for its item with `## Principles that apply` and
@@ -402,7 +403,7 @@ flowchart LR
 - **Not checked**: hook input with no `session_id` (not Claude Code), files outside the repo. The headless review runs
   with hooks off; the prototype's `claude -p` calls have no tools, so they only see the SessionStart text.
 - **What it cannot do**: it proves a page was opened, not that it was read to the end or understood. It does not see a
-  worker started by a scheduled task or by `claude -p` in the shell (P261), nor a commit made by `git merge`,
+  session started by a scheduled task or by `claude -p` in the shell (P261), nor a commit made by `git merge`,
   `cherry-pick` or `rebase` (the push gate still judges those briefs), nor one inside a script it cannot find.
   The live hook is the main checkout's `gates.py`, so the gate is on once that checkout holds it.
 
@@ -465,7 +466,7 @@ Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 4. Specs 
 
 ```mermaid
 flowchart LR
-    src["a diagram source"] -.->|"worker renders"| img["architecture/img/&lt;view&gt;.svg<br/>+ &lt;view&gt;.src.sha256<br/>(none today)"]
+    src["a diagram source"] -.->|"developer renders"| img["architecture/img/&lt;view&gt;.svg<br/>+ &lt;view&gt;.src.sha256<br/>(none today)"]
     fm["architecture/flows.md<br/>code path -> flow doc"] --> fd["flow docs<br/>architecture/design/*.md<br/>Mermaid first"]
     ix["tools/index.py<br/>ast + regex"] --> j[("index.json<br/>git-ignored")]
     wh["where.py topic"] -->|"rebuilds if out of date"| j
@@ -478,8 +479,8 @@ flowchart LR
 - **Code map**: `python tools/where.py <topic>` before reading code. It rebuilds `index.json` (never committed)
   when any indexed file changed: docs and headings, ADRs and status, modules with functions and line ranges,
   skills, tests and the names they use, the flow map. Same files, same bytes.
-  A contract topic (`TOPICS` in `where.py`: bim, ifc, reader, score, bands, judge, expected set, model calls, review
-  file, tech golden) lists its contract files first, under "Start here".
+  A contract topic (`TOPICS` in `where.py`: bim, ifc, reader, validator, wall height, room, door, quantities, score, bands,
+  judge, expected set, model calls, review file, tech golden) lists its contract files first, under "Start here".
 - **Speed (W1.34).** Every session runs where.py first, so it must be quick (timings: experiment E83).
 
     ```mermaid
@@ -516,7 +517,7 @@ flowchart LR
 ```
 
 - A SyntaxError or ImportError in `tools/gates.py`: on a `claude/gates-*` branch, fix it with Edit, or throw the
-  change away with `git checkout -- tools/gates.py`. On any other branch everything is blocked: ask the loop engineer.
+  change away with `git checkout -- tools/gates.py`. On any other branch everything is blocked: tell the manager.
 - A runtime bug in the Bash parser blocks every Bash call. Start a fresh session on a `claude/gates-fix-<item>`
   branch: Edit and Write still work on gate files there.
 - The Stop hook never blocks when `gates.py` is broken: the turn ends.

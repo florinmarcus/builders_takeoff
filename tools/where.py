@@ -29,6 +29,8 @@ CAP = 12
 # "Start here", before the search results (ADR 0057, kept by ADR 0095 for the BIM-model route).
 MAP, EVALS, TECH = "architecture/ARCHITECTURE.md", "architecture/design/evals.md", "architecture/design/tech-golden.md"
 BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
+MODEL, INSIDE = "architecture/design/bim-model.md", "architecture/design/bim-model-inside.md"
+JOB = "architecture/design/bim-reader-job.md"
 CALLS, LOOP = "architecture/design/model-calls.md", "architecture/design/loop.md"
 TOPICS: dict[str, list[str]] = {}
 for _t in ("bim", "ifc", "bim model", "ifc file", "storey", "plans", "sheets"):
@@ -55,9 +57,17 @@ for _t in ("tech golden", "synthetic"):
     TOPICS[_t] = [TECH, EVALS]
 for _t in ("review file", "takeoff", "take-off"):
     TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/review.py"]
-# Not built yet (W1.156): the AGENTS.md route section draws them dashed; the work plan holds their rows.
-for _t in ("quantities", "quantity", "validator", "always valid", "bim model validator"):
-    TOPICS[_t] = ["AGENTS.md", "architecture/design/domain-model.md", "requirements/workplan.md"]
+for _t in ("validator", "always valid", "bim model validator", "add contract", "wall height", "wall heights", "storey height",
+           "opening", "openings", "window", "windows"):
+    TOPICS[_t] = [MODEL, INSIDE]
+for _t in ("quantities", "quantity"):
+    TOPICS[_t] = [MODEL, INSIDE, "bim/bimmodel/quantities.py"]
+# inside the building: what the BIM model holds first, then how it is read; a door is a reading question first
+for _t in ("room", "rooms", "inside wall", "inside walls", "inside wall height", "inside wall heights", "inside", "partition",
+           "partitions", "lining", "linings"):
+    TOPICS[_t] = [INSIDE, JOB, MODEL]
+for _t in ("door", "doors", "inside door", "inside doors", "door schedule"):
+    TOPICS[_t] = [JOB, INSIDE, "proto/w1232/README.md"]
 for _t in ("scorer", "golden set", "golden", "work set", "holdout"):
     TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]

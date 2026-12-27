@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P313 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
+Shortcuts and open gaps. Next free: `python tools/next_id.py p`. IDs are never reused. Remove a row when it
 is done; move it to Dropped when it is stale, superseded or no longer wanted.
 
 Every open row has a priority ([ADR 0069](../decisions/0069-parking-lot-priority-and-cap.md); the commit gate checks):
@@ -11,10 +11,13 @@ Every open row has a priority ([ADR 0069](../decisions/0069-parking-lot-priority
 - `later`: useful, no rush. The weekly sweep (`python tools/parking.py --stale`) lists `later` rows unchanged for 4
   weeks: they go to Dropped unless someone argues for them.
 
-Each session starts with its brief, else the top `ship` row (`python tools/parking.py`).
+A developer does its brief; no brief: it asks the manager. The manager plans from the top `ship` row (`python tools/parking.py`).
 
 | ID | Priority | Area | Shortcut or gap | Plan | Why this priority |
 |---|---|---|---|---|---|
+| P314 | next | gates | W4.6: the drawing reader's PDF tests never run in CI or the push gate: both install no `bim` group, so those tests skip, and tests marked `bim` are left out by default everywhere. A green check says nothing about them. | A CI job with `uv sync --group bim` that also runs `pytest -m bim` (its public file cached). Changes `.github/`: Florin merges. | a break in the reader can reach `main` unseen |
+| P313 | next | docs | W4.7: AGENTS.md states five decisions as rules that are still "proposed": ADR 0033 (its status line notes Florin's yes), 0101, 0104, 0105, 0108. | The manager takes them to Florin: accept each, or take the rule out. | sessions follow rules nobody has accepted |
+| P310 | next | bim | W4.6: a traced wall's end with no line drawn across it, and a pier's side with none near it, stay where the AI put them (`proto/w1232/build.py`, `traced`, `boxed`), against principle 3. The wall's source says "as traced"; a pier's does not. | Florin rules on the exception; until then count such ends on the saved readings, and mark the pier. | a position the AI gave is in the BIM model |
 | P255 | next | bim | W1.228: `bim/reader/sheet_vectors.py` ignores a PDF's clip paths. On one plan of B-002 a coloured strip drawn once and clipped at its openings was read as one 14.8 m wall through two glazed screens. | Read clips with the outlines (PyMuPDF `get_drawings(extended=True)`) and cut each outline by its clip; a drawn sheet with a clipped strip first. | the scratch reading scans the paint instead; step 6 needs it |
 | P256 | next | bim | W1.228: a stud wall drawn as three touching strips (board, stud, board) is found as its stud strip only, because the 15 mm boards are thinner than the finder's least wall. 11 of 17 runs were refused by `type-thickness` first. | The finder, or the bands step, joins touching strips of one colour into one wall. Reader core: Florin merges. | code looked again after each refusal and got them all; step 6 needs it |
 | P257 | next | bim | W1.228: two drawings of one job give the same mark to two build-ups (another board). `type-twice` allows one type for each mark and use, so the second floor's type would be refused, or its walls held as the first type. | Decide in the design: a type belongs to its legend (mark, use and drawing), or a refusal asks which. | bites when a second plan of B-002 is read (step 5) |
