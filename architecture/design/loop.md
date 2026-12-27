@@ -120,18 +120,20 @@ still green. The push gate and CI run without it, so the developer's own run is 
 marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a public file).
 
 **Evaluate.** Tests run on drawings made by code. They cannot say whether real drawings are read better.
-- What counts: a change to a finder, a habit, the resolver, a tolerance, a prompt or a step the AI labels in. If in doubt, it
-  counts. A change to docs, gates or a scorer does not alter what is found: say so in one line.
+- What counts: a change to a finder, a habit, the resolver, a rule or tolerance, a prompt, a model setting, a tool, or a step
+  the AI labels in. If in doubt, it counts. A change to docs, gates or a scorer does not alter what is found: say so in one line.
 - **Five steps, cheapest first; stop at the first failure.** In full: [the eval standard](evals-standard.md).
 
   | Step | What |
   |---|---|
-  | 1 | count who has the problem: jobs and floors |
+  | 1 | count who has the problem: jobs and floors. Only one job: stop, unless the fault is serious |
   | 2 | made-up drawings |
-  | 3 | three floors from three jobs |
+  | 3 | three floors from three jobs: one with the problem, two without |
   | 4 | all known floors, `python -m evals.reader_compare`, two readings a side |
   | 5 | a job never seen: milestones only |
 - **Three verdicts: better, worse, not proven.** "Not proven" comes with its reason. Such a change is kept only if it fixes a known, named fault and harms nothing, and it is labelled so.
+- On known floors the tool says "better on known floors: helps us decide, not proof". Report it in those words, in the order the
+  tool prints, with every floor that got worse.
 - It must help on a second job. If not, the result says "helps one job only".
 - Output identical, before and after: no eval is needed. Show that it is identical.
 - A change to a draft take-off is

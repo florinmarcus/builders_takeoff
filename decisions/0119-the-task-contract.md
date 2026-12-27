@@ -74,4 +74,4 @@ Florin's yes is to the written rules. He has not approved any of these; each cha
 - Briefs take longer to write, and a change to the drawing reader takes longer to finish.
 - A pull request can be green and wait, because its comparison or its fresh review has not been run.
 - One fresh review can miss things a second would find. That is the price of an end.
-- The contract names `evals.reader_compare` and the eval standard, both from W1.269, which goes into `main` first.
+- The contract names `evals.reader_compare` and the eval standard, both from W1.269, merged before this.
