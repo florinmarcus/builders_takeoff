@@ -37,6 +37,8 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
 from bim.reader.job.corners import corners
+from bim.reader.job.door_sheet import read_door_sheet
+from bim.reader.job.doors import Host, swings
 from bim.reader.job.ends import CLOSED, run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.left_open import left_open
@@ -49,6 +51,7 @@ from bim.reader.job.open_lines import (
 )
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.screens import one_side_unnamed
+from bim.reader.job.second_space import signs
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
 
@@ -357,6 +360,17 @@ def main(config: Path, run: Path) -> None:
         for i in there:
             if not fits(regions[i].area, says(regions[i]).area):
                 unproven.setdefault(i, q)
+    # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
+    # large the whole is, not that it is one room. No name, or two, is a question already
+    sheet = read_door_sheet(Path(cfg["plan"]))
+    one_name = {i: read_in(r)[1][0].name for i, r in enumerate(regions) if len(read_in(r)[1]) == 1}
+    second = [s for s in signs({f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)},
+                               frozenset(f"RG{i + 1}" for i, n in one_name.items() if "stair" in n.casefold()),
+                               [Host(w.id, w.face_a, w.face_b) for w in walls.values()], sheet.lines(found["scale"]),
+                               swings(sheet.lines(found["scale"])), sheet.ink(found["scale"])) if int(s.space[2:]) - 1 in one_name]
+    for s in second:
+        q = ask(f"{s.space} ({one_name[int(s.space[2:]) - 1]}): {s.what}. Is there a second space in it?", s.space)
+        unproven.setdefault(int(s.space[2:]) - 1, q)
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -427,7 +441,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "said_closed_still_open": still_open, "glass": glass,
+           "open_stretches_gone": opened.gone, "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second],
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

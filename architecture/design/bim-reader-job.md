@@ -2,18 +2,18 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for eleven pieces: the level finders
+openings. **Designed, not built, but for twelve pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
 their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
-**a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
+**a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](#second-space), W1.265), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
 **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240) and **inside doors** ([as built](#inside-doors), W1.254, prototype step). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -421,6 +421,33 @@ flowchart TD
 - **The 5%** is the number of the BIM model's `room-area`, not a new one.
 - **Outside every space** the gap is still asked about; it marks no room.
 - **Limit.** A gap with no word at all is asked about only where a wall stands within 50 mm ahead.
+
+<a id="second-space"></a>
+### Signs of a second space (built, W1.265)
+
+A WC behind a thin screen, or a stair beyond a store, once stood inside a room held as sure, with nobody told: no wall is held between the two, and the second one has no name. This step asks. It parts nothing and adds no wall. Used today by the rough
+[rooms reading](bim-model-inside.md#result-of-a-second-space), as the last thing before the rooms are offered. No AI call.
+
+```mermaid
+flowchart TD
+    room["a space with one name in it"] --> thin{"a thin wall drawn right across it,<br/>nobody holds it, and<br/>a door shuts in a hole of it?"}
+    room --> same{"a door in a held wall,<br/>this same space on both sides?"}
+    room --> flight{"stair treads drawn across it,<br/>and its name is not a stair's?"}
+    thin -- yes --> deep{"0.7 m or more of floor<br/>on both sides of the door?"}
+    deep -- "no: a wardrobe" --> none["nothing"]
+    deep -- yes --> ask["a question; the room is held as assumed"]
+    same -- yes --> ask
+    flight -- yes --> ask
+```
+
+- **A door where no wall is held.** The lines from side to side are those of [glass screens](#glass-screens); the door is found as [any inside door](#inside-doors) is, with the same limits: beside the line, along it, and the line not drawn across the leaf. A door that shuts in a held wall is that wall's.
+- **15 mm.** A wall drawn thinner, or as one line, gives no sign: it is glass, or the edge of a bath. Shower glass is about 10 mm or less.
+- **0.7 m.** Clothes hang about 0.6 m deep, so a front with less floor behind it is a wardrobe's. This and the 15 mm are our own judgement of what these things are, not a size off a firm's sheet.
+- **Treads.** Three goings or more, one after the other, alike within 10 mm, each from side to side, 220 to 400 mm: the least for a private stair and the most for any, in Approved Document K, table 1.1. Lines as far apart the other way too are tiles.
+- **A printed area that fits does not clear it,** unlike a [gap left open](#gaps-left-open): it says how large the whole is, not that it is one room.
+- **A space with no name, or with two,** is a question already, so no sign is asked about there.
+- **Weighed, not built: a line as thick as a screen with no door in it.** It would ask about 20 / 23 of the 263 / 267 sure rooms with one name on the known floors.
+- **Limits.** A framed shower screen, 15 mm or more, with a hinged door asks too. Not seen: a second space with a folding or sliding door, one with a front drawn as a single line, a front that turns a corner or ends on nothing; a flight that does not reach from side to side, as in an open hall; a break line alone. Boards as wide as a tread look like a flight.
 
 <a id="outside-corners"></a>
 ### Outside corners (built, W1.247)
@@ -1118,7 +1145,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `room_names.py` and the inside doors)
+## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
 
 | Planned | What |
 |---|---|
@@ -1132,6 +1159,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
+| `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |

@@ -1239,6 +1239,31 @@ Code as merged at `3ff9694`; marks, rules and hashes [written and pushed first](
 
 **So no wholly new job with lines and words is left in the work set.** A true blind test of rooms and doors needs a new job.
 
+<a id="result-of-a-second-space"></a>
+### Result of the signs of a second space (W1.265, 27 Dec 2026)
+
+**No area is wrong with no flag any more on the floors read so far. The cost is one sure room in each reading.** [What the signs are](bim-reader-job.md#second-space). All 19 floors are known floors, the six of W1.264 now too: **nothing here is blind**, and a rule made after seeing two cases will catch those two.
+
+The 37 saved readings built again by code, no AI call. Reading 1 / 2; F-002 ground has one reading only:
+
+| | Rooms | Sure, before | Sure, after | Wrong with no flag, before | **After** |
+|---|---|---|---|---|---|
+| the 13 door floors | 257 | 202 / 200 | 201 / 199 | 1 / 1 | **0 / 0** |
+| the six floors of W1.264 | 98 | 47 / 49 | 47 / 49 | 2 / 2 | **0 / 0** |
+| all | 355 | 249 / 249 | 248 / 248 | 3 / 3 | **0 / 0** |
+
+| Room no longer sure, both readings | Sign | Right to ask? |
+|---|---|---|
+| F-009 first: the en-suite with a WC in it | a door in a thin wall | yes, one of the two cases |
+| F-009 first: the store with the stair in it | a flight | yes, the other |
+| F-012 ground: a room with a cupboard in it | a door in a thin wall | yes, the one silent case of the older floors. No rule was made for it. Its printed area fits the two together, so the area may be meant so; the count parts them |
+| F-011 first: an en-suite with two framed cubicles, a WC and a shower | two doors in one thin wall | **the cost:** the count holds it as one room, and its area was right |
+
+- **A held door with the same space on both sides,** looked at first, catches none of the three: at each, no wall is held. It fires on no room that was sure under one name. It is kept, tested on drawn cases.
+- **Doors:** all 37 readings the same, door by door: places, tags, sizes and doubts. No wall and no outline moved.
+- **The first version cost 2 / 3 rooms.** It also asked about B-004's hallway on two floors, where a door that has its held wall was taken for one in a thin line beside it. A door that has its wall now keeps it; drawn case added.
+- **The bay window** of F-007's first floor is not asked about. The wall is held right across the bay, as one of its layers (P300), and other lines cross the opening there, so "nothing is drawn where the wall should be" does not tell a bay from a window. Parked (P303).
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
