@@ -58,14 +58,14 @@ table does not say:
 ## The loop for one work item
 
 One loop, four parts: the task contract. Its rules are in [AGENTS.md, The task contract](../../AGENTS.md); this is the
-picture, and the detail that does not fit there. Why:
+picture, and the rest of the rules, for each part. Why:
 [ADR 0119](../../decisions/0119-the-task-contract.md). Diamonds named "gate" are code; the others are people or sessions
 keeping a written rule.
 
 ```mermaid
 flowchart TD
     subgraph h["1. HAND-OFF: manager"]
-        b["brief, from the template"] --> rd{"developer: does it<br/>say every line of part 1?"}
+        b["brief, from the template"] --> rd{"developer: does it answer<br/>every heading of the template?"}
         rd -- "no: ask" --> b
     end
     subgraph d["2. DEVELOP: developer"]
@@ -110,7 +110,7 @@ the way along; the picture shows the last one.
 
 **Hand-off.**
 - The first message states the role and carries the brief or names it. [The template](../../requirements/briefs/TEMPLATE.md)
-  has a heading for every line of part 1. A docs-only task answers some with "none, because ...".
+  is part 1 in full. A docs-only task answers some with "none, because ...".
 - The brief says how many jobs and floors have the problem (step 1 of evaluate), so nobody builds for one drawing without
   knowing it.
 - The eval, the marks and the decision rule come first, in a pushed commit, so the public order shows they were not fitted to the result.

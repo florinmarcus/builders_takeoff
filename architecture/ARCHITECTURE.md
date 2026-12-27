@@ -122,7 +122,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [golden-set.md](design/golden-set.md), [tech-golden.md](design/tech-golden.md) | yes |
 | Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [gates.md](design/gates.md); parking lot: [loop.md](design/loop.md) | yes |
 | Testing the reader: flavours, full circle, the two gates | `tests/`, `tools/real_run.py`, `tools/duplex_ai_run.py` | [testing.md](design/testing.md) | yes |
-| SQLite evidence and traces; IFC file from the BIM model | none | none: work plan W1.159, parking lot P221 | no |
+| SQLite evidence and traces; IFC file from the BIM model | none | none: parking lot P221 | no |
 
 ## Levels
 
