@@ -446,7 +446,7 @@ matrix leaves out (checked: our outline of each wall IfcOpenShell cuts matches i
 ## The test (on demand)
 
 `tests/test_bim_plans.py`, marker `bim` (deselected by default): `uv sync --group bim`, then `uv run pytest -m bim`
-(about 2 minutes). Input: the public Duplex Apartment model (buildingSMART community, CC BY 4.0), fetched at test time
+(all tests marked `bim`: [how to run them](loop.md#the-loop-for-one-work-item)). Input: the public Duplex Apartment model (buildingSMART community, CC BY 4.0), fetched at test time
 from a pinned commit, sha256 checked, cached outside git. The reference key is read from the BIM model by containment:
 Level 1 holds 10 rooms, 21 walls, 8 doors, 4 windows; Level 2 holds 10, 25, 8, 18.
 

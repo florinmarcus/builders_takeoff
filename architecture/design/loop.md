@@ -117,7 +117,8 @@ the way along; the picture shows the last one.
 
 **Test.** The drawing reader's PDF tests need the `bim` group (`uv sync --group bim`). Without it they skip and the run is
 still green. The push gate and CI run without it, so the developer's own run is the only one that covers them. Tests
-marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a public file).
+marked `bim` are left out by default too: `uv run pytest -q -m bim` (about 9 minutes with `-n 4`). They
+fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alone first: several workers fetching it together can fail.
 
 **Evaluate.** Tests run on drawings made by code. They cannot say whether real drawings are read better.
 - What counts: a change to a finder, a habit, the resolver, a rule or tolerance, a prompt, a model setting, a tool, or a step
