@@ -191,3 +191,75 @@ def test_an_item_of_a_list_is_no_title(tmp_path):
 def test_a_fire_diagram_is_a_poorer_plan():
     s = said("Second Floor Fire Diagram")
     assert is_title("Second Floor Fire Diagram") and (s.kind, s.storeys, s.purpose) == ("floor plan", ("second",), "fire")
+
+
+def only(tmp_path, s, name="a.pdf"):
+    return read(s.save(tmp_path / name))[0]
+
+
+def test_the_sheets_level_does_not_change_the_drawings_own(tmp_path):
+    assert only(tmp_path, one("Level 2 Plan", own="Level 1 Plan")).drawings[0].storey == "level 1"
+    assert only(tmp_path, one("Second Floor Plan", own="Level 1 Plan"), "b.pdf").drawings[0].storey == "second"
+
+
+def test_the_ai_fills_what_the_words_leave_open_and_no_more(tmp_path):
+    def after(answer, title, name):
+        page = only(tmp_path, one(title), name)
+        d, = renamed(page, {page.drawings[0].id: answer}).drawings
+        return d.said.kind, d.said.storeys, d.said.status, d.named_by, len(nameless([page]))
+    assert after(("floor plan", "first", "proposed"), "Existing Floor Plan", "a.pdf") == ("floor plan", ("first",), "existing", "the AI", 1)
+    assert after(("site plan", "", ""), "Floor Plan", "b.pdf") == ("floor plan", (), "", "the sheet's title", 1)
+    assert after(("floor plan", "second", ""), "Ground and First Floor Plan", "c.pdf") == ("floor plan", ("ground", "first"), "", "the sheet's title", 0)
+
+
+def test_one_of_two_untitled_plans_under_a_title_for_both(tmp_path):
+    page = only(tmp_path, one("Ground and First Floor Plans", after=lambda s: s.plan(420, 100, 230, 250, ("Bedroom", "Bathroom"), dims=False)))
+    a, b = page.drawings
+    assert nameless([page]) == [a, b]
+    assert [d.storey for d in renamed(page, {a.id: ("floor plan", "ground", ""), b.id: ("floor plan", "first", "")}).drawings] == ["ground", "first"]
+
+
+def test_a_small_store_goes_with_the_plan_and_a_large_one_does_not(tmp_path):
+    def beside(w):
+        def after(s):
+            s.wall(345, 110, 345 + w, 116)
+            s.wall(345, 110 + w, 345 + w, 116 + w)
+            s.wall(345, 110, 351, 116 + w)
+            s.text(355, 130, "Store")
+        return after
+    d, = only(tmp_path, ground(after=beside(45))).drawings
+    assert d.box[2] >= 390
+    page = only(tmp_path, ground(after=beside(110)), "b.pdf")
+    assert len(page.drawings) == 2 and page.drawings[0].box[2] < 345
+
+
+@pytest.mark.parametrize("number,storey,building,kind,purpose", [
+    ("9999-AR-QA-02-DR-A-2000", "second", "qa", "floor plan", "general"), ("9999-ST-QA-B1-DR-S-2000", "basement", "qa", "structure plan", "general"), ("9999-ME-QA-00-DR-E-2000", "ground", "qa", "floor plan", "services"),
+    ("9999-AR-ZZ-XX-DR-A-2000", "", "", "floor plan", "general"),
+])
+def test_a_sheet_number_says_building_level_and_trade(tmp_path, number, storey, building, kind, purpose):
+    d, = only(tmp_path, one("Setting Out Plan", number)).drawings
+    assert (d.storey, d.said.building, d.said.kind, d.said.purpose) == (storey, building, kind, purpose)
+
+
+def test_a_number_that_only_the_files_name_confirms(tmp_path):
+    s = one("Ground Floor Plan", "")
+    s.text(300, 560, "ZQ-1234", 4)
+    block = only(tmp_path, s, "ZQ-1234 A.pdf").block
+    assert (block.number, block.number_how) == ("ZQ-1234", "printed on the sheet and in the file's name")
+    s = one("Ground Floor Plan", "")
+    s.text(300, 560, "ZQ-1234", 4)
+    assert only(tmp_path, s, "other.pdf").block.number == ""
+
+
+@pytest.mark.parametrize("printed,revision,unread", [("C02", "C02", ""), ("P03.1", "P03.1", ""), ("Second issue", "", "Second issue"), ("", "", "")])
+def test_a_revision_nobody_can_read_is_not_none(tmp_path, printed, revision, unread):
+    block = only(tmp_path, ground(rev=printed)).block
+    assert (block.revision, block.unread) == (revision, unread)
+
+
+def test_a_drawing_with_no_title_takes_the_ais_word_over_its_sheets(tmp_path):
+    page = only(tmp_path, one("Existing and Proposed Ground Floor Plan", after=lambda s: s.plan(420, 100, 230, 250, ("Bedroom", "Bathroom"), dims=False)))
+    b = page.drawings[1]
+    assert (b.named_by, b.said.status) == ("", "proposed")
+    assert renamed(page, {b.id: ("floor plan", "ground", "existing")}).drawings[1].said.status == "existing"

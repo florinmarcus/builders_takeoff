@@ -2,8 +2,8 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for fourteen pieces: the drawing list, the choice of plans and
-a first scale check** ([as built](#front-door), W1.274), **the level finders
+openings. **Designed, not built, but for fourteen pieces: what one page holds, its titles, storeys,
+drawings and boxes** ([as built](#front-door), W1.282), **the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
@@ -14,7 +14,7 @@ their corners** ([as built](#outside-corners), W1.247), **how far an open line g
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the drawing list and the scale check, the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (one page of the drawing list, the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -194,59 +194,33 @@ flowchart LR
   never competes with a floor plan for a storey and nothing on it is measured; it is listed.
 - **Revisions and copies.** Of two rows with the same sheet number, the later revision is kept; the other is listed
   as superseded and not read. A combined set and its single sheets are one set, not two.
-- **Checks (code).** At most one floor plan per storey and building: two is a question. As built (W1.274) the likelier
+- **Checks (code).** At most one floor plan per storey and building: two is a question. Planned (W1.283): the likelier
   one goes ahead meanwhile, because nothing waits for an answer (P276). A gap in the storeys is allowed (a basement may not be drawn). A job with no floor plan stops here
   with a question.
 - **More than one building.** The row names its building where the titles do. See question 2 for Florin.
 
 <a id="front-door"></a>
-### The drawing list as built (W1.274, W1.282)
+### The drawing list as built: one page (W1.282)
 
-A folder goes in; a job record, the settings of every floor and the questions come out. Command: `proto/w1274/start.py FOLDER OUT`.
-
-**Built so far (W1.282): one page.** Its title block, titles, storeys, drawings and boxes: rules 2, 3 and 4 (`drawing_list.read_page`, `settled`). The ledger, the
-revisions, the choice of plans, the scale check and the command come with [W1.283](../../requirements/briefs/W1.283.md).
+One page of an upload goes in (`drawing_list.read_page`); its title block, and every drawing on it with its title, kind, storey, scale as stated and box, come out.
+`settled` then gives all pages of a job one numbering of the levels.
 
 ```mermaid
 flowchart TB
-    folder[("a folder of files")] --> file{"a PDF that opens,<br/>with pages, not seen before?"}
-    file -- "no" --> led
-    file -- "yes" --> page["each page as it is seen: its words,<br/>and where ink lies thick (walls, not dimension lines)"]
+    page["a page as it is seen: its words,<br/>and where ink lies thick (walls, not dimension lines)"]
     page --> block["title block, by its labels:<br/>number, revision, scale, paper size, title"]
     page --> titles["titles printed by the drawings:<br/>lines joined first, then kind, storey, own scale"]
     block --> list["drawings D1 ...: one title, its patch, its box;<br/>the sheet's title fills what its own leaves out;<br/>every other large patch is a drawing with no name"]
     titles --> list
     list --> box["the box: rooms of this plan outside it?<br/>lines join them: it grows; else noted"]
-    box --> old["older revisions and copies of a sheet left out;<br/>an order nobody can tell: question"]
-    old -. "no words that name it" .-> ai["the AI names it by id: kind, storey,<br/>existing or proposed, closed sets"]
-    old --> level["one numbering of the levels for the job"]
-    ai -.-> level
-    level --> pick{"one plan a floor;<br/>one ceiling plan a floor,<br/>by the same chooser"}
-    pick -- "nothing settles it" --> q["questions, one a cause,<br/>with a picture of every place"]
-    pick -- "rooms still outside the boxes<br/>of a plan's sheet" --> q
-    pick --> chk["scale check:<br/>printed dimensions, then paper size"]
-    chk -- "not settled" --> q
-    chk --> led["the ledger: every file, page and drawing is<br/>used, handed on, asked about, or left out with a reason;<br/>one that is not: the run fails"]
-    q --> led
-    led --> set["settings of each floor"] --> reader["the rough reader, floor by floor"]
+    box --> level["one numbering of the levels for the job"]
+    box -.-> old["older revisions and copies;<br/>names from the AI, by id"] -.-> level
+    level -.-> rest["one plan a floor, scale check,<br/>questions, ledger, settings"]
+    classDef todo stroke-dasharray: 5 5
+    class old,rest todo
 ```
 
-**1. The ledger** (`ledger.py`). Every file, every page and every drawing on it has one line, with one of four ends:
-
-| End | What |
-|---|---|
-| used | the plan of a floor, or its ceiling plan |
-| handed on | a section, an elevation, a schedule, a roof, joist, steelwork or foundation plan: named, with its box and its storeys, for the steps after this one |
-| asked | a question shows it |
-| left out | with the reason: the same file twice, an older revision, a demolition plan, an existing plan beside a proposed one, a site plan, a page of words, ... |
-
-A line with no end is a fault of ours, and the run stops with an error that names it: no kind of drawing has a silent way out. A file that is no PDF, does not open, is locked or has no
-page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name.
-
-A page with three titles or more and no drawing, or only a table the AI calls "other", is a list of the job's drawings, not a sheet whose plans we lost.
-
-**A floor with no plan** is one question, whatever shows that the floor is there: a plan that was left out, a ceiling or joist plan, a level on a section or an elevation, one part of a floor
-where its title counts two.
+Solid: built. Dashed: **not built, planned as [W1.283](../../requirements/briefs/W1.283.md)**. The rules keep their numbers from the [brief](../../requirements/briefs/W1.282.md).
 
 **2. The box** is the patch and 8 mm round it. Patches of a drawing:
 
@@ -254,10 +228,10 @@ where its title counts two.
   dimension line or a table's rule is less. Squares up to 8 mm apart make one patch. Ink is what is darker than the paper by 30 of 255; a drawing of 60 mm that shows only at 10 counts too, where no
   darker one lies. Two patches whose boxes lie over one another by a tenth of the smaller are one drawing. So lines and pictures, dark and pale, go one way.
 - **The title block is not looked at**, nor the strip along the side or foot of the page it stands in, unless a drawing reaches into that strip: its title, a room of it, or its lines, which end 15 mm or more short of the page's edge.
-- **One patch, one drawing.** A small patch with room names close to a plan (a garage) goes into its box. A large one never does: it is a drawing with no name, so the AI names it or it is
-  asked about.
+- **One patch, one drawing.** A patch under 60 mm one way, with a room's name in it, close to a plan (a store) goes into its box. A larger one never does: it is a drawing with no name, so the
+  AI names it or it is asked about.
 - **Checked from outside.** A room's name that stands outside every box, and in no table or list, belongs to a plan we cut. Where the lines round it hang together with a plan, or lie within 12 mm of it, the box grows
-  to that side; never over another drawing. Two names or more that no lines join, on the sheet of a plan we measure, are a question. One is a note, and so is a name within 45 mm of a box that says again a room in it.
+  to that side; never over another drawing. Two names or more that no lines join, on the sheet of a plan we measure, are kept (`Page.stray`) for a question. One is a note, and so is a name within 45 mm of a box that says again a room in it.
 
 **3. Titles.**
 
@@ -267,41 +241,19 @@ where its title counts two.
   "D. First Floor Garden Elevation" between C and E is a line of a list.
 - **Two lines, one title.** "FIRST FLOOR" over "CEILING PLAN", "GROUND FLOOR PLAN" over "AS EXISTING": lines of one height, one under the other, are joined before anything is read, unless each names
   a kind of drawing itself.
-- **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
+- **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says; where the two give different level numbers, the drawing's own stays. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
   sheet called "Steelwork" is a steelwork plan. Not where the sheet names several kinds, a floor plan among them.
 - **Whose patch.** A title names the patch beside it, one to one, and not one far to its side. All titles of a sheet stand on the same side of their drawings: the side that gives the smallest sum of distances. Of the
   patches left, one that is large takes the sheet's own title, where no title on the sheet says the same already.
+- **What the AI may add.** It is asked about a drawing with no kind or no floor. Its answer fills what the printed words leave open and never changes them: an answer of another kind, or of a floor
+  the title does not name, is not taken, and the drawing is asked about. One plan alone under a title that names two floors is not shown to it. A drawing with no title of its own has only hints from its sheet; there the answer goes first.
 
 **4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "Level 1", "L01", "Lvl 1" are
 numbers ("Level 21.350" is a height, "L41/12" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 
-**5. Revisions** (`revisions.py`). Two sheets are one where the number is the same and they show the same floors, or have the same title and most of their ink in the same places. All revisions of a sheet are put in order at once: letters among letters, numbers among numbers, S before P, T and C. One that is later than all the others
-stays, and the others are left out, listed. Where two are not in order, or a revision is printed that we cannot read, or one revision is there twice with different words or ink, it is a question; the one with most on it is used, never the first in the folder. The same page twice (the same words within 2 mm, and ink that differs in no more than one 2 mm square in a thousand) is one, no question.
-
-**6. Scale check.** Printed dimensions first:
-
-| What the dimensions say | Scale used | Question |
-|---|---|---|
-| a clear share of them fits one scale, and it is the stated one | that one: `checked` | none, whatever the paper |
-| the same, and none, several or another is stated | that one: `from the dimensions` | none; the record says what the sheet states |
-| nothing clear, or no dimensions | the stated one: `stated` | yes: not checked; and, if so, that the page is not of the size the sheet states |
-| nothing clear, nothing stated | none: the floor is not measured | yes |
-
-A dimension fits within 1%, or falls short by the same bit of paper as at least half of them (lines that stop short of the walls). A clear share is 3 or more, 15% of all, and twice as many as fit any other scale; to believe another
-scale than the stated one, or one nobody uses, 5 and half of all.
-
-**Ceiling plans** are chosen by the same code. The reader takes one a floor, so two that nothing tells apart, or a ceiling plan in parts, are a question.
-
-**Which plan is measured.** For each building, storey and part of a floor, the best purpose: a plain, general or partition plan first; then furniture, finishes; then fire; then services; last a plan of
-one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of those that are still level, one drawn at 1:25, 1:20 or larger is a detail and goes last; then one that names its rooms goes first
-(an engineer's does not), then the one with more printed dimensions, and a question says so. Foundations, roofs, joists, demolition and site plans are never measured for rooms. The building is taken from the sheet number only where one maker's
-sheets have two buildings in theirs.
-
-**A detail taken for a floor** shows in its real size: a plan under a third of the largest plan of the job, or under 10 m2, is a question.
-
-**Questions.** One a cause, showing every place; no limit on their number, none needless, none twice (Florin, 27 Dec). A question goes away only where code settles it for certain. Each has an id, the stage, what is unclear, the choices, what it
-changes, what we did meanwhile, and pictures. Nothing waits for an answer (P276): a floor goes ahead with its question unless its box, storey or scale is not known at all.
+**Planned (W1.283), not built.** Rule 1, the ledger: every file, page and drawing ends as used, handed on, asked about or left out with a reason. Rule 5: all revisions of a sheet put in order at once. Rule 6: printed
+dimensions settle the scale. One plan and one ceiling plan a floor; the questions; the call to the AI; the command.
 
 ## 2. The scale of every drawing
 
@@ -1369,9 +1321,10 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 
 | Planned | What |
 |---|---|
-| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `title_block.py`, `front_words.json` | step 1: pages as seen, titles, title blocks, boxes, revisions, one plan a floor, questions, **built** (W1.274; the crop and plug-in title-block readers are not); tests in `tests/test_front_door.py` |
-| `bim/reader/job/scale_check.py` | step 2: paper size and printed dimensions, **built** (W1.274; vertical marks on elevations and `from the plan` are not); same tests |
-| `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
+| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `storeys.py`, `title_block.py`, `box_check.py`, `front_words.json` | step 1, one page: as it is seen, its title block, titles, storeys, drawings and boxes, **built** (W1.282; the crop and plug-in title-block readers are not); tests in `tests/test_front_door_pages.py` |
+| `bim/reader/job/ledger.py`, `revisions.py`, `plan_choice.py` | step 1, the whole folder: an end for everything, revisions, one plan a floor, questions; planned, W1.283 |
+| `bim/reader/job/scale_check.py` | step 2: paper size and printed dimensions; planned, W1.283 |
+| `bim/reader/job/storey_walls.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
