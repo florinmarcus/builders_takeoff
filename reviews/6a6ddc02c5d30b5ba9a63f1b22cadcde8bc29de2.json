@@ -1,0 +1,144 @@
+{
+  "tree": "6a6ddc02c5d30b5ba9a63f1b22cadcde8bc29de2",
+  "head": "d30e853afd2227c3f5390b813312bccb2fab1d64",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/bim-w1.282",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T23:56:55Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.282.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "`_on` overwrites a drawing's own level number with the sheet's level number. With own title \"Level 1 Plan\" (storeys ('level 1',)) on a sheet titled \"Level 2 Plan\" (('level 2',)), `_with_sheet` returns ('level 2',) with `twice` None. The floor printed by the drawing is silently replaced, although the sheet's title should only fill what the drawing's title leaves out.",
+      "fix": "In `_on`, when `s` already names a level number, take the sheet's storey only if it is a named floor (`number_of(storeys[0]) is None`); otherwise return `s`. Add a test with two different level numbers."
+    },
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "`renamed` lets the AI overwrite what the words already said. `nameless` also sends floor plans whose `storey` is empty. That includes a title naming two floors (\"Ground & First Floor Plans\" kept as one drawing), and the AI's single storey then replaces both. For such drawings the AI's kind and status also override the printed ones, such as a title that says \"Existing\". This contradicts the brief's principle 3 (the AI names only a drawing that no words name; code finds and orders).",
+      "fix": "Fill gaps only: take the AI's kind only when `d.said.kind` is empty, its storey only when `d.said.storeys` is empty, and its status only when `d.said.status` is empty. Do not ask the AI to replace a two-floor title with one floor. Add tests for a titled floor plan with a printed status and for a two-floor title."
+    },
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "In `_drawings.add`, any unnamed patch with a room name, within 60 mm of a plan and under 30% of its area, is merged into the plan's box, even when it is 60 mm or more both ways. For example, a 150 x 150 mm second plan beside a 300 x 300 mm one disappears into it with no question. The design says every such patch that no title names is a drawing with no name, and brief rule 2 says two large patches never share a box unasked.",
+      "fix": "Add `not _is_large(p)` to the `near` filter, so a large patch stays a drawing with no name. If a garage-sized large patch must still merge, raise a question for it and say so in the design page. Add a drawn case for the small garage that merges and for the large patch that does not."
+    },
+    {
+      "file": "tests/test_front_door_pages.py",
+      "problem": "Several new behaviours have no test that would catch them breaking. These are: the sheet number taken from the file's name (`in_file_name`, a named open point in the brief); building, level and trade read from an ISO 19650 sheet number (`coded` and `sheet_said`, rule 4); the unreadable revision kept as `unread` rather than 'none'; and the garage patch merged into a plan's box.",
+      "fix": "Add drawn or small cases for each: a sheet with no number label whose code is in the file name; an ISO-style number on a sheet whose title names no floor, including a structure or services trade code; an unreadable value by the \"Rev:\" label; and a small room-named patch beside a plan."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The page says parts are built that are not in this change. It contradicts its own note that this piece reads one page only, and that the ledger, revisions, choice of plans, scale check and command come with W1.283. The intro counts 'the choice of plans and a first scale check' as built, and the 'Code:' line names the scale check. Section 1 says 'As built (W1.274) the likelier one goes ahead meanwhile'. The code map marks `drawing_list.py` (revisions, one plan a floor, questions) and `scale_check.py` as built, with tests in `tests/test_front_door.py`. There is no `scale_check.py`, `ledger.py`, `revisions.py`, `proto/w1274/start.py` or `tests/test_front_door.py`; the test file here is `tests/test_front_door_pages.py`.",
+      "fix": "In the intro, the 'Code:' line, section 1 and the code map, claim only what W1.282 builds: pages as seen, title blocks, titles, storeys, drawings and boxes, tested in `tests/test_front_door_pages.py`. Mark the choice of plans, revisions, questions, ledger and scale check as planned in W1.283, and remove `scale_check.py` from the built entries."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "Under 'The drawing list as built', the diagram and the text show the ledger, revisions, AI naming step, plan chooser, questions, scale check, settings and the `proto/w1274/start.py` command as working, with solid lines and present tense. None of the ledger, revisions, chooser, scale check or command exists yet. One 'Built so far' sentence does not tell a reader which of the paragraphs and boxes below are real.",
+      "fix": "Draw the W1.283 steps dashed, labelled 'not built'. Put rules 1, 5 and 6, ceiling plans, 'Which plan is measured', the detail check, the question rules and the command under a clear 'Planned (W1.283), not built' heading, or leave them for W1.283's commit."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "problem": "The 'drawing list (W1.274, W1.282)' row records rules as in use and 'seen (all ten work jobs)' that the code here does not have. These include: a plan at 1:25 or larger goes behind the others; 2 room names outside every box are a question; two sheets with one number are one where half their thick ink is the same; fewer than 2 room names, or a plan under a third of the largest or under 10 m2, is a question.",
+      "fix": "Keep in this row only the thresholds that the code in this piece applies. Add the chooser, revision and question thresholds in W1.283 with their code, or mark them there as 'planned, W1.283, not built'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py",
+        "bim/reader/job/titles.py",
+        "tests/front_door_sheets.py",
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "`_on` overwrites a drawing's own level number with the sheet's level number. With own title \"Level 1 Plan\" (storeys ('level 1',)) on a sheet titled \"Level 2 Plan\" (('level 2',)), `_with_sheet` returns ('level 2',) with `twice` None. The floor printed by the drawing is silently replaced, although the sheet's title should only fill what the drawing's title leaves out.",
+          "fix": "In `_on`, when `s` already names a level number, take the sheet's storey only if it is a named floor (`number_of(storeys[0]) is None`); otherwise return `s`. Add a test with two different level numbers."
+        },
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "`renamed` lets the AI overwrite what the words already said. `nameless` also sends floor plans whose `storey` is empty. That includes a title naming two floors (\"Ground & First Floor Plans\" kept as one drawing), and the AI's single storey then replaces both. For such drawings the AI's kind and status also override the printed ones, such as a title that says \"Existing\". This contradicts the brief's principle 3 (the AI names only a drawing that no words name; code finds and orders).",
+          "fix": "Fill gaps only: take the AI's kind only when `d.said.kind` is empty, its storey only when `d.said.storeys` is empty, and its status only when `d.said.status` is empty. Do not ask the AI to replace a two-floor title with one floor. Add tests for a titled floor plan with a printed status and for a two-floor title."
+        },
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "In `_drawings.add`, any unnamed patch with a room name, within 60 mm of a plan and under 30% of its area, is merged into the plan's box, even when it is 60 mm or more both ways. For example, a 150 x 150 mm second plan beside a 300 x 300 mm one disappears into it with no question. The design says every such patch that no title names is a drawing with no name, and brief rule 2 says two large patches never share a box unasked.",
+          "fix": "Add `not _is_large(p)` to the `near` filter, so a large patch stays a drawing with no name. If a garage-sized large patch must still merge, raise a question for it and say so in the design page. Add a drawn case for the small garage that merges and for the large patch that does not."
+        },
+        {
+          "file": "tests/test_front_door_pages.py",
+          "problem": "Several new behaviours have no test that would catch them breaking. These are: the sheet number taken from the file's name (`in_file_name`, a named open point in the brief); building, level and trade read from an ISO 19650 sheet number (`coded` and `sheet_said`, rule 4); the unreadable revision kept as `unread` rather than 'none'; and the garage patch merged into a plan's box.",
+          "fix": "Add drawn or small cases for each: a sheet with no number label whose code is in the file name; an ISO-style number on a sheet whose title names no floor, including a structure or services trade code; an unreadable value by the \"Rev:\" label; and a small room-named patch beside a plan."
+        }
+      ],
+      "seconds": 53.7,
+      "tokens": {
+        "input": 193149,
+        "output": 8044
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The page says parts are built that are not in this change. It contradicts its own note that this piece reads one page only, and that the ledger, revisions, choice of plans, scale check and command come with W1.283. The intro counts 'the choice of plans and a first scale check' as built, and the 'Code:' line names the scale check. Section 1 says 'As built (W1.274) the likelier one goes ahead meanwhile'. The code map marks `drawing_list.py` (revisions, one plan a floor, questions) and `scale_check.py` as built, with tests in `tests/test_front_door.py`. There is no `scale_check.py`, `ledger.py`, `revisions.py`, `proto/w1274/start.py` or `tests/test_front_door.py`; the test file here is `tests/test_front_door_pages.py`.",
+          "fix": "In the intro, the 'Code:' line, section 1 and the code map, claim only what W1.282 builds: pages as seen, title blocks, titles, storeys, drawings and boxes, tested in `tests/test_front_door_pages.py`. Mark the choice of plans, revisions, questions, ledger and scale check as planned in W1.283, and remove `scale_check.py` from the built entries."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "Under 'The drawing list as built', the diagram and the text show the ledger, revisions, AI naming step, plan chooser, questions, scale check, settings and the `proto/w1274/start.py` command as working, with solid lines and present tense. None of the ledger, revisions, chooser, scale check or command exists yet. One 'Built so far' sentence does not tell a reader which of the paragraphs and boxes below are real.",
+          "fix": "Draw the W1.283 steps dashed, labelled 'not built'. Put rules 1, 5 and 6, ceiling plans, 'Which plan is measured', the detail check, the question rules and the command under a clear 'Planned (W1.283), not built' heading, or leave them for W1.283's commit."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "problem": "The 'drawing list (W1.274, W1.282)' row records rules as in use and 'seen (all ten work jobs)' that the code here does not have. These include: a plan at 1:25 or larger goes behind the others; 2 room names outside every box are a question; two sheets with one number are one where half their thick ink is the same; fewer than 2 room names, or a plan under a third of the largest or under 10 m2, is a question.",
+          "fix": "Keep in this row only the thresholds that the code in this piece applies. Add the chooser, revision and question thresholds in W1.283 with their code, or mark them there as 'planned, W1.283, not built'."
+        }
+      ],
+      "seconds": 25.0,
+      "tokens": {
+        "input": 107364,
+        "output": 3684
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 78.7,
+  "tokens": {
+    "input": 300513,
+    "output": 11728
+  }
+}

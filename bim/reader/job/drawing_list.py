@@ -86,9 +86,14 @@ def sheet_said(block: Block) -> Said:
 
 def _on(s: Said, storeys: tuple[str, ...]) -> Said:
     """`s` with the one floor another line gives it, where it names none, or only a level's number; then the two together say which floor that number is."""
-    if len(storeys) != 1 or len(s.storeys) > 1 or s.storeys and (n := number_of(s.storeys[0])) is None:
+    if len(storeys) != 1 or len(s.storeys) > 1:
         return s
-    return replace(s, storeys=storeys, twice=s.twice or ((n, storeys[0]) if s.storeys and number_of(storeys[0]) is None else None))
+    if not s.storeys:
+        return replace(s, storeys=storeys)
+    n = number_of(s.storeys[0])
+    if n is None or number_of(storeys[0]) is not None:                # a floor by its word, or two numbers: the line's own stays
+        return s
+    return replace(s, storeys=storeys, twice=s.twice or (n, storeys[0]))
 
 
 @dataclass(frozen=True)
@@ -212,8 +217,8 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
     out: list[Drawing] = []
 
     def add(title, s, by, patch, scales, scale_by, sketch=False):
-        near = [p for p in left if patch and named(p) and _apart(p, patch) <= NEAR_MM and area(p) < LARGE * area(patch) and patch == min((*given.values(), patch), key=lambda o: _apart(p, o))]
-        for p in near:                                              # a garage by the house
+        near = [p for p in left if patch and named(p) and not _is_large(p) and _apart(p, patch) <= NEAR_MM and area(p) < LARGE * area(patch) and patch == min((*given.values(), patch), key=lambda o: _apart(p, o))]
+        for p in near:                                              # a store by the house
             left.remove(p)
         box = _grown(hull([patch, *near]), view) if patch else None
         out.append(Drawing(f"D{first_id + len(out)}", page, title, s, by, box, scales, scale_by, not sketch, named(box) if box else 0))
@@ -316,19 +321,30 @@ def settled(pages: Sequence[Page]) -> list[Page]:
 
 
 def renamed(page: Page, words: dict[str, tuple[str, str, str]]) -> Page:
-    """The AI's words for the drawings code could not name: kind, storey, and existing or proposed, by id."""
+    """The AI's words for the drawings code could not name: kind, storey, and existing or proposed, by id. They fill what the printed words leave open and
+    never change what those say: an answer of another kind, or of a floor the title does not name, is not taken. A drawing with no title of its own has only
+    hints from its sheet ("Existing and Proposed Plans"): there the answer goes first."""
     out = []
     for d in page.drawings:
-        if d.id in words:
-            kind, storey, status = words[d.id]
-            d = replace(d, said=replace(d.said, kind=kind, storeys=(storey,) if storey else d.said.storeys, status=status or d.said.status), named_by="the AI")
+        kind, storey, status = words.get(d.id, ("", "", ""))
+        s = d.said
+        if kind and s.kind in ("", kind):
+            hint = not d.named_by
+            floors = (storey,) if storey and (hint or not s.storeys or storey in s.storeys) else s.storeys
+            if (kind, floors) != (s.kind, s.storeys):
+                d = replace(d, said=replace(s, kind=kind, storeys=floors, status=(status or s.status) if hint else (s.status or status)), named_by="the AI")
         out.append(d)
     return replace(page, drawings=tuple(out))
 
 
 def nameless(pages: Iterable[Page]) -> list[Drawing]:
-    """What the AI is asked about: a drawing with no kind, or a floor plan that does not say which floor."""
-    return [d for p in pages if not p.instead for d in p.drawings if not d.said.kind and (d.box or p.view.paper != "A4" or not p.view.texts) or d.said.kind == "floor plan" and not d.storey and d.box]
+    """What the AI is asked about: a drawing with no kind, or a floor plan that does not say which floor. One plan alone under a title that names two floors is
+    not: no picture says which of them it is."""
+    def open_(d: Drawing, p: Page) -> bool:
+        if not d.said.kind:
+            return bool(d.box) or p.view.paper != "A4" or not p.view.texts
+        return d.said.kind == "floor plan" and bool(d.box) and (not d.said.storeys or len(d.said.storeys) > 1 and sum(o.box is not None for o in p.drawings) > 1)
+    return [d for p in pages if not p.instead for d in p.drawings if open_(d, p)]
 
 
 __all__ = ["CODE", "MIXED", "Drawing", "Page", "Question", "area", "nameless", "one_a_cause", "read_page", "renamed", "settled"]
