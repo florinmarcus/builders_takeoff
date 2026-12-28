@@ -89,7 +89,8 @@ function gone() {
   }
   return out;
 }
-function live() { const out = gone(); return steps.map((s, i) => i).filter(i => !out.has(steps[i].p.place)); }
+function live() { const out = gone(); return steps.map((s, i) => i).filter(i => !steps[i].p.mark && !out.has(steps[i].p.place)); }
+function small() { const out = gone(); return steps.map((s, i) => i).filter(i => steps[i].p.mark && !out.has(steps[i].p.place)); }
 
 // Time counts only while a question is on screen and the page is in view.
 let since = null;
@@ -114,15 +115,30 @@ function screen(id, ...kids) {
 function start() {
   at = -1;
   $("back").hidden = $("stop").hidden = true;
-  const had = kept(), n = DATA.questions.length;
+  const had = kept(), places = live(), n = new Set(places.map(i => steps[i].n)).size;
   head(DATA.job, 0);
   screen(null, el("h1", { textContent: n + " questions about the drawings" }),
-    el("p", { textContent: "One at a time, the one that matters most first. Some ask about more than one place on the plan: " + steps.length + " places in all." }),
+    el("p", { textContent: "One at a time, the one that matters most first. Some ask about more than one place on the plan: " + places.length + " places in all." }),
     el("p", { textContent: "Look at the picture and press the answer. Not sure? Press \"I don't know\". You can go back. You can stop at any time and still send what you have." }),
     el("p", { className: "soft", textContent: "The page keeps the time each question takes, and no name. Nothing leaves this computer until you send the answers yourself." }),
     el("div", { className: "row" },
       had && had.order.length ? el("button", { className: "main", textContent: "Go on where I stopped", onclick: () => { ({ said, seconds, order } = had); go(live().find(i => !(steps[i].p.place in said))); } }) : null,
-      el("button", { className: had && had.order.length ? "" : "main", textContent: had && had.order.length ? "Start again" : "Start", onclick: () => { said = {}; seconds = {}; order = []; go(live()[0]); } })));
+      el("button", { className: had && had.order.length ? "" : "main", textContent: had && had.order.length ? "Start again" : "Start", onclick: () => { said = {}; seconds = {}; order = []; go(live()[0]); } }), listed()));
+}
+
+// The marks: too small to ask about. Nothing is taken as settled; who wants to can open one and answer it.
+function listed() { const n = small().length; return n ? el("button", { textContent: "See the small ones (" + n + ")", onclick: marks }) : null; }
+function marks() {
+  $("back").hidden = $("stop").hidden = true;
+  head("The small ones", 1);
+  const row = i => { const { q, p } = steps[i], where = p.pictures[0], more = p.on.length - 4, c = p.choices.find(c => c.key === said[p.place]);
+    return el("tr", {}, el("td", {}, el("b", { textContent: q.text }), ...p.why.map(t => el("div", { className: "soft", textContent: t }))),
+      el("td", { textContent: (where ? where.storey + (where.rooms ? ": " + where.rooms : "") + ". " : "") + p.on.slice(0, 4).join("; ") + (more > 0 ? "; and " + more + " more" : "") }),
+      el("td", {}, el("button", { textContent: c ? "Your answer: " + c.words : "Open", onclick: () => go(i) }))); };
+  screen(null, el("h1", { textContent: "Not asked, because little hangs on them" }),
+    el("p", { textContent: "Each stays a question on its lines of the list. Open one to answer it." }),
+    el("button", { className: "main", textContent: "Back to the questions", onclick: () => go(live().find(j => !(steps[j].p.place in said))) }),
+    el("table", {}, el("tr", {}, ...["Question", "Where, and the lines it touches", ""].map(t => el("th", { textContent: t }))), ...small().map(row)));
 }
 
 function picture(x) {
@@ -141,8 +157,8 @@ function go(i) {
   const { q, p, k } = steps[i], here = live(), of = q.places.filter(x => here.some(j => steps[j].p === x)), nth = of.indexOf(p) + 1;
   const asked = [...new Set(here.map(j => steps[j].n))], no = asked.indexOf(steps[i].n) + 1;
   $("back").hidden = $("stop").hidden = false;
-  head("Question " + no + " of " + asked.length + (of.length > 1 ? ", place " + nth + " of " + of.length : ""), (no - 1) / asked.length);
-  const rest = of.slice(nth), same = rest.length && rest.every(x => x.choices.map(c => c.key + c.words).join() === p.choices.map(c => c.key + c.words).join());
+  head(p.mark ? "A small one" : "Question " + no + " of " + asked.length + (of.length > 1 ? ", place " + nth + " of " + of.length : ""), p.mark ? 1 : (no - 1) / asked.length);
+  const rest = p.mark ? [] : of.slice(nth), same = rest.length && rest.every(x => x.choices.map(c => c.key + c.words).join() === p.choices.map(c => c.key + c.words).join());
   const all = el("input", { type: "checkbox" });
   const came = performance.now();
   const answer = c => {
@@ -151,6 +167,7 @@ function go(i) {
     if (!order.includes(q.id)) order.push(q.id);
     clock();
     keep();
+    if (p.mark) return marks();
     go(live().find(j => j > i && !(all.checked && steps[j].n === steps[i].n)));
   };
   const choices = el("div", {}, ...p.choices.map(c => el("button", { className: "choice" + (said[p.place] === c.key ? " on" : ""), onclick: () => answer(c) }, el("b", { textContent: c.words }), el("span", { textContent: c.then }))));
@@ -193,13 +210,13 @@ function end() {
         try { await navigator.clipboard.writeText(text); ok = true; } catch (e) { area.focus(); area.select(); ok = document.execCommand("copy"); }
         done.textContent = ok ? "Copied. Paste it into the chat." : "This browser would not copy it. Select the text below and copy it by hand.";
       } }),
-      left ? el("button", { textContent: "Go on", onclick: () => go(live().find(i => !(steps[i].p.place in said))) }) : null),
+      left ? el("button", { textContent: "Go on", onclick: () => go(live().find(i => !(steps[i].p.place in said))) }) : null, listed()),
     done, area,
     el("table", {}, el("tr", {}, el("th", { textContent: "Question" }), el("th", { textContent: "Your answer" }), el("th", { textContent: "Seconds" })),
       ...mine.map(a => { const q = DATA.questions.find(q => q.id === a.question); return el("tr", {}, el("td", { textContent: q.text }), el("td", { textContent: word(q, a.spots) }), el("td", { textContent: Math.round(a.seconds) })); })));
 }
 
-$("back").onclick = () => { const before = live().filter(i => i < at); before.length ? go(before[before.length - 1]) : start(); };
+$("back").onclick = () => { if (steps[at] && steps[at].p.mark) return marks(); const before = live().filter(i => i < at); before.length ? go(before[before.length - 1]) : start(); };
 $("stop").onclick = () => end();
 $("big").onclick = () => { $("big").hidden = true; };
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("big").hidden = true; });

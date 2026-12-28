@@ -111,7 +111,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     differ: list[tuple[Row, Doubt]] = []
     for r in sorted(rows, key=lambda r: r.line.what == TOTAL):        # a total last: what an answer decided in its rooms is no difference of its own
         x, where = r.line, name(r.line.room) if r.line.room else f"{r.line.item}, {r.line.what}"
-        d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
+        d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), size=(abs(r.ours.quantity - (r.other.quantity if r.other else 0)), x.item), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
             x.item not in DOORS and (not r.agrees or r.slight)) else (None, False)
         if d and (not r.slight or d.answer not in ("", DONT_KNOW.words)) and not (x.what == TOTAL and _rest_agrees(r, decided)):       # a slight one is not asked about; an answer to it holds
             if second and (r.other is None or x.what == TOTAL):
@@ -125,7 +125,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
         on[x.key] += [put(d)[0] if d.kind == "second" and not d.of else d for d in _weaker(r, rooms, where)]
     extra = [x for k, x in theirs.items() if k not in ours]
     for x in (x for x in extra if x.what != TOTAL and x.item not in DOORS):
-        d = put(Doubt("only_second", x.storey, only_second(x), place=f"only_second|{x.storey}|{x.item}, {name(x.room) if x.room else x.what}"))[0]
+        d = put(Doubt("only_second", x.storey, only_second(x), place=f"only_second|{x.storey}|{x.item}, {name(x.room) if x.room else x.what}", size=(x.quantity, x.item)))[0]
         for t in total_of(one, x.storey, x.item) if x.item in ROOM else [y for y in one if (y.storey, y.item) == (x.storey, x.item)]:
             on[t.key].append(d)
     return doubted([replace(x, quantity=took.get(x.key, x.quantity)) for x in one], lambda x: on[x.key]), rows, extra
@@ -173,7 +173,7 @@ def _weaker(r: Row, pairs: dict[str, str], where: str) -> list[Doubt]:
         own.append("it has another number of doors and open ways here.")
     if not out and not own and r.other.basis is not Basis.SAID and r.other.known in WEAKEST[:3] and r.line.clear:
         own.append("it rests on something read by eye or not known.")
-    return out + [Doubt("second", r.line.storey, text("second", x), about, place=f"second|{r.line.storey}|{where}|{x}") for x in own]
+    return out + [Doubt("second", r.line.storey, text("second", x), about, place=f"second|{r.line.storey}|{where}|{x}", size=(r.ours.quantity, r.line.item)) for x in own]
 
 
 def _sizes(lines: dict[tuple, Line]) -> dict[tuple, Line]:

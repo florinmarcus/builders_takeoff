@@ -115,15 +115,20 @@ def in_file(got: dict) -> dict[str, str]:
 
 
 def firsts(data: dict) -> dict[str, str]:
-    """The first choice at every place, in the order of the page."""
-    return {p["place"]: p["choices"][0]["key"] for q in data["questions"] for p in q["places"]}
+    """The first choice at every place asked, in the order of the page."""
+    return {p["place"]: p["choices"][0]["key"] for q in data["questions"] for p in q["places"] if not p["mark"]}
+
+
+@pytest.fixture
+def all_asked(monkeypatch):
+    monkeypatch.setattr(an, "SHARE", 0.0)
 
 
 def test_every_question_and_place_is_on_the_page_and_nothing_comes_from_outside(job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     setting = json.loads(job[0].read_text())
     open_ = an.work(house.pair(setting), house.questions(setting, {})).open
-    assert [(q["id"], q["text"], [p["place"] for p in q["places"]]) for q in data["questions"]] == [(q.id, q.text, [s.place for s in q.spots]) for q in open_]
+    assert {q["id"]: (q["text"], [p["place"] for p in q["places"]]) for q in data["questions"]} == {q.id: (q.text, [s.place for s in q.spots]) for q in open_}
     assert {"ask 1", "differ", "door", "joined", "no_name", "ceiling"} <= {q["id"] for q in data["questions"]}
     told = [any("Its size is not sure either." in x for x in p["why"]) for q in data["questions"] if q["id"] == "door" for p in q["places"]]
     assert sorted(told) == [False, True]                      # the size of one of the two doors is held as a guess
@@ -136,7 +141,7 @@ def test_every_question_and_place_is_on_the_page_and_nothing_comes_from_outside(
     assert "default-src 'none'" in shell and not re.search(r"https?:|//[a-z]+\.|\bfetch\(|XMLHttp|WebSocket|<link|<iframe|src=\"(?!\")", shell)
 
 
-def test_the_file_the_page_gives_is_read_back_whole(job, tmp_path: Path):
+def test_the_file_the_page_gives_is_read_back_whole(all_asked, job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     pick = firsts(data) | {"ask 1": qs.UNKNOWN}
     got = pressed(text, pick)
@@ -148,7 +153,7 @@ def test_the_file_the_page_gives_is_read_back_whole(job, tmp_path: Path):
     assert not any(a == "" for q in after["questions"] for a in q["answers"] if q["who"] != "us")
 
 
-def test_the_page_skips_what_an_answer_has_settled_until_that_answer_is_changed(job, tmp_path: Path):
+def test_the_page_skips_what_an_answer_has_settled_until_that_answer_is_changed(all_asked, job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     pick = firsts(data)
     joined = next(k for k in pick if k.startswith("joined"))
@@ -160,7 +165,7 @@ def test_the_page_skips_what_an_answer_has_settled_until_that_answer_is_changed(
     assert got["back"] == joined and got["all"] - got["after"] == len(names) and in_file(got) == pick
 
 
-def test_back_goes_one_place_back_and_a_new_answer_there_counts(job, tmp_path: Path):
+def test_back_goes_one_place_back_and_a_new_answer_there_counts(all_asked, job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     pick, order = firsts(data), list(firsts(data))
     got = pressed(text, pick, """press("Start"); on(3); out.at = place(); all.back.onclick(); out.back = place();
@@ -171,7 +176,7 @@ def test_back_goes_one_place_back_and_a_new_answer_there_counts(job, tmp_path: P
     assert got["start"] and got["back"] == order[-1] and in_file(got) == pick
 
 
-def test_one_answer_for_all_the_places_left_of_a_question(job, tmp_path: Path):
+def test_one_answer_for_all_the_places_left_of_a_question(all_asked, job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     q = next(q for q in data["questions"] if q["id"] == "ceiling")
     places, pick = [p["place"] for p in q["places"]], firsts(data)
@@ -183,7 +188,7 @@ def test_one_answer_for_all_the_places_left_of_a_question(job, tmp_path: Path):
     assert got["box"] == 0                                    # the last place has none after it
 
 
-def test_a_page_closed_half_way_goes_on_where_it_stopped(job, tmp_path: Path):
+def test_a_page_closed_half_way_goes_on_where_it_stopped(all_asked, job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     pick, order = firsts(data), list(firsts(data))
     again = "said = {}; seconds = {}; order = []; start();"     # what a page opened anew knows: nothing but what the browser kept
@@ -199,14 +204,14 @@ def test_a_page_closed_half_way_goes_on_where_it_stopped(job, tmp_path: Path):
     assert keys[0] != keys[1]                                 # answers begun on one page never come up on another
 
 
-def test_a_double_press_answers_one_place(job, tmp_path: Path):
+def test_a_double_press_answers_one_place(all_asked, job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     pick, order = firsts(data), list(firsts(data))
     got = pressed(text, pick, 'press("Start"); tick = 10; const was = place(); answer(); out.at = place(); choose("unknown"); out.still = place(); tick = 1000; on();')
     assert (got["at"], got["still"]) == (order[1], order[1]) and in_file(got) == pick
 
 
-def test_stopping_early_gives_what_there_is_and_the_next_page_holds_it_too(job, tmp_path: Path):
+def test_stopping_early_gives_what_there_is_and_the_next_page_holds_it_too(all_asked, job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     part = pressed(text, firsts(data), 'press("Start"); on(3); all.stop.onclick();')
     assert len(in_file(part)) == 3
@@ -221,3 +226,15 @@ def test_stopping_early_gives_what_there_is_and_the_next_page_holds_it_too(job, 
     setting = json.loads(job[0].read_text())
     given = house.given(job[1]("whole.json", {"answers": answers}))[0]
     assert not an.play(house.pair(setting), house.questions(setting, {}), (), given)[1][-1].work.open
+
+
+def test_a_mark_is_not_asked_and_can_be_opened_and_answered(job, tmp_path: Path):
+    text, data = made(job[0], tmp_path / "out")
+    marks = [p for q in data["questions"] for p in q["places"] if p["mark"]]
+    asked, pick = firsts(data), {p["place"]: p["choices"][0]["key"] for q in data["questions"] for p in q["places"]}
+    assert marks and asked and all(p["on"] for p in marks)
+    got = pressed(text, pick)
+    assert got["asked"] == list(asked) and in_file(got) == asked
+    got = pressed(text, pick, f"""press("Start"); on(); press("See the small ones ({len(marks)})"); press("Open"); answer(); press("Back to the questions");""")
+    opened, = set(in_file(got)) - set(asked)
+    assert opened in {p["place"] for p in marks} and in_file(got)[opened] == pick[opened]

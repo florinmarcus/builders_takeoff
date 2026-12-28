@@ -2,8 +2,10 @@
 from the doubts that reach it and from nothing else; no code reads a question's words to know what it does."""
 from __future__ import annotations
 
+import math
 import re
-from dataclasses import dataclass, replace
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
 INSIDE_DOOR, OUTSIDE_DOOR = "Inside door", "Outside door"
@@ -12,6 +14,17 @@ ROOM_WALLS, WALL_GROSS, WALL_NET = "Room wall area, less its doors", "Inside wal
 ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND)      # rooms have totals; doors and walls have none
 AREAS = (WALL_GROSS, WALL_NET)
 ANY_WALL, BESIDE = (*WALLS, *AREAS), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
+
+
+# What a mistake costs, for the order of the questions only (design: questions.md, "Biggest money first"). Points: round guesses of size, no prices.
+POINTS: Mapping[str, float] = {FLOOR: 130, CEILING: 52, PERIMETER: 14, ROOM_WALLS: 39, INSIDE_DOOR: 550, OUTSIDE_DOOR: 1500, INSIDE_WALL: 145, WALL_GROSS: 60, WALL_NET: 60, OUTSIDE_WALL: 410, ROUND: 410}
+GOVERNS: Mapping[str, Mapping[str, float]] = {              # a question on the whole job that moves no line: the points of one unit of what hangs on it
+    "status": POINTS, "finish": {FLOOR: 55, CEILING: 7, ROOM_WALLS: 20}, "type": {INSIDE_WALL: 72, WALL_GROSS: 30, WALL_NET: 30}}
+LISTED, PLACE = ((INSIDE_WALL, *AREAS), (OUTSIDE_WALL, ROUND)), (DOORS, ANY_WALL)            # what is one thing: on the list; and at a place that may be an inside or an outside one
+SHARE = 0.005                             # of the job's points: a doubt at one place that can move less is a mark, not asked
+HIGH_M, THICK_M = 2.4, 0.1                # a wall, where a size in doubt is a length and the item an area
+LONG, WIDE = "m", "m2"                    # the unit of a size in doubt: a length, or a floor's area; else it is in the units of the item it names
+DOOR_SIZE, STAIR_SIZE, LIFT_SIZE = (0.9, LONG), (3.0, WIDE), (2.0, WIDE)
 
 
 PLAN, ESTIMATOR, US = "plan", "estimator", "us"      # a look at the plan settles it; scope or taste, on no sheet; not built yet, so never asked
@@ -26,6 +39,8 @@ class Kind:
     guess: bool = True                    # False: the number stands, and only waits for the answer
     who: str = "plan"                     # who can answer it: PLAN, ESTIMATOR or US
     warns: str = ""                       # what the first sheet says while it is open: a number known to be off, and which way
+    usual: tuple[float, str] | None = None                    # the usual size of such a place
+    part: float = 1.0                     # how much of what is in doubt an answer can move
 
 
 K = Kind
@@ -45,9 +60,9 @@ KINDS = {
     "scrap": K("Is this a boxing or a gap in the drawn lines? It is a leftover space under 0.25 m2, and is not in the list as a room.", adds=(FLOOR, CEILING)),
     "side": K("One side of this room is a line our code drew. What stands there?", ROOM),
     "joined": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be? Their area together is not in doubt.", ROOM),
-    "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM),
-    "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off. How much should come off?", ROOM),
-    "lift_in": K("A lift is printed inside this area and is not taken off. Does the floor or the ceiling stop at it?", ROOM),
+    "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM, usual=STAIR_SIZE),
+    "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off. How much should come off?", ROOM, usual=STAIR_SIZE),
+    "lift_in": K("A lift is printed inside this area and is not taken off. Does the floor or the ceiling stop at it?", ROOM, usual=LIFT_SIZE),
     "void_in": K("A void is printed inside this area and is not taken off. How much should come off?", ROOM),
     "hole_lost": K("The sheet prints {} where we hold no room. How much floor and ceiling should come off for it?", ROOM),
     "floor_hole": K("Not taken off the floor: {}", (FLOOR, PERIMETER), warns="A hole in a floor is still in our numbers, so the totals are too high."),
@@ -55,7 +70,7 @@ KINDS = {
     "ceiling_hole": K("Not taken off the ceiling: {}", (CEILING,)),
     "all_hole": K("The floor of this space is all hole, so no floor is measured. Is that right?", (FLOOR,)),
     "all_open": K("The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?", (CEILING,), (ROOM_WALLS,), who=ESTIMATOR),
-    "ceiling": K("Is this ceiling flat? No section we looked at cuts through this space, so it is taken as flat.", (CEILING, ROOM_WALLS), who=ESTIMATOR),
+    "ceiling": K("Is this ceiling flat? No section we looked at cuts through this space, so it is taken as flat.", (CEILING, ROOM_WALLS), who=ESTIMATOR, part=0.2),
     "slopes": K("This ceiling is not flat, so its area is more than the floor's. How steep is it?", (CEILING,), (ROOM_WALLS,), who=US),
     "two_parts": K("The sheet prints {} m2 for this open space, and its two parts measure {} m2 together. Which is right?", ROOM),
     "at_hole": K("About {} m of this length runs beside the hole in the floor. Is there skirting along it, or a stair string or nothing?", (PERIMETER,), who=ESTIMATOR),
@@ -78,11 +93,11 @@ KINDS = {
     "door": K("Please check this door: {}.", (*DOORS, *BESIDE)),
     "way": K("Please check this open way: {}.", BESIDE),
     "no_width": K("The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured.", (*DOORS, *BESIDE)),
-    "inside_door_lost": K("{}", BESIDE, (INSIDE_DOOR,)),
-    "outside_door_lost": K("{}", BESIDE, (OUTSIDE_DOOR,)),
-    "door_lost": K("{}", BESIDE, DOORS),
+    "inside_door_lost": K("{}", BESIDE, (INSIDE_DOOR,), usual=DOOR_SIZE),
+    "outside_door_lost": K("{}", BESIDE, (OUTSIDE_DOOR,), usual=DOOR_SIZE),
+    "door_lost": K("{}", BESIDE, DOORS, usual=DOOR_SIZE),
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
-    "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
+    "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR, usual=DOOR_SIZE),
     # the sheet, and what the estimator is asked
     "scale": K("The sheet says not to scale from it, and most sizes here are scaled. May we use them, or will you check them against the printed sizes?", (*ROOM, *ANY_WALL), who=ESTIMATOR),
     "not_scaled": K("This was scaled, and the sheet is not to be scaled from. Please check this against the printed sizes.", (*ROOM, *ANY_WALL), who=US),
@@ -91,7 +106,7 @@ KINDS = {
     "ask apart": K(changes=ROOM, guess=False, who=ESTIMATOR),
     "ask split": K(changes=ROOM, guess=False, who=ESTIMATOR),
     "ask parted": K(changes=ROOM, who=ESTIMATOR),
-    "ask ceiling": K(changes=(CEILING, ROOM_WALLS), who=ESTIMATOR),
+    "ask ceiling": K(changes=(CEILING, ROOM_WALLS), who=ESTIMATOR, part=0.2),
     # the two readings, and a look at the marked plans
     "differ": K("Our two readings of the sheet are more than 2% apart here. Which is right? Both numbers are on the line.", (*ROOM, *DOORS, *ANY_WALL)),
     "second": K("Our second reading only: {}", (*ROOM, *DOORS, *ANY_WALL)),
@@ -117,6 +132,7 @@ class Doubt:
     answer: str = ""                      # what was said of it, in words
     at: tuple[float, float] | None = None            # where it is, when it is about no element held
     settled: bool = False                 # the answer leaves nothing to doubt
+    size: tuple[float, str] | None = field(default=None, compare=False)            # how much is in doubt here, for the order of the questions only
 
     @property
     def asks(self) -> str:
@@ -130,6 +146,25 @@ class Doubt:
     def moves(self, item: str) -> bool:
         """Whether it can change a line of the item: what makes the line no longer clear."""
         return not self.settled and self.about_item(item)
+
+
+def in_item(size: tuple[float, str], item: str) -> float:
+    """A size in doubt in the units of an item, roughly. A place of 9 m2 is 3 m across and 12 m round."""
+    n, unit = size
+    if unit == item:
+        return n
+    if item in DOORS:
+        return 1.0
+    if item in (FLOOR, CEILING):
+        return n if unit == WIDE else n * THICK_M
+    long = n if unit == LONG else math.sqrt(n) * (4 if item in (PERIMETER, ROOM_WALLS) else 1)
+    return long * (HIGH_M if item in (ROOM_WALLS, *AREAS) else 1)
+
+
+def in_points(by: Mapping[str, float], one: Sequence[tuple[str, ...]] = LISTED, points: Mapping[str, float] = POINTS) -> float:
+    """So much of each item, in points. `one`: the items that are one thing, of which the dearest counts."""
+    each = {i: n * points.get(i, 0.0) for i, n in by.items()}
+    return sum(v for i, v in each.items() if not any(i in of for of in one)) + sum(max((each.get(i, 0.0) for i in of), default=0.0) for of in one)
 
 
 def told(d: Doubt, words: str, settled: bool) -> Doubt:
@@ -147,4 +182,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "DOORS", "ESTIMATOR", "FLOOR", "KINDS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "DOORS", "DOOR_SIZE", "ESTIMATOR", "FLOOR", "GOVERNS", "KINDS", "LONG", "PERIMETER", "PLACE", "PLAN", "POINTS", "ROOM", "ROOM_WALLS", "SHARE", "US", "WALLS", "WIDE", "Doubt", "in_item", "in_points", "of_reader", "text", "told"]

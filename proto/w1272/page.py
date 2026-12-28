@@ -204,8 +204,9 @@ def data(path: Path, answers: Path | None) -> dict:
     _, steps = an.play(hs.pair(house), hs.questions(house, {}), hs.looks(house), given)
     w, plans = steps[-1].work if steps else _, Plans(house)
     before = [{"question": a.question, "spots": dict(a.spots), "seconds": a.seconds, "date": dates.get(a.question)} for a in given]
-    gone, out = needless(path, w), []
-    for q in w.open:
+    gone, out, asked = needless(path, w), [], {s.place for q in w.asked for s in q.spots}
+    whole = {q.id: q for q in w.open}
+    for q in (whole[i] for i in dict.fromkeys(q.id for q in (*w.asked, *w.marks))):
         places = []
         for s in q.spots:
             ask = q.id.startswith(an.ASK)
@@ -218,7 +219,8 @@ def data(path: Path, answers: Path | None) -> dict:
                     ringed |= bool(rings)
                     pictures.append({"img": img, "storey": st, "where": where, "rooms": rooms(w, s, st)})
             colours = iter((", in blue", ", in red"))
-            places.append({"place": s.place, "why": ["The red ring shows where."] * ringed + why(w, q, s), "pictures": pictures, "lines": len(s.lines), "moves": len(s.moves), "choices": [
+            places.append({"place": s.place, "mark": s.place not in asked, "on": [f"{x.item}, {x.what}" for x in (w.lines[n - 1] for n in s.lines) if x.what != li.TOTAL or len(s.lines) == 1],
+                           "why": ["The red ring shows where."] * ringed + why(w, q, s) + ["We cannot say how much hangs on this one."] * (s.size is None), "pictures": pictures, "lines": len(s.lines), "moves": len(s.moves), "choices": [
                 {"key": c.key, "words": c.words + (next(colours) if c.less else ""), "then": NOT_KNOWN if c is qs.DONT_KNOW else "The list is worked out again with it." if ask else qs.THEN[c.does], "gone": gone.get(s.place, {}).get(c.key, [])} for c in (*s.choices, qs.DONT_KNOW)]})
         out.append({"id": q.id, "who": q.who, "text": q.text, "lines": len(q.lines), "moves": bool(q.order[0]), "places": places})
     return {"job": house["job"], "before": before, "questions": out, "floors": {st: plans.picture(st, [], whole=True)[0] for st in plans.storeys}}
@@ -229,7 +231,8 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     out.mkdir(parents=True, exist_ok=True)
     to = out / f"{got['job']} questions.html"
     to.write_text(TEMPLATE.read_text().replace("/*DATA*/null", json.dumps(got).replace("</", "<\\/")))
-    print(to, f"{to.stat().st_size / 1e6:.1f} MB,", len(got["questions"]), "questions in", sum(len(q["places"]) for q in got["questions"]), "places")
+    marks = [p["mark"] for q in got["questions"] for p in q["places"]]
+    print(to, f"{to.stat().st_size / 1e6:.1f} MB,", len(got["questions"]), "questions,", marks.count(False), "places asked,", marks.count(True), "marks")
 
 
 if __name__ == "__main__":

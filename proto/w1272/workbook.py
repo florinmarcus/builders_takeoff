@@ -96,7 +96,7 @@ def main(out: Path) -> None:
                 qty.cell(n, c).font = Font(name=FONT, size=10, bold=True)
     qty.auto_filter.ref = f"A3:L{end}"
 
-    page(ask, "Questions", "First the ones written for this job. Then all else in doubt, each cause once, the one that can change most lines first.", "C4", "I")
+    page(ask, "Questions", "First the ones written for this job. Then all else in doubt, each cause once, the one that could move most money first. A mark is too small to ask about, and stays open on its lines.", "C4", "I")
     waiting, done = [x for x in asks if x["said"] is None], [x for x in asks if x["said"] is not None]
 
     def row(x, who):
@@ -104,7 +104,7 @@ def main(out: Path) -> None:
         answer = f"{x['said']}\n(the estimator, {x['date'] or 'no date'})" if x["said"] else "I don't know, so far" if x["answer"] else None
         return x["number"], who, x["text"], choices, "Used in the list" if x["said"] else f"Until you answer: {x['meanwhile'][0].lower() + x['meanwhile'][1:]}", len(x["lines"]), nums(x["lines"]), ids(x["elements"]), answer
     rows = [row(x, "For you") for x in waiting] + [
-        (n, WHO[q["who"]], q["cause"] + "".join(f"\n- {x}" for x in q["says"] if x != q["cause"]) + (f"\nIn {q['places']} places." if q["places"] > 1 else ""), None, None, len(q["lines"]), nums(q["lines"]) or "no number", ids(q["elements"]),
+        (n, WHO[q["who"]], q["cause"] + "".join(f"\n- {x}" for x in q["says"] if x != q["cause"]) + (f"\nIn {q['places']} places." if q["places"] > 1 else ""), None, f"Asked: {q['asked']}. Marks, not asked: {q['open'] - q['asked']}." if q["open"] else None, len(q["lines"]), nums(q["lines"]) or "no number", ids(q["elements"]),
          "\n".join(x or "no answer yet" for x in q["answers"]) if any(q["answers"]) else None)
         for n, q in known.items()] + [row(x, "Answered") for x in done]
     table(ask, 3, ("No.", "For whom", "Question", "Choices", "What the list does now", "Lines it touches", "Which lines", "On the marked plan", "Your answer"), (6, 18, 58, 42, 34, 10, 26, 34, 34), rows)

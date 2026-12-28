@@ -14,7 +14,18 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
-from bim.joblist.doubts import ESTIMATOR, KINDS, PLAN, US
+from bim.joblist.doubts import (
+    CEILING,
+    ESTIMATOR,
+    FLOOR,
+    KINDS,
+    PERIMETER,
+    PLAN,
+    POINTS,
+    SHARE,
+    US,
+    in_item,
+)
 from tests import joblist_house as d
 from tests.test_joblist_doubts import (
     ALL,
@@ -150,6 +161,43 @@ def test_a_door_one_reading_alone_has_is_asked_about_there_and_an_answer_does_no
     assert state(gone) == state(run(a, a)) | {k: v for k, v in state(gone).items() if v[1] is Basis.SAID}
 
 
+# ---- the biggest first, the small ones as marks ---------------------------------------------------------------
+
+def sizes(w):
+    return {s.place: s.size for q in w.open for s in q.spots}
+
+
+def test_the_whole_job_comes_first_and_every_open_place_is_asked_or_a_mark():
+    w = run(read(doors=d.doors(CHECK)))
+    asked, marks = ({s.place for q in of for s in q.spots} for of in (w.asked, w.marks))
+    assert asked | marks == set(sizes(w)) and not asked & marks and marks
+    assert w.asked[0].id == "status" and {q.id for q in w.asked} >= {"status", "finish", "type"}
+    least = SHARE * sizes(w)["status||"]
+    assert all(s.size is None or s.size >= least for q in w.asked for s in q.spots) and all(s.size < least for q in w.marks for s in q.spots)
+
+
+def test_a_mark_changes_nothing_on_its_line():
+    w = run()
+    place = next(p for p in sizes(w) if p.startswith("ceiling"))
+    line = next(x for x in w.lines if any(z.place == place for z in x.doubts) and x.item == li.CEILING)
+    assert sizes(w)[place] == pytest.approx(line.quantity * POINTS[CEILING] * 0.2) and line.basis is Basis.ASSUMED and line.questions
+
+
+def test_a_door_weighs_one_door_and_a_thing_of_no_known_size_is_asked_last():
+    w = run(read(doors=d.doors(CHECK)))
+    assert POINTS[li.INSIDE_DOOR] < sizes(w)[f"door|{G}|D1"] < POINTS[li.INSIDE_DOOR] + 100
+    a = d.ground()
+    a["not_held"] = [{"id": "X", "what": "wall", "rule": "x", "message": "Too thin."}]
+    w = run(read(a))
+    assert w.asked[-1].id == "inside_wall_lost" and w.asked[-1].spots[0].size is None
+
+
+@pytest.mark.parametrize(("size", "item", "want"), [((9.0, "m2"), PERIMETER, 12.0), ((9.0, "m2"), li.INSIDE_WALL, 3.0), ((9.0, "m2"), FLOOR, 9.0), ((2.0, "m"), li.WALL_NET, 4.8), ((0.9, "m"), li.INSIDE_DOOR, 1.0),
+                                                    ((0.5, li.WALL_NET), li.WALL_NET, 0.5)])
+def test_a_size_in_doubt_is_turned_into_the_units_of_the_item(size, item, want):
+    assert in_item(size, item) == pytest.approx(want)
+
+
 # ---- one cause, one question ----------------------------------------------------------------------------------
 
 def test_one_cause_in_two_places_and_two_readings_is_one_question():
@@ -216,12 +264,12 @@ def test_inside_a_question_the_place_with_most_in_doubt_comes_first():
     assert [s.place for s in q.spots] == sorted(size, key=size.get, reverse=True) and len(set(size.values())) == 3
 
 
-def test_the_question_that_can_change_most_lines_comes_first_and_one_that_changes_none_last():
+def test_the_question_that_could_move_most_points_comes_first_and_one_that_moves_none_last():
     a = printed(d.ground(), ("Lift", 6.5, 3.0))
     a["rooms"]["R2"]["names"], a["names_read"] = [], a["names_read"][:2] + a["names_read"][3:]
     w = run(read(a, d.doors(CHECK)), asks=[ask(1, ak.SCALING, "yes")])
-    assert [q.id for q in w.open] == ["ask 1", "lift_in", "door", "ceiling", "no_name", "open_plan", "type", "finish", "status"]
-    assert w.open[0].id == "ask 1" and {q.id for q in w.open[-2:]} == {"finish", "status"} and all(not q.lines for q in w.open[-2:])
+    order = [q.id for q in w.open]
+    assert order[:4] == ["status", "ask 1", "finish", "type"] and order.index("door") < order.index("lift_in") and order[-2:] == ["no_name", "open_plan"]
 
 
 # ---- what an answer does ---------------------------------------------------------------------------------------

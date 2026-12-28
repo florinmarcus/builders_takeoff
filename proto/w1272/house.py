@@ -245,11 +245,12 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     print(f"two readings: {len(rows)} lines, {len(rows) - len(bad)} within 2%, {len(bad)} not; only in the second: {[(x.storey, x.item, x.what, round(x.quantity, 2)) for x in extra]}")
     for r in rows:
         print("     ", "  " if r.agrees else "<>", r.line.storey, "|", r.line.item, "|", r.line.what, "|", round(r.line.quantity, 2), "|", round(r.other.quantity, 2) if r.other else None)
+    asked, still = ({s.place for q in of for s in q.spots} for of in (now.asked, now.open))
     causes = [{"id": q.id, "cause": q.text, "who": q.who, "storeys": list(dict.fromkeys(s.storey for s in q.spots)), "elements": [e for e in dict.fromkeys(e for s in q.spots for e in s.about[0]) if e in known],
-               "lines": q.lines, "places": len(q.spots), "spots": [s.place for s in q.spots], "says": list(dict.fromkeys(s.text for s in q.spots)), "answers": [s.answer for s in q.spots],
+               "lines": q.lines, "places": len(q.spots), "spots": [s.place for s in q.spots], "asked": sum(s.place in asked for s in q.spots), "open": sum(s.place in still for s in q.spots), "says": list(dict.fromkeys(s.text for s in q.spots)), "answers": [s.answer for s in q.spots],
                "warnings": [f"{KINDS[q.id].warns} {s.text}" for s in q.spots if KINDS[q.id].warns and not s.settled]} for q in now.questions if not q.id.startswith(an.ASK)]
     asked_on = {n: [q["id"] for q in causes if n in q["lines"]] for n in range(1, len(lines) + 1)}
-    causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""], "warnings": []}
+    causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "asked": 0, "open": 0, "says": [], "answers": [""], "warnings": []}
                for x in extra if x.item not in DOORS and not any(only_second(x) in q["says"] for q in causes)]
     check("every question on a line is on the questions page", all(asked_on[n] for n, x in enumerate(lines, 1) if x.questions))
     to = {v: k for k, v in pair_rooms(first.both[0].model, a).items()}
@@ -278,8 +279,8 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
         "missed_marks": fault}, indent=1))
     for x in changes:
         print("      changed by", x["by"], "|", x["storey"], "|", x["item"], "|", x["what"], "|", x["before"], "->", x["after"])
-    print("missed:", fault or "none", "| questions to ask now:", len(now.open), "in", sum(len(q.spots) for q in now.open), "places")
-    for n, q in enumerate(now.open, 1):
+    print("missed:", fault or "none", "| questions to ask now:", len(now.asked), "in", len(asked), "places; marks:", len(still) - len(asked))
+    for n, q in enumerate(now.asked, 1):
         print(f"      {n}. {q.id} ({q.who}), {len(q.spots)} places, {len(q.lines)} lines: {q.text}")
     for x in an.replay(first, steps) if steps else ():
         print("      stopped after", x.after, "|", x)

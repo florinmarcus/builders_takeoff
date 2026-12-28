@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
@@ -20,7 +21,20 @@ from bim.joblist.compare import (
     doors_apart,
     pair_rooms,
 )
-from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
+from bim.joblist.doubts import (
+    AREAS,
+    GOVERNS,
+    KINDS,
+    PLACE,
+    POINTS,
+    SHARE,
+    US,
+    Doubt,
+    in_item,
+    in_points,
+    text,
+    told,
+)
 from bim.joblist.held import Held, Reading, hold
 
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
@@ -54,6 +68,7 @@ class Spot:
     at: tuple[tuple[float, float], ...]   # where to look, when no element held says it
     lines: tuple[int, ...]                # the numbers of the lines it touches, from 1
     moves: tuple[int, ...]                # those whose number or state it can change; beside the others it is only named
+    size: float | None                    # the points it could move; None: not known
     answer: str = ""
     settled: bool = False                 # the answer leaves nothing to doubt here
 
@@ -63,8 +78,7 @@ class Question:
     id: str
     who: str
     text: str
-    spots: tuple[Spot, ...]
-    weight: float                         # of the lines it touches, each as a share of its item in the whole house
+    spots: tuple[Spot, ...]               # the biggest first
 
     @property
     def lines(self) -> tuple[int, ...]:
@@ -72,8 +86,9 @@ class Question:
 
     @property
     def order(self) -> tuple:
-        """What sorts the questions: the lines it can change, what is in doubt on them, and the lines that only name it."""
-        return -len({n for s in self.spots for n in s.moves}), -round(self.weight, 6), -len(self.lines), self.id
+        """What sorts the questions: the points it could move, the most first; those of no known size last."""
+        known = [s.size for s in self.spots if s.size is not None]
+        return not known, -round(sum(known), 6), self.id
 
 
 @dataclass
@@ -90,20 +105,20 @@ class Work:
 
     @cached_property
     def questions(self) -> tuple[Question, ...]:
-        """All that is in doubt, one question a kind, answered or not; the one that can change most lines first, then the one with most in doubt."""
+        """All that is in doubt, one question a kind, answered or not, the biggest first."""
         spots: dict[str, dict[str, Spot]] = {}
         on: dict[str, list[int]] = {}
-        moves: dict[str, list[int]] = {}
+        moves: dict[str, list[tuple[int, Doubt]]] = {}
         found: dict[str, Doubt] = {}
         for d in (*self.both[0].doubts, *(d for x in self.lines for d in (*x.doubts, *x.own))):
             found.setdefault(self._key(d), d)
         for n, x in enumerate(self.lines, 1):
             for k in dict.fromkeys(self._key(d) for d in (*x.doubts, *x.own)):
                 on.setdefault(k, []).append(n)
-            for k in dict.fromkeys(self._key(d) for d in (*x.doubts, *x.own) if d.about_item(x.item)):
-                moves.setdefault(k, []).append(n)
+            for d in (d for d in (*x.doubts, *x.own) if d.about_item(x.item)):
+                moves.setdefault(self._key(d), []).append((n, d))
         for k, d in found.items():
-            spots.setdefault(ASK + str(d.waits) if d.waits else d.asks, {})[k] = self._spot(k, d, tuple(on.get(k, ())), tuple(moves.get(k, ())))
+            spots.setdefault(ASK + str(d.waits) if d.waits else d.asks, {})[k] = self._spot(k, d, tuple(on.get(k, ())), moves.get(k, ()))
         out = []
         for i, of in spots.items():
             ask = next((a for a in self.asks if i == ASK + str(a.number)), None)
@@ -113,13 +128,28 @@ class Work:
 
     @property
     def open(self) -> tuple[Question, ...]:
-        """What is still to be asked, in that order. A place no answer can bear on any more is not asked about; a kind that touches no line is asked, once."""
+        """All that is still open, in that order: `asked` and `marks` together. A place no answer can bear on any more is not asked about; a kind that touches no line is asked, once."""
         out = []
         for q in self.questions:
             left = tuple(s for s in q.spots if not s.answer and s.choices and (s.lines or not (q.id.startswith(ASK) or qs.reached(q.id))))
             if left and q.who != US:
                 out.append(self._question(q.id, q.who, q.text, left))
         return tuple(sorted(out, key=lambda q: q.order))
+
+    @property
+    def asked(self) -> tuple[Question, ...]:
+        """What is put to a person: each place that could move SHARE of the job's points, and each whose size is not known."""
+        return self._cut(True)
+
+    @property
+    def marks(self) -> tuple[Question, ...]:
+        """The rest: shown on its lines, to be opened and answered by who wants to. Nothing is settled by not being asked."""
+        return self._cut(False)
+
+    def _cut(self, big: bool) -> tuple[Question, ...]:
+        least = SHARE * _points(self.lines)
+        parts = ((q, tuple(s for s in q.spots if (s.size is None or s.size >= least) == big)) for q in self.open)
+        return tuple(sorted((replace(q, spots=x) for q, x in parts if x), key=lambda q: q.order))
 
     @cached_property
     def offered(self) -> dict[str, tuple[str, dict[str, tuple[qs.Choice, ...]]]]:
@@ -143,19 +173,23 @@ class Work:
         return _held(self.names[0], storey, names)
 
     def _question(self, i: str, who: str, words: str, spots: tuple[Spot, ...]) -> Question:
-        def much(s: Spot) -> float:
-            return sum(self._share(self.lines[n - 1]) for n in s.moves)
-        spots = tuple(sorted(spots, key=lambda s: (-round(much(s), 6), -len(s.moves))))          # the place with most in doubt first
-        return Question(i, who, words, spots, sum(self._share(self.lines[n - 1]) for n in {n for s in spots for n in s.moves}))
+        return Question(i, who, words, tuple(sorted(spots, key=lambda s: (s.size is None, -round(s.size or 0.0, 6)))))
 
     def _key(self, d: Doubt) -> str:
         return ASK + str(d.waits) if d.waits else d.place or qs.place(d, self._last)
 
-    def _share(self, x: li.Line) -> float:
-        whole = sum(y.quantity for y in self.lines if y.item == x.item and y.what != li.TOTAL)
-        return x.quantity / whole if x.what != li.TOTAL and whole else 0.0
+    def _worth(self, moved: Iterable[tuple[int, Doubt]]) -> float | None:
+        """The points in doubt: by the doubt's own size, the same on every line of an item; else by the lines' own numbers. None: nothing says how much."""
+        own, sized = {}, {}
+        for x, d in ((self.lines[n - 1], d) for n, d in moved):
+            part = KINDS[d.asks].part
+            if d.size:
+                sized[x.item] = max(sized.get(x.item, 0.0), in_item(d.size, x.item) * part)
+            elif x.what != li.TOTAL and (d.about or d.waits):
+                own[x.key] = replace(x, quantity=x.quantity * part)
+        return max(_points(own.values()), in_points(sized, PLACE)) if own or sized else None
 
-    def _spot(self, k: str, d: Doubt, lines: tuple[int, ...], moves: tuple[int, ...]) -> Spot:
+    def _spot(self, k: str, d: Doubt, lines: tuple[int, ...], moved: Sequence[tuple[int, Doubt]]) -> Spot:
         first = [x for x in self.both[0].doubts if self._key(x) == k]
         second = [x for x in self.both[1].doubts if x.place == k and not d.waits]
         about = [tuple(dict.fromkeys(i for x in of for i in x.about)) for of in (first or ([d] if not second else []), second)]
@@ -167,8 +201,17 @@ class Work:
         else:
             options = next((s.choices for s in self.seen if s.choices and s.place == k), None) or (qs.choices(d) if d.asks in qs.ASKED else ())
         said = told_from(k, options, self.said)
-        return Spot(k, d.storey, d.text, options, (about[0], about[1]), tuple(dict.fromkeys(x.at for x in (first or second or [d]) if x.at)), lines, moves,
+        size = _points(self.lines, GOVERNS[d.asks]) if d.asks in GOVERNS else self._worth(moved) if moved else 0.0 if lines else None
+        return Spot(k, d.storey, d.text, options, (about[0], about[1]), tuple(dict.fromkeys(x.at for x in (first or second or [d]) if x.at)), lines, tuple(dict.fromkeys(n for n, _ in moved)), size,
                     said.words if said else d.answer, said.does != qs.KEPT if said else d.settled)
+
+
+def _points(lines: Iterable[li.Line], points: Mapping[str, float] = POINTS) -> float:
+    """The points of these lines. A total is its rooms' and adds none."""
+    by: Counter[str] = Counter()
+    for x in lines:
+        by[x.item] += x.quantity * (x.what != li.TOTAL)
+    return in_points(by, points=points)
 
 
 def told_from(place: str, options: Sequence[qs.Choice], said: Mapping[str, str]) -> qs.Choice | None:
@@ -330,7 +373,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
 
 def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: Seen, said: Mapping[str, str]) -> list[li.Line]:
     on = _held(names, x.storey, x.elements)
-    d = Doubt("looked", x.storey, x.cause, on, place=x.place)
+    d = Doubt("looked", x.storey, x.cause, on, place=x.place, size=h.size_of(on))
     c = told_from(x.place, x.choices or qs.choices(d), said)
     items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()))                  # a wall's areas go with its length
     hit = {y.key for y in lines if y.storey == x.storey and y.what != li.TOTAL and y.item in items and set(on) & set(y.elements)}
