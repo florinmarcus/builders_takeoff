@@ -1,0 +1,148 @@
+{
+  "tree": "a385705a53fcae8f292eb2e709fd09bbc4ffbc78",
+  "head": "9b9544463327f0ea27b901d2e213c4201b3ac2de",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/bim-w1.282",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T01:03:47Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.282.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/storeys.py",
+      "problem": "LETTER accepts `b\\d?` after \"level\", \"floor\" or \"lvl\", but `level_codes` only has b, b1, b2 and b3. `WORDS[\"level_codes\"].get(m[1], \"ground\")` therefore reads \"Level B4 Plan\" (or B0) as the ground floor, so a basement plan is silently filed as ground. This is a silent default on an unknown value.",
+      "fix": "Remove the \"ground\" fallback. Name b4 and deeper from the digit (`_name(-int(digit))`), and make any other unknown code raise or name no floor. Add \"Level B4 Plan\" to `test_what_floor_a_line_names`."
+    },
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "The design (bim-reader-job.md, rule 2) says two or more room names that no lines join are kept in `Page.stray`, and \"One is a note\". `_boxes_checked` returns every name left by `outside()`, so a single stray name is kept too. Nothing else in the repo applies the two-name threshold.",
+      "fix": "Return the stray boxes only when two or more names are left, and add a test that one lone room name outside every box leaves `page.stray` empty. If W1.283 is meant to apply the threshold, say so in the design instead."
+    },
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "Whole-folder code from W1.283 is mixed into this one-page piece: `Question`, `one_a_cause`, and the `MIXED` and `CODE` constants. `PageView.weight` in page_view.py, used to order pages between files, is the same. The brief gives the folder work to W1.283 and the design says the questions are not built. Nothing here calls or tests any of them.",
+      "fix": "Remove `Question`, `one_a_cause`, `MIXED`, `CODE` (and their `__all__` entries) and `PageView.weight` from this change. Add them in W1.283 with their callers and tests."
+    },
+    {
+      "file": "tests/test_front_door_pages.py",
+      "problem": "Several new rules have no test that would catch them breaking. (1) `ground_level`: titles that disagree give None, and at most one in ten is treated as a misprint. (2) `settled`: building codes are dropped when several makers each name only one building, and kept when one maker names two. (3) A \"not to scale\" or \"NTS\" note by a title sets `Drawing.to_scale` to False.",
+      "fix": "Add drawn or small direct cases for each: two disagreeing \"Ground Floor - Level N\" pairs, and a single misprint among more than ten; sheet numbers from two makers with one building each, and from one maker with two buildings; a plan with \"NTS\" under its title."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The \"as built\" section (#front-door, W1.282) states behaviour that this code does not have. (1) Rule 2 says two or more unjoined room names are kept in `Page.stray` and \"One is a note\". `_boxes_checked` in drawing_list.py keeps every left-over name, a single one included, with no threshold. (2) Rule 3 says \"A sheet that a file is named after is not asked for as missing\", but nothing built asks for missing sheets. (3) Rule 4 says storeys are read from \"the names of folders\", but `read_page` and `settled` read no folder name. A W1.283 session would take these as already done.",
+      "fix": "Say that `Page.stray` holds every left-over name, and that asking only when there are two or more is planned (W1.283). Move the missing-sheet sentence and the folder names into the \"Planned (W1.283), not built\" paragraph."
+    },
+    {
+      "file": "architecture/ARCHITECTURE.md",
+      "problem": "This change builds step 1 for one page (drawing_list.py, page_view.py, titles.py, title_block.py, storeys.py, box_check.py), but the system page still says it is not built. The doc map row for bim-reader-job.md (line 178) lists the drawing list under \"the design, not built\". The Parts row (line 115) does not list these pieces and calls the whole-job flow designed only. Both now contradict the design page.",
+      "fix": "Add the one-page drawing list (W1.282) to the built pieces in the Parts row and the doc map row, and in the diagram label near line 151 if it lists what is built. Leave the whole-folder part (W1.283) as designed, not built."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py",
+        "bim/reader/job/titles.py",
+        "tests/front_door_sheets.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/storeys.py",
+          "problem": "LETTER accepts `b\\d?` after \"level\", \"floor\" or \"lvl\", but `level_codes` only has b, b1, b2 and b3. `WORDS[\"level_codes\"].get(m[1], \"ground\")` therefore reads \"Level B4 Plan\" (or B0) as the ground floor, so a basement plan is silently filed as ground. This is a silent default on an unknown value.",
+          "fix": "Remove the \"ground\" fallback. Name b4 and deeper from the digit (`_name(-int(digit))`), and make any other unknown code raise or name no floor. Add \"Level B4 Plan\" to `test_what_floor_a_line_names`."
+        },
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "The design (bim-reader-job.md, rule 2) says two or more room names that no lines join are kept in `Page.stray`, and \"One is a note\". `_boxes_checked` returns every name left by `outside()`, so a single stray name is kept too. Nothing else in the repo applies the two-name threshold.",
+          "fix": "Return the stray boxes only when two or more names are left, and add a test that one lone room name outside every box leaves `page.stray` empty. If W1.283 is meant to apply the threshold, say so in the design instead."
+        },
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "Whole-folder code from W1.283 is mixed into this one-page piece: `Question`, `one_a_cause`, and the `MIXED` and `CODE` constants. `PageView.weight` in page_view.py, used to order pages between files, is the same. The brief gives the folder work to W1.283 and the design says the questions are not built. Nothing here calls or tests any of them.",
+          "fix": "Remove `Question`, `one_a_cause`, `MIXED`, `CODE` (and their `__all__` entries) and `PageView.weight` from this change. Add them in W1.283 with their callers and tests."
+        },
+        {
+          "file": "tests/test_front_door_pages.py",
+          "problem": "Several new rules have no test that would catch them breaking. (1) `ground_level`: titles that disagree give None, and at most one in ten is treated as a misprint. (2) `settled`: building codes are dropped when several makers each name only one building, and kept when one maker names two. (3) A \"not to scale\" or \"NTS\" note by a title sets `Drawing.to_scale` to False.",
+          "fix": "Add drawn or small direct cases for each: two disagreeing \"Ground Floor - Level N\" pairs, and a single misprint among more than ten; sheet numbers from two makers with one building each, and from one maker with two buildings; a plan with \"NTS\" under its title."
+        }
+      ],
+      "seconds": 45.1,
+      "tokens": {
+        "input": 183172,
+        "output": 6608
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.2,
+      "tokens": {
+        "input": 33390,
+        "output": 1210
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The \"as built\" section (#front-door, W1.282) states behaviour that this code does not have. (1) Rule 2 says two or more unjoined room names are kept in `Page.stray` and \"One is a note\". `_boxes_checked` in drawing_list.py keeps every left-over name, a single one included, with no threshold. (2) Rule 3 says \"A sheet that a file is named after is not asked for as missing\", but nothing built asks for missing sheets. (3) Rule 4 says storeys are read from \"the names of folders\", but `read_page` and `settled` read no folder name. A W1.283 session would take these as already done.",
+          "fix": "Say that `Page.stray` holds every left-over name, and that asking only when there are two or more is planned (W1.283). Move the missing-sheet sentence and the folder names into the \"Planned (W1.283), not built\" paragraph."
+        },
+        {
+          "file": "architecture/ARCHITECTURE.md",
+          "problem": "This change builds step 1 for one page (drawing_list.py, page_view.py, titles.py, title_block.py, storeys.py, box_check.py), but the system page still says it is not built. The doc map row for bim-reader-job.md (line 178) lists the drawing list under \"the design, not built\". The Parts row (line 115) does not list these pieces and calls the whole-job flow designed only. Both now contradict the design page.",
+          "fix": "Add the one-page drawing list (W1.282) to the built pieces in the Parts row and the doc map row, and in the diagram label near line 151 if it lists what is built. Leave the whole-folder part (W1.283) as designed, not built."
+        }
+      ],
+      "seconds": 35.2,
+      "tokens": {
+        "input": 189448,
+        "output": 5402
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 89.6,
+  "tokens": {
+    "input": 406010,
+    "output": 13220
+  }
+}
