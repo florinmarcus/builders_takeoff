@@ -1,0 +1,115 @@
+{
+  "tree": "ab83de1ad93d6e3c8e449d1788a0ef743c65f27a",
+  "head": "db0074a1616ddd90b98719b86daea1407af29989",
+  "base": "47f34260baadf165735f27aa5e2592a3d1986d1a",
+  "branch": "claude/bim-w1.291",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T14:52:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.291.md",
+    "requirements/briefs/W1.290.md",
+    "requirements/briefs/W1.288.md",
+    "requirements/briefs/W1.287.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/drawing_list.py",
+      "problem": "A widened box can lie over the drawing beside it. `widened` (box_check.py) checks the new box against the other boxes before any margin is added. `_boxes_checked` then calls `_grown(b, view)`, which adds 8 mm on all four sides, including sides that did not change and already carry the margin. Example: two boxes 2 mm apart, and the first grows downward for a stray room. Its side facing the neighbour then moves 8 mm and overlaps it by 6 mm. The `widened` docstring (\"never over another box\") and the design (\"never over another drawing\") say this cannot happen. The existing test only asserts `plan.box[2] < 260`, which still passes with an overlap, as the neighbour's box starts about 8 mm left of 260.",
+      "fix": "Add the 8 mm margin only to the sides `widened` changed, and do it inside `widened` before the overlap check (or clip the result against the other boxes). Add a drawn case with two boxes a few mm apart where one grows on another side, and assert that the final boxes do not intersect."
+    },
+    {
+      "file": "bim/reader/job/title_block.py",
+      "problem": "A turned title block is not read along its own reading for the title, although the design says it is. `_title` skips turned title labels (`t.turned`). For a 180 degree block, its \"lines under the label\" test uses page coordinates, so it looks on the wrong side. Only the fallback remains, which keeps single lines that pass `is_title`. A title such as \"Steelwork\", or one the label path would accept through `known` or `a_level`, or a title written on two lines, comes out empty or partial with nothing said. The sheet's kind or floor is then lost. The rotation test does not assert the title.",
+      "fix": "Find the lines under the title label in the label's own reading (`_as_read` and matching `way`), as `_cells` and `_column` already do for the other values. Add `block.title` to the 90, 180 and 270 degree test, with a title only the label path can read, such as \"Steelwork\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/drawing_list.py",
+          "problem": "A widened box can lie over the drawing beside it. `widened` (box_check.py) checks the new box against the other boxes before any margin is added. `_boxes_checked` then calls `_grown(b, view)`, which adds 8 mm on all four sides, including sides that did not change and already carry the margin. Example: two boxes 2 mm apart, and the first grows downward for a stray room. Its side facing the neighbour then moves 8 mm and overlaps it by 6 mm. The `widened` docstring (\"never over another box\") and the design (\"never over another drawing\") say this cannot happen. The existing test only asserts `plan.box[2] < 260`, which still passes with an overlap, as the neighbour's box starts about 8 mm left of 260.",
+          "fix": "Add the 8 mm margin only to the sides `widened` changed, and do it inside `widened` before the overlap check (or clip the result against the other boxes). Add a drawn case with two boxes a few mm apart where one grows on another side, and assert that the final boxes do not intersect."
+        },
+        {
+          "file": "bim/reader/job/title_block.py",
+          "problem": "A turned title block is not read along its own reading for the title, although the design says it is. `_title` skips turned title labels (`t.turned`). For a 180 degree block, its \"lines under the label\" test uses page coordinates, so it looks on the wrong side. Only the fallback remains, which keeps single lines that pass `is_title`. A title such as \"Steelwork\", or one the label path would accept through `known` or `a_level`, or a title written on two lines, comes out empty or partial with nothing said. The sheet's kind or floor is then lost. The rotation test does not assert the title.",
+          "fix": "Find the lines under the title label in the label's own reading (`_as_read` and matching `way`), as `_cells` and `_column` already do for the other values. Add `block.title` to the 90, 180 and 270 degree test, with a title only the label path can read, such as \"Steelwork\"."
+        }
+      ],
+      "seconds": 68.8,
+      "tokens": {
+        "input": 352286,
+        "output": 9861
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/titles.py",
+        "tests/front_door_sheets.py",
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.4,
+      "tokens": {
+        "input": 191291,
+        "output": 4988
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md",
+        "requirements/briefs/W1.287.md",
+        "requirements/briefs/W1.288.md",
+        "requirements/briefs/W1.290.md",
+        "requirements/briefs/W1.291.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 37.5,
+      "tokens": {
+        "input": 386741,
+        "output": 5474
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 142.9,
+  "tokens": {
+    "input": 930318,
+    "output": 20323
+  }
+}
