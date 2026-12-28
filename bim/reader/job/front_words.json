@@ -15,7 +15,8 @@
  ],
  "purposes": [
   ["demolition", 9, ["demolition", "demolitions", "strip out", "soft strip", "removals"]],
-  ["one flat or one room", 4, ["flat layout", "flat layouts", "flat type", "apartment layout", "apartment layouts", "apartment type", "typical", "en-suite", "en suite", "ensuite", "wc", "wcs", "shower", "shower room", "bathroom", "railing", "railings", "stair", "stairs", "staircase", "cycle store", "bin store"]],
+  ["one flat", 4, ["flat layout", "flat layouts", "flat type", "apartment layout", "apartment layouts", "apartment type", "typical"]],
+  ["one room", 4, ["en-suite", "en suite", "ensuite", "wc", "wcs", "shower", "shower room", "bathroom", "railing", "railings", "stair", "stairs", "staircase", "cycle store", "bin store"]],
   ["services", 3, ["electric", "electrics", "electrical", "lighting", "power", "small power", "socket", "sockets", "heating", "plumbing", "drainage", "mechanical", "ventilation", "hvac", "services", "fire alarm", "data", "containment", "sprinkler", "sprinklers", "underfloor heating", "above ground drainage", "below ground drainage", "service"]],
   ["fire", 2, ["fire", "fire strategy", "escape", "compartmentation"]],
   ["finishes or furniture", 1, ["finishes", "finish", "furniture", "ff&e", "flooring", "door plan", "door", "signage"]],
@@ -46,7 +47,7 @@
  "level_codes": {"b": "basement", "lg": "lower ground", "ug": "upper ground", "0g": "ground", "g": "ground", "gf": "ground"},
  "trades": {"s": "structure", "m": "services", "e": "services", "p": "services"},
  "no_volume": ["xx", "zz", "00", "01", "x", "z"],
- "storey_filler": ["floor", "floors", "level", "proposed", "as", "the", "and", "&", "-"],
+ "storey_filler": ["floor", "floors", "level", "proposed", "existing", "as", "the", "and", "&", "-"],
  "title_nouns": ["plan", "plans", "layout", "layouts", "section", "sections", "elevation", "elevations", "detail", "details", "schedule", "schedules", "view", "arrangement", "ga", "setting out", "partition", "partitions", "wall types", "reflected ceiling", "rcp", "fire diagram", "fire diagrams"],
  "sentence_words": ["refer", "see", "for", "to", "be", "is", "are", "shown", "per", "in", "from", "read", "all", "must", "this", "which", "by", "added", "amended", "revised", "updated", "issued", "changed", "relocated", "removed"],
  "level_words": ["ffl", "ssl", "level", "sfl", "tos"],

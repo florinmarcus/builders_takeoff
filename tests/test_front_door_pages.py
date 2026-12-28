@@ -9,7 +9,7 @@ pymupdf = pytest.importorskip("pymupdf")
 from bim.reader.job.drawing_list import nameless, renamed, settled
 from bim.reader.job.page_view import patches_of, thick, view
 from bim.reader.job.storeys import ground_level, storeys_in
-from bim.reader.job.titles import is_title, joined_title, said, scales_in
+from bim.reader.job.titles import is_title, joined_title, kinds_in, said, scales_in
 from tests.front_door_sheets import (
     MM,
     Sheet,
@@ -321,3 +321,36 @@ def test_one_room_name_outside_is_a_note_and_two_are_kept(tmp_path):
         return lambda s: [s.text(450, 200 + 60 * k, r) for k, r in enumerate(rooms)]
     assert only(tmp_path, ground(after=names("Bathroom"))).stray == ()
     assert len(only(tmp_path, ground(after=names("Bathroom", "Bedroom")), "b.pdf").stray) == 2
+
+
+@pytest.mark.parametrize("text,floors", [
+    ("First to Third Floor Plan", ("first", "second", "third")), ("1st-3rd Floor Plans", ("first", "second", "third")), ("Ground Floor - Third Floor", ("ground", "third")), ("Second/Third Floor Plan", ("second", "third")),
+    ("Ground Floor Plan - 12 First Avenue", ("ground",)), ("First to Loft Floor Plan", ("first", "attic")),
+])
+def test_runs_of_floors_and_streets(text, floors):
+    assert storeys_in(text) == floors
+
+
+@pytest.mark.parametrize("title,kind,purpose,status,also", [
+    ("Ground Floor Plan and Site Plan", "floor plan", "general", "", ("site plan",)), ("Ground Floor and Site Plan", "floor plan", "general", "", ("site plan",)), ("Ground Floor Plan with Roof Terrace", "floor plan", "general", "", ("roof plan",)),
+    ("Ground Floor Plan showing Roof Over", "floor plan", "general", "", ("roof plan",)), ("Ground Floor Plan & External Works", "floor plan", "general", "", ("site plan",)), ("Landscape and Ground Floor Plan", "floor plan", "general", "", ("site plan",)),
+    ("Ground Floor Plan and Door Schedule", "floor plan", "general", "", ("schedule",)), ("Ground Floor Plan - New WC and Shower Room", "floor plan", "general", "", ()), ("Ground Floor Plan & Staircase", "floor plan", "general", "", ()),
+    ("Ground Floor WC Plan", "floor plan", "one room", "", ()), ("Ground Floor Plan - Electrical", "floor plan", "services", "", ()), ("Electrical Plan - Ground Floor", "floor plan", "services", "", ()), ("Ground Floor Plan - Flat Type 3", "floor plan", "one flat", "", ()),
+    ("Ground Floor Section Plan", "floor plan", "a floor plan or a section", "", ()), ("Ground Floor Plan - Steelwork", "floor plan", "a floor plan or a structure plan", "", ()), ("Reflected Ceiling Plan - Ground Floor", "ceiling plan", "general", "", ()),
+    ("Ground Floor Joist Plan", "structure plan", "general", "", ()), ("Plan at First Floor Level", "floor plan", "general", "", ()), ("GA Plan - Ground Floor", "floor plan", "general", "", ()), ("Roof Plan", "roof plan", "general", "", ()),
+    ("Ground Floor and First Floor Joist Layout", "structure plan", "general", "", ()), ("Existing Ground Floor", "floor plan", "general", "existing", ()), ("Ground Floor Setting Out Details", "detail", "general", "", ()),
+    ("Proposed Rear Extension - Existing Ground Floor Plan", "floor plan", "general", "existing", ("proposed",)), ("Existing House - Ground Floor Plan as Proposed", "floor plan", "general", "proposed", ("existing",)),
+    ("Existing and Proposed Ground Floor Plan", "floor plan", "general", "proposed", ("existing",)), ("Existing Plan, Proposed Rear Extension", "floor plan", "general", "proposed", ("existing",)),
+])
+def test_a_title_says_all_it_names_and_one_place_chooses(title, kind, purpose, status, also):
+    s = said(title)
+    assert (s.kind, s.purpose, s.status, s.also) == (kind, purpose, status, also)
+
+
+def test_a_sheet_of_two_kinds():
+    assert kinds_in("Ground Floor and Roof Plan") == ("floor plan", "roof plan") and kinds_in("Ground Floor Plan with Roof Terrace") == ("floor plan",)
+    assert kinds_in("Ground Floor and First Floor Joist Layout") == ("structure plan",)
+
+
+def test_a_run_of_floors_is_a_title_and_a_note_is_not():
+    assert is_title("First to Third Floor Plan") and not is_title("Refer to Ground Floor Plan")

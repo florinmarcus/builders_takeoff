@@ -5,11 +5,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from itertools import pairwise
 
 from bim.reader.job.storeys import (
     STOREY_WORDS,
     WORDS,
+    Read,
     coded_floor,
+    flat,
+    read_floors,
     said_twice,
     storeys_in,
 )
@@ -17,7 +21,7 @@ from bim.reader.job.storeys import (
 KINDS = tuple(k for k, _ in WORDS["kinds"])
 CODED = re.compile(r"([A-Z0-9]{1,6})-([A-Z0-9]{1,6})-([A-Z0-9]{2})-(?:DR|M2|M3|SH|SK|DWG|D)-([A-Z]?)", re.IGNORECASE)      # a sheet number by ISO 19650: maker, building, level, kind of file, trade
 DATE = re.compile(r"\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b")
-ONE_PART = 4                    # the rank of a plan of one flat or one room: "type 10" there is no building
+ONE_PART = 4                    # the rank of a plan of one flat or of one room: "type 10" there is no building
 MOST_WORDS = 10                  # a longer line is a sentence, not a title
 MOST_STRANGE = 4                 # words of a title that no list knows
 SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,4})(?![\d.:/])(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)
@@ -25,6 +29,16 @@ SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 500, 750, 1
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
 BUILDING = re.compile(r"\b(plots?|block|house|type|house type|unit|building|villa|flat|apartment)\s+((?:\d+[a-z]?|[a-z])(?:\s*(?:-|&|and|to|,)\s*\d+[a-z]?)*)\b", re.IGNORECASE)
 PART = re.compile(r"\b(?:part|sheet|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*(\d+))?\b|\b(\d+)\s*of\s*(\d+)\b", re.IGNORECASE)
+
+
+# "<floor> plan": § stands for a floor
+WITH = r"(?:floors?|level|proposed|existing|as|ga|general arrangement|setting out|partitions?|layout)"
+DRAWN = r"(?:plans?|layouts?|general arrangement|ga)"
+A_FLOORS_PLAN = re.compile(rf"§(?:\s+{WITH})*\s+{DRAWN}\b|§(?=\s*(?:&|and|,|/|\+)\s*(?:roof|site|block|location) {DRAWN}\b)"
+                           rf"|(?:^|[-:,(/&]\s*|\band )(?:{WITH} )*{DRAWN}\s*(?:(?:of|at|the|proposed|existing|as)\b\s*|[-:,(]\s*)*§")
+SPLIT = re.compile(r"\s+-\s+|\s*(?:&|\band\b|\bwith\b|\bshowing\b|[,/+;:()])\s*")
+JOINED = re.compile(r"\s*(?:&|and|/|,)\s*(?:as\s+)?")
+FACES = ("ceiling plan", "structure plan", "foundation plan")     # another plan of the same floor: such a word by "<floor> plan" is a doubt, a roof or a schedule is not
 
 
 @dataclass(frozen=True)
@@ -41,29 +55,81 @@ class Said:
     part: str = ""
     parts: int = 0                 # "part 1 of 2": two
     twice: tuple[int, str] | None = None      # a level's number and its floor, where the title says both
+    also: tuple[str, ...] = ()     # what else it names: other kinds, the other status
+    doubt: str = ""                # the kind it may be instead
 
 
 def plain(text: str) -> str:
-    return " ".join(re.sub(r"[_\s]+", " ", text.lower()).strip(" .:-").split())
+    return flat(text)
 
 
 def has(text: str, phrases) -> bool:
-    return any(re.search(rf"(?<![\w&]){re.escape(p)}(?![\w&])", text) for p in phrases)
+    return any(re.search(_whole(p), text) for p in phrases)
+
+
+def _whole(phrase: str) -> str:
+    return rf"(?<![\w&]){re.escape(phrase)}(?![\w&])"
+
+
+@dataclass(frozen=True)
+class Named:
+    """Everything a title names, nothing chosen."""
+    low: str
+    floors: Read
+    a_floors_plan: tuple[int, int] | None        # where "<floor> plan" stands
+    kinds: tuple[str, ...]                       # in the order of the word list, outside "<floor> plan"
+    purposes: tuple[tuple[str, int], ...]
+    statuses: tuple[tuple[str, int, int], ...]   # and where each stands
+
+
+def named(text: str) -> Named:
+    low = plain(text)
+    floors = read_floors(low)
+    marked = _marked(low, floors)
+    m = A_FLOORS_PLAN.search(marked) if "§" in marked else None
+    rest = low[:m.start()] + " " * (m.end() - m.start()) + low[m.end():] if m else low
+    segments = [s for s in SPLIT.split(rest) if s.strip()] if m else [low]
+    kinds = tuple(k for k, ps in WORDS["kinds"] if has(rest, ps) and not (m and k == "floor plan"))
+    own = [s for s in segments if not m or not any(has(s, ps) for k, ps in WORDS["kinds"] if k != "floor plan")]        # "door" in "and door schedule" is the schedule's
+    purposes = tuple((p, r) for p, r, ps in WORDS["purposes"] if any(has(s, ps) for s in own) and not (m and p == "one room"))      # "Ground Floor Plan - New WC": the floor
+    statuses = tuple(sorted({(s, x.start(), x.end()) for s, ps in WORDS["status"].items() for p in ps for x in re.finditer(_whole(p), low)}, key=lambda x: x[1]))
+    return Named(low, floors, m.span() if m else None, kinds, purposes, statuses)
+
+
+def _marked(low: str, floors: Read) -> str:
+    for a, b in floors.spans:
+        low = low[:a] + "§" + " " * (b - a - 1) + low[b:]
+    return low
 
 
 def said(text: str) -> Said:
-    """Every title is read the same way, the drawing's own or the sheet's."""
-    low = plain(text)
-    kind = next((k for k, ps in WORDS["kinds"] if has(low, ps)), "")
-    storeys = storeys_in(low)
-    if not kind and storeys and all(w in STOREY_WORDS or w.isdigit() for w in re.findall(r"[\w&-]+", low)):
+    """Every title is read the same way, the drawing's own or the sheet's; and here alone is chosen what it is, of all it names."""
+    n = named(text)
+    storeys = storeys_in(n.low)
+    kind, doubt = n.kinds[0] if n.kinds else "", ""
+    if n.a_floors_plan:                                               # whatever else is named
+        kind, doubt = "floor plan", next((k for k in n.kinds if k in FACES), "")
+    elif storeys and kind not in ("", "floor plan") and re.search(rf"\b(?:sections?|elevations?|details?|schedules?) {DRAWN}\b", n.low):
+        kind, doubt = "floor plan", kind                              # "Ground Floor Section Plan"
+    elif not kind and storeys and all(w in STOREY_WORDS or w.isdigit() for w in re.findall(r"[\w&-]+", n.low)):
         kind = "floor plan"                                           # "GROUND FLOOR" under a plan
-    purpose, rank = next(((p, r) for p, r, ps in WORDS["purposes"] if ps and has(low, ps)), ("general", 0))
-    status = next((s for s, ps in WORDS["status"].items() if has(low, ps)), "")
-    if has(low, WORDS["status"]["proposed"]):
-        status = "proposed"
-    b, p = BUILDING.search(low), PART.search(low)
-    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "") if p else "", int(p[2] or p[4] or 0) if p else 0, said_twice(low))
+    purpose, rank = n.purposes[0] if n.purposes else ("general", 0)
+    if doubt and rank == 0:
+        purpose, rank = f"a floor plan or a {doubt}", 1
+    status = _status(n)
+    b, p = BUILDING.search(n.low), PART.search(n.low)
+    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "") if p else "", int(p[2] or p[4] or 0) if p else 0, said_twice(n.low),
+                tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt)
+
+
+def _status(n: Named) -> str:
+    """The word next to the floor: "Proposed Rear Extension - Existing Ground Floor Plan" is existing. "Existing and Proposed" is the proposed one, drawn on the old."""
+    names = {s for s, *_ in n.statuses}
+    if len(names) < 2 or not n.floors.spans or any(JOINED.fullmatch(n.low[a[2]:b[1]]) for a, b in pairwise(n.statuses)):
+        return "proposed" if "proposed" in names else next(iter(names), "")
+    a, b = n.a_floors_plan or n.floors.spans[0]
+    inside = [s for s in n.statuses if a <= s[1] < b]
+    return min(inside or n.statuses, key=lambda s: (max(a - s[2], s[1] - b, 0), s[0] != "proposed"))[0]
 
 
 def _known() -> set[str]:
@@ -87,11 +153,16 @@ def is_title(text: str) -> bool:
     """Whether a printed line reads as a drawing's title: short, names a kind, few words that no list knows."""
     low = plain(text)
     words = re.findall(r"[^\W\d_]{2,}[\w&'-]*", low)
-    if DATE.search(low) or has(low, WORDS["sentence_words"]) or not (has(low, WORDS["title_nouns"]) or set(low.split()) <= STOREY_WORDS):
+    if DATE.search(low) or has(re.sub(r"§\s*to\s+§", "§", _marked(low, read_floors(low))), WORDS["sentence_words"]) or not (has(low, WORDS["title_nouns"]) or set(low.split()) <= STOREY_WORDS):
         return False
     if not words or len(low.split()) > MOST_WORDS or low.endswith((",", ";")) or has(low, WORDS["level_words"]) and not has(low, ["plan", "layout"]):
         return False
     return bool(said(text).kind) and sum(w not in KNOWN for w in words) <= MOST_STRANGE
+
+
+def strange(text: str) -> tuple[str, ...]:
+    """The words of a title that no list knows."""
+    return tuple(w for w in re.findall(r"[^\W\d_]{2,}[\w&'-]*", plain(text)) if w not in KNOWN)
 
 
 def coded(number: str) -> tuple[str, str, str, str]:
@@ -105,7 +176,9 @@ def coded(number: str) -> tuple[str, str, str, str]:
 
 def kinds_in(text: str) -> tuple[str, ...]:
     """Every kind of drawing a title names: "Ground Floor Plan and Sections" two, "Reflected Ceiling Plan" one."""
-    got = [next((k for k, ps in WORDS["kinds"] if has(s, ps)), "") for s in re.split(r"\s*(?:&|\band\b|[,/+;])\s*", plain(text))]
+    got = [said(s).kind if named(s).a_floors_plan else next((k for k, ps in WORDS["kinds"] if has(s, ps)), "") for s in re.split(r"\s*(?:&|\band\b|[,/+;])\s*", plain(text))]
+    if named(text).a_floors_plan and "floor plan" not in got:         # "Ground Floor and Roof Plan"
+        got.insert(0, "floor plan")
     return tuple(dict.fromkeys(k for k in got if k))
 
 
@@ -125,4 +198,4 @@ def scales_in(text: str) -> list[tuple[int, str]]:
     return [(int(m[1]), (m[2] or "").upper()) for m in SCALE.finditer(text) if int(m[1]) in SCALES]
 
 
-__all__ = ["KINDS", "NOT_TO_SCALE", "WORDS", "Said", "coded", "has", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in"]
+__all__ = ["KINDS", "NOT_TO_SCALE", "WORDS", "Said", "coded", "has", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in", "strange"]

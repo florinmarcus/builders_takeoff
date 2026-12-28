@@ -262,6 +262,9 @@ where its title counts two.
   where no label says it, and the record says so. A sheet that a file is named after is not asked for as missing.
 - **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table;
   "D. First Floor Garden Elevation" between C and E is a line of a list.
+- **A title says all it names, and one place chooses** (`titles.said`). "<floor> plan" makes a floor plan whatever else is named: "Ground Floor Plan and Site Plan", "... with Roof Terrace", "... - New WC". The
+  other words are kept (`also`). A word for another plan of the same floor ("- Steelwork"), or a plan of a section ("Ground Floor Section Plan"), is a doubt: such a plan goes behind a plain one, and alone it is asked about.
+  Existing or proposed is the word next to the floor: "Proposed Rear Extension - Existing Ground Floor Plan" is existing. Words we do not know are a note in the reason of the only plan of a floor.
 - **Two lines, one title.** "FIRST FLOOR" over "CEILING PLAN", "GROUND FLOOR PLAN" over "AS EXISTING": lines of one height, one under the other, are joined before anything is read, unless each names
   a kind of drawing itself.
 - **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says; where the two give different level numbers, the drawing's own stays. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a

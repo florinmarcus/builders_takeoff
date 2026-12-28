@@ -202,7 +202,7 @@ def settings(job: Job, choice: Choice, scales: dict[str, ScaleSaid]) -> list[dic
     doc.save(blank_pdf)
     blank_walls.write_text(json.dumps({"types": {}, "walls": {}}))
     live = [d for p in job.pages if not p.instead for d in p.drawings]
-    doors = list(dict.fromkeys(str(job.one_page(d.page)) for d in live if d.said.kind == "schedule" and re.search(r"\bdoors?\b", d.title, re.IGNORECASE)))
+    doors = list(dict.fromkeys(str(job.one_page(d.page)) for d in live if "schedule" in (d.said.kind, *d.said.also) and re.search(r"\bdoors?\b", d.title, re.IGNORECASE)))
     out, many = [], len({p.building for p in choice.plans}) > 1
     for p in choice.plans:
         d, s = job.drawing(p.drawing), scales[p.drawing]

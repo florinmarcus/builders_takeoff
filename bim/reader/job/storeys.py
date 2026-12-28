@@ -7,6 +7,7 @@ import json
 import re
 from collections import Counter
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
 WORDS: dict = json.loads(Path(__file__).with_name("front_words.json").read_text())
@@ -21,6 +22,8 @@ CODE = r"(?:lg|ug|gf|g|b\d{0,2})"
 LETTER = re.compile(rf"\b(?:levels?|floors?|lvl)\s+(?=[\d\s,&-]*(?:\s*(?:to|and)\s*)?{CODE}\b)({CODE}|\d{{1,2}})\b((?:\s*(?:-|to|&|and|,)\s*(?:{CODE}|\d{{1,2}})\b(?!\s*(?:of|:)))*)")
 # not "Level 21.350", a height, nor "L41/12", a clause
 NUMBER = re.compile(r"\b(?:levels?|floors?|lvl|l)\s*(-?\d{1,2})\b(?!\.\d|/\d)((?:\s*(?:-|to|&|and|,)\s*\d{1,2}\b(?!\s*(?:of|:)))*)")
+RANGE = re.compile(r"\s+to\s+|-")                      # "first to third", "1st-3rd"; not "ground floor - first floor"
+STREET = re.compile(r"\b\w+\s+(?:avenue|street|road|lane|drive|close|way|crescent)\b")      # "12 First Avenue"
 BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
 
 
@@ -52,50 +55,80 @@ def _run(first: str, more: str) -> tuple[list[str], list[int]]:
     return floors, numbers
 
 
-def _read(text: str) -> tuple[list[str], list[int], str]:
-    """(floors named by words, floors named by numbers, what stands between them)."""
-    low = SCALE_LIKE.sub(" ", " ".join(re.sub(r"[_\s]+", " ", text.lower()).split()))
+@dataclass(frozen=True)
+class Read:
+    """The floors one line names, and where they stand in it."""
+    words: tuple[str, ...]                       # floors named by words or codes
+    numbers: tuple[int, ...]                     # and by a level's number
+    between: str
+    spans: tuple[tuple[int, int], ...]           # in the line as `flat` leaves it
+
+
+def flat(text: str) -> str:
+    return " ".join(re.sub(r"[_\s]+", " ", text.lower()).strip(" .:-").split())
+
+
+def _out(pattern: str | re.Pattern, low: str, mark: str = " ") -> str:
+    """Taken out, and every other sign stays where it stood."""
+    return re.sub(pattern, lambda m: mark + " " * (len(m[0]) - 1), low)
+
+
+def read_floors(text: str) -> Read:
+    low = _out(STREET, _out(SCALE_LIKE, flat(text)))
     for p in WORDS["no_storey"]:                                     # "second fix", "loft conversion - first floor": not where the line names a floor besides
-        rest = re.sub(rf"(?<!\w){re.escape(p)}(?!\w)", " | ", low)
-        if rest != low and any(_read(rest)[:2]) or p in WORDS["never_storey"]:
+        rest = _out(rf"(?<!\w){re.escape(p)}(?!\w)", low, "|")
+        if rest != low and (p in WORDS["never_storey"] or read_floors(rest).spans):
             low = rest
-    named: list[tuple[int, str]] = []
+    named: list[tuple[int, int, tuple[str, ...]]] = []
 
     def take(pattern: str | re.Pattern, name) -> None:
         nonlocal low
         for m in re.finditer(pattern, low):
-            named.append((m.start(), name(m)))
-        low = re.sub(pattern, lambda m: "|" + " " * (len(m[0]) - 1), low)
-    take(CELLAR, lambda m: _name(-int(m[1])))
-    numbers = []
+            named.append((m.start(), m.end(), name(m)))
+        low = _out(pattern, low, "|")
+    take(CELLAR, lambda m: (_name(-int(m[1])),))
+    numbers: list[int] = []
     for m in LETTER.finditer(low):
         floors, more = _run(m[1], m[2])
-        named += [(m.start(), f) for f in floors]
+        if floors or more:
+            named.append((m.start(), m.end(), tuple(floors)))
         numbers += more
     low = LETTER.sub(lambda m: ("&" if m[2] else "|") + " " * (len(m[0]) - 1), low)
-    take(NTH, lambda m: _name(int(m[1])))
+    take(NTH, lambda m: (_name(int(m[1])),))
     for p, s in PHRASES:
-        take(rf"(?<![\w&]){re.escape(p)}(?![\w&])", lambda m, s=s: s)
+        take(rf"(?<![\w&]){re.escape(p)}(?![\w&])", lambda m, s=s: (s,))
     for m in NUMBER.finditer(low):
         more = [int(x) for x in re.findall(r"\d+", m[2])]
         numbers += [int(m[1]), *(range(int(m[1]) + 1, more[-1] + 1) if more and re.search(r"-|to", m[2]) else more)]
-        named.append((m.start(), ""))
-    at = [i for i, _ in named]
-    return list(dict.fromkeys(s for _, s in sorted(named) if s)), list(dict.fromkeys(numbers)), low[min(at):max(at) + 1] if at else ""
+        named.append((m.start(), m.end(), ()))
+    named.sort()
+    words: list[str] = []
+    for k, (start, _, floors) in enumerate(named):                   # "first to third floor": the second too
+        if k and floors and words and RANGE.fullmatch(low[named[k - 1][1]:start].replace("|", " ")) and named[k - 1][2]:
+            words += _fill(words[-1], floors[0])
+        words += floors
+    return Read(tuple(dict.fromkeys(words)), tuple(dict.fromkeys(numbers)), low[named[0][0]:named[-1][0] + 1] if named else "", tuple((a, b) for a, b, _ in named))
+
+
+def _fill(a: str, b: str) -> list[str]:
+    """The floors between two; none where one of them is no whole number of floors from the ground."""
+    x, y = height(a)[0], height(b)[0]
+    whole = x == int(x) and y == int(y) and "attic" not in (a, b)
+    return [_name(n) for n in range(int(min(x, y)) + 1, int(max(x, y)))] if whole else []
 
 
 def storeys_in(text: str) -> tuple[str, ...]:
     """Every floor a line names; "level 1" where it gives a number. One floor said both ways ("Ground Floor - Level 0") goes by its word."""
-    words, numbers, between = _read(text)
-    if len(words) == len(numbers) == 1 and not BOTH.search(between):
-        return tuple(words)
-    return (*words, *(f"level {n}" for n in numbers))
+    got = read_floors(text)
+    if len(got.words) == len(got.numbers) == 1 and not BOTH.search(got.between):
+        return got.words
+    return (*got.words, *(f"level {n}" for n in got.numbers))
 
 
 def said_twice(text: str) -> tuple[int, str] | None:
     """(number, floor) where one title gives both for one floor."""
-    words, numbers, between = _read(text)
-    return (numbers[0], words[0]) if len(words) == len(numbers) == 1 and not BOTH.search(between) else None
+    got = read_floors(text)
+    return (got.numbers[0], got.words[0]) if len(got.words) == len(got.numbers) == 1 and not BOTH.search(got.between) else None
 
 
 def number_of(storey: str) -> int | None:
@@ -131,4 +164,4 @@ def height(storey: str) -> tuple[float, str]:
     return (-float(n[0]) if storey.startswith("basement") else float(n[0])) if n else 999.0, storey
 
 
-__all__ = ["LEVELS", "STOREYS", "STOREY_WORDS", "WORDS", "coded_floor", "floor_of", "ground_level", "height", "number_of", "said_twice", "storeys_in"]
+__all__ = ["LEVELS", "STOREYS", "STOREY_WORDS", "WORDS", "coded_floor", "flat", "floor_of", "ground_level", "height", "number_of", "read_floors", "said_twice", "storeys_in"]

@@ -536,3 +536,30 @@ def test_a_plan_its_words_name_goes_before_one_only_the_ai_named(go):
     rich = one("", "QX/309", rooms=("Kitchen", "Lounge", "Bathroom", "Hall"))
     got = go(ai=seen, words=poor, picture=rich)
     assert got.plans == {"ground": "words.pdf"} and "which plan of a floor to measure" in got.asked
+
+
+# ---- the second sweep: causes A to I ---------------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("title", ["Ground Floor Plan with Roof Terrace", "Ground Floor Plan showing Roof Over", "Ground Floor Plan & External Works", "Ground Floor Plan and Door Schedule", "Ground Floor Plan - New WC and Shower Room", "Ground Floor and Site Plan"])
+def test_a_floors_plan_whatever_else_its_title_names(go, title):
+    got = go(a=one(title), b=one("Ground Floor Furniture Plan", "QX/309"))
+    assert got.plans == {"ground": "a.pdf"} and not got.asked
+    assert go(a=one("Plans", own=title), b=first()).plans == {"ground": "a.pdf", "first": "b.pdf"}
+
+
+def test_a_plan_that_may_be_something_else_is_asked_about(go):
+    got = go(a=one("Ground Floor Section Plan"), b=one("Ground Floor Furniture Plan", "QX/309"))
+    assert "which plan of a floor to measure" in got.asked
+    assert "a floor plan or a structure plan" in go(a=one("Ground Floor Plan - Steelwork")).asked["only a poorer plan of a floor"]
+    assert go(a=one("Ground Floor Plan - Steelwork"), b=ground("QX/309")).plans == {"ground": "b.pdf"}
+
+
+@pytest.mark.parametrize("title", ["Proposed Rear Extension - Existing Ground Floor Plan", "Existing Ground Floor"])
+def test_the_status_is_the_word_next_to_the_floor(go, title):
+    assert "only an existing plan of a floor" in go(a=one(title)).asked
+
+
+def test_a_word_we_do_not_know_is_a_note_by_the_only_plan(go):
+    got = go(a=one("Ground Floor Acoustic Plan"))
+    assert not got.asked and "acoustic" in got.rec["plans"][0]["why"]
+    assert "do not know" not in go(a=ground()).rec["plans"][0]["why"]

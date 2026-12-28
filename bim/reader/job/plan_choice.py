@@ -31,7 +31,7 @@ from bim.reader.job.storeys import (
     storeys_in,
 )
 from bim.reader.job.title_block import within
-from bim.reader.job.titles import KINDS, has, plain
+from bim.reader.job.titles import KINDS, has, plain, strange
 
 DETAIL = 25                     # a plan at 1:25, 1:20 or larger is a detail where the floor has another
 LEAST_M2 = 10.0                 # no floor of a building is smaller
@@ -228,7 +228,9 @@ def _one_floor(house: str, storey: str, group: list[Drawing], dims: Mapping[str,
             named = "of those that name their rooms " if same[0].rooms else ""
             out.questions.append(Question("which plan of a floor to measure", f"{len(same)} plans show {where}, and nothing on them says which one counts.", tuple(f"{d.id}: {d.title}" for d in same),
                                           f"Every quantity of {where}.", f"{one.id} is used: {named}it prints the most dimensions ({', '.join(f'{d.id} {dims.get(d.id, 0)}' for d in same)}).", **_where(same)))
-        if one.said.rank > 1:
+        if len(group) == 1 and (words := strange(one.title)) and one.said.rank == 0:      # a purpose may stand in a word we do not know: a note, no question
+            why += f"; its title also says {', '.join(words)}, which we do not know"
+        if one.said.rank > 1 or one.said.doubt and len(same) == 1:
             out.questions.append(Question("only a poorer plan of a floor", f"The only plan of {where} is one for {one.said.purpose}.", ("measure from it", "a general plan will be sent"),
                                           f"Every quantity of {where}: such a plan may leave walls and doors out.", "It is measured from.", **_where([one])))
         if one.said.status == "existing":
