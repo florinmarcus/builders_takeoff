@@ -59,6 +59,8 @@ the **BIM model** is the building we build, the **IFC file** its saved format, a
 6. **No personal data** in git or stored records. 7. **Secrets never printed**: keys live in AWS Parameter Store.
 8. **Plain English**, short sentences, diagrams first (Mermaid). **Replies to Florin: caveman style** (tiny words,
    facts, numbers and asks first; never drop a fact, risk or ask). Code, commits and docs stay plain English.
+   **Every answer, from any agent, says where it stands**: the code (`file:line`, with the class, method or script) and, or, the design page and its
+   diagram. One line at the end will do; not built or no code behind it: say that.
 9. **Small steps.** Florin decides product and scope. Every piece has a brief with an item ID; no brief: the developer asks the manager.
    The manager owns git and the gates, and settles a clash of ADR numbers.
 10. **Two environments, kept apart.** Ours builds and tests; the firm's uses the product. Nothing from the firm's

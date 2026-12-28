@@ -73,3 +73,4 @@ becomes a question.
 | W4.8 | Part B and C of W4.6: shorter pages, one page a pull request; a word-count test; the trial with two paper tasks | developer | in progress (27 Dec): steps 1 (PR #204), 4 (as W4.9, PR #205) and 5 (PR #206) done; step 6: handover and this page (PR #207), then AGENTS.md. Left: steps 2 and 3, the word-count test, the trial, once W1.274 and W1.276 are in: [brief](briefs/W4.8.md) |
 | W4.10 | Biggest money first: principle 9, its detail on the questions page, ADR 0124; the code is P340 | manager | done (28 Dec) |
 | W4.11 | The whole effort ranked by money: [where the money is](../architecture/results/money.md), the order above, the parking lot | manager | done (28 Dec) |
+| W4.12 | [Discovery](../architecture/design/discovery.md) gets a design page; every agent's answer says where it stands (AGENTS.md, rule 8) | manager | done (28 Dec) |
