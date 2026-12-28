@@ -673,3 +673,23 @@ def test_two_schedules_under_one_number_are_a_question(go):
     a, b = (one("Door Schedule", "QX/12", rev=r, plan=False, after=note(n)) for r, n in (("A", "D01 838"), ("B", "D01 926")))
     got = go(g=ground(), a=a, b=b)
     assert list(got.asked) == ["a sheet that may be an old one"] and len(got.rec["handed_on"]) == 2
+
+
+UPSTAIRS = ("Bedroom", "Landing", "Study")
+
+
+@pytest.mark.parametrize("kind", ["other", "detail", "section", "3d view"])
+def test_the_ai_alone_drops_no_drawing_with_rooms(go, kind):
+    said = {"kind": kind, "storey": "", "status": ""}
+    got = go(ai=said, a=ground(), b=one("Upstairs", "QX/309", rooms=UPSTAIRS))
+    assert kind in got.asked["a drawing with rooms that the AI calls no plan"]
+    assert not go(ai=said, a=ground(), b=one("Upstairs", "QX/309", rooms=("Zork",))).asked
+
+
+def test_a_plan_in_thin_lines_on_a_page_of_its_own_is_asked_about(go):
+    s = Sheet((210, 297))
+    for x, y, r in ((40, 90, "Bedroom"), (90, 95, "Bathroom"), (43, 140, "Study"), (94, 145, "Landing")):
+        s.text(x, y, r)
+    s.text(30, 180, "Upstairs as proposed", 5)
+    got = go(g=ground(), a=s)
+    assert "4 room name(s) on 1 sheet(s)" in got.asked["rooms outside every drawing"] and got.ends["asked"]

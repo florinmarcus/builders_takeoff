@@ -10,7 +10,7 @@ from dataclasses import dataclass, replace
 from bim.reader.job.box_check import outside, reaches_into, widened
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, PageView, hull
-from bim.reader.job.room_names import is_room
+from bim.reader.job.room_names import is_room, only_room_words
 from bim.reader.job.storeys import floor_of, ground_level, number_of
 from bim.reader.job.title_block import Block, read_block, strips, within
 from bim.reader.job.titles import (
@@ -32,6 +32,8 @@ ROUND_MM = 8.0                  # the box: the drawing's patch and this round it
 UNNAMED_MM = 60.0               # a patch so large both ways is a drawing, whether a title names it or not
 LARGE = 0.3                     # a patch near a plan is a part of it (a garage) when it is no larger beside it
 NEAR_MM = 60.0
+BESIDE_MM = 20.0
+COLUMN_MM = 1.0                 # texts whose left edges stand so near each other are in one column
 STRAY = 2                       # room names outside every drawing: one alone is a note
 LIST = 3                        # so many titles on a page with no drawing, or in the frame of a table, are a list
 SERVICES = 3                    # the rank of a plan of pipes and wires
@@ -55,6 +57,7 @@ class Drawing:
     scale_by: str = ""
     to_scale: bool = True
     rooms: int = 0
+    as_a_plan: bool = False        # names two rooms or more the way a plan does: the bare name, and in no table
 
     @property
     def storey(self) -> str:
@@ -128,20 +131,41 @@ def one_a_cause(asks: Iterable[Question]) -> list[Question]:
 def read_page(n: int, view: PageView, first_id: int) -> Page:
     block = read_block(view.texts, view.file)
     drawings, stray = _boxes_checked(view, block, _drawings(f"P{n}", view, block, first_id))
-    return Page(f"P{n}", view, block, drawings, stray=stray)
+    return Page(f"P{n}", view, block, tuple(replace(d, as_a_plan=_names_rooms(d.box, view.texts)) if d.box else d for d in drawings), stray=stray)
+
+
+def _names_rooms(box: Box, texts: Sequence[TextItem]) -> bool:
+    return len({plain(t.text) for t in texts if within(t.box, box) and only_room_words(t.text)}) >= STRAY and not _is_table(box, texts)
 
 
 def _boxes_checked(view: PageView, block: Block, drawings: list[Drawing]) -> tuple[tuple[Drawing, ...], tuple[Box, ...]]:
     """Rule 2: a room's name outside every box belongs to a plan we cut, or to one we did not see."""
     rooms = [t for t in view.texts if is_room(t.text)]
     boxed = [d for d in drawings if d.box]
-    if not any(d.said.kind in ("", "floor plan") for d in boxed):
-        return tuple(drawings), ()
     names, blank = [t for t in rooms if len(t.text.split()) <= NAME_WORDS and not t.turned], [block.zone] if block.zone else []
+    if not any(d.said.kind in ("", "floor plan") for d in boxed):      # no plan here to widen: names in a column are a list of rooms, others may be a plan in thin lines
+        left = [t for t in _not_in_columns(outside(names, [d.box for d in boxed], blank, 0.5)) if only_room_words(t.text) and not _in_a_row(t, view.texts)]
+        return tuple(drawings), tuple(t.box for t in left) if len({plain(t.text) for t in left}) >= STRAY else ()
     boxes = widened(view, [d.box for d in boxed], outside(names, [d.box for d in boxed], blank))
     left = outside(names, boxes, blank, 0.5)                          # "Kitchen appliances" by a plan with a kitchen is a note: lines alone make it a room
     new = {d.id: _grown(b, view) if b != d.box else b for d, b in zip(boxed, boxes, strict=True)}
     return tuple(replace(d, box=new[d.id], rooms=sum(within(t.box, new[d.id]) for t in rooms)) if d.box else d for d in drawings), tuple(t.box for t in left) if len(left) >= STRAY else ()
+
+
+def _not_in_columns(texts: Sequence[TextItem]) -> list[TextItem]:
+    """Without those that stand in a column, three or more straight under each other: a table or a list."""
+    return [t for t in texts if sum(abs(o.box[0] - t.box[0]) <= COLUMN_MM for o in texts) < 3]
+
+
+def _in_a_row(t: TextItem, texts: Sequence[TextItem]) -> bool:
+    """Words that are no room stand right beside it: a line of a table or a sentence."""
+    return any(o.id != t.id and not o.turned and not is_room(o.text) and max(o.box[0] - t.box[2], t.box[0] - o.box[2]) < BESIDE_MM and min(t.box[3], o.box[3]) - max(t.box[1], o.box[1]) > 0.5 * t.height for o in texts)
+
+
+def _is_table(p: Box, texts: Sequence[TextItem]) -> bool:
+    """Most of its texts stand in columns; a plan's do not."""
+    inside = [t for t in texts if within(t.box, p)]
+    return len(inside) >= 4 and 2 * len(_not_in_columns(inside)) <= len(inside)
 
 
 def _own_scale(t: TextItem, texts: Sequence[TextItem]) -> tuple[tuple[int, str], ...]:
@@ -210,14 +234,11 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
     clear = [s for s in blank if s == block.zone or not any(reaches_into(view, p, s) for p in found if _is_large(p))]
     if clear != blank:
         found = view.patches(clear)
-    held = [p for p in found if any(_holds(p, t.box) for t in tables)]
+    held = [p for p in found if any(_holds(p, t.box) for t in tables) and (not _is_large(p) or _is_table(p, view.texts))]
     patches = [p for p in found if p not in held]
 
     def named(p: Box) -> int:
         return sum(within(t.box, p) for t in rooms)
-    plan_named = any(s.kind == "floor plan" for _, s, _ in drawn) or not drawn and "floor plan" in kinds_in(block.title)
-    if plan_named and not any(_is_large(p) for p in patches):          # a table's title stands over the only plan there is
-        patches = sorted([*patches, *(p for p in held if _is_large(p) and named(p) >= 2)], key=lambda p: -area(p))
     given = _whose(drawn, [p for p in patches if sum(within(t.box, p) for t, _, _ in drawn) < LIST])      # a frame round three titles is a table of drawings, or several plans: no one title is its name
     left = [p for p in patches if p not in given.values()]
     out: list[Drawing] = []

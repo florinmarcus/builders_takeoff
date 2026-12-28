@@ -238,7 +238,10 @@ flowchart TB
 | left out | with the reason: the same file twice, an older revision, a demolition plan, an existing plan beside a proposed one, a site plan, a page of words, ... |
 
 A line with no end is a fault of ours, and the run stops with an error that names it: no kind of drawing has a silent way out. A file that is no PDF, does not open, is locked or has no
-page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name.
+page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name. Smaller ones, and one or no room name in thin lines
+alone, get no line of their own: only their page has one.
+
+**The AI's word alone drops no drawing with rooms.** What it calls a detail, a section or a picture, and that names two rooms or more the way a plan does (the bare name, and in no table), is asked about. A table: most of its words stand in columns.
 
 A page with three titles or more and no drawing, or only a table the AI calls "other", is a list of the job's drawings, not a sheet whose plans we lost.
 
@@ -255,9 +258,10 @@ joist plan, a door schedule, a level printed on a section of that building, one 
   darker one lies. Two patches whose boxes lie over one another by a tenth of the smaller are one drawing. So lines and pictures, dark and pale, go one way.
 - **The title block is not looked at**, nor the strip along the side or foot of the page it stands in, unless a drawing reaches into that strip: its title, a room of it, or its lines, which end 15 mm or more short of the page's edge.
 - **One patch, one drawing.** A patch under 60 mm one way, with a room's name in it, close to a plan (a store) goes into its box. A larger one never does: it is a drawing with no name, so the
-  AI names it or it is asked about. Nor does a frame round three titles or more take one of them: it is a table of drawings, or several plans.
+  AI names it or it is asked about. A large patch under the title of a schedule is the schedule only where it is a table; else it is a drawing with no name. Nor does a frame round three titles or more take one of them: it is a table of drawings, or several plans.
 - **Checked from outside.** A room's name that stands outside every box, and in no table or list, belongs to a plan we cut. Where the lines round it hang together with a plan, or lie within 12 mm of it, the box grows
-  to that side; never over another drawing. Two names or more that no lines join, on the sheet of a plan we measure, are a question. One is a note, and so is a name within 45 mm of a box that says again a room in it.
+  to that side; never over another drawing. Two names or more that no lines join, on the sheet of a plan we measure, are a question; so are two on any sheet with no plan on it, where each is a bare name,
+  not in a column of three and not in a row of words. One is a note, and so is a name within 45 mm of a box that says again a room in it.
 
 **3. Titles.**
 

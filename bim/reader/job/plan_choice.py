@@ -142,11 +142,12 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
     for (house, storey), group in sorted(_floors(plans).items(), key=lambda f: (f[0][0], height(f[0][1]))):
         _one_floor(house, storey, group, dims, byp, roofs, out)
     drawing = {d.id: d for d in drawings}
-    stray = [(p, byp[drawing[p.drawing].page]) for p in out.plans]
-    cut = {page.id: page for _, page in stray if page.stray and not any((page.id, None) in q.where for q in out.questions)}
+    measured = {drawing[p.drawing].page for p in out.plans}
+    cut = [p for p in pages if p.stray and not p.instead and (p.id in measured or not any(d.box and d.said.kind in ("", "floor plan") or d.named_by == "the AI" for d in p.drawings))
+           and not any((p.id, None) in q.where for q in out.questions)]
     if cut:
-        out.questions.append(Question("rooms outside every drawing", f"{sum(len(p.stray) for p in cut.values())} room name(s) stand on the sheets of the plans we measure, outside every drawing we found.", ("they are part of the plan", "they are of no floor"),
-                                      "Rooms may be missing from the plan.", "They are left out.", tuple((p.id, _round(hull(p.stray))) for p in cut.values())))
+        out.questions.append(Question("rooms outside every drawing", f"{sum(len(p.stray) for p in cut)} room name(s) on {len(cut)} sheet(s) stand outside every drawing we found.", ("they are part of a plan", "they are of no floor"),
+                                      "Rooms, or a plan, may be missing.", "They are left out.", tuple((p.id, _round(hull(p.stray))) for p in cut), tuple(d.id for p in cut for d in p.drawings if not d.box and not d.said.kind)))
     used = {p.ceiling for p in out.plans}
     alone = [d for d, _ in roofs.values() if d.id not in used]
     out.questions += _no_plan(pages, out.plans, out.questions)
@@ -183,6 +184,10 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
         out.questions.append(Question("drawings nobody has named", f"{len(none)} drawing(s) have no title we can read, and were not looked at in time or could not be told.", ("look at them", "carry on without them"),
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(none)))
     out.left_out += [(d.id, "a page of words, no drawing on it") for d in drawings if not d.said.kind and d.id not in unnamed]
+    told = [d for d in drawings if d.named_by == "the AI" and d.as_a_plan and d.said.kind not in ("", "floor plan", MIXED) and not (d.said.kind == "ceiling plan" and d.storey)]
+    if told:                                                          # the AI's word alone drops no drawing with rooms on it
+        out.questions.append(Question("a drawing with rooms that the AI calls no plan", f"{'; '.join(f'{d.id}: {d.said.kind}' for d in told)}. No title says so, and two rooms or more are named on it.", ("they are no floor plans", "one of them is a floor plan"),
+                                      "A plan of a floor may be among them.", "They are taken as what the AI calls them.", **_where(told)))
     lists = {p.id for p in pages if sum(d.box is None for d in p.drawings) >= LIST and all(d.said.kind == "other" for d in p.drawings if d.box)}       # a list of the job's drawings; a floor it names that has no plan shows below
     unplaced = [d for d in drawings if d.said.kind == "floor plan" and d.to_scale and d.said.rank == 0 and d.box is None and d.page not in lists
                 and not any(o.page == d.page and o.box and o.named_by == "the sheet's title" and _shows(o) == _shows(d) for o in drawings)       # the sheet's title found the same plan

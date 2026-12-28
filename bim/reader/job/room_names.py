@@ -306,6 +306,12 @@ def is_room(name: str) -> bool:
     return _is_room(name)
 
 
+def only_room_words(name: str) -> bool:
+    """Room words and numbers and nothing more: "Dining Room", "Bedroom 1", not "Bathroom:" or "Bathroom tiles"."""
+    words = re.sub(r"[\s/&+-]+", " ", name.lower()).split()
+    return _is_room(name) and all(w in WORDS["room"] or re.fullmatch(r"\d{1,2}[a-z]?", w) for w in words)
+
+
 def _words(name: str) -> list[str]:
     return [w.strip(".,;:()[]") for w in re.split(r"[\s/&+]+", name.lower().replace("’", "'"))] + [
         w.strip(".,;:()[]") for w in name.lower().replace("’", "'").split()]
@@ -341,4 +347,4 @@ def _inside(t: Text, box) -> bool:
     return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
-__all__ = ["Listed", "Printed", "RoomName", "Text", "area_to_check", "is_room", "room_list", "room_names", "rooms_among"]
+__all__ = ["Listed", "Printed", "RoomName", "Text", "area_to_check", "is_room", "only_room_words", "room_list", "room_names", "rooms_among"]

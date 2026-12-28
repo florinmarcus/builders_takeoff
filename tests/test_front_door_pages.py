@@ -399,3 +399,49 @@ def test_a_title_block_that_runs_another_way(tmp_path, degrees):
     s.doc.save(tmp_path / "a.pdf")
     got = read(tmp_path / "a.pdf")[0].block
     assert (got.number, got.revision, got.size, got.scales) == ("QX/301", "A", "A1", ((50, ""),))
+
+
+def table(s, x, y, rows=5, title="Window Schedule"):
+    s.text(x + 5, y - 4, title, 5)
+    s.wall(x, y, x + 120, y + 12 * rows + 8)
+    for k in range(rows):
+        for c, t in enumerate((f"W{k}", ("Kitchen", "Hall", "Lounge", "Study", "Landing")[k % 5], "1200")):
+            s.text(x + 5 + 40 * c, y + 10 + 12 * k, t)
+    return s
+
+
+@pytest.mark.parametrize("rooms", [("Bedroom", "Landing", "Study"), ("Zork",)])
+def test_a_plan_under_the_title_of_a_table_is_a_drawing(tmp_path, rooms):
+    s = ground()
+    s.plan(480, 100, 200, 260, rooms, dims=False)
+    s.text(500, 94, "Window Schedule", 5)
+    got = only(tmp_path, s).drawings
+    assert {(d.said.kind, d.box is not None) for d in got} == {("floor plan", True), ("schedule", False), ("", True)}
+
+
+def test_a_table_is_no_drawing_whatever_rooms_it_lists(tmp_path):
+    got = only(tmp_path, table(ground(), 480, 100))
+    assert {d.said.kind for d in got.drawings} == {"floor plan", "schedule"} and not got.stray
+
+
+def thin(s, x=400, y=100, rooms=(("Bedroom", 40, 60), ("Bathroom", 140, 80), ("Study", 45, 150), ("Landing", 150, 160))):
+    """A plan in thin lines: no patch."""
+    for a, b in (((0, 0), (200, 0)), ((200, 0), (200, 200)), ((200, 200), (0, 200)), ((0, 200), (0, 0)), ((100, 0), (100, 200))):
+        s.line((x + a[0], y + a[1]), (x + b[0], y + b[1]), 0.1)
+    for r, dx, dy in rooms:
+        s.text(x + dx, y + dy, r)
+    return s
+
+
+def test_rooms_on_a_sheet_without_a_plan_are_kept(tmp_path):
+    s = Sheet()
+    s.wall(60, 100, 250, 200)
+    s.titled(60, 240, "Section A-A")
+    s.block("", "QX/500")
+    assert len(only(tmp_path, thin(s)).stray) == 4
+    assert not only(tmp_path, thin(Sheet(), rooms=(("Bathroom:", 40, 60), ("Kitchen fittings", 140, 80), ("Study", 45, 150)))).stray
+    in_rows = Sheet()                                          # a table in thin lines: a name, and its values behind it
+    for k, r in enumerate(("Kitchen", "Study")):
+        in_rows.text(60, 100 + 20 * k, r)
+        in_rows.text(85, 100 + 20 * k, "12.5 m2 vinyl")
+    assert not only(tmp_path, in_rows).stray
