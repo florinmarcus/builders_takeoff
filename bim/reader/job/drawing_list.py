@@ -4,6 +4,7 @@ Plain code, no AI, no file: pages as `page_view` sees them go in. Design: archit
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, replace
 
@@ -11,7 +12,7 @@ from bim.reader.job.box_check import outside, reaches_into, widened
 from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import Box, PageView, hull
 from bim.reader.job.room_names import is_room, only_room_words
-from bim.reader.job.storeys import floor_of, ground_level, number_of
+from bim.reader.job.storeys import LEVELS, floor_of, ground_level, number_of
 from bim.reader.job.title_block import Block, read_block, strips, within
 from bim.reader.job.titles import (
     NOT_TO_SCALE,
@@ -57,6 +58,7 @@ class Drawing:
     scale_by: str = ""
     to_scale: bool = True
     rooms: int = 0
+    against: tuple[tuple[str, str], ...] = ()      # what else the sheet prints and says another floor or building: (where, what)
     as_a_plan: bool = False        # names two rooms or more the way a plan does: the bare name, and in no table
 
     @property
@@ -336,6 +338,7 @@ def settled(pages: Sequence[Page]) -> list[Page]:
     numbers are buildings: only where one maker's sheets name two (else each maker has a code of its own for the one there is)."""
     said_ = [d.said for p in pages for d in p.drawings]
     zero = ground_level((s for x in said_ for s in x.storeys), (x.twice for x in said_ if x.twice))
+    off = _off_by(pages)
     houses: dict[str, set[str]] = {}
     for x in said_:
         if x.maker:
@@ -351,7 +354,35 @@ def settled(pages: Sequence[Page]) -> list[Page]:
         if s.sheet[0] and not s.part and len(sheets.get((s.kind, s.storeys, s.building, s.purpose, s.status), ())) > 1:      # two sheets of one floor: its parts
             s = replace(s, part=f"sheet {s.sheet[0]}")
         return replace(s, storeys=tuple(dict.fromkeys(floor_of(x, zero) for x in s.storeys)), building="" if one and s.maker else s.building, maker="" if one else s.maker)
-    return [replace(p, ground=zero, drawings=tuple(replace(d, said=told(d.said)) for d in p.drawings)) for p in pages]
+    return [replace(p, ground=zero, drawings=tuple(replace(d, said=told(d.said), against=_against(p, d, zero, off)) for d in p.drawings)) for p in pages]
+
+
+def _off_by(pages: Sequence[Page]) -> int:
+    """How far the levels in the sheet numbers run ahead of the titles, where they do so on two floors or more: ground 01 and first 02 is a way of numbering, no mistake."""
+    pairs = {(int(LEVELS[c] - LEVELS[s[0]]), s[0]) for p in pages for d in p.drawings if len(s := said(d.title).storeys) == 1 and _whole(s[0]) and _whole(c := coded(p.block.number)[1])}
+    ways = Counter(k for k, _ in pairs).most_common(2)
+    return ways[0][0] if ways and ways[0][1] > 1 and (len(ways) == 1 or ways[0][1] > ways[1][1]) else 0
+
+
+def _whole(storey: str) -> bool:
+    return storey in LEVELS and LEVELS[storey] == int(LEVELS[storey]) and storey != "attic"
+
+
+def _against(p: Page, d: Drawing, zero: int | None, off: int) -> tuple[tuple[str, str], ...]:
+    """What else is printed about a plan's floor or building and says another one: (where, what). Only where no other plan of the sheet is of that floor."""
+    if d.said.kind not in ("floor plan", "ceiling plan") or len(d.said.storeys) != 1:
+        return ()
+    mine = floor_of(d.said.storeys[0], zero)
+    others = {floor_of(s, zero) for o in p.drawings if o is not d for s in o.said.storeys}
+    title = said(p.block.title)
+    level, out = coded(p.block.number)[1], []
+    level = next((s for s in LEVELS if _whole(s) and LEVELS[s] == LEVELS[level] - off), level) if off and _whole(level) else level
+    for by, floors in (("the sheet's title", {floor_of(s, zero) for s in title.storeys}), ("the sheet's number", {level} - {""})):
+        if floors and mine not in floors and not floors & others and all(_whole(s) == _whole(mine) for s in floors):
+            out.append((by, " and ".join(sorted(floors))))
+    if title.building and d.said.building and title.building != d.said.building and not any(o.said.building == title.building for o in p.drawings):
+        out.append(("the sheet's title", title.building))
+    return tuple(out)
 
 
 def renamed(page: Page, words: dict[str, tuple[str, str, str]]) -> Page:

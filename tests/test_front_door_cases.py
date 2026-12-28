@@ -693,3 +693,27 @@ def test_a_plan_in_thin_lines_on_a_page_of_its_own_is_asked_about(go):
     s.text(30, 180, "Upstairs as proposed", 5)
     got = go(g=ground(), a=s)
     assert "4 room name(s) on 1 sheet(s)" in got.asked["rooms outside every drawing"] and got.ends["asked"]
+
+
+TWO = "two floors printed for one plan"
+
+
+def test_two_titles_of_two_floors_are_a_question(go):
+    got = go(a=one("Ground Floor Plan", own="First Floor Plan"))
+    assert set(got.plans) == {"first"} and "the sheet's title says ground" in got.asked[TWO]
+    assert TWO not in go(a=one("Ground Floor Plan", own="Ground Floor Plan", after=first_beside)).asked         # both are there
+    assert "plot 2" in go(a=one("Plot 2 Ground Floor Plan", own="Plot 1 Ground Floor Plan")).asked[TWO]
+
+
+def test_a_sheet_number_that_says_another_floor_is_a_question(go):
+    def iso(title, level):
+        return one(title, f"9999-AR-ZZ-{level}-DR-A-2000")
+    assert "the sheet's number says first" in go(a=iso("Ground Floor Plan", "01")).asked[TWO]
+    assert not go(a=iso("Ground Floor Plan", "00"), b=iso("First Floor Plan", "01")).asked
+    assert not go(a=iso("Ground Floor Plan", "01"), b=iso("First Floor Plan", "02")).asked                       # a way of numbering
+    assert not go(a=iso("Attic Plan", "03"), b=iso("Ground Floor Plan", "00")).asked
+
+
+def test_a_floor_told_by_its_number_alone_goes_by_the_way_of_the_others(go):
+    a, b = (one(t, f"9999-AR-ZZ-{n}-DR-A-2000") for t, n in (("Ground Floor Plan", "01"), ("First Floor Plan", "02")))
+    assert "the sheet's number says second" in go(a=a, b=b, c=one("Floor Plan", "9999-AR-ZZ-03-DR-A-2000")).asked[TWO]

@@ -274,8 +274,10 @@ joist plan, a door schedule, a level printed on a section of that building, one 
   Existing or proposed is the word next to the floor: "Proposed Rear Extension - Existing Ground Floor Plan" is existing. Words we do not know are a note in the reason of the only plan of a floor.
 - **Two lines, one title.** "FIRST FLOOR" over "CEILING PLAN", "GROUND FLOOR PLAN" over "AS EXISTING": lines of one height, one under the other, are joined before anything is read, unless each names
   a kind of drawing itself.
-- **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says; where the two give different level numbers, the drawing's own stays. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
+- **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
   sheet called "Steelwork" is a steelwork plan. Not where the sheet names several kinds, a floor plan among them.
+- **Two that differ are asked.** Where a plan's own title, its sheet's title and the level in its sheet number say different floors or buildings, and no other drawing of the sheet is of that floor, it is a question; the own title is believed meanwhile.
+  Numbers that run ahead of the titles on two floors or more ("01" for the ground, "02" for the first) are a way of numbering, no question.
 - **Whose patch.** A title names the patch beside it, one to one, and not one far to its side. All titles of a sheet stand on the same side of their drawings: the side that gives the smallest sum of distances. Of the
   patches left, one that is large takes the sheet's own title, where no title on the sheet says the same already.
 - **What the AI may add.** It is asked about a drawing with no kind or no floor. Its answer fills what the printed words leave open and never changes them: an answer of another kind, or of a floor

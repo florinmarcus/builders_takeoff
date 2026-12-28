@@ -286,6 +286,9 @@ def _one_floor(house: str, storey: str, group: list[Drawing], dims: Mapping[str,
         if one.named_by == "the AI":
             out.questions.append(Question("a floor named from its picture", f"No words we can read name this plan; from its picture it looks like {where}.", ("yes", "no, it is another floor"),
                                           f"Every quantity of {where}.", "It is taken as that floor.", **_where([one])))
+        if one.against:
+            out.questions.append(Question("two floors printed for one plan", f"\"{one.title}\" is taken as {where}, but {' and '.join(f'{by} says {what}' for by, what in one.against)}.", (where, *dict.fromkeys(what for _, what in one.against)),
+                                          f"Every quantity of {where}, and which floor has no plan.", "The drawing's own title is believed.", **_where([one])))
         if one.rooms < ROOMS:
             out.questions.append(Question("a plan with no room names", f"The plan of {where} prints {one.rooms} room name(s) that we can read.", ("the box is right", "the drawing is elsewhere on the sheet"),
                                           "Rooms are named by the words in them.", "It is measured from.", **_where([one])))
