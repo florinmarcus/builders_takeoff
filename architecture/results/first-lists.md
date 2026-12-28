@@ -120,7 +120,7 @@ The list does ask there ("something that may be a room": is there one?), but not
 | F-007, F-011, F-012 | 1 of 3, 3 of 12, 4 of 4 | no line changes |
 
 **A line within 10% is not always right.** On F-012 two mistakes cancel twice: skirting (ours has the wet rooms, theirs does not; three rooms of ours have no line) and doors (a kitchen cupboard door too many, a sliding door too few).
-On F-011's first floor ours has the porch roof as a room and misses the landing, while theirs takes off the floor under wardrobes.
+On F-011's first floor ours has the porch roof as a room (P346) and misses the landing, while theirs takes off the floor under wardrobes.
 
 ### The top floors against the blind counts
 
@@ -153,7 +153,7 @@ Time was left, so their top floors were read too, with their width lists and set
 | Line | Off | Cause | Whose |
 |---|---|---|---|
 | F-009 floors and ceilings | -43%, -32% | Refused walls (P347): the attic's outside walls are 700 mm thick, so all three rooms are lost, and the hall and a bathroom below. With one limit: -21% and -5%. The rest of the floors' gap: their line looks like a gross area, walls and all | ours |
-| F-008 floors | +27% | Measured another way: no floor finish of theirs covers the workshop, which is two thirds of the gap. The rest is ours: a whole flat's printed area taken for one room, twice (P286), and a balcony and outside steps taken for rooms. All asked about | the rule |
+| F-008 floors | +27% | Measured another way: no floor finish of theirs covers the workshop, which is two thirds of the gap. The rest is ours: a whole flat's printed area taken for one room, twice (P286), and a balcony and outside steps taken for rooms (P346). All asked about | the rule |
 | F-008 skirting | +29% | Measured another way: ours has bathrooms and the workshop, four fifths of the gap; theirs is timber skirting, with no room list | the rule |
 
 F-008's ceilings are within 10%, but the flat areas counted twice are in there too.

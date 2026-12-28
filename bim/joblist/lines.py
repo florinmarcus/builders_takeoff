@@ -192,7 +192,7 @@ def _rooms(h: Held, st: str) -> list[Line]:
             line(item, v, "m2", (r.id, *holes), (*(m.holes[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
             line(ROOM_WALLS, Value(walls.gross - walls.off, Basis.BY_EYE), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
-                 f"round the room along its walls, {r.height.number:.2f} m from floor to ceiling, read by eye, {_less(walls)}"
+                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, read by eye, {_less(walls)}"
                  + ("; windows are not read, so none is taken off" if any(m.walls[i].external for i in _along(r)) else ""))
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)
@@ -297,11 +297,13 @@ def _walls(h: Held, st: str) -> list[Line]:
     for lo, hi in zip(BANDS_MM, (*BANDS_MM[1:], 1e9), strict=True):
         if band := [w for w in walls if not w.external and lo <= round(w.thickness * 1000, 6) < hi]:
             line(INSIDE_WALL, f"{lo} mm thick and over" if hi == 1e9 else f"{lo} to {hi} mm thick" if lo else f"under {hi} mm thick", band, sum(w.length for w in band), "each wall along its middle, added up")
-            if all(w.height.number is not None for w in band):
-                area, (x, *_) = inside_walls(m, ids := [w.id for w in band]), band
-                how = f"each wall along its middle x {x.height.number:.2f} m high{', taken from the ceiling' if x.height.basis is Basis.ASSUMED else ''}, read by eye; one side; "
+            if high := [w for w in band if w.height.number is not None]:
+                area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
+                how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high"
+                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}, read by eye; one side; "
+                       + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
                 for item, number, said, doors in ((WALL_GROSS, area.gross, "openings not taken off", ()), (WALL_NET, area.gross - area.off, _less(area), area.doors)):
-                    out.append(Line(st, item, out[-1].what, number, "m2", Basis.BY_EYE, (*ids, *doors), _once((*(w.source for w in band), *h.high[x.id], *(m.openings[i].source for i in doors))), how + said))
+                    out.append(Line(st, item, out[-1].what, number, "m2", Basis.BY_EYE, (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said))
     outside = [w for w in walls if w.external]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]

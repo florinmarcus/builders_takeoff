@@ -3,6 +3,7 @@
 **Nobody has to read this page.** It keeps what each run found, as written on the day, oldest first. No rule lives only here: the
 rules are on the [design page](../design/bim-model-inside.md) and on [a whole job](../design/bim-reader-job.md). What is open is in
 the [parking lot](../../requirements/parking-lot.md). "The tester" in these sections is the developer who made the run.
+Areas and wall lengths against a fresh measure, and missed doors by where they were lost: [fresh-measure.md](fresh-measure.md) (W1.296).
 
 <a id="result-of-step-1"></a>
 ### Result of step 1 (W1.228, 26 Dec 2026)
