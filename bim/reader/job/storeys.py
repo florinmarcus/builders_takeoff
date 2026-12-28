@@ -14,18 +14,14 @@ WORDS: dict = json.loads(Path(__file__).with_name("front_words.json").read_text(
 LEVELS: dict[str, float] = {name: level for name, level, _ in WORDS["storeys"]}      # storey: its height among the floors; whole for a counted floor
 PHRASES = sorted(((p, name) for name, _, ps in WORDS["storeys"] for p in ps), key=lambda x: -len(x[0]))      # the longest first: "lower ground" is no "ground"
 STOREY_WORDS = {w for p, _ in PHRASES for w in p.split()} | set(WORDS["storey_filler"])
-SCALE_LIKE = re.compile(r"\b\d+\s*[:/]\s*\d+")
-CELLAR = re.compile(r"\bbasement(?:\s+(?:level|floor))?\s+([1-9])\b(?!\s*(?:of|/))")
-NTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\s+(?:floor|level)\b")
-CODE = r"(?:b\d{1,2}|" + "|".join(sorted(WORDS["level_codes"], key=len, reverse=True)) + ")"
-LETTER = re.compile(rf"\b(?:levels?|floors?|lvl)\s+(?=[\d\s,&-]*(?:\s*(?:to|and)\s*)?{CODE}\b)({CODE}|\d{{1,2}})\b((?:\s*(?:-|to|&|and|,)\s*(?:{CODE}|\d{{1,2}})\b(?!\s*(?:of|:)))*)")
-# not "Level 21.350", a height, nor "L41/12", a clause
-NUMBER = re.compile(r"\b(?:levels?|floors?|lvl|l)\s*(-?\d{1,2})\b(?!\.\d|/\d)((?:\s*(?:-|to|&|and|,)\s*\d{1,2}\b(?!\s*(?:of|:)))*)")
-NO_CODE = {w for part in ("kinds", "purposes", "storeys") for row in WORDS[part] for p in row[-1] for w in p.split()} | {w for part in ("sentence_words", "storey_filler", "title_nouns", "no_codes") for w in WORDS[part]}
-UNKNOWN = re.compile(r"\b(?:(?:levels?|lvl)\s+([a-z]{1,2}(?:\d{1,2}[a-z]?)?|\d{1,2}[a-z]|\d{3,})|floors?\s+(?!a[0-4]\b)([a-z]{1,2}\d{1,2}[a-z]?))\b(?!\s*:|\.\d|/\d)")      # "Level P1", "Level RF", "Level 1A": a level, and nobody knows which
-TO_UNKNOWN = re.compile(r"\b(?:levels?|lvl)\s+\S+\s*(?:to|and|&|,)\s*(?!l\d|b\d|a[0-4]\b)[a-z]{1,2}\d{1,2}\b")      # "Level G to P2", "Levels 1 and P2"
-IN_WORDS = re.compile(rf"\blevels?\s+(?:{'|'.join(WORDS['numbers'])})\b(?:\s*(?:to|and|&|,)\s*(?:{'|'.join(WORDS['numbers'])})\b)*")      # "Levels one to three"
-RANGE = re.compile(r"\s+to\s+|-")                      # "first to third", "1st-3rd"; not "ground floor - first floor"
+JOIN = r"\s*(?:,\s*)?(?:-|\bto\b|&|\band\b|,|/|\+)\s*"
+CODE = rf"(?:-?\d+(?:\.\d+)?[a-z]?\d*|[a-z]{{1,2}}\d{{1,3}}[a-z]?|[a-z]|{'|'.join(WORDS['numbers'])})(?![\w&]|\.\d|-[a-z]{{2}})"      # a number, a letter alone, or the two together: "2", "-1", "7a", "P01", "two"
+NO_VALUE = re.compile(rf"\b\d+\s*(?:{'|'.join(WORDS['counted'])})\b|\b\d{{1,2}}[/.]\d{{1,2}}[/.]\d{{2,4}}\b|\b1\s?[:/]\s?(?:\d,\d{{3}}|\d{{2,4}})\b|\b1:\d\b|\b\d+\.\d{{2,}}|(?<=')s\b|\b(?:{'|'.join(WORDS['no_value'])})(?![\w&])")      # "3 bed", a date, a scale, a height, "n/a"
+PHRASE = "|".join(re.escape(p) for p, _ in PHRASES)
+LEVEL = r"(?:(?:levels?|lvl)(?:\s+|\s*:\s*(?=-?\d)|(?=-?\d))|floors?\s+)"
+NTH = r"\d{1,2}(?:st|nd|rd|th)(?:\s+(?:floor|level))?"
+FLOOR = rf"(?:basement(?:\s+(?:level|floor))?\s+\d{{1,2}}|(?:{LEVEL})?(?:{PHRASE}|{NTH})|{LEVEL}(?!(?:{'|'.join(WORDS['no_codes'])})\b|a[0-4]\b)(?:{CODE}|[a-z]{{2}})|l-?\d{{1,2}})(?![\w]|&e\b)"
+A_RUN = re.compile(rf"(?<![\w&/.]){FLOOR}(?:{JOIN}(?:{FLOOR}|{CODE}|(?:{'|'.join(WORDS['level_codes'])})\b)(?!\s*of\s*\d))*")      # "Levels B1, G and 2", "first to third floor"
 STREET = re.compile(r"\b\w+\s+(?:avenue|street|road|lane|drive|close|way|crescent)\b")      # "12 First Avenue"
 BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
 
@@ -45,22 +41,6 @@ def coded_floor(code: str) -> str:
     return ""
 
 
-def _item(code: str) -> str | int:
-    """One code of a run: a level's number, or a floor; '' where nobody knows it."""
-    return int(code) if code.isdigit() else coded_floor(code)
-
-
-def _run(first: str, more: str) -> tuple[str | int, ...]:
-    """"B1 to B3", "B1, G and 2", "G to 2": floors and level numbers in the order they stand, those between a "to" filled in. One code nobody knows, and the whole run names none."""
-    out = [_item(first)]
-    for by, code in re.findall(rf"(-|\bto\b|&|\band\b|,)\s*({CODE}|\d+)", more):
-        item = _item(code)
-        if item != "" and out[-1] != "" and by in ("-", "to"):
-            out += _fill(out[-1], item)
-        out.append(item)
-    return () if "" in out else tuple(out)
-
-
 @dataclass(frozen=True)
 class Read:
     """The floors one line names, and where they stand in it."""
@@ -72,53 +52,67 @@ class Read:
 
 
 def flat(text: str) -> str:
-    return " ".join(re.sub(r"[_\s]+", " ", text.lower()).strip(" .:-").split())
+    return " ".join(re.sub(r"[_\s]+", " ", re.sub("[\u2010-\u2015]", "-", text.lower())).strip(" .:-").split())
 
 
 def _out(pattern: str | re.Pattern, low: str, mark: str = " ") -> str:
     """Taken out, and every other sign stays where it stood."""
-    return re.sub(pattern, lambda m: mark + " " * (len(m[0]) - 1), low)
+    return re.sub(pattern, lambda m: (mark + " " * len(m[0]))[:len(m[0])], low)
+
+
+def codes_only(text: str) -> str:
+    """The line without the numbers that are no value: "3 bed", dates, scales, heights; every other sign stays where it stood."""
+    return _out(NO_VALUE, text, "|")
+
+
+def left_over(low: str, spans: Iterable[tuple[int, int]]) -> str:
+    """The one rule: a code no reading used that stands by a value read there, straight behind it or joined to it. Then the value is not read."""
+    for a, b in spans:
+        low = low[:a] + "\u00a7" * (b - a) + low[b:]
+    m = re.search(rf"\u00a7(?:{JOIN}|\s+)(?!a[0-4]\b){CODE}(?!\s*of\s*\d)|(?<![\w.]){CODE}\s*(?:\bto\b|&|\band\b|\+)\s*\u00a7", low)
+    return m[0].strip("\u00a7 ") if m else ""
+
+
+def _floor(text: str, before: str) -> str | int:
+    """One floor of a run: its name, or a level's number; '' where no list knows it."""
+    code = re.sub(rf"^(?:{LEVEL}|l(?=-?\d))(?=\S)", "", text)
+    code = WORDS["numbers"].get(code, code)
+    if name := next((s for p, s in PHRASES if p in (text, code)), ""):
+        return name
+    if m := re.fullmatch(r"basement.*?(\d+)|(\d+)(?:st|nd|rd|th).*", code):
+        return _name(-int(m[1]) if m[1] else int(m[2])) if m[1] != "0" else ""
+    if re.fullmatch(r"\d", code) and before.startswith("basement"):      # "Basement 1 and 2"
+        return _name(-int(code))
+    return int(code) if re.fullmatch(r"-?\d{1,2}", code) else coded_floor(code)
+
+
+def _run(text: str) -> list[str | int]:
+    """The floors of a run in the order they stand, those between a "to" filled in. One nobody knows, and the whole run names none."""
+    out: list[str | int] = []
+    pos, before = 0, ""
+    while m := re.compile(rf"({JOIN})?({FLOOR}|{CODE}|\w+)").match(text, pos):
+        by, here = (m[1] or "").strip(", "), _floor(m[2], before)
+        if here == "" or by == "/" and re.fullmatch(CODE, m[2]):      # "1/2": two floors, or the first of two sheets
+            return []
+        if out and (by == "to" or by == "-" and type(out[-1]) is type(here) and (isinstance(here, int) or m[1] == "-")):      # not "ground floor - first floor"
+            out += _fill(out[-1], here)
+        out.append(here)
+        pos, before = m.end(), m[2]
+    return out if pos == len(text) else []
 
 
 def read_floors(text: str) -> Read:
-    low = _out(STREET, _out(SCALE_LIKE, flat(text)))
-    low = IN_WORDS.sub(lambda m: re.sub(r"\b[a-z]+\b", lambda w: WORDS["numbers"].get(w[0], w[0]).ljust(len(w[0])), m[0]), low)
+    low = _out(STREET, codes_only(flat(text)))
     for p in WORDS["no_storey"]:                                     # "second fix", "loft conversion - first floor": not where the line names a floor besides
         rest = _out(rf"(?<!\w){re.escape(p)}(?!\w)", low, "|")
         if rest != low and (p in WORDS["never_storey"] or read_floors(rest).spans):
             low = rest
-    if m := TO_UNKNOWN.search(low):                                   # a run nobody can count names no floor
-        return Read((), (), "", (), m[0])
-    named: list[tuple[int, int, tuple[str | int, ...]]] = []
-    unknown = ""
-
-    def take(pattern: str | re.Pattern, name) -> None:
-        nonlocal low
-        for m in re.finditer(pattern, low):
-            named.append((m.start(), m.end(), name(m)))
-        low = _out(pattern, low, "|")
-    take(CELLAR, lambda m: (_name(-int(m[1])),))
-    for m in LETTER.finditer(low):
-        if items := _run(m[1], m[2]):
-            named.append((m.start(), m.end(), items))
-        else:
-            unknown = m[0]
-    low = LETTER.sub(lambda m: ("&" if m[2] else "|") + " " * (len(m[0]) - 1), low)
-    take(NTH, lambda m: (_name(int(m[1])),))
-    for p, s in PHRASES:
-        take(rf"(?<![\w&]){re.escape(p)}(?![\w&])", lambda m, s=s: (s,))
-    for m in NUMBER.finditer(low):
-        named.append((m.start(), m.end(), (int(m[1]), *_run(m[1].lstrip("-"), m[2])[1:])))
-    unknown = unknown or next((m[0] for m in UNKNOWN.finditer(low) if (m[1] or m[2]) not in NO_CODE), "")
-    named.sort(key=lambda x: x[:2])
-    items: list[str | int] = []
-    for k, (start, _, here) in enumerate(named):                     # "first to third floor": the second too
-        by = RANGE.fullmatch(low[named[k - 1][1]:start].replace("|", " ")) if k else None
-        if by and (by[0].strip() == "to" or isinstance(items[-1], str) and isinstance(here[0], str)):
-            items += _fill(items[-1], here[0])
-        items += here
-    return Read(tuple(dict.fromkeys(i for i in items if isinstance(i, str))), tuple(dict.fromkeys(i for i in items if isinstance(i, int))), low[named[0][0]:named[-1][0] + 1] if named else "",
-                tuple((a, b) for a, b, _ in named), unknown)
+    runs = [(m.start(), m.end(), _run(m[0])) for m in A_RUN.finditer(low)]
+    spans = tuple((a, b) for a, b, _ in runs)
+    items = list(dict.fromkeys(i for *_, r in runs for i in r))
+    unknown = next((low[a:b] for a, b, r in runs if not r), "") or left_over(low, spans)
+    last = max((m.end() for a, b, _ in runs[-1:] for m in re.finditer(rf"{JOIN}", low[a:b])), default=0)
+    return Read(tuple(i for i in items if isinstance(i, str)), tuple(i for i in items if isinstance(i, int)), low[runs[0][0]:runs[-1][0] + last] if runs else "", spans, unknown)
 
 
 def _fill(a: str | int, b: str | int) -> list[str | int]:
@@ -178,4 +172,4 @@ def height(storey: str) -> tuple[float, str]:
     return (-float(n[0]) if storey.startswith("basement") else float(n[0])) if n else 999.0, storey
 
 
-__all__ = ["LEVELS", "STOREY_WORDS", "WORDS", "coded_floor", "flat", "floor_of", "ground_level", "height", "number_of", "read_floors", "said_twice", "storeys_in"]
+__all__ = ["CODE", "JOIN", "LEVELS", "STOREY_WORDS", "WORDS", "coded_floor", "codes_only", "flat", "floor_of", "ground_level", "height", "left_over", "number_of", "read_floors", "said_twice", "storeys_in"]

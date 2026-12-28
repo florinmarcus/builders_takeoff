@@ -82,7 +82,7 @@ def sheet_said(block: Block) -> Said:
         s = replace(s, kind="structure plan")
     elif trade == "services" and s.rank < SERVICES:
         s = replace(s, purpose="services", rank=SERVICES)
-    return _on(replace(s, building=s.building or house, maker=maker if house and not s.building else ""), (level,) if level else ())
+    return _on(replace(s, building=s.building or ("" if s.unread else house), maker=maker if house and not s.building and not s.unread else ""), (level,) if level else ())
 
 
 def _on(s: Said, storeys: tuple[str, ...]) -> Said:
@@ -269,8 +269,8 @@ def _with_sheet(own: Said, sheet: Said, title: str) -> Said:
     """What a drawing's own title leaves out, the sheet's title says: "Ground Floor Plan" on a sheet called "Electric Plans", or "Steelwork"."""
     worse = sheet if sheet.rank > own.rank else own
     kind = sheet.kind if own.kind == "floor plan" and sheet.kind in OF_ITS_SHEET and kinds_in(title) in ((), (sheet.kind,)) else own.kind
-    return replace(_on(own, sheet.storeys), kind=kind, purpose=worse.purpose, rank=worse.rank, status=own.status or sheet.status, building=own.building or sheet.building, maker="" if own.building else sheet.maker,
-                   part=own.part or sheet.part)
+    return replace(_on(own, sheet.storeys), kind=kind, purpose=worse.purpose, rank=worse.rank, status=own.status or sheet.status, building=own.building or ("" if own.unread else sheet.building), maker="" if own.building or own.unread else sheet.maker,
+                   part=own.part or ("" if own.unread else sheet.part), unread=own.unread or sheet.unread, unknown=own.unknown or ("" if own.storeys else sheet.unknown))
 
 
 def _whose(titles, patches: list[Box]) -> dict[int, Box]:

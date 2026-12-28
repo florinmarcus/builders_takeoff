@@ -1,15 +1,18 @@
-"""One page of an upload: its title block, its titles and its drawings, each with a box (W1.287). Sheets drawn here, every name and number invented.
+"""One page of an upload: its title block, its titles and its drawings, each with a box (W1.290). Sheets drawn here, every name and number invented.
 Design: bim-reader-job.md, "The drawing list as built", rules 2, 3 and 4."""
 from __future__ import annotations
+
+import random
 
 import pytest
 
 pymupdf = pytest.importorskip("pymupdf")
 
 from bim.reader.job.drawing_list import settled
+from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import patches_of, thick, view
-from bim.reader.job.storeys import ground_level, storeys_in
-from bim.reader.job.title_block import later
+from bim.reader.job.storeys import WORDS, ground_level, storeys_in
+from bim.reader.job.title_block import later, read_block
 from bim.reader.job.titles import is_title, joined_title, kinds_in, said, scales_in
 from tests.front_door_sheets import (
     A1,
@@ -108,7 +111,7 @@ def test_a_row_of_a_table_is_no_title(tmp_path):
     ("Ground and Level 1 Plans", ("ground", "level 1")), ("Ground Floor Plan 1 : 50", ("ground",)), ("Plot 2 Level 1 Plan", ("level 1",)), ("Level 1 - 1:100", ("level 1",)),
     ("Level B4 Plan", ("basement 4",)), ("Level B0 Plan", ()), ("Level B1 to B3 Plan", ("basement", "basement 2", "basement 3")), ("Levels B1 & B2 Plan", ("basement", "basement 2")), ("Levels B1, G and 2 Plan", ("basement", "ground", "level 2")),
     ("Level B0 to B2 Plan", ()), ("Level 2 to B1 Plan", ("ground", "basement", "level 2", "level 1")), ("Level G to 2 Plan", ("ground", "level 1", "level 2")), ("Level B1 to 3 Plan", ("basement", "ground", "level 1", "level 2", "level 3")), ("Levels B1, G to 2 Plan", ("basement", "ground", "level 1", "level 2")),
-    ("Ground to Level 3 Plan", ("ground", "level 1", "level 2", "level 3")), ("Lower Ground to Second Floor Plan", ("lower ground", "ground", "first", "second")), ("Level 1, 3 to 5 Plan", ("level 1", "level 3", "level 4", "level 5")), ("Level G to P2 Plan", ()), ("Level Two Plan", ("level 2",)), ("Levels One to Three Plan", ("level 1", "level 2", "level 3")), ("Level 1 & 2 Plan", ("level 1", "level 2")), ("Level P1 Plan", ()), ("Level RF Plan", ()), ("Basement 0 Plan", ("basement",)), ("Basement 4 Plan", ("basement 4",)),
+    ("Ground to Level 3 Plan", ("ground", "level 1", "level 2", "level 3")), ("Lower Ground to Second Floor Plan", ("lower ground", "ground", "first", "second")), ("Level 1, 3 to 5 Plan", ("level 1", "level 3", "level 4", "level 5")), ("Level G to P2 Plan", ()), ("Level Two Plan", ("level 2",)), ("Levels One to Three Plan", ("level 1", "level 2", "level 3")), ("Level 1 & 2 Plan", ("level 1", "level 2")), ("Level P1 Plan", ()), ("Level RF Plan", ()), ("Basement 0 Plan", ()), ("Basement 4 Plan", ("basement 4",)),
 ])
 def test_what_floor_a_line_names(text, floors):
     assert storeys_in(text) == floors
@@ -440,7 +443,7 @@ def test_a_label_and_its_value_in_one_text(tmp_path):
     assert (got.number, got.revision) == ("QX/301", "B")
 
 
-@pytest.mark.parametrize("text,floors", [("Basement 2 Plan", ("basement 2",)), ("Basement 1 of 2", ("basement",)), ("Basement 1/2", ("basement",))])
+@pytest.mark.parametrize("text,floors", [("Basement 2 Plan", ("basement 2",)), ("Basement 1 of 2", ("basement",)), ("Basement 1/2", ())])
 def test_a_sheet_of_the_basement_is_no_basement_2(text, floors):
     assert storeys_in(text) == floors
 
@@ -577,7 +580,7 @@ def test_two_sheets_of_one_floor_are_its_parts(tmp_path):
 
 
 @pytest.mark.parametrize("cells,revision,unread", [
-    ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "Tender")), "", "Tender"), ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "C")), "", "C / B"), ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "B")), "B", ""),
+    ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "Tender")), "B", ""), ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "C")), "", "B / C"), ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "B")), "B", ""),
 ])
 def test_a_revision_printed_twice_is_one_only_where_both_say_it(tmp_path, cells, revision, unread):
     got = only(tmp_path, block((741, 530, *cells[0]), (780, 530, *cells[1]), (800, 530, "Drawn:", "zz"))).block
@@ -669,7 +672,7 @@ def test_every_scale_of_the_title_block_is_kept(tmp_path):
 @pytest.mark.parametrize("own,note,bscale,scales,by", [
     ("Ground Floor Plan", "1 : 30", "1 : 50", (), "not read: 1 : 30"), ("Ground Floor Plan 1:30", "", "1 : 50", (), "not read: Ground Floor Plan 1:30"), ("Ground Floor Plan", "1:100, 1:30", "1 : 50", (), "not read: 1:100, 1:30"),
     ("Ground Floor Plan", "Scale 1:20.", "1 : 50", ((20, ""),), "by its title"), ("Ground Floor Plan", "fall 1:40 to drain", "1 : 50", ((50, ""),), "title block"), ("", "", "1 : 30", (), "not read: 1 : 30"),
-    ("", "", "As shown", (), "not read: As shown"), ("", "", "1:1,250", ((1250, ""),), "title block"), ("", "", "1:50.", ((50, ""),), "title block"),
+    ("", "", "As shown", (), ""), ("", "", "1:1,250", ((1250, ""),), "title block"), ("", "", "1:50.", ((50, ""),), "title block"),
 ])
 def test_a_scale_nobody_uses_is_not_passed_over(tmp_path, own, note, bscale, scales, by):
     d = next(d for d in only(tmp_path, one("Ground Floor Plan", own=own, note=note, bscale=bscale)).drawings if d.box)
@@ -680,7 +683,7 @@ def test_a_scale_nobody_uses_is_not_passed_over(tmp_path, own, note, bscale, sca
     ("Block A & B Ground Floor Plan", "block a, b"), ("Blocks A and B Ground Floor Plan", "block a, b"), ("Units 1-4 Ground Floor Plan", "unit 1, 2, 3, 4"), ("Plots 1-3 Ground Floor Plan", "plot 1, 2, 3"), ("Plot 1 to 3 Ground Floor Plan", "plot 1, 2, 3"),
     ("Blocks A to C Ground Floor Plan", "block a, b, c"), ("Plots 12-14 & 16 Ground Floor Plan", "plot 12, 13, 14, 16"), ("Plots 7A-7C Ground Floor Plan", "plot 7a, 7b, 7c"), ("Houses 1 and 2 First Floor Plan", "house 1, 2"), ("House Types A, B First Floor Plan", "house type a, b"),
     ("Blocks A1 and B2 First Floor Plan", "block a1, b2"), ("Block A - Ground Floor Plan", "block a"), ("Plot 2 - 1:50 Ground Floor Plan", "plot 2"), ("Plot 01 Ground Floor Plan", "plot 1"), ("Plot 4, 3 Bed House, Ground Floor Plan", "plot 4"),
-    ("Plots 7A to 9C Ground Floor Plan", "plot 7a to 9c"), ("Block A First Floor Plan", "block a"),
+    ("Plots 7A to 9C Ground Floor Plan", ""), ("Block A First Floor Plan", "block a"),
 ])
 def test_a_list_of_buildings_is_read_in_full(title, building):
     assert said(title).building == building
@@ -694,3 +697,48 @@ def test_a_list_of_parts_is_read_in_full(title, part):
 def test_a_large_line_that_is_no_title_but_names_another_floor(tmp_path):
     d = next(d for d in settled([only(tmp_path, one("Ground Floor Plan", own="First Floor Plan for approval", note=""))])[0].drawings if d.box)
     assert d.against == (("a line by it", "first"),)
+
+
+@pytest.mark.parametrize("title,building,floors,part", [
+    ("Block B - 1-3 Floor Plan", "", (), ""), ("Block B - 1 to 3 Floor Plan", "", (), ""), ("Plot 1 & Plot 2 Ground Floor Plan", "plot 1, 2", ("ground",), ""), ("Block A and Block B Ground Floor Plan", "block a, b", ("ground",), ""),
+    ("Plot 1 Ground Floor Plan, Plot 2 First Floor Plan", "plot 1, 2", ("ground", "first"), ""), ("House Type A Plot 3 Ground Floor Plan", "house type a, plot 3", ("ground",), ""), ("Plot 1 to Plot 3 Ground Floor Plan", "plot 1, 2, 3", ("ground",), ""),
+    ("Levels -1 to 2 Plan", "", ("level -1", "level 0", "level 1", "level 2"), ""), ("Levels -2 to -1 Plan", "", ("level -2", "level -1"), ""), ("Level 1/2 Plan", "", (), ""), ("Level 1.5 Plan", "", (), ""), ("Ground Floor 12", "", (), ""),
+    ("B2 & GF Plans", "", (), ""), ("Basement 1 and 2 Plan", "", ("basement", "basement 2"), ""), ("Ground, First and P2 Plan", "", (), ""), ("Plots 1, 2 & 4X9 Ground Floor Plan", "", ("ground",), ""), ("Ground Floor Plan Part 1.5", "", ("ground",), ""),
+    ("Type 1/2 Ground Floor Plan", "", ("ground",), ""), ("L04 3-leaf door plan", "", ("level 4",), ""), ("Levels layout, First Floor", "", ("first",), ""), ("Level 2: 1:50 Plan", "", ("level 2",), ""), ("Ground Floor Plan Part 1 & 2 of the works", "", ("ground",), "1, 2"),
+    ("Ground Floor Plan, 3 Bed House", "", ("ground",), ""), ("Ground Floor A1", "", ("ground",), ""), ("01 - Ground Floor Plan", "", ("ground",), ""),
+])
+def test_a_code_the_reading_did_not_use_makes_the_value_not_read(title, building, floors, part):
+    got = said(title)
+    assert (got.building, got.storeys, got.part) == (building, floors, part)
+    assert floors or got.unknown or got.unread
+    assert building or bool(got.unread) == (building == part == "" and any(w in title for w in ("Block", "Plots", "Part", "Type")))
+
+
+@pytest.mark.parametrize("cells,number,revision,unread,size,size_unread", [
+    ((("Drawing No:", "QX/301 Rev P01.1"),), "QX/301", "P01.1", "", "", ""), ((("Drawing No:", "QX/301 Rev 1.2"),), "QX/301", "", "1.2", "", ""), ((("Drawing No:", "QX/301 Rev P01.1"), ("Rev:", "C")), "QX/301", "", "P01.1 / C", "", ""),
+    ((("Drawing No:", "QX/301 Rev 1.2"), ("Rev:", "C")), "QX/301", "", "C / 1.2", "", ""), ((("Drawing No:", "QX/301"), ("Rev:", "B - C moved")), "QX/301", "", "B - C moved", "", ""), ((("Drawing No:", "QX/301"), ("Rev:", "B - walls moved")), "QX/301", "B", "", "", ""),
+    ((("Drawing No:", "QX/301"), ("Rev:", "B"), ("Size:", "B1")), "QX/301", "B", "", "", "B1"), ((("Drawing No:", "QX/301"), ("Rev:", "B"), ("Size:", "A1"), ("Paper size:", "A3")), "QX/301", "B", "", "", "A1 / A3"),
+])
+def test_a_cell_is_read_whole_or_not_at_all(tmp_path, cells, number, revision, unread, size, size_unread):
+    got = only(tmp_path, block(*((741 + 25 * k, 530, *c) for k, c in enumerate(cells)), (741, 572, "Drawn:", "zz"))).block
+    assert (got.number, got.revision, got.unread, got.size, got.size_unread) == (number, revision, unread, size, size_unread)
+
+
+def test_a_plan_with_no_floor_of_its_own_keeps_what_its_sheet_prints(tmp_path):
+    d = next(d for d in only(tmp_path, one("B2 & GF Plans", own="Key Plan of Partitions")).drawings if d.box)
+    assert (d.said.storeys, d.said.unknown) == ((), "b2 &")
+
+
+def test_a_bare_code_with_a_scale_is_no_title(tmp_path):
+    assert [d.title for d in only(tmp_path, one("First Floor Plan", own="L01")).drawings if d.box] == ["First Floor Plan"]
+
+
+def test_no_text_stops_the_reading():
+    words = sorted({w for v in WORDS.values() for w in str(v).lower().split("'") if w.strip(" ,[]")}) + [*"0123456789", *"-&,/+.:()|abz", "12", "-1", "P1", "1:50", "to", "and", "plot", "block", "level", "rev", "of"] * 12
+    pick = random.Random(1290)
+    lines = [pick.choice(("", " ")).join(pick.choices(words, k=pick.randint(1, 8))) for _ in range(2_000)]
+    for line in lines:
+        said(line), is_title(line), kinds_in(line), scales_in(line)
+    labels = [p for ps in WORDS["labels"].values() for p in ps[:2]]
+    for k in range(0, len(lines), 8):
+        read_block([TextItem(i, t, (10.0, 5.0 * i, 60.0, 5.0 * i + 3), 3.0, False) for i, t in enumerate(x for line in lines[k:k + 8] for x in (pick.choice(labels), line))])

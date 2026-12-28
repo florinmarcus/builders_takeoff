@@ -8,11 +8,15 @@ from dataclasses import dataclass
 from itertools import pairwise
 
 from bim.reader.job.storeys import (
+    CODE,
+    JOIN,
     STOREY_WORDS,
     WORDS,
     Read,
     coded_floor,
+    codes_only,
     flat,
+    left_over,
     read_floors,
     said_twice,
     storeys_in,
@@ -26,12 +30,11 @@ MOST_STRANGE = 4                 # words of a title that no list knows
 SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,3},\d{3}|\d{1,4})(?!\d|[.:/]\d|,\d{3}\b)(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)
 SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 500, 750, 1000, 1250, 2500}
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
-ITEM = r"(?:\d+[a-z]?|[a-z]\d{0,2})"
-A_LIST = rf"({ITEM}(?:(?:\s*(?:&|\band\b|\bto\b|,)\s*{ITEM}|-{ITEM}|\s+-\s+\d+)\b(?!\s*(?:[:/.]\s*\d|bed|person|storey)))*)\b"      # "1-3", "A & B", "7A to 7C"; not "A - 1:50", "4, 3 bed house"
-BUILDING = re.compile(rf"\b(plots?|blocks?|houses?|types?|house types?|units?|buildings?|villas?|flats?|apartments?)\s+{A_LIST}", re.IGNORECASE)
-PART = re.compile(rf"\b(?:parts?|zones?|areas?|sectors?)\s+(?:{A_LIST}|({'|'.join(WORDS['numbers'])})\b)|(?<!level )(?<!sheet )\b(\d+)\s*of\s*\d+\b", re.IGNORECASE)
+A_LIST = rf"{CODE}(?:{JOIN}(?:(?:\1)s?\s+)?{CODE}(?!\s*of\s*\d))*"      # "1-3", "A & B", "7A to 7C"; "Plot 1 & Plot 2" is one list
+BUILDING = re.compile(rf"\b(house type|plot|block|house|type|unit|building|villa|flat|apartment)s?\s+({A_LIST})")
+PART = re.compile(rf"\b(part|zone|area|sector)s?\s+({A_LIST})|(?<!level )(?<!sheet )\b(\d+)\s*of\s*\d+\b")
 PARTLY = re.compile(r"\bpart(?:ial)?\s+(?:§|plans?\b|ga\b|layouts?\b)")      # "Ground Floor Part Plan": of a part nobody names
-FLAT = re.compile(r"(?:flat|apartment|unit)s?\b", re.IGNORECASE)
+FLATS = ("flat", "apartment", "unit")
 SHEET = re.compile(r"\b(?:sheet|sht)\s+(\d+)(?:\s*(?:of|/)\s*(\d+))?\b", re.IGNORECASE)      # no part of a building: a sheet of the set
 
 
@@ -62,6 +65,7 @@ class Said:
     also: tuple[str, ...] = ()     # what else it names: other kinds, the other status
     doubt: str = ""                # the kind it may be instead
     unknown: str = ""              # it names a level nobody knows: then no other line may say which floor it is
+    unread: str = ""               # the line, where it names a building or a part that is not read in full
 
 
 def plain(text: str) -> str:
@@ -122,51 +126,48 @@ def said(text: str) -> Said:
     if doubt and rank == 0:
         purpose, rank = f"a floor plan or a {doubt}", 1
     status = _status(n)
-    houses = list(BUILDING.finditer(n.low)) if rank != ONE_PART else []
-    building = house(houses[0][0]) if houses else ""
-    p = [_items(WORDS["numbers"].get(m[2] or "", m[1] or m[3])) for m in PART.finditer(n.low)]
-    part = ", ".join(dict.fromkeys(p))
-    if not p and (flats := [house(h[0]) for h in houses[1:] if FLAT.match(h[0])]) and not FLAT.match(building):      # "Block A - Flat 3"
-        part = flats[0]
-    elif not p and PARTLY.search(_marked(n.low, n.floors)):
-        part = "unnamed"
+    low = codes_only(n.low)
+    houses: dict[str, list[str]] = {}
+    for m in BUILDING.finditer(low) if rank != ONE_PART else ():
+        houses.setdefault(m[1], []).append(m[2])
+    names = [f"{noun} {', '.join(got)}" if all(got := [_items(x) for x in xs]) else "" for noun, xs in houses.items()]
+    parts = [_items(m[2] or m[3]) for m in PART.finditer(low)]
+    unread = left_over(low, [m.span() for m in (*BUILDING.finditer(low), *PART.finditer(low))]) if names or parts else ""
+    if not all((*names, *parts)) or unread:                           # one of them is not read, or something by them
+        unread = low
+        names, parts = [], []
+    if not parts and len(names) > 1 and next(iter(houses)) not in FLATS and list(houses)[1] in FLATS:      # "Block A - Flat 3"
+        parts = [names.pop(1)]
+    elif not parts and PARTLY.search(_marked(n.low, n.floors)):
+        parts = ["unnamed"]
     sheet = SHEET.search(n.low)
-    return Said(text, kind, storeys, purpose, rank, status, building, "", part,
+    return Said(text, kind, storeys, purpose, rank, status, ", ".join(names), "", ", ".join(dict.fromkeys(parts)),
                 (int(sheet[1]), int(sheet[2] or 0)) if sheet else (0, 0), said_twice(n.low),
-                tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt, n.floors.unknown)
+                tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt, n.floors.unknown, unread)
 
 
 def a_level(text: str) -> bool:
-    """A floor or a level and nothing else: "GROUND FLOOR", "Level P1"."""
-    low = plain(text)
-    got = read_floors(low)
-    return bool(got.spans or got.unknown) and all(w in STOREY_WORDS or w.isdigit() for w in re.findall(r"[\w&-]+", low.replace(got.unknown, " ") if got.unknown else low))
-
-
-def house(text: str) -> str:
-    """One name for one building, however it is written: "Plot 01" is "plot 1", "Plots 1-3" and "Plot 1 to 3" are "plot 1, 2, 3"."""
-    low = plain(text)
-    m = re.match(r"(house type|plot|block|house|type|unit|building|villa|flat|apartment)s?\s+(.*)", low)
-    if not m:
-        return low
-    return f"{m[1]} {_items(m[2])}"
+    """A floor or a level in words and nothing else: "GROUND FLOOR", "Level P1"; not "L01", which stands by any small key plan."""
+    got = read_floors(low := plain(text))
+    return bool(got.spans) and all(w in STOREY_WORDS or w.isdigit() for w in re.findall(r"[\w&-]+", low.replace(got.unknown, " ") if got.unknown else low))
 
 
 def _items(text: str) -> str:
-    """A list of names in full: "1-3" is "1, 2, 3", "A to C" is "a, b, c". A run nobody can count stays as it is: "7a to 9c"."""
+    """A list of names in full: "1-3" is "1, 2, 3", "A to C" is "a, b, c", "01" is "1". '' where it cannot be counted: "7a to 9c"."""
     out: list[str] = []
-    for by, item in re.findall(rf"(-|\bto\b|&|\band\b|,)?\s*({ITEM})\b", text.lower()):
-        item = item.lstrip("0") or "0"
-        if by in ("-", "to") and out:
-            (x, a), (y, b) = (re.fullmatch(r"(\d*)(\w*)", i).groups() for i in (out[-1], item))
-            if x and y and not a and not b and 0 < int(y) - int(x) < 100:
-                out += [str(n) for n in range(int(x) + 1, int(y) + 1)]
-            elif x == y and len(a) == len(b) == 1 and a < b:
-                out += [f"{x}{chr(n)}" for n in range(ord(a) + 1, ord(b) + 1)]
+    for by, item in re.findall(rf"({JOIN})?(?:[a-z ]+s?\s+)??({CODE})", text):
+        item = WORDS["numbers"].get(item, item).lstrip("0") or "0"
+        m, was = re.fullmatch(r"(\d*)([a-z]?)", item), re.fullmatch(r"(\d*)([a-z]?)", out[-1]) if out else None
+        if by.strip(", ") in ("-", "to"):
+            if m and was and m[1] and was[1] and not m[2] and not was[2] and 0 < int(m[1]) - int(was[1]) < 1000:
+                out += [str(n) for n in range(int(was[1]) + 1, int(m[1]))]
+            elif not (m and was and m[1] == was[1] and was[2] and was[2] < m[2]):
+                return ""
             else:
-                out[-1] = f"{out[-1]} to {item}"
-        else:
-            out.append(item)
+                out += [f"{m[1]}{chr(n)}" for n in range(ord(was[2]) + 1, ord(m[2]))]
+        if "/" in by or not re.fullmatch(r"\d+[a-z]?|[a-z]\d*", item):
+            return ""
+        out.append(item)
     return ", ".join(dict.fromkeys(out))
 
 
@@ -201,7 +202,7 @@ def is_title(text: str) -> bool:
     """Whether a printed line reads as a drawing's title: short, names a kind, few words that no list knows."""
     low = plain(text)
     words = re.findall(r"[^\W\d_]{2,}[\w&'-]*", low)
-    if DATE.search(low) or has(re.sub(r"§\s*to\s+§", "§", _marked(low, read_floors(low))), WORDS["sentence_words"]) or not (has(low, WORDS["title_nouns"]) or set(low.split()) <= STOREY_WORDS):
+    if DATE.search(low) or has(_marked(low, read_floors(low)), WORDS["sentence_words"]) or not (has(low, WORDS["title_nouns"]) or set(low.split()) <= STOREY_WORDS):
         return False
     if not words or len(low.split()) > MOST_WORDS or low.endswith((",", ";")) or has(low, WORDS["level_words"]) and not has(low, ["plan", "layout"]):
         return False
@@ -257,4 +258,4 @@ def only_scales(text: str) -> bool:
     return bool(SCALE.search(text)) and not re.search(r"[a-z]{2,}", re.sub(r"scales?|\b(?:at|on|or|and)\b", " ", SCALE.sub(" ", text).lower()))
 
 
-__all__ = ["NOT_TO_SCALE", "WORDS", "Said", "a_level", "coded", "has", "house", "is_title", "joined_title", "kinds_in", "known", "odd_scale", "only_scales", "plain", "said", "scales_in", "unknown_level"]
+__all__ = ["NOT_TO_SCALE", "WORDS", "Said", "a_level", "coded", "has", "is_title", "joined_title", "kinds_in", "known", "odd_scale", "only_scales", "plain", "said", "scales_in", "unknown_level"]
