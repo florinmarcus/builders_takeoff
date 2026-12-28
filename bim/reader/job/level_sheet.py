@@ -27,6 +27,7 @@ class TextItem:
     height: float             # letter size, paper mm
     turned: bool              # runs up or down the page
     sloping: bool = False     # runs neither across nor up the page
+    way: tuple[int, int] = (1, 0)      # where the reading goes: right, or down (0, 1), left (-1, 0), up (0, -1)
 
     @property
     def centre(self) -> Pt:
@@ -100,6 +101,20 @@ def read_level_sheet(pdf: Path, page: int, box: Box | None, scale: int | None, d
                       _segments(pdf, page, shown, box), _blobs(pg, shown, shown_box, box))
 
 
+def page_texts(pg) -> tuple[TextItem, ...]:
+    """Every text line of an open page, without its lines and shapes."""
+    import pymupdf
+
+    turn = pg.rotation_matrix
+
+    def shown_box(r) -> Box:
+        q = pymupdf.Rect(r) * turn
+        q.normalize()
+        return tuple(round(v * MM_PER_PT, 4) for v in q)
+    everywhere = (0.0, 0.0, pg.rect.width * MM_PER_PT, pg.rect.height * MM_PER_PT)
+    return _texts(pg, shown_box, turn, everywhere)
+
+
 def _texts(pg, shown_box: Callable, turn, box: Box) -> tuple[TextItem, ...]:
     out, n = [], 0
     for block in pg.get_text("dict")["blocks"]:
@@ -109,9 +124,10 @@ def _texts(pg, shown_box: Callable, turn, box: Box) -> tuple[TextItem, ...]:
                 continue
             n += 1
             dx, dy = line["dir"]
-            across, up = abs(dx * turn.a + dy * turn.c), abs(dx * turn.b + dy * turn.d)
+            x, y = dx * turn.a + dy * turn.c, dx * turn.b + dy * turn.d
+            across, up = abs(x), abs(y)
             item = TextItem(n, words, shown_box(line["bbox"]), max(s["size"] for s in line["spans"]) * MM_PER_PT,
-                            up > across, min(across, up) > TOL["text_slope"])
+                            up > across, min(across, up) > TOL["text_slope"], (0, 1 if y > 0 else -1) if up > across else (1 if x > 0 else -1, 0))
             if _inside(item.centre, box):
                 out.append(item)
     return tuple(out)

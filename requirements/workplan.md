@@ -48,6 +48,7 @@ Next, in order (27 Dec):
 | ID | Item | Who | State |
 |---|---|---|---|
 | W1.270 | How far we can trust the AI count that rooms and doors are scored against: planted mistakes, and a sample for a person; measuring only | developer | part A done (27 Dec), known floors: a fresh AI session caught 49 / 52 of 54 planted mistakes; on the real count 5 of 896 rooms and doors are wrong, all in one job, and the drawing reader misses the same 5; the manager decides if the count is corrected (P309). Part B waits for Florin: [result](../architecture/results/evals.md#how-far-we-trust-the-count), [brief](briefs/W1.270.md) |
+| W1.287 | The front door, first half: one page of an upload read (title block, titles, storeys, drawings, boxes). The second half, the whole folder, follows. In place of W1.282 and W1.283, stopped | developer | built (28 Dec), in review: [design](../architecture/design/bim-reader-job.md#front-door), [brief](briefs/W1.287.md) |
 | W1.160 | Quantities from the BIM model: plain code from geometry under our NRM-based measuring rules, one named rule per quantity, each with its source ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md) decision 4) | developer | next: W1.277 and W1.278 build part of it |
 | W1.16 | Eval runner and scorer on Florin's laptop ([evals](../architecture/design/evals.md)) | manager | built; no default drafter until the BIM route drafts |
 | W1.11 | NRM 8-word-run hash list from the private copy, for the commit gate (ADR 0049) | developer | later |
