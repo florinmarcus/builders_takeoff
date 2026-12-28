@@ -1,0 +1,76 @@
+{
+  "tree": "b8baa4ebcbe8bc599f2b2c36376d2dd091b8cf1a",
+  "head": "2c9b9ad01f2c0dbb74e962d1c06af3e212b391bd",
+  "base": "d7f97dc14e8b92bc345acbf46dcb104b3229af9d",
+  "branch": "claude/bim-w1.294",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T19:55:34Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.294.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_match_lines.py",
+      "problem": "The door assertion passes \"first floor\".capitalize(), which hides a bug in proto/w1294/match.py `ours()`. The doors branch compares storey names case-sensitively (`storey in (WHOLE, x[\"storey\"])`), but the area branch ignores case. `checked()` accepts whatever storey names were typed on the command line, and this test itself uses \"ground floor\". For a per-storey doors row such as \"first floor\" against the list's \"First floor\", `ours` returns None. The row is then reported as \"cannot be compared: our list has no such line\" although the list has the doors.",
+      "fix": "In proto/w1294/match.py, make the doors branch ignore case as the area branch does: `if storey == WHOLE or x[\"storey\"].lower() == storey.lower()`. In the test, drop `.capitalize()` and assert `match.ours(lines, \"doors\", \"first floor\") == 2`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist.py",
+        "tests/test_match_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_match_lines.py",
+          "problem": "The door assertion passes \"first floor\".capitalize(), which hides a bug in proto/w1294/match.py `ours()`. The doors branch compares storey names case-sensitively (`storey in (WHOLE, x[\"storey\"])`), but the area branch ignores case. `checked()` accepts whatever storey names were typed on the command line, and this test itself uses \"ground floor\". For a per-storey doors row such as \"first floor\" against the list's \"First floor\", `ours` returns None. The row is then reported as \"cannot be compared: our list has no such line\" although the list has the doors.",
+          "fix": "In proto/w1294/match.py, make the doors branch ignore case as the area branch does: `if storey == WHOLE or x[\"storey\"].lower() == storey.lower()`. In the test, drop `.capitalize()` and assert `match.ours(lines, \"doors\", \"first floor\") == 2`."
+        }
+      ],
+      "seconds": 23.4,
+      "tokens": {
+        "input": 121686,
+        "output": 3255
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/questions.md",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/page.py",
+        "proto/w1294/match.py",
+        "proto/w1294/prompts/match_lines.v1.md",
+        "requirements/briefs/W1.294.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.4,
+      "tokens": {
+        "input": 127520,
+        "output": 4162
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 56.9,
+  "tokens": {
+    "input": 249206,
+    "output": 7417
+  }
+}
