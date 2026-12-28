@@ -631,3 +631,45 @@ def test_a_ceiling_plan_of_one_of_two_houses(go):
 def test_a_plan_of_two_floors_is_one_question_that_names_them(go):
     got = go(a=one("Ground and First Floor Plan"))
     assert list(got.asked) == ["which floor a plan shows"] and "first" in got.asked["which floor a plan shows"]
+
+
+@pytest.mark.parametrize("old,new", [
+    ("Ground Floor Plan", "Ground Floor Electrical Plan"), ("Proposed Ground Floor Plan", "Existing Ground Floor Plan"), ("Ground Floor Plan", "Ground Floor Ceiling Plan"),
+    ("First Floor Plan", "Second Floor Joist Layout"), ("Plot 1 Ground Floor Plan", "Plot 2 Ground Floor Plan"), ("Ground Floor Plan Part 1", "Ground Floor Plan Part 2"),
+])
+def test_one_number_and_another_content_is_no_revision(go, old, new):
+    """The job's number read as the sheet's; the walls are alike."""
+    got = go(a=one(old, "2431-1"), b=one(new, "2431-1", rev="B"))
+    assert "a.pdf" in got.plans.values() and not [x for x in got.rec["pages"] if x["instead"]]
+
+
+def test_two_sheets_of_details_under_one_number(go):
+    a, b = (one("Details", "2431-1", rev=r, rooms=(), w=w, h=h, dims=False) for r, w, h in (("A", 220, 120), ("B", 120, 270)))
+    assert not [x for x in go(a=a, b=b).rec["pages"] if x["instead"]]
+
+
+def test_a_later_sheet_that_shows_less_does_not_take_a_floor_away(go):
+    both = one("Ground Floor Plan", "2431-1", own="Ground Floor Plan", after=first_beside)
+    got = go(a=both, b=one("Ground Floor Plan", "2431-1", rev="B"))
+    assert set(got.plans) == {"ground", "first"} and "which plan of a floor to measure" in got.asked
+
+
+def first_beside(s):
+    s.plan(480, 100, 240, 260)
+    s.titled(480, 400, "First Floor Plan")
+
+
+def test_a_file_name_makes_no_revision(go):
+    """A code printed on both sheets, with no label, and in both names."""
+    def sheets():
+        return [one("Ground Floor Plan", "", rev=r, after=lambda s, r=r: s.text(300, 500, "ZQ-1234", 4)) for r in "AB"]
+    a, b = sheets()
+    named = go(**{"ZQ-1234 one": a, "ZQ-1234 two": b})
+    assert "which plan of a floor to measure" in named.asked and not [x for x in named.rec["pages"] if x["instead"]]
+
+
+def test_two_schedules_under_one_number_are_a_question(go):
+    """The later revision, or the doors of another floor: nothing on them says which."""
+    a, b = (one("Door Schedule", "QX/12", rev=r, plan=False, after=note(n)) for r, n in (("A", "D01 838"), ("B", "D01 926")))
+    got = go(g=ground(), a=a, b=b)
+    assert list(got.asked) == ["a sheet that may be an old one"] and len(got.rec["handed_on"]) == 2

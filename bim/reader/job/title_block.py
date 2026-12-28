@@ -18,6 +18,7 @@ MARGIN_MM = 6.0
 BELOW = 3.0                     # a value lies at most so many letter heights below its label
 BESIDE_MM = 45.0
 ASIDE_MM = 30.0                 # below, a value may start so far to the right of its label: both stand in one box
+BY_LABEL = "by its label"
 NO_LABEL = "no place for a revision found"      # an empty cell says "none yet"; no cell says nothing
 NUMBER_AND_REVISION = re.compile(r"^(.*?\d\S*)[\s,/]+rev(?:ision)?\b[.:\s]*([A-Z]{0,2}\d{0,2}[A-Z]?)$", re.IGNORECASE)
 SIDE = 0.3                      # a title block takes at most this share of the page across, or down
@@ -191,7 +192,7 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
         zone = hull([t.box for t, _, _ in block])
         zone = (zone[0] - MARGIN_MM, zone[1] - MARGIN_MM, zone[2] + MARGIN_MM, zone[3] + MARGIN_MM)
     number = found.get("number", [(None, "")])[0]
-    how = "by its label" if number[1] else ""
+    how = BY_LABEL if number[1] else ""
     if not number[1]:
         code = in_file_name(texts, file_name)
         number, how = (None, code), "printed on the sheet and in the file's name" if code else ""
@@ -257,4 +258,4 @@ def in_file_name(texts: Sequence[TextItem], file_name: str) -> str:
     return max(codes, key=len, default="")
 
 
-__all__ = ["Block", "in_file_name", "later", "read_block", "strips", "within"]
+__all__ = ["BY_LABEL", "Block", "in_file_name", "later", "read_block", "strips", "within"]

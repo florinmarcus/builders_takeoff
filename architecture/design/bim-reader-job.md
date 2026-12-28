@@ -285,8 +285,17 @@ these, or with titles that disagree, "level 1" keeps its own name. A sheet numbe
   A revision has three results: read ("C02", "B 12/03/24"), an empty cell (none yet, the first of all), or something printed there that we cannot read ("1.2", "For tender", a date), or no such cell at all:
   that is in no order with any, so it is asked. In a table of revisions the latest row counts, whichever way it runs.
 
-**5. Revisions** (`revisions.py`). Two sheets are one where the number is the same and they show the same floors, or have the same title and most of their ink in the same places. All revisions of a sheet are put in order at once: letters among letters, numbers among numbers, S before P, T and C. One that is later than all the others
-stays, and the others are left out, listed. Where two are not in order, or a revision is printed that we cannot read, or one revision is there twice with different words or ink, it is a question; the one with most on it is used, never the first in the folder. The same page twice (the same words within 2 mm, and ink that differs in no more than one 2 mm square in a thousand) is one, no question.
+**5. Revisions** (`revisions.py`). A sheet is an old one only where another with the same number, read by its label, names every drawing it names: the same kind, floor, purpose, status, building and part. Then nothing is lost with it.
+Where a drawing has no name, or none names a floor ("Details"), most of the ink must be in the same places too. The same number and other content is another sheet: the number read can be the job's. A number found only by the file's name proves no revision.
+Letters are ordered among letters, numbers among numbers, S before P, T and C. The latest stays, and the others are left out, listed. Three questions are left:
+
+| What is there | Question | Meanwhile |
+|---|---|---|
+| two that no rule puts in order, one with a revision printed that we cannot read, or one revision twice with other words or ink | which is the latest | the one that shows most |
+| the same title, number and an order, but no floor named and other ink: a new door schedule, or that of another floor | is it an old one | both are kept |
+| the same floor on both, and other things on the older one | which plan to measure (rule 7) | one of them |
+
+The same page twice (the same words within 2 mm, and ink that differs in no more than one 2 mm square in a thousand) is one, no question.
 
 **6. Scale check.** Printed dimensions first:
 
