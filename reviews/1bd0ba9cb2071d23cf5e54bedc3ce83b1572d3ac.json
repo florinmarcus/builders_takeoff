@@ -1,0 +1,99 @@
+{
+  "tree": "1bd0ba9cb2071d23cf5e54bedc3ce83b1572d3ac",
+  "head": "1180ee32227dc654db4d09298d8a2a0ee8dbdb0c",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/bim-w1.287",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T06:37:56Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.287.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/title_block.py",
+      "problem": "In a table of revisions, `_revision_of` only checks whether the first row can be read. Later rows that can't be read are dropped by `if r`. Rows `A`, `B`, `1.2` (oldest first) return revision `B` with nothing unread. The same rows newest first return unread. So an older revision can be reported as the latest and nothing asks about it, which breaks brief rule 1 (no silent default), principle 4 and the design's \"whichever way it runs\". A dash in the first row has a similar fault: rows `-`, `A` return `read[0] == \"\"` (\"none yet\") although `A` is printed.",
+      "fix": "In `_revision_of`, when a row of the table's revision column is printed but can't be read (`None`), return `(\"\", \" / \".join(rows))` wherever that row stands. Make sure `_column` still doesn't take unrelated text below the table as a row. When exactly one revision is known, return `known_[0]`, not `read[0]`. Add drawn cases to `test_in_a_table_of_revisions_the_latest_row_counts` for rows `(\"A\", \"B\", \"1.2\")` and `(\"-\", \"A\")`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py",
+        "bim/reader/job/titles.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/title_block.py",
+          "problem": "In a table of revisions, `_revision_of` only checks whether the first row can be read. Later rows that can't be read are dropped by `if r`. Rows `A`, `B`, `1.2` (oldest first) return revision `B` with nothing unread. The same rows newest first return unread. So an older revision can be reported as the latest and nothing asks about it, which breaks brief rule 1 (no silent default), principle 4 and the design's \"whichever way it runs\". A dash in the first row has a similar fault: rows `-`, `A` return `read[0] == \"\"` (\"none yet\") although `A` is printed.",
+          "fix": "In `_revision_of`, when a row of the table's revision column is printed but can't be read (`None`), return `(\"\", \" / \".join(rows))` wherever that row stands. Make sure `_column` still doesn't take unrelated text below the table as a row. When exactly one revision is known, return `known_[0]`, not `read[0]`. Add drawn cases to `test_in_a_table_of_revisions_the_latest_row_counts` for rows `(\"A\", \"B\", \"1.2\")` and `(\"-\", \"A\")`."
+        }
+      ],
+      "seconds": 40.1,
+      "tokens": {
+        "input": 218451,
+        "output": 5575
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/front_door_sheets.py",
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.9,
+      "tokens": {
+        "input": 80314,
+        "output": 1842
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md",
+        "requirements/briefs/W1.287.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.0,
+      "tokens": {
+        "input": 154863,
+        "output": 5095
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 87.1,
+  "tokens": {
+    "input": 453628,
+    "output": 12512
+  }
+}
