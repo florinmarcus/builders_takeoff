@@ -4,7 +4,7 @@
 door counts by size, and floor, ceiling, wall finish and skirting quantities by room. **Built (W1.228): step 1's part**
 (wall types; type, status and own height on inside walls; their checks; length and gross area by type). **Built
 (W1.232): rooms** between walls, their checks, floor and ceiling area by room, the empty regions and the
-[floor check](#the-floor-check). **Built (W1.254): inside doors**, their size, tag and count ([result](../results/inside.md#result-of-inside-doors)). **The rest is designed, not built**: linings, wall finish and skirting. Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
+[floor check](#the-floor-check). **Built (W1.254): inside doors**, their size, tag and count ([result](../results/inside.md#result-of-inside-doors)). **Built (W1.293): wall areas from a height read on a sheet**, on [the list](quantities.md#wall-areas), with skirting (W1.272). **The rest is designed, not built**: linings, and wall finish split by what is behind it. Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
 prices whole buildings, the second prices dry lining, partitions and decoration inside existing ones.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [bim model](bim-model.md) → **this page**.
@@ -19,16 +19,17 @@ This shows what each quantity is read from. Partitions and linings come from wal
 flowchart LR
     type["wall type<br/>mark, use, frame, thickness"] --> wall
     type --> lin
-    wall["wall (built)<br/>+ type, status,<br/>own height when inside"] --> qa["partition area by type<br/>one side, both faces,<br/>gross and net"]
-    wall --> lin["lining: a new layer<br/>on one face of a held wall"] --> ql["lining area by type<br/>gross and net"]
+    wall["wall (built)<br/>+ type, status,<br/>own height when inside"] --> qa["partition area, one side<br/>by type: gross (built)<br/>by thickness on the list:<br/>gross and net (built)"]
+    wall --> lin["lining: a new layer<br/>on one face of a held wall"]:::todo --> ql["lining area by type<br/>gross and net"]:::todo
     wall --> open["opening (built)<br/>+ mark, leaf, status"] --> qd["door count by size"]
     open --> qa
     open --> ql
     wall --> room["room (built, no linings yet):<br/>outline whose edges name<br/>wall faces and linings"]
     lin --> room
     room --> qf["floor and ceiling<br/>area (built)"]
-    room --> qr["wall finish area;<br/>skirting length"]
+    room --> qr["room wall area less doors;<br/>skirting length<br/>(built, on the list)"]
     open --> qr
+    classDef todo stroke-dasharray: 5 5
 ```
 
 **Reused as built:** `BimModel` and its refusals; `Value`, `Basis`, `ask`; `WallIn` faces, own `height`; `add_opening`
@@ -71,6 +72,8 @@ Every add also has a `Source`. "V" is a `Value`: a number, its basis, its questi
   two. It is not an opening, so a lining over it loses nothing. That lining is offered once per piece of wall.
 - **Two heights, two uses.** A partition's `height` is its own, often up past the ceiling. A room's `height` is floor
   to ceiling, and wall finish uses that one. A greatest height printed for a wall type is a limit, not any wall's own height.
+  **The one assumption (W1.293)**: with no height of their own printed, and one flat ceiling height in every room of the storey, the inside walls take that height, `assumed`,
+  with one question a storey: do they stop at the ceiling? Else they have no area ([how](quantities.md#wall-areas), [ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)).
 - **The BIM model names no NRM section.** Type, frame, status, leaf and fire rating are there for the mapping to choose
   an item with.
 
@@ -85,7 +88,8 @@ hole is 49 mm taller than the leaf on F-007 and 47 mm on B-004.
 ## The quantities
 
 Plain code, read only, in `bim/bimmodel/quantities.py`. Built: `partitions_by_type`, length and gross area by storey, type and status (W1.228); `floor_area` and
-`rooms_by_storey`, floor and ceiling area (W1.232); `inside_doors_by_size` (W1.254); the other rows are not. Each total is a `Covered`: the sum over the elements with
+`rooms_by_storey`, floor and ceiling area (W1.232); `inside_doors_by_size` (W1.254); `wall_areas` and `total_wall_areas`, which can leave openings of no known size in (W1.293). Built in `bim/joblist/lines.py`, for the list: skirting (W1.272), and a room's wall area up to its ceiling (W1.293), not split
+by what is behind it. The other rows are not built. Each total is a `Covered`: the sum over the elements with
 every number, plus the ids left out and why. It is printed as "at least", never as the total, while anything is left out; with nothing in it (a storey that holds only a stair) the total is missing, never 0, and not whole.
 
 | Quantity | How | Later used for (our item; NRM 1; NRM 2) |
@@ -273,7 +277,7 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `status-unanswered` | inside wall; an opening in one | no status carries a question | an inside wall offered with neither |
 | `thickness` (changed) | wall | new outside 100 to 600 mm, as today (also when status is not said); new inside, or inside not said, 50 to 600; existing 50 to 1000 | a new 40 mm partition; a new outside wall 75 mm thick |
 | `type-thickness` | wall, lining, when both numbers are there | measured and type thickness within 25 mm (one drawn line at 1:100). A lining's `depth` may be more (a gap), not less | a 200 mm wall tagged as a 100 mm type |
-| `inside-height` | inside wall | it gives its own height, or `missing` with a question; never the storey's | an inside wall with no height field |
+| `inside-height` | inside wall | it gives its own height, or `missing` with a question; never the storey's. The ceiling's, `assumed`, only as [said above](#the-objects-and-their-fields) | an inside wall with no height field |
 | `wall-taller` (built) | wall | as today | a 3.4 m partition in a 3.0 m storey |
 | `lining-on-wall` | lining | start and length lie on the named face; height above 0 and not over the host's head | a 5 m lining on a 4 m face |
 | `lining-depth` | lining | 5 to 400 mm | a 0.9 m "lining": a wall with a space behind it |
@@ -457,5 +461,5 @@ Planned, not built:
 | Planned | What |
 |---|---|
 | `bim/bimmodel/elements.py`, `bimmodel.py`, `rules.py` | `add_lining` and its checks |
-| `bim/bimmodel/quantities.py` | net areas by type, linings, wall finish and skirting |
+| `bim/bimmodel/quantities.py` | net areas by type, linings, wall finish split by what is behind it |
 | `bim/reader/labels.py` | step 6: the closed sets above; one thickness range shared with the BIM model, not its own copy |

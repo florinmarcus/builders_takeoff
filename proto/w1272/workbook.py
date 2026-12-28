@@ -131,9 +131,9 @@ def main(out: Path) -> None:
 
     count = {k: sum(x["status"] == k for x in lines) for k in STATUS}
     text = [("h", f"{got['job']}: first list from the drawings"), ("p", "Nobody has checked these numbers. It is a draft for an estimator to check. No prices. Do not order or quote from it."), ("", ""),
-            ("h2", "What is in it"), ("p", f"{len(lines)} lines: floors, ceilings, skirting lengths, doors and wall lengths, room by room. " + "; ".join(f"{STATUS[k][0].lower()}: {n}" for k, n in count.items() if n) + "."),
+            ("h2", "What is in it"), ("p", f"{len(lines)} lines: floors, ceilings, skirting lengths, doors and walls, room by room. " + "; ".join(f"{STATUS[k][0].lower()}: {n}" for k, n in count.items() if n) + "."),
             ("p", waiting and f"{sum(bool(x['waits']) for x in lines)} lines also wait for an answer from you: {len(waiting)} question{'s' if len(waiting) > 1 else ''}, on the Questions sheet. They stand on a guess until then, and the sheet says which.")]
-    text += [("p", t) for i in ("Floor area", "Ceiling area", "Room perimeter less doors (for skirting)") if (t := total_in_words(lines, i, number))]
+    text += [("p", t) for i in ("Floor area", "Ceiling area", "Room perimeter less doors (for skirting)", "Room wall area, less its doors") if (t := total_in_words(lines, i, number))]
     text += [("", ""), ("h2", "What the words mean"),
              ("p", "Two readings agree: our code measured or counted it twice, within 2%, and nothing we read speaks against it. Both can be wrong in the same way: it is not checked."),
              ("p", "Read by eye: a size or a flat ceiling was looked up on a sheet by eye, not measured by code. The Drawing column names the sheet. Please check it."),

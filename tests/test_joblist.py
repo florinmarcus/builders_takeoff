@@ -216,7 +216,7 @@ def test_a_door_whose_leaf_is_printed_and_its_hole_not_read_is_in_doubt():
 def test_what_is_not_in_the_list_is_said():
     _, got = lines(readings())
     said = {n.name: n.storey for n in needs.not_measured(got, (G, F))}
-    assert said["Inside doors"] is None and said["Storey heights and wall heights"] is None and "Floor area" not in said
+    assert said["Inside doors"] is None and said["Inside walls, area"] is None and "Floor area" not in said
 
 
 def test_a_door_with_no_width_is_counted_and_the_skirting_beside_it_is_named():

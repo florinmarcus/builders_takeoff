@@ -20,7 +20,7 @@ from bim.joblist.compare import (
     doors_apart,
     pair_rooms,
 )
-from bim.joblist.doubts import KINDS, US, Doubt, text, told
+from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
 from bim.joblist.held import Held, Reading, hold
 
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
@@ -332,16 +332,25 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
     on = _held(names, x.storey, x.elements)
     d = Doubt("looked", x.storey, x.cause, on, place=x.place)
     c = told_from(x.place, x.choices or qs.choices(d), said)
-    hit = {y.key for y in lines if y.storey == x.storey and y.what != li.TOTAL and y.item in x.items and set(on) & set(y.elements)}
+    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()))                  # a wall's areas go with its length
+    hit = {y.key for y in lines if y.storey == x.storey and y.what != li.TOTAL and y.item in items and set(on) & set(y.elements)}
     out, less = [], _held(names, x.storey, c.less) if c else ()
     for y in lines:
         off = [i for i in less if i in y.elements] if c and y.key in hit else []
         whole = y.item == li.OUTSIDE_WALL and h.model.is_closed(x.storey)      # measured round the ring: no wall can come off it alone
-        out.append(y if not off or whole else replace(y, quantity=y.quantity - sum(h.model.walls[i].length for i in off), elements=tuple(e for e in y.elements if e not in off)))
+        out.append(y if not off or whole else replace(y, quantity=y.quantity - _much(h, y, off), elements=tuple(e for e in y.elements if e not in off)))
         if off and whole:
             c = replace(c, does=qs.KEPT)
     d = told(d, c.words, c.does != qs.KEPT) if c else d
     return li.doubted(out, lambda y: [d] if y.key in hit else ())
+
+
+def _much(h: Held, y: li.Line, walls: Sequence[str]) -> float:
+    """What these walls add to the line."""
+    if y.item not in AREAS or not walls:
+        return sum(h.model.walls[i].length for i in walls)
+    x = li.inside_walls(h.model, walls)
+    return x.gross - (x.off if y.item == li.WALL_NET else 0.0)
 
 
 @dataclass(frozen=True)

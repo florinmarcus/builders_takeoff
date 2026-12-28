@@ -14,6 +14,9 @@ summed over storeys into one row (storey `all`); else one row per storey. A row'
 `from` refs; each gets the row's band. Ours in another unit than the expected line: unit_mismatch. The run's
 buildings must be the expected set's (ids, `site` aside), else the job is refused.
 
+A row that holds a line a person checked (`checked`, W4.14, ADR 0127) is joined the same way, then taken out of every
+band and count and reported by itself, "same as the checked result" (within 10%) or "moved": it guards against change, it proves nothing.
+
     python -m evals.expected_judge [--expected EXP] --run RUN --job F-007 [--job F-012] [--out DIR] [--golden DRAWN]
     (no --expected: the calibrated take-offs in S3, evals.s3paths.CALIBRATED)
 
@@ -108,6 +111,19 @@ def _shares(counts: dict, n: int) -> dict:
     return {"cum": cum, "shares": {k: round(v / n, 4) if n else None for k, v in cum.items()}}
 
 
+def _checked_ids(exp: dict) -> set:
+    return {x["id"] for x in exp["lines"] if x.get("checked")}
+
+
+def _against_checked(r: dict, checked: set) -> dict:
+    """A joined row that holds a checked line: same as the checked result (within 10%), or moved from it (the rest: not
+    found and another unit too)."""
+    ours, want = r["ours"], r["expected"]
+    return r | {"difference": None if ours is None or not want else round(ours / want - 1, 4),
+                "result": "same" if r["band"] == "b10" else "moved",
+                "with_unchecked": sorted(set(r["expected_ids"]) - checked)}
+
+
 def keyset_found(exp: dict, ks: dict) -> dict:
     """Per expected line: found when a listed entry has its node, holds its building (or names none) and its storey
     (or names none, or the expected line is at building level)."""
@@ -124,12 +140,15 @@ def keyset_found(exp: dict, ks: dict) -> dict:
                      "entries": sorted(str(e["id"]) for e in hit)})
     exp_nodes = {x["node"] for x in exp["lines"]}
     ours_only = sorted(str(e["id"]) for e in ents if e["id"] not in used and e["node"] not in exp_nodes)
+    ids = _checked_ids(exp)
+    apart, rows = [r for r in rows if r["id"] in ids], [r for r in rows if r["id"] not in ids]
     counts = {s: sum(1 for r in rows if r["status"] == s) for s in INV}
     lines = {ref: r["status"] for r in rows for ref in r["from"]}
     lc = {s: sum(1 for v in lines.values() if v == s) for s in INV}
     n = len(rows)
     return {"rows_n": n, "counts": counts, "found_share": round(counts["found"] / n, 4) if n else None,
-            "firm_lines": len(lines), "line_counts": lc, "rows": rows, "ours_only": ours_only, "refs": lines}
+            "firm_lines": len(lines), "line_counts": lc, "rows": rows, "ours_only": ours_only, "refs": lines,
+            **({"checked": apart} if apart else {})}
 
 
 def join(exp: dict, ours: list[dict]) -> dict:
@@ -172,12 +191,15 @@ def join(exp: dict, ours: list[dict]) -> dict:
             rows.append(r | {"unit": u, "expected": want, "ours": ours if mine else None, "band": band,
                              "expected_ids": sorted(x["id"] for x in c["x"]),
                              "from": sorted(ref for x in c["x"] for ref in x["from"])})
+    ids = _checked_ids(exp)
+    apart = [_against_checked(r, ids) for r in rows if ids & set(r["expected_ids"])]
+    rows = [r for r in rows if not ids & set(r["expected_ids"])]
     counts = {b: sum(1 for r in rows if r["band"] == b) for b in F.BANDS}
     lines = {ref: r["band"] for r in rows for ref in r["from"]}
     lc = {b: sum(1 for v in lines.values() if v == b) for b in F.BANDS}
     return {"rows_n": len(rows), "counts": counts, **_shares(counts, len(rows)),
             "firm_lines": len(lines), "line_counts": lc, "lines": _shares(lc, len(lines)),
-            "rows": rows, "ours_only": ours_only, "refs": lines}
+            "rows": rows, "ours_only": ours_only, "refs": lines, **({"checked": apart} if apart else {})}
 
 
 # ------------------------------------------------------------------------------------------------------------ job
@@ -202,7 +224,8 @@ def score_job(exp_root: Path, golden: Path | None, run: Path, job: str) -> dict:
 
     def one(exp: dict) -> dict:
         check_buildings(exp, ks, job)
-        return {"job": job, "expected_lines": len(exp["lines"]), "not_scored": len(exp.get("not_scored") or []),
+        n = len(_checked_ids(exp))
+        return {"job": job, "expected_lines": len(exp["lines"]), **({"checked_lines": n} if n else {}), "not_scored": len(exp.get("not_scored") or []),
                 "keyset": keyset_found(exp, ks) if ks is not None else None,
                 "measured": join(exp, measured_lines(hs, ks or {})) if hs is not None else None,
                 "draft": join(exp, draft_lines(dr)) if dr is not None else None}
@@ -216,6 +239,31 @@ def score(exp_root: Path, golden: Path | None, run: Path, jobs: list[str]) -> di
     return {"schema": SCHEMA, "adr": E.ADR, "run": run.name, "expected": Path(exp_root).name,
             "stale_checked": golden is not None,             # W1.196: only with the drawings-only set
             "jobs": {j: score_job(exp_root, golden, run, j) for j in sorted(jobs)}}
+
+
+def _checked_table(res: dict) -> list[str]:
+    """The rows held against a line a person checked: the count, then one by one; nothing when there are none."""
+    counts, rows = [], []
+    for j, s in res["jobs"].items():
+        for st in ("measured", "draft"):
+            apart = (s.get(st) or {}).get("checked") or []
+            same = sum(1 for r in apart if r["result"] == "same")
+            if apart:
+                counts.append(f"- {j}, {st}: {same} same as the checked result, {len(apart) - same} moved from the checked result")
+            for r in apart:
+                d = r["band"].replace("_", " ") if r["difference"] is None else f"{100 * r['difference']:+.1f}%"
+                also = f" (also adds up lines nobody checked: {', '.join(r['with_unchecked'])})" if r["with_unchecked"] else ""
+                rows.append(f"| {j} | {st} | {', '.join(r['expected_ids'])} | {r['expected']} | "
+                            f"{'' if r['ours'] is None else r['ours']} | {d} | {r['result']}{also} |")
+        ks = (s.get("keyset") or {}).get("checked") or []
+        if ks:
+            counts.append(f"- {j}, keyset: {sum(1 for r in ks if r['status'] == 'found')} of {len(ks)} checked lines found")
+    if not counts:
+        return []
+    return ["", "## Against the checked results", "",
+            "Lines of ours that a person checked on the drawing, in no band above (ADR 0127). Same: within 10%. This guards "
+            "against change; it is no proof that we are right.", "", *counts, "",
+            "| Job | Stage | Line | Checked | Ours | Difference | Result |", "|---|---|---|---|---|---|---|"] + rows
 
 
 def to_markdown(res: dict) -> str:
@@ -237,6 +285,7 @@ def to_markdown(res: dict) -> str:
                 pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
                 out.append(f"| {label} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
                            f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
+    out += _checked_table(res)
     if not res.get("stale_checked", True):
         out += ["", "Not checked: whether the drawings-only take-off changed since these were built (no --golden)."]
     return "\n".join(out) + "\n"

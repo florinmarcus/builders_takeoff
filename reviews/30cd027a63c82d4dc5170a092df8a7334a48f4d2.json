@@ -1,0 +1,62 @@
+{
+  "tree": "30cd027a63c82d4dc5170a092df8a7334a48f4d2",
+  "head": "3da57efee8e692f7af5a4ce284cb90aa371c0ac1",
+  "base": "22505b7cc860b779cdbbce95420c3a77105ec9d9",
+  "branch": "claude/evals-w4.14",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T18:25:09Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.14.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.4,
+      "tokens": {
+        "input": 214712,
+        "output": 5091
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/golden-set.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W4.14.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.4,
+      "tokens": {
+        "input": 146443,
+        "output": 3670
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 61.9,
+  "tokens": {
+    "input": 361155,
+    "output": 8761
+  }
+}

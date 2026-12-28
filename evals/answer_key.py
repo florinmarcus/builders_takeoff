@@ -6,7 +6,8 @@ EXP_V3/F-0xx/expected.json  (built by evals.expected_set: the firm's drawings-on
   + edits.json   (made outside git, from the drawings):
       removed  firm refs not on the drawings (ADR 0105 rule 2), each with why + evidence
       ours     our measured lines: node, building, storey, unit, quantity, confidence, evidence {pages, how},
-               replaces (the firm refs it stands for), default (a stated default, always with its gap)
+               replaces (the firm refs it stands for), default (a stated default, always with its gap), checked (a person
+               looked at it on the drawing: golden-set.md step 4, "a person checked ours"; ADR 0127)
       gaps     the questions to the estimator: id, question, why, evidence, lines it affects, default answer
       gap_changes  each change to the gaps after the freeze: date, why, and truthfully whether run results had been
                seen: runs_unseen true, or false with a red_team pass record (golden-set.md step 4, "Changing an approved
@@ -30,11 +31,13 @@ No firm text is written to git (AGENTS.md rule 1): edits.json lives beside the k
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 from pathlib import Path
 
 from evals import expected_set as E
+from evals.run import HOLDOUT
 
 SCHEMA, ADRS = "expected.v4", ("0105", "0106", "0108")
 SOURCES = ("firm", "ours")
@@ -135,6 +138,63 @@ def scored(key: dict, ours: bool = True) -> dict:
     return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or (ours and ln.get("headline"))]}
 
 
+# W4.14 (ADR 0127): a person has looked at our line on the drawing (golden-set.md step 4, "a person checked ours").
+CHECKED_FIELDS = ("by", "date", "picture", "what", "shows", "why_differs")
+CHECKED_BY = ("owner", "estimator")                      # a role, never a name; an AI is neither
+SHOWS = {"outline area": "m2", "run length": "m", "count": "nr"}        # what a look can show, and the unit it is in
+OUTLINE_FAMILIES = ("ceiling", "false_ceiling", "floor_finish", "low_floor", "upper_floor")
+
+
+def look_shows(ln: dict) -> str | None:
+    """The one thing in SHOWS a look must show to support this line's quantity, or None: no look can. An outline on a
+    plan gives no height, so an area up a wall (a wall, a wall finish, the face of a skirting) is never supported."""
+    unit, node = E.unit(ln.get("unit")), str(ln.get("node") or "")
+    if unit == "m2" and (node.split(".")[0] not in OUTLINE_FAMILIES or "skirting" in node):
+        return None
+    return next((s for s, u in SHOWS.items() if u == unit), None)
+
+
+def _is_day(x) -> bool:
+    try:
+        return isinstance(x, str) and dt.date.fromisoformat(x).isoformat() == x
+    except ValueError:
+        return False
+
+
+def _check_person(ln: dict, job) -> list[str]:
+    """Every problem in a line's `checked` record: its parts, the line it stands on, the job, and what the look shows."""
+    lid, c = ln.get("id"), ln["checked"]
+    if not isinstance(c, dict) or set(c) != set(CHECKED_FIELDS):
+        return [f"{lid}: checked needs exactly {', '.join(CHECKED_FIELDS)}"]
+    out = []
+    if c["by"] not in CHECKED_BY:
+        out.append(f"{lid}: checked: by must be a role, one of {CHECKED_BY}, never a name")
+    if not _is_day(c["date"]):
+        out.append(f"{lid}: checked: date must be a day, YYYY-MM-DD")
+    out += [f"{lid}: checked: {k} must be plain words, not empty" for k in ("picture", "what", "why_differs")
+            if not (isinstance(c[k], str) and c[k].strip())]
+    if c["shows"] not in list(SHOWS):
+        out.append(f"{lid}: checked: shows must be one of {tuple(SHOWS)}")
+    if not job:
+        out.append(f"{lid}: checked, but the key names no job")
+    elif job in HOLDOUT:
+        out.append(f"{lid}: checked, never on a holdout job ({job})")
+    if ln.get("source") != "ours":
+        return out + [f"{lid}: checked, but it is not a line of ours"]
+    if hole_why(ln):
+        out.append(f"{lid}: checked, but it has no number")
+    if not ln.get("from"):
+        out.append(f"{lid}: checked, but it replaces no firm line")
+    elif not isinstance(ln.get("firm_quantity"), (int, float)):
+        out.append(f"{lid}: checked, but no firm figure in its unit stands beside it")
+    can = look_shows(ln)
+    if can is None:
+        out.append(f"{lid}: checked, but no look at a plan shows the {ln.get('unit')} of {ln.get('node')}")
+    elif c["shows"] != can:
+        out.append(f"{lid}: checked: a look that shows {c['shows']} does not support a line in {ln.get('unit')}")
+    return out
+
+
 RED_TEAM_PASS = "pass"
 
 
@@ -186,7 +246,8 @@ def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
 
 def _check_firm(lines: list[dict], gaps: list[dict]) -> list[str]:
     """Ours against the firm's figure (ADR 0105 rule 5), once per group: our lines that split one firm line (by
-    storey or block) share its `firm_group` and are compared on their sum."""
+    storey or block) share its `firm_group` and are compared on their sum. A group a person checked, every line of it,
+    stands against the firm's figure on that check (W4.14, ADR 0127)."""
     groups: dict = {}
     for ln in lines:
         if ln.get("source") == "ours" and isinstance(ln.get("firm_quantity"), (int, float)) \
@@ -200,8 +261,8 @@ def _check_firm(lines: list[dict], gaps: list[dict]) -> list[str]:
             out.append(f"{ids}: one firm group with different firm_quantity")
             continue
         total = sum(ln["quantity"] for ln in lns if isinstance(ln.get("quantity"), (int, float)))
-        if fq != 0 and abs(total / fq - 1) > FIRM_TOL:
-            if not all(ln.get("headline") for ln in lns):
+        if fq != 0 and abs(total / fq - 1) > FIRM_TOL and not all("checked" in ln for ln in lns):
+            if not all(ln.get("headline") or "checked" in ln for ln in lns):
                 out.append(f"{ids}: differs from the firm's figure by over 10% and its methods do not agree")
             if not named & set(ids):
                 out.append(f"{ids}: differs from the firm's figure by over 10%: name it in a gap")
@@ -242,10 +303,12 @@ def check(key: dict) -> list[str]:
             if bool(ln.get("headline")) != methods_agree(ln):
                 out.append(f"{lid}: headline must be true exactly when 2+ independent methods agree within 5% "
                            f"(never for an item line)")
-            if not ln.get("headline") and not named and E.unit(ln.get("unit")) != "item":
+            if not ln.get("headline") and "checked" not in ln and not named and E.unit(ln.get("unit")) != "item":
                 out.append(f"{lid}: our line whose methods do not agree is a gap, not a number: name it in a gap")
             if any(not (isinstance(m.get("method"), str) and m["method"].strip()) for m in ln.get("methods") or []):
                 out.append(f"{lid}: every method needs a name")
+        if "checked" in ln:
+            out += _check_person(ln, key.get("job"))
         if ln.get("source") == "firm" and not (ln.get("from") or []):
             out.append(f"{lid}: a firm line needs the firm refs it came from")
         if ln.get("default"):
@@ -344,7 +407,7 @@ def build(base: dict, edits: dict) -> dict:
 
 
 def table(key: dict) -> str:
-    """expected.md for Florin: numbers, nodes, units, sources and gaps only."""
+    """expected.md for Florin: numbers, nodes, units, sources and gaps; for a line a person checked, the whole record."""
     out = [f"# {key.get('job')}: answer key ({SCHEMA})", "",
            f"{len(key['lines'])} lines, {key['counts'].get('ours', 0)} ours, {len(key['removed'])} removed, "
            f"{len(key['gaps'])} gaps", ""]
@@ -359,6 +422,14 @@ def table(key: dict) -> str:
         out.append(f"| {ln['id']} | {ln['source']}{' (default)' if ln.get('default') else ''} | {ln['node']} | "
                    f"{ln['building']} | {ln['storey']} | {ln['unit']} | {ln['quantity']} | {ln.get('firm_quantity', '')} | "
                    f"{ln['confidence']} | {'no' if ln['source'] == 'ours' and not ln.get('headline') else 'yes'} |")
+    checked = [ln for ln in key["lines"] if "checked" in ln]
+    if checked:                                         # W4.14, ADR 0127
+        out += ["", "## Checked by a person", "",
+                "| id | quantity | firm | by | date | picture | what | shows | how it is measured | why the firm's differs |",
+                "|---|---|---|---|---|---|---|---|---|---|"]
+        out += [f"| {ln['id']} | {ln['quantity']} | {ln['firm_quantity']} | {c['by']} | {c['date']} | {c['picture']} | "
+                f"{c['what']} | {c['shows']} | {ln['evidence']['how']} | {c['why_differs']} |"
+                for ln in checked for c in (ln["checked"],)]
     out += ["", "## Gaps", "", "| id | lines | default |", "|---|---|---|"]
     out += [f"| {g['id']} | {', '.join(g['lines'])} | {g['default']} |" for g in key["gaps"]]
     out += ["", "## Removed (not on the drawings)", ""] + [f"- {r['ref']}" for r in key["removed"]]
@@ -405,6 +476,8 @@ def save(out: Path, golden: Path | None, job: str, key: dict, inputs: dict) -> P
     old = E._read(jd / E.EXPECTED)
     if old and old.get("schema") != SCHEMA:
         raise NotAnswerKey(f"{job}: {Path(out).name} holds a {old.get('schema')} key; a new key goes to a new folder")
+    if key.get("job") != job and any("checked" in ln for ln in key["lines"]):   # else the holdout check read another job
+        raise NotAnswerKey(f"{job}: the key is of job {key.get('job')}; a key with a checked line is saved as its own job")
     key = key | {"inputs": inputs}
     E._write(jd / E.EXPECTED, key)
     (jd / E.TABLE).write_text(table(key), encoding="utf-8")

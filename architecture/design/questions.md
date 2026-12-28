@@ -26,9 +26,9 @@ One column of the table of doubts, `doubts.KINDS`:
 
 | `who` | What it is | Examples |
 |---|---|---|
-| `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, skirting beside a hole |
+| `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, skirting beside a hole |
 | `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a space in no room, two readings apart |
-| `us` | we have not built it | heights, the size of a stair, how steep a ceiling is, kitchen units |
+| `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
 What is ours is never asked. It stands on the "not measured" page.
 
@@ -88,7 +88,7 @@ reads it in the same words (`THEN`):
 | `drops` | the door or open way goes from both readings: count and skirting are worked out again |
 | `other` | the second reading's number is taken, for each line of that room |
 | `shorter` | the length beside the hole comes off the skirting |
-| `less` | the walls named come off the outside length, where it is a sum of walls |
+| `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
 

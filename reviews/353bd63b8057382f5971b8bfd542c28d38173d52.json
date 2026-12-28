@@ -1,0 +1,77 @@
+{
+  "tree": "353bd63b8057382f5971b8bfd542c28d38173d52",
+  "head": "e2b41b8e0d5fd7a89aec14f3578c4b9f0ea20dcd",
+  "base": "22505b7cc860b779cdbbce95420c3a77105ec9d9",
+  "branch": "claude/bim-w1.293",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T19:51:35Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.293.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 88.6,
+      "tokens": {
+        "input": 292443,
+        "output": 12013
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md",
+        "proto/w1272/house.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.293.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 56.7,
+      "tokens": {
+        "input": 476762,
+        "output": 8472
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 145.5,
+  "tokens": {
+    "input": 769205,
+    "output": 20485
+  }
+}

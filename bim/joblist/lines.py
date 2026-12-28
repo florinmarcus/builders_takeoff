@@ -7,15 +7,15 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 
-from bim.bimmodel import Basis, BimModel, Opening, Room, Source, Value
+from bim.bimmodel import Basis, BimModel, Edge, Opening, Room, Source, Value
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
 from bim.joblist import places as pl
-from bim.joblist.doubts import DOORS, KINDS, ROOM, WALLS, Doubt
-from bim.joblist.held import SCRAP_M2, Held, is_listed
+from bim.joblist.doubts import AREAS, DOORS, KINDS, ROOM, WALLS, Doubt
+from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
 
-(FLOOR, CEILING, PERIMETER), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND) = ROOM, DOORS, WALLS
+(FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
 BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
 NO_LENGTH = 0.005                         # m: less than this is no skirting at all
@@ -81,7 +81,7 @@ def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple
 
 def lines(h: Held) -> list[Line]:
     """Every line, storey by storey, then the house's totals, each with the doubts that reach it."""
-    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st), *_doors(h, st), *_walls(h.model, st))])
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st), *_doors(h, st), *_walls(h, st))])
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
@@ -96,7 +96,7 @@ def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
-        family = next((f for f in (DOORS, WALLS) if item in f), (item,))
+        family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS)) if item in f), (item,))
         rooms = [i for i in d.about if i in h.model.rooms]
         settled = (rooms and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms)) or any(
             x.storey == d.storey and x.item in family and x.what != TOTAL and set(d.about) & set(x.elements) for x in lines)      # no line of it, and none is missing: a stair, or a door of the other kind
@@ -190,6 +190,10 @@ def _rooms(h: Held, st: str) -> list[Line]:
             if item == CEILING:
                 how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
             line(item, v, "m2", (r.id, *holes), (*(m.holes[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
+        if walls := room_walls(h, r.id):
+            line(ROOM_WALLS, Value(walls.gross - walls.off, Basis.BY_EYE), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
+                 f"round the room along its walls, {r.height.number:.2f} m from floor to ceiling, read by eye, {_less(walls)}"
+                 + ("; windows are not read, so none is taken off" if any(m.walls[i].external for i in _along(r)) else ""))
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)
         if v.number is None or v.number < NO_LENGTH or (none and not none.waits):
@@ -207,13 +211,55 @@ def _along(r: Room) -> tuple[str, ...]:
 def skirting(h: Held, room: str) -> tuple[Value, tuple[str, ...]]:
     """Round the room along walls and boxings, less each door's and open way's hole on every side of the room it opens to; and those openings. A side with
     nothing drawn on it, and a glass screen, is left out."""
-    m, r = h.model, h.model.rooms[room]
-    off = {o.id: x[room] for o in m.openings.values() if o.storey == r.storey and o.kind != "window" and room in (x := pl.doorway(m, o))}
+    m, r, (drawn, off) = h.model, h.model.rooms[room], _sides(h, room)
     if any(m.openings[i].width.number is None for i in off):
         return Value(None, Basis.MISSING, r.outline_question), tuple(off)
-    drawn = [e for loop in r.loops for e in loop if e.kind not in pl.BARE and (r.storey, e.id) not in h.screens]
     bare = pl.along_holes(m, r, qty.holes_in_floor(m, room)) if room in h.bare else 0.0      # the estimator said that none runs there
     return Value(sum(g.length((e.start, e.end)) for e in drawn) - sum(off.values()) - bare, r.outline_basis), tuple(off)
+
+
+def _sides(h: Held, room: str) -> tuple[list[Edge], dict[str, float]]:
+    """The sides of a room with something drawn on them, no glass screen; and each door and open way, with the length it takes off them."""
+    m, r = h.model, h.model.rooms[room]
+    return ([e for loop in r.loops for e in loop if e.kind not in pl.BARE and (r.storey, e.id) not in h.screens],
+            {o.id: x[room] for o in m.openings.values() if o.storey == r.storey and o.kind != "window" and room in (x := pl.doorway(m, o))})
+
+
+@dataclass(frozen=True)
+class Walls:
+    """The area of some walls, m2: all of it, what the doors and open ways of known size take off, and all of those, with the ones left in."""
+    gross: float
+    off: float
+    doors: tuple[str, ...]
+    left_in: tuple[str, ...]
+
+
+def room_walls(h: Held, room: str) -> Walls | None:
+    """The walls of a room up to its ceiling, or to the top of a lower wall. None: no height was given, or no flat ceiling is over it."""
+    m, r = h.model, h.model.rooms[room]
+    high = r.height.number
+    if high is None or r.ceiling not in FLAT or qty.ceiling_area(m, room).number < SCRAP_M2:
+        return None
+    drawn, off = _sides(h, room)
+    left = _unsized(m, off)
+    tops = [min(high, (e.kind in ("wall", "end") and m.walls[e.id].height.number) or high) for e in drawn]
+    return Walls(sum(g.length((e.start, e.end)) * top for e, top in zip(drawn, tops, strict=True)),
+                 sum(long * min(high, m.openings[i].height.number) for i, long in off.items() if i not in left), tuple(off), left)
+
+
+def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
+    """One side of these inside walls, each along its middle x its height."""
+    doors = tuple(o.id for o in m.openings.values() if o.wall in ids)
+    got = qty.total_wall_areas(m, ids, left := _unsized(m, doors))
+    return Walls(got.gross.number, got.deducted.number, doors, left)
+
+
+def _unsized(m: BimModel, doors: Iterable[str]) -> tuple[str, ...]:
+    return tuple(i for i in doors if None in (m.openings[i].width.number, m.openings[i].height.number))
+
+
+def _less(x: Walls) -> str:
+    return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s)" + (f", and less {len(x.left_in)} opening(s) of unknown size, still in it" if x.left_in else "")
 
 
 def _doors(h: Held, st: str) -> list[Line]:
@@ -240,7 +286,8 @@ def door_size(o: Opening) -> str:
     return f"opening {mm(o.width, o.height)}, {seen}{fire}"
 
 
-def _walls(m: BimModel, st: str) -> list[Line]:
+def _walls(h: Held, st: str) -> list[Line]:
+    m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
 
     def line(item: str, what: str, of, number: float, how: str) -> None:
@@ -250,6 +297,11 @@ def _walls(m: BimModel, st: str) -> list[Line]:
     for lo, hi in zip(BANDS_MM, (*BANDS_MM[1:], 1e9), strict=True):
         if band := [w for w in walls if not w.external and lo <= round(w.thickness * 1000, 6) < hi]:
             line(INSIDE_WALL, f"{lo} mm thick and over" if hi == 1e9 else f"{lo} to {hi} mm thick" if lo else f"under {hi} mm thick", band, sum(w.length for w in band), "each wall along its middle, added up")
+            if all(w.height.number is not None for w in band):
+                area, (x, *_) = inside_walls(m, ids := [w.id for w in band]), band
+                how = f"each wall along its middle x {x.height.number:.2f} m high{', taken from the ceiling' if x.height.basis is Basis.ASSUMED else ''}, read by eye; one side; "
+                for item, number, said, doors in ((WALL_GROSS, area.gross, "openings not taken off", ()), (WALL_NET, area.gross - area.off, _less(area), area.doors)):
+                    out.append(Line(st, item, out[-1].what, number, "m2", Basis.BY_EYE, (*ids, *doors), _once((*(w.source for w in band), *h.high[x.id], *(m.openings[i].source for i in doors))), how + said))
     outside = [w for w in walls if w.external]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
@@ -264,5 +316,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROUND", "TOTAL", "Line", "called", "door_size", "doubted", "keyed", "lines", "no_skirting", "skirting",
+__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]
