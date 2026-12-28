@@ -62,8 +62,8 @@ How each set is built, checked and changed: [the golden set](golden-set.md), for
 | drawings-only | its lines the drawings show or imply | the pair judge |
 | calibrated (the answer key) | those lines in our terms (the expected set), plus our own measured lines and gaps | the plain judge |
 
-- The plain judge reads only `takeoff/bt-cloud/calibrated/`, always the latest. No line in it changes without
-  a red team's pass: [the golden set](golden-set.md), step 4.
+- The plain judge reads only `takeoff/bt-cloud/calibrated/`, always the latest. A line in it changes by a red team's pass,
+  or once [a person has checked our line on the drawing](golden-set.md#a-person-checked-it) (ADR 0127: decided, not built): [the golden set](golden-set.md), step 4.
 - When the firm's number is presumed right, and what the product's own take-off must be checked against:
   [known blind spots](golden-set.md#known-blind-spots-of-the-estimator-team).
 

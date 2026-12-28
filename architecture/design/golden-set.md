@@ -99,7 +99,8 @@ flowchart LR
    **Changing a line: a person checked ours** ([ADR 0127](../../decisions/0127-a-result-a-person-checked-becomes-the-calibrated-number.md), decided, not built: the build knows only the red
    team's pass). A line of ours that a person has checked on the drawing becomes the calibrated number, as a test keeps a checked result. The record says the line, the
    picture and the day, and how it is measured by NRM 1; the firm's figure stays beside it. It guards against change and is no proof that we are right: a match is reported
-   as "same as the checked result", apart from the rest. Never on a holdout job. Where nobody has looked, the way below holds.
+   as "same as the checked result", apart from the rest. Never on a holdout job. Writing such a change into `calibrated/` needs
+   Florin's own words: his standing yes (point 6) is for a red team's pass only. Where nobody has looked, the way below holds.
 
    **Changing an approved calibrated take-off**
    ([ADR 0111](../../decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md), Florin 22 Dec: "I'd
