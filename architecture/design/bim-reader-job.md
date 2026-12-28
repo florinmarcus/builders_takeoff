@@ -219,7 +219,7 @@ flowchart TB
     old --> level["one numbering of the levels for the job"]
     ai -.-> level
     level --> pick{"one plan a floor;<br/>one ceiling plan a floor,<br/>by the same chooser"}
-    pick -- "nothing settles it" --> q["questions, one a cause,<br/>with a picture of every place"]
+    pick -- "nothing settles it" --> q["questions, one a cause,<br/>with every place, 12 of them as pictures"]
     pick -- "rooms still outside the boxes<br/>of a plan's sheet" --> q
     pick --> chk["scale check:<br/>printed dimensions, then paper size"]
     chk -- "not settled" --> q
@@ -240,6 +240,8 @@ flowchart TB
 A line with no end is a fault of ours, and the run stops with an error that names it: no kind of drawing has a silent way out. A file that is no PDF, does not open, is locked or has no
 page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name. Smaller ones, and one or no room name in thin lines
 alone, get no line of their own: only their page has one.
+
+**The AI may fail.** Where it is not there, does not answer in time, or answers what makes no sense twice, those drawings stay unnamed and are asked about; the run ends with its record all the same.
 
 **The AI's word alone drops no drawing with rooms.** What it calls a detail, a section or a picture, and that names two rooms or more the way a plan does (the bare name, and in no table), is asked about. A table: most of its words stand in columns.
 

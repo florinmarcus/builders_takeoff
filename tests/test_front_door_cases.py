@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import subprocess
 import sys
 from pathlib import Path
 
@@ -31,7 +32,8 @@ class Run:
 
     def __init__(self, out: Path):
         self.rec = json.loads((out / "record.json").read_text())
-        self.asked = {q["cause"]: q["unclear"] for q in (json.loads((out / f"questions/{i}.json").read_text()) for i in self.rec["questions"])}
+        self.all = [json.loads((out / f"questions/{i}.json").read_text()) for i in self.rec["questions"]]
+        self.asked = {q["cause"]: q["unclear"] for q in self.all}
         self.drawing = {d["id"]: {**d, "file": p["file"]} for p in self.rec["pages"] for d in p["drawings"]}
         self.plans = {" ".join(x for x in (p["building"], p["storey"], p["part"]) if x): self.drawing[p["drawing"]]["file"] for p in self.rec["plans"]}
         self.ends = {}
@@ -47,7 +49,7 @@ class Run:
 @pytest.fixture
 def go(tmp_path, monkeypatch):
     def run(ai=None, **files):
-        """`files`: name (`_pdf` for `.pdf`) and sheet, or bytes. `ai`: its one answer for every drawing."""
+        """`files`: name (`_pdf` for `.pdf`) and sheet, or bytes. `ai`: its one answer for every drawing, or what is done when it is asked."""
         n = len(list(tmp_path.iterdir()))
         up, out = tmp_path / f"in{n}", tmp_path / f"out{n}"
         up.mkdir()
@@ -57,7 +59,7 @@ def go(tmp_path, monkeypatch):
                 to.write_bytes(s)
             else:
                 s.save(to)
-        monkeypatch.setattr(start, "ask", lambda run_, prompt, model, tag: {"D": {i.strip(): ai for i in prompt.split("The ids:")[1].split(",")}})
+        monkeypatch.setattr(start, "ask", ai if callable(ai) else lambda run_, prompt, model, tag: {"D": {i.strip(): ai for i in prompt.split("The ids:")[1].split(",")}})
         start.main(up, out, "none", bool(ai), None)
         return Run(out)
     return run
@@ -717,3 +719,28 @@ def test_a_sheet_number_that_says_another_floor_is_a_question(go):
 def test_a_floor_told_by_its_number_alone_goes_by_the_way_of_the_others(go):
     a, b = (one(t, f"9999-AR-ZZ-{n}-DR-A-2000") for t, n in (("Ground Floor Plan", "01"), ("First Floor Plan", "02")))
     assert "the sheet's number says second" in go(a=a, b=b, c=one("Floor Plan", "9999-AR-ZZ-03-DR-A-2000")).asked[TWO]
+
+
+@pytest.mark.parametrize("fault", [FileNotFoundError("claude"), subprocess.TimeoutExpired("claude", 1), PermissionError(), RuntimeError(), IndexError(), RecursionError(), ValueError()])
+def test_a_run_ends_with_a_record_whatever_the_ai_does(go, fault):
+    def fails(*_):
+        raise fault
+    got = go(ai=fails, a=ground(), b=one("Upstairs", "QX/309"))
+    assert got.plans == {"ground": "a.pdf"} and "drawings nobody has named" in got.asked
+
+
+@pytest.mark.parametrize("answer", [None, [], {"D": 3}, {"D": {}}, {"D": {"D2": None}}, {"D": {"D2": {"kind": ["other"], "storey": "", "status": ""}}}, {"D": {"D2": {"kind": "floor plan", "storey": "roof 7", "status": ""}}}])
+def test_an_answer_that_makes_no_sense_leaves_the_drawing_unnamed(go, answer):
+    assert "drawings nobody has named" in go(ai=lambda *_: answer, a=ground(), b=one("Upstairs", "QX/309")).asked
+
+
+@pytest.mark.parametrize("floor", ["lower ground", "upper ground", "basement 2", "basement 3", "floor 9", "floor 12"])
+def test_the_ai_can_say_every_floor(go, floor):
+    got = go(ai={"kind": "floor plan", "storey": floor, "status": ""}, a=one("Upstairs", "QX/309"))
+    assert list(got.plans) == [floor]
+
+
+def test_every_place_of_a_question_is_listed(go):
+    got = go(**{f"f{k:02}": one("", f"QX/4{k:02}", rooms=("Zork",)) for k in range(14)})
+    q, = [x for x in got.all if x["cause"] == "drawings nobody has named"]
+    assert len(q["places"]) == 14 and len(q["pictures"]) == 12 and q["not_pictured"] == 2 and "f13.pdf, page 1" in q["places"]

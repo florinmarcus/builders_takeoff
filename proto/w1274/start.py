@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import time
 from dataclasses import asdict
@@ -47,12 +48,18 @@ from bim.reader.job.scale_check import ScaleSaid, check, dimensions
 from bim.reader.job.storeys import STOREYS
 from bim.reader.job.titles import KINDS
 
-PROMPT = HERE / "prompts" / "name_drawings.v1.md"
+PROMPT = HERE / "prompts" / "name_drawings.v2.md"
 AT_ONCE = 12                     # pictures in one question to the AI
 MORE_MM = 45.0                   # the dimensions stand round a drawing
+PICTURES = 12                    # of one question; it lists the file and page of every place
+DEEP_OR_HIGH = re.compile(r"basement [2-9]|floor (?:9|[1-9]\d)")
 SAID = {*KINDS, "other", "more than one drawing here"}
 NO_SHEETS = ("thumbs.db", "desktop.ini", "ds_store")
 NOT_COVERED = [{"what": "Linings", "note": "a lining moves a wall's face; not measured"}, {"what": "Heights", "note": "not read from the sections yet"}]
+
+
+def is_floor(name: str) -> bool:
+    return name in STOREYS or bool(DEEP_OR_HIGH.fullmatch(name))
 
 
 class Job:
@@ -69,13 +76,14 @@ class Job:
         print(f"[{time.time() - self.start:6.1f} s] {name}", flush=True)
 
     def ask(self, q: Question) -> None:
-        """Kept at once, with its picture."""
+        """Kept at once, with a picture of the first places and the file and page of every one."""
         i = f"Q{len(self.asked) + 1}"
         pics = []
-        for n, (page, box) in enumerate(q.where[:4], 1):
+        for n, (page, box) in enumerate(q.where[:PICTURES], 1):
             pics.append(f"{i}{'' if n == 1 else f'_{n}'}.png")
             self.picture(page, box, self.out / "questions" / pics[-1], 1400)
-        got = {"id": i, **asdict(q), "pictures": pics, "after_seconds": round(time.time() - self.start, 1)}
+        places = [f"{self.name_of(self.at[p][0])}, page {self.at[p][1] + 1}" for p, _ in q.where]
+        got = {"id": i, **asdict(q), "pictures": pics, "places": places, "not_pictured": len(places) - len(pics), "after_seconds": round(time.time() - self.start, 1)}
         self.asked.append(got)
         (self.out / "questions" / f"{i}.json").write_text(json.dumps(got, indent=1))
         print(f"  {i} {q.cause}: {q.unclear}", flush=True)
@@ -115,9 +123,14 @@ class Job:
                 if minutes and time.time() - self.start > 60 * minutes:
                     closed = f"pages {n + 1} to {many}, out of time"
                     break
+                try:
+                    seen_ = view(f, n, doc)
+                except (pymupdf.FileDataError, RuntimeError) as e:
+                    closed = f"{closed}, " * bool(closed) + f"page {n + 1} does not open ({type(e).__name__})"
+                    continue
                 i = len(self.pages) + 1
                 self.at[f"P{i}"] = (f, n)
-                self.pages.append(read_page(i, view(f, n, doc), 1 + sum(len(p.drawings) for p in self.pages)))
+                self.pages.append(read_page(i, seen_, 1 + sum(len(p.drawings) for p in self.pages)))
             self.ends[name] = ("asked", closed) if closed else ("used", f"{many} page(s) read")
 
     def ledger(self, choice: Choice, asks: list[Question]) -> list:
@@ -134,7 +147,8 @@ class Job:
         return balance(items, ends)
 
     def name(self, model: str, minutes: float | None) -> int:
-        """The AI names, by id, what no words name, those with room names in them first. Two tries a batch; refused twice: those drawings stay unnamed."""
+        """The AI names, by id, what no words name, those with room names in them first. Two tries a batch; refused twice: those drawings stay unnamed, and are asked about.
+        Where the AI cannot be reached or does not answer in time, nothing more is asked of it; the run goes on."""
         todo = sorted(nameless(self.pages), key=lambda d: (-min(d.rooms, 5), int(d.id[1:])))
         words: dict[str, tuple[str, str, str]] = {}
         for k in range(0, len(todo), AT_ONCE):
@@ -147,10 +161,14 @@ class Job:
             for go in (1, 2):
                 try:
                     got = ask(run, PROMPT.read_text() + ", ".join(d.id for d in batch), model, f"names{go}")["D"]
-                    if set(got) == {d.id for d in batch} and all(x["kind"] in SAID and (x["storey"] in STOREYS or x["storey"] in ("", "cannot tell")) for x in got.values()):
-                        words |= {i: (x["kind"], x["storey"] if x["storey"] in STOREYS and x["kind"].endswith("plan") else "", x["status"] if x["status"] in ("existing", "proposed") else "") for i, x in got.items()}
+                    if set(got) == {d.id for d in batch} and all(x["kind"] in SAID and (is_floor(x["storey"]) or x["storey"] in ("", "cannot tell")) for x in got.values()):
+                        words |= {i: (x["kind"], x["storey"] if is_floor(x["storey"]) and x["kind"].endswith("plan") else "", x["status"] if x["status"] in ("existing", "proposed") else "") for i, x in got.items()}
                         break
-                except (ValueError, KeyError, TypeError, AttributeError) as e:
+                except (OSError, subprocess.SubprocessError) as e:
+                    self.step(f"the AI did not answer: {type(e).__name__}; {len(todo) - len(words)} drawings stay unnamed", time.time())
+                    self.pages = [renamed(p, words) for p in self.pages]
+                    return len(words)
+                except Exception as e:  # noqa: BLE001  whatever it wrote, the run goes on, and what it did not name is asked about
                     print("  an answer refused:", type(e).__name__, flush=True)
         self.pages = [renamed(p, words) for p in self.pages]
         return len(words)
