@@ -1,7 +1,7 @@
 # The questions of the list, one at a time, and what an answer does (W1.284 to W1.286)
 
 **Purpose:** ask a person what a list of a job still needs, never the same thing twice, and measure how many questions that is and what each was worth.
-Run on one known house; no person has answered yet.
+Run on one known house, with [one person's twelve answers](../results/first-lists.md#the-small-house-with-a-persons-answers-w1292-28-dec-2026).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers.py`.
 

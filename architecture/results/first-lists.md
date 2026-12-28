@@ -52,3 +52,21 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
      (to the soffit): 23 m2 of difference, which one we measure is not settled.
    - Rules from it: every length is read from the BIM model, like every area (principle 2); every run saves its walls one by one.
    - Not done: jobs that print few dimensions (F-008, F-009), where our areas are furthest out.
+
+## The small house with a person's answers (W1.292, 28 Dec 2026)
+
+F-007, two storeys, 23 questions. Florin answered 12 of them in chat, one place at a time, with a picture each; 11 were not asked (worth little, or answers the tool can only
+write down). The list was then made again with `proto/w1272/house.py`. **One house, and the reader was built with it in view: no score, and nothing about a new job.**
+
+| Whole house | No answers | With his answers | Calibrated | Before | After |
+|---|---|---|---|---|---|
+| ceilings, m2 | 193.7 | 209.8 | 231.6 | -16% | -9% |
+| skirting, m | 198.2 | 210.8 | 145.8 | +36% | +45% |
+| room floors, m2 (calibrated: floor finishes added up, so not the same thing) | 192.5 | 208.6 | 175.7 | +10% | +19% |
+
+- **One answer moved nearly all of it**: the garage counts with the house (16.1 m2 of floor and ceiling, 12.6 m of skirting). It brought the ceilings within 10%, and took
+  skirting and floors further off.
+- Skirting, worked the other way: none in wet rooms 170.9 m (+17%); none in the garage either 158.3 m (+9%). "Every room" was his answer, given because skirting is little money.
+- Lines that no longer wait for anything: 9 of 92 before, 45 after. The last two answers of the twelve changed no number.
+- Two answers are written down only: the lift's hole (1.3 m2) and the stair in the hall. 13 questions are still open; three are big (finishes, wall types, is it all new).
+- **Two questions need not have been asked**: the lift (P341) and the wide door (P342). Two of his answers came after the manager had said what the standard or the schedule says.
