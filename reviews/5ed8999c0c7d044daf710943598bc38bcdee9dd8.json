@@ -1,0 +1,56 @@
+{
+  "tree": "5ed8999c0c7d044daf710943598bc38bcdee9dd8",
+  "head": "00c2e29a682bf205ab096276e9f091cb1cebf6ad",
+  "base": "d1cd548906e15f89444d0f508702d41e31d31926",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T17:12:32Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.292.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.292.md",
+      "problem": "The line \"Principle 9: only questions worth money were put to him\" is false. The result in this same change says skirting was asked although it is little money. It also says the lift question need not have been asked, and P341 calls that little money. A later session would read this as principle 9 being met, while questions.md and P340 say the code does not follow it yet.",
+      "fix": "Replace the line with what happened, for example: \"Principle 9: not fully met. The questions left out were worth little or could only be written down, but some small ones were still asked (skirting, the lift; P340, P341).\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/questions.md",
+        "architecture/results/first-lists.md",
+        "requirements/briefs/W1.292.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.292.md",
+          "problem": "The line \"Principle 9: only questions worth money were put to him\" is false. The result in this same change says skirting was asked although it is little money. It also says the lift question need not have been asked, and P341 calls that little money. A later session would read this as principle 9 being met, while questions.md and P340 say the code does not follow it yet.",
+          "fix": "Replace the line with what happened, for example: \"Principle 9: not fully met. The questions left out were worth little or could only be written down, but some small ones were still asked (skirting, the lift; P340, P341).\""
+        }
+      ],
+      "seconds": 22.6,
+      "tokens": {
+        "input": 74151,
+        "output": 3052
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 22.6,
+  "tokens": {
+    "input": 74151,
+    "output": 3052
+  }
+}
