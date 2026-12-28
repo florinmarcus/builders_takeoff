@@ -70,3 +70,100 @@ write down). The list was then made again with `proto/w1272/house.py`. **One hou
 - Lines that no longer wait for anything: 9 of 92 before, 45 after. The last two answers of the twelve changed no number.
 - Two answers are written down only: the lift's hole (1.3 m2) and the stair in the hall. 13 questions are still open; three are big (finishes, wall types, is it all new).
 - **Two questions need not have been asked**: the lift (P341) and the wide door (P342). Two of his answers came after the manager had said what the standard or the schedule says.
+
+## Whole houses beside our calibrated take-offs (W1.294, 28 Dec 2026)
+
+The reader as it stood at `22505b7` read the three top floors nobody had read; then each house got its list (`proto/w1272/house.py`): readings only, no answers from a person, nothing by eye.
+A fresh AI session, shown no figure of ours, chose which calibrated line each of ours stands beside, and that was frozen first (`proto/w1294/match.py`).
+**Quantities stay out of git; here are counts and shares.** Four items a storey, where the calibrated take-off has the line: room floors, ceilings, skirting, inside doors. No wall areas.
+
+```mermaid
+flowchart LR
+    pdf["the top floor's sheet"] --> rd["reader, frozen:<br/>2 readings"] --> list["the list of<br/>the whole house"]
+    low["lower floors:<br/>readings already made"] --> list
+    cal["calibrated take-off"] --> match["a fresh session says<br/>which line goes with which;<br/>frozen by hash"]
+    list --> cmp["bands"]
+    match --> cmp
+```
+
+| House | Lines compared | Within 10% | 10 to 25% | 25 to 50% | Over 50% | Cannot be compared |
+|---|---|---|---|---|---|---|
+| F-005 (3 storeys) | 11 | 1 | 9 | 1 | 0 | 0 |
+| F-007 (2, the reader was built on it) | 3 | 1 | 1 | 1 | 0 | 1: the take-off has no line that counts inside doors |
+| F-011 (3) | 12 | 3 | 3 | 3 | 3 | 0 |
+| F-012 (3) | 4 | 4 | 0 | 0 | 0 | 0 |
+
+A house has more lines where the calibrated one is split by storey, so the counts of two houses do not weigh the same. On F-005 the whole-house skirting holds the ground floor's in it.
+
+**The eight lines more than 25% off, one cause each, looked at on the marked plans:**
+
+| Line | Off | Cause | Whose |
+|---|---|---|---|
+| F-011 skirting: ground, first, second | +110%, +117%, +48% | Measured another way. Theirs leaves out every wall behind fitted cupboards and worktops, the wet rooms and the garage; ours goes round every room. In rooms with none of these the two agree, but for the doors we miss | the rule |
+| F-011 ceilings, second | -71% | Their line says "roof", and is over twice the floor's whole footprint: no slope makes that. It holds more than this storey, or is wrong | the firm's number |
+| F-007 skirting | +44% | Measured another way: theirs is timber skirting only, with no room list (W1.292 above: +9% without wet rooms and garage) | the rule |
+| F-005 skirting, ground | -40% | Three big rooms have no skirting line, because the width of a wide glazed door in their walls was not read. Said on the list as not measured | ours |
+| F-011 doors, first | -33% | The four sliding doors that run into the wall are not found (P298); one door through a double wall is counted twice (P348) | ours |
+| F-011 doors, second | -33% | Two doors into the roof space are held, but called outside doors: they stand in the storey's outer wall (P348) | ours |
+
+**The decision rule, as written before:** 5 of the 8 are off because the calibrated line is measured another way or holds something else, so those lines go to Florin: which skirting do we count?
+But 6 of the 8 are one house, F-011, and 5 of 8 is a small majority. The rule leaves out the 13 lines at 10 to 25%, 9 of them on F-005, and those have a cause of ours:
+
+**The list refuses walls the reader holds (P347).** The reader offers every traced wall as "existing", which may be up to 1,000 mm thick. The list offers the same walls with no status, which stops at 600 mm
+(and at 100 mm the other way for an outside wall). So a wall of 635 or 660 mm is refused, and every room that touches it goes with it, whole: on F-005 the hall, a WC, the garage, a bedroom with its bathroom, and another bathroom.
+The list does ask there ("something that may be a room": is there one?), but nothing says the reader had measured it. Tried in a scratch copy with one limit, 50 to 1,000 mm, **after** the numbers were seen, so it is a lead and no result:
+
+| Within 10% | As the list is | Same readings, one limit |
+|---|---|---|
+| F-005 | 1 of 11 | 6 of 11 |
+| F-009 (below) | 1 of 4 | 4 of 5 |
+| F-007, F-011, F-012 | 1 of 3, 3 of 12, 4 of 4 | no line changes |
+
+**A line within 10% is not always right.** On F-012 two mistakes cancel twice: skirting (ours has the wet rooms, theirs does not; three rooms of ours have no line) and doors (a kitchen cupboard door too many, a sliding door too few).
+On F-011's first floor ours has the porch roof as a room and misses the landing, while theirs takes off the floor under wardrobes.
+
+### The top floors against the blind counts
+
+| Floor | Rooms found, reading 1 and 2 | Of them sure | Doors found | Doors sure | Wrong with no flag |
+|---|---|---|---|---|---|
+| F-012 second | 2, 2 of 3 | 2, 1 | 0, 0 of 2 | 0, 0 | 0 |
+| F-011 second | 2, 2 of 5 | 1, 1 | 4, 4 of 6 | 0, 0 | 0 |
+| F-005 second | 6, 6 of 6 | 3, 3 | 1, 2 of 5 | 0, 0 | 0 |
+
+- **The mark holds**: no wrong area and no wrong door without a flag. All sure rooms were looked at on the sheets too.
+- No door is sure: no printed width was held for any of the 13, though all three schedules print them. In place, 11 of 13 stand where they should; "found" also asks for the right kind of hole or leaf.
+- Rooms not held: one landing cut by a stair, two bedrooms read as one where the wall between them meets a splayed one, a plant space drawn as a crawl space.
+- These floors are fresh, but each has a sister floor below already read, by the same hand.
+
+### How it was done
+- All six readings were made at the first try. The frozen worktree was clean at `22505b7` before and after. The lower floors are the readings of W1.242, W1.249 and W1.264, built again by plain code: every room answer came out byte for byte.
+- Frozen matches (SHA-256, first 16): F-005 `642acc98c026c241`, F-007 `a6831ec21f3b82cc`, F-011 `3711e90fc225535e`, F-012 `149bf1dd8d8cc7e6`. F-011's answer was refused at first, for ids cut short. The check was mended to take
+  an id cut at its first dot when one line alone begins so, and the same saved answer was read again: before any list was compared, and nobody was asked twice.
+- F-007's floors stand further off here than in the section above (+23%, there +10%): the garage counts, and nothing was taken off by eye.
+- Not done: wall areas (heights are read by eye on F-007 only); F-012's first floor was read without its door schedule.
+
+### F-008 and F-009, reported apart
+Time was left, so their top floors were read too, with their width lists and settings frozen first. F-008 is a block of flats with a workshop, F-009 a house at 1:100 with no door schedule.
+
+| Job | Lines compared | Within 10% | 10 to 25% | 25 to 50% | Over 50% | Cannot be compared |
+|---|---|---|---|---|---|---|
+| F-008 (3 storeys) | 4 | 1 | 1 | 2 | 0 | 0 |
+| F-009 (3) | 4 | 1 | 1 | 2 | 0 | 1: ours holds no room in the attic, for the cause below |
+
+| Line | Off | Cause | Whose |
+|---|---|---|---|
+| F-009 floors and ceilings | -43%, -32% | Refused walls (P347): the attic's outside walls are 700 mm thick, so all three rooms are lost, and the hall and a bathroom below. With one limit: -21% and -5%. The rest of the floors' gap: their line looks like a gross area, walls and all | ours |
+| F-008 floors | +27% | Measured another way: no floor finish of theirs covers the workshop, which is two thirds of the gap. The rest is ours: a whole flat's printed area taken for one room, twice (P286), and a balcony and outside steps taken for rooms. All asked about | the rule |
+| F-008 skirting | +29% | Measured another way: ours has bathrooms and the workshop, four fifths of the gap; theirs is timber skirting, with no room list | the rule |
+
+F-008's ceilings are within 10%, but the flat areas counted twice are in there too.
+
+| Floor | Rooms found, reading 1 and 2 | Of them sure | Doors found | Doors sure | Printed width within 10% | Wrong with no flag |
+|---|---|---|---|---|---|---|
+| F-008 second | 30, 29 of 31 | 17, 17 | 34, 34 of 40 | 0, 0 | 37, 37 of 40 | 0 |
+| F-009 attic | 3, 3 of 3 | 3, 3 | 0, 0 of 2 | 0, 0 | no schedule | 0 |
+
+- The mark holds here too, with one thing the scorer cannot see: the attic's playroom is sure, and its area holds the open stair, about 9% too much with no question. Just under the mark.
+- F-009's two doors are both held between the right rooms; the scorer finds neither, as the blind marks stand 0.3 to 0.4 m off at 1:100. The score stays as the scorer gives it.
+- Frozen matches: F-008 `ae5d8b62cdf1d4fc`, F-009 `0f66c2c8c01719f9`.
+- **All six jobs, lines more than 25% off: 12.** Measured another way, or their line holds something else: 7. Ours: 5, two of them the refused walls.

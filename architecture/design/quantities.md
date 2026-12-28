@@ -1,6 +1,7 @@
 # The list: quantities of a whole job, read from the BIM model (W1.284)
 
-**Purpose:** what the list holds, where each number comes from, and what makes a line a question. Run on one known house: no proof.
+**Purpose:** what the list holds, where each number comes from, and what makes a line a question. Run on six real jobs with no answers given:
+[how far off, house by house](../results/first-lists.md#whole-houses-beside-our-calibrated-take-offs-w1294-28-dec-2026).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/joblist/`. Reads:
 > [bim-model.md](bim-model.md), [rooms and inside doors](bim-model-inside.md).
@@ -159,3 +160,4 @@ doors in, so the line says how much came off. Less their openings is NRM 2 secti
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections |
 | `bim/joblist/questions.py`, `answers.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
+| `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |
