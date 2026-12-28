@@ -1,0 +1,105 @@
+{
+  "tree": "fe93fbe715d6c290365c8e308d662ecc81f3208f",
+  "head": "1db1cc7e5ddc2eae3b3cf9bcddafb69661fe538d",
+  "base": "47f34260baadf165735f27aa5e2592a3d1986d1a",
+  "branch": "claude/bim-w1.291",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T13:56:37Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.291.md",
+    "requirements/briefs/W1.290.md",
+    "requirements/briefs/W1.288.md",
+    "requirements/briefs/W1.287.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/titles.py",
+      "problem": "A scale joined by a slash with no spaces is lost without a word. This breaks the W1.291 promise \"read in full, or not read\" in the drawing list code of this change. The `SCALE` lookahead `(?!\\d|[.:/]\\d|...)` rejects `1:50` in `1:50/100`, so `scales_in` returns nothing and `odd_scale` returns False.\n\n- In a drawing's title (`Ground Floor Plan 1:50/100`) or a line by it, `drawing_list._own_scale` sees no printed scale. The drawing then takes the title block's scale, which is a wrong scale with no notice.\n- `1:50/1:100` matches neither scale, because the lookbehind rejects the second one. In the title block cell, `codes_only` removes both, so `title_block.read_block` keeps neither a scale nor `scale_unread`.\n\nThe tests only cover the spaced forms, such as `1 : 50 / 100`.",
+      "fix": "Handle a slash written tight after a `1:N` scale in both `scales_in` and `odd_scale`. For example, first put spaces round a `/` that follows `1\\s*:\\s*[\\d,]+`, without touching dates. Then `1:50/1:100` reads as both scales, and `1:50/100` is \"not read\" with the printed text kept. Add both forms to `test_a_scale_is_read_in_full_or_not_at_all`, which covers the cell, the title and the line by the title."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/titles.py",
+          "problem": "A scale joined by a slash with no spaces is lost without a word. This breaks the W1.291 promise \"read in full, or not read\" in the drawing list code of this change. The `SCALE` lookahead `(?!\\d|[.:/]\\d|...)` rejects `1:50` in `1:50/100`, so `scales_in` returns nothing and `odd_scale` returns False.\n\n- In a drawing's title (`Ground Floor Plan 1:50/100`) or a line by it, `drawing_list._own_scale` sees no printed scale. The drawing then takes the title block's scale, which is a wrong scale with no notice.\n- `1:50/1:100` matches neither scale, because the lookbehind rejects the second one. In the title block cell, `codes_only` removes both, so `title_block.read_block` keeps neither a scale nor `scale_unread`.\n\nThe tests only cover the spaced forms, such as `1 : 50 / 100`.",
+          "fix": "Handle a slash written tight after a `1:N` scale in both `scales_in` and `odd_scale`. For example, first put spaces round a `/` that follows `1\\s*:\\s*[\\d,]+`, without touching dates. Then `1:50/1:100` reads as both scales, and `1:50/100` is \"not read\" with the printed text kept. Add both forms to `test_a_scale_is_read_in_full_or_not_at_all`, which covers the cell, the title and the line by the title."
+        }
+      ],
+      "seconds": 52.4,
+      "tokens": {
+        "input": 196938,
+        "output": 7557
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/titles.py",
+        "tests/front_door_sheets.py",
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 404254,
+        "output": 4784
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md",
+        "requirements/briefs/W1.287.md",
+        "requirements/briefs/W1.288.md",
+        "requirements/briefs/W1.290.md",
+        "requirements/briefs/W1.291.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 44.7,
+      "tokens": {
+        "input": 375270,
+        "output": 6449
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 131.7,
+  "tokens": {
+    "input": 976462,
+    "output": 18790
+  }
+}
