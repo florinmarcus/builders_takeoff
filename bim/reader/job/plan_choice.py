@@ -31,7 +31,7 @@ from bim.reader.job.storeys import (
     height,
     storeys_in,
 )
-from bim.reader.job.title_block import within
+from bim.reader.job.title_block import BY_LABEL, later, within
 from bim.reader.job.titles import KINDS, has, plain, strange
 
 DETAIL = 25                     # a plan at 1:25, 1:20 or larger is a detail where the floor has another
@@ -262,8 +262,14 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mappin
     got = []
     for part, same in sorted(parts.items()):
         most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none. What words name goes before what a picture looks like
-        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and max(n for n, _ in d.scales) <= DETAIL, d.named_by == "the AI", bool(d.said.doubt), 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
+        got.append((part, sorted(same, key=lambda d: (_has_a_later(d, same, byp), bool(d.said.part), bool(d.scales) and max(n for n, _ in d.scales) <= DETAIL, d.named_by == "the AI", bool(d.said.doubt), 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
     return got, spare
+
+
+def _has_a_later(d: Drawing, others: Iterable[Drawing], byp: Mapping[str, Page]) -> bool:
+    """Another of these stands on a sheet with the same number and a later revision: both are there only because the older sheet shows more."""
+    a = byp[d.page].block
+    return any(b.number == a.number and a.number and b.number_how == a.number_how == BY_LABEL and not a.unread and not b.unread and later(b.revision, a.revision) for b in (byp[o.page].block for o in others))
 
 
 def _weight(d: Drawing, pages: Mapping[str, Page]) -> tuple:

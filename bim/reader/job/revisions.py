@@ -10,7 +10,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from bim.reader.job.drawing_list import Page, Question, one_a_cause
+from bim.reader.job.drawing_list import Drawing, Page, Question, one_a_cause
 from bim.reader.job.page_view import thick
 from bim.reader.job.title_block import BY_LABEL, later
 from bim.reader.job.titles import plain
@@ -34,19 +34,24 @@ def _same_ink(a: Page, b: Page) -> bool:
     return best >= SAME_INK
 
 
-def _content(p: Page) -> Counter:
-    """What a page says it shows: each drawing by everything its title names; one that names no floor by its title too. No drawing: the sheet's own title."""
-    said = [(d.said, d.title) for d in p.drawings] or [(p.said, p.block.title)]
+def _content(p: Page, all_: bool = False) -> Counter:
+    """What a page shows, by everything the titles name; one that names no floor by its title too. The drawings found on it and its schedules: a title with no drawing can be a line of a
+    note, and a floor it names is asked about if it has no plan. `all_`: those too. A page with nothing of this: the sheet's own title."""
+    said = [(d.said, d.title) for d in p.drawings if _is_named(d) and (all_ or d.box or d.said.kind == "schedule")] or [(p.said, p.block.title)]
     return Counter((s.kind, s.storeys, s.building, s.part, s.purpose, s.rank, s.status, "" if s.storeys else plain(title)) for s, title in said)
 
 
+def _is_named(d: Drawing) -> bool:
+    return d.said.kind not in ("", "other") and bool(d.said.storeys or d.title)
+
+
 def one_sheet(old: Page, new: Page) -> bool:
-    """Two pages with one number: is the new one the old one again, so that nothing is lost with the old one? Only when the new one names every drawing the old one names, in kind, floor,
-    purpose, status, building and part. Where a drawing has no name, or none names a floor, the ink must confirm it: "Details" is the title of many sheets."""
+    """Two pages with one number: is the new one the old one again, so that nothing is lost with the old one? Only when the new one names every drawing the old one shows, in kind, floor,
+    purpose, status, building and part. Where the old one has a drawing with no name, or none names a floor, the ink must confirm it: "Details" is the title of many sheets."""
     was = _content(old)
-    if not was <= _content(new):
+    if not was <= _content(new, all_=True):
         return False
-    if any(s for _, s, *_ in was) and all(kind and kind != "other" and (s or title) for kind, s, *_, title in was):
+    if any(d.box and _is_named(d) and d.said.storeys for d in old.drawings) and all(_is_named(d) for d in old.drawings if d.box):
         return True
     return all(any(d.box for d in o.drawings) for o in (old, new)) and any(o.block.revision or o.block.unread for o in (old, new)) and _same_ink(old, new)      # the pages of a report have one number too
 

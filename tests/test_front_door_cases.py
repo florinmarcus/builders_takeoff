@@ -910,3 +910,54 @@ def test_a_plan_not_found_is_one_question(go):
 def test_a_ceiling_plan_of_two_floors_does_not_silence_the_one_with_no_plan(go):
     got = go(a=ground(), b=one("Ground and First Floor Ceiling Plan", "QX/302"))
     assert "first" in got.asked[NO_PLAN] and "which floor a ceiling plan shows" in got.asked
+
+
+def test_a_drawing_with_no_name_goes_with_an_old_sheet_only_where_the_ink_agrees(go):
+    def with_(x, y, w, h):
+        return lambda s: s.plan(x, y, w, h, ("Zork",), dims=False)
+    a, same, other = (one("Ground Floor Plan", "2431-1", rev=r, own="Ground Floor Plan", w=120, h=100, dims=False, after=with_(*at)) for r, at in (("A", (400, 60, 300, 320)), ("B", (400, 60, 300, 320)), ("B", (420, 130, 90, 240))))
+    assert [x["file"] for x in go(a=a, b=same).rec["pages"] if x["instead"]] == ["a.pdf"]
+    a = one("Ground Floor Plan", "2431-1", own="Ground Floor Plan", w=120, h=100, dims=False, after=with_(400, 60, 300, 320))
+    assert not [x for x in go(a=a, b=other).rec["pages"] if x["instead"]]
+
+
+def test_a_note_or_a_table_on_the_old_sheet_does_not_keep_it(go):
+    """The old one has a line that reads as a title, with no drawing by it, and a table that has no name; the new one has neither."""
+    def more(s):
+        s.titled(520, 470, "First Floor")
+        for k in range(4):
+            s.wall(560, 100 + 24 * k, 640, 112 + 24 * k)
+    got = go(a=ground(after=more), b=ground(rev="B", after=lambda s: s.text(300, 480, "walls moved")))
+    assert got.plans == {"ground": "b.pdf"} and list(got.asked) == [NO_PLAN] and "first" in got.asked[NO_PLAN]
+
+
+def test_a_door_schedule_that_the_new_sheet_lacks_keeps_the_old_one(go):
+    got = go(a=ground(after=lambda s: s.text(500, 100, "Door Schedule", 6)), b=ground(rev="B", dims=False))
+    assert got.plans == {"ground": "b.pdf"}                            # of the two plans the later one goes ahead
+    assert "a.pdf" in got.ends["handed on"] and "which plan of a floor to measure" in got.asked
+
+
+def test_of_three_revisions_the_last_stands_for_both(go):
+    got = go(a=ground(rev="A"), b=ground(rev="B", after=note("one")), c=ground(rev="C", after=note("two")))
+    last = next(x["id"] for x in got.rec["pages"] if x["revision"] == "C")
+    assert {x["instead"] for x in got.rec["pages"]} == {"", last} and not got.asked
+    assert all(why.endswith(f"revision C is used: {last}") for _, why in got.rec["left_out"])
+
+
+def test_of_two_in_no_order_the_one_that_shows_more_is_used(go):
+    more = one("Ground Floor Plan", rev="3", own="Ground Floor Plan", after=first_beside)
+    heavy = ground(rev="B", after=lambda s: [s.text(60, 480 + 3 * k, f"note {k} and a few more words") for k in range(30)])
+    got = go(a=more, b=heavy)
+    assert set(got.plans) == {"ground", "first"} and "which revision is the latest" in got.asked
+
+
+def test_a_plan_in_doubt_goes_behind_a_plain_one(go):
+    """Its title names another kind of plan too; it has the more rooms."""
+    got = go(a=one("Ground Floor Plan - Steelwork", rooms=("Kitchen", "Hall", "Lounge", "Study", "Pantry", "Utility", "WC")), b=ground("QX/302"))
+    assert got.plans == {"ground": "b.pdf"}
+
+
+def test_the_plans_of_a_part_go_with_that_part(go):
+    got = go(a=one("Ground Floor Plan Part 1"), b=one("Ground Floor Plan Part 2", "QX/302"), c=one("Ground Floor Electrical Plan Part 2", "QX/303"), d=one("Ground Floor Electrical Plan", "QX/304"))
+    sheets = {f["floor"]: {Path(p).stem for p in json.loads((Path(f["settings"]) / "sheets.json").read_text())["plans"]} for f in got.rec["floors"]}
+    assert sheets == {"Ground floor part 1": {"d"}, "Ground floor part 2": {"c", "d"}}

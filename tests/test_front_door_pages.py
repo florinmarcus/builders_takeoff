@@ -530,3 +530,18 @@ def two_drawings():
 
 def test_one_name_twice_is_no_plan(tmp_path):
     assert not only(tmp_path, thin(Sheet(), rooms=(("Study", 40, 60), ("Study", 150, 90)))).stray
+
+
+@pytest.mark.parametrize("cells,number,revision", [
+    (((741, 530, "Drawing No:", "QX/301"), (741, 545, "Rev:", ""), (741, 552, "Drawn:", ""), (741, 556, "JB", "")), "QX/301", ""),     # one label under another: its value is not the first one's
+    (((741, 530, "Drawing No:", ""), (760, 530, "Rev:", ""), (772, 530, "B2", "")), "", "B2"),                                          # in one row
+])
+def test_a_value_beyond_another_label_is_not_ours(tmp_path, cells, number, revision):
+    got = only(tmp_path, block(*cells)).block
+    assert (got.number, got.revision) == (number, revision)
+
+
+def test_words_that_run_another_way_are_no_value(tmp_path):
+    s = block((741, 530, "Drawing No:", "QX/301"), (780, 530, "Rev:", ""))
+    s.pg.insert_text((782 / MM, 545 / MM), "C", fontsize=4 / MM, rotate=90)
+    assert only(tmp_path, s).block.revision == ""
