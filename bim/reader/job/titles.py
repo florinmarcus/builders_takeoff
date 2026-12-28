@@ -23,11 +23,13 @@ DATE = re.compile(r"\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b")
 ONE_PART = 4                    # the rank of a plan of one flat or of one room: "type 10" there is no building
 MOST_WORDS = 10                  # a longer line is a sentence, not a title
 MOST_STRANGE = 4                 # words of a title that no list knows
-SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,4})(?![\d.:/])(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)
+SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,3},\d{3}|\d{1,4})(?!\d|[.:/]\d|,\d{3}\b)(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)
 SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 500, 750, 1000, 1250, 2500}
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
-BUILDING = re.compile(r"\b(plots?|block|house|type|house type|unit|building|villa|flat|apartment)\s+((?:\d+[a-z]?|[a-z])(?:\s*(?:-|&|and|to|,)\s*\d+[a-z]?)*)\b", re.IGNORECASE)
-PART = re.compile(rf"\b(?:part|zone|area|sector)\s+(\d+|[a-z]|{'|'.join(WORDS['numbers'])})(?:\s*(?:of|/)\s*(\d+))?\b|(?<!level )(?<!sheet )\b(\d+)\s*of\s*(\d+)\b", re.IGNORECASE)
+ITEM = r"(?:\d+[a-z]?|[a-z]\d{0,2})"
+A_LIST = rf"({ITEM}(?:(?:\s*(?:&|\band\b|\bto\b|,)\s*{ITEM}|-{ITEM}|\s+-\s+\d+)\b(?!\s*(?:[:/.]\s*\d|bed|person|storey)))*)\b"      # "1-3", "A & B", "7A to 7C"; not "A - 1:50", "4, 3 bed house"
+BUILDING = re.compile(rf"\b(plots?|blocks?|houses?|types?|house types?|units?|buildings?|villas?|flats?|apartments?)\s+{A_LIST}", re.IGNORECASE)
+PART = re.compile(rf"\b(?:parts?|zones?|areas?|sectors?)\s+(?:{A_LIST}|({'|'.join(WORDS['numbers'])})\b)|(?<!level )(?<!sheet )\b(\d+)\s*of\s*\d+\b", re.IGNORECASE)
 PARTLY = re.compile(r"\bpart(?:ial)?\s+(?:§|plans?\b|ga\b|layouts?\b)")      # "Ground Floor Part Plan": of a part nobody names
 FLAT = re.compile(r"(?:flat|apartment|unit)s?\b", re.IGNORECASE)
 SHEET = re.compile(r"\b(?:sheet|sht)\s+(\d+)(?:\s*(?:of|/)\s*(\d+))?\b", re.IGNORECASE)      # no part of a building: a sheet of the set
@@ -120,14 +122,16 @@ def said(text: str) -> Said:
     if doubt and rank == 0:
         purpose, rank = f"a floor plan or a {doubt}", 1
     status = _status(n)
-    houses, p = list(BUILDING.finditer(n.low)) if rank != ONE_PART else [], PART.search(n.low)
-    building, part = house(houses[0][0]) if houses else "", (p[1] or p[3]).lstrip("0") if p else ""
+    houses = list(BUILDING.finditer(n.low)) if rank != ONE_PART else []
+    building = house(houses[0][0]) if houses else ""
+    p = [_items(WORDS["numbers"].get(m[2] or "", m[1] or m[3])) for m in PART.finditer(n.low)]
+    part = ", ".join(dict.fromkeys(p))
     if not p and (flats := [house(h[0]) for h in houses[1:] if FLAT.match(h[0])]) and not FLAT.match(building):      # "Block A - Flat 3"
         part = flats[0]
     elif not p and PARTLY.search(_marked(n.low, n.floors)):
         part = "unnamed"
     sheet = SHEET.search(n.low)
-    return Said(text, kind, storeys, purpose, rank, status, building, "", WORDS["numbers"].get(part, part),
+    return Said(text, kind, storeys, purpose, rank, status, building, "", part,
                 (int(sheet[1]), int(sheet[2] or 0)) if sheet else (0, 0), said_twice(n.low),
                 tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt, n.floors.unknown)
 
@@ -145,10 +149,25 @@ def house(text: str) -> str:
     m = re.match(r"(house type|plot|block|house|type|unit|building|villa|flat|apartment)s?\s+(.*)", low)
     if not m:
         return low
-    names = [n.lstrip("0") or "0" for n in re.findall(r"\d+[a-z]?|\b[a-z]\b", m[2])]
-    if len(names) == 2 and all(n.isdigit() for n in names) and re.search(r"\d\s*(?:-|to)\s*\d", m[2]) and int(names[0]) < int(names[1]) < int(names[0]) + 100:
-        names = [str(n) for n in range(int(names[0]), int(names[1]) + 1)]
-    return f"{m[1]} {', '.join(names)}"
+    return f"{m[1]} {_items(m[2])}"
+
+
+def _items(text: str) -> str:
+    """A list of names in full: "1-3" is "1, 2, 3", "A to C" is "a, b, c". A run nobody can count stays as it is: "7a to 9c"."""
+    out: list[str] = []
+    for by, item in re.findall(rf"(-|\bto\b|&|\band\b|,)?\s*({ITEM})\b", text.lower()):
+        item = item.lstrip("0") or "0"
+        if by in ("-", "to") and out:
+            (x, a), (y, b) = (re.fullmatch(r"(\d*)(\w*)", i).groups() for i in (out[-1], item))
+            if x and y and not a and not b and 0 < int(y) - int(x) < 100:
+                out += [str(n) for n in range(int(x) + 1, int(y) + 1)]
+            elif x == y and len(a) == len(b) == 1 and a < b:
+                out += [f"{x}{chr(n)}" for n in range(ord(a) + 1, ord(b) + 1)]
+            else:
+                out[-1] = f"{out[-1]} to {item}"
+        else:
+            out.append(item)
+    return ", ".join(dict.fromkeys(out))
 
 
 def _status(n: Named) -> str:
@@ -225,7 +244,17 @@ def joined_title(a: str, b: str) -> str:
 
 def scales_in(text: str) -> list[tuple[int, str]]:
     """Every scale printed in a text, with the paper size it is for ('1:50 @ A1'), or ''."""
-    return [(int(m[1]), (m[2] or "").upper()) for m in SCALE.finditer(text) if int(m[1]) in SCALES]
+    return [(n, (m[2] or "").upper()) for m in SCALE.finditer(text) if (n := int(m[1].replace(",", ""))) in SCALES]
 
 
-__all__ = ["NOT_TO_SCALE", "WORDS", "Said", "a_level", "coded", "has", "house", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in", "unknown_level"]
+def odd_scale(text: str) -> bool:
+    """Whether a scale nobody uses is printed there: "1:30". It is not read, and no other takes its place."""
+    return any(int(m[1].replace(",", "")) not in SCALES for m in SCALE.finditer(text))
+
+
+def only_scales(text: str) -> bool:
+    """Scales and nothing else: "Scale 1:30", not "fall 1:40 to drain"."""
+    return bool(SCALE.search(text)) and not re.search(r"[a-z]{2,}", re.sub(r"scales?|\b(?:at|on|or|and)\b", " ", SCALE.sub(" ", text).lower()))
+
+
+__all__ = ["NOT_TO_SCALE", "WORDS", "Said", "a_level", "coded", "has", "house", "is_title", "joined_title", "kinds_in", "known", "odd_scale", "only_scales", "plain", "said", "scales_in", "unknown_level"]

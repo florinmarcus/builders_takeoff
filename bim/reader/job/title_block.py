@@ -16,6 +16,7 @@ from bim.reader.job.titles import (
     a_level,
     is_title,
     known,
+    odd_scale,
     plain,
     scales_in,
 )
@@ -42,7 +43,8 @@ class Block:
     revision: str = ""
     unread: str = ""                # what stands by the label "revision" and does not read as one, or that no such label is found
     size: str = ""
-    scales: tuple[tuple[int, str], ...] = ()
+    scales: tuple[tuple[int, str], ...] = ()      # every one it prints
+    scale_unread: str = ""          # what stands there instead: "As shown", or a scale nobody uses
     title: str = ""
 
 
@@ -164,19 +166,19 @@ def _revision(cell: str) -> str | None:
     return m[1].upper().strip("-") if m else None
 
 
-def _revision_of(label: TextItem, behind: str, cell: list[TextItem], texts: Sequence[TextItem], ids: set[int]) -> tuple[str, str]:
-    """(revision, what is printed there and does not read as one). Both empty: nothing is printed."""
+def _revision_of(label: TextItem, behind: str, cell: list[TextItem], texts: Sequence[TextItem], ids: set[int]) -> tuple[str, str, bool]:
+    """(revision, what is printed there and does not read as one, whether it is a table). Both empty: nothing is printed."""
     if not behind and not cell:
-        return "", ""
+        return "", "", False
     rows = [behind] if behind else [t.text for t in _column(cell[0], texts, ids)]
     read = [_revision(r) for r in rows]
     if None in read:                                                  # one row nobody can read may be the latest
-        return "", " / ".join(r for r, got in zip(rows, read, strict=True) if got is None)
+        return "", " / ".join(r for r, got in zip(rows, read, strict=True) if got is None), len(rows) > 1
     known_ = list(dict.fromkeys(r for r in read if r))
     if len(known_) > 1:                                               # a table: the latest row, whichever way it runs
         last = [r for r in known_ if all(later(r, o) for o in known_ if o != r)]
-        return (last[0], "") if last else ("", " / ".join(known_))
-    return (known_ or [""])[0], ""
+        return (last[0], "", True) if last else ("", " / ".join(known_), True)
+    return (known_ or [""])[0], "", len(rows) > 1
 
 
 def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
@@ -188,15 +190,23 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
     found: dict[str, list[tuple[TextItem, str]]] = {}
     unread: dict[int, str] = {}
     no_number: list[str] = []
+    broken: list[str] = []                                            # tables of revisions with a row nobody can read
+    scales: list[tuple[int, str]] = []
+    no_scale: list[str] = []
     for t, name, behind in block:
         if name == "revision":
-            value, bad = _revision_of(t, behind, cells[t.id], texts, ids)
+            value, bad, table = _revision_of(t, behind, cells[t.id], texts, ids)
+            broken += [bad] if bad and table else []
             if value or bad:
                 found.setdefault(name, []).append((t, value))
                 unread[t.id] = bad
-        elif name in ("scale", "number", "size"):
+        elif name == "scale":
+            vals = [behind] if behind else [v.text.strip() for v in cells[t.id]]
+            scales += [s for v in vals for s in scales_in(v)]
+            no_scale += [v for v in vals if odd_scale(v)] or ([] if any(map(scales_in, vals)) else vals[:1])
+        elif name in ("number", "size"):
             vals = [behind] if behind else [v.text for v in cells[t.id]]
-            vals = [v.strip() for v in (vals[:1] if name == "number" else vals) if (scales_in(v) if name == "scale" else LOOKS[name].match(v.strip()) and not DATE.fullmatch(v.strip()))]
+            vals = [v.strip() for v in (vals[:1] if name == "number" else vals) if LOOKS[name].match(v.strip()) and not DATE.fullmatch(v.strip())]
             if name == "number" and not vals and (behind or cells[t.id]):
                 no_number.append(behind or cells[t.id][0].text)       # the next text is not the number instead
             if vals:
@@ -218,6 +228,8 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
     label, revision = nearest("revision")
     if revision and len(all_ := list(dict.fromkeys((revision, *(v for _, v in found["revision"] if v))))) > 1:
         unread[label.id], revision = " / ".join(all_), ""
+    if broken:
+        unread[label.id], revision = " / ".join(dict.fromkeys(v for v in (revision, *broken) if v)), ""
     code = number[1]
     if m := NUMBER_AND_REVISION.match(code):                          # both in one cell: "12-34 Rev B"
         code, inside, there = m[1], m[2].upper(), unread.get(label.id, "") if label else ""
@@ -225,8 +237,9 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
             unread[label.id] = f"{revision} / {inside}"
         revision = inside if not label or revision == inside else ""
     bad = unread.get(label.id, "") if label else "" if revision or any(name == "revision" for _, name, _ in block) else NO_LABEL
-    scale = next((v for _, v in found.get("scale", [])), "")
-    return Block(zone, code, how, revision, bad, nearest("size")[1][:2].upper(), tuple(scales_in(scale)), _title(texts, block, {t.id for t, _, behind in labels if not behind}, zone))
+    odd = any(map(odd_scale, no_scale))
+    scales = [] if odd else list(dict.fromkeys(scales))
+    return Block(zone, code, how, revision, bad, nearest("size")[1][:2].upper(), tuple(scales), "" if scales else " / ".join(dict.fromkeys(no_scale)), _title(texts, block, {t.id for t, _, behind in labels if not behind}, zone))
 
 
 def _title(texts, block, names, zone) -> str:

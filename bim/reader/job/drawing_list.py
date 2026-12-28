@@ -23,6 +23,8 @@ from bim.reader.job.titles import (
     is_title,
     joined_title,
     kinds_in,
+    odd_scale,
+    only_scales,
     plain,
     said,
     scales_in,
@@ -131,26 +133,30 @@ def _is_table(p: Box, texts: Sequence[TextItem]) -> bool:
     return len(inside) >= 4 and 2 * len(_not_in_columns(inside)) <= len(inside)
 
 
-def _own_scale(t: TextItem, texts: Sequence[TextItem]) -> tuple[tuple[int, str], ...]:
-    """The scale printed in a title, or straight under or behind it."""
+def _own_scale(t: TextItem, texts: Sequence[TextItem]) -> tuple[tuple[tuple[int, str], ...], str] | None:
+    """The scale printed in a title, or straight under or behind it; and the line, where it has one nobody uses: then none is read. None: none is printed."""
+    if odd_scale(t.text):
+        return (), t.text
     if got := scales_in(t.text):
-        return tuple(got)
+        return tuple(got), ""
     near = []
     for o in texts:
-        if o.id == t.id or o.turned != t.turned or not scales_in(o.text):
+        if o.id == t.id or o.turned != t.turned or not (scales_in(o.text) or only_scales(o.text)):
             continue
         aside = max(0.0, o.box[0] - t.box[2], t.box[0] - o.box[2])
         down = max(0.0, o.box[1] - t.box[3], t.box[1] - o.box[3])
         if aside <= 4 * NEAR_TITLE * t.height and down <= NEAR_TITLE * t.height and o.box[1] >= t.box[1] - 1:
             near.append((aside + down, o.id, o))
-    return tuple(scales_in(min(near)[2].text)) if near else ()
+    if not near:
+        return None
+    line = min(near)[2].text
+    return ((), line) if odd_scale(line) and only_scales(line) else (tuple(scales_in(line)), "")
 
 
-def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tuple[int, str], ...]]]:
+def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tuple[tuple[int, str], ...], str] | None]]:
     """The titles the drawings print themselves: with a scale by them, or in larger letters than most of the page. A schedule's title needs neither."""
     free = [t for t in _lines_joined(view.texts) if not (block.zone and within(t.box, block.zone))]
-    sizes = sorted(t.height for t in view.texts)
-    usual = sizes[len(sizes) // 2] if sizes else 0.0
+    usual = _usual(view)
     out = []
     for t in free:
         own = _own_scale(t, view.texts)
@@ -169,9 +175,16 @@ def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tu
     return out
 
 
-def _beside(view: PageView, block: Block) -> tuple[tuple[str, ...], ...]:
-    """What lines with a scale say of floors and are no titles for us: too long, a sentence, or run up the page."""
-    lines = [t for t in _lines_joined(view.texts) if not (block.zone and within(t.box, block.zone)) and (t.turned or not is_title(t.text)) and has(plain(t.text), ["plan", "plans", "layout"]) and _own_scale(t, view.texts)]
+def _usual(view: PageView) -> float:
+    """The height of most letters."""
+    sizes = sorted(t.height for t in view.texts)
+    return sizes[len(sizes) // 2] if sizes else 0.0
+
+
+def _beside(view: PageView, block: Block, titles: set[int]) -> tuple[tuple[str, ...], ...]:
+    """What lines with a scale, or in large letters, say of floors and are no titles for us: too long, a sentence, or run up the page."""
+    usual = _usual(view)
+    lines = [t for t in _lines_joined(view.texts) if not (block.zone and within(t.box, block.zone)) and t.id not in titles and has(plain(t.text), ["plan", "plans", "layout"]) and (_own_scale(t, view.texts) or t.height >= BIG_LETTERS * usual)]
     return tuple(dict.fromkeys(got for t in lines if (s := said(t.text)) and (got := s.storeys or ((s.unknown,) if s.unknown else ()))))
 
 
@@ -219,9 +232,9 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
             left.remove(p)
         box = _grown(hull([patch, *near]), view) if patch else None
         out.append(Drawing(f"D{first_id + len(out)}", page, title, s, by, box, scales, scale_by, not sketch, named(box) if box else 0))
-    by_block = (block.scales, "title block" if block.scales else "")
+    by_block = (block.scales, "title block" if block.scales else f"not read: {block.scale_unread}" if block.scale_unread else "")
     for i, (t, s, own) in enumerate(drawn):
-        add(t.text, _with_sheet(s, sheet, block.title), "its own title", given.get(i), own or block.scales, "by its title" if own else by_block[1],
+        add(t.text, _with_sheet(s, sheet, block.title), "its own title", given.get(i), *((own[0], f"not read: {own[1]}" if own[1] else "by its title") if own else by_block),
             any(NOT_TO_SCALE.search(o.text) and _apart(o.box, t.box) <= 2 * t.height for o in view.texts))
     for t in tables:
         add(t.text, said(t.text), "its own title", None, (), "")
@@ -244,7 +257,7 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
             add("", rest, "", p, *by_block)
     if not out:
         add(block.title, sheet, "the sheet's title" if sheet.kind else "", None, *by_block)
-    lines = _beside(view, block)
+    lines = _beside(view, block, {t.id for t, *_ in titles})
     return [replace(d, beside=lines) if d.named_by == "the sheet's title" else d for d in out]
 
 

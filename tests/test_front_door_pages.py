@@ -644,3 +644,53 @@ def test_the_next_text_is_not_the_number_instead(tmp_path):
     s = block((741, 530, "Drawing No:", "to follow"), (800, 530, "Drawn:", "zz"))
     s.text(741, 540, "12 High", 4)
     assert only(tmp_path, s).block.number == ""
+
+
+@pytest.mark.parametrize("rows,revision", [(("B", "12.03.24"), ""), (("C", "1.2"), ""), (("A", "-"), "A")])
+def test_a_table_with_a_row_not_read_counts_beside_a_revision_that_is(tmp_path, rows, revision):
+    s = ground()
+    s.text(741, 470, "Rev", 2)
+    for k, r in enumerate(rows):
+        s.text(741, 474 + 4 * k, r, 2.5)
+    got = only(tmp_path, s).block
+    assert got.revision == revision and bool(got.unread) == (not revision)
+
+
+def test_every_scale_of_the_title_block_is_kept(tmp_path):
+    two_lines = ground(bscale="1 : 50 @ A1")
+    two_lines.text(741, 540, "1 : 100 @ A3", 4)
+    two_labels = ground()
+    two_labels.text(741, 470, "Scale:", 2)
+    two_labels.text(741, 475, "1 : 20", 4)
+    assert only(tmp_path, two_lines, "a.pdf").block.scales == ((50, "A1"), (100, "A3"))
+    assert sorted(only(tmp_path, two_labels, "b.pdf").block.scales) == [(20, ""), (50, "")]
+
+
+@pytest.mark.parametrize("own,note,bscale,scales,by", [
+    ("Ground Floor Plan", "1 : 30", "1 : 50", (), "not read: 1 : 30"), ("Ground Floor Plan 1:30", "", "1 : 50", (), "not read: Ground Floor Plan 1:30"), ("Ground Floor Plan", "1:100, 1:30", "1 : 50", (), "not read: 1:100, 1:30"),
+    ("Ground Floor Plan", "Scale 1:20.", "1 : 50", ((20, ""),), "by its title"), ("Ground Floor Plan", "fall 1:40 to drain", "1 : 50", ((50, ""),), "title block"), ("", "", "1 : 30", (), "not read: 1 : 30"),
+    ("", "", "As shown", (), "not read: As shown"), ("", "", "1:1,250", ((1250, ""),), "title block"), ("", "", "1:50.", ((50, ""),), "title block"),
+])
+def test_a_scale_nobody_uses_is_not_passed_over(tmp_path, own, note, bscale, scales, by):
+    d = next(d for d in only(tmp_path, one("Ground Floor Plan", own=own, note=note, bscale=bscale)).drawings if d.box)
+    assert (d.scales, d.scale_by) == (scales, by)
+
+
+@pytest.mark.parametrize("title,building", [
+    ("Block A & B Ground Floor Plan", "block a, b"), ("Blocks A and B Ground Floor Plan", "block a, b"), ("Units 1-4 Ground Floor Plan", "unit 1, 2, 3, 4"), ("Plots 1-3 Ground Floor Plan", "plot 1, 2, 3"), ("Plot 1 to 3 Ground Floor Plan", "plot 1, 2, 3"),
+    ("Blocks A to C Ground Floor Plan", "block a, b, c"), ("Plots 12-14 & 16 Ground Floor Plan", "plot 12, 13, 14, 16"), ("Plots 7A-7C Ground Floor Plan", "plot 7a, 7b, 7c"), ("Houses 1 and 2 First Floor Plan", "house 1, 2"), ("House Types A, B First Floor Plan", "house type a, b"),
+    ("Blocks A1 and B2 First Floor Plan", "block a1, b2"), ("Block A - Ground Floor Plan", "block a"), ("Plot 2 - 1:50 Ground Floor Plan", "plot 2"), ("Plot 01 Ground Floor Plan", "plot 1"), ("Plot 4, 3 Bed House, Ground Floor Plan", "plot 4"),
+    ("Plots 7A to 9C Ground Floor Plan", "plot 7a to 9c"), ("Block A First Floor Plan", "block a"),
+])
+def test_a_list_of_buildings_is_read_in_full(title, building):
+    assert said(title).building == building
+
+
+@pytest.mark.parametrize("title,part", [("Ground Floor Plan Part 1 & 2", "1, 2"), ("Ground Floor Plan Zones A to C", "a, b, c"), ("Ground Floor Plan Part 1 Zone B", "1, b"), ("Ground Floor Plan 1 of 2", "1"), ("Ground Floor Plan Part 1 of 2", "1")])
+def test_a_list_of_parts_is_read_in_full(title, part):
+    assert said(title).part == part
+
+
+def test_a_large_line_that_is_no_title_but_names_another_floor(tmp_path):
+    d = next(d for d in settled([only(tmp_path, one("Ground Floor Plan", own="First Floor Plan for approval", note=""))])[0].drawings if d.box)
+    assert d.against == (("a line by it", "first"),)
