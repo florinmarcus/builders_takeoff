@@ -299,7 +299,7 @@ def test_a_title_of_the_whole_sheet_is_no_lost_plan(go):
     s.text(500, 60, "Proposed Floor Plans", 10)
     s.block("Proposed Floor Plans")
     got = go(a=s, c=one("Reflected Ceiling Plan", "QX/319"))
-    assert got.plans == {"ground": "a.pdf"} and not got.asked and "c.pdf" in got.ends["left out"]
+    assert got.plans == {"ground": "a.pdf"} and list(got.asked) == ["which floor a ceiling plan shows"]
 
 
 # ---- 5. revisions ----------------------------------------------------------------------------------------------------------------------------
@@ -883,3 +883,30 @@ def test_one_page_in_two_files_keeps_the_number_the_name_gives(go):
     for names in (("ZQ-1234", "b"), ("ZQ-1234", "a")):
         got = go(**{n: one("Ground Floor Plan", "", after=lambda s: s.text(300, 500, "ZQ-1234", 4)) for n in names})
         assert next(p["number"] for p in got.rec["pages"] if not p["instead"]) == "ZQ-1234"
+
+
+def test_a_part_proposed_and_the_whole_floor_existing(go):
+    got = go(a=one("Proposed Ground Floor Plan Part 1"), b=one("Existing Ground Floor Plan", "QX/302"))
+    assert got.plans == {"ground 1": "a.pdf"} and "Existing Ground Floor Plan" in got.asked["a plan of a part, and a poorer one of the whole floor"]
+
+
+def test_a_table_the_ai_calls_a_schedule_is_no_question(go):
+    s = Sheet()
+    s.wall(100, 100, 300, 106)
+    s.wall(100, 100, 106, 300)
+    s.wall(100, 294, 300, 300)
+    for k, r in enumerate(("Bedroom", "Landing", "Study", "Hall")):
+        s.text(120, 130 + 40 * k, r)
+        s.text(200, 130 + 40 * k, "paint")
+    s.block("", "QX/309")
+    assert not go(ai={"kind": "schedule", "storey": "", "status": ""}, a=ground(), b=s).asked
+
+
+def test_a_plan_not_found_is_one_question(go):
+    got = go(a=ground(), b=one("Elevations", "QX/500", plan=False, own="First Floor Plan"))
+    assert list(got.asked) == ["a plan we cannot find on its sheet"]
+
+
+def test_a_ceiling_plan_of_two_floors_does_not_silence_the_one_with_no_plan(go):
+    got = go(a=ground(), b=one("Ground and First Floor Ceiling Plan", "QX/302"))
+    assert "first" in got.asked[NO_PLAN] and "which floor a ceiling plan shows" in got.asked

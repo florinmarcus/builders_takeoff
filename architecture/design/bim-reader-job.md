@@ -320,7 +320,7 @@ The same page twice (the same words within 2 mm, and ink that differs in no more
 A dimension fits within 1%, or falls short by the same bit of paper as at least half of them (lines that stop short of the walls). A clear share is 3 or more, 15% of all, and twice as many as fit any other scale; to believe another
 scale than the stated one, or one nobody uses, 5 and half of all.
 
-**Ceiling plans** are chosen by the same code. The reader takes one a floor, so two that nothing tells apart, or a ceiling plan in parts, are a question.
+**Ceiling plans** are chosen by the same code; one that does not say its floor is a question. The reader takes one a floor, so two that nothing tells apart, or a ceiling plan in parts, are a question.
 
 **Which plan is measured.** For each building, storey and part of a floor, the best purpose: a plain, general or partition plan first; then furniture, finishes; then fire; then services; last a plan of
 one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of those that are still level, one drawn at 1:25, 1:20 or larger is a detail and goes last; one whose floor only the AI saw goes behind those whose words say it; then one that names its rooms goes first

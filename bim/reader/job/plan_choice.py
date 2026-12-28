@@ -186,7 +186,7 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
         out.questions.append(Question("drawings nobody has named", f"{len(none)} drawing(s) have no title we can read, and were not looked at in time or could not be told.", ("look at them", "carry on without them"),
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(none)))
     out.left_out += [(d.id, "a page of words, no drawing on it") for d in drawings if not d.said.kind and d.id not in unnamed]
-    told = [d for d in drawings if d.named_by == "the AI" and d.as_a_plan and d.said.kind not in ("", "floor plan", MIXED) and not (d.said.kind == "ceiling plan" and d.storey)]
+    told = [d for d in drawings if d.named_by == "the AI" and d.as_a_plan and d.said.kind not in ("", "floor plan", "ceiling plan", MIXED)]
     if told:                                                          # the AI's word alone drops no drawing with rooms on it
         out.questions.append(Question("a drawing with rooms that the AI calls no plan", f"{'; '.join(f'{d.id}: {d.said.kind}' for d in told)}. No title says so, and two rooms or more are named on it.", ("they are no floor plans", "one of them is a floor plan"),
                                       "A plan of a floor may be among them.", "They are taken as what the AI calls them.", **_where(told)))
@@ -202,7 +202,11 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
     if mixed:
         out.questions.append(Question("a sheet of several drawings we cannot tell apart", f"{len(mixed)} sheet(s) or parts of one show several drawings, with no title we can read by each{_floors_named(mixed)}.", ("show us the floor plans on them", "carry on without them"),
                                       "A plan of a floor may be among them.", "We carry on without them.", **_where(mixed), floors=tuple(f for d in mixed for f in _keys(d))))
-    out.left_out += [(d.id, "a ceiling plan that does not say which one floor it is of") for d in drawings if d.said.kind == "ceiling plan" and not d.storey]
+    roofs = [d for d in drawings if d.said.kind == "ceiling plan" and not d.storey]
+    out.left_out += [(d.id, "a ceiling plan that does not say which one floor it is of, and no drawing found by its title") for d in roofs if d.box is None]
+    if roofs := [d for d in roofs if d.box]:
+        out.questions.append(Question("which floor a ceiling plan shows", f"{len(roofs)} ceiling plan(s) do not say which one floor they show{_floors_named(roofs)}.", (*STOREYS, "more than one", "no floor of this job"),
+                                      "The ceilings of that floor.", "They are not used.", **_where(roofs)))
     lost = [d for d in plans if not d.storey]
     if lost:
         out.questions.append(Question("which floor a plan shows", f"{len(lost)} plan(s) do not say which one floor they show{_floors_named(lost)}.", (*STOREYS, "more than one", "no floor of this job"),
@@ -235,8 +239,9 @@ def _floors(drawings: Iterable[Drawing], rivals: Iterable[Drawing] = ()) -> dict
 
 def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mapping[str, Page], out: Choice) -> tuple[list[tuple[str, list[Drawing]]], list[Drawing]]:
     """For each part of a floor its drawings of the best purpose, the one to use first; and those of a poorer purpose. For floor plans and ceiling plans alike."""
-    if any(d.said.status != "existing" for d in group):
-        out.left_out += [(d.id, f"existing, and there is a proposed plan of {where}") for d in group if d.said.status == "existing"]
+    old = [d for d in group if d.said.status == "existing"]
+    if len(old) < len(group):
+        out.left_out += [(d.id, f"existing, and there is a proposed plan of {where}") for d in old]
         group = [d for d in group if d.said.status != "existing"]
     least = min(d.said.rank for d in group)
     parts: dict[str, list[Drawing]] = {}
@@ -248,7 +253,7 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mappin
                 parts.setdefault(d.said.part, []).append(d)
     used = {d.id for same in parts.values() for d in same}
     spare = [d for d in group if d.id not in used]
-    whole = [d for d in spare if not d.said.part]
+    whole = [d for d in dict.fromkeys([*spare, *old]) if not d.said.part and d.id not in used]
     if "" not in parts and len(parts) == 1 and whole:                 # part 1 has a better plan, and nothing but a poorer one shows the rest
         (part, same), = parts.items()
         out.questions.append(Question("a plan of a part, and a poorer one of the whole floor", f"The {same[0].said.purpose} plan of {where} shows part {part} only; {', '.join(d.title or d.id for d in whole)} shows more.", ("the part is all there is to measure", "measure from the other one", "a plan of the rest will be sent"),

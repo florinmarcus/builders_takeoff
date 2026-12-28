@@ -477,3 +477,56 @@ def test_a_label_and_its_value_in_one_text(tmp_path):
 @pytest.mark.parametrize("text,floors", [("Basement 2 Plan", ("basement 2",)), ("Basement 1 of 2", ("basement",)), ("Basement 1/2", ("basement",))])
 def test_a_sheet_of_the_basement_is_no_basement_2(text, floors):
     assert storeys_in(text) == floors
+
+
+def test_a_box_does_not_grow_over_the_drawing_beside_it(tmp_path):
+    """A name beyond the neighbour, in lines that hang together with the plan."""
+    s = Sheet()
+    s.plan(60, 100, 150, 260)
+    s.titled(60, 400, "Ground Floor Plan")
+    s.wall(260, 150, 360, 250)
+    s.titled(260, 290, "Section A-A")
+    for a, b in (((60, 104), (560, 104)), ((560, 104), (560, 356)), ((560, 356), (60, 356)), ((60, 356), (60, 104))):
+        s.line(a, b, 0.5)
+    s.text(450, 180, "Bedroom")
+    s.text(480, 280, "Study")
+    s.block("Ground Floor", "QX/301")
+    got = only(tmp_path, s)
+    plan = next(d for d in got.drawings if d.said.kind == "floor plan")
+    assert plan.box[2] < 260 and len(got.stray) == 2
+
+
+def test_the_plan_of_a_sheet_with_sections_is_the_drawing_with_rooms(tmp_path):
+    kinds = [only(tmp_path, one("Ground Floor Plan and Sections", rooms=r), f"{k}.pdf").drawings[0].said.kind for k, r in enumerate((("Kitchen", "Hall"), ("Zork",)))]
+    assert kinds == ["floor plan", ""]
+
+
+def test_a_large_sheet_of_words_alone_is_shown_to_the_ai(tmp_path):
+    """No thick ink does not say that there is no drawing."""
+    s, t = Sheet(), Sheet((210, 297))
+    for x in (s, t):
+        x.text(100, 100, "as drawn by hand")
+    pages = [read(x.save(tmp_path / f"{k}.pdf"))[0] for k, x in enumerate((s, t))]
+    assert [len(nameless([p])) for p in pages] == [1, 0]
+
+
+def test_what_is_a_title_among_others(tmp_path):
+    s = two_drawings()
+    s.titled(80, 400, "Ground Floor Plan")
+    s.titled(480, 400, "First Floor Plan", None)                       # no scale by it, and letters as large
+    s.text(300, 480, "Second Floor Plan")                              # small letters: a word in a note
+    s.text(600, 480, "Not to scale")                                   # by no title
+    s.block("Floor Plans")
+    got = only(tmp_path, s).drawings
+    assert [(d.title, d.to_scale) for d in got] == [("Ground Floor Plan", True), ("First Floor Plan", True)]
+
+
+def two_drawings():
+    s = Sheet()
+    s.plan(80, 100, 240, 260)
+    s.plan(480, 100, 200, 260, ("Bedroom", "Landing"))
+    return s
+
+
+def test_one_name_twice_is_no_plan(tmp_path):
+    assert not only(tmp_path, thin(Sheet(), rooms=(("Study", 40, 60), ("Study", 150, 90)))).stray

@@ -148,7 +148,7 @@ def _boxes_checked(view: PageView, block: Block, drawings: list[Drawing]) -> tup
     if not any(d.said.kind in ("", "floor plan") for d in boxed):      # no plan here to widen: names in a column are a list of rooms, others may be a plan in thin lines
         left = [t for t in _not_in_columns(outside(names, [d.box for d in boxed], blank, 0.5)) if only_room_words(t.text) and not _in_a_row(t, view.texts)]
         return tuple(drawings), tuple(t.box for t in left) if len({plain(t.text) for t in left}) >= STRAY else ()
-    boxes = widened(view, [d.box for d in boxed], outside(names, [d.box for d in boxed], blank))
+    boxes = widened(view, [d.box for d in boxed], outside(names, [d.box for d in boxed], blank), [i for i, d in enumerate(boxed) if d.said.kind in ("", "floor plan")])
     left = outside(names, boxes, blank, 0.5)                          # "Kitchen appliances" by a plan with a kitchen is a note: lines alone make it a room
     new = {d.id: _grown(b, view) if b != d.box else b for d, b in zip(boxed, boxes, strict=True)}
     return tuple(replace(d, box=new[d.id], rooms=sum(within(t.box, new[d.id]) for t in rooms)) if d.box else d for d in drawings), tuple(t.box for t in left) if len(left) >= STRAY else ()

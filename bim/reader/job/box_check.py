@@ -53,8 +53,8 @@ def outside(rooms: Sequence[TextItem], boxes: Sequence[Box], blank: Sequence[Box
     return [t for t in out if min((_gap(t.box, b) for b in boxes), default=0.0) > MARGIN_MM or sum(w in inside for w in _words(t)) < again * len(_words(t))]
 
 
-def widened(view: PageView, boxes: Sequence[Box], stray: Sequence[TextItem]) -> list[Box]:
-    """The boxes of the plans, each grown to the sides where lines that hang together with it hold a stray name."""
+def widened(view: PageView, boxes: Sequence[Box], stray: Sequence[TextItem], plans: Sequence[int]) -> list[Box]:
+    """The boxes, those of the `plans` (their places in the list) grown to the sides where lines that hang together with them hold a stray name; never over another box."""
     boxes, left = list(boxes), list(stray)
     for lines in lines_of(view) if stray else ():
         for t in stray:
@@ -62,7 +62,7 @@ def widened(view: PageView, boxes: Sequence[Box], stray: Sequence[TextItem]) -> 
                 continue
             x, y = (t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2
             for b in sorted((b for b in lines if within(t.box, b)), key=lambda b: (b[2] - b[0]) * (b[3] - b[1])):
-                i = min(range(len(boxes)), key=lambda i, b=b: _gap(b, boxes[i]))
+                i = min(plans, key=lambda i, b=b: _gap(b, boxes[i]))
                 o = boxes[i]
                 new = (min(o[0], b[0]) if x < o[0] else o[0], min(o[1], b[1]) if y < o[1] else o[1], max(o[2], b[2]) if x > o[2] else o[2], max(o[3], b[3]) if y > o[3] else o[3])
                 if _gap(b, o) <= GAP_MM and not any(_gap(new, p) == 0 for k, p in enumerate(boxes) if k != i):
