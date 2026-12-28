@@ -1,0 +1,66 @@
+{
+  "tree": "27b242dbd677e05cd6dcebfa0a0be0b6a39f9e92",
+  "head": "ffe63785f2a3a8d175b501d381ac65c8da404330",
+  "base": "9d1730b020d0f35ce9cf99408dbb2e46d250e0aa",
+  "branch": "claude/docs-w1.296",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T21:05:45Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.296.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/fresh-measure.md",
+      "problem": "The missed-door counts do not add up. \"Never offered as a place: 26 / 26\" is followed by \"15 of them\" by the `_breaks` rule, then 9 drawn shut and 6 pocket doors. That is 30 causes for 26 doors. A reader cannot tell whether the causes overlap, a number is wrong, or the 9 and 6 are outside the 26. The P292 row in requirements/parking-lot.md repeats the same 15, 9 and 6.",
+      "fix": "Check the three counts against the night's files. Correct them, or say how they overlap or which set each is counted in. Make the P292 row say the same."
+    },
+    {
+      "file": "architecture/results/fresh-measure.md",
+      "problem": "The doubt table gives 10 m2 of error for sure rooms and 158 m2 for not sure rooms, 168 m2 in all. The bullets below it use a total of 191 m2 (\"48 of 191\", \"119 m2\", \"159 of the 191\"). Nothing says what the other 23 m2 is, so the share of error that would not be asked about cannot be read safely.",
+      "fix": "Check both totals against the night's files. Correct the wrong one, or add one line saying what the 191 m2 covers that the table's error column does not."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/results/fresh-measure.md",
+        "architecture/results/inside.md",
+        "requirements/briefs/W1.296.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/fresh-measure.md",
+          "problem": "The missed-door counts do not add up. \"Never offered as a place: 26 / 26\" is followed by \"15 of them\" by the `_breaks` rule, then 9 drawn shut and 6 pocket doors. That is 30 causes for 26 doors. A reader cannot tell whether the causes overlap, a number is wrong, or the 9 and 6 are outside the 26. The P292 row in requirements/parking-lot.md repeats the same 15, 9 and 6.",
+          "fix": "Check the three counts against the night's files. Correct them, or say how they overlap or which set each is counted in. Make the P292 row say the same."
+        },
+        {
+          "file": "architecture/results/fresh-measure.md",
+          "problem": "The doubt table gives 10 m2 of error for sure rooms and 158 m2 for not sure rooms, 168 m2 in all. The bullets below it use a total of 191 m2 (\"48 of 191\", \"119 m2\", \"159 of the 191\"). Nothing says what the other 23 m2 is, so the share of error that would not be asked about cannot be read safely.",
+          "fix": "Check both totals against the night's files. Correct the wrong one, or add one line saying what the 191 m2 covers that the table's error column does not."
+        }
+      ],
+      "seconds": 28.8,
+      "tokens": {
+        "input": 71967,
+        "output": 4178
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 28.8,
+  "tokens": {
+    "input": 71967,
+    "output": 4178
+  }
+}
