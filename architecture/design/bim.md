@@ -19,6 +19,7 @@ outside-wall prototype stands against it: [bim-reader.md, vector pages and pictu
 This diagram is ADR 0094's diagram, drawn with lanes: as designed, code makes every number, the AI only names, and the BIM model
 is its own box with one interface (add calls in, Accepted or Refused out). Solid: built and tested. Dashed: not
 built yet. What each step does for each element: [the table](#built-by-element).
+Before step 1, [discovery](discovery.md) (designed, not built) finds which kinds of work are in the job and rules out the rest.
 
 ```mermaid
 flowchart LR

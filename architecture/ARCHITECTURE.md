@@ -73,6 +73,8 @@ draft, so the BIM model and the quantities know no measuring standard ([ADR 0097
 
 ```mermaid
 flowchart LR
+    up[("the job's files")] -.-> disc["discovery: what is in this job;<br/>the rest is ruled out, and shown"]
+    disc -. "only the sheets needed" .-> pdf
     pdf[("PDF drawings")] --> vecf["a page drawn as lines:<br/>vector finders read its lines"]
     pdf --> pixf["a page that is a picture (a scan,<br/>an image): the pixel finder reads its pixels<br/>(tested on code-made pictures only)"]
     vecf --> reader["drawing reader, bim/reader/<br/>all candidates meet at the resolver;<br/>the AI labels, code measures"]
@@ -93,7 +95,7 @@ flowchart LR
     scorer --> ai["the AI calls<br/>ai/"]
     gates["gates, hooks,<br/>push review<br/>tools/"] --> repo[("every commit<br/>and push")]
     classDef todo stroke-dasharray: 5 5
-    class qty,nrm,ifc,learn todo
+    class disc,qty,nrm,ifc,learn todo
 ```
 
 **Vector page or picture page.** A PDF page is drawn as lines (vector), is a picture (a scan, an image PDF), or both.
@@ -112,6 +114,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | Part | Folder | Design (zoom in) | Built |
 |---|---|---|---|
 | The route: full circle, runtime in lanes, what it holds (level 1) | `bim/` | [bim.md](design/bim.md) | plans, sheets, comparer |
+| Discovery: which kinds of work are in the job; what does not apply is ruled out and shown. One product: the job decides, not the firm | none | [discovery.md](design/discovery.md) | no |
 | Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | outside walls of one storey, offered to the validator, on generated sheets and real plans |
 | Reader pieces for walls, room names, inside doors and levels | `bim/reader/job/` | [bim-reader-job.md](design/bim-reader-job.md) | yes, each tested on small drawn cases; the whole-job flow round them is designed only |
 | The rough rooms reading: a prototype, but where **every room and door result is run**: one floor's walls, rooms, inside doors into the BIM model. Its scorers: `proto/w1236/` (rooms), `proto/w1254/` (doors), `proto/w1268/` (walls) | `proto/w1232/` | [bim-reader-job.md](design/bim-reader-job.md#two-looks), how to run: [README](../proto/w1232/README.md) | rough, run by a Claude session; the AI's traces are [a known exception to principle 3](design/bim-reader-job.md#known-exception), waiting for Florin |
@@ -147,6 +150,7 @@ This shows every design doc on one tree: the route's pages first, then the other
 ```mermaid
 flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
+    bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
     reader --> rjob["design/bim-reader-job.md<br/>a whole job: walls, rooms, inside<br/>doors, level finders built;<br/>the rest designed"]
@@ -175,6 +179,7 @@ flowchart TD
 | Doc | What |
 |---|---|
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
+| [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, level finders; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights, windows |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |

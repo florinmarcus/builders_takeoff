@@ -1,0 +1,46 @@
+{
+  "tree": "9e7004dcf1bdf357f0cbdfdaf0408aad86207666",
+  "head": "974f85115672c00bcf699d459c2ef8b5a9a1d3cd",
+  "base": "cf5aac0ec17ec57b1836cf013eeb06c2a5b058d3",
+  "branch": "claude/docs-w4.12",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T15:24:57Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.12.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim.md",
+        "architecture/design/discovery.md",
+        "decisions/0126-the-job-decides-what-is-read.md",
+        "requirements/briefs/W4.12.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.1,
+      "tokens": {
+        "input": 122836,
+        "output": 3655
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 25.1,
+  "tokens": {
+    "input": 122836,
+    "output": 3655
+  }
+}

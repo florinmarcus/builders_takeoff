@@ -1,7 +1,7 @@
 # 0126. The job decides what is read, not the firm
 
 Date: 2026-12-28. Status: point 1 **accepted** by Florin on 28 Dec 2026 ("This is supposed to aim at a generic product. We have a discovery stage where we determine the
-scope of each job."). Points 2 to 4 are the manager's way to do it, **proposed**: Florin can change them. Brief: none, a manager's planning record (W4.11).
+scope of each job."). Points 2 to 4 are the manager's way to do it, **proposed**: Florin can change them. Brief: none, a manager's planning record (W4.11). Design: [discovery](../architecture/design/discovery.md).
 
 ```mermaid
 flowchart LR
