@@ -80,7 +80,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost fcsh+wgn
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost fcsh+wgn wall_lost fcsh+wgn
     outside_wall_lost fcsh+er reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
     scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergn second fcshiowergn only_second fcshiowergn looked fcshiowergn"""
@@ -180,7 +180,7 @@ def test_a_storey_with_no_room_held_doubts_the_house():
 
 def test_two_things_lost_in_the_same_words_are_two():
     held = one(changed(not_held=[{"id": f"X{n}", "what": "wall", "rule": "x", "message": "Too thin."} for n in (1, 2)]))
-    assert len({x.text for x in held.doubts if x.kind == "inside_wall_lost"}) == 2
+    assert len({x.text for x in held.doubts if x.kind == "wall_lost"}) == 2
 
 
 def test_a_doubt_on_a_space_that_has_no_line_doubts_no_total():
@@ -630,9 +630,9 @@ def test_a_doubt_stays_on_its_own_storey():
     storey = {i: x.storey for group in (m.rooms, m.walls, m.openings) for i, x in group.items()}
     assert all(storey.get(i, d_.storey) == d_.storey for d_ in held.doubts for i in d_.about)
     by = {st: sorted(x.kind for x in held.doubts if x.storey == st) for st in (G, F)}
-    assert [by[G].count(k) for k in ("inside_wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above")] == [4, 1, 2, 1, 1, 1, 1]
-    assert [by[F].count(k) for k in ("inside_wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above", "floor_hole", "ceiling_hole", "stair_in")] == [4, 1, 2, 1, 1, 1, 0, 0, 0, 0]
-    assert len({(x.storey, x.text) for x in held.doubts if x.kind == "inside_wall_lost"}) == 8      # three in the same words are three
+    assert [by[G].count(k) for k in ("inside_wall_lost", "wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above")] == [1, 3, 1, 2, 1, 1, 1, 1]
+    assert [by[F].count(k) for k in ("inside_wall_lost", "wall_lost", "inside_door_lost", "door", "open_end", "hole_lost", "words", "open_above", "floor_hole", "ceiling_hole", "stair_in")] == [1, 3, 1, 2, 1, 1, 1, 0, 0, 0, 0]
+    assert len({(x.storey, x.text) for x in held.doubts if x.kind in ("inside_wall_lost", "wall_lost")}) == 8      # three in the same words are three
 
 
 def test_the_words_of_each_line():

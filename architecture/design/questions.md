@@ -29,7 +29,7 @@ One column of the table of doubts, `doubts.KINDS`:
 |---|---|---|
 | `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, skirting beside a hole |
 | `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a space in no room, two readings apart |
-| `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
+| `us` | we have not built it, or we failed | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units; a room or wall we lost with no place on the plan |
 
 What is ours is never asked. It stands on the "not measured" page. Which kinds of work are in the job is asked before the list, once, and saved (not built): [discovery](discovery.md).
 

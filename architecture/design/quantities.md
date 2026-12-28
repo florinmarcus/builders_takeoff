@@ -39,8 +39,9 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
-| a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
-| a room found, not held; a space in no room; a storey with no room | | the totals |
+| a wall found, not held, and its place known | refused by the BIM model | the rooms beside it; the wall length |
+| a room or an inside wall found, not held, with no place on the plan | refused by the BIM model | the totals; the wall lengths. Ours, so never asked: [not measured](#not-measured-nrm-and-the-takeoff-file) |
+| a space in no room; a storey with no room | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
 | a door or swing found, not held; a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
 | the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |
@@ -152,7 +153,8 @@ doubt on that door.
 
 ## Not measured, NRM and the `takeoff/` file
 
-`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0.
+`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0. What we found and could not hold, with no place on the
+plan, stands there too, from either reading, by name and storey (W1.302).
 `nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
 doors in, so the line says how much came off. Less their openings is NRM 2 section 20: no NRM 1 code. Nothing else has a code yet, nor is the list in the
 [review file](review-file.md) (P320).

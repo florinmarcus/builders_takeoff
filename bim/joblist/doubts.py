@@ -61,7 +61,7 @@ KINDS = {
     "at_hole": K("About {} m of this length runs beside the hole in the floor. Is there skirting along it, or a stair string or nothing?", (PERIMETER,), who=ESTIMATOR),
     "at_screen": K("A glass screen, {} m of it, is a side of this room and is left out of its skirting. Does any skirting run along it?", (PERIMETER,), who=ESTIMATOR),
     "units": K("No skirting goes behind the kitchen units, and we do not measure the units yet: this length is too long by theirs.", (PERIMETER,), who=US),
-    "room_lost": K("A room was found and could not be held, so it is in no quantity: {}", adds=ROOM),
+    "room_lost": K("A room was found and could not be held, so it is in no quantity: {}", adds=ROOM, who=US, warns="The totals of its storey may be too low."),
     "no_rooms": K("No room is held on this storey, so none of its floor, ceiling or skirting is in a total. What rooms does it have?", adds=ROOM),
     "space": K("About {} m2 between these walls is in no room. Is it outside, a room or a shaft we did not read, or was a wall missed?", ANY_WALL, ROOM),
     "unfilled": K("The rooms and walls held on the {} do not fill it: {} m2 inside the outside walls, {} m2 held. A room or a wall is missing, or held twice.", adds=(FLOOR, CEILING), who=US,
@@ -72,6 +72,7 @@ KINDS = {
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those between rooms of one height with a flat ceiling are taken to it. The others wait, with no area: their rooms differ in height, have none, or slope, as far as we know.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
+    "wall_lost": K("A wall was found and could not be held, so it is in no quantity, and we have no place for it: {}", ROOM, (INSIDE_WALL, *AREAS), who=US),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
     "reader": K(changes=(*ROOM, *ANY_WALL)),                     # a question of the reading we have no words of our own for: it may change all it is about
     # the doors

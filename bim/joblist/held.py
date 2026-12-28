@@ -199,7 +199,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
         h.lost(st, "outside_wall_lost" if w["external"] else "inside_wall_lost", why, about=pl.rooms_near(m, st, middle, NEAR_M), at=middle)
     regions = {x["region"] for i, x in a["rooms"].items() if (st, i) in h.ids}
     for d in (d for d in a["not_held"] if d["id"] not in regions):       # one that is: held after all, with the reading's own question on it
-        h.lost(st, "room_lost" if d["what"] == "room" else "inside_wall_lost", d.get("message") or d.get("rule"))
+        h.lost(st, "room_lost" if d["what"] == "room" else "wall_lost", "; ".join(x for x in (*(d.get("names") or ()), d.get("where"), d.get("message") or d.get("rule")) if x))
     for what, said in lost:
         h.lost(st, what, said)
     for x in (x for x in a.get("glass", ()) if x["what"] == "glass screen"):
@@ -352,7 +352,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
             label_at=tuple(p for p in names if g.point_in(p, _shape(x))) if x["names"] else (), names_question=named, outline_question=h.question(unsure, st) if unsure else None,
             ceiling=word, ceiling_told=told, printed_area=Value(x["printed_m2"], Basis.DIMENSIONED) if x["printed_m2"] else None)), st, i)
         if got is None:
-            h.lost(st, "room_lost", h.refused[-1].split(": ", 2)[2])
+            h.lost(st, "room_lost", "; ".join((*(x["names"] or ["no name read"]), h.refused[-1].split(": ", 2)[2])))
             continue
         if high and high.number:
             h.high[got] = (high.source,)

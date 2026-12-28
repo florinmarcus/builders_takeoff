@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from bim.joblist import lines as li
+from bim.joblist.doubts import text
 from bim.joblist.held import Held, is_listed
+from bim.joblist.questions import bare
 
 
 @dataclass(frozen=True)
@@ -75,12 +77,14 @@ GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and 
         "no_width": ("Skirting", "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan.")}
 
 
-OURS = {"slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "not_scaled": ("Sizes checked against the printed ones", PLAN), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN)}
+OURS = {"room_lost": ("A room found and not held", PLAN), "wall_lost": ("An inside wall found and not held", PLAN), "slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "not_scaled": ("Sizes checked against the printed ones", PLAN), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN)}
 
 
-def left_out(h: Held) -> list[NotMeasured]:
-    """What is held and has no line, said by name: a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
-    m, gone = h.model, {}
+def left_out(h: Held, second: Held | None = None) -> list[NotMeasured]:
+    """What has no line, said by name: a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, the open ways; and what we could not do, in
+    either reading."""
+    m, gone, had = h.model, {}, {(d.storey, bare(d.text)) for d in h.doubts}
+    ours = dict.fromkeys((*h.doubts, *(replace(d, text=text("second", d.text)) for d in (second.doubts if second else ()) if (d.storey, bare(d.text)) not in had)))
     for r in (r for r in m.rooms.values() if is_listed(r)):
         for what, *said in (GONE[d.kind] for d in h.doubts if d.kind in GONE and r.id in d.about):
             gone[what, r.id] = said
@@ -95,7 +99,7 @@ def left_out(h: Held) -> list[NotMeasured]:
         sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
         wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
     return [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
-        NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
+        NotMeasured(name, d.storey, d.text, where) for d in ours if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [
         NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": these rooms do not give one height and a flat ceiling.", SECTIONS) for st, of in wait.items()]
 
