@@ -33,7 +33,10 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | what a thing is | finish, wall type, a name, more names in one space, what a screen is made of | nothing: its number stands beside the line |
 | where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
 | a hole not taken off | stair, lift or void printed in a room; a hole we could not place | those, and the ceiling of the room under it |
-| a ceiling nobody drew flat | no section, no answer | ceiling |
+| a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
+| where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
+| walls that wait for a height | the rooms of the storey differ in height, or one slopes | nothing: the length stands, and carries the question |
+| a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room | | the totals |
@@ -65,19 +68,50 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own |
 | Outside doors | counted by the hole the schedule prints for the tag |
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
+| Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
+| Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them |
 | Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
 
+Skirting, room walls and net area all lose what a door in doubt may take.
+
 Only questions: a stair or void, a space under 0.25 m2. Of several storeys, one with no stair space: the stair may be in any corridor (or room).
+
+<a id="wall-areas"></a>
+
+## Wall areas (W1.293)
+
+A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
+
+```mermaid
+flowchart TD
+    given["height read on a sheet<br/>metres, sheet, page, printed words"] --> of{"of what?"}
+    of -- "floor to ceiling:<br/>a storey, or rooms named" --> room["RoomIn.height<br/>a room's own wins"]
+    of -- "the inside walls'<br/>own height" --> wall["WallIn.height"]
+    room -- "no wall height given, and every<br/>room has this one, none slopes" --> wall2["WallIn.height, assumed:<br/>do the walls stop at the ceiling?"]
+    room -- "rooms differ, one has none,<br/>or one slopes" --> wait["no area, the same question"]
+    room --> rw["room wall area"]
+    wall --> iw["inside wall area"]
+    wall2 --> iw
+```
+
+- **The one assumption**: an inside wall with no printed height of its own stops at the ceiling ([ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)). Marked as assumed, one question a storey.
+- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall is counted, asked about, and
+  comes off no wall.
+- **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
+- A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
+- A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
+- **Known limits**: windows are not read, so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling stop at the ceiling;
+  one room of another height makes all the inside walls of its storey wait (P344).
 
 <a id="read-by-eye-from-another-sheet"></a>
 
 ## Read by eye from another sheet
 
 What a look at another sheet finds goes in through the validator as `Basis.BY_EYE`, with the sheet, page and what
-was seen. It breaks principle 3: **a trial for this one list, not approved; waits for Florin** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md)).
+was seen. It breaks principle 3: **a trial for this one list, not approved; waits for Florin**, heights too ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md)).
 
-`Level`: a storey's floor level. `Ceiling`: named rooms are flat, or not. `Bay`: the straight wall across a bay becomes five, and the room runs into
+`Level`: a storey's floor level. `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.
 
 <a id="questions-put-to-the-estimator"></a>
@@ -108,12 +142,14 @@ doubt on that door.
 ## Not measured, NRM and the `takeoff/` file
 
 `needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0.
-`nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted. Nothing else has a code yet, nor is the list in the
+`nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
+doors in, so the line says how much came off. Less their openings is NRM 2 section 20: no NRM 1 code. Nothing else has a code yet, nor is the list in the
 [review file](review-file.md) (P320).
 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
+`tests/test_joblist_heights.py`: wall areas, each sum by hand.
 
 ## Code map
 

@@ -1,0 +1,89 @@
+{
+  "tree": "1cdc290e3e29a07f477174e11c1feddead7cf144",
+  "head": "a5d0760277d292a02ac71ec2df49c9ab7470a4f7",
+  "base": "22505b7cc860b779cdbbce95420c3a77105ec9d9",
+  "branch": "claude/bim-w1.293",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T19:33:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.293.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/doubts.py",
+      "problem": "When a storey's rooms differ in height, one has no height or one slopes, the \"wall_head\" question is never asked. Its kind changes only AREAS, and in that case no area line exists on the storey. `_reached` finds no line, and counts the doubt as settled because the inside-wall length lines hold the same walls. `Work.open` then drops a spot with no lines, since `qs.reached(\"wall_head\")` is true. The brief (\"the walls between them wait, with the question\"; \"Beside a sloping ceiling: not measured, with a question\"), the diagram in quantities.md (\"no area, the same question\") and `_wall_height` all say it is raised. The test only checks `held.doubts`, so it passes while the user sees no question.",
+      "fix": "Make the wall_head doubt reach a line when there are no area lines, for example with `named_on=(INSIDE_WALL, *AREAS)`, so the inside-wall length lines carry it without their number being put in doubt. Then add a test in tests/test_joblist_heights.py, using `run(read(...))`, that `wall_head` is in `.open` when a room has its own different height and when a ceiling slopes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/nrm.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/doubts.py",
+          "problem": "When a storey's rooms differ in height, one has no height or one slopes, the \"wall_head\" question is never asked. Its kind changes only AREAS, and in that case no area line exists on the storey. `_reached` finds no line, and counts the doubt as settled because the inside-wall length lines hold the same walls. `Work.open` then drops a spot with no lines, since `qs.reached(\"wall_head\")` is true. The brief (\"the walls between them wait, with the question\"; \"Beside a sloping ceiling: not measured, with a question\"), the diagram in quantities.md (\"no area, the same question\") and `_wall_height` all say it is raised. The test only checks `held.doubts`, so it passes while the user sees no question.",
+          "fix": "Make the wall_head doubt reach a line when there are no area lines, for example with `named_on=(INSIDE_WALL, *AREAS)`, so the inside-wall length lines carry it without their number being put in doubt. Then add a test in tests/test_joblist_heights.py, using `run(read(...))`, that `wall_head` is in `.open` when a room has its own different height and when a ceiling slopes."
+        }
+      ],
+      "seconds": 80.1,
+      "tokens": {
+        "input": 527273,
+        "output": 11275
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md",
+        "proto/w1272/house.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.293.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 46.3,
+      "tokens": {
+        "input": 406928,
+        "output": 6705
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 126.6,
+  "tokens": {
+    "input": 934201,
+    "output": 17980
+  }
+}

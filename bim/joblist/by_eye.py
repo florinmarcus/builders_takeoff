@@ -32,6 +32,16 @@ class Ceiling:
 
 
 @dataclass(frozen=True)
+class Height:
+    """A height a sheet prints, metres: floor to ceiling in the `rooms` named, or in every room of the storey when none is; or `of_walls`, the storey's
+    inside walls' own, foot to head. `source` holds the printed words."""
+    number: float | None                  # None: one that cannot be a height here, so not used
+    source: Source
+    rooms: tuple[Ref, ...] = ()
+    of_walls: bool = False
+
+
+@dataclass(frozen=True)
 class Hole:
     """An opening in the floor of `room`, a rectangle in one corner of it. `sides`: its two printed sizes, metres, the first along the wall that runs
     nearer east to west; `corner`: a place near that corner of the room. `below`: the rooms under it on the storey below, named there, asked about
@@ -149,4 +159,4 @@ def _five(w: dict, e: dict, b: Bay) -> tuple[dict, list]:
     return walls, path
 
 
-__all__ = ["Bay", "Ceiling", "Hole", "Level", "Ref", "is_room", "outline", "wall_at", "with_bay"]
+__all__ = ["Bay", "Ceiling", "Height", "Hole", "Level", "Ref", "is_room", "outline", "wall_at", "with_bay"]
