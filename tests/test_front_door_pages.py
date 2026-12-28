@@ -11,6 +11,7 @@ from bim.reader.job.page_view import patches_of, thick, view
 from bim.reader.job.storeys import ground_level, storeys_in
 from bim.reader.job.titles import is_title, joined_title, kinds_in, said, scales_in
 from tests.front_door_sheets import (
+    A1,
     MM,
     Sheet,
     ground,
@@ -354,3 +355,47 @@ def test_a_sheet_of_two_kinds():
 
 def test_a_run_of_floors_is_a_title_and_a_note_is_not():
     assert is_title("First to Third Floor Plan") and not is_title("Refer to Ground Floor Plan")
+
+
+def block(*cells, size=A1):
+    """A plan and the cells of a title block: (x, y, label, value under it)."""
+    s = Sheet(size)
+    s.plan(80, 100, 240, 260)
+    for x, y, label, value in ((741, 504, "Title:", "Ground Floor Plan"), (741, 560, "Scale:", "1 : 50"), *cells):
+        s.text(x, y, label, 2)
+        if value:
+            s.text(x, y + 5, value, 4)
+    return s
+
+
+@pytest.mark.parametrize("cells,number,revision,unread", [
+    ((("Drawing No:", "QX/301"), ("Rev:", ""), ("Drawn:", "JB")), "QX/301", "", ""), ((("Drawing No:", "QX/301"), ("Rev:", "Tender"), ("Drawn:", "JB")), "QX/301", "", "Tender"),
+    ((("Drawing No:", ""), ("Date:", "12.03.2024"), ("Rev:", "A")), "", "A", ""), ((("Drawing No:", "QX/301"), ("Rev:", ""), ("Size:", "A1")), "QX/301", "", ""),
+    ((("Drawing No:", "QX/301 Rev B"), ("Drawn:", "")), "QX/301", "B", ""), ((("Drawing No:", "QX/301"), ("Rev:", "1.2")), "QX/301", "", "1.2"), ((("Drawing No:", "QX/301"), ("Rev:", "102")), "QX/301", "", "102"),
+    ((("Drawing No:", "QX/301"), ("Rev:", "2024-03-12")), "QX/301", "", "2024-03-12"), ((("Drawing No:", "QX/301"), ("Rev:", "B 12/03/24")), "QX/301", "B", ""), ((("Drawing No:", "QX/301"), ("Drawn:", "zz")), "QX/301", "", "no place for a revision found"),
+])
+def test_a_value_stands_in_the_cell_of_its_own_label(tmp_path, cells, number, revision, unread):
+    got = only(tmp_path, block(*((741 + 25 * k, 530, *c) for k, c in enumerate(cells)))).block
+    assert (got.number, got.revision, got.unread) == (number, revision, unread)
+
+
+@pytest.mark.parametrize("rows,revision", [(("A", "B", "C"), "C"), (("C", "B", "A"), "C"), (("P01", "P02", "C01"), "C01"), (("A", "2"), "")])
+def test_in_a_table_of_revisions_the_latest_row_counts(tmp_path, rows, revision):
+    s = block((741, 530, "Drawing No:", "QX/301"), (800, 530, "Drawn:", "zz"))
+    for x, label in ((780, "Rev"), (795, "Description")):
+        s.text(x, 500, label, 2)
+    for k, r in enumerate(rows):
+        s.text(780, 504 + 4 * k, r, 2.5)
+        s.text(795, 504 + 4 * k, "Walls moved", 2.5)
+    got = only(tmp_path, s).block
+    assert got.revision == revision and bool(got.unread) == (not revision)
+
+
+@pytest.mark.parametrize("degrees", [90, 180, 270])
+def test_a_title_block_that_runs_another_way(tmp_path, degrees):
+    s = ground()
+    s.done()
+    s.pg.set_rotation(degrees)
+    s.doc.save(tmp_path / "a.pdf")
+    got = read(tmp_path / "a.pdf")[0].block
+    assert (got.number, got.revision, got.size, got.scales) == ("QX/301", "A", "A1", ((50, ""),))

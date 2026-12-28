@@ -11,27 +11,10 @@ import numpy as np
 
 from bim.reader.job.drawing_list import Page, Question, one_a_cause
 from bim.reader.job.page_view import thick
+from bim.reader.job.title_block import later
 from bim.reader.job.titles import is_title, plain
 
-ISSUES = {"S": 0, "P": 1, "T": 2, "C": 3}      # shared before any issue, preliminary, tender, construction
 SAME_INK = 0.5                                  # two pages show one drawing when so much of their thick ink is in the same places
-REVISION = re.compile(r"([A-Z]{0,2})(\d{0,3})(?:\.(\d+))?([A-Z]?)")
-
-
-def later(a: str, b: str) -> bool | None:
-    """Whether revision a comes after b; None when the two cannot be put in order. '' is no revision yet, the first of all."""
-    if a == b:
-        return None
-    if not a or not b:
-        return bool(a)
-    x, y = REVISION.fullmatch(a), REVISION.fullmatch(b)
-    if not x or not y or bool(x[2]) != bool(y[2]):
-        return None
-    if not x[2]:                                                      # letters: Z comes before AA
-        return (len(a), a) > (len(b), b)
-    if x[1] == y[1]:
-        return (int(x[2]), int(x[3] or 0), x[4]) > (int(y[2]), int(y[3] or 0), y[4])
-    return ISSUES[x[1]] > ISSUES[y[1]] if x[1] in ISSUES and y[1] in ISSUES else None
 
 
 def _later(a: Page, b: Page) -> bool | None:
@@ -96,4 +79,4 @@ def drop_old(pages: Sequence[Page]) -> tuple[list[Page], list[Question]]:
     return [out[p.id] for p in pages], one_a_cause(asks)
 
 
-__all__ = ["drop_old", "later", "one_sheet"]
+__all__ = ["drop_old", "one_sheet"]

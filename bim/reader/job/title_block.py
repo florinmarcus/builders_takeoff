@@ -18,10 +18,10 @@ MARGIN_MM = 6.0
 BELOW = 3.0                     # a value lies at most so many letter heights below its label
 BESIDE_MM = 45.0
 ASIDE_MM = 30.0                 # below, a value may start so far to the right of its label: both stand in one box
-UNREAD = "? "
-MOST_WORDS = 5                  # more by the label "revision" is a note
+NO_LABEL = "no place for a revision found"      # an empty cell says "none yet"; no cell says nothing
+NUMBER_AND_REVISION = re.compile(r"^(.*?\d\S*)[\s,/]+rev(?:ision)?\b[.:\s]*([A-Z]{0,2}\d{0,2}[A-Z]?)$", re.IGNORECASE)
 SIDE = 0.3                      # a title block takes at most this share of the page across, or down
-LOOKS = {"number": re.compile(r"^(?=.*\d)[\w][\w./\\() -]{1,40}$"), "revision": re.compile(r"^((?:[A-Z]{1,2}|\d{1,2}|[A-Z]{1,2}\d{1,2}(?:\.\d+)?[A-Z]?|-)$|[A-Z]\d{1,2}(?:\.\d+)?(?=[\s:-])|[A-Z](?=\s*[:-]\s))", re.IGNORECASE),
+LOOKS = {"number": re.compile(r"^(?=.*\d)[\w][\w./\\() -]{1,40}$"), "revision": re.compile(r"^((?:[A-Z]{1,2}|\d{1,2}|[A-Z]{1,2}\d{1,2}(?:\.\d+)?[A-Z]?|-)$|[A-Z]\d{1,2}(?:\.\d+)?(?=[\s:-])|[A-Z](?=\s*[:-]\s)|(?:[A-Z]|[A-Z]?\d{1,2})(?=\s+\d{1,2}[/.]\d{1,2}[/.]\d{2,4}$))", re.IGNORECASE),
          "size": re.compile(r"^A[0-4]\b", re.IGNORECASE)}
 
 
@@ -31,7 +31,7 @@ class Block:
     number: str = ""
     number_how: str = ""
     revision: str = ""
-    unread: str = ""                # what stands by the label "revision" and reads as none
+    unread: str = ""                # what stands by the label "revision" and does not read as one, or that no such label is found
     size: str = ""
     scales: tuple[tuple[int, str], ...] = ()
     title: str = ""
@@ -73,40 +73,120 @@ def _zone(labels: list[tuple[TextItem, str, str]]) -> list[tuple[TextItem, str, 
     return best
 
 
-def _values(label: TextItem, texts: Sequence[TextItem], names: set[int]) -> list[TextItem]:
-    """The texts below or beside a label, nearest first."""
-    x0, y0, x1, y1 = label.box
-    out = []
+def _as_read(t: TextItem) -> Box:
+    """A text's box with its own reading running right and down, however the page or the title block is turned."""
+    x0, y0, x1, y1 = t.box
+    return {(1, 0): t.box, (-1, 0): (-x1, -y1, -x0, -y0), (0, -1): (-y1, x0, -y0, x1), (0, 1): (y0, -x1, y1, -x0)}[t.way]
+
+
+def _far(label: TextItem, t: TextItem) -> tuple[float, bool] | None:
+    """How far a text stands from a label it may belong to, and whether it stands below it; None: it does not."""
+    if t.way != label.way:
+        return None
+    (x0, y0, x1, y1), (a, b, _, d) = _as_read(label), _as_read(t)
+    if a < x1 + ASIDE_MM and a > x0 - 5 and -0.5 * (high := max(label.height, t.height)) <= b - y1 <= BELOW * high:
+        return abs(b - y1) + max(0.0, a - x1) / 3, True
+    if min(y1, d) - max(y0, b) > 0.4 * min(y1 - y0, d - b) and -1 <= a - x1 <= BESIDE_MM:
+        return max(0.0, a - x1) / 3, False
+    return None
+
+
+def _between(label: TextItem, o: TextItem, t: TextItem, below: bool) -> bool:
+    """Whether another label stands between a label and a text: then the text is in that one's cell."""
+    if o.way != label.way:
+        return False
+    (x0, y0, _, y1), (m0, n0, _, n1), (a, b, _, _) = _as_read(label), _as_read(o), _as_read(t)
+    same_row = min(y1, n1) - max(y0, n0) > 0.4 * min(y1 - y0, n1 - n0)
+    if same_row:
+        return x0 + 1 < m0 <= a + 1
+    return below and y1 - 0.5 <= n0 and n1 <= b + 0.5 and m0 <= a + 1 and m0 > x0 - 5
+
+
+def _cells(labels: Sequence[TextItem], texts: Sequence[TextItem]) -> dict[int, list[TextItem]]:
+    """Label id: the texts in its own cell, the nearest first. A text is in one cell, the nearest label's."""
+    ids, out = {t.id for t in labels}, {t.id: [] for t in labels}
     for t in texts:
-        if t.id in names or t.turned != label.turned:
+        if t.id in ids:
             continue
-        a, b, _, d = t.box
-        high = max(label.height, t.height)
-        if a < x1 + ASIDE_MM and a > x0 - 5 and -0.5 * high <= b - y1 <= BELOW * high:
-            out.append((abs(b - y1) + max(0.0, a - x1) / 3, t))
-        elif min(y1, d) - max(y0, b) > 0.4 * min(y1 - y0, d - b) and -1 <= a - x1 <= BESIDE_MM:
-            out.append((max(0.0, a - x1) / 3, t))
-    return [t for _, t in sorted(out, key=lambda o: (o[0], o[1].id))]
+        near = [(far[0], label.id) for label in labels if (far := _far(label, t)) and not any(o is not label and _between(label, o, t, far[1]) for o in labels)]
+        if near:
+            far, i = min(near)
+            out[i].append((far, t.id, t))
+    return {i: [t for *_, t in sorted(got, key=lambda x: x[:2])] for i, got in out.items()}
+
+
+def _column(first: TextItem, texts: Sequence[TextItem], ids: set[int]) -> list[TextItem]:
+    """A text and those under it, one straight under another: the rows of a table of revisions."""
+    out = [first]
+    while True:
+        x0, _, _, y1 = _as_read(out[-1])
+        under = [(b[1], t.id, t) for t in texts if t.way == first.way and t.id not in ids and abs((b := _as_read(t))[0] - x0) <= 2 and 0 <= b[1] - y1 <= BELOW * t.height]
+        if not under:
+            return out
+        out.append(min(under)[2])
+
+
+ISSUES = {"S": 0, "P": 1, "T": 2, "C": 3}      # shared before any issue, preliminary, tender, construction
+REVISION = re.compile(r"([A-Z]{0,2})(\d{0,3})(?:\.(\d+))?([A-Z]?)")
+
+
+def later(a: str, b: str) -> bool | None:
+    """Whether revision a comes after b; None when the two cannot be put in order. '' is no revision yet, the first of all."""
+    if a == b:
+        return None
+    if not a or not b:
+        return bool(a)
+    x, y = REVISION.fullmatch(a), REVISION.fullmatch(b)
+    if not x or not y or bool(x[2]) != bool(y[2]):
+        return None
+    if not x[2]:                                                      # letters: Z comes before AA
+        return (len(a), a) > (len(b), b)
+    if x[1] == y[1]:
+        return (int(x[2]), int(x[3] or 0), x[4]) > (int(y[2]), int(y[3] or 0), y[4])
+    return ISSUES[x[1]] > ISSUES[y[1]] if x[1] in ISSUES and y[1] in ISSUES else None
+
+
+def _revision(cell: str) -> str | None:
+    """The revision a text prints: "C02", "B - walls moved", "B 12/03/24"; "" for a dash; None: it does not read as one."""
+    m = LOOKS["revision"].match(cell.strip())
+    return m[1].upper().strip("-") if m else None
+
+
+def _revision_of(label: TextItem, behind: str, cell: list[TextItem], texts: Sequence[TextItem], ids: set[int]) -> tuple[str, str]:
+    """(revision, what is printed there and does not read as one). Both empty: nothing is printed."""
+    if not behind and not cell:
+        return "", ""
+    rows = [behind] if behind else [t.text for t in _column(cell[0], texts, ids)]
+    read = [_revision(r) for r in rows]
+    if read[0] is None:
+        return "", rows[0]
+    known_ = list(dict.fromkeys(r for r in read if r))
+    if len(known_) > 1:                                               # a table: the latest row, whichever way it runs
+        last = [r for r in known_ if all(later(r, o) for o in known_ if o != r)]
+        return (last[0], "") if last else ("", " / ".join(known_))
+    return read[0], ""
 
 
 def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
+    """A value is read, or its cell is empty, or something is printed there that we cannot read: a revision like that is in no order with any."""
     labels = [(t, *got) for t in texts if (got := _label(t))]
     block = _zone(labels)
-    zone = None
+    ids = {t.id for t, _, behind in labels}
+    cells = _cells([t for t, *_ in labels], texts)
     found: dict[str, list[tuple[TextItem, str]]] = {}
-    names = {t.id for t, _, behind in labels if not behind}
+    unread: dict[int, str] = {}
     for t, name, behind in block:
-        look = LOOKS.get(name)
-        if name in ("scale", "number", "revision", "size"):
-            vals = [behind] if behind else [v.text for v in _values(t, texts, names)]
-            near = [v.strip() for v in vals]
-            vals = [v for v in vals if (scales_in(v) if name == "scale" else look.match(v.strip()))]
-            if name == "revision" and vals:
-                vals = [look.match(vals[0].strip())[1]]
-            elif name == "revision":                                  # something is printed there: not read is not none
-                vals = [UNREAD + v for v in near[:1] if re.search(r"[^\W\d_]", v) and not DATE.search(v) and not scales_in(v) and len(v.split()) <= MOST_WORDS]
+        if name == "revision":
+            value, bad = _revision_of(t, behind, cells[t.id], texts, ids)
+            if value or bad:
+                found.setdefault(name, []).append((t, value))
+                unread[t.id] = bad
+        elif name in ("scale", "number", "size"):
+            vals = [behind] if behind else [v.text for v in cells[t.id]]
+            vals = [v.strip() for v in vals if (scales_in(v) if name == "scale" else LOOKS[name].match(v.strip()) and not DATE.fullmatch(v.strip()))]
             if vals:
-                found.setdefault(name, []).append((t, vals[0].strip()))
+                found.setdefault(name, []).append((t, vals[0]))
+    zone = None
     if block:
         zone = hull([t.box for t, _, _ in block])
         zone = (zone[0] - MARGIN_MM, zone[1] - MARGIN_MM, zone[2] + MARGIN_MM, zone[3] + MARGIN_MM)
@@ -116,13 +196,15 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
         code = in_file_name(texts, file_name)
         number, how = (None, code), "printed on the sheet and in the file's name" if code else ""
 
-    def nearest(name):                              # a table of revisions has a "Rev" of its own: the one beside the number counts
-        got = found.get(name, [])
-        return min(got, key=lambda g: _gap(g[0].box, number[0].box) if number[0] else 0, default=(None, ""))[1]
+    def nearest(name) -> tuple[TextItem | None, str]:  # a table of revisions has a "Rev" of its own: the one beside the number counts
+        return min(found.get(name, []), key=lambda g: _gap(g[0].box, number[0].box) if number[0] else 0, default=(None, ""))
+    label, revision = nearest("revision")
+    code = number[1]
+    if m := NUMBER_AND_REVISION.match(code):                          # both in one cell: "12-34 Rev B"
+        code, revision, label = m[1], revision or m[2].upper(), label if revision else None
+    bad = unread.get(label.id, "") if label else "" if revision or any(name == "revision" for _, name, _ in block) else NO_LABEL
     scale = next((v for _, v in found.get("scale", [])), "")
-    size, revision = nearest("size"), nearest("revision")
-    unread = revision[len(UNREAD):] if revision.startswith(UNREAD) else ""
-    return Block(zone, number[1], how, "" if unread else revision.upper().strip("-"), unread, size[:2].upper(), tuple(scales_in(scale)), _title(texts, block, names, zone))
+    return Block(zone, code, how, revision, bad, nearest("size")[1][:2].upper(), tuple(scales_in(scale)), _title(texts, block, {t.id for t, _, behind in labels if not behind}, zone))
 
 
 def _title(texts, block, names, zone) -> str:
@@ -175,4 +257,4 @@ def in_file_name(texts: Sequence[TextItem], file_name: str) -> str:
     return max(codes, key=len, default="")
 
 
-__all__ = ["Block", "in_file_name", "read_block", "strips", "within"]
+__all__ = ["Block", "in_file_name", "later", "read_block", "strips", "within"]

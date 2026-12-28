@@ -27,6 +27,7 @@ class TextItem:
     height: float             # letter size, paper mm
     turned: bool              # runs up or down the page
     sloping: bool = False     # runs neither across nor up the page
+    way: tuple[int, int] = (1, 0)      # where the reading goes: right, or down (0, 1), left (-1, 0), up (0, -1)
 
     @property
     def centre(self) -> Pt:
@@ -123,9 +124,10 @@ def _texts(pg, shown_box: Callable, turn, box: Box) -> tuple[TextItem, ...]:
                 continue
             n += 1
             dx, dy = line["dir"]
-            across, up = abs(dx * turn.a + dy * turn.c), abs(dx * turn.b + dy * turn.d)
+            x, y = dx * turn.a + dy * turn.c, dx * turn.b + dy * turn.d
+            across, up = abs(x), abs(y)
             item = TextItem(n, words, shown_box(line["bbox"]), max(s["size"] for s in line["spans"]) * MM_PER_PT,
-                            up > across, min(across, up) > TOL["text_slope"])
+                            up > across, min(across, up) > TOL["text_slope"], (0, 1 if y > 0 else -1) if up > across else (1 if x > 0 else -1, 0))
             if _inside(item.centre, box):
                 out.append(item)
     return tuple(out)
