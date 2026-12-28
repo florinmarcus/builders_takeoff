@@ -85,7 +85,7 @@ def job(tmp_path: Path):
         e["to"] = after["from"]
     loop[2].update(kind="open", id=None, face=None)
     second["rooms"]["R3"]["outline_m2"] = 14.5
-    doors = {n: d.doors(d.door(1, "P", (5.05, 3.0 - DOWN), mark=f"{n[0]}1", doubts=["two tags"])) for n in (G, F)}
+    doors = {n: d.doors(d.door(1, "P", (5.05, 3.0 - DOWN), mark=f"{n[0]}1", doubts=["two tags"], hole_w=[0.9, "assumed" if n == G else "schedule"])) for n in (G, F)}
     upper = lower(d.upper())
     return saved("house.json", {"job": "drawn", "sheet": "P-1", "page": 1, "storeys": [
         {"name": n, "plan": str(tmp_path / "plan.pdf"), "box_mm": [0, 0, 200, 200], "scale": 50, "readings": [
@@ -125,6 +125,8 @@ def test_every_question_and_place_is_on_the_page_and_nothing_comes_from_outside(
     open_ = an.work(house.pair(setting), house.questions(setting, {})).open
     assert [(q["id"], q["text"], [p["place"] for p in q["places"]]) for q in data["questions"]] == [(q.id, q.text, [s.place for s in q.spots]) for q in open_]
     assert {"ask 1", "differ", "door", "joined", "no_name", "ceiling"} <= {q["id"] for q in data["questions"]}
+    told = [any("Its size is not sure either." in x for x in p["why"]) for q in data["questions"] if q["id"] == "door" for p in q["places"]]
+    assert sorted(told) == [False, True]                      # the size of one of the two doors is held as a guess
     for q in data["questions"]:
         for p in q["places"]:
             assert p["choices"][-1]["words"] == "I don't know" and all(c["then"] for c in p["choices"])

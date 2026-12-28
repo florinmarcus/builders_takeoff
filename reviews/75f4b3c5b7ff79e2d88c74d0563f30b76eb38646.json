@@ -1,0 +1,77 @@
+{
+  "tree": "75f4b3c5b7ff79e2d88c74d0563f30b76eb38646",
+  "head": "ec33a6aab4e06afcdd9fc5f1f2a87814d7ae532f",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/bim-w1.289",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T11:03:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.289.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "bim/reader/job/door_tags.py",
+        "tests/test_inside_doors.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_page.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 129.0,
+      "tokens": {
+        "input": 820642,
+        "output": 16726
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/doors.py",
+        "proto/w1272/house.py",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.289.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.8,
+      "tokens": {
+        "input": 449257,
+        "output": 4338
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 164.0,
+  "tokens": {
+    "input": 1269899,
+    "output": 21064
+  }
+}

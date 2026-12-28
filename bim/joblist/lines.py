@@ -221,12 +221,13 @@ def _doors(h: Held, st: str) -> list[Line]:
     m, groups = h.model, {}
     for o in (o for o in m.openings.values() if o.storey == st and o.kind == "door"):
         item = OUTSIDE_DOOR if m.walls[o.wall].external else INSIDE_DOOR
-        groups.setdefault((item == OUTSIDE_DOOR, _size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
+        groups.setdefault((item == OUTSIDE_DOOR, door_size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
     return [Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, len(doors), "nr", Basis.CALCULATED, tuple(o.id for o in doors), _once(o.source for o in doors),
                  "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])]
 
 
-def _size(o: Opening) -> str:
+def door_size(o: Opening) -> str:
+    """What a door's line calls it: leaf, size and fire rating."""
     def mm(w: Value, x: Value) -> str:
         if w.number is None:
             return "width not read" + (f", {x.number * 1000:.0f} mm high" if x.number is not None else "")
@@ -263,5 +264,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROUND", "TOTAL", "Line", "called", "doubted", "keyed", "lines", "no_skirting", "skirting",
+__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROUND", "TOTAL", "Line", "called", "door_size", "doubted", "keyed", "lines", "no_skirting", "skirting",
            "total_of", "with_totals"]
