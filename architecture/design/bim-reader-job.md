@@ -268,7 +268,8 @@ joist plan, a door schedule, a level printed on a section of that building, one 
 **3. Titles.**
 
 - **A file's name is a hint.** It proves nothing: kind, storey, number and revision come off the page. A code printed on the sheet that also stands in the file's name is taken as the sheet number
-  where no label says it, and the record says so. A sheet that a file is named after is not asked for as missing.
+  where no label says it, and the record says so. A sheet that a file is named after is not asked for as missing, but "QX-301" is not "QX/30".
+  A short number ("A105") is a missing sheet only where the words by it say drawing, sheet, refer or see: doors have such numbers too.
 - **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table;
   "D. First Floor Garden Elevation" between C and E is a line of a list.
 - **A title says all it names, and one place chooses** (`titles.said`). "<floor> plan" makes a floor plan whatever else is named: "Ground Floor Plan and Site Plan", "... with Roof Terrace", "... - New WC". The

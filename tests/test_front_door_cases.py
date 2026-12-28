@@ -744,3 +744,17 @@ def test_every_place_of_a_question_is_listed(go):
     got = go(**{f"f{k:02}": one("", f"QX/4{k:02}", rooms=("Zork",)) for k in range(14)})
     q, = [x for x in got.all if x["cause"] == "drawings nobody has named"]
     assert len(q["places"]) == 14 and len(q["pictures"]) == 12 and q["not_pictured"] == 2 and "f13.pdf, page 1" in q["places"]
+
+
+NOT_SENT = "a sheet that is not in the folder"
+
+
+def test_a_short_number_is_asked_for_where_the_words_call_it_a_drawing(go):
+    got = go(a=ground("A101", after=note("Refer to drawing A105 for the doors")), b=first("A102", after=note("A107")))
+    assert "A105" in got.asked[NOT_SENT] and "A107" not in got.asked[NOT_SENT]
+
+
+def test_a_file_of_a_longer_number_is_not_the_sheet(go):
+    a = ground("QX/301", after=note("Refer to drawing QX/30 for the doors"))
+    assert "QX/30" in go(**{"QX-301": a}).asked[NOT_SENT]
+    assert not go(**{"QX-301": ground("QX/301", after=note("Refer to drawing QX/30 for the doors")), "QX_30.dwg": b"AC1027"}).asked.get(NOT_SENT)

@@ -43,6 +43,7 @@ LEVEL_MARK = re.compile(r"^l(?:evel|vl)?\s*-?\d{1,2}\s+[+-]?\s*\d+\.\d{2,3}\b") 
 HANDED = ("section", "elevation", "schedule", "roof plan", "structure plan", "foundation plan", "detail")      # for the steps after this one
 OTHER = ("site plan", "3d view", "other")                                                                      # no floor in them
 FLAT = re.compile(r"^(?:flat|apartment|unit|type)\b")            # never the name of the only building there is
+SHEET_WORD = re.compile(r"\b(?:drawings?|dwg|drg|sheets?|refer|see)\b", re.IGNORECASE)
 NO_FLOOR = ("site plan", "foundation plan", "other", "")         # a storey by such a drawing does not say that floor is there
 
 
@@ -401,17 +402,18 @@ def not_in_folder(pages: Sequence[Page], files: Iterable[str] = ()) -> list[Ques
     look = [rf"(?<![\w/-]){re.escape(s).replace(re.escape('#'), chr(92) + 'd+')}(?![\w/-])" for s in shapes]
     begins = Counter(m[1] for n in have if (m := re.fullmatch(r"(\d{2,}[-/.])\d{2,}", n)))
     look += [rf"(?<![\w/.-]){re.escape(b)}\d{{{min(ln)},{max(ln)}}}(?![\w/-]|\.\d)" for b, c in begins.items() if c > 1 and (ln := {len(n) - len(b) for n in have if n.startswith(b)})]
-    if not look:
+    short = Counter((m[1], len(m[2])) for n in numbers if len(n) < 5 and (m := re.fullmatch(r"([A-Za-z]{1,2}[-/. ]?)(\d{2,3})", n)))      # "A101": a door has such a number too
+    named = [rf"(?<![\w/-]){re.escape(b)}\d{{{k}}}(?![\w/-]|\.\d)" for (b, k), c in short.items() if c > 1]
+    if not look and not named:
         return []
-    pattern = re.compile("|".join(look))
     key = {re.sub(r"[^a-z0-9]", "", n.lower()) for n in numbers}
-    names_ = [re.sub(r"[^a-z0-9]", "", f.lower()) for f in files]              # a file's name is enough not to ask for it
+    names_ = " | ".join(f.lower() for f in files)                      # a file's name is enough not to ask for it
     seen: dict[str, tuple[str, Box]] = {}
     for p in pages:
         for t in p.view.texts:
-            for m in pattern.finditer(t.text):
+            for m in re.finditer("|".join([*look, *(named if SHEET_WORD.search(t.text) else ())]) or r"(?!)", t.text):
                 code = re.sub(r"[^a-z0-9]", "", m[0].lower())
-                if code not in key and not any(code in f for f in names_):
+                if code not in key and not re.search(r"(?<!\d)" + r"[^a-z0-9|]*".join(re.findall(r"[a-z]+|\d+", m[0].lower())) + r"(?!\d)", names_):
                     seen.setdefault(m[0], (p.id, _round(t.box)))
     if not seen:
         return []
