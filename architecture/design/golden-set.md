@@ -4,6 +4,10 @@
 > [who reads what](evals.md#who-reads-what-two-access-levels-w1196-adr-0104)) and for the manager, who changes a calibrated take-off (step 4). A
 > developer of the drawing reader does not need it. The jobs, their split and the scores: [evals](evals.md).
 
+**Which set counts: the calibrated take-off. It is the one we score against** ("answer key" is another name for it).
+The ideal set, the drawings-only set and the expected set are only the steps that lead to it.
+"Golden set" is the name for the whole lot. One older scorer, the pair judge, still reads the drawings-only set ([evals](evals.md#the-golden-set)).
+
 This shows the steps below, by number, from the firm's take-off to our calibrated one.
 
 ```mermaid
@@ -12,7 +16,7 @@ flowchart LR
     s5["5. estimator team<br/>measures our own lines"] --> s4
     s6["6. which standard:<br/>NRM 1 or NRM 2"] -.->|"no scorer uses it yet"| s4
     s7["7. a job with no firm quantities:<br/>our lines only"] --> cal
-    s4 -->|"first key: Florin approves;<br/>a change: a person checked ours,<br/>or red team, then the manager"| cal[("calibrated/")]
+    s4 -->|"first key: Florin approves;<br/>a change: a person checked ours,<br/>or red team, then the manager"| cal[("calibrated take-off:<br/>the one we use")]
 ```
 
 1. **Ideal set** (by hand from Florin's own terminal with the `bt-answer-key` profile, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
@@ -39,7 +43,7 @@ flowchart LR
       copy with the pending marker as `drawn-set.json`) and replaces `drawn-set.json` with the approved marker.
 3. **Expected set** (`evals/expected_set.py`, ADR 0085, 0086, 0088): the drawings-only lines rewritten once in our
    terms (node, building, storey, unit, quantity), checked twice by the AI and by plain code, approved by Florin, then
-   static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
+   static: what the answer key starts from. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
    per stage of a saved run: key set (`keyset.json`), measured quantities (`house.json`), draft.
    Node names come from `method/dictionary.v2.json` (`evals/dictionary.py`). Since version 2.8 (W1.204) a node added later carries `since`; `dictionary.as_of(dic, "2.7")` gives an older list back, so an older prompt-bench record replays against the nodes it saw. The rewriter's prompts are tried first
    on small invented jobs (`evals/bench_expected.py`, ADR 0080).
@@ -74,7 +78,8 @@ flowchart LR
    - `removed`: [{`ref`, `why`, `evidence`: {`pages`, `how`}}]
    - `ours`: [{`id`, `node`, `building`, `storey`, `unit`, `quantity`, `confidence`, `evidence`: {`pages`, `how`},
      `replaces`: [firm refs], `methods`: [{`method`, `quantity`, `evidence`: {`pages`, `how`}}], `default`
-     (optional), `firm_quantity` (optional; set by `build` when ours replaces scored firm lines)}]. Each `method`
+     (optional), `firm_quantity` (optional; set by `build` when ours replaces scored firm lines), `checked` (optional: [a
+     person checked it](#a-person-checked-it))}]. Each `method`
      is a non-empty name, and the names must differ between independent ways of measuring.
    - `gaps`: [{`id`, `question`, `why`, `evidence`: {`pages`, `how`}, `lines`: [line ids], `default`}]
    - `gaps_frozen`: {`date`, `sha256`} (written by `answer_key freeze`)
@@ -96,11 +101,43 @@ flowchart LR
    history that nothing reads; never score from them.
 
    <a id="a-person-checked-it"></a>
-   **Changing a line: a person checked ours** ([ADR 0127](../../decisions/0127-a-result-a-person-checked-becomes-the-calibrated-number.md), decided, not built: the build knows only the red
-   team's pass). A line of ours that a person has checked on the drawing becomes the calibrated number, as a test keeps a checked result. The record says the line, the
+   **Changing a line: a person checked ours** ([ADR 0127](../../decisions/0127-a-result-a-person-checked-becomes-the-calibrated-number.md), built: `check`
+   and `table` in `evals/answer_key.py`, `evals/expected_judge.py`; no calibrated file has such a line yet). A line of ours that a person has checked on the drawing becomes the calibrated number, as a test keeps a checked result. The record says the line, the
    picture and the day, and how it is measured by NRM 1; the firm's figure stays beside it. It guards against change and is no proof that we are right: a match is reported
    as "same as the checked result", apart from the rest. Never on a holdout job. Writing such a change into `calibrated/` needs
    Florin's own words: his standing yes (point 6) is for a red team's pass only. Where nobody has looked, the way below holds.
+
+   ```mermaid
+   flowchart LR
+       o["our line in edits.json,<br/>with a checked record"] --> c{"answer_key check:<br/>all five fields? a firm figure beside it?<br/>not a holdout job? did the look<br/>show what the line needs?"}
+       c -- no --> r["refused"]
+       c -- yes --> k[("the key; expected.md lists it<br/>beside the firm's figure")] --> j["plain judge: counted apart,<br/>'same as the checked result'"]
+   ```
+
+   How it looks on the line, invented values:
+
+   ```json
+   "checked": {"by": "owner", "date": "2026-01-31", "picture": "P003, room outlines drawn over the plan",
+               "what": ["outline"], "why_differs": "the firm took the whole floor, walls included"}
+   ```
+
+   - All five fields, and no other: a name has no place in it. `by` is a role, `owner` or `estimator` (`CHECKED_BY`; an AI is neither). `picture` is what the person had in
+     front of them. How the line is measured, as NRM 1 takes it, stays in the line's own `evidence.how`.
+   - `what` lists what the person looked at: `outline`, `height`, `finish` (what a thing is made of). The line needs (`check_needs`, from the node list):
+
+     | The line | Needs |
+     |---|---|
+     | m2 of a floor or a ceiling | `outline` |
+     | m2 of an outside wall, an inside wall or a wall lining | `outline`, `height` |
+     | either, on a node that names what it is made of (carpet, plasterboard) | `finish` too |
+     | anything else (skirting, doors, counts) | refused: no rule yet for what a look shows |
+
+   - Refused too: a line that is not ours, one that stands for no firm line, and one with no number or no firm figure in the same unit beside it.
+   - **It lifts no other rule.** Ours over 10% from the firm's figure still needs two methods that agree and a gap; a line measured one way only still needs a gap that names it
+     (P344).
+   - **The plain judge** joins as always, then takes out every row that holds a checked line: it is in no band and no count of the other lines, at any stage. The report
+     lists these rows by themselves, each with the checked number, ours and the difference: "same" within 5% (`METHOD_TOL`, our rule for two measures of one thing), else
+     "moved". A row that also adds up lines nobody checked goes with them, and says so.
 
    **Changing an approved calibrated take-off**
    ([ADR 0111](../../decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md), Florin 22 Dec: "I'd

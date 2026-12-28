@@ -6,7 +6,8 @@ EXP_V3/F-0xx/expected.json  (built by evals.expected_set: the firm's drawings-on
   + edits.json   (made outside git, from the drawings):
       removed  firm refs not on the drawings (ADR 0105 rule 2), each with why + evidence
       ours     our measured lines: node, building, storey, unit, quantity, confidence, evidence {pages, how},
-               replaces (the firm refs it stands for), default (a stated default, always with its gap)
+               replaces (the firm refs it stands for), default (a stated default, always with its gap), checked (a person
+               looked at it on the drawing: golden-set.md step 4, "a person checked ours"; ADR 0127)
       gaps     the questions to the estimator: id, question, why, evidence, lines it affects, default answer
       gap_changes  each change to the gaps after the freeze: date, why, and truthfully whether run results had been
                seen: runs_unseen true, or false with a red_team pass record (golden-set.md step 4, "Changing an approved
@@ -30,11 +31,14 @@ No firm text is written to git (AGENTS.md rule 1): edits.json lives beside the k
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 from pathlib import Path
 
+from evals import dictionary as D
 from evals import expected_set as E
+from evals.run import HOLDOUT
 
 SCHEMA, ADRS = "expected.v4", ("0105", "0106", "0108")
 SOURCES = ("firm", "ours")
@@ -133,6 +137,65 @@ def scored(key: dict, ours: bool = True) -> dict:
         return key | {"lines": [ln for ln in key["lines"] if ln.get("scored")
                                 and (ours or ln.get("source") != "ours")]}
     return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or (ours and ln.get("headline"))]}
+
+
+# W4.14 (ADR 0127): a person has looked at our line on the drawing (golden-set.md step 4, "a person checked ours").
+CHECKED_FIELDS = ("by", "date", "picture", "what", "why_differs")
+CHECKED_BY = ("owner", "estimator")                      # a role, never a name; an AI is neither
+PLAN_AREAS, WALL_AREAS = ("floor", "ceiling"), ("ext_wall", "int_wall", "wall_lining")      # dictionary `faces`
+LOOKS = ("outline", "height", "finish")                  # what a person can have looked at
+
+
+def check_needs(ln: dict) -> set[str] | None:
+    """What a person must have looked at for this line, or None: we have no rule yet for what a look shows of it."""
+    node = next((n for n in D.nodes(D.load()) if n["id"] == ln.get("node")), None)
+    if not node or node["unit"] != "m2" or E.unit(ln.get("unit")) != "m2" or node["faces"] not in PLAN_AREAS + WALL_AREAS:
+        return None
+    return ({"outline"} | ({"height"} if node["faces"] in WALL_AREAS else set())
+            | (set() if D.general_node(node["id"]) else {"finish"}))
+
+
+def _is_day(x) -> bool:
+    try:
+        return isinstance(x, str) and dt.date.fromisoformat(x).isoformat() == x
+    except ValueError:
+        return False
+
+
+def _check_person(ln: dict, job) -> list[str]:
+    """Every problem in a line's `checked` record: its parts, the line it stands on, the job, and what the look shows."""
+    lid, c = ln.get("id"), ln["checked"]
+    if not isinstance(c, dict) or set(c) != set(CHECKED_FIELDS):
+        return [f"{lid}: checked needs exactly {', '.join(CHECKED_FIELDS)}"]
+    out = []
+    if c["by"] not in CHECKED_BY:
+        out.append(f"{lid}: checked: by must be a role, one of {CHECKED_BY}, never a name")
+    if not _is_day(c["date"]):
+        out.append(f"{lid}: checked: date must be a day, YYYY-MM-DD")
+    out += [f"{lid}: checked: {k} must be plain words, not empty" for k in ("picture", "why_differs")
+            if not (isinstance(c[k], str) and c[k].strip())]
+    what = c["what"]
+    if not (isinstance(what, list) and what and all(w in LOOKS for w in what)):
+        out.append(f"{lid}: checked: what must list what the person looked at, from {LOOKS}")
+        what = None
+    if not job:
+        out.append(f"{lid}: checked, but the key names no job")
+    elif job in HOLDOUT:
+        out.append(f"{lid}: checked, never on a holdout job ({job})")
+    if ln.get("source") != "ours":
+        return out + [f"{lid}: checked, but it is not a line of ours"]
+    if hole_why(ln):
+        out.append(f"{lid}: checked, but it has no number")
+    if not ln.get("from"):
+        out.append(f"{lid}: checked, but it replaces no firm line")
+    elif not isinstance(ln.get("firm_quantity"), (int, float)):
+        out.append(f"{lid}: checked, but no firm figure in its unit stands beside it")
+    needs = check_needs(ln)
+    if needs is None:
+        out.append(f"{lid}: checked, but there is no rule yet for what a look shows of {ln.get('node')} in {ln.get('unit')}")
+    elif what:
+        out += [f"{lid}: checked, but the look does not show its {n}" for n in LOOKS if n in needs - set(what)]
+    return out
 
 
 RED_TEAM_PASS = "pass"
@@ -246,6 +309,8 @@ def check(key: dict) -> list[str]:
                 out.append(f"{lid}: our line whose methods do not agree is a gap, not a number: name it in a gap")
             if any(not (isinstance(m.get("method"), str) and m["method"].strip()) for m in ln.get("methods") or []):
                 out.append(f"{lid}: every method needs a name")
+        if "checked" in ln:
+            out += _check_person(ln, key.get("job"))
         if ln.get("source") == "firm" and not (ln.get("from") or []):
             out.append(f"{lid}: a firm line needs the firm refs it came from")
         if ln.get("default"):
@@ -344,7 +409,7 @@ def build(base: dict, edits: dict) -> dict:
 
 
 def table(key: dict) -> str:
-    """expected.md for Florin: numbers, nodes, units, sources and gaps only."""
+    """expected.md for Florin: numbers, nodes, units, sources and gaps; for a line a person checked, the whole record."""
     out = [f"# {key.get('job')}: answer key ({SCHEMA})", "",
            f"{len(key['lines'])} lines, {key['counts'].get('ours', 0)} ours, {len(key['removed'])} removed, "
            f"{len(key['gaps'])} gaps", ""]
@@ -359,6 +424,14 @@ def table(key: dict) -> str:
         out.append(f"| {ln['id']} | {ln['source']}{' (default)' if ln.get('default') else ''} | {ln['node']} | "
                    f"{ln['building']} | {ln['storey']} | {ln['unit']} | {ln['quantity']} | {ln.get('firm_quantity', '')} | "
                    f"{ln['confidence']} | {'no' if ln['source'] == 'ours' and not ln.get('headline') else 'yes'} |")
+    checked = [ln for ln in key["lines"] if "checked" in ln]
+    if checked:                                         # W4.14, ADR 0127
+        out += ["", "## Checked by a person", "",
+                "| id | quantity | firm | by | date | picture | what | how it is measured | why the firm's differs |",
+                "|---|---|---|---|---|---|---|---|---|"]
+        out += [f"| {ln['id']} | {ln['quantity']} | {ln['firm_quantity']} | {c['by']} | {c['date']} | {c['picture']} | "
+                f"{', '.join(c['what'])} | {ln['evidence']['how']} | {c['why_differs']} |"
+                for ln in checked for c in (ln["checked"],)]
     out += ["", "## Gaps", "", "| id | lines | default |", "|---|---|---|"]
     out += [f"| {g['id']} | {', '.join(g['lines'])} | {g['default']} |" for g in key["gaps"]]
     out += ["", "## Removed (not on the drawings)", ""] + [f"- {r['ref']}" for r in key["removed"]]
@@ -405,6 +478,8 @@ def save(out: Path, golden: Path | None, job: str, key: dict, inputs: dict) -> P
     old = E._read(jd / E.EXPECTED)
     if old and old.get("schema") != SCHEMA:
         raise NotAnswerKey(f"{job}: {Path(out).name} holds a {old.get('schema')} key; a new key goes to a new folder")
+    if key.get("job") != job and any("checked" in ln for ln in key["lines"]):   # else the holdout check read another job
+        raise NotAnswerKey(f"{job}: the key is of job {key.get('job')}; a key with a checked line is saved as its own job")
     key = key | {"inputs": inputs}
     E._write(jd / E.EXPECTED, key)
     (jd / E.TABLE).write_text(table(key), encoding="utf-8")
