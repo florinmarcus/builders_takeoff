@@ -16,7 +16,7 @@ from bim.reader.job.door_schedule import Row, Word
 REACH_M = 1.2                 # a tag stands this near the middle of its door
 CLEAR_M = 0.3                 # and the next door is at least this much further,
 CLEAR = 2.0                   # and this many times as far
-DRAWN = 0.15                  # a printed leaf this far off the drawn one is another door's
+DRAWN = 0.15                  # a printed width this far off the drawn door, or off the break in the wall where no leaf is drawn, is another door's
 LEAF_M = 1.4                  # no one leaf is wider, where the plan draws no leaf to compare with
 ROOM_M = 0.2                  # a hole wider than its leaves by more than this has more in it than the frame
 HOLE_M = 0.010                # leaves are never wider than their hole by more than this
@@ -148,8 +148,9 @@ def rooms_agree(printed: Sequence[str], sides: tuple[Named, Named]) -> str:
     return "agree" if (a in here[0] and b in here[1]) or (a in here[1] and b in here[0]) else "disagree"
 
 
-def printed_size(row: Row, leaves: int, drawn: float | None) -> Size:
-    """The row's size for a door drawn with this many leaves and this shut width (both leaves together), metres."""
+def printed_size(row: Row, leaves: int, drawn: float | None, gap: float | None = None) -> Size:
+    """The row's size for a door drawn with this many leaves and this shut width (both leaves together), metres. `gap`: with no leaf drawn, the break in
+    the wall: the hole, to compare with the printed one, or with the leaf where no hole is printed."""
     doubts = [row.unread] if row.unread else []
     w = h = None
     how = ""
@@ -181,6 +182,9 @@ def printed_size(row: Row, leaves: int, drawn: float | None) -> Size:
     size = w if w is not None else row.hole_w
     if size is not None and drawn is not None and abs(size - drawn) > DRAWN * drawn:
         doubts.append(f"the printed width is {size:.3f} m, the door drawn is {drawn:.2f} m")
+    wide = row.hole_w if row.hole_w is not None else w
+    if drawn is None and gap is not None and wide is not None and abs(wide - gap) > DRAWN * gap:
+        doubts.append(f"the printed width is {wide:.3f} m, the break in the wall is {gap:.2f} m")
     return Size(w, h, row.hole_w, row.hole_h, tuple(doubts), how)
 
 

@@ -12,7 +12,7 @@ firm look (Florin, 26 Dec).
 | Step | What a firm gets | For | State |
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
-| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 to W1.281; its questions: W1.284 (stopped after two reviews), W1.286; the page he answers on: W1.285 |
+| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 to W1.281; its questions: W1.284 (stopped after two reviews), W1.286; the page he answers on: W1.285; a red team's six holes mended: W1.289 |
 | 3 | wall, floor and ceiling finishes, from the rooms | both | not designed |
 | 4 | floors, roof, foundations and the rest | first firm | not designed |
 | 5 | one live tender with each firm | both | after the holdout score |
@@ -66,3 +66,4 @@ Next, in order (27 Dec):
 | W4.4 | The roles written down: manager, developer, reviewer; developers are separate sessions ([ADR 0117](../decisions/0117-three-roles-developers-are-separate-sessions.md)). Documents only, nothing enforces them | developer | done (27 Dec): [brief](briefs/W4.4.md). Waits for Florin's yes: the start hook prints the role, and a developer cannot merge (a gates change) |
 | W4.5 | The task contract written down: hand-off, develop, test and evaluate, verify with one fresh review ([ADR 0119](../decisions/0119-the-task-contract.md)). Documents only | developer | done (27 Dec): [brief](briefs/W4.5.md). Waits for Florin's yes: any new automatic check (a gates change). |
 | W4.8 | Part B and C of W4.6: shorter pages, one page a pull request; a word-count test; the trial with two paper tasks | developer | in progress (27 Dec): steps 1 (PR #204), 4 (as W4.9, PR #205) and 5 (PR #206) done; step 6: handover and this page (PR #207), then AGENTS.md. Left: steps 2 and 3, the word-count test, the trial, once W1.274 and W1.276 are in: [brief](briefs/W4.8.md) |
+| W4.10 | Biggest money first: principle 9, its detail on the questions page, ADR 0124; the code is P340 | manager | done (28 Dec) |

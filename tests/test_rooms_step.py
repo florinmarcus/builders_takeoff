@@ -40,13 +40,15 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom"):
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=()):
+    """`words`: more text on the plan, with its place; `broken`: strips whose faces `drawn` draws, in pieces."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
-    ends = [line for a, b in strips.values() for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
+    ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
     for a, b in (*ends, *drawn):
         page.draw_line([v * pt for v in paper(a)], [v * pt for v in paper(b)], width=0.3)
-    page.insert_text([v * pt for v in paper((2, 0.6))], name, fontsize=8)
+    for text, at in ((name, (2, 0.6)), *words):
+        page.insert_text([v * pt for v in paper(at)], text, fontsize=8)
     pdf.save(tmp_path / "plan.pdf")
     run = tmp_path / "run"
     run.mkdir()
@@ -83,3 +85,26 @@ def test_a_wall_found_in_layers_is_held_as_one(tmp_path):
     assert sorted(round(w["thickness_m"], 2) for w in got["walls"].values()) == [0.3, 0.3, 0.3, 0.35]
     room, = got["rooms"].values()
     assert room["outline_basis"] == "calculated" and room["outline_m2"] == pytest.approx(20, abs=0.05)
+
+
+@pytest.mark.parametrize(("leaf", "asked"), [("1500", False), ("626", True)])
+def test_a_door_with_no_swing_has_its_printed_leaf_checked_against_the_break(tmp_path, leaf, asked):
+    """The doors step after the rooms step: an inside wall with a break of 1.60 m between its jambs, a tag at it, a schedule that prints the leaf."""
+    across = [((a, y), (b, y)) for y in (2, 2.1) for a, b in ((0, 1.7), (3.3, 5))] + [((x, 2), (x, 2.1)) for x in (1.7, 3.3)]
+    read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 5)}, across, words=[("Study", (2, 3.3)), ("D7", (2.4, 1.75))], broken=("H5",))
+    page = (pdf := pymupdf.open()).new_page()
+    page.insert_text((60, 70), "Door Schedule", fontsize=9)
+    for y, row in ((95, ("Ref", "Leaf Width", "Leaf Height")), (115, ("D7", leaf, "2040")), (135, ("D8", "826", "2040"))):
+        for x, t in zip((60, 160, 260), row, strict=True):
+            page.insert_text((x, y), t, fontsize=8)
+    for a, b in (*(((50, y), (350, y)) for y in (80, 100, 120, 140)), *(((x, 80), (x, 140)) for x in (50, 150, 250, 350))):
+        page.draw_line(a, b)
+    pdf.save(tmp_path / "schedule.pdf")
+    (tmp_path / "sheets.json").write_text(json.dumps({"schedules": [str(tmp_path / "schedule.pdf")], "plans": []}))
+    (new := tmp_path / "doors").mkdir()
+    (new / "words.json").write_text(json.dumps({"K": {"K1": {"what": "sliding door"}}}))
+    done = subprocess.run([sys.executable, str(BUILD.with_name("doors.py")), *(str(tmp_path / x) for x in ("config.json", "run", "sheets.json", "doors")), "--saved"], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    door, = json.loads((new / "doors.json").read_text())["doors"]
+    assert (door["how"], door["mark"], door["leaf_w"][0]) == ("break", "D7", int(leaf) / 1000)
+    assert [d for d in door["doubts"] if "the break in the wall is 1.59 m" in d] == ["the printed width is 0.626 m, the break in the wall is 1.59 m"] * asked

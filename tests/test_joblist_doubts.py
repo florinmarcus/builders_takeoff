@@ -13,7 +13,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import places as pl
-from bim.joblist.compare import compare, pair_rooms
+from bim.joblist.compare import _near, compare, doors_apart, pair_rooms
 from bim.joblist.doubts import KINDS, Doubt, of_reader, text
 from tests import joblist_house as d
 
@@ -79,7 +79,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level - status - finish - type - stair - open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcs joined fcs stair_beside fcs stair_in fcs lift_in fcs void_in fcs hole_lost fcs floor_hole fs open_above c ceiling_hole c all_hole f all_open c ceiling c slopes c
-    two_parts fcs at_hole s at_screen s units s room_lost +fcs no_rooms +fcs space wer+fcs no_ring er open_end wes inside_wall_lost fcs+w outside_wall_lost fcs+er reader fcswer
+    two_parts fcs at_hole s at_screen s units s room_lost +fcs no_rooms +fcs space wer+fcs unfilled +fc no_ring er open_end wes inside_wall_lost fcs+w outside_wall_lost fcs+er reader fcswer
     door ios way s no_width ios inside_door_lost s+i outside_door_lost s+o door_lost s+io door_out s lift_door s scale fcswer not_scaled fcswer
     ask_scaling waits:fcswer ask_skirting waits:s ask_apart waits:fcs ask_split waits:fcs ask_parted fcs ask_ceiling c differ fcsiower second fcsiower only_second fcsiower looked fcsiower"""
 
@@ -424,9 +424,67 @@ def test_a_space_parted_twice_still_says_what_was_printed_of_the_whole():
     assert len({i for x in held.doubts if x.kind == "two_parts" for i in x.about}) == 3
 
 
+# ---- the floor check, and a hole in the wrong room ------------------------------------------------------------
+
+def no_garage():
+    a = d.ground()
+    del a["rooms"]["R3"]
+    a["names_read"].pop()
+    return a
+
+
+def test_a_floor_the_rooms_and_walls_do_not_fill_doubts_its_floor_and_ceiling_totals():
+    held = one(no_garage())
+    assert in_doubt(held) == {(FLOORS, ALL)}
+    x, over = (get(li.lines(held), G, item, ALL) for item in (FLOORS, li.CEILING))
+    want = "The rooms and walls held on the Ground floor do not fill it: 48.0 m2 inside the outside walls, 30.6 m2 held. A room or a wall is missing, or held twice."
+    assert want in x.questions and want in over.questions
+    assert get(li.lines(house(no_garage())), li.HOUSE, FLOORS, ALL).basis is Basis.ASSUMED
+    assert not any(x.kind == "unfilled" for x in one().doubts)
+
+
+def test_the_floor_check_lets_two_hundredths_go_and_counts_the_boxings():
+    def filled(high, box=None):                               # the garage read short of the north wall, which leaves 2.9 m x the rest in no room
+        a, x = d.ground(), d.P + 0.1
+        a["rooms"]["R3"] = d.room("RG3", ["Garage"], d.loop(((x, 0), "wall", "S", "b"), ((d.IN_X, 0), "wall", "E", "b"), ((d.IN_X, high), "assumed", None, None), ((x, high), "wall", "P", "b")), 2.9 * high)
+        a["rooms"]["R3"]["outline_basis"] = "assumed"
+        a["piers"] = [{"id": "B1", "corners": [[x, box], [d.IN_X, box], [d.IN_X, 6.0], [x, 6.0]]}] if box else []
+        return [x.kind for x in one(a).doubts].count("unfilled")
+    assert [filled(5.7), filled(5.6), filled(5.6, 5.6)] == [0, 1, 0]        # 0.87, 1.16 and 0 m2 of 48
+    full, counts = d.ground(), []
+    for low in (5.7, 5.6):                                    # as much held twice: a boxing in the room
+        full["piers"] = [{"id": "B1", "corners": [[d.P + 0.1, low], [d.IN_X, low], [d.IN_X, 6.0], [d.P + 0.1, 6.0]]}]
+        counts.append([x.kind for x in one(full).doubts].count("unfilled"))
+    assert counts == [0, 1]
+
+
+def test_a_storey_whose_outside_walls_do_not_close_says_that_nothing_checked_its_floor():
+    a = no_garage()
+    for f in ("face_a", "face_b"):                            # the east wall, 1 m short
+        a["walls"]["E"][f] = [p if p[1] > 3 else [p[0], p[1] + 1] for p in a["walls"]["E"][f]]
+    held = one(a)
+    for item in (FLOORS, li.CEILING):
+        x = get(li.lines(held), G, item, ALL)
+        assert not x.clear and any(q.startswith("The floor check did not run on the Ground floor") for q in x.questions)
+    assert get(li.lines(held), G, FLOORS, "Utility").clear
+
+
+def test_a_hole_that_would_be_cut_out_of_another_room_is_refused_and_says_so():
+    seen = eye.Hole("Kitchen", (1.5, 1.5), SEEN, (2.1, 3.9))                # the corner of the L: 1.5 m each way from there is in the utility
+    held = one(seen=[seen])
+    assert held.model.holes == {} and get(li.lines(held), G, FLOORS, "Utility").quantity == pytest.approx(4.0)
+    x = get(li.lines(held), G, FLOORS, OPEN)
+    assert not x.clear and any("it does not lie in that room: 1.93 m2 of it is beyond the walls round it" in q for q in x.questions)
+    assert get(li.lines(held), G, FLOORS, "Utility").clear
+    into_the_wall = eye.Hole("Garage", (2.95, 2.0), SEEN, (8.0, 0.0))        # a printed size runs from wall to wall behind the plaster: 50 mm into the parting wall
+    for good in (replace(seen, corner=(0.0, 0.0)), into_the_wall):
+        assert len(one(seen=[good]).model.holes) == 1
+
+
 # ---- two readings -------------------------------------------------------------------------------------------
 
 def both(a, b):
+    doors_apart(a, b)
     return compare(li.lines(a), li.lines(b), pair_rooms(a.model, b.model))[0]
 
 
@@ -475,6 +533,73 @@ def test_a_door_read_with_two_sizes_doubts_no_other_door():
     other = d.door(2, "P", (5.05, 5.0), 0.8)
     got = both(one(doors=d.doors(IN_THE_WALL, other)), one(doors=d.doors(IN_THE_WALL, {**other, "leaf_w": [0.7, "schedule"]})))
     assert [(x.what, x.clear) for x in got if x.item == li.INSIDE_DOOR] == [("single leaf 726 x 2040 mm", False), ("single leaf 826 x 2040 mm", True)]
+
+
+def door_lines(first, second):
+    return {(x.item, x.what): x for x in both(one(doors=d.doors(*first)), one(doors=d.doors(*second))) if x.unit == "nr"}
+
+
+HERE, THERE = (5.05, 1.0), (5.05, 4.5)
+
+
+@pytest.mark.parametrize(("first", "second", "said"), [
+    ([d.door(1, "P", HERE)], [d.door(1, "P", THERE)], ["did not find it", "found door D1 here"]),                                   # as many, at another place
+    ([d.door(1, "P", HERE)], [d.door(1, "U", (2.05, 5.0))], ["did not find it", "found door D1 here"]),                              # in another wall
+    ([d.door(1, "P", HERE)], [d.door(1, "P", (5.05, 1.35))], ["did not find it", "found door D1 here"]),                             # over 0.3 m off
+    ([d.door(1, "P", HERE, 0.9), d.door(2, "P", THERE, 0.8)], [d.door(1, "P", HERE, 0.8), d.door(2, "P", THERE, 0.9)], ["has it as single leaf 726 x 2040 mm", "has it as single leaf 826 x 2040 mm"]),
+    ([d.door(1, "P", HERE), d.door(2, "P", THERE)], [d.door(2, "P", HERE), d.door(1, "P", THERE)], ["gives it tag D2", "gives it tag D1"]),
+    ([d.door(1, "P", HERE)], [d.door(1, "P", HERE, mark=None)], ["gives it no tag"]),
+    ([d.door(1, "P", HERE)], [d.door(1, "P", HERE, fire="FD30")], ["has it as single leaf 826 x 2040 mm, fire rating FD30"]),
+    ([d.door(1, "P", HERE)], [d.door(1, "P", HERE, kind="opening", mark=None, leaf="not said", leaf_w=None)], ["has an open way there"])])
+def test_two_readings_with_as_many_doors_and_not_the_same_ones_do_not_agree(first, second, said):
+    got = door_lines(first, second)
+    assert got and not any(x.clear for x in got.values())
+    asked = " ".join(q for x in got.values() for q in x.questions)
+    assert all(x in asked for x in said)
+    assert all(x.clear for x in door_lines(first, first).values())
+
+
+def test_one_door_less_of_many_is_no_agreement():
+    big = d.storey({"X": d.wall(((0, 0), (100, 0)), ((0, 0.1), (100, 0.1)))}, {}, [])
+    row = [d.door(n, "X", (1 + 1.5 * n, 0.05)) for n in range(52)]
+    a, b = one(big, d.doors(*row)), one(big, d.doors(*row[:-1]))
+    got = {x.quantity: x for x in both(a, b) if x.unit == "nr"}
+    assert got[1].questions == ("Please check this door: our second reading did not find it.",) and got[51].clear and len(got) == 2
+    assert not _near(51, replace(got[51], quantity=52)) and _near(52, replace(got[51], quantity=52))
+
+
+def test_a_door_in_an_outside_wall_in_one_reading_and_an_inside_one_in_the_other_is_in_doubt():
+    a = d.ground()
+    a["walls"]["P"]["external"] = True
+    near = d.doors(d.door(1, "P", HERE))
+    said = [q for x in both(one(doors=near), one(a, near)) if x.item == li.INSIDE_DOOR for q in x.questions]
+    assert any("our second reading has it in an outside wall" in q for q in said)
+
+
+def test_two_narrow_doors_close_together_are_not_both_the_one_of_the_other_reading():
+    near = d.doors(d.door(1, "P", (5.05, 1.25), 0.4, mark="D2"), d.door(2, "P", (5.05, 0.80), 0.4, mark="D1"))      # both within 0.3 m of the one door of the other reading
+    a, b = one(doors=d.doors(d.door(1, "P", (5.05, 1.0), 0.4))), one(doors=near)
+    assert (len(a.model.openings), len(b.model.openings)) == (1, 2) and pair_rooms(a.model, b.model).get("O2") == "O1" and "O1" not in pair_rooms(a.model, b.model)
+    assert not any(x.clear for x in both(a, b) if x.unit == "nr")
+    a, b = one(doors=d.doors(d.door(1, "P", (5.05, 1.0), 0.4))), one(doors=near)
+    asked = [x.questions for x in both(b, a) if x.unit == "nr" and not x.clear]
+    assert asked == [("Please check this door: our second reading did not find it.",)]
+
+
+def test_two_outlines_are_one_room_only_when_they_share_over_half_of_each():
+    def split(at):                                            # the garage's 6.0 m parted at `at`: the space under the line keeps the name
+        a, x = d.ground(), d.P + 0.1
+        a["walls"]["Q"] = d.wall(((x, at), (d.IN_X, at)), ((x, at + 0.1), (d.IN_X, at + 0.1)))
+        a["rooms"]["R3"] = d.room("RG3", ["Garage"], d.loop(((x, 0), "wall", "S", "b"), ((d.IN_X, 0), "wall", "E", "b"), ((d.IN_X, at), "wall", "Q", "a"), ((x, at), "wall", "P", "b")), 2.9 * at)
+        a["rooms"]["R4"] = d.room("RG4", ["Store"], d.loop(((x, at + 0.1), "wall", "Q", "b"), ((d.IN_X, at + 0.1), "wall", "E", "b"), ((d.IN_X, 6.0), "wall", "N", "b"), ((x, 6.0), "wall", "P", "b")), 2.9 * (5.9 - at))
+        a["names_read"] = [*a["names_read"][:-1], {"name": "Garage", "at": d.at(6.5, 1.0)}, {"name": "Store", "at": d.at(6.5, 5.7)}]
+        return one(a).model
+    whole = one().model
+    for at, pair in ((3.3, "R3"), (2.7, "R4")):               # 55 and 45 hundredths of the garage; then its other part is the larger
+        assert {k: v for k, v in pair_rooms(whole, split(at)).items() if v == "R3"} == {pair: "R3"}, at
+        assert pair_rooms(split(at), whole)["R3"] == pair
+    middle = split(2.95)
+    assert "R3" not in pair_rooms(whole, middle).values() and "R3" not in pair_rooms(middle, whole)
 
 
 def test_nothing_in_both_readings_agrees():

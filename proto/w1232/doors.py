@@ -186,7 +186,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         second, s, agree = mark is not None and mark not in here, None, None
         if mark is not None:
             agree = rooms_agree(rows[mark].rooms, tuple(Named(names.get(r, ())) for r in beside[i]))
-            s = printed_size(rows[mark], leaves, c.end - c.start if c.leaves else None)
+            s = printed_size(rows[mark], leaves, *((c.end - c.start, None) if c.leaves else (None, c.end - c.start)))
         why = list(doubts(what, c.leaves, c.broken, mark, second_sheet=second, rooms=agree or "", size=s,
                           no_tag=given.doubts.get(i, "no tag stands by it" if rows else "")))
         ids = [m.ask(d, st, (i, c.wall)).id for d in why]

@@ -1,0 +1,61 @@
+{
+  "tree": "6c9cedd4a82d598d16016d9f3799bde72e096afc",
+  "head": "10c5863a9d9071a1d5b5ef28446c8ce177ffd14d",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T10:59:54Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.10.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.7,
+      "tokens": {
+        "input": 41724,
+        "output": 826
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0124-biggest-money-first.md",
+        "requirements/briefs/W4.10.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.7,
+      "tokens": {
+        "input": 93774,
+        "output": 2394
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 27.5,
+  "tokens": {
+    "input": 135498,
+    "output": 3220
+  }
+}
