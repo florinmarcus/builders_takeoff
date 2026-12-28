@@ -35,12 +35,12 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 
 <a id="next"></a>
 Next, in order of money (28 Dec, [ADR 0125](../decisions/0125-the-order-of-work-by-money.md)). Shares of a whole job, rough ([how](../architecture/results/money.md)); today's
-rooms and inside doors are about 13% at best:
+rooms and inside doors are about 13% at best. One order for every firm: the scope of a job, not the firm, decides which pieces run on it:
 
 | | Piece | Share | Rows |
 |---|---|---|---|
-| 1 | One command from a folder of PDFs to the list: the front door (W1.274, W1.290) joined to the list (W1.281, W1.289), questions asked as they arise and by money | none itself: every job then gets a list | P276, P340, P325 |
-| 2 | Wall heights, small: one printed floor to ceiling height a storey, for inside wall areas and wall finishes. **First, by hand**: height x the lengths we hold, less doors, against our calibrated areas, on five jobs whose every storey is read; fewer than three within 10%: stop, and say why. Outside walls stay "gross, windows not taken off" | 14%; over half for the second firm | P294, P316, P269 |
+| 1 | One command from a folder of PDFs to the list: the front door (W1.274, W1.290) joined to the list (W1.281, W1.289), questions asked as they arise and by money. **It starts with the job's scope**: which kinds of work are in this job; the rest is ruled out, shown, and not read ([ADR 0126](../decisions/0126-the-job-decides-what-is-read.md)) | none itself: every job then gets a list | P244, P276, P340, P325 |
+| 2 | Wall heights, small: one printed floor to ceiling height a storey, for inside wall areas and wall finishes. **First, by hand**: height x the lengths we hold, less doors, against our calibrated areas, on five jobs whose every storey is read; fewer than three within 10%: stop, and say why. Outside walls stay "gross, windows not taken off" | 14%; over half where the job is mostly inside walls | P294, P316, P269 |
 | 3 | Floor build-ups, ground and upper: areas we mostly have; what each is made of is one question a floor type | 9% | P321, P323, P289 |
 | 4 | Windows and outside doors, from schedules and elevations; then outside walls net of them | 8% + 7% | P324, P249, P227 |
 | 5 | The roof, from the roof plan and one section | 12% | none yet |
