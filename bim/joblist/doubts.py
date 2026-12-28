@@ -25,6 +25,8 @@ class Kind:
     named_on: tuple[str, ...] = ()        # the items whose lines name it, though it changes nothing
     guess: bool = True                    # False: the number stands, and only waits for the answer
     who: str = "plan"                     # who can answer it: PLAN, ESTIMATOR or US
+    together: tuple[str, ...] = ()        # the items it only moves from one room to another: a total that holds all the rooms it is about stands. Not from the second reading: it does not say which rooms
+    asks: str = ""                        # the kind whose question it shares: the same words and answers, put once
     warns: str = ""                       # what the first sheet says while it is open: a number known to be off, and which way
 
 
@@ -44,7 +46,9 @@ KINDS = {
     # the rooms
     "scrap": K("A leftover space under 0.25 m2, a boxing or a gap in the drawn lines, is not in the list as a room.", who=US),
     "side": K("One side of this room is a line our code drew. What stands there?", ROOM),
-    "joined": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be? Their area together is not in doubt.", ROOM),
+    "joined": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be?", ROOM, together=(FLOOR, CEILING, PERIMETER)),
+    "joined_open": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be?", ROOM, asks="joined"),            # the reading is not sure of them together either
+    "second_space": K(changes=(*ROOM, *ANY_WALL), together=(FLOOR, CEILING)),  # two rooms held as one: apart they are less by no more than the wall between them
     "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM),
     "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off. How much should come off?", ROOM),
     "lift_in": K("A lift is printed inside this area and is not taken off. Does the floor or the ceiling stop at it?", ROOM),
@@ -103,7 +107,7 @@ KINDS = {
 READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
     (r"^outline [\d.]+ m2, the sheet gives", None), ("are all (larger|smaller) than printed", "wall_place"),
     ("^(ceiling height|storey height|existing wall's height)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names", None),
-    ("an open line: where", "joined"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
+    ("an open line: where.*No area is sure", "joined_open"), ("an open line: where", "joined"), ("a flight of stairs is drawn", "reader"), ("Is there a second space in it", "second_space"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
     ("area read, no name", "no_effect"), ("", "reader")))
 
 
@@ -124,7 +128,7 @@ class Doubt:
     @property
     def asks(self) -> str:
         """The kind whose question this is."""
-        return self.of or self.kind
+        return KINDS[self.of or self.kind].asks or self.of or self.kind
 
     def about_item(self, item: str) -> bool:
         k = KINDS[self.kind]

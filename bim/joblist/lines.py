@@ -43,7 +43,8 @@ class Line:
     def basis(self) -> Basis:
         """The one place a line's state is decided: a doubt that can change its item makes it a question; one that an answer settled, no better than said; else
         it is as known. What was only assumed always has a doubt that says why: with all of them settled it is said."""
-        if any(d.moves(self.item) and KINDS[d.kind].guess for d in self.doubts):
+        if any(d.moves(self.item) and KINDS[d.kind].guess and not (self.what == TOTAL and self.item in KINDS[d.kind].together and set() < set(d.about) <= set(self.elements))
+               for d in self.doubts):
             return Basis.ASSUMED
         told = any(d.settled and d.about_item(self.item) for d in self.doubts)
         return Basis.SAID if told and self.known not in (Basis.MISSING, Basis.BY_EYE) else self.known
@@ -148,8 +149,9 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line]) 
             said.append(f"question {n}: " + ("all of it waits" if len(some) == len(parts) else f"{sum(x.quantity for x in some):.2f} {unit} of it waits" if some else "waits, listed apart"))
         said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
         said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
+        known = [Basis.SAID if x.basis is Basis.SAID else Basis.CALCULATED if x.known is Basis.ASSUMED and any(item in KINDS[d.kind].together for d in x.doubts) else x.known for x in parts]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
-        out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
+        out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if b in known), Basis.CALCULATED),
                         _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own))
     return out
 

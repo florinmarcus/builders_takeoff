@@ -79,7 +79,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # h the walls of a room, g and n one side of the inside walls with and less their openings.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
-    scrap - side fcsh joined fcsh stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost - floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
+    scrap - side fcsh joined fcsh joined_open fcsh second_space fcshwergn stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost - floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost sh+wgn wall_lost sh+wgn
     outside_wall_lost fcsh+er wall_place shwergn reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
     scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
@@ -105,11 +105,40 @@ def test_only_the_table_says_what_a_kind_changes(kind):
 
 
 @pytest.mark.parametrize(("cause", "kind"), [
-    ("G1, an open line: where does it stand?", "joined"), ("a side of the outline is a line code drew: what stands there?", "side"), ("G1, a wall's end that stands open, no wall ahead: what stands there?", "open_end"),
+    ("G1, an open line: where does it stand?", "joined"), ("G1, an open line: where does it stand? No area is sure.", "joined_open"),
+    ("RG1 (Hall): a door in a held wall has this same space on both sides. Is there a second space in it?", "second_space"),
+    ("RG1 (Hall): a flight of stairs is drawn across it, and its name is not a stair's. Is there a second space in it?", "reader"), ("a side of the outline is a line code drew: what stands there?", "side"), ("G1, a wall's end that stands open, no wall ahead: what stands there?", "open_end"),
     ("an empty space of 3.20 m2 at (3.00, 2.00) is no room: a shaft?", "space"), ("about 4.3 m2 at (1.00, 2.00) is held as no room; is a wall missed there?", "space"),
     ("ceiling height not printed or not told for this room", None), ("what nobody foresaw", "reader")])
 def test_a_question_of_the_reading_is_turned_into_a_kind(cause, kind):
     assert of_reader(cause)[0] == kind
+
+
+def split(cause="G1, an open line: where does it stand?", **more):
+    a = changed(questions=asked(cause, "RG1", "RG3"), **more)
+    a["rooms"]["R1"]["outline_basis"] = a["rooms"]["R3"]["outline_basis"] = "assumed"
+    return a
+
+
+def floors(got):
+    return {x.what: x.clear for x in got if (x.storey, x.item) == (G, FLOORS) and x.what in (OPEN, "Garage", ALL)}
+
+
+def test_rooms_sure_together_are_sure_in_the_total_and_not_by_themselves():
+    assert floors(li.lines(one(split()))) == {OPEN: False, "Garage": False, ALL: True}
+
+
+@pytest.mark.parametrize("a", [
+    split("G1, an open line: where does it stand? No area is sure."),                             # the reading is not sure of them together
+
+    changed(questions=[*asked("G1, an open line: where does it stand?", "RG1", "RG3"), *asked("a side of the outline is a line code drew: what stands there?", "RG1")])])
+def test_a_total_holds_when_more_than_the_split_is_in_doubt(a):
+    assert floors(li.lines(one(a))) == {OPEN: False, "Garage": False, ALL: False}
+
+
+def test_a_total_that_lacks_one_of_the_joined_rooms_is_in_doubt():
+    got = li.lines(one(split(), asks=(ask(3, ak.APART, "apart", "apart", rooms=((G, "Garage"),)),)))
+    assert not get(got, G, FLOORS, ALL).clear
 
 
 def test_a_question_of_the_reading_we_do_not_know_may_change_the_room_and_the_walls():

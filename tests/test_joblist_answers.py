@@ -59,7 +59,7 @@ def state(work):
 def test_every_kind_says_who_can_answer_it_and_every_kind_that_is_asked_has_its_choices():
     kinds = {k for k in KINDS if not k.startswith("ask ")}
     assert {k.who for k in KINDS.values()} == {PLAN, ESTIMATOR, US}
-    assert set(qs.ASKED) == {k for k in kinds if KINDS[k].who != US}
+    assert set(qs.ASKED) == {k for k in kinds if KINDS[k].who != US and not KINDS[k].asks} and {k.asks for k in KINDS.values() if k.asks} <= set(qs.ASKED)
     for words, choices in qs.ASKED.values():
         assert words.endswith("?") and 2 <= len({c.key for c in choices}) == len(choices) <= 4 and qs.UNKNOWN not in {c.key for c in choices}
         assert {c.does for c in choices} <= set(qs.THEN)

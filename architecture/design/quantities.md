@@ -33,7 +33,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 |---|---|---|
 | what a thing is | finish, wall type, a name, more names in one space, what a screen is made of | nothing: its number stands beside the line |
 | what cannot matter | a leftover space under 0.25 m2; a stair, lift or void printed where we hold no room, so nothing is counted there | nothing, so never asked: [not measured](#not-measured-nrm-and-the-takeoff-file) |
-| where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
+| where a room ends | a side our code drew, two spaces with no wall between them, a space that may be two rooms, a printed area against the measured one | floor, ceiling, skirting |
 | a hole not taken off | stair, lift or void printed in a room; a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
@@ -57,6 +57,10 @@ one room and a stair asks only how much of the room is stair. A room with no nam
 
 **A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
 takes its storeys' too. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.
+
+**One exception, a column of the table (`Kind.together`)**: a doubt about where one room stops and the next starts moves area between them, not the total. Where the reading is sure of them
+together and the total holds every room the doubt is about, the total stands and each room stays a question. Not so when the reading says "no area is sure", when one of them is a stair or
+listed apart, or when only the second reading has the doubt. A space that may be two rooms is the same for floors and ceilings: the total is out by no more than the wall between them, counted as floor.
 
 ## By place
 

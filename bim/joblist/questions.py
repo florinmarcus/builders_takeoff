@@ -50,6 +50,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
     "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (
         C("yes", "Yes, about there", SETTLES), C("one", "They are one space: add them together", SETTLES, settles=("no_name",)), C("no", "No, the line is somewhere else"))),
+    "second_space": ("Something drawn here says that this may be two rooms. Is it one?", (C("one", "Yes, one room", SETTLES), C("two", "No, there are two"))),
     "stair_beside": ("Does the stair take up some of the marked floor?", (C("none", "No, the stair is outside it", SETTLES), C("some", "Yes, some of it is stair"))),
     "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here"))),
     "lift_in": ("A lift is printed here. Does the floor run on under it?", (C("on", "Yes: count the floor and ceiling as they are", SETTLES), C("stops", "No, there is a hole for the lift"))),
