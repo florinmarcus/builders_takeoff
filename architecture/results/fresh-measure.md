@@ -55,6 +55,7 @@ Both readings added, so most rooms count twice. Right: within 5% or 0.5 m2 of th
 - **A doubt alone says little:** "joined" as the only doubt, 27 rooms, none wrong; "no name" as the only one, 36, none wrong.
 - **The printed area misled us:** in 11 of those 14 wrong rooms our own outline was right, and we took the print (P286).
 - **Of the 9 sure and wrong, 7 differed between the two readings.** The other 2 are one room with a bay (P303), once a reading. One of the 7 is a porch, outside (P346).
+- **All the error is 191 m2:** the 168 in the table (10 + 158), and 23 m2 of rooms we do not hold at all, which no row can show (F-008 18 m2, F-005 5 m2).
 - **Asking only the large ones.** Today about 15 doubts a floor, 5 of them with no size. Asking those over 2% of the floor: 3.0 a floor (0 to 10), and
   48 of 191 m2 of error is not asked about. Over 5%: 1.8 a floor, 119 m2 not asked about.
 - **Cannot show:** what it does on a new job. 159 of the 191 m2 are on one house, F-008, and two first floors (F-007, F-011) have no room truth.
@@ -72,8 +73,8 @@ Both readings added, so most rooms count twice. Right: within 5% or 0.5 m2 of th
 
 18 floors, 335 doors, 68 / 67 missed. The door held right, the room beside it wrong: 30 / 29.
 
-- Never offered as a place: 26 / 26. 15 of them by one rule: a wall's face is drawn across the opening (`_breaks`, `bim/reader/job/doors.py`); 9 are drawn
-  shut, 6 are pocket doors (P292). Offering every gap would bring back at most 12 / 13, for about 5 more places a floor to look at.
+- Never offered as a place: 26 / 26. 15 of the 26 by one rule: a wall's face is drawn across the opening (`_breaks`, `bim/reader/job/doors.py`). Those 15 are
+  9 doors drawn shut and 6 pocket doors (P292). The other 11: 5 on a picture page, 6 by three smaller causes, 2 each. Offering every gap would bring back at most 12 / 13, for about 5 more places a floor to look at.
 - No wall held there: 9 / 9. One opening held twice: 2 / 2. The AI said no door: 1 / 1.
 - **Cannot show:** the first cause for certain; it was judged from saved rooms, not by eye.
 
