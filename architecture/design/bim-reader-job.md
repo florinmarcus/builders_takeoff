@@ -252,7 +252,7 @@ where its title counts two.
   darker one lies. Two patches whose boxes lie over one another by a tenth of the smaller are one drawing. So lines and pictures, dark and pale, go one way.
 - **The title block is not looked at**, nor the strip along the side or foot of the page it stands in, unless a drawing reaches into that strip: its title, a room of it, or its lines, which end 15 mm or more short of the page's edge.
 - **One patch, one drawing.** A patch under 60 mm one way, with a room's name in it, close to a plan (a store) goes into its box. A larger one never does: it is a drawing with no name, so the
-  AI names it or it is asked about.
+  AI names it or it is asked about. Nor does a frame round three titles or more take one of them: it is a table of drawings, or several plans.
 - **Checked from outside.** A room's name that stands outside every box, and in no table or list, belongs to a plan we cut. Where the lines round it hang together with a plan, or lie within 12 mm of it, the box grows
   to that side; never over another drawing. Two names or more that no lines join, on the sheet of a plan we measure, are a question. One is a note, and so is a name within 45 mm of a box that says again a room in it.
 
@@ -269,7 +269,7 @@ where its title counts two.
 - **Whose patch.** A title names the patch beside it, one to one, and not one far to its side. All titles of a sheet stand on the same side of their drawings: the side that gives the smallest sum of distances. Of the
   patches left, one that is large takes the sheet's own title, where no title on the sheet says the same already.
 - **What the AI may add.** It is asked about a drawing with no kind or no floor. Its answer fills what the printed words leave open and never changes them: an answer of another kind, or of a floor
-  the title does not name, is not taken, and the drawing is asked about. One plan alone under a title that names two floors is not shown to it. A drawing with no title of its own has only hints from its sheet; there the answer goes first.
+  the title does not name, is not taken, and the drawing is asked about. A bare "plan" or "layout" with no floor by it ("Tree Protection Plan") says no kind yet. One plan alone under a title that names two floors is not shown to it. A drawing with no title of its own has only hints from its sheet; there the answer goes first.
 
 **4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "Level 1", "L01", "Lvl 1" are
 numbers ("Level 21.350" is a height, "L41/12" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of

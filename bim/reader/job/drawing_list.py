@@ -17,9 +17,11 @@ from bim.reader.job.titles import (
     NOT_TO_SCALE,
     Said,
     coded,
+    has,
     is_title,
     joined_title,
     kinds_in,
+    plain,
     said,
     scales_in,
 )
@@ -30,6 +32,7 @@ ROUND_MM = 8.0                  # the box: the drawing's patch and this round it
 UNNAMED_MM = 60.0               # a patch so large both ways is a drawing, whether a title names it or not
 LARGE = 0.3                     # a patch near a plan is a part of it (a garage) when it is no larger beside it
 NEAR_MM = 60.0
+LIST = 3                        # so many titles on a page with no drawing, or in the frame of a table, are a list
 SERVICES = 3                    # the rank of a plan of pipes and wires
 OF_ITS_SHEET = ("ceiling plan", "structure plan", "foundation plan")      # a "First Floor Plan" on a sheet of these is one of these
 ROW_MM = 60.0
@@ -212,7 +215,7 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
     plan_named = any(s.kind == "floor plan" for _, s, _ in drawn) or not drawn and "floor plan" in kinds_in(block.title)
     if plan_named and not any(_is_large(p) for p in patches):          # a table's title stands over the only plan there is
         patches = sorted([*patches, *(p for p in held if _is_large(p) and named(p) >= 2)], key=lambda p: -area(p))
-    given = _whose(drawn, patches)
+    given = _whose(drawn, [p for p in patches if sum(within(t.box, p) for t, _, _ in drawn) < LIST])      # a frame round three titles is a table of drawings, or several plans: no one title is its name
     left = [p for p in patches if p not in given.values()]
     out: list[Drawing] = []
 
@@ -322,14 +325,15 @@ def settled(pages: Sequence[Page]) -> list[Page]:
 
 def renamed(page: Page, words: dict[str, tuple[str, str, str]]) -> Page:
     """The AI's words for the drawings code could not name: kind, storey, and existing or proposed, by id. They fill what the printed words leave open and
-    never change what those say: an answer of another kind, or of a floor the title does not name, is not taken. A drawing with no title of its own has only
-    hints from its sheet ("Existing and Proposed Plans"): there the answer goes first."""
+    never change what those say: an answer of another kind, or of a floor the title does not name, is not taken. A bare "plan" or "layout" with no floor by it
+    ("Tree Protection Plan") says no kind yet. A drawing with no title of its own has only hints from its sheet ("Existing and Proposed Plans"): there the answer goes first."""
     out = []
     for d in page.drawings:
         kind, storey, status = words.get(d.id, ("", "", ""))
         s = d.said
-        if kind and s.kind in ("", kind):
-            hint = not d.named_by
+        hint = not d.named_by
+        bare = s.kind == "floor plan" and not s.storeys and not has(plain(d.title), ["floor", "floors", "general arrangement", "ga"])
+        if kind and (hint or bare or s.kind in ("", kind)):
             floors = (storey,) if storey and (hint or not s.storeys or storey in s.storeys) else s.storeys
             if (kind, floors) != (s.kind, s.storeys):
                 d = replace(d, said=replace(s, kind=kind, storeys=floors, status=(status or s.status) if hint else (s.status or status)), named_by="the AI")

@@ -263,3 +263,20 @@ def test_a_drawing_with_no_title_takes_the_ais_word_over_its_sheets(tmp_path):
     b = page.drawings[1]
     assert (b.named_by, b.said.status) == ("", "proposed")
     assert renamed(page, {b.id: ("floor plan", "ground", "existing")}).drawings[1].said.status == "existing"
+
+
+def test_a_bare_plan_with_no_floor_says_no_kind_yet(tmp_path):
+    for k, title in enumerate(("Tree Protection Plan", "Finishes Layout")):
+        page = only(tmp_path, one(title), f"{k}.pdf")
+        assert renamed(page, {page.drawings[0].id: ("other", "", "")}).drawings[0].said.kind == "other"
+
+
+def test_a_frame_round_three_titles_has_none_of_their_names(tmp_path):
+    s = Sheet()
+    for k, name in enumerate(("Ground Floor Plan", "First Floor Plan", "Drainage survey plans (GF FF)")):
+        s.text(100, 180 + 40 * k, name, 6.5)
+    for box in ((40, 60, 46, 460), (600, 60, 606, 460), (40, 60, 606, 66), (40, 454, 606, 460)):
+        s.wall(*box)
+    page = only(tmp_path, s)
+    framed = [d for d in page.drawings if d.box]
+    assert [(d.title, d.said.kind) for d in framed] == [("", "")] and nameless([page]) == framed

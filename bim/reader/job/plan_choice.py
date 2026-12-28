@@ -10,6 +10,7 @@ from dataclasses import dataclass, field, replace
 
 from bim.reader.job.drawing_list import (
     CODE,
+    LIST,
     MIXED,
     Drawing,
     Page,
@@ -34,7 +35,6 @@ from bim.reader.job.titles import KINDS, has, plain
 
 STRAY = 2                       # one name alone is a note
 DETAIL = 25                     # a plan at 1:25, 1:20 or larger is a detail where the floor has another
-LIST = 3                        # so many titles on a page with no drawing, or a table round them, are a list
 LEAST_M2 = 10.0                 # no floor of a building is smaller
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
