@@ -1,0 +1,153 @@
+{
+  "tree": "c0f34ac015eb179cc7d7856595c6aa70820a7c10",
+  "head": "19920b839b07e74bea3caca225c0e7a6dd6ace6e",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/bim-w1.288",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T07:23:35Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.288.md",
+    "requirements/briefs/W1.287.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/title_block.py",
+      "problem": "A revision table with an unreadable row is still ignored when another revision box reads. In `read_block`, `_revision_of` returns ('', bad) for the table and stores `bad` under the table label's id. `all_` then drops its empty value, and only the chosen label's `unread` is looked at. Example: a 'Rev: A' box beside the number, plus a 'Rev' table in the block with rows 'B' and '12.03.24', reports revision 'A' with unread ''. The same happens if the table has a readable 'C' plus one unreadable row, so the later 'C' is lost too. The design says one unread row makes the whole revision not read, and W1.288 is meant to close exactly this.",
+      "fix": "When any revision label's cell is a table with an unread row (keep the intended 'Issue: tender' single-word case apart), return revision '' and put what was not read into `unread`. Add a drawn case with a readable Rev box beside the number and a second table holding an unreadable row."
+    },
+    {
+      "file": "bim/reader/job/title_block.py",
+      "problem": "Scales are silently dropped when one value is picked from several. `vals` collects every scale text in the cell, but only `vals[0]` is stored, and `scale = next(...)` takes only the first scale label. A cell with '1 : 50 @ A1' over '1 : 100 @ A3' on two lines keeps only the A1 scale. Two 'Scale:' labels that disagree report the first, with nothing said. W1.288 item 2 requires this slip to be fixed wherever one value is picked out of several.",
+      "fix": "Build `Block.scales` from every scale text of every scale label in the block, deduplicated, so none is lost. Add drawn cases for two stacked scale lines in one cell and for two scale labels that differ."
+    },
+    {
+      "file": "bim/reader/job/titles.py",
+      "problem": "`BUILDING` cuts off or misses a printed list of buildings. \"Block A & B Ground Floor Plan\" and \"Block A and B ...\" give building \"block a\", because a continuation must start with a digit, so B is dropped without a word. \"Blocks A and B\", \"Units 1-4\", \"Houses 1 and 2\" and \"House Types A\" give building \"\": only `plots?` accepts a plural, although `house()` handles one. The drawing is then assigned to one building, or to none, which brief W1.288 point 3 and principle 4 forbid. The documented range rule in `house()` (\"Plots 1-3\" and \"Plot 1 to 3\" are \"plot 1, 2, 3\") also has no test.",
+      "fix": "Let `BUILDING` accept the plural of each building word, and letters as well as numbers after \"&\", \"and\", \",\", \"-\" and \"to\", without taking the next word or the floor. A list it cannot read in full must be marked as not read, not shortened. Add failing cases for \"Block A & B\", \"Blocks A and B\", \"Units 1-4\", \"Plots 1-3\" and \"Plot 1 to 3\"."
+    },
+    {
+      "file": "bim/reader/job/titles.py",
+      "problem": "`scales_in` silently drops a printed scale it does not know. A drawing titled with \"1:30\" or \"1:40\" under it gets no own scale, so `drawing_list` (`own or block.scales`) gives it the title block's scale, marked \"title block\". \"1:100, 1:30\" comes out as 1:100 only. A title block that prints only \"1:30\" gives empty scales with no sign that something was there. `SCALE` also rejects a scale with a full stop after it (\"Scale 1:50.\"). Principle 4 and brief W1.288 say a printed value we do not know is never passed over for another one.",
+      "fix": "Where a ratio stands in a title's own scale line or in the scale cell and is not in `SCALES`, report it as printed but not read, and do not fall back to the sheet's scale (`_own_scale` and `Block` need to carry this). Ratios in notes such as \"fall 1:40 to drain\" stay ignored. Accept a trailing full stop. Add drawn cases: \"1:30\" under a title on a sheet whose title block says 1:50, a title block with only \"1:30\", and \"1:50.\"."
+    },
+    {
+      "file": "requirements/briefs/W1.288.md",
+      "problem": "The brief has no \"Done means\", and it does not inherit one: it takes only \"goal, principles, scope, marks and limits\" from W1.287. W1.287's own \"Done means\" asks for two PRs, but W1.288 says one PR. A fresh session cannot tell when this piece is done.",
+      "fix": "Add a \"Done means\" section. For example: tests pass, each finding has a drawn case, the design page and rules register match this half's code, and there is one PR to main."
+    },
+    {
+      "file": "requirements/briefs/W1.287.md",
+      "problem": "W1.288 says W1.287 stopped after two \"fix first\" and that its branch is never pushed. The W1.287 brief still reads as live: it names branch claude/bim-w1.287 and two PRs. W1.282 and W1.283 carry a \"Stopped\" note, but W1.287 does not. A fresh session could work from the dead branch.",
+      "fix": "Add a \"Stopped, not merged\" note at the top of W1.287 that says the first half goes on as W1.288. Also say which brief now holds the second half. If that brief is not written yet, say so, and make the \"second half of W1.287\" wording in bim-reader-job.md agree."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/title_block.py",
+          "problem": "A revision table with an unreadable row is still ignored when another revision box reads. In `read_block`, `_revision_of` returns ('', bad) for the table and stores `bad` under the table label's id. `all_` then drops its empty value, and only the chosen label's `unread` is looked at. Example: a 'Rev: A' box beside the number, plus a 'Rev' table in the block with rows 'B' and '12.03.24', reports revision 'A' with unread ''. The same happens if the table has a readable 'C' plus one unreadable row, so the later 'C' is lost too. The design says one unread row makes the whole revision not read, and W1.288 is meant to close exactly this.",
+          "fix": "When any revision label's cell is a table with an unread row (keep the intended 'Issue: tender' single-word case apart), return revision '' and put what was not read into `unread`. Add a drawn case with a readable Rev box beside the number and a second table holding an unreadable row."
+        },
+        {
+          "file": "bim/reader/job/title_block.py",
+          "problem": "Scales are silently dropped when one value is picked from several. `vals` collects every scale text in the cell, but only `vals[0]` is stored, and `scale = next(...)` takes only the first scale label. A cell with '1 : 50 @ A1' over '1 : 100 @ A3' on two lines keeps only the A1 scale. Two 'Scale:' labels that disagree report the first, with nothing said. W1.288 item 2 requires this slip to be fixed wherever one value is picked out of several.",
+          "fix": "Build `Block.scales` from every scale text of every scale label in the block, deduplicated, so none is lost. Add drawn cases for two stacked scale lines in one cell and for two scale labels that differ."
+        }
+      ],
+      "seconds": 37.9,
+      "tokens": {
+        "input": 215741,
+        "output": 5037
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/titles.py",
+        "tests/front_door_sheets.py",
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/titles.py",
+          "problem": "`BUILDING` cuts off or misses a printed list of buildings. \"Block A & B Ground Floor Plan\" and \"Block A and B ...\" give building \"block a\", because a continuation must start with a digit, so B is dropped without a word. \"Blocks A and B\", \"Units 1-4\", \"Houses 1 and 2\" and \"House Types A\" give building \"\": only `plots?` accepts a plural, although `house()` handles one. The drawing is then assigned to one building, or to none, which brief W1.288 point 3 and principle 4 forbid. The documented range rule in `house()` (\"Plots 1-3\" and \"Plot 1 to 3\" are \"plot 1, 2, 3\") also has no test.",
+          "fix": "Let `BUILDING` accept the plural of each building word, and letters as well as numbers after \"&\", \"and\", \",\", \"-\" and \"to\", without taking the next word or the floor. A list it cannot read in full must be marked as not read, not shortened. Add failing cases for \"Block A & B\", \"Blocks A and B\", \"Units 1-4\", \"Plots 1-3\" and \"Plot 1 to 3\"."
+        },
+        {
+          "file": "bim/reader/job/titles.py",
+          "problem": "`scales_in` silently drops a printed scale it does not know. A drawing titled with \"1:30\" or \"1:40\" under it gets no own scale, so `drawing_list` (`own or block.scales`) gives it the title block's scale, marked \"title block\". \"1:100, 1:30\" comes out as 1:100 only. A title block that prints only \"1:30\" gives empty scales with no sign that something was there. `SCALE` also rejects a scale with a full stop after it (\"Scale 1:50.\"). Principle 4 and brief W1.288 say a printed value we do not know is never passed over for another one.",
+          "fix": "Where a ratio stands in a title's own scale line or in the scale cell and is not in `SCALES`, report it as printed but not read, and do not fall back to the sheet's scale (`_own_scale` and `Block` need to carry this). Ratios in notes such as \"fall 1:40 to drain\" stay ignored. Accept a trailing full stop. Add drawn cases: \"1:30\" under a title on a sheet whose title block says 1:50, a title block with only \"1:30\", and \"1:50.\"."
+        }
+      ],
+      "seconds": 39.5,
+      "tokens": {
+        "input": 254493,
+        "output": 5852
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md",
+        "requirements/briefs/W1.287.md",
+        "requirements/briefs/W1.288.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.288.md",
+          "problem": "The brief has no \"Done means\", and it does not inherit one: it takes only \"goal, principles, scope, marks and limits\" from W1.287. W1.287's own \"Done means\" asks for two PRs, but W1.288 says one PR. A fresh session cannot tell when this piece is done.",
+          "fix": "Add a \"Done means\" section. For example: tests pass, each finding has a drawn case, the design page and rules register match this half's code, and there is one PR to main."
+        },
+        {
+          "file": "requirements/briefs/W1.287.md",
+          "problem": "W1.288 says W1.287 stopped after two \"fix first\" and that its branch is never pushed. The W1.287 brief still reads as live: it names branch claude/bim-w1.287 and two PRs. W1.282 and W1.283 carry a \"Stopped\" note, but W1.287 does not. A fresh session could work from the dead branch.",
+          "fix": "Add a \"Stopped, not merged\" note at the top of W1.287 that says the first half goes on as W1.288. Also say which brief now holds the second half. If that brief is not written yet, say so, and make the \"second half of W1.287\" wording in bim-reader-job.md agree."
+        }
+      ],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 144725,
+        "output": 5200
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 111.9,
+  "tokens": {
+    "input": 614959,
+    "output": 16089
+  }
+}
