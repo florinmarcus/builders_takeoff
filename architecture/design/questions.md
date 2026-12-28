@@ -10,7 +10,7 @@ flowchart LR
     d[("doubts of both readings<br/>+ where they differ")] --> q["one question a kind,<br/>showing every place it is in"]
     q --> who{"who can<br/>answer it?"}
     who -- "we have not<br/>built it yet" --> nm["never asked:<br/>'not measured'"]
-    who -- "the estimator, or<br/>a look at the plan" --> o["the one that can change<br/>most lines comes first"]
+    who -- "the estimator, or<br/>a look at the plan" --> o["the one that can move<br/>most money comes first;<br/>small ones are marks"]
     o --> a["an answer,<br/>place by place"]
     a --> run["the whole list again,<br/>by the same code"]
     run -- "what is still open" --> o
@@ -19,7 +19,7 @@ flowchart LR
 ```
 
 Principles 1, 2 and 4. How many questions a job has is measured, not limited ([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)); how many are put to a person is
-cut by money ([below](#biggest-money-first), not built).
+cut by money ([below](#biggest-money-first)).
 
 ## Who can answer
 
@@ -49,32 +49,47 @@ a room it is 0.04 m of length. Under that a difference is within what the drawin
 
 ## The order
 
-`Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its
-item), then the lines that only name it. A place no answer can bear on any more is not asked about. A question that touches no line (finishes, new
-work) is asked last, and says that it changes nothing yet.
-Inside a question, the place with most in doubt comes first.
+Biggest first, by [the points a question could move](#biggest-money-first), worked out again after every answer; inside a question, its biggest place first. Then those whose size is
+not known, last. A place no answer can bear on any more is not asked about.
 
 A wall's end that stands open is put on the plan by its place, never by the wall's name, which is from before the reading's last numbering. Where
 two walls held end on one point there, nothing stands open, and it is not asked.
 
 ## Biggest money first
 
-Decided, not built. [Principle 9](../ARCHITECTURE.md#principles), [ADR 0124](../../decisions/0124-biggest-money-first.md). **Today the order above goes by lines, not by money**; the code
-is W1.298, next and not started (P340). We hold no prices, so each question has a rough size, from a [rough weighing of ten practice jobs](../results/money.md).
-Florin corrects it.
+[Principle 9](../ARCHITECTURE.md#principles), [ADR 0124](../../decisions/0124-biggest-money-first.md), [ADR 0132](../../decisions/0132-ask-the-big-doubts-mark-the-small.md): the big doubts are asked, the
+rest are marks (W1.298).
 
-| Money | A doubt about | What happens |
-|---|---|---|
-| big | the whole job: is it all new, which finishes, what each wall is made of; a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
-| medium | a whole room; an inside wall or door missing; a ceiling | asked next |
-| small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked: a mark on its line |
+```mermaid
+flowchart LR
+    p["an open doubt<br/>at one place"] --> n["how much is in doubt,<br/>for each item it can change"]
+    n --> w["x the points of one unit,<br/>added up"]
+    w --> s{"0.5% of the job's points,<br/>or more?"}
+    s -- "yes, or its size<br/>is not known" --> ask["asked,<br/>biggest first"]
+    s -- "no" --> mark["a mark on its lines,<br/>with its words"]
+    mark -. "the person opens it" .-> ask
+```
 
-- **About three a floor are asked, the biggest money first; the rest are marks on their lines** ([ADR 0132](../../decisions/0132-ask-the-big-doubts-mark-the-small.md)). The order and the cut go by
-  money, not by m2 or lines. The person can open a mark and answer it. "I don't know" stays a choice.
-- The size is the mistake's, not only the kind's: 0.2 m of an outside wall is small, a missed outside wall is big.
-- **A default is never hidden**: the line says it is assumed and what was assumed, and the estimator can change it. Its question stays in the BIM model, as
-  every assumed number needs one; it is only not put to a person.
-- **A default is for a choice** (skirting in every room), **never for a number we could not read**: that is still missing, with its question (principle 4).
+**We hold no prices.** Points rank questions; they stand on no line, page or file. They are one session's round guesses, from the
+[rough weighing](../results/money.md). All of them are data in `doubts.py`: `POINTS`, `GOVERNS`, `SHARE`, and two columns of `KINDS`.
+
+**How much is in doubt**, the first of these that holds:
+
+1. the size worked out where the doubt was found: two readings apart, or an outline and a printed area: the difference; spaces with no wall between them: all but the biggest;
+   a wall not held: its length; a room not held, a space in no room: its area;
+2. the usual size of such a thing (`usual`): a door 0.9 m wide, a stair 3 m2, a lift 2 m2;
+3. the size of the smallest things it names: doors, else walls, else rooms;
+4. the line's own number, for a doubt about a whole storey or a question written for the job;
+5. none of them: **"size not known"**. It is asked, never dropped.
+
+- `part`: how much of that an answer can move, where it is not all. Only a ceiling has one: a slope makes it about a fifth more.
+- A length where the item is an area, or the other way: a wall is taken as 2.4 m high; a place of 9 m2 is 3 m across and 12 m round. For the order only, never a quantity.
+- **One thing counts once.** A wall's length and its area are one wall; a place that may be an inside or an outside wall is the dearer one. Totals add nothing to their rooms.
+- **A question on the whole job that moves no line** (new work, finishes, wall types) weighs what it governs: our own floors, ceilings and walls x its points in `GOVERNS`.
+- A doubt that only names a room, or asks for one, moves no number: a mark.
+
+**A mark settles nothing.** The line stays a question, with its words; nothing is assumed because nobody was asked. "I don't know" stays a choice. What is ours to build is no mark:
+it stands on the "not measured" page, as before.
 
 ## What an answer does
 
@@ -112,6 +127,7 @@ never published. No server, no outside link (the page's own rule forbids any), n
 
 - One question at a time, one place at a time: the plan cut round the place, the place marked, a ring where it is too small to see. Two readings to choose
   between are blue and red. The choices are big buttons, each with what the code does with it, and always "I don't know".
+- Only what is asked comes up by itself. The marks are a list, from the first and the last screen: each with its words and the lines it touches, and a button to open and answer it.
 - It works nothing out. Which choice makes which other place needless is worked out before, by a run for each choice alone, and the page only skips. A question
   that comes up because of an answer is on the next page made, with `ANSWERS.json` given.
 - It keeps the seconds of each question while it is on screen, and no name. What is begun is kept in the browser, for that very page only.
@@ -129,6 +145,7 @@ that is settled, no answer lost, no other door moved, nothing changed by "I don'
 | File | What |
 |---|---|
 | `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
-| `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
+| `bim/joblist/doubts.py` | the points, the share, each kind's usual size |
+| `bim/joblist/answers.py` | `work` (one run), `Work.open`, `asked`, `marks`, `play`, `replay` |
 | `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers" |
 | `proto/w1272/page.py`, `page.html` | scratch: the page |
