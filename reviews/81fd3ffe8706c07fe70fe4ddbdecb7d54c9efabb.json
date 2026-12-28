@@ -1,0 +1,66 @@
+{
+  "tree": "81fd3ffe8706c07fe70fe4ddbdecb7d54c9efabb",
+  "head": "368ff47812f6bb9100bb00793de9b1a70b362cb8",
+  "base": "9d1730b020d0f35ce9cf99408dbb2e46d250e0aa",
+  "branch": "claude/bim-w1.295",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T20:56:19Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.295.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.1,
+      "tokens": {
+        "input": 158100,
+        "output": 6011
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/quantities.md",
+        "decisions/0129-inside-walls-wait-for-a-height-one-by-one.md",
+        "requirements/briefs/W1.295.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.0,
+      "tokens": {
+        "input": 201931,
+        "output": 3540
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 70.1,
+  "tokens": {
+    "input": 360031,
+    "output": 9551
+  }
+}
