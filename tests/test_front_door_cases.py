@@ -563,3 +563,71 @@ def test_a_word_we_do_not_know_is_a_note_by_the_only_plan(go):
     got = go(a=one("Ground Floor Acoustic Plan"))
     assert not got.asked and "acoustic" in got.rec["plans"][0]["why"]
     assert "do not know" not in go(a=ground()).rec["plans"][0]["why"]
+
+
+def beside(s):
+    """A second drawing on the sheet, with no name and no room."""
+    s.plan(480, 100, 110, 150, ("Zork",), dims=False)
+
+
+NO_PLAN = "a floor with no plan"
+
+
+@pytest.mark.parametrize("a,b,floor", [
+    (ground, lambda: one("First Floor Joist Layout", "QX/303", after=beside), "first"), (ground, lambda: one("Level 1 Demolition Plan", "QX/302", after=beside), "first"),
+    (ground, lambda: one("Second Floor Door Schedule", "QX/304", plan=False), "second"), (ground, lambda: section("Proposed Second Floor Finished Floor Level +5.400"), "second"), (ground, lambda: section("L3 +9.000"), "third"),
+])
+def test_another_question_does_not_silence_a_floor(go, a, b, floor):
+    """The questions about the drawing beside it name no floor."""
+    for more in ({}, {"c": one("", "QX/309", rooms=())}):
+        assert floor in go(a=a(), b=b(), **more).asked[NO_PLAN]
+
+
+def test_a_level_without_a_plan_where_nothing_numbers_the_ground(go):
+    got = go(a=one("Level 1 Plan"), b=one("Level 2 Plan", "QX/302"), s=section("Level 1 FFL", "Level 2 FFL", "Level 3 FFL"))
+    assert "level 3" in got.asked[NO_PLAN] and "level 2" not in got.asked[NO_PLAN]
+
+
+def test_a_section_shows_the_floors_of_its_own_house(go):
+    got = go(a=one("Plot 1 Ground Floor Plan"), b=one("Plot 1 First Floor Plan", "QX/302"), c=one("Plot 2 Ground Floor Plan", "QX/303"), s=section("First Floor FFL", title="Plot 2 Section A-A"))
+    assert "the first floor of plot 2" in got.asked[NO_PLAN] and "plot 1" not in got.asked[NO_PLAN]
+
+
+def test_plot_1_and_plot_01_are_one(go):
+    got = go(a=one("Plot 1 Ground Floor Plan"), b=one("Plot 01 Ground Floor Plan", "QX/302"))
+    assert len(got.plans) == 1 and "which plan of a floor to measure" in got.asked
+
+
+def test_a_sheet_of_a_set_is_no_part_of_a_building(go):
+    got = go(a=one("Ground Floor Plan - Sheet 1 of 4"), b=one("First Floor Plan - Sheet 2 of 4", "QX/302"))
+    assert set(got.plans) == {"ground", "first"} and list(got.asked) == ["a sheet that is not in the folder"] and "sheet 3, 4 of 4" in got.asked["a sheet that is not in the folder"]
+    got = go(a=one("Ground Floor Plan - Sheet 1 of 2"), b=one("Ground Floor Plan - Sheet 2 of 2", "QX/302"))
+    assert len(got.plans) == 2 and not got.asked
+
+
+def test_a_part_with_a_better_plan_than_the_whole_floor(go):
+    got = go(a=one("Ground Floor Plan Part 1"), b=one("Ground Floor Furniture Plan", "QX/302"))
+    assert got.plans == {"ground 1": "a.pdf"} and "Furniture" in got.asked["a plan of a part, and a poorer one of the whole floor"]
+    assert not go(a=one("Ground Floor Plan Part 1"), b=one("Ground Floor Furniture Plan", "QX/302"), c=one("Ground Floor Plan Part 2", "QX/303")).asked
+    assert go(a=one("Ground Floor Plan Part 1"), b=one("Ground Floor Furniture Plan Part 2", "QX/302")).plans == {"ground 1": "a.pdf", "ground 2": "b.pdf"}
+
+
+def test_the_doors_step_gets_the_plans_of_its_own_house(go):
+    got = go(a=one("Plot 1 Ground Floor Plan"), b=one("Plot 2 Ground Floor Plan", "QX/302"), c=one("Plot 1 Ground Floor Electrical Plan", "QX/303"))
+    sheets = {f["floor"]: [Path(p).name for p in json.loads((Path(f["settings"]) / "sheets.json").read_text())["plans"]] for f in got.rec["floors"]}
+    assert sheets == {"Plot 1 ground floor": ["c.pdf"], "Plot 2 ground floor": []}
+
+
+def test_the_question_on_a_scale_names_the_part(go):
+    got = go(a=one("Ground Floor Plan Part 1", dims=False), b=one("Ground Floor Plan Part 2", "QX/302", dims=False))
+    assert "part 1" in got.asked["the scale of a plan"] and "part 2" in got.asked["the scale of a plan"]
+
+
+def test_a_ceiling_plan_of_one_of_two_houses(go):
+    got = go(a=one("Plot 1 Ground Floor Plan"), b=one("Plot 2 Ground Floor Plan", "QX/302"), c=one("Ground Floor Ceiling Plan", "QX/303"))
+    assert list(got.asked) == ["which building a ceiling plan is of"]
+
+
+def test_a_plan_of_two_floors_is_one_question_that_names_them(go):
+    got = go(a=one("Ground and First Floor Plan"))
+    assert list(got.asked) == ["which floor a plan shows"] and "first" in got.asked["which floor a plan shows"]

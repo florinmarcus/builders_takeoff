@@ -28,7 +28,8 @@ SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,4})(?![\d.:/])(?:\s*(?:@|at|on
 SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 500, 750, 1000, 1250, 2500}
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
 BUILDING = re.compile(r"\b(plots?|block|house|type|house type|unit|building|villa|flat|apartment)\s+((?:\d+[a-z]?|[a-z])(?:\s*(?:-|&|and|to|,)\s*\d+[a-z]?)*)\b", re.IGNORECASE)
-PART = re.compile(r"\b(?:part|sheet|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*(\d+))?\b|\b(\d+)\s*of\s*(\d+)\b", re.IGNORECASE)
+PART = re.compile(r"\b(?:part|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*(\d+))?\b|(?<!level )(?<!sheet )\b(\d+)\s*of\s*(\d+)\b", re.IGNORECASE)
+SHEET = re.compile(r"\b(?:sheet|sht)\s+(\d+)(?:\s*(?:of|/)\s*(\d+))?\b", re.IGNORECASE)      # no part of a building: a sheet of the set
 
 
 # "<floor> plan": § stands for a floor
@@ -54,6 +55,7 @@ class Said:
     maker: str = ""                # where the building comes off the sheet's number: who drew it
     part: str = ""
     parts: int = 0                 # "part 1 of 2": two
+    sheet: tuple[int, int] = (0, 0)              # "sheet 1 of 4"
     twice: tuple[int, str] | None = None      # a level's number and its floor, where the title says both
     also: tuple[str, ...] = ()     # what else it names: other kinds, the other status
     doubt: str = ""                # the kind it may be instead
@@ -118,8 +120,22 @@ def said(text: str) -> Said:
         purpose, rank = f"a floor plan or a {doubt}", 1
     status = _status(n)
     b, p = BUILDING.search(n.low), PART.search(n.low)
-    return Said(text, kind, storeys, purpose, rank, status, " ".join(b[0].split()) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "") if p else "", int(p[2] or p[4] or 0) if p else 0, said_twice(n.low),
+    sheet = SHEET.search(n.low)
+    return Said(text, kind, storeys, purpose, rank, status, house(b[0]) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "").lstrip("0") if p else "", int(p[2] or p[4] or 0) if p else 0,
+                (int(sheet[1]), int(sheet[2] or 0)) if sheet else (0, 0), said_twice(n.low),
                 tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt)
+
+
+def house(text: str) -> str:
+    """One name for one building, however it is written: "Plot 01" is "plot 1", "Plots 1-3" and "Plot 1 to 3" are "plot 1, 2, 3"."""
+    low = plain(text)
+    m = re.match(r"(house type|plot|block|house|type|unit|building|villa|flat|apartment)s?\s+(.*)", low)
+    if not m:
+        return low
+    names = [n.lstrip("0") or "0" for n in re.findall(r"\d+[a-z]?|\b[a-z]\b", m[2])]
+    if len(names) == 2 and all(n.isdigit() for n in names) and re.search(r"\d\s*(?:-|to)\s*\d", m[2]) and int(names[0]) < int(names[1]) < int(names[0]) + 100:
+        names = [str(n) for n in range(int(names[0]), int(names[1]) + 1)]
+    return f"{m[1]} {', '.join(names)}"
 
 
 def _status(n: Named) -> str:
@@ -161,8 +177,9 @@ def is_title(text: str) -> bool:
 
 
 def strange(text: str) -> tuple[str, ...]:
-    """The words of a title that no list knows."""
-    return tuple(w for w in re.findall(r"[^\W\d_]{2,}[\w&'-]*", plain(text)) if w not in KNOWN)
+    """The words of a title that no list knows, its building, part and sheet aside."""
+    low = SHEET.sub(" ", PART.sub(" ", BUILDING.sub(" ", plain(text))))
+    return tuple(w for w in re.findall(r"[^\W\d_]{3,}[\w&'-]*", low) if w not in KNOWN)
 
 
 def coded(number: str) -> tuple[str, str, str, str]:
@@ -198,4 +215,4 @@ def scales_in(text: str) -> list[tuple[int, str]]:
     return [(int(m[1]), (m[2] or "").upper()) for m in SCALE.finditer(text) if int(m[1]) in SCALES]
 
 
-__all__ = ["KINDS", "NOT_TO_SCALE", "WORDS", "Said", "coded", "has", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in", "strange"]
+__all__ = ["KINDS", "NOT_TO_SCALE", "WORDS", "Said", "coded", "has", "house", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in", "strange"]

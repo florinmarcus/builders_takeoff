@@ -242,8 +242,11 @@ page is asked about; so is a page not reached in time. Every patch of drawing of
 
 A page with three titles or more and no drawing, or only a table the AI calls "other", is a list of the job's drawings, not a sheet whose plans we lost.
 
-**A floor with no plan** is one question, whatever shows that the floor is there: a plan that was left out, a ceiling or joist plan, a level on a section or an elevation, one part of a floor
-where its title counts two.
+**One key** names a floor everywhere: storey, building, part (`plan_choice.Floor`), each written one way ("Plot 01" is "plot 1"). "Sheet 1 of 4" is no part of a building; two sheets of one floor are its
+parts, and sheets of the set that did not come are asked for.
+
+**A floor with no plan** is one question (`_no_plan`): the floors the folder shows, less those measured, less those another question names. Whatever shows a floor counts: a plan that was left out, a ceiling plan, a
+joist plan, a door schedule, a level printed on a section of that building, one part of a floor where its title counts two. A question about a drawing silences only the floors it names.
 
 **2. The box** is the patch and 8 mm round it. Patches of a drawing:
 

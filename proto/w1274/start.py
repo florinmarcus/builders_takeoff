@@ -40,6 +40,7 @@ from bim.reader.job.plan_choice import (
     choose,
     much_smaller,
     not_in_folder,
+    sheets_not_sent,
 )
 from bim.reader.job.revisions import drop_old
 from bim.reader.job.scale_check import ScaleSaid, check, dimensions
@@ -214,7 +215,7 @@ def settings(job: Job, choice: Choice, scales: dict[str, ScaleSaid]) -> list[dic
         to.mkdir()
         plan = job.one_page(d.page)
         ceiling = job.drawing(p.ceiling) if p.ceiling else None
-        same = [str(job.one_page(o.page)) for o in live if o.said.kind == "floor plan" and o.storey == p.storey and o.page != d.page]
+        same = [str(job.one_page(o.page)) for o in map(job.drawing, p.others) if o.page != d.page and (not p.part or o.said.part in ("", p.part))]      # of this building and part alone
         number = job.page(d.page).block.number or f"{d.page} (no number read)"
         got = {"plan": str(plan), "plan_number": number, "storey": name[0].upper() + name[1:], "plan_box_mm": [round(v, 1) for v in d.box], "scale": s.scale,
                "ceilings": str(job.one_page(ceiling.page) if ceiling else blank_pdf.resolve()), "ceilings_number": job.page(ceiling.page).block.number if ceiling else "none",
@@ -243,7 +244,7 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
     choice = choose(job.pages, {i: len(v) for i, v in values.items()})
     if closed := [f"{f}: {why}" for f, (end, why) in job.ends.items() if end == "asked"]:
         asks.insert(0, Question("a file we could not read", f"{'; '.join(closed)}.", ("it will be sent again, as a PDF", "carry on without it"), "What is in it is in no quantity.", "We carry on without it."))
-    for q in [*asks, *choice.questions, *not_in_folder(job.pages, [f.name for f in job.files])]:
+    for q in [*asks, *choice.questions, *one_a_cause([*sheets_not_sent(job.pages), *not_in_folder(job.pages, [f.name for f in job.files])])]:
         job.ask(q)
     job.step(f"chose {len(choice.plans)} plans", t)
     t = time.time()
@@ -253,7 +254,7 @@ def main(folder: Path, out: Path, model: str, ai: bool, minutes: float | None) -
         page = job.page(d.page)
         scales[d.id] = check(values.get(d.id) or job.dimensions(d.id), d.scales, page.view.paper, page.block.size)
         if scales[d.id].doubts:
-            doubts.append(scale_question(d, scales[d.id], f"the {p.storey} floor" + (f" of {p.building}" if p.building else "")))
+            doubts.append(scale_question(d, scales[d.id], str(p.floor)))
     small = much_smaller([(p, job.drawing(p.drawing), scales[p.drawing].scale) for p in choice.plans])
     for q in [*one_a_cause(doubts), *small]:
         job.ask(q)

@@ -110,6 +110,7 @@ class Question:
     meanwhile: str
     where: tuple[tuple[str, Box | None], ...] = ()       # page id, box
     about: tuple[str, ...] = ()                          # the drawings it settles, by id: their end in the ledger
+    floors: tuple[tuple[str, str, str], ...] = ()        # storey, building, part: the floors its words name
     stage: str = "drawings sorted"
 
 
@@ -119,7 +120,8 @@ def one_a_cause(asks: Iterable[Question]) -> list[Question]:
     for q in asks:
         had = out.get(q.cause)
         out[q.cause] = q if had is None else replace(had, **{f: getattr(had, f) if getattr(q, f) in getattr(had, f) else f"{getattr(had, f)} {getattr(q, f)}" for f in ("unclear", "changes", "meanwhile")},
-                                                     choices=tuple(dict.fromkeys(had.choices + q.choices)), where=tuple(dict.fromkeys(had.where + q.where)), about=tuple(dict.fromkeys(had.about + q.about)))
+                                                     choices=tuple(dict.fromkeys(had.choices + q.choices)), where=tuple(dict.fromkeys(had.where + q.where)), about=tuple(dict.fromkeys(had.about + q.about)),
+                                                     floors=tuple(dict.fromkeys(had.floors + q.floors)))
     return list(out.values())
 
 
@@ -319,7 +321,14 @@ def settled(pages: Sequence[Page]) -> list[Page]:
             houses.setdefault(x.maker, set()).add(x.building)
     one = len(houses) > 1 and all(len(h) == 1 for h in houses.values())
 
+    sheets: dict[tuple, set[int]] = {}
+    for x in said_:
+        if x.sheet[0]:
+            sheets.setdefault((x.kind, x.storeys, x.building, x.purpose, x.status), set()).add(x.sheet[0])
+
     def told(s: Said) -> Said:
+        if s.sheet[0] and not s.part and len(sheets.get((s.kind, s.storeys, s.building, s.purpose, s.status), ())) > 1:      # two sheets of one floor: its parts
+            s = replace(s, part=f"sheet {s.sheet[0]}")
         return replace(s, storeys=tuple(dict.fromkeys(floor_of(x, zero) for x in s.storeys)), building="" if one and s.maker else s.building, maker="" if one else s.maker)
     return [replace(p, ground=zero, drawings=tuple(replace(d, said=told(d.said)) for d in p.drawings)) for p in pages]
 

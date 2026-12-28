@@ -7,6 +7,7 @@ import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
+from typing import NamedTuple
 
 from bim.reader.job.drawing_list import (
     CODE,
@@ -27,7 +28,6 @@ from bim.reader.job.storeys import (
     WORDS,
     floor_of,
     height,
-    number_of,
     storeys_in,
 )
 from bim.reader.job.title_block import within
@@ -38,11 +38,12 @@ LEAST_M2 = 10.0                 # no floor of a building is smaller
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
 ROOMS = 2                       # a floor plan prints so many room names, or it is asked about
 NEVER = 9
-LEVEL_WORDS = 5                 # a level printed on a section has no more words
+LEVEL_WORDS = 7                 # a level printed on a section has no more words, its height counted
+LEVEL_MARK = re.compile(r"^l(?:evel|vl)?\s*-?\d{1,2}\s+[+-]?\s*\d+\.\d{2,3}\b")      # "L3 +9.000"
 HANDED = ("section", "elevation", "schedule", "roof plan", "structure plan", "foundation plan", "detail")      # for the steps after this one
 OTHER = ("site plan", "3d view", "other")                                                                      # no floor in them
 FLAT = re.compile(r"^(?:flat|apartment|unit|type)\b")            # never the name of the only building there is
-SHOWN = ("floor plan", "ceiling plan", "structure plan")                                                        # a storey in such a title: that floor is there
+NO_FLOOR = ("site plan", "foundation plan", "other", "")         # a storey by such a drawing does not say that floor is there
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,10 @@ class Plan:
     why: str
     others: tuple[str, ...] = ()
     ceiling: str = ""
+
+    @property
+    def floor(self) -> Floor:
+        return Floor(self.storey, self.building, self.part)
 
 
 @dataclass
@@ -70,16 +75,44 @@ class Choice:
         out |= {i: ("asked", q.cause) for q in self.questions for i in q.about}
         out |= {h["drawing"]: ("handed on", h["kind"]) for h in self.handed_on}
         for p in self.plans:
-            out |= {p.drawing: ("used", f"the plan of {_floor(p.storey, p.building, p.part)}")} | ({p.ceiling: ("used", f"the ceiling plan of {_floor(p.storey, p.building)}")} if p.ceiling else {})
+            out |= {p.drawing: ("used", f"the plan of {p.floor}")} | ({p.ceiling: ("used", f"the ceiling plan of {Floor(p.storey, p.building)}")} if p.ceiling else {})
         return out
 
 
-def _floor(storey: str, house: str = "", part: str = "") -> str:
-    return (storey if re.search(r"\d", storey) else f"the {storey} floor") + (f" of {house}" if house else "") + (f", part {part}" if part else "")
+class Floor(NamedTuple):
+    """The one key for a floor, in the choice, the questions, the settings and the scale: `said` writes building and part one way."""
+    storey: str
+    house: str = ""
+    part: str = ""
+
+    def __str__(self) -> str:
+        return (self.storey if re.search(r"\d", self.storey) else f"the {self.storey} floor") + (f" of {self.house}" if self.house else "") + (f", part {self.part}" if self.part else "")
+
+    def covers(self, o: Floor) -> bool:
+        """A plan of the whole floor covers its parts and houses; and a floor shown with no house or part is shown by any plan of it."""
+        return self.storey == o.storey and (not self.house or not o.house or self.house == o.house or o.house.split(" ")[-1] in _houses(self.house) and self.house.split(" ")[0] == o.house.split(" ")[0]) and (not self.part or not o.part or self.part == o.part)
+
+
+def _houses(house: str) -> list[str]:
+    return house.partition(" ")[2].split(", ")
+
+
+def _keys(d: Drawing) -> tuple[Floor, ...]:
+    return tuple(Floor(s, d.said.building, d.said.part) for s in d.said.storeys)
+
+
+def _named(d: Drawing) -> str:
+    return d.title if storeys_in(d.title) else (d.title or d.id) + _floors_named([d])
+
+
+def _floors_named(drawings: Iterable[Drawing]) -> str:
+    """The floors those drawings name, for the words of a question: only a floor it names is asked about by it."""
+    got = dict.fromkeys(str(f) for d in drawings for f in _keys(d))
+    return f" (named there: {', '.join(got)})" if got else ""
 
 
 def _shows(d: Drawing) -> tuple:
-    return d.said.kind, d.said.storeys, d.said.part, d.said.building.lower(), d.said.status
+    return d.said.kind, d.said.storeys, d.said.part, d.said.building, d.said.status
 
 
 def _where(drawings: Iterable[Drawing]) -> dict:
@@ -96,10 +129,9 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
     drawings = [d for p in pages if not p.instead for d in p.drawings]
     plans, ceilings = _usable(drawings, "floor plan", out), _usable(drawings, "ceiling plan", out)
     _not_usable(pages, drawings, plans, out)
-    asked = set(out.ends()) if out.questions else set()
     roofs: dict[tuple[str, str], tuple[Drawing, str]] = {}
     for (house, storey), group in _floors(ceilings, plans).items():
-        at = _floor(storey, house)
+        at = str(Floor(storey, house))
         chosen, _ = _pick(at, group, dims, byp, out)
         for _, same in chosen:
             roofs.setdefault((house, storey), (same[0], at))
@@ -117,9 +149,11 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
                                       "Rooms may be missing from the plan.", "They are left out.", tuple((p.id, _round(hull(p.stray))) for p in cut.values())))
     used = {p.ceiling for p in out.plans}
     alone = [d for d, _ in roofs.values() if d.id not in used]
-    out.questions += _no_plan(pages, out.plans, alone, asked)
+    out.questions += _no_plan(pages, out.plans, out.questions)
     seen = {i for q in out.questions for i in q.about}
-    out.left_out += [(d.id, "a ceiling plan that says no floor, or of a floor that is measured by its houses") for d in alone if d.id not in seen]
+    if alone := [d for d in alone if d.id not in seen]:
+        out.questions.append(Question("which building a ceiling plan is of", f"{', '.join(_named(d) for d in alone)}: that floor is measured for more than one building.", ("all of them", *dict.fromkeys(p.building for p in out.plans if p.building)),
+                                      "The ceilings of these floors.", "No ceiling plan is used.", **_where(alone)))
     if not out.plans and not out.questions:
         out.questions.append(Question("no floor plan", "No drawing in the folder reads as a floor plan with a floor's name.", ("the plans will be sent", "one of these is a floor plan"),
                                       "Everything: rooms, walls and doors are measured from floor plans.", "Nothing is measured.", tuple((p.id, None) for p in pages if not p.instead)[:4]))
@@ -155,17 +189,17 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
                 and (d.named_by == "the sheet's title" or d.scale_by == "by its title")            # else a bare word: a floor that has no plan shows below
                 and (d.said.storeys or has(plain(d.title), ["floor", "floors"]) and not any(o.page == d.page and o.said.kind == "floor plan" and o.box for o in drawings))]      # "Floor Plans" over them all; "Tree Plan"
     if unplaced:
-        out.questions.append(Question("a plan we cannot find on its sheet", f"{', '.join(d.title or d.id for d in unplaced)}: the sheet says so, and we find no drawing there that is one plan.",
-                                      ("show us where it is", "leave it out"), "Whether the right plan is measured.", "It is left out.", **_where(unplaced)))
+        out.questions.append(Question("a plan we cannot find on its sheet", f"{', '.join(_named(d) for d in unplaced)}: the sheet says so, and we find no drawing there that is one plan.",
+                                      ("show us where it is", "leave it out"), "Whether the right plan is measured.", "It is left out.", **_where(unplaced), floors=tuple(f for d in unplaced for f in _keys(d))))
     mixed = [d for d in drawings if d.said.kind == MIXED]
     if mixed:
-        out.questions.append(Question("a sheet of several drawings we cannot tell apart", f"{len(mixed)} sheet(s) or parts of one show several drawings, with no title we can read by each.", ("show us the floor plans on them", "carry on without them"),
-                                      "A plan of a floor may be among them.", "We carry on without them.", **_where(mixed)))
+        out.questions.append(Question("a sheet of several drawings we cannot tell apart", f"{len(mixed)} sheet(s) or parts of one show several drawings, with no title we can read by each{_floors_named(mixed)}.", ("show us the floor plans on them", "carry on without them"),
+                                      "A plan of a floor may be among them.", "We carry on without them.", **_where(mixed), floors=tuple(f for d in mixed for f in _keys(d))))
     out.left_out += [(d.id, "a ceiling plan that does not say which one floor it is of") for d in drawings if d.said.kind == "ceiling plan" and not d.storey]
     lost = [d for d in plans if not d.storey]
     if lost:
-        out.questions.append(Question("which floor a plan shows", f"{len(lost)} plan(s) do not say which one floor they show.", (*STOREYS, "more than one", "no floor of this job"),
-                                      "Whether these floors are measured at all.", "They are not measured.", **_where(lost)))
+        out.questions.append(Question("which floor a plan shows", f"{len(lost)} plan(s) do not say which one floor they show{_floors_named(lost)}.", (*STOREYS, "more than one", "no floor of this job"),
+                                      "Whether these floors are measured at all.", "They are not measured.", **_where(lost), floors=tuple(f for d in lost for f in _keys(d))))
     byp = {p.id: p for p in pages}
     for d in drawings:
         if d.said.kind in HANDED:
@@ -181,8 +215,8 @@ def _floors(drawings: Iterable[Drawing], rivals: Iterable[Drawing] = ()) -> dict
     of = list(rivals) or ds
     out: dict[tuple[str, str], list[Drawing]] = {}
     for d in ds:
-        here, all_ = ({o.said.building.lower() for o in of if o.said.building and (o.storey == d.storey or every)} for every in (False, True))
-        house = d.said.building.lower() or (next(iter(here or all_)) if len(here or all_) == 1 and not FLAT.match(next(iter(here or all_))) else "")
+        here, all_ = ({o.said.building for o in of if o.said.building and (o.storey == d.storey or every)} for every in (False, True))
+        house = d.said.building or (next(iter(here or all_)) if len(here or all_) == 1 and not FLAT.match(next(iter(here or all_))) else "")
         out.setdefault((house, d.storey), []).append(d)
     for storey in {s for _, s in out}:                               # a plan of the whole floor covers the plans of its flats and houses
         inside = [k for k in out if k[1] == storey and k[0]]
@@ -198,17 +232,25 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mappin
         out.left_out += [(d.id, f"existing, and there is a proposed plan of {where}") for d in group if d.said.status == "existing"]
         group = [d for d in group if d.said.status != "existing"]
     least = min(d.said.rank for d in group)
-    best, spare = [d for d in group if d.said.rank == least], [d for d in group if d.said.rank > least]
-    out.left_out += [(d.id, f"{d.said.purpose}: {where} has a better plan") for d in spare]
     parts: dict[str, list[Drawing]] = {}
-    for d in best:
-        parts.setdefault(d.said.part, []).append(d)
-    if len(parts) > 1 and "" in parts:                                # a plan of the whole floor and plans of its parts: the whole one, and ask
-        parts = {"": best}
+    if any(d.said.rank == least and not d.said.part for d in group):       # a plan of the whole floor, with plans of its parts or without: the whole one, and ask
+        parts[""] = [d for d in group if d.said.rank == least]
+    else:                                                             # each part its own best plan
+        for d in group:
+            if d.said.part and d.said.rank == min(o.said.rank for o in group if o.said.part == d.said.part):
+                parts.setdefault(d.said.part, []).append(d)
+    used = {d.id for same in parts.values() for d in same}
+    spare = [d for d in group if d.id not in used]
+    whole = [d for d in spare if not d.said.part]
+    if "" not in parts and len(parts) == 1 and whole:                 # part 1 has a better plan, and nothing but a poorer one shows the rest
+        (part, same), = parts.items()
+        out.questions.append(Question("a plan of a part, and a poorer one of the whole floor", f"The {same[0].said.purpose} plan of {where} shows part {part} only; {', '.join(d.title or d.id for d in whole)} shows more.", ("the part is all there is to measure", "measure from the other one", "a plan of the rest will be sent"),
+                                      f"The rest of {where}.", f"Part {part} is measured.", **_where([same[0], *whole])))
+    out.left_out += [(d.id, f"{d.said.purpose}: {where} has a better plan") for d in spare]
     got = []
     for part, same in sorted(parts.items()):
         most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none. What words name goes before what a picture looks like
-        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and max(n for n, _ in d.scales) <= DETAIL, d.named_by == "the AI", 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
+        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and max(n for n, _ in d.scales) <= DETAIL, d.named_by == "the AI", bool(d.said.doubt), 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
     return got, spare
 
 
@@ -219,7 +261,7 @@ def _weight(d: Drawing, pages: Mapping[str, Page]) -> tuple:
 
 
 def _one_floor(house: str, storey: str, group: list[Drawing], dims: Mapping[str, int], byp: Mapping[str, Page], roofs: Mapping[tuple[str, str], tuple[Drawing, str]], out: Choice) -> None:
-    where = _floor(storey, house)
+    where = str(Floor(storey, house))
     chosen, spare = _pick(where, group, dims, byp, out)
     for part, same in chosen:
         one = same[0]
@@ -251,57 +293,64 @@ def _printed(p: Page, box: Box | None = None) -> dict[str, Box]:
     out: dict[str, Box] = {}
     room = (box[0] - 60, box[1] - 30, box[2] + 60, box[3] + 30) if box else (0.0, 0.0, p.view.width, p.view.height)
     for t in p.view.texts:
-        words = [w for w in re.findall(r"[^\W\d_][\w&'-]*|[^\s\w]*\d\S*", plain(t.text))]
+        low = plain(t.text)
+        words = re.findall(r"[^\W\d_][\w&'-]*|[^\s\w]*\d\S*", low)
         if not words or len(words) > LEVEL_WORDS or not within(t.box, room):
             continue
-        low = plain(t.text)
-        if has(low, WORDS["level_words"]) or has(low, ["floor"]) and all(re.search(r"\d", w) or w in STOREY_WORDS for w in words):
+        if has(low, WORDS["level_words"]) or LEVEL_MARK.match(low) or has(low, ["floor"]) and all(re.search(r"\d", w) or w in STOREY_WORDS for w in words):
             for s in storeys_in(t.text):
                 out.setdefault(floor_of(s, p.ground), t.box)
     return out
 
 
-def _no_plan(pages: Sequence[Page], plans: Sequence[Plan], ceilings: Sequence[Drawing], asked: set[str]) -> list[Question]:
-    """A floor the folder shows, and no plan of it is measured: whatever shows it, one question. A measured plan of the whole floor covers its parts and
-    houses. `asked`: drawings a question shows already."""
-    have = {x for p in plans for x in ((p.storey, p.building, p.part), (p.storey, "", p.part), (p.storey, p.building, ""), (p.storey, "", ""))}
-    whole = {(p.storey, b) for p in plans if not p.part for b in (p.building, "")}
-    covered = {p.storey for p in plans if not p.part and not p.building}
-    lost: dict[str, tuple[dict[str, None], list[tuple[str, Box | None]], list[str]]] = {}
+@dataclass
+class _Lost:
+    why: dict[str, None] = field(default_factory=dict)
+    at: list[tuple[str, Box | None]] = field(default_factory=list)
+    ids: list[str] = field(default_factory=list)
 
-    def add(floor: str, why: str, at: tuple[str, Box | None], i: str = "") -> None:
-        a, b, c = lost.setdefault(floor, ({}, [], []))
-        a[why] = None
-        b.append(at)
-        c.append(i)
-    known = {(s, d.said.building.lower(), d.said.part) for p in pages for d in p.drawings if d.id in asked for s in d.said.storeys}
+
+def _shown(pages: Sequence[Page], plans: Sequence[Plan]) -> dict[Floor, _Lost]:
+    """Every floor the folder shows, whatever shows it: a title, a level on a section or an elevation, "part 1 of 2"; with the reason and the place."""
+    out: dict[Floor, _Lost] = {}
+
+    def add(floor: Floor, why: str, at: tuple[str, Box | None], i: str = "") -> None:
+        got = out.setdefault(floor, _Lost())
+        got.why[why] = None
+        got.at.append(at)
+        got.ids += [i] if i else []
     for p in pages:
+        cut = [d for d in p.drawings if d.said.kind in ("section", "elevation")] if not p.instead else []
         for d in p.drawings:
-            if d.said.kind not in SHOWN and not has(plain(d.title), ["plan", "plans", "layout", "layouts"]) or d.said.kind in ("site plan", "foundation plan", "schedule"):
-                continue
-            for s in d.said.storeys:
-                key = (s, d.said.building.lower(), d.said.part)
-                if s not in covered and key[:2] not in whole and key not in have and key not in known:
-                    how = ("not to scale" if not d.to_scale else "demolition" if d.said.rank >= NEVER else "not found on its sheet" if d.box is None else "left out") if d.said.kind == "floor plan" else ""
-                    add(_floor(*key), f"its plan is {how}" if how else f"a {d.said.kind} shows it", (d.page, d.box), d.id)
-    there = {p.storey for p in plans} | {s for s, _, _ in known}
-    for p in pages:
-        if not p.instead and any(d.said.kind in ("section", "elevation") for d in p.drawings):
-            for s, box in _printed(p).items():
-                if number_of(s) is None and s not in there:
-                    add(_floor(s), "a section or an elevation prints its level", (p.id, _round(box)))
-    named = {d.id: d for p in pages for d in p.drawings}
+            for floor in _keys(d) if d.said.kind not in NO_FLOOR else ():
+                if d.said.kind == "floor plan":
+                    how = "not to scale" if not d.to_scale else "demolition" if d.said.rank >= NEVER else "not found on its sheet" if d.box is None else "left out"
+                    add(floor, f"its plan is {how}", (d.page, d.box), d.id)
+                elif d.said.kind:
+                    add(floor, f"a {d.said.kind} shows it", (d.page, d.box), d.id)
+        found: set[str] = set()
+        for house, box in [*((d.said.building, d.box) for d in cut if d.box), *([(next(iter(of)) if len(of := {d.said.building for d in cut}) == 1 else "", None)] if cut else [])]:
+            for s, at in _printed(p, box).items():
+                if box or s not in found:
+                    found.add(s)
+                    add(Floor(s, house), "a section or an elevation prints its level", (p.id, _round(at)))
+    drawing = {d.id: d for p in pages for d in p.drawings}
     for p in plans:                                                  # "part 1 of 2", and no part 2
-        n = named[p.drawing].said.parts
-        got = {o.part for o in plans if (o.storey, o.building) == (p.storey, p.building)}
-        for k in range(1, n + 1):
-            if p.part.isdigit() and str(k) not in got and (p.storey, p.building, str(k)) not in known:
-                add(_floor(p.storey, p.building, str(k)), f"a plan says it is one of {n} parts", (named[p.drawing].page, named[p.drawing].box))
+        d = drawing[p.drawing]
+        for k in range(1, d.said.parts + 1) if p.part.isdigit() else ():
+            add(p.floor._replace(part=str(k)), f"a plan says it is one of {d.said.parts} parts", (d.page, d.box))
+    return out
+
+
+def _no_plan(pages: Sequence[Page], plans: Sequence[Plan], asks: Iterable[Question]) -> list[Question]:
+    """The floors the folder shows, less those measured, less those a question names: one question. A drawing that a question is about names no floor by that."""
+    have = [p.floor for p in plans] + [Floor(*f) for q in asks for f in q.floors]
+    lost = {f: x for f, x in _shown(pages, plans).items() if not any(h.covers(f) for h in have)}
     if not lost:
         return []
-    said = "; ".join(f"{floor} ({', '.join(why)})" for floor, (why, _, _) in lost.items())
+    said = "; ".join(f"{floor} ({', '.join(x.why)})" for floor, x in lost.items())
     return [Question("a floor with no plan", f"No plan is measured for {said}.", ("measure from this one", "nothing to do on it", "a plan will be sent"), "These floors are in no quantity.", "They are left out.",
-                     tuple(dict.fromkeys(at for _, b, _ in lost.values() for at in b)), tuple(dict.fromkeys(i for _, _, c in lost.values() for i in c if i)))]
+                     tuple(dict.fromkeys(at for x in lost.values() for at in x.at)), tuple(dict.fromkeys(i for x in lost.values() for i in x.ids)), floors=tuple(lost))]
 
 
 def much_smaller(chosen: Sequence[tuple[Plan, Drawing, float | None]]) -> list[Question]:
@@ -310,13 +359,29 @@ def much_smaller(chosen: Sequence[tuple[Plan, Drawing, float | None]]) -> list[Q
     small = [(p, d) for p, d, a in real if a < max(SMALL * max(x for *_, x in real), LEAST_M2 * 1e6)]
     if not small:
         return []
-    names = ", ".join(_floor(p.storey, p.building, p.part) for p, _ in small)
+    names = ", ".join(str(p.floor) for p, _ in small)
     return [Question("a plan much smaller than the others", f"The plan of {names} is less than a third of the size of the largest plan, or under {LEAST_M2:.0f} m2.", ("it is the whole floor", "it is a detail, or one room or flat: leave it out"),
                      "Whether these are floors at all.", "They are measured.", **_where(d for _, d in small))]
 
 
 def _round(b: Box) -> Box:
     return (max(0.0, b[0] - 40), max(0.0, b[1] - 30), b[2] + 40, b[3] + 30)
+
+
+def sheets_not_sent(pages: Sequence[Page]) -> list[Question]:
+    """"Sheet 1 of 4" and "sheet 2 of 4": 3 and 4 are not in the folder."""
+    seen: dict[int, dict[int, tuple[str, Box | None]]] = {}
+    for p in pages:
+        for d in p.drawings:
+            n, of = d.said.sheet
+            if of:
+                seen.setdefault(of, {}).setdefault(n, (d.page, d.box))
+    gone = {of: [n for n in range(1, of + 1) if n not in got] for of, got in seen.items()}
+    if not any(gone.values()):
+        return []
+    said = "; ".join(f"sheet {', '.join(map(str, ns))} of {of}" for of, ns in gone.items() if ns)
+    return [Question("a sheet that is not in the folder", f"By the titles, {said} is not in the folder.", ("it will be sent", "carry on without it"), "What only that sheet says is in no quantity.", "We carry on without it.",
+                     tuple(at for of, got in seen.items() if gone[of] for at in got.values()))]
 
 
 def not_in_folder(pages: Sequence[Page], files: Iterable[str] = ()) -> list[Question]:
@@ -356,4 +421,4 @@ def _tight(b: Box) -> Box:
 
 assert set(KINDS) == {*HANDED, "floor plan", "ceiling plan", "site plan", "3d view"}, "a kind with no end"
 
-__all__ = ["HANDED", "Choice", "Plan", "choose", "much_smaller", "not_in_folder"]
+__all__ = ["HANDED", "Choice", "Floor", "Plan", "choose", "much_smaller", "not_in_folder", "sheets_not_sent"]
