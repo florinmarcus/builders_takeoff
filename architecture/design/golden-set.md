@@ -12,7 +12,7 @@ flowchart LR
     s5["5. estimator team<br/>measures our own lines"] --> s4
     s6["6. which standard:<br/>NRM 1 or NRM 2"] -.->|"no scorer uses it yet"| s4
     s7["7. a job with no firm quantities:<br/>our lines only"] --> cal
-    s4 -->|"first key: Florin approves;<br/>a change: red team, then the manager"| cal[("calibrated/")]
+    s4 -->|"first key: Florin approves;<br/>a change: a person checked ours,<br/>or red team, then the manager"| cal[("calibrated/")]
 ```
 
 1. **Ideal set** (by hand from Florin's own terminal with the `bt-answer-key` profile, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
@@ -95,9 +95,16 @@ flowchart LR
    another version. The older top-level folders (`expected/`, `expected-v2/` to `expected-v6/`) and `old/` are
    history that nothing reads; never score from them.
 
+   <a id="a-person-checked-it"></a>
+   **Changing a line: a person checked ours** ([ADR 0127](../../decisions/0127-a-result-a-person-checked-becomes-the-calibrated-number.md), decided, not built: the build knows only the red
+   team's pass). A line of ours that a person has checked on the drawing becomes the calibrated number, as a test keeps a checked result. The record says the line, the
+   picture and the day, and how it is measured by NRM 1; the firm's figure stays beside it. It guards against change and is no proof that we are right: a match is reported
+   as "same as the checked result", apart from the rest. Never on a holdout job. Writing such a change into `calibrated/` needs
+   Florin's own words: his standing yes (point 6) is for a red team's pass only. Where nobody has looked, the way below holds.
+
    **Changing an approved calibrated take-off**
    ([ADR 0111](../../decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md), Florin 22 Dec: "I'd
-   rather trust Red Team than myself"). A line changes only by this route:
+   rather trust Red Team than myself"). Where no person has checked our line on the drawing, it changes only by this route:
 
    1. **A fresh measure from the drawings.** Two measures are independent only if they come from separate
       sources: shared dimensions, one schedule reading, or one session's file count as one measure.

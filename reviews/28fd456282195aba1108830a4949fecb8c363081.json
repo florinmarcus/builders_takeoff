@@ -1,0 +1,65 @@
+{
+  "tree": "28fd456282195aba1108830a4949fecb8c363081",
+  "head": "d43a51c22b511391fd1e27f4276b20625cba6742",
+  "base": "5632bcd9ba489d930bada05caa56586c4393f88d",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T17:38:37Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.13.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "Lines 65-66 still say no line in the calibrated take-off changes without a red team's pass. That contradicts ADR 0127 and the new text in golden-set.md, where a person's check of our line is a second way. A session reading only evals.md would act on the old rule.",
+      "fix": "Say that a calibrated line changes by a red team's pass, or when a person has checked our line on the drawing (ADR 0127, decided, not built). Link to golden-set.md#a-person-checked-it."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "problem": "Line 55, the row \"Changing an approved calibrated take-off\", still says a line changes only after a fresh measure, a scope check and a red team's pass. That contradicts ADR 0127.",
+      "fix": "Add the second way to that row: a person checked our line on the drawing (ADR 0127, not built, P343; never on a holdout job). Limit the fresh measure, scope check and red team route to lines no person has checked."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/golden-set.md",
+        "decisions/0127-a-result-a-person-checked-becomes-the-calibrated-number.md",
+        "requirements/briefs/W4.13.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "Lines 65-66 still say no line in the calibrated take-off changes without a red team's pass. That contradicts ADR 0127 and the new text in golden-set.md, where a person's check of our line is a second way. A session reading only evals.md would act on the old rule.",
+          "fix": "Say that a calibrated line changes by a red team's pass, or when a person has checked our line on the drawing (ADR 0127, decided, not built). Link to golden-set.md#a-person-checked-it."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "problem": "Line 55, the row \"Changing an approved calibrated take-off\", still says a line changes only after a fresh measure, a scope check and a red team's pass. That contradicts ADR 0127.",
+          "fix": "Add the second way to that row: a person checked our line on the drawing (ADR 0127, not built, P343; never on a holdout job). Limit the fresh measure, scope check and red team route to lines no person has checked."
+        }
+      ],
+      "seconds": 25.5,
+      "tokens": {
+        "input": 218394,
+        "output": 3461
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 25.5,
+  "tokens": {
+    "input": 218394,
+    "output": 3461
+  }
+}

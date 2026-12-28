@@ -1,0 +1,45 @@
+{
+  "tree": "851d13113374f0fb29fcbec791be334166b231a8",
+  "head": "98db1b8f6dc55238351c60a2f0b1c06e2c35d523",
+  "base": "5632bcd9ba489d930bada05caa56586c4393f88d",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T17:47:53Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.13.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/golden-set.md",
+        "architecture/design/rules-register.md",
+        "decisions/0127-a-result-a-person-checked-becomes-the-calibrated-number.md",
+        "requirements/briefs/W4.13.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.0,
+      "tokens": {
+        "input": 93139,
+        "output": 2173
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 17.1,
+  "tokens": {
+    "input": 93139,
+    "output": 2173
+  }
+}

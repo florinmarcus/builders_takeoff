@@ -74,4 +74,5 @@ becomes a question.
 | W4.10 | Biggest money first: principle 9, its detail on the questions page, ADR 0124; the code is P340 | manager | done (28 Dec) |
 | W4.11 | The whole effort ranked by money: [where the money is](../architecture/results/money.md), the order above, the parking lot | manager | done (28 Dec) |
 | W4.12 | [Discovery](../architecture/design/discovery.md) gets a design page; every agent's answer says where it stands (AGENTS.md, rule 8) | manager | done (28 Dec) |
+| W4.13 | A result a person has checked on the drawing becomes the calibrated number: [the rule](../architecture/design/golden-set.md#a-person-checked-it); the code is P343 | manager | done (28 Dec) |
 | W1.292 | The small house with a person's twelve answers: [the result](../architecture/results/first-lists.md#the-small-house-with-a-persons-answers-w1292-28-dec-2026) | manager | done (28 Dec) |
