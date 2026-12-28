@@ -13,7 +13,14 @@ from bim.reader.job.level_sheet import TextItem
 from bim.reader.job.page_view import patches_of, thick, view
 from bim.reader.job.storeys import WORDS, ground_level, storeys_in
 from bim.reader.job.title_block import later, read_block
-from bim.reader.job.titles import is_title, joined_title, kinds_in, said, scales_in
+from bim.reader.job.titles import (
+    is_title,
+    joined_title,
+    kinds_in,
+    odd_scale,
+    said,
+    scales_in,
+)
 from tests.front_door_sheets import (
     A1,
     MM,
@@ -785,7 +792,7 @@ def test_one_odd_scale_beside_a_normal_one_keeps_none(tmp_path):
 
 
 @pytest.mark.parametrize("cell,scales", [
-    ("1 : 50 / 100", ()), ("1 : 50, 100", ()), ("1:50 / 100 / 200", ()), ("1:50 B", ()), ("1:50 \u2013 100", ()), ("1:50 @ A1 / 100 @ A3", ()),
+    ("1 : 50 / 100", ()), ("1 : 50, 100", ()), ("1:50 / 100 / 200", ()), ("1:50 B", ()), ("1:50 @ A1 / 100 @ A3", ()),
     ("1:200, A3", ((200, ""),)), ("1:50 @ A1 / 1:100 @ A3", ((50, "A1"), (100, "A3"))), ("1:50 & 1:100", ((50, ""), (100, ""))), ("1:50 1 of 2", ((50, ""),)),
 ])
 def test_a_scale_is_read_in_full_or_not_at_all(tmp_path, cell, scales):
@@ -794,6 +801,10 @@ def test_a_scale_is_read_in_full_or_not_at_all(tmp_path, cell, scales):
     for k, (own, note) in enumerate((("Ground Floor Plan", cell), (f"Ground Floor Plan {cell}", ""), ("Ground Floor Plan", f"Plan drawn {cell}"))):
         d = next(d for d in only(tmp_path, one("Ground Floor Plan", own=own, note=note, bscale="1 : 20"), f"{k}.pdf").drawings if d.box)
         assert (d.scales, d.scale_by) == (scales, "by its title" if scales else f"not read: {note or own}")
+
+
+def test_a_long_dash_joins_a_code_to_a_scale():
+    assert odd_scale("1:50 \u2013 100") and not odd_scale("1:50 \u2013 1:100")
 
 
 @pytest.mark.parametrize("own,note,scale", [("Typical Wall Details [1of2] [1:5]", "", 5), ("Typical Wall Details [2of2] [1:5]", "", 5), ("Existing location plan", "1:200, A3", 200), ("Proposed location plan", "1:200, A3", 200)])
