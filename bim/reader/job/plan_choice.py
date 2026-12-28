@@ -107,6 +107,11 @@ def _named(d: Drawing) -> str:
     return d.title if storeys_in(d.title) else (d.title or d.id) + _floors_named([d])
 
 
+def _unknown(drawings: Iterable[Drawing]) -> str:
+    """Those that name a level nobody knows, and what else their sheet says."""
+    return "".join(f' "{d.title}" names a level we do not know' + "".join(f", and {by} says {what}" for by, what in d.against) + "." for d in drawings if d.said.unknown)
+
+
 def _floors_named(drawings: Iterable[Drawing]) -> str:
     """The floors those drawings name, for the words of a question: only a floor it names is asked about by it."""
     got = dict.fromkeys(str(f) for d in drawings for f in _keys(d))
@@ -209,7 +214,7 @@ def _not_usable(pages: Sequence[Page], drawings: Sequence[Drawing], plans: Seque
                                       "The ceilings of that floor.", "They are not used.", **_where(roofs)))
     lost = [d for d in plans if not d.storey]
     if lost:
-        out.questions.append(Question("which floor a plan shows", f"{len(lost)} plan(s) do not say which one floor they show{_floors_named(lost)}.", (*STOREYS, "more than one", "no floor of this job"),
+        out.questions.append(Question("which floor a plan shows", f"{len(lost)} plan(s) do not say which one floor they show{_floors_named(lost)}.{_unknown(lost)}", (*STOREYS, "more than one", "no floor of this job"),
                                       "Whether these floors are measured at all.", "They are not measured.", **_where(lost), floors=tuple(f for d in lost for f in _keys(d))))
     byp = {p.id: p for p in pages}
     for d in drawings:

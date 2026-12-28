@@ -45,6 +45,8 @@
  "no_storey": ["loft conversion", "basement conversion", "loft extension", "basement extension", "first fix", "second fix", "first issue", "second issue"],
  "never_storey": ["first fix", "second fix", "first issue", "second issue"],
  "level_codes": {"b": "basement", "lg": "lower ground", "ug": "upper ground", "0g": "ground", "g": "ground", "gf": "ground"},
+ "no_codes": ["of", "at", "on", "or", "an", "no", "it", "if"],
+ "issues": ["s", "p", "t", "c"],
  "trades": {"s": "structure", "m": "services", "e": "services", "p": "services"},
  "no_volume": ["xx", "zz", "00", "01", "x", "z"],
  "storey_filler": ["floor", "floors", "level", "proposed", "existing", "as", "the", "and", "&", "-"],

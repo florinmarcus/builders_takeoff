@@ -978,3 +978,9 @@ def test_of_two_copies_the_one_whose_file_name_gives_the_number_stays(go):
 def test_a_plan_with_no_scale_gets_no_settings(go):
     got = go(a=ground(bscale="", dims=False))
     assert got.plans == {"ground": "a.pdf"} and "the scale of a plan" in got.asked and got.rec["floors"] == []
+
+
+@pytest.mark.parametrize("ai", [None, ("floor plan", "ground", "")])
+def test_a_plan_of_a_level_nobody_knows_is_asked_whatever_its_sheet_or_the_ai_says(go, ai):
+    got = go(ai=ai, a=one("Ground Floor Plan", own="Level P1 Plan"), b=first())
+    assert set(got.plans) == {"first"} and "names a level we do not know, and the sheet's title says ground" in got.asked["which floor a plan shows"]

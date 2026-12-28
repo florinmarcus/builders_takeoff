@@ -130,7 +130,7 @@ def _column(first: TextItem, texts: Sequence[TextItem], ids: set[int]) -> list[T
         out.append(min(under)[2])
 
 
-ISSUES = {"S": 0, "P": 1, "T": 2, "C": 3}      # shared before any issue, preliminary, tender, construction
+ISSUES = {letter.upper(): k for k, letter in enumerate(WORDS["issues"])}      # shared before any issue, preliminary, tender, construction
 REVISION = re.compile(r"([A-Z]{0,2})(\d{0,3})(?:\.(\d+))?([A-Z]?)")
 
 

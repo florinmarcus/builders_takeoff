@@ -95,7 +95,7 @@ def sheet_said(block: Block) -> Said:
 
 def _on(s: Said, storeys: tuple[str, ...]) -> Said:
     """`s` with the one floor another line gives it, where it names none, or only a level's number; then the two together say which floor that number is."""
-    if len(storeys) != 1 or len(s.storeys) > 1:
+    if len(storeys) != 1 or len(s.storeys) > 1 or s.unknown:
         return s
     if not s.storeys:
         return replace(s, storeys=storeys)
@@ -371,15 +371,15 @@ def _whole(storey: str) -> bool:
 
 def _against(p: Page, d: Drawing, zero: int | None, off: int) -> tuple[tuple[str, str], ...]:
     """What else is printed about a plan's floor or building and says another one: (where, what). Only where no other plan of the sheet is of that floor."""
-    if d.said.kind not in ("floor plan", "ceiling plan") or len(d.said.storeys) != 1:
+    if d.said.kind not in ("floor plan", "ceiling plan") or len(d.said.storeys) != 1 and not d.said.unknown:
         return ()
-    mine = floor_of(d.said.storeys[0], zero)
+    mine = floor_of(d.said.storeys[0], zero) if d.said.storeys else ""
     others = {floor_of(s, zero) for o in p.drawings if o is not d for s in o.said.storeys}
     title = said(p.block.title)
     level, out = coded(p.block.number)[1], []
     level = next((s for s in LEVELS if _whole(s) and LEVELS[s] == LEVELS[level] - off), level) if off and _whole(level) else level
     for by, floors in (("the sheet's title", {floor_of(s, zero) for s in title.storeys}), ("the sheet's number", {level} - {""})):
-        if floors and mine not in floors and not floors & others and all(_whole(s) == _whole(mine) for s in floors):
+        if floors and mine not in floors and not floors & others and (not mine or all(_whole(s) == _whole(mine) for s in floors)):
             out.append((by, " and ".join(sorted(floors))))
     if title.building and d.said.building and title.building != d.said.building and not any(o.said.building == title.building for o in p.drawings):
         out.append(("the sheet's title", title.building))
@@ -397,7 +397,7 @@ def renamed(page: Page, words: dict[str, tuple[str, str, str]]) -> Page:
         hint = not d.named_by
         bare = s.kind == "floor plan" and not s.storeys and not has(plain(d.title), ["floor", "floors", "general arrangement", "ga"])
         if kind and (hint or bare or s.kind in ("", kind)):
-            floors = (storey,) if storey and (hint or not s.storeys or storey in s.storeys) else s.storeys
+            floors = (storey,) if storey and not s.unknown and (hint or not s.storeys or storey in s.storeys) else s.storeys
             if (kind, floors) != (s.kind, s.storeys):
                 d = replace(d, said=replace(s, kind=kind, storeys=floors, status=(status or s.status) if hint else (s.status or status)), named_by="the AI")
         out.append(d)
