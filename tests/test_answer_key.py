@@ -515,8 +515,8 @@ def test_the_judge_scores_an_item_line_against_a_count_and_keeps_other_units_apa
 
 
 # ---------------------------------------------------------------- W4.14 (ADR 0127): a person checked our line
-CHECK = {"by": "owner", "date": "2026-01-31", "picture": "P003, room outlines drawn over the plan", "what": ["outline"],
-         "why_differs": "the firm took the whole floor, walls included"}
+CHECK = {"by": "owner", "date": "2026-01-31", "picture": "P003, room outlines drawn over the plan", "what": "every room's outline",
+         "shows": "outline area", "why_differs": "the firm took the whole floor, walls included"}
 CEILING = "ceiling.unspecified_finish"
 
 
@@ -543,12 +543,12 @@ def test_a_line_a_person_checked_builds_and_shows_the_firms_figure():
     assert AK.check(key) == [] and ln["checked"] == CHECK and ln["quantity"] == 100.0 and ln["firm_quantity"] == 110.0
     md = AK.table(key)
     assert "## Checked by a person" in md
-    assert ("| O2 | 100.0 | 110.0 | owner | 2026-01-31 | P003, room outlines drawn over the plan | outline | "
+    assert ("| O2 | 100.0 | 110.0 | owner | 2026-01-31 | P003, room outlines drawn over the plan | every room's outline | outline area | "
             f"{EV['how']} | the firm took the whole floor, walls included |") in md
     assert "Checked by a person" not in AK.table(AK.build(_base(), _edits()))
 
 
-@pytest.mark.parametrize("field", ["by", "date", "picture", "what", "why_differs"])
+@pytest.mark.parametrize("field", ["by", "date", "picture", "what", "shows", "why_differs"])
 def test_a_check_with_a_part_missing_or_empty_is_refused(field):
     gone = {k: v for k, v in CHECK.items() if k != field}
     for bad in (gone, CHECK | {field: ""}, CHECK | {field: None}, CHECK | {field: "  "}, CHECK | {field: []}):
@@ -601,29 +601,77 @@ def test_a_checked_key_is_not_saved_under_another_jobs_name(tmp_path, monkeypatc
     assert not (tmp_path / "F-003").exists()
 
 
-def test_a_check_covers_only_what_the_look_shows():
-    """An outline shows a floor area; not a height, not a finish, and nothing we have no rule for."""
-    from evals import dictionary as D
-    carpet = "floor_finish.carpet_finish"
-    wall = next(n["id"] for n in D.nodes(D.load()) if n["faces"] == "int_wall" and n["unit"] == "m2" and D.general_node(n["id"]))
-    with pytest.raises(AK.NotAnswerKey, match="O2: checked, but the look does not show its height"):
-        _build_checked(node=wall)
-    with pytest.raises(AK.NotAnswerKey, match="O2: checked, but the look does not show its finish"):
-        _build_checked(node=carpet)
-    with pytest.raises(AK.NotAnswerKey, match="does not show its outline"):
-        _build_checked(checked=CHECK | {"what": ["finish"]})
-    _build_checked(node=wall, checked=CHECK | {"what": ["outline", "height"]})
-    _build_checked(node=carpet, checked=CHECK | {"what": ["outline", "finish"]})
-    with pytest.raises(AK.NotAnswerKey, match="what must list"):
-        _build_checked(checked=CHECK | {"what": ["outline", "all of it"]})
-    for node in ("floor_finish.unspecified_skirting_m", "low_floor.beam_block", "no.such_node"):
-        with pytest.raises(AK.NotAnswerKey, match="no rule yet for what a look shows"):
-            _build_checked(node=node)
+def _at(node, unit, **kw):
+    """A key whose one checked line, and the firm line it replaces, are on this node in this unit."""
+    base = _ceiling_base(node=node)
+    base["lines"][-1]["unit"] = unit
+    return AK.build(base, _edits(ours=[_ours(), _checked(node=node, unit=unit, **kw)]))
 
 
-def test_a_check_lifts_no_other_rule():
+@pytest.mark.parametrize("node, unit, shows", [
+    ("ceiling.plasterboard_board", "m2", "outline area"), ("false_ceiling.general_m2", "m2", "outline area"),
+    ("floor_finish.carpet_finish", "m2", "outline area"), ("low_floor.beam_block", "m2", "outline area"),
+    ("upper_floor.general_m2", "m2", "outline area"), ("floor_finish.unspecified_skirting_m", "m", "run length"),
+    ("int_door.hatch_nr", "nr", "count")])
+def test_a_look_supports_an_outline_area_a_run_or_a_count(node, unit, shows):
+    assert _at(node, unit, checked=CHECK | {"shows": shows})["lines"][-1]["node"] == node
+    for other in set(AK.SHOWS) - {shows}:
+        with pytest.raises(AK.NotAnswerKey, match=f"a look that shows {other} does not support"):
+            _at(node, unit, checked=CHECK | {"shows": other})
+
+
+@pytest.mark.parametrize("node, unit", [
+    ("int_wall.unspecified", "m2"), ("ext_wall.brick", "m2"), ("wall_finish.paint", "m2"),
+    ("floor_finish.skirting_paint_m2", "m2"), ("low_floor.concrete", "m3"), ("frame.steel", "t"), ("ceiling.general_item", "item")])
+def test_no_look_at_a_plan_supports_a_wall_area_a_volume_a_weight_or_an_item(node, unit):
+    for shows in AK.SHOWS:
+        with pytest.raises(AK.NotAnswerKey, match="O2: checked, but no look at a plan shows"):
+            _at(node, unit, checked=CHECK | {"shows": shows})
+
+
+def test_shows_is_from_a_closed_set():
+    for bad in ("height", "finish", ["outline area"]):
+        with pytest.raises(AK.NotAnswerKey, match="shows must be one of"):
+            _build_checked(checked=CHECK | {"shows": bad})
+
+
+def test_a_check_stands_in_for_two_agreeing_methods():
+    one = [AGREE[0] | {"quantity": 100.0}]
+    ln = _build_checked(methods=one)["lines"][-1]
+    assert ln["headline"] is False and ln["scored"] is True              # the tag still means two methods that agree
+    line = _checked(methods=one)
+    del line["checked"]
     with pytest.raises(AK.NotAnswerKey, match="O2: our line whose methods do not agree is a gap"):
-        _build_checked(methods=[])
+        AK.build(_ceiling_base(), _edits(ours=[_ours(), line]))
+
+
+def test_a_check_stands_in_for_the_10_percent_rule_on_every_line_of_the_group():
+    far = _checked(quantity=60.0, methods=[AGREE[0] | {"quantity": 60.0}])
+    assert AK.build(_ceiling_base(), _edits(ours=[_ours(), far]))["lines"][-1]["firm_quantity"] == 110.0
+    bare = {k: v for k, v in far.items() if k != "checked"}
+    with pytest.raises(AK.NotAnswerKey, match="differs from the firm's figure by over 10% and its methods do not agree"):
+        AK.build(_ceiling_base(), _edits(ours=[_ours(), bare]))
+    part = _checked(id="O3", storey="ff", quantity=10.0, methods=[m | {"quantity": 10.0} for m in AGREE])
+    del part["checked"]                                                   # two methods, but no person looked at this part
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_ceiling_base(), _edits(ours=[_ours(), far, part]))
+
+
+def test_a_check_changes_no_gap():
+    def edits(line, gaps=None, **change):
+        old = [_gap(lines=["X3"])]
+        new = gaps or old
+        ch = {"date": "2026-01-31", "why": "a person checked it", "runs_unseen": False,
+              "sha256_before": AK.gaps_sha(old), "sha256_after": AK.gaps_sha(new)} | change
+        return _edits(ours=[_ours(), line], gaps=new, gaps_frozen={"date": "2025-12-21", "sha256": AK.gaps_sha(old)},
+                      gap_changes=[ch] if gaps else [])
+    new = [_gap(lines=["O2"])]
+    with pytest.raises(AK.NotAnswerKey, match="needs date, why and either runs_unseen: true, or"):
+        AK.build(_ceiling_base(), edits(_checked(), new))
+    AK.build(_ceiling_base(), edits(_checked(), new, red_team={"verdict": "pass", "report": "r1", "lines": ["O2"]}))
+    with pytest.raises(AK.NotAnswerKey, match="names line X3, not in the key"):
+        AK.build(_ceiling_base(), edits(_checked()))
+    assert AK.build(_ceiling_base(), edits(_checked(id="X3")))["lines"][-1]["id"] == "X3"    # ours keeps the id the gap names
 
 
 def _judge(tmp_path, monkeypatch, key, ours):
@@ -659,21 +707,31 @@ def test_a_match_with_a_checked_line_is_counted_apart(tmp_path, monkeypatch):
         assert v["ours_only"] == []                                       # ours is matched, not left over
         [c] = v["checked"]
         assert (c["expected_ids"], c["result"], c["difference"], c["with_unchecked"]) == (["O2"], "same", 0.01, [])
+    assert "T-AK01, " + stage + ": 1 same as the checked result, 0 moved from the checked result" in md
     ks = job["keyset"]
     assert (ks["rows_n"], ks["counts"]) == (3, {"found": 2, "not_found": 1})
     assert [(r["id"], r["status"]) for r in ks["checked"]] == [("O2", "found")] and "R6" not in ks["refs"]
     assert "| T-AK01 | draft | 3 | 1/3 = 33% |" in md
-    assert "## Same as the checked result" in md and "| T-AK01 | draft | O2 | 100.0 | 101.0 | +1.0% | same |" in md
+    assert "## Against the checked results" in md and "| T-AK01 | draft | O2 | 100.0 | 101.0 | +1.0% | same |" in md
     assert "checked" not in job["firm_only"]["draft"]
 
 
-@pytest.mark.parametrize("ours, unit, result", [(105.0, "m2", "same"), (106.0, "m2", "moved"), (91.0, "m2", "moved"),
-                                                (100.0, "m", "unit_mismatch"), (None, None, "not_found")])
+@pytest.mark.parametrize("ours, unit, result", [(110.0, "m2", "same"), (111.0, "m2", "moved"), (89.0, "m2", "moved"),
+                                                (100.0, "m", "moved"), (None, None, "moved")])
 def test_a_checked_line_that_moved_is_said(ours, unit, result):
     from evals import expected_judge as EJ
     q = [] if ours is None else [{"id": "Q1", "node": CEILING, "building": "B1", "storey": None, "unit": unit, "value": ours}]
     v = EJ.join({"lines": _build_checked()["lines"]}, q)
     assert v["checked"][0]["result"] == result and v["counts"]["not_found"] == 3 and v["rows_n"] == 3
+
+
+def test_a_miss_leaves_the_bands_too_and_is_counted_as_moved(tmp_path, monkeypatch):
+    res, md = _judge(tmp_path, monkeypatch, _build_checked(), OURS[:2])
+    v = res["jobs"]["T-AK01"]["draft"]
+    assert (v["rows_n"], v["counts"]["not_found"], v["checked"][0]["result"]) == (3, 1, "moved")     # X2 is the one not found
+    assert "- T-AK01, draft: 0 same as the checked result, 1 moved from the checked result" in md
+    assert "| T-AK01 | draft | O2 | 100.0 |  | not found | moved |" in md
+    assert "- T-AK01, keyset: 0 of 1 checked lines found" in md
 
 
 def test_a_row_that_mixes_checked_and_other_lines_goes_apart_and_says_so():

@@ -64,7 +64,7 @@ How each set is built, checked and changed: [the golden set](golden-set.md), for
 
 - The plain judge reads only `takeoff/bt-cloud/calibrated/`, always the latest. A line in it changes by a red team's pass,
   or once [a person has checked our line on the drawing](golden-set.md#a-person-checked-it) (ADR 0127): [the golden set](golden-set.md), step 4.
-  Rows with a checked line are in no band: the report lists them apart, "same as the checked result" (within 5%) or "moved". That guards against change; it is no proof.
+  Rows with a checked line are in no band: the report lists them apart, "same as the checked result" (within 10%) or "moved from the checked result". That guards against change; it is no proof.
 - When the firm's number is presumed right, and what the product's own take-off must be checked against:
   [known blind spots](golden-set.md#known-blind-spots-of-the-estimator-team).
 

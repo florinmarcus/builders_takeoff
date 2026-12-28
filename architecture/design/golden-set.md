@@ -66,7 +66,7 @@ flowchart LR
    and `holes` may change (`flags_only` proves it), into a working folder, approved again there. Our line carries `from` = the firm refs it
    `replaces`. Its `firm_quantity` is the sum of the firm lines it replaces (same unit); our lines that split one
    firm line by storey or block share a `firm_group` and are compared once, on their sum. Over 10% from the firm's
-   figure needs agreeing methods and a gap. **Our lines and removals apply only to the plain judge
+   figure needs agreeing methods and a gap, or [a person's check](#a-person-checked-it). **Our lines and removals apply only to the plain judge
    (`evals.expected_judge`) on a v4 key.** The pair judge headline (`evals.judge_flow`) and the ledger rows built
    from it are unchanged: they still score the drawings-only set. Moving the headline to the answer key is later
    work (P238). Gaps: at most 8, frozen before any run (`answer_key freeze`:
@@ -109,35 +109,38 @@ flowchart LR
 
    ```mermaid
    flowchart LR
-       o["our line in edits.json,<br/>with a checked record"] --> c{"answer_key check:<br/>all five fields? a firm figure beside it?<br/>not a holdout job? did the look<br/>show what the line needs?"}
+       o["our line in edits.json,<br/>with a checked record"] --> c{"answer_key check:<br/>all six fields? a firm figure beside it?<br/>not a holdout job? can such a look<br/>show the line's quantity?"}
        c -- no --> r["refused"]
-       c -- yes --> k[("the key; expected.md lists it<br/>beside the firm's figure")] --> j["plain judge: counted apart,<br/>'same as the checked result'"]
+       c -- yes --> k[("the key; expected.md lists it<br/>beside the firm's figure")] --> j["plain judge: counted apart,<br/>'same as the checked result'<br/>or 'moved from' it"]
    ```
 
    How it looks on the line, invented values:
 
    ```json
    "checked": {"by": "owner", "date": "2026-01-31", "picture": "P003, room outlines drawn over the plan",
-               "what": ["outline"], "why_differs": "the firm took the whole floor, walls included"}
+               "what": "every room's outline, on both floors", "shows": "outline area",
+               "why_differs": "the firm took the whole floor, walls included"}
    ```
 
-   - All five fields, and no other: a name has no place in it. `by` is a role, `owner` or `estimator` (`CHECKED_BY`; an AI is neither). `picture` is what the person had in
-     front of them. How the line is measured, as NRM 1 takes it, stays in the line's own `evidence.how`.
-   - `what` lists what the person looked at: `outline`, `height`, `finish` (what a thing is made of). The line needs (`check_needs`, from the node list):
+   - All six fields, and no other: a name has no place in it. `by` is a role, `owner` or `estimator` (`CHECKED_BY`; an AI is neither). `picture` is what the person had in
+     front of them, `what` what they looked at on it. How the line is measured, as NRM 1 takes it, stays in the line's own `evidence.how`.
+   - **`shows` is what that look can support** (`SHOWS`, `look_shows`), and it must fit the line:
 
-     | The line | Needs |
+     | `shows` | Supports |
      |---|---|
-     | m2 of a floor or a ceiling | `outline` |
-     | m2 of an outside wall, an inside wall or a wall lining | `outline`, `height` |
-     | either, on a node that names what it is made of (carpet, plasterboard) | `finish` too |
-     | anything else (skirting, doors, counts) | refused: no rule yet for what a look shows |
+     | `outline area` | m2 of `ceiling`, `false_ceiling`, `floor_finish`, `low_floor`, `upper_floor`; the ceilings of F-007 are the example |
+     | `run length` | a line in m |
+     | `count` | a line in nr |
+     | nothing does | m2 of a wall, a wall finish or a skirting's face (it needs a height); m3, t, item and any other |
 
+   - **It supports the quantity only.** The finish or type in the node's name stays as it was: nobody has checked it.
    - Refused too: a line that is not ours, one that stands for no firm line, and one with no number or no firm figure in the same unit beside it.
-   - **It lifts no other rule.** Ours over 10% from the firm's figure still needs two methods that agree and a gap; a line measured one way only still needs a gap that names it
-     (P344).
-   - **The plain judge** joins as always, then takes out every row that holds a checked line: it is in no band and no count of the other lines, at any stage. The report
-     lists these rows by themselves, each with the checked number, ours and the difference: "same" within 5% (`METHOD_TOL`, our rule for two measures of one thing), else
-     "moved". A row that also adds up lines nobody checked goes with them, and says so.
+   - **What it stands in for:** two methods that agree, and the rule for ours over 10% from the firm's figure (methods and a gap); `why_differs` says why instead. Where our
+     lines split one firm line, every one of them must be checked. `headline` still means two methods that agree.
+   - **It changes no gap.** That still needs a red team's pass. So where a frozen gap names the firm line ours replaces, our line keeps that line's id.
+   - **The plain judge** joins as always, then takes out every row that holds a checked line, match or miss: it is in no band and no count of the other lines. The report counts
+     them by themselves: within 10% is "same as the checked result", the rest (not found and another unit too) "moved from the checked result", then each with its
+     difference. A row that also adds up lines nobody checked goes with them, and says so.
 
    **Changing an approved calibrated take-off**
    ([ADR 0111](../../decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md), Florin 22 Dec: "I'd
