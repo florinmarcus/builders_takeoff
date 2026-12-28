@@ -108,7 +108,7 @@ def test_a_row_of_a_table_is_no_title(tmp_path):
     ("Ground and Level 1 Plans", ("ground", "level 1")), ("Ground Floor Plan 1 : 50", ("ground",)), ("Plot 2 Level 1 Plan", ("level 1",)), ("Level 1 - 1:100", ("level 1",)),
     ("Level B4 Plan", ("basement 4",)), ("Level B0 Plan", ()), ("Level B1 to B3 Plan", ("basement", "basement 2", "basement 3")), ("Levels B1 & B2 Plan", ("basement", "basement 2")), ("Levels B1, G and 2 Plan", ("basement", "ground", "level 2")),
     ("Level B0 to B2 Plan", ()), ("Level 2 to B1 Plan", ("ground", "basement", "level 2", "level 1")), ("Level G to 2 Plan", ("ground", "level 1", "level 2")), ("Level B1 to 3 Plan", ("basement", "ground", "level 1", "level 2", "level 3")), ("Levels B1, G to 2 Plan", ("basement", "ground", "level 1", "level 2")),
-    ("Ground to Level 3 Plan", ("ground", "level 1", "level 2", "level 3")), ("Lower Ground to Second Floor Plan", ("lower ground", "ground", "first", "second")), ("Level 1, 3 to 5 Plan", ("level 1", "level 3", "level 4", "level 5")), ("Level G to P2 Plan", ()), ("Level 1 & 2 Plan", ("level 1", "level 2")), ("Level P1 Plan", ()), ("Level RF Plan", ()), ("Basement 0 Plan", ("basement",)), ("Basement 4 Plan", ("basement 4",)),
+    ("Ground to Level 3 Plan", ("ground", "level 1", "level 2", "level 3")), ("Lower Ground to Second Floor Plan", ("lower ground", "ground", "first", "second")), ("Level 1, 3 to 5 Plan", ("level 1", "level 3", "level 4", "level 5")), ("Level G to P2 Plan", ()), ("Level Two Plan", ("level 2",)), ("Levels One to Three Plan", ("level 1", "level 2", "level 3")), ("Level 1 & 2 Plan", ("level 1", "level 2")), ("Level P1 Plan", ()), ("Level RF Plan", ()), ("Basement 0 Plan", ("basement",)), ("Basement 4 Plan", ("basement 4",)),
 ])
 def test_what_floor_a_line_names(text, floors):
     assert storeys_in(text) == floors
@@ -343,7 +343,7 @@ def test_a_value_stands_in_the_cell_of_its_own_label(tmp_path, cells, number, re
     assert (got.number, got.revision, got.unread) == (number, revision, unread)
 
 
-@pytest.mark.parametrize("rows,revision", [(("A", "B", "C"), "C"), (("C", "B", "A"), "C"), (("P01", "P02", "C01"), "C01"), (("A", "2"), "")])
+@pytest.mark.parametrize("rows,revision", [(("A", "B", "C"), "C"), (("C", "B", "A"), "C"), (("P01", "P02", "C01"), "C01"), (("A", "2"), ""), (("A", "B", "1.2"), ""), (("1.2", "B", "A"), ""), (("-", "A"), "A"), (("A", "-"), "A"), (("A", "12.03.24", "C"), ""), (("12.03.24", "B"), "")])
 def test_in_a_table_of_revisions_the_latest_row_counts(tmp_path, rows, revision):
     s = block((741, 530, "Drawing No:", "QX/301"), (800, 530, "Drawn:", "zz"))
     for x, label in ((780, "Rev"), (795, "Description")):
@@ -421,11 +421,14 @@ def test_a_title_is_short_and_has_no_date(line, title):
     assert is_title(line) == title
 
 
-def test_the_revision_beside_the_number_counts(tmp_path):
+@pytest.mark.parametrize("other,revision,unread", [("C", "", "A / C"), ("A", "A", ""), ("Tender", "A", "")])
+def test_a_second_place_for_the_revision(tmp_path, other, revision, unread):
+    """Two that are read must agree; a word there, "Issue: tender", leaves the one beside the number."""
     s = ground()
-    s.text(741, 420, "Rev:", 2)
-    s.text(741, 425, "C", 4)
-    assert only(tmp_path, s).block.revision == "A"
+    s.text(741, 470, "Rev:", 2)
+    s.text(741, 475, other, 4)
+    got = only(tmp_path, s).block
+    assert (got.revision, got.unread) == (revision, unread)
 
 
 def test_a_label_and_its_value_in_one_text(tmp_path):
@@ -571,3 +574,73 @@ def test_two_sheets_of_one_floor_are_its_parts(tmp_path):
     pages = [only(tmp_path, one(f"Ground Floor Plan Sheet {k} of 2", f"QX/30{k}"), f"{k}.pdf") for k in (1, 2)]
     assert [d.said.part for p in settled(pages) for d in p.drawings] == ["sheet 1", "sheet 2"]
     assert [d.said.part for p in settled(pages[:1]) for d in p.drawings] == [""]
+
+
+@pytest.mark.parametrize("cells,revision,unread", [
+    ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "Tender")), "", "Tender"), ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "C")), "", "C / B"), ((("Drawing No:", "QX/301 Rev B"), ("Rev:", "B")), "B", ""),
+])
+def test_a_revision_printed_twice_is_one_only_where_both_say_it(tmp_path, cells, revision, unread):
+    got = only(tmp_path, block((741, 530, *cells[0]), (780, 530, *cells[1]), (800, 530, "Drawn:", "zz"))).block
+    assert (got.number, got.revision, got.unread) == ("QX/301", revision, unread)
+
+
+def test_what_stands_under_a_revision_and_is_no_row_of_a_table(tmp_path):
+    """The client's name, in other letters."""
+    s = block((741, 530, "Drawing No:", "QX/301"), (780, 530, "Rev:", "B"), (800, 530, "Drawn:", "zz"))
+    s.text(780, 542, "Zork and Sons", 6)
+    assert only(tmp_path, s).block.revision == "B"
+
+
+@pytest.mark.parametrize("title", ["Ground Floor and Level P1 Plan", "Levels 1 and P2 Plan", "Level 1A Plan", "Floor P1 Plan", "Level 120 Plan"])
+def test_one_level_of_several_that_nobody_knows(title):
+    """Not a plan of the one we know."""
+    assert said(title).storeys == () and said(title).unknown
+
+
+@pytest.mark.parametrize("own,floors", [("LEVEL P1", ()), ("LEVEL 1", ("ground",)), ("LEVEL 1A", ())])
+def test_a_level_alone_with_a_scale_under_it_is_a_title(tmp_path, own, floors):
+    """Level 1 is then the number of the ground floor: both say it."""
+    d, = (d for d in only(tmp_path, one("Ground Floor Plan", own=own)).drawings if d.box)
+    assert (d.title, d.said.kind, d.said.storeys) == (own, "floor plan", floors)
+
+
+def test_a_sheet_called_by_a_level_nobody_knows(tmp_path):
+    assert only(tmp_path, one("Level P1", "ZQ-QX-01-DR-A-0101")).drawings[0].said.unknown
+
+
+@pytest.mark.parametrize("title,building,part", [
+    ("Block A - Flat 3 - Second Floor Plan", "block a", "flat 3"), ("Ground Floor Plan Part Two", "", "2"), ("Ground Floor Part Plan", "", "unnamed"), ("Partial First Floor Plan", "", "unnamed"), ("Flat 3 Ground Floor Plan", "flat 3", ""),
+    ("Ground Floor Plan Part 1", "", "1"),
+])
+def test_a_part_of_a_floor_is_never_the_whole(title, building, part):
+    assert (said(title).building, said(title).part) == (building, part)
+
+
+def test_a_line_with_a_scale_that_is_no_title_but_names_another_floor(tmp_path):
+    """Too long for a title, or run up the page: what it says is kept beside the sheet's."""
+    long = one("Ground Floor Plan", own="First Floor Plan as sent round to Zork Blim Quax Wibble Snark")
+    turned = ground()
+    turned.pg.insert_text((340 / MM, 330 / MM), "First Floor Plan 1:50", fontsize=5 / MM, rotate=90)
+    same = one("Ground Floor Plan", own="Ground Floor Plan as sent round to Zork Blim Quax Wibble Snark")
+    got = [next(d for d in settled([only(tmp_path, s, f"{k}.pdf")])[0].drawings if d.box) for k, s in enumerate((long, turned, same))]
+    assert [d.against for d in got] == [(("a line by it", "first"),), (("a line by it", "first"),), ()]
+
+
+def test_a_level_in_the_number_that_nobody_knows_is_kept_beside(tmp_path):
+    got = [next(d for d in settled([only(tmp_path, one("Ground Floor Plan", f"ZQ-QX-{c}-DR-A-0101"), f"{c}.pdf")])[0].drawings if d.box).against for c in ("P1", "00", "ZZ")]
+    assert got == [(("the sheet's number", "p1, which we do not know"),), (), ()]
+
+
+@pytest.mark.parametrize("cells,number,how", [
+    ((("Drawing No:", "to follow"),), "", "not read: to follow"), ((("Drawing No:", "QX/301"), ("Sheet No:", "QX/302")), "", "not read: QX/301 / QX/302"), ((("Drawing No:", "QX/301"), ("Sheet No:", "QX/301")), "QX/301", "by its label"),
+    ((("Drawing No:", "(ZQ)-301"),), "(ZQ)-301", "by its label"), ((("Drawing No:", "QX/301"), ("Sheet No:", "12.03.24")), "", "not read: QX/301 / 12.03.24"),
+])
+def test_a_number_is_read_or_said_not_to_be(tmp_path, cells, number, how):
+    got = only(tmp_path, block(*((741 + 40 * k, 530, *c) for k, c in enumerate(cells)), (741, 572, "Drawn:", "zz"))).block
+    assert (got.number, got.number_how) == (number, how)
+
+
+def test_the_next_text_is_not_the_number_instead(tmp_path):
+    s = block((741, 530, "Drawing No:", "to follow"), (800, 530, "Drawn:", "zz"))
+    s.text(741, 540, "12 High", 4)
+    assert only(tmp_path, s).block.number == ""

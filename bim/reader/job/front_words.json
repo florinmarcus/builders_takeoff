@@ -45,6 +45,7 @@
  "no_storey": ["loft conversion", "basement conversion", "loft extension", "basement extension", "first fix", "second fix", "first issue", "second issue"],
  "never_storey": ["first fix", "second fix", "first issue", "second issue"],
  "level_codes": {"b": "basement", "lg": "lower ground", "ug": "upper ground", "0g": "ground", "g": "ground", "gf": "ground"},
+ "numbers": {"one": "1", "two": "2", "three": "3", "four": "4", "five": "5", "six": "6", "seven": "7", "eight": "8", "nine": "9"},
  "no_codes": ["of", "at", "on", "or", "an", "no", "it", "if"],
  "issues": ["s", "p", "t", "c"],
  "trades": {"s": "structure", "m": "services", "e": "services", "p": "services"},

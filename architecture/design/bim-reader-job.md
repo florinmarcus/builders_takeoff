@@ -3,7 +3,7 @@
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
 openings. **Designed, not built, but for fourteen pieces: what one page holds, its titles, storeys,
-drawings and boxes** ([as built](#front-door), W1.287), **the level finders
+drawings and boxes** ([as built](#front-door), W1.288), **the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
@@ -200,7 +200,7 @@ flowchart LR
 - **More than one building.** The row names its building where the titles do. See question 2 for Florin.
 
 <a id="front-door"></a>
-### The drawing list as built: one page (W1.287, first half)
+### The drawing list as built: one page (W1.288)
 
 One page of an upload goes in (`drawing_list.read_page`); its title block, and every drawing on it with its title, kind, storey, scale as stated and box, come out. `settled` then gives all
 pages of a job one numbering of the levels. No command calls them yet.
@@ -239,6 +239,8 @@ Solid: built. Dashed: **not built; the second half of [W1.287](../../requirement
   the record says so (`number_how`).
 - **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table;
   "D. First Floor Garden Elevation" between C and E is a line of a list.
+- **A level alone is a title where a scale stands by it**: "LEVEL P1" over "1 : 50". Without one it is a height on a section.
+- **A part is never the whole.** "Part Two" is part 2, "Ground Floor Part Plan" a part with no name, "Block A - Flat 3" the part flat 3 of block A.
 - **A title says all it names, and one place chooses** (`titles.said`). "<floor> plan" makes a floor plan whatever else is named: "Ground Floor Plan and Site Plan", "... with Roof Terrace", "... - New WC". The
   other words are kept (`also`). A word for another plan of the same floor ("- Steelwork"), or a plan of a section ("Ground Floor Section Plan"), is a doubt, kept with the title (`doubt`).
   Existing or proposed is the word next to the floor: "Proposed Rear Extension - Existing Ground Floor Plan" is existing.
@@ -247,17 +249,18 @@ Solid: built. Dashed: **not built; the second half of [W1.287](../../requirement
 - **The sheet's title fills in.** What a drawing's own title leaves out (storey, building, part, existing) the sheet's says. The sheet's kind and purpose hold for the drawings on it: "First Floor Plan" on a
   sheet called "Steelwork" is a steelwork plan. Not where the sheet names several kinds, a floor plan among them.
 - **Two that differ are both kept.** Where a plan's own title, its sheet's title and the level in its sheet number say different floors or buildings, and no other drawing of the sheet is of that floor, the own title is taken and
-  the other is kept beside it (`Drawing.against`). Numbers that run ahead of the titles on two floors or more ("01" for the ground, "02" for the first) are a way of numbering.
+  the other is kept beside it (`Drawing.against`). So is a level in the sheet number that no list knows; and, where a drawing has only the sheet's title, what a line with a scale by it says that is no title for us: too long, or run up the page. Numbers that run ahead of the titles on two floors or more ("01" for the ground, "02" for the first) are a way of numbering.
 - **Whose patch.** A title names the patch beside it, one to one, and not one far to its side. All titles of a sheet stand on the same side of their drawings: the side that gives the smallest sum of distances. Of the
   patches left, one that is large (on a floor plan sheet the largest with rooms named in it, if any) takes the sheet's own title, where no title on the sheet says the same already.
 
-**4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers. The names of folders are not read. "Lower ground", "basement", "ground" and "upper ground" are four floors. "B4", "LG" and, in a sheet number, "02" are codes; a code that no list knows ("B0", "P1") names no floor: never the likeliest one, and no other line of the sheet says which it is (what the sheet says is kept beside it). Of a run ("G to 2", "B1 to 3", "Ground to Level 3") every floor between is named. "Level 1", "L01", "Lvl 1" are
+**4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers. The names of folders are not read. "Lower ground", "basement", "ground" and "upper ground" are four floors. "B4", "LG" and, in a sheet number, "02" are codes; a code that no list knows ("B0", "P1") names no floor: never the likeliest one; nor does the title name the floors beside it then ("Ground Floor and Level P1" is no plan of the ground floor); and no other line of the sheet says which it is (what the sheet says is kept beside it). Of a run ("G to 2", "B1 to 3", "Ground to Level 3") every floor between is named. "Level 1", "L01", "Lvl 1" are
 numbers ("Level 21.350" is a height, "L41/12" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 
 - **The title block's values** (`title_block.py`). A value is the nearest text in its label's own cell: never one that stands under or behind another label. A turned block is read along its own reading.
   A revision has three results: read ("C02", "B 12/03/24"), an empty cell (none yet, the first of all), or something printed there that we cannot read ("1.2", "For tender", a date), or no such cell at all:
-  that is in no order with any. In a table of revisions the latest row counts, whichever way it runs.
+  that is in no order with any. In a table of revisions every row is read, empty or not read; the latest counts, whichever way it runs, and one row that is not read
+  makes the whole not read, for it may be the latest. Its rows are in letters of one size. A revision in the number's cell ("12-34 Rev B") and by its own label must agree, and so must two labels that are both read; else it is not read. So with the number: the nearest text in its cell or none, and two labels must agree; what stands there instead is kept (`number_how`).
 
 **Not built yet**: rule 1, the ledger; rule 5, the order of revisions; rule 6, the scale check; the AI's names for drawings with no title; one plan a floor; the questions; the command.
 
@@ -1327,7 +1330,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 
 | Planned | What |
 |---|---|
-| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `storeys.py`, `title_block.py`, `box_check.py`, `front_words.json` | step 1, one page: as it is seen, its title block, titles, storeys, drawings and boxes, **built** (W1.287; the crop and plug-in title-block readers are not); tests in `tests/test_front_door_pages.py` |
+| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `storeys.py`, `title_block.py`, `box_check.py`, `front_words.json` | step 1, one page: as it is seen, its title block, titles, storeys, drawings and boxes, **built** (W1.288; the crop and plug-in title-block readers are not); tests in `tests/test_front_door_pages.py` |
 | `bim/reader/job/ledger.py`, `revisions.py`, `plan_choice.py` | step 1, the whole folder: an end for everything, revisions, one plan a floor, questions; planned, the second half of W1.287 |
 | `bim/reader/job/scale_check.py` | step 2: paper size and printed dimensions; planned, the second half of W1.287 |
 | `bim/reader/job/storey_walls.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |

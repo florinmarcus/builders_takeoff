@@ -22,8 +22,9 @@ LETTER = re.compile(rf"\b(?:levels?|floors?|lvl)\s+(?=[\d\s,&-]*(?:\s*(?:to|and)
 # not "Level 21.350", a height, nor "L41/12", a clause
 NUMBER = re.compile(r"\b(?:levels?|floors?|lvl|l)\s*(-?\d{1,2})\b(?!\.\d|/\d)((?:\s*(?:-|to|&|and|,)\s*\d{1,2}\b(?!\s*(?:of|:)))*)")
 NO_CODE = {w for part in ("kinds", "purposes", "storeys") for row in WORDS[part] for p in row[-1] for w in p.split()} | {w for part in ("sentence_words", "storey_filler", "title_nouns", "no_codes") for w in WORDS[part]}
-UNKNOWN = re.compile(r"\b(?:levels?|lvl)\s+([a-z]{1,2}(?:\d{1,2}[a-z]?)?)\b(?!\s*:)")      # "Level P1", "Level RF": a level, and nobody knows which
-TO_UNKNOWN = re.compile(r"\b(?:levels?|lvl)\s+\S+\s+to\s+(?!l\d|b\d)[a-z]{1,2}\d{1,2}\b")      # "Level G to P2"
+UNKNOWN = re.compile(r"\b(?:(?:levels?|lvl)\s+([a-z]{1,2}(?:\d{1,2}[a-z]?)?|\d{1,2}[a-z]|\d{3,})|floors?\s+(?!a[0-4]\b)([a-z]{1,2}\d{1,2}[a-z]?))\b(?!\s*:|\.\d|/\d)")      # "Level P1", "Level RF", "Level 1A": a level, and nobody knows which
+TO_UNKNOWN = re.compile(r"\b(?:levels?|lvl)\s+\S+\s*(?:to|and|&|,)\s*(?!l\d|b\d|a[0-4]\b)[a-z]{1,2}\d{1,2}\b")      # "Level G to P2", "Levels 1 and P2"
+IN_WORDS = re.compile(rf"\blevels?\s+(?:{'|'.join(WORDS['numbers'])})\b(?:\s*(?:to|and|&|,)\s*(?:{'|'.join(WORDS['numbers'])})\b)*")      # "Levels one to three"
 RANGE = re.compile(r"\s+to\s+|-")                      # "first to third", "1st-3rd"; not "ground floor - first floor"
 STREET = re.compile(r"\b\w+\s+(?:avenue|street|road|lane|drive|close|way|crescent)\b")      # "12 First Avenue"
 BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
@@ -81,6 +82,7 @@ def _out(pattern: str | re.Pattern, low: str, mark: str = " ") -> str:
 
 def read_floors(text: str) -> Read:
     low = _out(STREET, _out(SCALE_LIKE, flat(text)))
+    low = IN_WORDS.sub(lambda m: re.sub(r"\b[a-z]+\b", lambda w: WORDS["numbers"].get(w[0], w[0]).ljust(len(w[0])), m[0]), low)
     for p in WORDS["no_storey"]:                                     # "second fix", "loft conversion - first floor": not where the line names a floor besides
         rest = _out(rf"(?<!\w){re.escape(p)}(?!\w)", low, "|")
         if rest != low and (p in WORDS["never_storey"] or read_floors(rest).spans):
@@ -107,7 +109,7 @@ def read_floors(text: str) -> Read:
         take(rf"(?<![\w&]){re.escape(p)}(?![\w&])", lambda m, s=s: (s,))
     for m in NUMBER.finditer(low):
         named.append((m.start(), m.end(), (int(m[1]), *_run(m[1].lstrip("-"), m[2])[1:])))
-    unknown = unknown or next((m[0] for m in UNKNOWN.finditer(low) if m[1] not in NO_CODE), "")
+    unknown = unknown or next((m[0] for m in UNKNOWN.finditer(low) if (m[1] or m[2]) not in NO_CODE), "")
     named.sort(key=lambda x: x[:2])
     items: list[str | int] = []
     for k, (start, _, here) in enumerate(named):                     # "first to third floor": the second too

@@ -27,7 +27,9 @@ SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,4})(?![\d.:/])(?:\s*(?:@|at|on
 SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 500, 750, 1000, 1250, 2500}
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
 BUILDING = re.compile(r"\b(plots?|block|house|type|house type|unit|building|villa|flat|apartment)\s+((?:\d+[a-z]?|[a-z])(?:\s*(?:-|&|and|to|,)\s*\d+[a-z]?)*)\b", re.IGNORECASE)
-PART = re.compile(r"\b(?:part|zone|area|sector)\s+(\d+|[a-z])(?:\s*(?:of|/)\s*(\d+))?\b|(?<!level )(?<!sheet )\b(\d+)\s*of\s*(\d+)\b", re.IGNORECASE)
+PART = re.compile(rf"\b(?:part|zone|area|sector)\s+(\d+|[a-z]|{'|'.join(WORDS['numbers'])})(?:\s*(?:of|/)\s*(\d+))?\b|(?<!level )(?<!sheet )\b(\d+)\s*of\s*(\d+)\b", re.IGNORECASE)
+PARTLY = re.compile(r"\bpart(?:ial)?\s+(?:§|plans?\b|ga\b|layouts?\b)")      # "Ground Floor Part Plan": of a part nobody names
+FLAT = re.compile(r"(?:flat|apartment|unit)s?\b", re.IGNORECASE)
 SHEET = re.compile(r"\b(?:sheet|sht)\s+(\d+)(?:\s*(?:of|/)\s*(\d+))?\b", re.IGNORECASE)      # no part of a building: a sheet of the set
 
 
@@ -106,23 +108,35 @@ def _marked(low: str, floors: Read) -> str:
 def said(text: str) -> Said:
     """Every title is read the same way, the drawing's own or the sheet's; and here alone is chosen what it is, of all it names."""
     n = named(text)
-    storeys = storeys_in(n.low)
+    storeys = () if n.floors.unknown else storeys_in(n.low)           # "Ground Floor and Level P1": no plan of the one we know
     kind, doubt = n.kinds[0] if n.kinds else "", ""
     if n.a_floors_plan:                                               # whatever else is named
         kind, doubt = "floor plan", next((k for k in n.kinds if k in FACES), "")
     elif storeys and kind not in ("", "floor plan") and re.search(rf"\b(?:sections?|elevations?|details?|schedules?) {DRAWN}\b", n.low):
         kind, doubt = "floor plan", kind                              # "Ground Floor Section Plan"
-    elif not kind and storeys and all(w in STOREY_WORDS or w.isdigit() for w in re.findall(r"[\w&-]+", n.low)):
+    elif not kind and a_level(text):
         kind = "floor plan"                                           # "GROUND FLOOR" under a plan
     purpose, rank = n.purposes[0] if n.purposes else ("general", 0)
     if doubt and rank == 0:
         purpose, rank = f"a floor plan or a {doubt}", 1
     status = _status(n)
-    b, p = BUILDING.search(n.low), PART.search(n.low)
+    houses, p = list(BUILDING.finditer(n.low)) if rank != ONE_PART else [], PART.search(n.low)
+    building, part = house(houses[0][0]) if houses else "", (p[1] or p[3]).lstrip("0") if p else ""
+    if not p and (flats := [house(h[0]) for h in houses[1:] if FLAT.match(h[0])]) and not FLAT.match(building):      # "Block A - Flat 3"
+        part = flats[0]
+    elif not p and PARTLY.search(_marked(n.low, n.floors)):
+        part = "unnamed"
     sheet = SHEET.search(n.low)
-    return Said(text, kind, storeys, purpose, rank, status, house(b[0]) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "").lstrip("0") if p else "",
+    return Said(text, kind, storeys, purpose, rank, status, building, "", WORDS["numbers"].get(part, part),
                 (int(sheet[1]), int(sheet[2] or 0)) if sheet else (0, 0), said_twice(n.low),
-                tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt, "" if storeys else n.floors.unknown)
+                tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt, n.floors.unknown)
+
+
+def a_level(text: str) -> bool:
+    """A floor or a level and nothing else: "GROUND FLOOR", "Level P1"."""
+    low = plain(text)
+    got = read_floors(low)
+    return bool(got.spans or got.unknown) and all(w in STOREY_WORDS or w.isdigit() for w in re.findall(r"[\w&-]+", low.replace(got.unknown, " ") if got.unknown else low))
 
 
 def house(text: str) -> str:
@@ -184,6 +198,12 @@ def coded(number: str) -> tuple[str, str, str, str]:
     return "" if house in WORDS["no_volume"] else house, coded_floor(m[3]), f"{m[1]}-{m[4]}".lower(), WORDS["trades"].get(m[4].lower(), "")
 
 
+def unknown_level(number: str) -> str:
+    """The level's code in such a number, where no list knows it; "ZZ" says there is none."""
+    m = CODED.search(number)
+    return m[3].lower() if m and not coded_floor(m[3]) and m[3].lower() not in WORDS["no_volume"] else ""
+
+
 def kinds_in(text: str) -> tuple[str, ...]:
     """Every kind of drawing a title names: "Ground Floor Plan and Sections" two, "Reflected Ceiling Plan" one."""
     got = [said(s).kind if named(s).a_floors_plan else next((k for k, ps in WORDS["kinds"] if has(s, ps)), "") for s in re.split(r"\s*(?:&|\band\b|[,/+;])\s*", plain(text))]
@@ -208,4 +228,4 @@ def scales_in(text: str) -> list[tuple[int, str]]:
     return [(int(m[1]), (m[2] or "").upper()) for m in SCALE.finditer(text) if int(m[1]) in SCALES]
 
 
-__all__ = ["NOT_TO_SCALE", "WORDS", "Said", "coded", "has", "house", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in"]
+__all__ = ["NOT_TO_SCALE", "WORDS", "Said", "a_level", "coded", "has", "house", "is_title", "joined_title", "kinds_in", "known", "plain", "said", "scales_in", "unknown_level"]

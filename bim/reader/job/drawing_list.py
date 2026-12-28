@@ -17,13 +17,16 @@ from bim.reader.job.title_block import Block, read_block, strips, within
 from bim.reader.job.titles import (
     NOT_TO_SCALE,
     Said,
+    a_level,
     coded,
+    has,
     is_title,
     joined_title,
     kinds_in,
     plain,
     said,
     scales_in,
+    unknown_level,
 )
 
 BIG_LETTERS = 1.4               # a title with no scale by it is written so much larger than most of the page
@@ -53,6 +56,7 @@ class Drawing:
     scale_by: str = ""
     to_scale: bool = True
     rooms: int = 0
+    beside: tuple[tuple[str, ...], ...] = ()       # the floors that lines with a scale name, too long for a title or run up the page; what no list knows as it is printed
     against: tuple[tuple[str, str], ...] = ()      # what else the sheet prints and says another floor or building: (where, what)
     @property
     def storey(self) -> str:
@@ -149,9 +153,10 @@ def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tu
     usual = sizes[len(sizes) // 2] if sizes else 0.0
     out = []
     for t in free:
-        if t.turned or not is_title(t.text):
+        own = _own_scale(t, view.texts)
+        if t.turned or not (is_title(t.text) or own and a_level(t.text)):      # sections print levels too, with no scale by them
             continue
-        s, own = said(t.text), _own_scale(t, view.texts)
+        s = said(t.text)
         if LISTED.match(t.text) and any(o.id != t.id and LISTED.match(o.text) and abs(o.box[0] - t.box[0]) < t.height and abs(o.box[1] - t.box[1]) < 3 * t.height for o in view.texts):
             continue                                               # "D. First Floor Garden Elevation" between C and E: a list of notes
         if not own and any(o.id != t.id and not o.turned and re.search(r"\d", o.text) and 0 < o.box[0] - t.box[2] < ROW_MM and min(t.box[3], o.box[3]) - max(t.box[1], o.box[1]) > 0.5 * t.height for o in view.texts):
@@ -162,6 +167,12 @@ def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tu
         big = min(t.height for t, _, own in out if own)
         out = [x for x in out if x[2] or x[1].kind == "schedule" or x[0].height >= 0.95 * big]
     return out
+
+
+def _beside(view: PageView, block: Block) -> tuple[tuple[str, ...], ...]:
+    """What lines with a scale say of floors and are no titles for us: too long, a sentence, or run up the page."""
+    lines = [t for t in _lines_joined(view.texts) if not (block.zone and within(t.box, block.zone)) and (t.turned or not is_title(t.text)) and has(plain(t.text), ["plan", "plans", "layout"]) and _own_scale(t, view.texts)]
+    return tuple(dict.fromkeys(got for t in lines if (s := said(t.text)) and (got := s.storeys or ((s.unknown,) if s.unknown else ()))))
 
 
 def _lines_joined(texts: Sequence[TextItem]) -> list[TextItem]:
@@ -233,7 +244,8 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
             add("", rest, "", p, *by_block)
     if not out:
         add(block.title, sheet, "the sheet's title" if sheet.kind else "", None, *by_block)
-    return out
+    lines = _beside(view, block)
+    return [replace(d, beside=lines) if d.named_by == "the sheet's title" else d for d in out]
 
 
 def _is_large(p: Box) -> bool:
@@ -335,9 +347,11 @@ def _against(p: Page, d: Drawing, zero: int | None, off: int) -> tuple[tuple[str
     title = said(p.block.title)
     level, out = coded(p.block.number)[1], []
     level = next((s for s in LEVELS if _whole(s) and LEVELS[s] == LEVELS[level] - off), level) if off and _whole(level) else level
-    for by, floors in (("the sheet's title", {floor_of(s, zero) for s in title.storeys}), ("the sheet's number", {level} - {""})):
+    for by, floors in (("the sheet's title", {floor_of(s, zero) for s in title.storeys}), ("the sheet's number", {level} - {""}), *(("a line by it", {floor_of(s, zero) for s in line}) for line in d.beside)):
         if floors and mine not in floors and not floors & others and (not mine or all(_whole(s) == _whole(mine) for s in floors)):
             out.append((by, " and ".join(sorted(floors))))
+    if mine and (code := unknown_level(p.block.number)):
+        out.append(("the sheet's number", f"{code}, which we do not know"))
     if title.building and d.said.building and title.building != d.said.building and not any(o.said.building == title.building for o in p.drawings):
         out.append(("the sheet's title", title.building))
     return tuple(out)
