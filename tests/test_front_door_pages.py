@@ -107,7 +107,8 @@ def test_a_row_of_a_table_is_no_title(tmp_path):
     ("Levels 1 & 2 Plan", ("level 1", "level 2")), ("Second Fix Electrical - Ground Floor Plan", ("ground",)), ("Loft Conversion - First Floor Plan", ("first",)), ("Loft Conversion Plan", ("attic",)),
     ("Ground and Level 1 Plans", ("ground", "level 1")), ("Ground Floor Plan 1 : 50", ("ground",)), ("Plot 2 Level 1 Plan", ("level 1",)), ("Level 1 - 1:100", ("level 1",)),
     ("Level B4 Plan", ("basement 4",)), ("Level B0 Plan", ()), ("Level B1 to B3 Plan", ("basement", "basement 2", "basement 3")), ("Levels B1 & B2 Plan", ("basement", "basement 2")), ("Levels B1, G and 2 Plan", ("basement", "ground", "level 2")),
-    ("Level B0 to B2 Plan", ()), ("Level 2 to B1 Plan", ("basement", "level 2")), ("Level 1 & 2 Plan", ("level 1", "level 2")), ("Level P1 Plan", ()), ("Level RF Plan", ()), ("Basement 0 Plan", ("basement",)), ("Basement 4 Plan", ("basement 4",)),
+    ("Level B0 to B2 Plan", ()), ("Level 2 to B1 Plan", ("ground", "basement", "level 2", "level 1")), ("Level G to 2 Plan", ("ground", "level 1", "level 2")), ("Level B1 to 3 Plan", ("basement", "ground", "level 1", "level 2", "level 3")), ("Levels B1, G to 2 Plan", ("basement", "ground", "level 1", "level 2")),
+    ("Ground to Level 3 Plan", ("ground", "level 1", "level 2", "level 3")), ("Lower Ground to Second Floor Plan", ("lower ground", "ground", "first", "second")), ("Level 1, 3 to 5 Plan", ("level 1", "level 3", "level 4", "level 5")), ("Level G to P2 Plan", ()), ("Level 1 & 2 Plan", ("level 1", "level 2")), ("Level P1 Plan", ()), ("Level RF Plan", ()), ("Basement 0 Plan", ("basement",)), ("Basement 4 Plan", ("basement 4",)),
 ])
 def test_what_floor_a_line_names(text, floors):
     assert storeys_in(text) == floors
@@ -540,3 +541,33 @@ def test_a_large_drawing_with_no_words_under_the_name_of_a_table_is_kept(tmp_pat
     s.plan(480, 104, 220, 240, rooms=(), dims=False)
     s.block("Ground Floor Plan")
     assert sorted((d.said.kind, d.rooms) for d in only(tmp_path, s).drawings if d.box) == [("", 0), ("floor plan", 3)]
+
+
+@pytest.mark.parametrize("own,sheet,number,against", [
+    ("Level P1 Plan", "Ground Floor Plan", "QX/301", (("the sheet's title", "ground"),)), ("Level B0 Plan", "Ground Floor Plan", "QX/301", (("the sheet's title", "ground"),)), ("Level RF Plan", "First Floor", "QX/301", (("the sheet's title", "first"),)),
+    ("", "Level P1 Plan", "ZQ-QX-01-DR-A-0101", (("the sheet's number", "first"),)), ("Level P1 Plan", "Plans", "ZQ-QX-01-DR-A-0101", (("the sheet's number", "first"),)), ("Level GA Plan", "First Floor", "QX/301", None),
+])
+def test_a_level_nobody_knows_takes_no_other_lines_floor(tmp_path, own, sheet, number, against):
+    """What the sheet says is kept beside it. "GA" is a kind of plan, no level."""
+    page = settled([only(tmp_path, one(sheet, number, own=own))])[0]
+    d = next(d for d in page.drawings if d.box)
+    assert (d.storey, d.against) == (("", against) if against else ("first", ()))
+
+
+@pytest.mark.parametrize("own,sheet,number,against", [
+    ("First Floor Plan", "Ground Floor Plan", "QX/301", (("the sheet's title", "ground"),)), ("First Floor Plan", "First Floor Plan", "QX/301", ()), ("Plot 1 First Floor Plan", "Plot 2 First Floor Plan", "QX/301", (("the sheet's title", "plot 2"),)),
+    ("Ground Floor Plan", "Plans", "ZQ-QX-01-DR-A-0101", (("the sheet's number", "first"),)),
+])
+def test_what_the_sheet_says_otherwise_is_kept(tmp_path, own, sheet, number, against):
+    assert next(d for d in settled([only(tmp_path, one(sheet, number, own=own))])[0].drawings if d.box).against == against
+
+
+def test_numbers_that_run_ahead_on_two_floors_are_a_way_of_numbering(tmp_path):
+    pages = [only(tmp_path, one(f"{name} Floor Plan", f"ZQ-QX-0{k}-DR-A-0{k}01"), f"{k}.pdf") for k, name in enumerate(("Ground", "First"), 1)]
+    assert [d.against for p in settled(pages) for d in p.drawings] == [(), ()]
+
+
+def test_two_sheets_of_one_floor_are_its_parts(tmp_path):
+    pages = [only(tmp_path, one(f"Ground Floor Plan Sheet {k} of 2", f"QX/30{k}"), f"{k}.pdf") for k in (1, 2)]
+    assert [d.said.part for p in settled(pages) for d in p.drawings] == ["sheet 1", "sheet 2"]
+    assert [d.said.part for p in settled(pages[:1]) for d in p.drawings] == [""]

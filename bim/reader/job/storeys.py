@@ -17,10 +17,13 @@ STOREY_WORDS = {w for p, _ in PHRASES for w in p.split()} | set(WORDS["storey_fi
 SCALE_LIKE = re.compile(r"\b\d+\s*[:/]\s*\d+")
 CELLAR = re.compile(r"\bbasement(?:\s+(?:level|floor))?\s+([1-9])\b(?!\s*(?:of|/))")
 NTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\s+(?:floor|level)\b")
-CODE = r"(?:lg|ug|gf|g|b\d{0,2})"
+CODE = r"(?:b\d{1,2}|" + "|".join(sorted(WORDS["level_codes"], key=len, reverse=True)) + ")"
 LETTER = re.compile(rf"\b(?:levels?|floors?|lvl)\s+(?=[\d\s,&-]*(?:\s*(?:to|and)\s*)?{CODE}\b)({CODE}|\d{{1,2}})\b((?:\s*(?:-|to|&|and|,)\s*(?:{CODE}|\d{{1,2}})\b(?!\s*(?:of|:)))*)")
 # not "Level 21.350", a height, nor "L41/12", a clause
 NUMBER = re.compile(r"\b(?:levels?|floors?|lvl|l)\s*(-?\d{1,2})\b(?!\.\d|/\d)((?:\s*(?:-|to|&|and|,)\s*\d{1,2}\b(?!\s*(?:of|:)))*)")
+NO_CODE = {w for part in ("kinds", "purposes", "storeys") for row in WORDS[part] for p in row[-1] for w in p.split()} | {w for part in ("sentence_words", "storey_filler", "title_nouns", "no_codes") for w in WORDS[part]}
+UNKNOWN = re.compile(r"\b(?:levels?|lvl)\s+([a-z]{1,2}(?:\d{1,2}[a-z]?)?)\b(?!\s*:)")      # "Level P1", "Level RF": a level, and nobody knows which
+TO_UNKNOWN = re.compile(r"\b(?:levels?|lvl)\s+\S+\s+to\s+(?!l\d|b\d)[a-z]{1,2}\d{1,2}\b")      # "Level G to P2"
 RANGE = re.compile(r"\s+to\s+|-")                      # "first to third", "1st-3rd"; not "ground floor - first floor"
 STREET = re.compile(r"\b\w+\s+(?:avenue|street|road|lane|drive|close|way|crescent)\b")      # "12 First Avenue"
 BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
@@ -41,17 +44,20 @@ def coded_floor(code: str) -> str:
     return ""
 
 
-def _run(first: str, more: str) -> tuple[list[str], list[int]]:
-    """"B1 to B3", "B1, G and 2": (floors, level numbers). One code that nobody knows, and the whole run names none."""
-    codes = [first, *re.findall(rf"{CODE}|\d+", more)]
-    floors, numbers = [coded_floor(c) for c in codes if not c.isdigit()], [int(c) for c in codes if c.isdigit()]
-    if not all(floors):
-        return [], []
-    at = [LEVELS.get(f, -float(re.sub(r"\D", "", f) or 0)) for f in floors]
-    if len(at) == 2 and not numbers and re.search(r"-|to", more) and all(h == int(h) for h in at):
-        a, b = map(int, at)
-        floors = [_name(n) for n in range(a, b + (1 if b >= a else -1), 1 if b >= a else -1)]
-    return floors, numbers
+def _item(code: str) -> str | int:
+    """One code of a run: a level's number, or a floor; '' where nobody knows it."""
+    return int(code) if code.isdigit() else coded_floor(code)
+
+
+def _run(first: str, more: str) -> tuple[str | int, ...]:
+    """"B1 to B3", "B1, G and 2", "G to 2": floors and level numbers in the order they stand, those between a "to" filled in. One code nobody knows, and the whole run names none."""
+    out = [_item(first)]
+    for by, code in re.findall(rf"(-|\bto\b|&|\band\b|,)\s*({CODE}|\d+)", more):
+        item = _item(code)
+        if item != "" and out[-1] != "" and by in ("-", "to"):
+            out += _fill(out[-1], item)
+        out.append(item)
+    return () if "" in out else tuple(out)
 
 
 @dataclass(frozen=True)
@@ -61,6 +67,7 @@ class Read:
     numbers: tuple[int, ...]                     # and by a level's number
     between: str
     spans: tuple[tuple[int, int], ...]           # in the line as `flat` leaves it
+    unknown: str = ""                            # a level it names that no list knows
 
 
 def flat(text: str) -> str:
@@ -78,7 +85,10 @@ def read_floors(text: str) -> Read:
         rest = _out(rf"(?<!\w){re.escape(p)}(?!\w)", low, "|")
         if rest != low and (p in WORDS["never_storey"] or read_floors(rest).spans):
             low = rest
-    named: list[tuple[int, int, tuple[str, ...]]] = []
+    if m := TO_UNKNOWN.search(low):                                   # a run nobody can count names no floor
+        return Read((), (), "", (), m[0])
+    named: list[tuple[int, int, tuple[str | int, ...]]] = []
+    unknown = ""
 
     def take(pattern: str | re.Pattern, name) -> None:
         nonlocal low
@@ -86,34 +96,37 @@ def read_floors(text: str) -> Read:
             named.append((m.start(), m.end(), name(m)))
         low = _out(pattern, low, "|")
     take(CELLAR, lambda m: (_name(-int(m[1])),))
-    numbers: list[int] = []
     for m in LETTER.finditer(low):
-        floors, more = _run(m[1], m[2])
-        if floors or more:
-            named.append((m.start(), m.end(), tuple(floors)))
-        numbers += more
+        if items := _run(m[1], m[2]):
+            named.append((m.start(), m.end(), items))
+        else:
+            unknown = m[0]
     low = LETTER.sub(lambda m: ("&" if m[2] else "|") + " " * (len(m[0]) - 1), low)
     take(NTH, lambda m: (_name(int(m[1])),))
     for p, s in PHRASES:
         take(rf"(?<![\w&]){re.escape(p)}(?![\w&])", lambda m, s=s: (s,))
     for m in NUMBER.finditer(low):
-        more = [int(x) for x in re.findall(r"\d+", m[2])]
-        numbers += [int(m[1]), *(range(int(m[1]) + 1, more[-1] + 1) if more and re.search(r"-|to", m[2]) else more)]
-        named.append((m.start(), m.end(), ()))
-    named.sort()
-    words: list[str] = []
-    for k, (start, _, floors) in enumerate(named):                   # "first to third floor": the second too
-        if k and floors and words and RANGE.fullmatch(low[named[k - 1][1]:start].replace("|", " ")) and named[k - 1][2]:
-            words += _fill(words[-1], floors[0])
-        words += floors
-    return Read(tuple(dict.fromkeys(words)), tuple(dict.fromkeys(numbers)), low[named[0][0]:named[-1][0] + 1] if named else "", tuple((a, b) for a, b, _ in named))
+        named.append((m.start(), m.end(), (int(m[1]), *_run(m[1].lstrip("-"), m[2])[1:])))
+    unknown = unknown or next((m[0] for m in UNKNOWN.finditer(low) if m[1] not in NO_CODE), "")
+    named.sort(key=lambda x: x[:2])
+    items: list[str | int] = []
+    for k, (start, _, here) in enumerate(named):                     # "first to third floor": the second too
+        by = RANGE.fullmatch(low[named[k - 1][1]:start].replace("|", " ")) if k else None
+        if by and (by[0].strip() == "to" or isinstance(items[-1], str) and isinstance(here[0], str)):
+            items += _fill(items[-1], here[0])
+        items += here
+    return Read(tuple(dict.fromkeys(i for i in items if isinstance(i, str))), tuple(dict.fromkeys(i for i in items if isinstance(i, int))), low[named[0][0]:named[-1][0] + 1] if named else "",
+                tuple((a, b) for a, b, _ in named), unknown)
 
 
-def _fill(a: str, b: str) -> list[str]:
-    """The floors between two; none where one of them is no whole number of floors from the ground."""
-    x, y = height(a)[0], height(b)[0]
-    whole = x == int(x) and y == int(y) and "attic" not in (a, b)
-    return [_name(n) for n in range(int(min(x, y)) + 1, int(max(x, y)))] if whole else []
+def _fill(a: str | int, b: str | int) -> list[str | int]:
+    """What lies between two of a run: floors, or level numbers where one of the two is a number and they lie over the ground. Below an attic nobody can tell: nothing."""
+    if "attic" in (a, b):
+        return []
+    x, y = (float(i) if isinstance(i, int) else height(i)[0] for i in (a, b))
+    between = [n for n in range(int(min(x, y)) - 1, int(max(x, y)) + 1) if min(x, y) < n < max(x, y)]
+    counted = [isinstance(i, int) for i in (a, b)]
+    return [n if all(counted) or any(counted) and n > 0 else _name(n) for n in (between if x <= y else between[::-1])]
 
 
 def storeys_in(text: str) -> tuple[str, ...]:

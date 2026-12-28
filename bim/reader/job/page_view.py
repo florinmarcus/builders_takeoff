@@ -22,8 +22,6 @@ THICK = 0.12                    # share of ink in the 6 mm round a square
 JOIN_MM = 8.0                   # patches this close are one drawing
 SMALL_MM = 25.0                 # a patch smaller than this both ways is no drawing
 DRAWING_MM = 60.0               # a drawing is so large both ways
-PAPERS = {"A0": (841, 1189), "A1": (594, 841), "A2": (420, 594), "A3": (297, 420), "A4": (210, 297)}
-PAPER_PCT = 2.0
 OVERLAP = 0.1                   # two drawings of a sheet never lie over one another: patches whose boxes do are one
 
 Box = tuple[float, float, float, float]
@@ -38,10 +36,6 @@ class PageView:
     texts: tuple[TextItem, ...]
     share: np.ndarray = field(compare=False, repr=False)      # how much of each 2 mm square is ink, the words painted out
     pale: np.ndarray = field(compare=False, repr=False)       # the same, pale lines counted
-
-    @property
-    def paper(self) -> str:
-        return paper_of(self.width, self.height)
 
     def patches(self, blank: Sequence[Box] = ()) -> tuple[Box, ...]:
         """Where ink lies thick, largest first; `blank`: parts of the page that are not looked at (the title block). A pale drawing counts where no dark one lies."""
@@ -75,12 +69,6 @@ class PageView:
         for i, b in enumerate(runs):
             out[root(i)] = hull([out.get(root(i), b), b])
         return list(out.values())
-
-def paper_of(w: float, h: float) -> str:
-    """The A size a page is, within 2%, or ''."""
-    short, long = sorted((w, h))
-    return next((n for n, (a, b) in PAPERS.items() if abs(short / a - 1) <= PAPER_PCT / 100 and abs(long / b - 1) <= PAPER_PCT / 100), "")
-
 
 def ink_share(grey: np.ndarray, words: Sequence[Box], darker: int) -> np.ndarray:
     """How much of each 2 mm square is ink. The paper is the commonest grey, so a pale line counts and a grey scan is not all ink."""
@@ -166,4 +154,4 @@ def view(pdf: Path, page: int, doc=None) -> PageView:
                     *(ink_share(grey, [t.box for t in texts], d) for d in INK))
 
 
-__all__ = ["Box", "PageView", "hull", "ink_share", "paper_of", "patches_of", "thick", "view"]
+__all__ = ["Box", "PageView", "hull", "ink_share", "patches_of", "thick", "view"]

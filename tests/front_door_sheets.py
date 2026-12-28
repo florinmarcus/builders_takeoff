@@ -9,7 +9,7 @@ from bim.reader.job.drawing_list import read_page
 from bim.reader.job.page_view import view
 
 MM = 25.4 / 72
-A3, A1 = (420, 297), (841, 594)
+A1 = (841, 594)
 
 
 class Sheet:
@@ -98,9 +98,6 @@ def read(*files):
     return pages
 
 
-UP = ("Bedroom", "Landing", "Bathroom")
-
-
 def one(title, number="QX/301", rev="A", own="", note="1 : 50", plan=True, size=A1, bscale="1 : 50", bsize="A1", rooms=("Kitchen", "Hall", "Lounge"), w=240, h=260, scale=50, dims=True, after=None):
     """A sheet with one plan. `title`: in the title block; `own`: printed under the drawing, "|" between two lines."""
     s = Sheet(size)
@@ -119,10 +116,6 @@ def one(title, number="QX/301", rev="A", own="", note="1 : 50", plan=True, size=
 
 def ground(number="QX/301", **more):
     return one("Ground Floor Plan", number, **more)
-
-
-def first(number="QX/302", **more):
-    return one("First Floor Plan", number, rooms=UP, **more)
 
 
 def house_in_single_lines(grey, w):

@@ -53,11 +53,11 @@ class Said:
     building: str = ""
     maker: str = ""                # where the building comes off the sheet's number: who drew it
     part: str = ""
-    parts: int = 0                 # "part 1 of 2": two
     sheet: tuple[int, int] = (0, 0)              # "sheet 1 of 4"
     twice: tuple[int, str] | None = None      # a level's number and its floor, where the title says both
     also: tuple[str, ...] = ()     # what else it names: other kinds, the other status
     doubt: str = ""                # the kind it may be instead
+    unknown: str = ""              # it names a level nobody knows: then no other line may say which floor it is
 
 
 def plain(text: str) -> str:
@@ -120,9 +120,9 @@ def said(text: str) -> Said:
     status = _status(n)
     b, p = BUILDING.search(n.low), PART.search(n.low)
     sheet = SHEET.search(n.low)
-    return Said(text, kind, storeys, purpose, rank, status, house(b[0]) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "").lstrip("0") if p else "", int(p[2] or p[4] or 0) if p else 0,
+    return Said(text, kind, storeys, purpose, rank, status, house(b[0]) if b and rank != ONE_PART else "", "", (p[1] or p[3] or "").lstrip("0") if p else "",
                 (int(sheet[1]), int(sheet[2] or 0)) if sheet else (0, 0), said_twice(n.low),
-                tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt)
+                tuple(dict.fromkeys(k for k in (*n.kinds, *(s for s, *_ in n.statuses)) if k not in (kind, status, doubt, "floor plan"))), doubt, "" if storeys else n.floors.unknown)
 
 
 def house(text: str) -> str:
