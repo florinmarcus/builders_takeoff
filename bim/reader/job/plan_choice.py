@@ -208,8 +208,8 @@ def _pick(where: str, group: list[Drawing], dims: Mapping[str, int], byp: Mappin
         parts = {"": best}
     got = []
     for part, same in sorted(parts.items()):
-        most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none
-        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and max(n for n, _ in d.scales) <= DETAIL, 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
+        most = max(d.rooms for d in same)                             # rooms are named by the words in them: an engineer's plan has none. What words name goes before what a picture looks like
+        got.append((part, sorted(same, key=lambda d: (bool(d.said.part), bool(d.scales) and max(n for n, _ in d.scales) <= DETAIL, d.named_by == "the AI", 2 * d.rooms < most, -dims.get(d.id, 0), *_weight(d, byp))) if len(same) > 1 else same))
     return got, spare
 
 

@@ -293,7 +293,7 @@ scale than the stated one, or one nobody uses, 5 and half of all.
 **Ceiling plans** are chosen by the same code. The reader takes one a floor, so two that nothing tells apart, or a ceiling plan in parts, are a question.
 
 **Which plan is measured.** For each building, storey and part of a floor, the best purpose: a plain, general or partition plan first; then furniture, finishes; then fire; then services; last a plan of
-one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of those that are still level, one drawn at 1:25, 1:20 or larger is a detail and goes last; then one that names its rooms goes first
+one flat or one room. A proposed plan goes before an existing one. A plan of the whole floor goes before plans of its parts, its flats or its houses. Of those that are still level, one drawn at 1:25, 1:20 or larger is a detail and goes last; one whose floor only the AI saw goes behind those whose words say it; then one that names its rooms goes first
 (an engineer's does not), then the one with more printed dimensions, and a question says so. Foundations, roofs, joists, demolition and site plans are never measured for rooms. The building is taken from the sheet number only where one maker's
 sheets have two buildings in theirs.
 

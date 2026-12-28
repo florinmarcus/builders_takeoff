@@ -535,3 +535,12 @@ def test_a_small_scale_plan_does_not_push_the_others_back(go):
 def test_a_height_on_a_section_is_no_floor(go):
     got = go(a=ground("QX/301", own="Ground Floor Plan - Level 0"), s=section("Level 21.350", "Level +24.100 FFL", "Level 26"))
     assert not {"21", "24"} & set("".join(got.asked.values()).replace(".", " ").split()) and "floor 26 (" in got.asked["a floor with no plan"]
+
+
+def test_a_plan_its_words_name_goes_before_one_only_the_ai_named(go):
+    """The unnamed one prints twice as many dimensions."""
+    seen = {"kind": "floor plan", "storey": "ground", "status": "", "why": "a front door"}
+    poor = one("Ground Floor Plan", dims=False)
+    rich = one("", "QX/309", rooms=("Kitchen", "Lounge", "Bathroom", "Hall"))
+    got = go(ai=seen, words=poor, picture=rich)
+    assert got.plans == {"ground": "words.pdf"} and "which plan of a floor to measure" in got.asked
