@@ -426,7 +426,7 @@ def test_a_ceiling_said_to_slope_is_not_asked_about_again():
     w = run(said=said, asks=[ask(5, ak.CEILING, "flat", rooms=((G, "Utility"),))])
     assert "slopes" not in {q.id for q in w.open} and not get(w.lines, G, li.CEILING, "Garage").clear
     w = run(said={"ask 5": "sloping"}, asks=[ask(5, ak.CEILING, "flat", rooms=((G, "Utility"),))])
-    assert "slopes" not in {q.id for q in w.open} and any(x.name == "Ceiling area where it slopes" for x in needs.left_out(w.both[0]))
+    assert "slopes" not in {q.id for q in w.open} and any(x.name == "Ceiling and wall areas where the ceiling slopes" for x in needs.left_out(w.both[0]))
 
 
 def test_an_answer_that_is_no_choice_is_an_error():
