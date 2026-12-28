@@ -1,0 +1,150 @@
+{
+  "tree": "2628604899fd0acc09d0e9cf397541e57ceae577",
+  "head": "00392801f5fd4be7f0190abcd68aaae6eb243ccd",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/bim-w1.287",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T06:15:11Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.287.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/storeys.py",
+      "problem": "A printed level nobody knows is still read as a likely one. For 'Level P1 Plan' or 'Level B0 Plan', `read_floors` drops the code and keeps no record of it. The result looks like a title with no floor, so `_on` (drawing_list.py, via `_with_sheet` and `sheet_said`) fills it from the sheet's title or number. A 'Level P1 Plan' on a sheet titled 'Ground Floor Plan' silently becomes 'ground', with nothing in `against`. This breaks brief items 'No silent default' and Principle 4.",
+      "fix": "Have `read_floors` and `Said` record that the line names a level that is not known. `_on` and `_with_sheet` must then leave the storey empty and keep what the sheet says beside it, to be asked about. Add drawn cases for an unknown level in a drawing's own title and in a sheet title whose number gives a level."
+    },
+    {
+      "file": "bim/reader/job/storeys.py",
+      "problem": "A run that goes from a level code to a number loses the floors between. In `_run`, 'Level G to 2 Plan' gives only ('ground', 'level 2') and level 1 disappears without a word. 'Level B1 to 3' loses the floors between in the same way. 'Level 1 to 3' and 'Ground to Third' do fill them.",
+      "fix": "For a mixed code-and-number run joined by 'to' or '-', either fill the floors between or name no floor so that it is asked about. Add the case to `test_what_floor_a_line_names`."
+    },
+    {
+      "file": "bim/reader/job/storeys.py",
+      "problem": "The brief says under Principle 5 that the words and codes for a storey or a revision are data, and the diff does not bear this out. The storey codes are hard-coded again in `CODE` (lg|ug|gf|g|b), apart from `level_codes` in front_words.json, so a code added to the data is not read in a title. The revision issue letters and their order (`ISSUES` in title_block.py) are also in code.",
+      "fix": "Build `CODE` from `level_codes` (plus the basement-number pattern), leaving out codes meant only for sheet numbers by a data flag if needed. Move `ISSUES` into front_words.json."
+    },
+    {
+      "file": "tests/test_front_door_pages.py",
+      "problem": "Documented rules have no test. Nothing asserts `Drawing.against` (`_against`: 'Two that differ are both kept'), the number-offset rule (`_off_by`: numbers running ahead on two floors or more), or the part given in `settled` to two sheets of one floor ('sheet N of M'). Any of these could break with the tests still passing.",
+      "fix": "Add drawn cases for: an own title that disagrees with the sheet's title or number (`against` filled); numbers 01 and 02 on ground and first (nothing against), and a single offset (kept against); two 'sheet 1 of 2' and '2 of 2' plans of one floor getting different parts."
+    },
+    {
+      "file": "bim/reader/job/page_view.py",
+      "problem": "The brief requires the cut to leave no name without a caller, but several have none in code or tests: `PageView.paper`, `paper_of`, `PAPERS` and `PAPER_PCT`; `Page.said` and `Page.ground` (drawing_list.py); and `Said.parts` (titles.py).",
+      "fix": "Remove them from this half and add them in the second half, along with the code that reads them."
+    },
+    {
+      "file": "tests/front_door_sheets.py",
+      "problem": "Brief W1.287, in scope item 5, says the cut leaves no name without a caller, so that each half stands alone. This half still has names nothing calls: the helper `first()`, the constant `UP` (used only by `first()`) and the constant `A3`. The only importer of this module, tests/test_front_door_pages.py, imports none of `first`, `UP` or `A3`.",
+      "fix": "Delete `first()`, `UP` and `A3` here, leaving `A1 = (841, 594)`. Add them back in the half that calls them."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py",
+        "bim/reader/job/titles.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/storeys.py",
+          "problem": "A printed level nobody knows is still read as a likely one. For 'Level P1 Plan' or 'Level B0 Plan', `read_floors` drops the code and keeps no record of it. The result looks like a title with no floor, so `_on` (drawing_list.py, via `_with_sheet` and `sheet_said`) fills it from the sheet's title or number. A 'Level P1 Plan' on a sheet titled 'Ground Floor Plan' silently becomes 'ground', with nothing in `against`. This breaks brief items 'No silent default' and Principle 4.",
+          "fix": "Have `read_floors` and `Said` record that the line names a level that is not known. `_on` and `_with_sheet` must then leave the storey empty and keep what the sheet says beside it, to be asked about. Add drawn cases for an unknown level in a drawing's own title and in a sheet title whose number gives a level."
+        },
+        {
+          "file": "bim/reader/job/storeys.py",
+          "problem": "A run that goes from a level code to a number loses the floors between. In `_run`, 'Level G to 2 Plan' gives only ('ground', 'level 2') and level 1 disappears without a word. 'Level B1 to 3' loses the floors between in the same way. 'Level 1 to 3' and 'Ground to Third' do fill them.",
+          "fix": "For a mixed code-and-number run joined by 'to' or '-', either fill the floors between or name no floor so that it is asked about. Add the case to `test_what_floor_a_line_names`."
+        },
+        {
+          "file": "bim/reader/job/storeys.py",
+          "problem": "The brief says under Principle 5 that the words and codes for a storey or a revision are data, and the diff does not bear this out. The storey codes are hard-coded again in `CODE` (lg|ug|gf|g|b), apart from `level_codes` in front_words.json, so a code added to the data is not read in a title. The revision issue letters and their order (`ISSUES` in title_block.py) are also in code.",
+          "fix": "Build `CODE` from `level_codes` (plus the basement-number pattern), leaving out codes meant only for sheet numbers by a data flag if needed. Move `ISSUES` into front_words.json."
+        },
+        {
+          "file": "tests/test_front_door_pages.py",
+          "problem": "Documented rules have no test. Nothing asserts `Drawing.against` (`_against`: 'Two that differ are both kept'), the number-offset rule (`_off_by`: numbers running ahead on two floors or more), or the part given in `settled` to two sheets of one floor ('sheet N of M'). Any of these could break with the tests still passing.",
+          "fix": "Add drawn cases for: an own title that disagrees with the sheet's title or number (`against` filled); numbers 01 and 02 on ground and first (nothing against), and a single offset (kept against); two 'sheet 1 of 2' and '2 of 2' plans of one floor getting different parts."
+        },
+        {
+          "file": "bim/reader/job/page_view.py",
+          "problem": "The brief requires the cut to leave no name without a caller, but several have none in code or tests: `PageView.paper`, `paper_of`, `PAPERS` and `PAPER_PCT`; `Page.said` and `Page.ground` (drawing_list.py); and `Said.parts` (titles.py).",
+          "fix": "Remove them from this half and add them in the second half, along with the code that reads them."
+        }
+      ],
+      "seconds": 58.7,
+      "tokens": {
+        "input": 221938,
+        "output": 8666
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/front_door_sheets.py",
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/front_door_sheets.py",
+          "problem": "Brief W1.287, in scope item 5, says the cut leaves no name without a caller, so that each half stands alone. This half still has names nothing calls: the helper `first()`, the constant `UP` (used only by `first()`) and the constant `A3`. The only importer of this module, tests/test_front_door_pages.py, imports none of `first`, `UP` or `A3`.",
+          "fix": "Delete `first()`, `UP` and `A3` here, leaving `A1 = (841, 594)`. Add them back in the half that calls them."
+        }
+      ],
+      "seconds": 16.4,
+      "tokens": {
+        "input": 78174,
+        "output": 2286
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md",
+        "requirements/briefs/W1.287.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.7,
+      "tokens": {
+        "input": 165115,
+        "output": 5455
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 110.9,
+  "tokens": {
+    "input": 465227,
+    "output": 16407
+  }
+}
