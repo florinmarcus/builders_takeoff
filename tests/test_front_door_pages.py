@@ -792,19 +792,22 @@ def test_one_odd_scale_beside_a_normal_one_keeps_none(tmp_path):
 
 
 @pytest.mark.parametrize("cell,scales", [
-    ("1 : 50 / 100", ()), ("1 : 50, 100", ()), ("1:50 / 100 / 200", ()), ("1:50 B", ()), ("1:50 @ A1 / 100 @ A3", ()),
-    ("1:200, A3", ((200, ""),)), ("1:50 @ A1 / 1:100 @ A3", ((50, "A1"), (100, "A3"))), ("1:50 & 1:100", ((50, ""), (100, ""))), ("1:50 1 of 2", ((50, ""),)),
+    *((f"1:50{gap}{by}{gap}{more}", ()) for by in ("/", "&", ",", "-", "+", "or") for gap in ("", " ") for more in ("100", "1:100")),
+    ("1 : 50 / 100", ()), ("1:50 / 100 / 200", ()), ("1:50 B", ()), ("1:50 @ A1 / 100 @ A3", ()), ("1:50 1:100", ()), ("1:50 @ A1 / 1:100", ()), ("1:50:20", ()), ("1:2.5", ()), ("1:1,250", ((1250, ""),)),
+    ("1:200, A3", ((200, ""),)), ("1:50@A1", ((50, "A1"),)), ("1:50/A1", ((50, ""),)), ("1:50 @ A1 / 1:100 @ A3", ((50, "A1"), (100, "A3"))), ("1:50@A1/1:100@A3", ((50, "A1"), (100, "A3"))), ("1:50 1 of 2", ((50, ""),)),
 ])
 def test_a_scale_is_read_in_full_or_not_at_all(tmp_path, cell, scales):
     got = only(tmp_path, ground(bscale=cell), "cell.pdf").block
     assert (got.scales, got.scale_unread) == (scales, "" if scales else cell)
     for k, (own, note) in enumerate((("Ground Floor Plan", cell), (f"Ground Floor Plan {cell}", ""), ("Ground Floor Plan", f"Plan drawn {cell}"))):
+        if "drawn" in note and cell in ("1:50:20", "1:2.5"):         # with other words by it, like "fall 1:40 to drain"
+            continue
         d = next(d for d in only(tmp_path, one("Ground Floor Plan", own=own, note=note, bscale="1 : 20"), f"{k}.pdf").drawings if d.box)
         assert (d.scales, d.scale_by) == (scales, "by its title" if scales else f"not read: {note or own}")
 
 
 def test_a_long_dash_joins_a_code_to_a_scale():
-    assert odd_scale("1:50 \u2013 100") and not odd_scale("1:50 \u2013 1:100")
+    assert odd_scale("1:50 \u2013 100") and not odd_scale("1:50 @ A1 \u2013 1:100 @ A3")
 
 
 @pytest.mark.parametrize("own,note,scale", [("Typical Wall Details [1of2] [1:5]", "", 5), ("Typical Wall Details [2of2] [1:5]", "", 5), ("Existing location plan", "1:200, A3", 200), ("Proposed location plan", "1:200, A3", 200)])

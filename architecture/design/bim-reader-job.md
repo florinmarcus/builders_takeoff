@@ -225,7 +225,7 @@ Solid: built. Dashed: **not built; the second half of the front door, whose brie
 or joined to it by "-", "to", "and", ",", "/") and that the reading did not use makes the value not read, and the printed text is kept: `Said.unknown` for a floor, `Said.unread` for a building or a part,
 `Block.unread`, `number_how`, `scale_unread`, `size_unread` (a paper size is no question). A code is a number, a letter alone, or the two together. Plain words are no value and make nothing unread; nor do a date, a
 height, a scale, "3 bed" (`counted` and `no_value` in `front_words.json`). In code: `storeys.left_over` for lines, `title_block._codes` for cells. No other line of the sheet fills in what is not read, and a drawing with no floor of its own keeps what its sheet's title could not say.
-A code apart from every value ("Ground Floor Plan - 102") is not looked at, nor is a building with a name of words or of two letters ("Block QA"): [parking lot](../../requirements/parking-lot.md) P339. For a scale a paper size ("1:200, A3") and a count of sheets ("1 of 2") are used; a code in brackets ("1:50 (100)"), after "or", or in front of it ("50 / 1:100") is not looked at.
+A code apart from every value ("Ground Floor Plan - 102") is not looked at, nor is a building with a name of words or of two letters ("Block QA"): [parking lot](../../requirements/parking-lot.md) P339. For a scale a paper size ("1:200, A3") and a count of sheets ("1 of 2") are used; a code in brackets ("1:50 (100)"), behind another sign ("1:50; 100") or in front of it ("50 / 1:100") is not looked at. Two scales with a word between them ("1:50 then 1:100") are both kept. "1/50/100" is taken for a date. A line by a title that has other words and only a scale nobody uses ("falls 1:40", "drawn 1:50:20") is taken for a note.
 
 **2. The box** is the patch and 8 mm round it. Patches of a drawing:
 
@@ -247,7 +247,7 @@ A code apart from every value ("Ground Floor Plan - 102") is not looked at, nor 
   "D. First Floor Garden Elevation" between C and E is a line of a list.
 - **A level alone is a title where a scale stands by it**: "LEVEL P1" over "1 : 50". Without one it is a height on a section; and "L01" alone is none, for it stands by any small key plan.
 - **A part is never the whole.** "Part Two" is part 2, "Ground Floor Part Plan" a part with no name, "Block A - Flat 3" the part flat 3 of block A.
-- **A printed scale nobody uses is not passed over** (`odd_scale`). "1:30" in or by a title, or in the scale cell, or a code by a scale ("1:50 / 100", "1:50 B"): the drawing has no scale, and `scale_by` says what was not read; the sheet's scale does not
+- **A printed scale nobody uses is not passed over** (`odd_scale`). "1:30" in or by a title, or in the scale cell, a code by a scale ("1:50/100", "1:50 B"), or two in one text that do not each name a paper size ("1:50/1:100"; "1:50 @ A1 / 1:100 @ A3" is read): the drawing has no scale, and `scale_by` says what was not read; the sheet's scale does not
   take its place. The title block keeps every scale it prints (`Block.scales`). "Fall 1:40 to drain" is a note.
 - **A list is one value** (`_items`), of buildings or of parts: "Blocks A and B", "Units 1-4", "Plots 7A to 7C". A run nobody can count ("7a to 9c") is not read, nor is "1/2": two, or the first of two.
 - **A title says all it names, and one place chooses** (`titles.said`). "<floor> plan" makes a floor plan whatever else is named: "Ground Floor Plan and Site Plan", "... with Roof Terrace", "... - New WC". The

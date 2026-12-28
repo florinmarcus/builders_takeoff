@@ -27,7 +27,7 @@ DATE = re.compile(r"\b\d{1,2}[/.]\d{1,2}[/.]\d{2,4}\b")
 ONE_PART = 4                    # the rank of a plan of one flat or of one room: "type 10" there is no building
 MOST_WORDS = 10                  # a longer line is a sentence, not a title
 MOST_STRANGE = 4                 # words of a title that no list knows
-SCALE = re.compile(r"(?<![\d.:/])1\s*[:/]\s*(\d{1,3},\d{3}|\d{1,4})(?!\d|[.:/]\d|,\d{3}\b)(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)
+SCALE = re.compile(r"(?<![\d.:])(?:1\s*:|(?<!/)1\s*/(?=\s*\d+(?!\d|[/.]\d)))\s*((?:\d|\d\d+(?=,000)),\d{3}(?!\d)|\d+(?:[.:]\d+)*)(?:\s*(?:@|at|on)?\s*\(?\s*(A[0-4])\b)?", re.IGNORECASE)      # all that looks like one, "1:50:20" too: `_scale` says whether it is; not "1/12/23"
 SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 500, 750, 1000, 1250, 2500}
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
 A_LIST = rf"{CODE}(?:{JOIN}(?:(?:\1)s?\s+)?{CODE}(?!\s*of\s*\d))*"      # "1-3", "A & B", "7A to 7C"; "Plot 1 & Plot 2" is one list
@@ -243,15 +243,22 @@ def joined_title(a: str, b: str) -> str:
     return ""
 
 
+def _scale(m: re.Match) -> int:
+    """The number of a scale that is used, or 0."""
+    return n if re.fullmatch(r"\d+|\d+,\d{3}", m[1]) and (n := int(m[1].replace(",", ""))) in SCALES else 0
+
+
 def scales_in(text: str) -> list[tuple[int, str]]:
     """Every scale printed in a text, with the paper size it is for ('1:50 @ A1'), or ''."""
-    return [(n, (m[2] or "").upper()) for m in SCALE.finditer(text) if (n := int(m[1].replace(",", ""))) in SCALES]
+    return [(n, (m[2] or "").upper()) for m in SCALE.finditer(text) if (n := _scale(m))]
 
 
 def odd_scale(text: str) -> bool:
-    """Whether a scale there is not read: one nobody uses ("1:30"), or a code stands by one ("1:50 / 100"). No other takes its place."""
+    """Whether a scale there is not read: one nobody uses ("1:30"), a code by one ("1:50/100"), or two joined that do not each name a paper size ("1:50/1:100"). No other takes its place."""
     found = list(SCALE.finditer(low := plain(text)))
-    return any(int(m[1].replace(",", "")) not in SCALES for m in found) or bool(left_over(codes_only(low), [m.span() for m in found]))
+    low = re.sub(r"(?<![a-z])or(?![a-z])", "/ ", codes_only(low))
+    two = any(not (a[2] and b[2]) and re.fullmatch(rf"{JOIN}|\s+", low[a.end():b.start()]) for a, b in pairwise(found))
+    return two or not all(map(_scale, found)) or bool(left_over(low, [m.span() for m in found]))
 
 
 def only_scales(text: str) -> bool:
