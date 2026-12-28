@@ -7,7 +7,7 @@ Each answer is a `Value`: `calculated` from answered numbers; `assumed` (with th
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
 from bim.bimmodel import geometry as g
@@ -106,17 +106,17 @@ def opening_perimeter(model: BimModel, oid: str) -> Value:
     return _of([o.width, o.height, *_shape(o)], lambda: 2 * (o.width.number + o.height.number))
 
 
-def wall_areas(model: BimModel, wid: str) -> WallAreas:
+def wall_areas(model: BimModel, wid: str, left_in: Collection[str] = ()) -> WallAreas:
     """The wall's gross face areas, its openings' area, and each face's deduction and net area. An opening is taken
     off a face only where it lies on that face, between the wall's foot and head: a face mitred short at a corner
     is shorter than the wall's axis, so an opening as long as the wall takes less off it. Where two openings share the 10 mm `openings-overlap` allows,
     the shared strip comes off once. So a net area is never below 0. A gable raises ValueError, as `face_areas`
-    does."""
+    does. `left_in`: openings the caller leaves in the wall, such as those with no size, and says so."""
     w = model.walls[wid]
     gross = face_areas(model, wid)
     h = wall_height(model, wid)
     foot = w.foot_below if w.foot_below is not None else Value(0.0, Basis.CALCULATED)
-    held = [o for o in model.openings.values() if o.wall == wid]
+    held = [o for o in model.openings.values() if o.wall == wid and o.id not in left_in]
     openings = _sum([opening_area(model, o.id) for o in held])
     deducted, net = [], []
     for face, g_area in zip((w.face_a, w.face_b), gross, strict=True):
@@ -132,12 +132,12 @@ def wall_areas(model: BimModel, wid: str) -> WallAreas:
                      _unique([w.source, *(o.source for o in held)]))
 
 
-def total_wall_areas(model: BimModel, wall_ids: Iterable[str] | None = None) -> AreaTotals:
+def total_wall_areas(model: BimModel, wall_ids: Iterable[str] | None = None, left_in: Collection[str] = ()) -> AreaTotals:
     """Gross, openings, deducted and net over the walls named (all walls when none are), each wall on its mean
     face. Which face of a wall is the outside one is not held yet, so there is no outer-face total (bim-model.md).
     A wall id not held raises KeyError."""
     ids = _held_walls(model, wall_ids)
-    each = [wall_areas(model, i) for i in ids]
+    each = [wall_areas(model, i, left_in) for i in ids]
     gross = _sum([_mean(a.gross) for a in each])
     openings = _sum([a.openings for a in each])
     deducted = _sum([_mean(a.deducted) for a in each])

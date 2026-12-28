@@ -27,7 +27,7 @@ class NotMeasured:
 
 NOT_FOUND = "Looked for on this storey; nothing was found or could be held."
 PLAN = "The floor plan."
-HEIGHT = "Wall heights are not on a floor plan."
+HEIGHT = "Heights are not on a floor plan, and none is taken for this."
 SECTIONS = "The section and elevation drawings."
 NEEDS = (
     Need("Floor area", NOT_FOUND, PLAN, li.FLOOR),
@@ -39,8 +39,9 @@ NEEDS = (
     Need("Outside walls, length", NOT_FOUND, PLAN, li.OUTSIDE_WALL),
     Need("Outside walls, length round the outside face", "The outside walls as read do not all meet, so there is no closed line to measure round.", "The printed sizes along the outside of the plan.",
          li.ROUND),
-    Need("Storey heights and wall heights", HEIGHT, SECTIONS),
-    Need("Wall areas, inside and outside (brick, block, studwork, plaster, tiling, paint)", HEIGHT, SECTIONS),
+    Need("Inside walls, area", "No height was given for these walls, and the rooms do not all have one height and a flat ceiling, as far as we know.", SECTIONS, li.WALL_GROSS),
+    Need("Walls of the rooms, area (plaster, tiling, paint)", "No height from floor to ceiling was given, or no flat ceiling is over them.", SECTIONS, li.ROOM_WALLS),
+    Need("Storey heights, and the area of the outside walls (brick, block, cladding)", HEIGHT, SECTIONS),
     Need("Windows: count, size, sills, lintels", "Windows are not read yet.", "The window schedule and the window tags on the plan."),
     Need("Door frames, linings, architraves, ironmongery and lintels", "Only the doors are counted.", "The door schedule and the specification."),
     Need("Finishes: floors, walls, ceilings, decoration", "No finish is read against a room.", "The finishes schedule or the specification."),
@@ -74,7 +75,7 @@ GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and 
         "no_width": ("Skirting", "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan.")}
 
 
-OURS = {"slopes": ("Ceiling area where it slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "not_scaled": ("Sizes checked against the printed ones", PLAN), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN)}
+OURS = {"slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "not_scaled": ("Sizes checked against the printed ones", PLAN), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN)}
 
 
 def left_out(h: Held) -> list[NotMeasured]:

@@ -75,17 +75,19 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
     assert {x.kind for x in held.doubts} <= set(KINDS) and {x.text for x in held.doubts} <= {q.cause for q in held.model.questions.values()}
 
 
-# Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside.
+# Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside;
+# h the walls of a room, g and n one side of the inside walls with and less their openings.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
-CHANGES = """level - status - finish - type - stair - open_plan - no_name - words - screen - no_effect -
-    scrap +fc side fcs joined fcs stair_beside fcs stair_in fcs lift_in fcs void_in fcs hole_lost fcs floor_hole fs open_above c ceiling_hole c all_hole f all_open c ceiling c slopes c
-    two_parts fcs at_hole s at_screen s units s room_lost +fcs no_rooms +fcs space wer+fcs unfilled +fc no_ring er open_end wes inside_wall_lost fcs+w outside_wall_lost fcs+er reader fcswer
-    door ios way s no_width ios inside_door_lost s+i outside_door_lost s+o door_lost s+io door_out s lift_door s scale fcswer not_scaled fcswer
-    ask_scaling waits:fcswer ask_skirting waits:s ask_apart waits:fcs ask_split waits:fcs ask_parted fcs ask_ceiling c differ fcsiower second fcsiower only_second fcsiower looked fcsiower"""
+CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
+    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn inside_wall_lost fcsh+wgn
+    outside_wall_lost fcsh+er reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
+    scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
+    differ fcshiowergn second fcshiowergn only_second fcshiowergn looked fcshiowergn"""
 
 
 def test_the_table_is_as_said_by_hand():
-    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND), "fcsiower", strict=True))
+    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND, li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET), "fcsiowerhgn", strict=True))
     want = {k.replace("ask_", "ask "): v for k, v in zip(CHANGES.split()[::2], CHANGES.split()[1::2], strict=True)}
     assert set(want) == set(KINDS)
     for kind, said in want.items():
