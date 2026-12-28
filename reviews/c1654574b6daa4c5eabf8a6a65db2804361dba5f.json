@@ -1,0 +1,82 @@
+{
+  "tree": "c1654574b6daa4c5eabf8a6a65db2804361dba5f",
+  "head": "ad199d21f2b2d3b4104d091019e255318001e649",
+  "base": "722df06fd645bdad653fb1dcaa72e42b431deef0",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T10:54:08Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.10.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/rules-register.md",
+      "problem": "`tests/test_big_picture.py` raises the limit on principles from 8 to 9, but the rules register (line 74) still says \"at most 8, in ARCHITECTURE.md only\". The design page no longer matches what the test enforces.",
+      "fix": "Change the \"Principles\" row to \"at most 9\". Update its \"Why\" to name W4.10 and ADR 0124."
+    },
+    {
+      "file": "decisions/0124-biggest-money-first.md",
+      "problem": "The change lifts the limit of \"at most 8\" principles set in ADR 0113 (point 1), but ADR 0124 does not record this. A changed decision needs a new ADR, and the accepted ADR 0113 is not to be edited, so the limit change currently appears only as an edited number in a test.",
+      "fix": "Add a line to ADR 0124's Decision or Consequences saying it changes ADR 0113, point 1: the limit on principles goes from 8 to 9, and why."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "problem": "`tests/test_big_picture.py` raises the limit on principles from 8 to 9, but the rules register (line 74) still says \"at most 8, in ARCHITECTURE.md only\". The design page no longer matches what the test enforces.",
+          "fix": "Change the \"Principles\" row to \"at most 9\". Update its \"Why\" to name W4.10 and ADR 0124."
+        },
+        {
+          "file": "decisions/0124-biggest-money-first.md",
+          "problem": "The change lifts the limit of \"at most 8\" principles set in ADR 0113 (point 1), but ADR 0124 does not record this. A changed decision needs a new ADR, and the accepted ADR 0113 is not to be edited, so the limit change currently appears only as an edited number in a test.",
+          "fix": "Add a line to ADR 0124's Decision or Consequences saying it changes ADR 0113, point 1: the limit on principles goes from 8 to 9, and why."
+        }
+      ],
+      "seconds": 15.4,
+      "tokens": {
+        "input": 62342,
+        "output": 1887
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/questions.md",
+        "decisions/0124-biggest-money-first.md",
+        "requirements/briefs/W4.10.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.9,
+      "tokens": {
+        "input": 134422,
+        "output": 3090
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 38.4,
+  "tokens": {
+    "input": 196764,
+    "output": 4977
+  }
+}
