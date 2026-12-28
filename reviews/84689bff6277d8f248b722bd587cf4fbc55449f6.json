@@ -1,0 +1,44 @@
+{
+  "tree": "84689bff6277d8f248b722bd587cf4fbc55449f6",
+  "head": "1ccfb6ca0a539bbed5e1a7b6ad81a0d1499040a0",
+  "base": "d1cd548906e15f89444d0f508702d41e31d31926",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T17:21:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.292.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/questions.md",
+        "architecture/results/first-lists.md",
+        "requirements/briefs/W1.292.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.6,
+      "tokens": {
+        "input": 49711,
+        "output": 2379
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 17.6,
+  "tokens": {
+    "input": 49711,
+    "output": 2379
+  }
+}
