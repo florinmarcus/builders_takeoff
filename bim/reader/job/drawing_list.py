@@ -233,8 +233,9 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
         box = _grown(hull([patch, *near]), view) if patch else None
         out.append(Drawing(f"D{first_id + len(out)}", page, title, s, by, box, scales, scale_by, not sketch, named(box) if box else 0))
     by_block = (block.scales, "title block" if block.scales else f"not read: {block.scale_unread}" if block.scale_unread else "")
+    other = replace(sheet, storeys=()) if any(s.kind == "floor plan" and set(s.storeys) & set(sheet.storeys) for _, s, _ in drawn) else sheet      # the sheet's floor is that plan's: no other plan gets it
     for i, (t, s, own) in enumerate(drawn):
-        add(t.text, _with_sheet(s, sheet, block.title), "its own title", given.get(i), *((own[0], f"not read: {own[1]}" if own[1] else "by its title") if own else by_block),
+        add(t.text, _with_sheet(s, other if s.kind == "floor plan" and not s.storeys else sheet, block.title), "its own title", given.get(i), *((own[0], f"not read: {own[1]}" if own[1] else "by its title") if own else by_block),
             any(NOT_TO_SCALE.search(o.text) and _apart(o.box, t.box) <= 2 * t.height for o in view.texts))
     for t in tables:
         add(t.text, said(t.text), "its own title", None, (), "")
@@ -250,7 +251,7 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
         elif "floor plan" in kinds_in(block.title) and named(one) >= 2 and sum(map(_is_large, left)) == 1:      # "Ground Floor Plan and Sections", one drawing found: the one with rooms
             left.remove(one)
             add(block.title, replace(sheet, kind="floor plan"), "the sheet's title", one, *by_block)
-    rest = replace(sheet, text="", kind="", storeys=sheet.storeys if len(sheet.storeys) == 1 else ())
+    rest = replace(sheet, text="", kind="", storeys=other.storeys if len(sheet.storeys) == 1 else ())
     for p in [p for p in left if _is_large(p)]:
         if p in left:
             left.remove(p)

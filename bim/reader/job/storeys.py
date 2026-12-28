@@ -20,8 +20,9 @@ NO_VALUE = re.compile(rf"\b\d+\s*(?:{'|'.join(WORDS['counted'])})\b|\b\d{{1,2}}[
 PHRASE = "|".join(re.escape(p) for p, _ in PHRASES)
 LEVEL = r"(?:(?:levels?|lvl)(?:\s+|\s*:\s*(?=-?\d)|(?=-?\d))|floors?\s+)"
 NTH = r"\d{1,2}(?:st|nd|rd|th)(?:\s+(?:floor|level))?"
-FLOOR = rf"(?:basement(?:\s+(?:level|floor))?\s+\d{{1,2}}|(?:{LEVEL})?(?:{PHRASE}|{NTH})|{LEVEL}(?!(?:{'|'.join(WORDS['no_codes'])})\b|a[0-4]\b)(?:{CODE}|[a-z]{{2}})|l-?\d{{1,2}})(?![\w]|&e\b)"
+FLOOR = rf"(?:basement(?:\s+(?:level|floor))?\s+\d{{1,2}}|(?:{LEVEL})?(?:{PHRASE}|{NTH})|{LEVEL}(?!(?:{'|'.join(WORDS['no_codes'])})\b|a[0-4]\b)(?:{CODE}|[a-z]{{2}})|(?:l|(?:levels?|lvl)\s*)-?\d{{1,2}})(?![\w]|\.\d|&e\b)"
 A_RUN = re.compile(rf"(?<![\w&/.]){FLOOR}(?:{JOIN}(?:{FLOOR}|{CODE}|(?:{'|'.join(WORDS['level_codes'])})\b)(?!\s*of\s*\d))*")      # "Levels B1, G and 2", "first to third floor"
+TWICE = re.compile(rf"(?!levels|floors){FLOOR}\s*-\s*(?!levels|floors){FLOOR}")      # "Ground Floor - Level 0" may be one floor said both ways; any other dash is a "to"
 STREET = re.compile(r"\b\w+\s+(?:avenue|street|road|lane|drive|close|way|crescent)\b")      # "12 First Avenue"
 BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
 
@@ -46,9 +47,9 @@ class Read:
     """The floors one line names, and where they stand in it."""
     words: tuple[str, ...]                       # floors named by words or codes
     numbers: tuple[int, ...]                     # and by a level's number
-    between: str
     spans: tuple[tuple[int, int], ...]           # in the line as `flat` leaves it
     unknown: str = ""                            # a level it names that no list knows
+    twice: bool = False                          # one floor, by its word and by its number
 
 
 def flat(text: str) -> str:
@@ -69,7 +70,7 @@ def left_over(low: str, spans: Iterable[tuple[int, int]]) -> str:
     """The one rule: a code no reading used that stands by a value read there, straight behind it or joined to it. Then the value is not read."""
     for a, b in spans:
         low = low[:a] + "\u00a7" * (b - a) + low[b:]
-    m = re.search(rf"\u00a7(?:{JOIN}|\s+)(?!a[0-4]\b){CODE}(?!\s*of\s*\d)|(?<![\w.]){CODE}\s*(?:\bto\b|&|\band\b|\+)\s*\u00a7", low)
+    m = re.search(rf"\u00a7(?:{JOIN}|\s+)(?!a[0-4]\b){CODE}(?!\s*of\s*\d)|(?<![\w.-])[a-z]\d{{0,2}}-\u00a7|(?<![\w.]){CODE}\s*(?:\bto\b|&|\band\b|\+)\s*\u00a7", low)
     return m[0].strip("\u00a7 ") if m else ""
 
 
@@ -81,7 +82,7 @@ def _floor(text: str, before: str) -> str | int:
         return name
     if m := re.fullmatch(r"basement.*?(\d+)|(\d+)(?:st|nd|rd|th).*", code):
         return _name(-int(m[1]) if m[1] else int(m[2])) if m[1] != "0" else ""
-    if re.fullmatch(r"\d", code) and before.startswith("basement"):      # "Basement 1 and 2"
+    if re.fullmatch(r"\d", text) and re.match(r"basement.*\d", before):      # "Basement 1 and 2"
         return _name(-int(code))
     return int(code) if re.fullmatch(r"-?\d{1,2}", code) else coded_floor(code)
 
@@ -94,10 +95,12 @@ def _run(text: str) -> list[str | int]:
         by, here = (m[1] or "").strip(", "), _floor(m[2], before)
         if here == "" or by == "/" and re.fullmatch(CODE, m[2]):      # "1/2": two floors, or the first of two sheets
             return []
-        if out and (by == "to" or by == "-" and type(out[-1]) is type(here) and (isinstance(here, int) or m[1] == "-")):      # not "ground floor - first floor"
+        if out and by in ("-", "to") and (by == "to" or type(out[-1]) is type(here) or not TWICE.fullmatch(f"{before}-{m[2]}")):
+            if "attic" in (out[-1], here):                            # nobody can tell how many lie below it
+                return []
             out += _fill(out[-1], here)
         out.append(here)
-        pos, before = m.end(), m[2]
+        pos, before = m.end(), before if m[2].isdigit() else m[2]
     return out if pos == len(text) else []
 
 
@@ -111,14 +114,12 @@ def read_floors(text: str) -> Read:
     spans = tuple((a, b) for a, b, _ in runs)
     items = list(dict.fromkeys(i for *_, r in runs for i in r))
     unknown = next((low[a:b] for a, b, r in runs if not r), "") or left_over(low, spans)
-    last = max((m.end() for a, b, _ in runs[-1:] for m in re.finditer(rf"{JOIN}", low[a:b])), default=0)
-    return Read(tuple(i for i in items if isinstance(i, str)), tuple(i for i in items if isinstance(i, int)), low[runs[0][0]:runs[-1][0] + last] if runs else "", spans, unknown)
+    words, numbers = tuple(i for i in items if isinstance(i, str)), tuple(i for i in items if isinstance(i, int))
+    return Read(words, numbers, spans, unknown, len(words) == len(numbers) == 1 and bool(TWICE.fullmatch(low[slice(*spans[0])]) if len(spans) == 1 else not BOTH.search(low[spans[0][1]:spans[-1][0]])))
 
 
 def _fill(a: str | int, b: str | int) -> list[str | int]:
-    """What lies between two of a run: floors, or level numbers where one of the two is a number and they lie over the ground. Below an attic nobody can tell: nothing."""
-    if "attic" in (a, b):
-        return []
+    """What lies between two of a run: floors, or level numbers where one of the two is a number and they lie over the ground."""
     x, y = (float(i) if isinstance(i, int) else height(i)[0] for i in (a, b))
     between = [n for n in range(int(min(x, y)) - 1, int(max(x, y)) + 1) if min(x, y) < n < max(x, y)]
     counted = [isinstance(i, int) for i in (a, b)]
@@ -128,15 +129,13 @@ def _fill(a: str | int, b: str | int) -> list[str | int]:
 def storeys_in(text: str) -> tuple[str, ...]:
     """Every floor a line names; "level 1" where it gives a number. One floor said both ways ("Ground Floor - Level 0") goes by its word."""
     got = read_floors(text)
-    if len(got.words) == len(got.numbers) == 1 and not BOTH.search(got.between):
-        return got.words
-    return (*got.words, *(f"level {n}" for n in got.numbers))
+    return got.words if got.twice else (*got.words, *(f"level {n}" for n in got.numbers))
 
 
 def said_twice(text: str) -> tuple[int, str] | None:
     """(number, floor) where one title gives both for one floor."""
     got = read_floors(text)
-    return (got.numbers[0], got.words[0]) if len(got.words) == len(got.numbers) == 1 and not BOTH.search(got.between) else None
+    return (got.numbers[0], got.words[0]) if got.twice else None
 
 
 def number_of(storey: str) -> int | None:

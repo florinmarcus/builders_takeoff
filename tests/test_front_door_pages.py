@@ -292,8 +292,8 @@ def test_one_room_name_outside_is_a_note_and_two_are_kept(tmp_path):
 
 
 @pytest.mark.parametrize("text,floors", [
-    ("First to Third Floor Plan", ("first", "second", "third")), ("1st-3rd Floor Plans", ("first", "second", "third")), ("Ground Floor - Third Floor", ("ground", "third")), ("Second/Third Floor Plan", ("second", "third")),
-    ("Ground Floor Plan - 12 First Avenue", ("ground",)), ("First to Loft Floor Plan", ("first", "attic")),
+    ("First to Third Floor Plan", ("first", "second", "third")), ("1st-3rd Floor Plans", ("first", "second", "third")), ("Ground Floor - Third Floor", ("ground", "first", "second", "third")), ("Second/Third Floor Plan", ("second", "third")),
+    ("Ground Floor Plan - 12 First Avenue", ("ground",)), ("First to Loft Floor Plan", ()),
 ])
 def test_runs_of_floors_and_streets(text, floors):
     assert storeys_in(text) == floors
@@ -731,6 +731,57 @@ def test_a_plan_with_no_floor_of_its_own_keeps_what_its_sheet_prints(tmp_path):
 
 def test_a_bare_code_with_a_scale_is_no_title(tmp_path):
     assert [d.title for d in only(tmp_path, one("First Floor Plan", own="L01")).drawings if d.box] == ["First Floor Plan"]
+
+
+@pytest.mark.parametrize("title,floors", [
+    ("Levels G-3 Plan", ("ground", "level 1", "level 2", "level 3")), ("Levels G-1 Plan", ("ground", "level 1")), ("Levels B1-2 Plan", ("basement", "ground", "level 1", "level 2")), ("Levels LG-2 Plan", ("lower ground", "ground", "level 1", "level 2")),
+    ("Basement 1 & Level 2 Plans", ("basement", "level 2")), ("Basement & Level 1 Plans", ("basement", "level 1")), ("Basement to Level 3 Plans", ("basement", "ground", "level 1", "level 2", "level 3")), ("Level 1-Level 3 Plan", ("level 1", "level 2", "level 3")), ("B1-L03 Plan", ()),
+    ("First - Third Floor Plans", ("first", "second", "third")), ("Level 2-Proposed Plan", ("level 2",)), ("Basement 1, 2 and 3 Plans", ("basement", "basement 2", "basement 3")), ("Gnd Floor Plan", ("ground",)),
+])
+def test_a_dash_between_two_floors_is_a_run(title, floors):
+    """And no such run says which number the ground floor has."""
+    got = said(title)
+    assert (got.storeys, got.twice, bool(got.unknown)) == (floors, None, not floors)
+
+
+@pytest.mark.parametrize("title,twice", [("Ground Floor - Level 0 Plan", (0, "ground")), ("Level 1-First Floor Plan", (1, "first")), ("Basement - Level -1 Plan", (-1, "basement"))])
+def test_one_floor_said_both_ways(title, twice):
+    assert (said(title).twice, said(title).storeys) == (twice, (twice[1],))
+
+
+def test_a_height_beside_a_floor_is_no_code():
+    assert (said("Ground Floor 21.350 Plan").storeys, said("Ground Floor 21.350 Plan").unknown) == (("ground",), "")
+
+
+@pytest.mark.parametrize("title", ["Ground Floor Structure Plan", "First Floor Steel Plan", "First Floor Beam Plan", "Ground Floor Slab Plan"])
+def test_a_plan_of_the_structure_is_no_floor_plan(title):
+    assert said(title).kind == "structure plan"
+
+
+def beside(tmp_path, sheet, *titles):
+    s = Sheet()
+    for x, t in zip((60, 400), titles, strict=True):
+        s.plan(x, 100, 240, 260, ("Kitchen", "Hall", "Lounge"))
+        s.titled(x, 400, t)
+    s.block(sheet)
+    return [d for d in settled([only(tmp_path, s)])[0].drawings if d.box]
+
+
+def test_the_sheets_floor_goes_to_the_plan_that_has_it(tmp_path):
+    ground_, upper = beside(tmp_path, "Ground Floor Plan", "Ground Floor Plan", "Upper Floor Plan")
+    assert (ground_.said.storeys, upper.said.storeys) == (("ground",), ())
+    ground_, first = beside(tmp_path, "Ground Floor Plan", "Ground Floor Plan", "First Floor Plan")
+    assert (ground_.against, first.storey, first.against) == ((), "first", ())
+
+
+def test_the_sheets_status_and_part_fill_in(tmp_path):
+    d = next(d for d in only(tmp_path, one("Proposed Plans, Part 2", own="Ground Floor Plan")).drawings if d.box)
+    assert (d.said.status, d.said.part) == ("proposed", "2")
+
+
+def test_one_odd_scale_beside_a_normal_one_keeps_none(tmp_path):
+    got = only(tmp_path, ground(bscale="1 : 50, 1 : 30")).block
+    assert (got.scales, got.scale_unread) == ((), "1 : 50, 1 : 30")
 
 
 def test_no_text_stops_the_reading():

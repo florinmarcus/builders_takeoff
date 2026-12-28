@@ -10,7 +10,7 @@
   ["foundation plan", ["foundation", "foundations", "substructure"]],
   ["roof plan", ["roof plan", "roof plans", "roof layout", "roof"]],
   ["ceiling plan", ["reflected ceiling", "ceiling plan", "ceiling plans", "ceiling layout", "ceilings", "rcp"]],
-  ["structure plan", ["joist", "joists", "carcass", "steelwork", "structural", "framing", "beam layout", "truss", "trusses", "rafter", "rafters", "slab layout"]],
+  ["structure plan", ["joist", "joists", "carcass", "structure", "steelwork", "steel", "structural", "framing", "beam", "beams", "slab", "slabs", "truss", "trusses", "rafter", "rafters"]],
   ["floor plan", ["plan", "plans", "layout", "layouts", "general arrangement", "ga", "setting out", "partition", "partitions", "wall types", "fire diagram", "fire diagrams"]]
  ],
  "purposes": [
@@ -27,7 +27,7 @@
   ["basement 2", -2, ["sub basement", "sub-basement"]],
   ["basement", -1, ["basement", "basement floor", "cellar"]],
   ["lower ground", -0.5, ["lower ground", "lower ground floor", "lg", "lgf"]],
-  ["ground", 0, ["ground", "ground floor", "gf", "g/f"]],
+  ["ground", 0, ["ground", "ground floor", "gf", "g/f", "gnd", "gnd floor", "grd", "grd floor"]],
   ["upper ground", 0.4, ["upper ground", "upper ground floor", "raised ground", "raised ground floor", "ugf"]],
   ["mezzanine", 0.6, ["mezzanine", "mezzanine floor"]],
   ["first", 1, ["first", "first floor", "ff", "1st"]],
