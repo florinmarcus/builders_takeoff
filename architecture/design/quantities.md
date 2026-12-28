@@ -25,8 +25,8 @@ Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts.
 ## Doubts
 
 A doubt has a **kind**, what it is **about** (elements, a whole storey, or not known) and its words. The table `doubts.KINDS` says once, for each
-kind, what it can change. No code reads a question's words to know what it does, but for one table, `READER`: a saved reading holds its
-questions as words, and there they become kinds. Words we do not know may change every area and length.
+kind, what it can change. No code reads a question's words to know what it does, but for one table, `READER`, that turns a saved
+reading's words into kinds. Words we do not know may change every area and length.
 
 | Kind of doubt | Examples | Can change |
 |---|---|---|
@@ -37,16 +37,17 @@ questions as words, and there they become kinds. Words we do not know may change
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room | | the totals |
-| a door not sure | two tags, no swing, a size guessed, no width | its count; skirting on both sides |
-| a door or swing found, not held; a tag with no door | | the count; skirting on both sides, or the storey's total when it has no place |
+| a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
+| a door or swing found, not held; a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
+| the floor check fails | rooms and walls are over 2% off the space inside the outside walls | floor and ceiling totals. Never asked: on the first sheet |
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
 **Clear** does not mean checked.
 
-**A total is never better than its worst line.** `with_totals` works each total out from its lines; a doubt of its own stays on it, and the house
-takes its storeys' too. A later doubt goes on by `doubted`. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.
+**A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
+takes its storeys' too. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.
 
 ## By place
 
@@ -67,24 +68,23 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
 
-Only questions: a stair or void, a space under 0.25 m2. With two storeys or more and no stair space on one, the stair may be in any corridor (with none, any room).
+Only questions: a stair or void, a space under 0.25 m2. Of several storeys, one with no stair space: the stair may be in any corridor (or room).
 
 <a id="read-by-eye-from-another-sheet"></a>
 
 ## Read by eye from another sheet
 
-No code reads the other sheets yet. What a look at one finds goes in through the validator as `Basis.BY_EYE`, its source the sheet, page and what
+What a look at another sheet finds goes in through the validator as `Basis.BY_EYE`, with the sheet, page and what
 was seen. It breaks principle 3: **a trial for this one list, not approved; waits for Florin** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md)).
 
 `Level`: a storey's floor level. `Ceiling`: named rooms are flat, or not. `Bay`: the straight wall across a bay becomes five, and the room runs into
-it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room.
+it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.
 
 <a id="questions-put-to-the-estimator"></a>
 
 ## Questions put to the estimator
 
-Which questions, in what order, and what an answer does: [questions.md](questions.md). Below, those written by hand for one job. **We ask what the job
-needs: the number is measured, not limited** ([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)). Until an answer comes the list stands on a named guess and its lines say they wait.
+Which questions, in what order, and what an answer does: [questions.md](questions.md). Below, those written by hand for one job. Until an answer comes the list stands on a named guess and its lines say they wait.
 
 | Kind | Choices, and what the code does |
 |---|---|
@@ -94,26 +94,26 @@ needs: the number is measured, not limited** ([ADR 0122](../../decisions/0122-no
 | `split` | one line; or two rooms, parted by a straight line from a corner; an area printed for the whole is checked against their sum |
 | `ceiling` | flat; or sloping: its area is a question |
 
-- An answer goes into an answers file, never into the list; one command makes everything again: `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
-- A name that two rooms have stops the run: say which by a place in it. So does an unknown storey.
-- One that changes nothing says so.
-- Kept outside git: the answer and its date. **Never who.**
+- An answer goes into an answers file, never the list; one command makes all again: `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
+- A name that two rooms have stops the run, as does an unknown storey.
+- One that changes nothing says so. Kept outside git: the answer and its date. **Never who.**
 
 ## Two readings
 
-`compare.py` pairs rooms by the floor they share, doors by their place, other lines by name. A line is clear only when **both** readings bear it out: over 2%
-apart ([and by enough](questions.md#one-cause-one-question)), in one only, other doors in a room, or in doubt in the second reading makes it a question. The list prints reading 1.
+`compare.py` pairs rooms when they share over half of each, other lines by name. A line is clear only when **both** readings bear it out: over 2%
+apart ([and by enough](questions.md#one-cause-one-question)), in one only, or in doubt in the second reading makes it a question. The list prints reading 1.
+**Doors are compared one by one**, never by how many: each with the one in its place, within 0.3 m. In one reading only, or with another tag, size or fire rating, is a
+doubt on that door.
 
 ## Not measured, NRM and the `takeoff/` file
 
-`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page with why and where to look. Never a 0.
-`nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted. Nothing else has a code yet. The
-[review file](review-file.md) needs a number on every line, so the list is not in it yet (P320).
+`needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0.
+`nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted. Nothing else has a code yet, nor is the list in the
+[review file](review-file.md) (P320).
 
 ## Tests
 
-`tests/test_joblist_doubts.py`: each doubt and its lines; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the one command (house:
-`tests/joblist_house.py`).
+`tests/test_joblist_doubts.py`: each doubt; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
 
 ## Code map
 

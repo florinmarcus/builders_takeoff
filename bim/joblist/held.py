@@ -26,6 +26,9 @@ from bim.bimmodel import (
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.floor_check import floor_check
+from bim.bimmodel.hole_rules import hole_in_storey
+from bim.bimmodel.regions import Pier
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
@@ -33,6 +36,7 @@ from bim.joblist import places as pl
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 
 SCRAP_M2 = 0.25
+FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
 TAG_M, NEAR_M = 1.2, 0.4                  # a door's tag stands this near its wall, as `door_tags.REACH_M`; a room this near a place found is beside it
 WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstairs?\b|\bstaircase\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands"}
@@ -197,6 +201,10 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
     _printed(h, r, stacked)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
+    else:
+        c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
+        if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
+            h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}")
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r
@@ -369,10 +377,13 @@ def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
     shape = eye.outline(x, _shape(r.answers["rooms"][here[0]])[0]) if here else None
     shift = pl.shift_down(m, st, low.storey) if low else None
     size = f"{x.source.drawing}, page {x.source.page}, prints an opening {x.sides[0] * 1000:.0f} x {x.sides[1] * 1000:.0f} mm ({x.sides[0] * x.sides[1]:.2f} m2) in the floor "
-    got = m.add_hole(HoleIn(st, shape, x.source, Basis.BY_EYE, under=Under(low.storey, shift, Basis.CALCULATED) if shift else None)) if shape else None
+    hole = HoleIn(st, shape, x.source, Basis.BY_EYE, under=Under(low.storey, shift, Basis.CALCULATED) if shift else None) if shape else None
+    walls = [w for w in m.walls.values() if w.storey == st]
+    out = hole_in_storey(hole, [m.rooms[h.ids[st, here[0]]]], walls) if hole else None      # the validator lets it lie in any room; this one is named for one
+    got = m.add_hole(hole) if hole and not out else None
     held = got is not None and h.answer(got, st, "hole")
     if not held:
-        why = "we could not place it in the room" if got is None else f"it could not be held: {got.message}"
+        why = f"it does not lie in that room: {out.numbers['outside']:.2f} m2 of it is beyond the walls round it" if out else "we could not place it in the room" if got is None else f"it could not be held: {got.message}"
         h.note(st, "floor_hole", f"{size}here, read by eye, and {why}", about=[h.ids[st, i] for i in here])
     if low and not (held and shift):
         h.note(low.storey, "ceiling_hole", f"{size}above this space, read by eye. The part under it has no ceiling.",
@@ -413,7 +424,8 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             continue
         sizes = [x for x in (d["hole_w"], d["leaf_w"]) if x]
         kind = "door" if d["kind"] == "door" else "way"
-        why = [text(kind, CHECKS.get(x, x)) for x in d["doubts"]] or [text(kind, "its size is our guess")] * any(x[0] is not None and x[1] == "assumed" for x in sizes)
+        guess, why = any(x[0] is not None and x[1] == "assumed" for x in sizes), [CHECKS.get(x, x) for x in d["doubts"]]
+        why = [text(kind, x) for x in ([f"{why[0]}, so its size is not sure either", *why[1:]] if guess and why else why or ["its size is our guess"] * guess)]
         asked = [h.question(x, st) for x in why]
 
         def value(pair, q=asked[0] if asked else none.question) -> Value:
@@ -459,4 +471,4 @@ def _edge(e: dict, st: str, ids: dict) -> Edge:
     return Edge(tuple(e["from"]), tuple(e["to"]), e["kind"], ids.get((st, e["id"]), e["id"]) if held else e["id"], e["face"])
 
 
-__all__ = ["SCRAP_M2", "Held", "Reading", "hold", "is_listed"]
+__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "hold", "is_listed"]

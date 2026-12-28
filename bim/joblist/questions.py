@@ -115,6 +115,11 @@ def place(d: Doubt, name) -> str:
     return "|".join((d.asks, "" if d.asks in ONCE else d.storey, ",".join(on), *said))
 
 
+def bare(words: str) -> str:
+    """The words of a doubt without its sizes: one read a little otherwise is no other doubt."""
+    return re.sub(r"\d+\.\d+", "", words)
+
+
 ONCE = ("status", "finish", "type", "scale")                  # asked of the whole house
 WHOLE = (*ONCE, "no_ring", "no_rooms")                        # or of a storey
 
@@ -127,4 +132,4 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
     raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
-__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "choices", "is_asked", "pick", "place", "reached"]
+__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "bare", "choices", "is_asked", "pick", "place", "reached"]

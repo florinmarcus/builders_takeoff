@@ -12,7 +12,14 @@ from bim.joblist import asks as ak
 from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
-from bim.joblist.compare import Row, changed, compare, differ_place, pair_rooms
+from bim.joblist.compare import (
+    Row,
+    changed,
+    compare,
+    differ_place,
+    doors_apart,
+    pair_rooms,
+)
 from bim.joblist.doubts import KINDS, US, Doubt, text, told
 from bim.joblist.held import Held, Reading, hold
 
@@ -237,9 +244,15 @@ def _spots(h: Held) -> dict[tuple, str]:
     return {k: next(iter(v)) for k, v in out.items() if len(v) == 1}
 
 
-def _placed(h: Held, names: Mapping[str, Name], before: Mapping[tuple, str]) -> None:
-    """Each doubt's place. One at a point of the plan keeps the name the run with no answers gave it: words with a number in them count anew when another goes."""
-    h.doubts = [d if d.waits else replace(d, place=before.get((d.asks, d.storey, d.at)) or qs.place(d, lambda i: names[i][1] if i in names else i)) for d in h.doubts]
+def _placed(h: Held, names: Mapping[str, Name], before: Mapping[tuple, str], says: dict[str, str]) -> None:
+    """Each doubt's place. One at a point of the plan keeps the name the run with no answers gave it: words with a number in them count anew when another goes.
+    `says`: the words asked at each place. A doubt there in other words has a place of its own: no answer settles what its question did not say."""
+    for n, d in enumerate(h.doubts):
+        if d.waits is None:
+            place, words = before.get((d.asks, d.storey, d.at)) or qs.place(d, lambda i: names[i][1] if i in names else i), qs.bare(d.text)
+            if KINDS[d.asks].changes + KINDS[d.asks].adds and says.setdefault(place, words) != words:
+                place = f"{place}|{words}"
+            h.doubts[n] = replace(d, place=place)
 
 
 def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> None:
@@ -277,17 +290,19 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     """The list, start to end, with these answers: `said` holds a choice for each place, and for each question by number ("ask 3")."""
     said = dict(said or {})
     base = tuple(hold(r, asks) for r in pair)                 # with no answers: what names every element and place
-    lasting = _names(base)
+    doors_apart(*base)
+    lasting, says = _names(base), {}
     names = _called(base, lasting)
     for h, n in zip(base, names, strict=True):
-        _placed(h, n, {})
+        _placed(h, n, {}, says)
     spots = [_spots(h) for h in base]
 
     def run(without: Sequence[Iterable[Name]] = ((), ())) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
         both = tuple(hold(r, asks, x) for r, x in zip(pair, without, strict=True))
+        doors_apart(*both)
         names = _called(both, lasting)
         for h, n, at in zip(both, names, spots, strict=True):
-            _placed(h, n, at)
+            _placed(h, n, at, says)
         return both, names
     both, own = base, {k.removeprefix(ASK): v for k, v in said.items() if k.startswith(ASK)}
     if own:

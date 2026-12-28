@@ -272,13 +272,12 @@ def test_a_clear_and_a_doubted_door_of_one_size_are_two_lines_never_mixed():
     assert changed(one, two, pair_rooms(a, b)) == []
 
 
-def test_doors_of_one_size_are_compared_by_their_count_and_a_doubt_that_goes_is_one_change():
+def test_a_door_the_second_reading_did_not_find_is_in_doubt_and_a_doubt_that_goes_is_one_change():
     fewer = d.doors(*ONE_SIZE["doors"][:2])
     sure = d.doors(*({**x, "doubts": []} for x in ONE_SIZE["doors"]))
     (a, one), (b, two), (c, three) = (lines(readings(g_doors=x)) for x in (ONE_SIZE, fewer, sure))
-    got = [x for x in compare(one, two, pair_rooms(a, b))[0] if x.item == li.INSIDE_DOOR]
-    assert all(DIFFER in x.questions and "gave 2.00 nr of this size, where this one has 3" in x.how for x in got) and len(got) == 2
-    assert not any(DIFFER in x.questions for x in compare(one, three, pair_rooms(a, c))[0] if x.unit == "nr")
+    got, rows, _ = compare(one, two, pair_rooms(a, b))
+    assert not any(DIFFER in x.questions for x in got if x.unit == "nr") and [r.agrees for r in rows if r.line.unit == "nr"] == [False, False]        # each door says it itself: `doors_apart`
     doors = [(x and x.quantity, y and y.quantity) for x, y in changed(one, three, pair_rooms(a, c)) if (x or y).item == li.INSIDE_DOOR]
     assert doors == [(2, 3), (1, None)]
 
@@ -478,7 +477,7 @@ def test_a_floor_that_is_all_hole_has_no_line_and_is_named():
 def test_a_hole_that_cannot_be_held_is_a_question_on_both_storeys(sides, corner):
     held = h.hold(readings(seen_f=[eye.Hole("Landing", sides, SEEN, corner, ("Kitchen",))]))
     got = li.lines(held)
-    assert held.model.holes == {} and len(held.refused) == (corner is not None)
+    assert held.model.holes == {} and held.refused == []
     x, below = get(got, F, li.FLOOR, "Landing"), get(got, G, li.CEILING, "Kitchen + Dining Room (one open space)")
     assert x.quantity == pytest.approx(30.0) and not x.clear and any(q.startswith("Not taken off the floor: ") for q in x.questions)
     assert any(q.startswith("Not taken off the ceiling: ") for q in below.questions)
@@ -757,6 +756,33 @@ def test_the_first_sheet_warns_only_of_what_the_answers_left_open_and_the_questi
         q["cause"] for q in got["questions"]]
 
 
+def test_a_failed_floor_check_stands_on_the_first_sheet_and_on_the_totals(tmp_path: Path):
+    house, setting, saved = drawn_house(tmp_path)
+    a = d.ground()
+    del a["rooms"]["R3"]
+    a["names_read"].pop()
+    setting["storeys"][0]["readings"] = [[saved("short.json", a), r[1]] for r in setting["storeys"][0]["readings"]]
+    setting["asks"] = []
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    assert got["missed_marks"] == [f"{G}: rooms and walls fill the inside area"]
+    unfilled = {(x["storey"], x["item"]) for x in got["lines"] if x["what"] == li.TOTAL and x["status"] == "question" and any("do not fill it" in q for q in x["questions"])}
+    assert unfilled == {(at, x) for at in (G, li.HOUSE) for x in (li.FLOOR, li.CEILING)}
+    said = [w for q in got["questions"] for w in q["warnings"]]
+    assert any(w.startswith("The floor check failed") and "Ground floor" in w for w in said)
+
+
+def test_a_door_the_second_reading_alone_has_is_one_question_on_the_page(tmp_path: Path):
+    house, setting, saved = drawn_house(tmp_path)
+    here, there = d.door(1, "P", (5.05, 1.0)), d.door(2, "P", (5.05, 4.5), 0.8)
+    first, _ = setting["storeys"][0]["readings"]
+    setting["storeys"][0]["readings"] = [[first[0], saved(f"{n}.json", d.doors(*x))] for n, x in (("one", [here]), ("two", [here, there]))]
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    assert [q["id"] for q in got["questions"] if any("door D2" in x for x in (q["id"], *q["spots"]))] == ["inside_door_lost"]
+    assert got["missed_marks"] == [] and not any("inside door, single leaf 726" in q["id"] for q in got["questions"])
+
+
 def test_a_look_that_names_nothing_on_the_plan_is_an_error(tmp_path: Path):
     house, setting, _ = drawn_house(tmp_path)
     with pytest.raises(ValueError, match="has no R77"):
@@ -806,7 +832,7 @@ def test_no_total_of_any_list_is_better_than_a_line_in_it(seed):
     no_total_is_better(one)
     got, rows, _ = compare(one, two, pair)
     no_total_is_better(got)
-    differ = {r.line.key for r in rows if not r.agrees}
+    differ = {r.line.key for r in rows if not r.agrees and r.line.unit != "nr"}
     assert all(x.basis is Basis.ASSUMED and DIFFER in x.questions for x in got if x.key in differ)
     for n in range(by.randint(1, 4)):                         # doubts that come later, on any line or total, in any order
         hit = {x.key for x in by.sample(got, min(2, len(got)))}

@@ -58,6 +58,10 @@ two walls held end on one point there, nothing stands open, and it is not asked.
 
 ## What an answer does
 
+**An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
+added, and is asked by itself. A place goes by its name, not its words: an answer to an older page is held against the first doubt there today. A door's question says that its size is not sure,
+where it is held as a guess.
+
 `questions.ASKED`: each question in plain words, two to four choices, and always "I don't know". Each choice has one of these effects, and the person
 reads it in the same words (`THEN`):
 
