@@ -208,8 +208,8 @@ def read_block(texts: Sequence[TextItem], file_name: str = "") -> Block:
             got[name].append((code, "") if NUMBER.fullmatch(code) and not DATE.fullmatch(code) else ("", vals[0]))
             got["revision"] += [_latest(rev)] if rev else []
         elif name == "size":
-            size = next((v for v in vals if re.match(r"A[0-4]\b", v, re.IGNORECASE)), "")
-            got[name].append((size[:2].upper(), "") if size and not _codes(size[2:]) else ("", size or vals[0]))
+            whole = re.match(r"A[0-4]\b", vals[0], re.IGNORECASE) and not _codes(vals[0][2:])
+            got[name].append((vals[0][:2].upper(), "") if whole else ("", vals[0]))
         elif name == "scale":
             scales += [s for v in vals for s in scales_in(v)]
             no_scale += [v for v in vals if odd_scale(v)] or [v for v in vals[:1] if not scales_in(v) and _codes(v)]      # "As shown" is no scale, and nothing unread

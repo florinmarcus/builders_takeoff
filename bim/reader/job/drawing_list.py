@@ -134,7 +134,7 @@ def _is_table(p: Box, texts: Sequence[TextItem]) -> bool:
 
 
 def _own_scale(t: TextItem, texts: Sequence[TextItem]) -> tuple[tuple[tuple[int, str], ...], str] | None:
-    """The scale printed in a title, or straight under or behind it; and the line, where it has one nobody uses: then none is read. None: none is printed."""
+    """The scale printed in a title, or straight under or behind it; and the line, where one in it is not read: then none is. None: none is printed."""
     if odd_scale(t.text):
         return (), t.text
     if got := scales_in(t.text):
@@ -150,7 +150,7 @@ def _own_scale(t: TextItem, texts: Sequence[TextItem]) -> tuple[tuple[tuple[int,
     if not near:
         return None
     line = min(near)[2].text
-    return ((), line) if odd_scale(line) and only_scales(line) else (tuple(scales_in(line)), "")
+    return ((), line) if odd_scale(line) else (tuple(scales_in(line)), "")
 
 
 def _titles(view: PageView, block: Block) -> list[tuple[TextItem, Said, tuple[tuple[tuple[int, str], ...], str] | None]]:

@@ -3,7 +3,7 @@
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
 openings. **Designed, not built, but for fourteen pieces: what one page holds, its titles, storeys,
-drawings and boxes** ([as built](#front-door), W1.290), **the level finders
+drawings and boxes** ([as built](#front-door), W1.291), **the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
@@ -200,7 +200,7 @@ flowchart LR
 - **More than one building.** The row names its building where the titles do. See question 2 for Florin.
 
 <a id="front-door"></a>
-### The drawing list as built: one page (W1.290)
+### The drawing list as built: one page (W1.291)
 
 One page of an upload goes in (`drawing_list.read_page`); its title block, and every drawing on it with its title, kind, storey, scale as stated and box, come out. `settled` then gives all
 pages of a job one numbering of the levels. No command calls them yet.
@@ -225,7 +225,7 @@ Solid: built. Dashed: **not built; the second half of the front door, whose brie
 or joined to it by "-", "to", "and", ",", "/") and that the reading did not use makes the value not read, and the printed text is kept: `Said.unknown` for a floor, `Said.unread` for a building or a part,
 `Block.unread`, `number_how`, `scale_unread`, `size_unread` (a paper size is no question). A code is a number, a letter alone, or the two together. Plain words are no value and make nothing unread; nor do a date, a
 height, a scale, "3 bed" (`counted` and `no_value` in `front_words.json`). In code: `storeys.left_over` for lines, `title_block._codes` for cells. No other line of the sheet fills in what is not read, and a drawing with no floor of its own keeps what its sheet's title could not say.
-A code apart from every value ("Ground Floor Plan - 102") is not looked at, nor is a building with a name of words or of two letters ("Block QA"): [parking lot](../../requirements/parking-lot.md) P339.
+A code apart from every value ("Ground Floor Plan - 102") is not looked at, nor is a building with a name of words or of two letters ("Block QA"): [parking lot](../../requirements/parking-lot.md) P339. For a scale a paper size ("1:200, A3") and a count of sheets ("1 of 2") are used; a code in brackets ("1:50 (100)"), after "or", or in front of it ("50 / 1:100") is not looked at.
 
 **2. The box** is the patch and 8 mm round it. Patches of a drawing:
 
@@ -247,7 +247,7 @@ A code apart from every value ("Ground Floor Plan - 102") is not looked at, nor 
   "D. First Floor Garden Elevation" between C and E is a line of a list.
 - **A level alone is a title where a scale stands by it**: "LEVEL P1" over "1 : 50". Without one it is a height on a section; and "L01" alone is none, for it stands by any small key plan.
 - **A part is never the whole.** "Part Two" is part 2, "Ground Floor Part Plan" a part with no name, "Block A - Flat 3" the part flat 3 of block A.
-- **A printed scale nobody uses is not passed over** (`odd_scale`). "1:30" in or by a title, or in the scale cell: the drawing has no scale, and `scale_by` says what was not read; the sheet's scale does not
+- **A printed scale nobody uses is not passed over** (`odd_scale`). "1:30" in or by a title, or in the scale cell, or a code by a scale ("1:50 / 100", "1:50 B"): the drawing has no scale, and `scale_by` says what was not read; the sheet's scale does not
   take its place. The title block keeps every scale it prints (`Block.scales`). "Fall 1:40 to drain" is a note.
 - **A list is one value** (`_items`), of buildings or of parts: "Blocks A and B", "Units 1-4", "Plots 7A to 7C". A run nobody can count ("7a to 9c") is not read, nor is "1/2": two, or the first of two.
 - **A title says all it names, and one place chooses** (`titles.said`). "<floor> plan" makes a floor plan whatever else is named: "Ground Floor Plan and Site Plan", "... with Roof Terrace", "... - New WC". The
@@ -1339,7 +1339,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 
 | Planned | What |
 |---|---|
-| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `storeys.py`, `title_block.py`, `box_check.py`, `front_words.json` | step 1, one page: as it is seen, its title block, titles, storeys, drawings and boxes, **built** (W1.290; the crop and plug-in title-block readers are not); tests in `tests/test_front_door_pages.py` |
+| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `storeys.py`, `title_block.py`, `box_check.py`, `front_words.json` | step 1, one page: as it is seen, its title block, titles, storeys, drawings and boxes, **built** (W1.291; the crop and plug-in title-block readers are not); tests in `tests/test_front_door_pages.py` |
 | `bim/reader/job/ledger.py`, `revisions.py`, `plan_choice.py` | step 1, the whole folder: an end for everything, revisions, one plan a floor, questions; planned, the second half of the front door |
 | `bim/reader/job/scale_check.py` | step 2: paper size and printed dimensions; planned, the second half of the front door |
 | `bim/reader/job/storey_walls.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |

@@ -1,4 +1,4 @@
-"""One page of an upload: its title block, its titles and its drawings, each with a box (W1.290). Sheets drawn here, every name and number invented.
+"""One page of an upload: its title block, its titles and its drawings, each with a box (W1.291). Sheets drawn here, every name and number invented.
 Design: bim-reader-job.md, "The drawing list as built", rules 2, 3 and 4."""
 from __future__ import annotations
 
@@ -782,6 +782,35 @@ def test_the_sheets_status_and_part_fill_in(tmp_path):
 def test_one_odd_scale_beside_a_normal_one_keeps_none(tmp_path):
     got = only(tmp_path, ground(bscale="1 : 50, 1 : 30")).block
     assert (got.scales, got.scale_unread) == ((), "1 : 50, 1 : 30")
+
+
+@pytest.mark.parametrize("cell,scales", [
+    ("1 : 50 / 100", ()), ("1 : 50, 100", ()), ("1:50 / 100 / 200", ()), ("1:50 B", ()), ("1:50 \u2013 100", ()), ("1:50 @ A1 / 100 @ A3", ()),
+    ("1:200, A3", ((200, ""),)), ("1:50 @ A1 / 1:100 @ A3", ((50, "A1"), (100, "A3"))), ("1:50 & 1:100", ((50, ""), (100, ""))), ("1:50 1 of 2", ((50, ""),)),
+])
+def test_a_scale_is_read_in_full_or_not_at_all(tmp_path, cell, scales):
+    got = only(tmp_path, ground(bscale=cell), "cell.pdf").block
+    assert (got.scales, got.scale_unread) == (scales, "" if scales else cell)
+    for k, (own, note) in enumerate((("Ground Floor Plan", cell), (f"Ground Floor Plan {cell}", ""), ("Ground Floor Plan", f"Plan drawn {cell}"))):
+        d = next(d for d in only(tmp_path, one("Ground Floor Plan", own=own, note=note, bscale="1 : 20"), f"{k}.pdf").drawings if d.box)
+        assert (d.scales, d.scale_by) == (scales, "by its title" if scales else f"not read: {note or own}")
+
+
+@pytest.mark.parametrize("own,note,scale", [("Typical Wall Details [1of2] [1:5]", "", 5), ("Typical Wall Details [2of2] [1:5]", "", 5), ("Existing location plan", "1:200, A3", 200), ("Proposed location plan", "1:200, A3", 200)])
+def test_a_sheet_count_and_a_paper_size_are_used(tmp_path, own, note, scale):
+    assert scale in [n for d in only(tmp_path, one("Plans", own=own, note=note)).drawings if d.title == own for n, _ in d.scales]
+
+
+def test_the_nearest_paper_size_or_none(tmp_path):
+    s = block((741, 530, "Size:", "B1"), (800, 530, "Drawn:", "zz"), (741, 572, "Drawing No:", "QX/301"))
+    s.text(741, 540, "A1", 4)
+    got = only(tmp_path, s).block
+    assert (got.size, got.size_unread) == ("", "B1")
+
+
+@pytest.mark.parametrize("count", ["Sheet 1 of 2", "Sht 1 of 2"])
+def test_a_sheet_of_the_set_is_no_part_of_the_floor(count):
+    assert (said(f"Ground Floor Plan {count}").part, said(f"Ground Floor Plan {count}").sheet) == ("", (1, 2))
 
 
 def test_no_text_stops_the_reading():

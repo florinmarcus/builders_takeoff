@@ -32,7 +32,7 @@ SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 500, 750, 1
 NOT_TO_SCALE = re.compile(r"\b(?:n\.?t\.?s\.?|not to scale)(?!\w)", re.IGNORECASE)
 A_LIST = rf"{CODE}(?:{JOIN}(?:(?:\1)s?\s+)?{CODE}(?!\s*of\s*\d))*"      # "1-3", "A & B", "7A to 7C"; "Plot 1 & Plot 2" is one list
 BUILDING = re.compile(rf"\b(house type|plot|block|house|type|unit|building|villa|flat|apartment)s?\s+({A_LIST})")
-PART = re.compile(rf"\b(part|zone|area|sector)s?\s+({A_LIST})|(?<!level )(?<!sheet )\b(\d+)\s*of\s*\d+\b")
+PART = re.compile(rf"\b(part|zone|area|sector)s?\s+({A_LIST})|(?<!level )(?<!sheet )(?<!sht )\b(\d+)\s*of\s*\d+\b")
 PARTLY = re.compile(r"\bpart(?:ial)?\s+(?:§|plans?\b|ga\b|layouts?\b)")      # "Ground Floor Part Plan": of a part nobody names
 FLATS = ("flat", "apartment", "unit")
 SHEET = re.compile(r"\b(?:sheet|sht)\s+(\d+)(?:\s*(?:of|/)\s*(\d+))?\b", re.IGNORECASE)      # no part of a building: a sheet of the set
@@ -249,8 +249,9 @@ def scales_in(text: str) -> list[tuple[int, str]]:
 
 
 def odd_scale(text: str) -> bool:
-    """Whether a scale nobody uses is printed there: "1:30". It is not read, and no other takes its place."""
-    return any(int(m[1].replace(",", "")) not in SCALES for m in SCALE.finditer(text))
+    """Whether a scale there is not read: one nobody uses ("1:30"), or a code stands by one ("1:50 / 100"). No other takes its place."""
+    found = list(SCALE.finditer(low := plain(text)))
+    return any(int(m[1].replace(",", "")) not in SCALES for m in found) or bool(left_over(codes_only(low), [m.span() for m in found]))
 
 
 def only_scales(text: str) -> bool:
