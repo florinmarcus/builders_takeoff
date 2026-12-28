@@ -1,0 +1,44 @@
+{
+  "tree": "fbd90214a6dcd6be52fa0c8018d66dcaf5e3b97c",
+  "head": "7d0718da9604ab97fd23daafc086fe211f0d60c1",
+  "base": "090acc730decf32587e37096d140ea0baabcafc7",
+  "branch": "claude/docs-w1.296",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T21:35:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.296.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/results/fresh-measure.md",
+        "architecture/results/inside.md",
+        "requirements/briefs/W1.296.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.4,
+      "tokens": {
+        "input": 78011,
+        "output": 3968
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 28.4,
+  "tokens": {
+    "input": 78011,
+    "output": 3968
+  }
+}
