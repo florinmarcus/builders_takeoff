@@ -259,7 +259,8 @@ def _drawings(page: str, view: PageView, block: Block, first_id: int) -> list[Dr
         add(t.text, said(t.text), "its own title", None, (), "")
     several = len(kinds_in(block.title)) > 1
     said_already = any(d.box and d.said.kind == sheet.kind and set(sheet.storeys) <= set(d.said.storeys) for d in out)
-    if sheet.kind and not said_already and (one := next((p for p in left if _is_large(p)), None)):
+    large = [p for p in left if _is_large(p)]                      # the largest first; on a sheet of a floor plan one with rooms goes before one without
+    if sheet.kind and not said_already and (one := min(large, key=lambda p: sheet.kind == "floor plan" and (named(p) < 2 or _is_table(p, view.texts)), default=None)):
         if not several:
             for p in [one] if sheet.kind == "floor plan" else [p for p in left if _is_large(p)]:      # every drawing on a sheet of elevations is one
                 if p in left:

@@ -576,3 +576,14 @@ def test_a_line_in_the_size_of_the_notes_is_no_title(tmp_path):
     s.text(120, 350, "First Floor Plan", 3)
     s.block("Ground Floor Plan")
     assert [d.said.storeys for d in only(tmp_path, s).drawings] == [("ground",)]
+
+
+def test_a_large_drawing_with_no_words_under_the_name_of_a_table_is_kept(tmp_path):
+    """No text stands in it, so it is no table: a drawing with no name, asked about. It is the larger one, but the sheet's title belongs to the plan with rooms."""
+    s = Sheet()
+    s.plan(60, 80, 200, 260)
+    s.text(500, 94, "Window Schedule", 5)
+    s.text(500, 101, "1 : 50", 3)
+    s.plan(480, 104, 220, 240, rooms=(), dims=False)
+    s.block("Ground Floor Plan")
+    assert sorted((d.said.kind, d.rooms) for d in only(tmp_path, s).drawings if d.box) == [("", 0), ("floor plan", 3)]

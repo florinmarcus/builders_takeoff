@@ -3,7 +3,7 @@
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
 openings. **Designed, not built, but for fourteen pieces: the drawing list, the choice of plans and
-a first scale check** ([as built](#front-door), W1.282, W1.283), **the level finders
+a first scale check** ([as built](#front-door), W1.287), **the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
@@ -194,13 +194,13 @@ flowchart LR
   never competes with a floor plan for a storey and nothing on it is measured; it is listed.
 - **Revisions and copies.** Of two rows with the same sheet number, the later revision is kept; the other is listed
   as superseded and not read. A combined set and its single sheets are one set, not two.
-- **Checks (code).** At most one floor plan per storey and building: two is a question. As built (W1.283) the likelier
+- **Checks (code).** At most one floor plan per storey and building: two is a question. As built (W1.287) the likelier
   one goes ahead meanwhile, because nothing waits for an answer (P276). A gap in the storeys is allowed (a basement may not be drawn). A job with no floor plan stops here
   with a question.
 - **More than one building.** The row names its building where the titles do. See question 2 for Florin.
 
 <a id="front-door"></a>
-### The drawing list as built (W1.274, W1.282, W1.283)
+### The drawing list as built (W1.287)
 
 A folder goes in; a job record, the settings of every floor and the questions come out. Command: `proto/w1274/start.py FOLDER OUT`.
 
@@ -284,7 +284,7 @@ joist plan, a door schedule, a level printed on a section of that building, one 
 - **Two that differ are asked.** Where a plan's own title, its sheet's title and the level in its sheet number say different floors or buildings, and no other drawing of the sheet is of that floor, it is a question; the own title is believed meanwhile.
   Numbers that run ahead of the titles on two floors or more ("01" for the ground, "02" for the first) are a way of numbering, no question.
 - **Whose patch.** A title names the patch beside it, one to one, and not one far to its side. All titles of a sheet stand on the same side of their drawings: the side that gives the smallest sum of distances. Of the
-  patches left, one that is large takes the sheet's own title, where no title on the sheet says the same already.
+  patches left, one that is large (on a floor plan sheet the largest with rooms named in it, if any) takes the sheet's own title, where no title on the sheet says the same already.
 - **What the AI may add.** It is asked about a drawing with no kind or no floor. Its answer fills what the printed words leave open and never changes them: an answer of another kind, or of a floor
   the title does not name, is not taken, and the drawing is asked about. A bare "plan" or "layout" with no floor by it ("Tree Protection Plan") says no kind yet. One plan alone under a title that names two floors is not shown to it. A drawing with no title of its own has only hints from its sheet; there the answer goes first.
 
@@ -1399,9 +1399,9 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 
 | Planned | What |
 |---|---|
-| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `storeys.py`, `title_block.py`, `box_check.py`, `front_words.json` | step 1, one page: as it is seen, its title block, titles, storeys, drawings and boxes, **built** (W1.282; the crop and plug-in title-block readers are not); tests in `tests/test_front_door_pages.py` |
-| `bim/reader/job/ledger.py`, `revisions.py`, `plan_choice.py` | step 1, the whole folder: an end for everything, revisions, one plan a floor, questions, **built** (W1.283); tests in `tests/test_front_door.py` and `tests/test_front_door_cases.py` |
-| `bim/reader/job/scale_check.py` | step 2: paper size and printed dimensions, **built** (W1.283; vertical marks on elevations and `from the plan` are not); same tests |
+| `bim/reader/job/drawing_list.py`, `page_view.py`, `titles.py`, `storeys.py`, `title_block.py`, `box_check.py`, `front_words.json` | step 1, one page: as it is seen, its title block, titles, storeys, drawings and boxes, **built** (W1.287; the crop and plug-in title-block readers are not); tests in `tests/test_front_door_pages.py` |
+| `bim/reader/job/ledger.py`, `revisions.py`, `plan_choice.py` | step 1, the whole folder: an end for everything, revisions, one plan a floor, questions, **built** (W1.287); tests in `tests/test_front_door.py` and `tests/test_front_door_cases.py` |
+| `bim/reader/job/scale_check.py` | step 2: paper size and printed dimensions, **built** (W1.287; vertical marks on elevations and `from the plan` are not); same tests |
 | `bim/reader/job/storey_walls.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |

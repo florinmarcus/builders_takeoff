@@ -973,3 +973,8 @@ def test_of_two_copies_the_one_whose_file_name_gives_the_number_stays(go):
     for files in (("A copy", "QX-30177 plan"), ("QX-30177 plan", "Z copy")):
         got = go(**{f: sheet() for f in files})
         assert [x["number"] for x in got.rec["pages"] if not x["instead"]] == ["QX-30177"], files
+
+
+def test_a_plan_with_no_scale_gets_no_settings(go):
+    got = go(a=ground(bscale="", dims=False))
+    assert got.plans == {"ground": "a.pdf"} and "the scale of a plan" in got.asked and got.rec["floors"] == []
