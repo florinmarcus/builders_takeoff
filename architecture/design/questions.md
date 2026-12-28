@@ -56,11 +56,9 @@ Inside a question, the place with most in doubt comes first.
 A wall's end that stands open is put on the plan by its place, never by the wall's name, which is from before the reading's last numbering. Where
 two walls held end on one point there, nothing stands open, and it is not asked.
 
-<a id="biggest-money-first"></a>
+## Biggest money first
 
-## Biggest money first (decided, not built)
-
-[Principle 9](../ARCHITECTURE.md#principles), [ADR 0124](../../decisions/0124-biggest-money-first.md). **Today the order above goes by lines, not by money**; the code
+Decided, not built. [Principle 9](../ARCHITECTURE.md#principles), [ADR 0124](../../decisions/0124-biggest-money-first.md). **Today the order above goes by lines, not by money**; the code
 follows later as its own piece (P340). We hold no prices, so each kind of work has a rough size. **This table is the manager's first guess, no evidence behind
 it yet; Florin corrects it.**
 
