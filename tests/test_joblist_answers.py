@@ -114,10 +114,26 @@ def test_a_number_read_a_little_otherwise_is_no_other_doubt():
     assert len(door_spots(run(a, b))) == 1
 
 
-def test_a_door_in_doubt_with_a_size_that_is_our_guess_says_both():
-    r = read(doors=d.doors(d.door(1, "P", (5.05, 1.0), doubts=["the wall is drawn right through"], hole_w=[0.9, "assumed"])))
-    said, = door_spots(run(r)).values()
-    assert "wall running on" in said and "its size is not sure either" in said
+def test_a_difference_between_the_readings_never_takes_the_place_of_a_doubt_asked_there_before():
+    """The second reading alone doubts the door, and has it in another size: a page made before doors were compared asked about the doubt only."""
+    r = d.door(1, "P", (5.05, 1.0), 0.8, doubts=["tags D1 and D2 both stand at it"])
+    a, b = read(doors=d.doors(d.door(1, "P", (5.05, 1.0)))), read(doors=d.doors(r))
+    was = door_spots(run(a, b))
+    assert len(was) == 2 and "tags D1 and D2" in was[f"door|{G}|D1"]
+    left, = door_spots(run(a, b, {f"door|{G}|D1": "yes"})).values()
+    assert "our second reading has it as" in left
+
+
+def test_an_answer_holds_when_the_ids_in_the_words_of_its_question_move():
+    """D3 lies on D2, held as O2, and is not held. With D1 taken out D2 is O1, and so are the words about D3."""
+    three = [d.door(1, "P", (5.05, 1.0), doubts=["two tags"]), d.door(2, "P", (5.05, 3.0)), d.door(3, "P", (5.05, 3.3))]
+    r = read(doors=d.doors(*three))
+    lost, = (s for q in run(r).open for s in q.spots if q.id == "inside_door_lost")
+    assert "O2" in lost.text
+    now = run(r, said={lost.place: "yes", f"door|{G}|D1": "no"})
+    there, = (s for q in now.questions for s in q.spots if q.id == "inside_door_lost")
+    assert "O1" in there.text and (there.place, bool(there.answer)) == (lost.place, True)
+    assert qs.bare("D3 lies on O2, 0.40 m (Number 2 like this.)") == qs.bare("D3 lies on O1, 0.41 m")
 
 
 def test_a_door_one_reading_alone_has_is_asked_about_there_and_an_answer_does_no_more_than_it_says():

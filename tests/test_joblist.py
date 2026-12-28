@@ -769,7 +769,7 @@ def test_a_failed_floor_check_stands_on_the_first_sheet_and_on_the_totals(tmp_pa
     unfilled = {(x["storey"], x["item"]) for x in got["lines"] if x["what"] == li.TOTAL and x["status"] == "question" and any("do not fill it" in q for q in x["questions"])}
     assert unfilled == {(at, x) for at in (G, li.HOUSE) for x in (li.FLOOR, li.CEILING)}
     said = [w for q in got["questions"] for w in q["warnings"]]
-    assert any(w.startswith("The floor check failed") and "Ground floor" in w for w in said)
+    assert any(w.startswith("The floor and ceiling totals of a storey are in doubt.") and "Ground floor" in w for w in said)
 
 
 def test_a_door_the_second_reading_alone_has_is_one_question_on_the_page(tmp_path: Path):

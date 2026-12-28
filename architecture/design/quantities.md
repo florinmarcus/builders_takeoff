@@ -39,7 +39,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a room found, not held; a space in no room; a storey with no room | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
 | a door or swing found, not held; a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
-| the floor check fails | rooms and walls are over 2% off the space inside the outside walls | floor and ceiling totals. Never asked: on the first sheet |
+| the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which

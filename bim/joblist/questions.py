@@ -116,8 +116,8 @@ def place(d: Doubt, name) -> str:
 
 
 def bare(words: str) -> str:
-    """The words of a doubt without its sizes: one read a little otherwise is no other doubt."""
-    return re.sub(r"\d+\.\d+", "", words)
+    """The words of a doubt without its sizes, the ids held and its count among its like: read a little otherwise, or counted anew after an answer, it is no other doubt."""
+    return re.sub(r"\d+\.\d+|\b[WROH]\d+\b| \(Number \d+ like this\.\)", "", words)
 
 
 ONCE = ("status", "finish", "type", "scale")                  # asked of the whole house

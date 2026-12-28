@@ -201,6 +201,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
     _printed(h, r, stacked)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
+        h.note(st, "unfilled", said=f"The floor check did not run on the {st}: its outside walls do not close. So nothing shows that its rooms and walls fill it, and a room may be missing.")
     else:
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
@@ -424,8 +425,7 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             continue
         sizes = [x for x in (d["hole_w"], d["leaf_w"]) if x]
         kind = "door" if d["kind"] == "door" else "way"
-        guess, why = any(x[0] is not None and x[1] == "assumed" for x in sizes), [CHECKS.get(x, x) for x in d["doubts"]]
-        why = [text(kind, x) for x in ([f"{why[0]}, so its size is not sure either", *why[1:]] if guess and why else why or ["its size is our guess"] * guess)]
+        why = [text(kind, CHECKS.get(x, x)) for x in d["doubts"]] or [text(kind, "its size is our guess")] * any(x[0] is not None and x[1] == "assumed" for x in sizes)
         asked = [h.question(x, st) for x in why]
 
         def value(pair, q=asked[0] if asked else none.question) -> Value:

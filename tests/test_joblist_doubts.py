@@ -451,6 +451,22 @@ def test_the_floor_check_lets_two_hundredths_go_and_counts_the_boxings():
         a["piers"] = [{"id": "B1", "corners": [[x, box], [d.IN_X, box], [d.IN_X, 6.0], [x, 6.0]]}] if box else []
         return [x.kind for x in one(a).doubts].count("unfilled")
     assert [filled(5.7), filled(5.6), filled(5.6, 5.6)] == [0, 1, 0]        # 0.87, 1.16 and 0 m2 of 48
+    full, counts = d.ground(), []
+    for low in (5.7, 5.6):                                    # as much held twice: a boxing in the room
+        full["piers"] = [{"id": "B1", "corners": [[d.P + 0.1, low], [d.IN_X, low], [d.IN_X, 6.0], [d.P + 0.1, 6.0]]}]
+        counts.append([x.kind for x in one(full).doubts].count("unfilled"))
+    assert counts == [0, 1]
+
+
+def test_a_storey_whose_outside_walls_do_not_close_says_that_nothing_checked_its_floor():
+    a = no_garage()
+    for f in ("face_a", "face_b"):                            # the east wall, 1 m short
+        a["walls"]["E"][f] = [p if p[1] > 3 else [p[0], p[1] + 1] for p in a["walls"]["E"][f]]
+    held = one(a)
+    for item in (FLOORS, li.CEILING):
+        x = get(li.lines(held), G, item, ALL)
+        assert not x.clear and any(q.startswith("The floor check did not run on the Ground floor") for q in x.questions)
+    assert get(li.lines(held), G, FLOORS, "Utility").clear
 
 
 def test_a_hole_that_would_be_cut_out_of_another_room_is_refused_and_says_so():
@@ -561,9 +577,9 @@ def test_a_door_in_an_outside_wall_in_one_reading_and_an_inside_one_in_the_other
 
 
 def test_two_narrow_doors_close_together_are_not_both_the_one_of_the_other_reading():
-    near = d.doors(d.door(1, "P", (5.05, 0.80), 0.4), d.door(2, "P", (5.05, 1.25), 0.4))      # both within 0.3 m of the one door of the other reading
+    near = d.doors(d.door(1, "P", (5.05, 1.25), 0.4, mark="D2"), d.door(2, "P", (5.05, 0.80), 0.4, mark="D1"))      # both within 0.3 m of the one door of the other reading
     a, b = one(doors=d.doors(d.door(1, "P", (5.05, 1.0), 0.4))), one(doors=near)
-    assert (len(a.model.openings), len(b.model.openings)) == (1, 2) and pair_rooms(a.model, b.model)["O1"] == "O1" and "O2" not in pair_rooms(a.model, b.model)
+    assert (len(a.model.openings), len(b.model.openings)) == (1, 2) and pair_rooms(a.model, b.model).get("O2") == "O1" and "O1" not in pair_rooms(a.model, b.model)
     assert not any(x.clear for x in both(a, b) if x.unit == "nr")
     a, b = one(doors=d.doors(d.door(1, "P", (5.05, 1.0), 0.4))), one(doors=near)
     asked = [x.questions for x in both(b, a) if x.unit == "nr" and not x.clear]
