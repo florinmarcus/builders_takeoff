@@ -20,5 +20,7 @@ He asked that every session know the rule.
 ## Consequences
 
 - Refines [ADR 0122](0122-no-limit-on-the-number-of-questions.md), point 4: "changes most" is now money. Its other points stay: the number of questions is not limited.
+- Changes [ADR 0113](0113-big-picture-first.md), point 1: at most nine principles, not eight. None of the eight says what comes first, and Florin asked for this one
+  beside them.
 - No code changes here. The order of the questions and the defaults are a piece of their own (P340).
 - We hold no prices. Kinds of work are big, medium or small, a guess until Florin corrects it.
