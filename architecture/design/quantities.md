@@ -82,6 +82,8 @@ Only questions: a stair or void, a space under 0.25 m2. Of several storeys, one 
 ## Wall areas (W1.293, W1.295)
 
 A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
+On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
+that yet; it is written with the source.
 
 ```mermaid
 flowchart TD
@@ -116,7 +118,8 @@ flowchart TD
 ## Read by eye from another sheet
 
 What a look at another sheet finds goes in through the validator as `Basis.BY_EYE`, with the sheet, page and what
-was seen. It breaks principle 3: **a trial for this one list, not approved; waits for Florin**, heights too ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md)).
+was seen. It is a known exception to principle 3. **Storey and room heights: allowed by Florin on any house** ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **The rest (holes, bays, ceilings,
+levels): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
 
 `Level`: a storey's floor level. `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.

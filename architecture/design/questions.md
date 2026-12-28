@@ -18,7 +18,8 @@ flowchart LR
     rec --> re["the job as if we had<br/>stopped after 0, 5, 10 ..."]
 ```
 
-Principles 1, 2 and 4. The number of questions is measured, not limited ([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)).
+Principles 1, 2 and 4. How many questions a job has is measured, not limited ([ADR 0122](../../decisions/0122-no-limit-on-the-number-of-questions.md)); how many are put to a person is
+cut by money ([below](#biggest-money-first), not built).
 
 ## Who can answer
 
@@ -30,7 +31,7 @@ One column of the table of doubts, `doubts.KINDS`:
 | `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a space in no room, two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
-What is ours is never asked. It stands on the "not measured" page.
+What is ours is never asked. It stands on the "not measured" page. Which kinds of work are in the job is asked before the list, once, and saved (not built): [discovery](discovery.md).
 
 ## One cause, one question
 
@@ -59,15 +60,17 @@ two walls held end on one point there, nothing stands open, and it is not asked.
 ## Biggest money first
 
 Decided, not built. [Principle 9](../ARCHITECTURE.md#principles), [ADR 0124](../../decisions/0124-biggest-money-first.md). **Today the order above goes by lines, not by money**; the code
-follows later as its own piece (P340). We hold no prices, so each question has a rough size, from a [rough weighing of ten practice jobs](../results/money.md).
+is W1.298, next and not started (P340). We hold no prices, so each question has a rough size, from a [rough weighing of ten practice jobs](../results/money.md).
 Florin corrects it.
 
 | Money | A doubt about | What happens |
 |---|---|---|
 | big | the whole job: is it all new, which finishes, what each wall is made of; a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
 | medium | a whole room; an inside wall or door missing; a ceiling | asked next |
-| small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked |
+| small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked: a mark on its line |
 
+- **About three a floor are asked, the biggest money first; the rest are marks on their lines** ([ADR 0132](../../decisions/0132-ask-the-big-doubts-mark-the-small.md)). The order and the cut go by
+  money, not by m2 or lines. The person can open a mark and answer it. "I don't know" stays a choice.
 - The size is the mistake's, not only the kind's: 0.2 m of an outside wall is small, a missed outside wall is big.
 - **A default is never hidden**: the line says it is assumed and what was assumed, and the estimator can change it. Its question stays in the BIM model, as
   every assumed number needs one; it is only not put to a person.

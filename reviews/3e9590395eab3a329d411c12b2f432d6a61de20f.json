@@ -1,0 +1,48 @@
+{
+  "tree": "3e9590395eab3a329d411c12b2f432d6a61de20f",
+  "head": "f17556bbe64ac3f7beb39cc9dbd6e2faa13b7239",
+  "base": "2b44e90c33c94a3d38172f6d0eeb158d62ad3d6a",
+  "branch": "claude/docs-w4.15",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T22:01:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.15.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/discovery.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0130-the-uploader-says-the-scope-and-it-is-saved.md",
+        "decisions/0131-heights-read-by-eye-on-any-house.md",
+        "decisions/0132-ask-the-big-doubts-mark-the-small.md",
+        "requirements/briefs/W4.15.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.4,
+      "tokens": {
+        "input": 257057,
+        "output": 5225
+      },
+      "turns": 25
+    }
+  ],
+  "seconds": 35.4,
+  "tokens": {
+    "input": 257057,
+    "output": 5225
+  }
+}
