@@ -381,7 +381,7 @@ def test_the_commit_msg_hook_judges_the_staged_brief(repo, tmp_path, capsys):
 def test_the_real_principles_are_few_and_linked():
     body = gates.section((ROOT / ARCH).read_text(encoding="utf-8"), "Principles")
     lines = re.findall(r"(?m)^\d+\. .*$", body)
-    assert 1 <= len(lines) <= 8 and [int(ln.split(".")[0]) for ln in lines] == list(range(1, len(lines) + 1))
+    assert 1 <= len(lines) <= 9 and [int(ln.split(".")[0]) for ln in lines] == list(range(1, len(lines) + 1))
     for ln in lines:
         links = re.findall(r"\]\(([^)#]+)(?:#([^)]+))?\)", ln)
         assert links, ln

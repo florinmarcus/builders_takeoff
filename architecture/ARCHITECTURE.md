@@ -22,6 +22,7 @@ The route: PDF drawings -> drawing reader -> BIM model validator -> BIM model ->
 6. **Vector pages and picture pages are one flow**, with two ways in ([bim-reader.md](design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
 7. **NRM is a thin mapping at the end.** The BIM model and the quantities know no standard ([bim.md, the route](design/bim.md#the-route-who-does-what)).
 8. **Prove it by the full circle, and fail early** ([the full circle](design/bim.md#the-full-circle), [early checks](design/code-guidelines.md)).
+9. **Biggest money first.** Rank work, questions and faults by what a mistake costs on the whole job, not by how many lines it touches or its percentage. Small things get a sensible default, marked as assumed, not a question; a number not read stays missing (principle 4) ([questions.md](design/questions.md#biggest-money-first)).
 
 ## Two views
 
