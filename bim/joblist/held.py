@@ -337,7 +337,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else Basis(x["outline_basis"])
         unsure = by.text if by else None
         if known is Basis.ASSUMED and not (by and by.waits):
-            unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
+            unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and {i, region[i]} & set(on)), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
             if unsure is None:
                 about.append(("side", unsure := text("side")))
         (word, says), told, high = _ceiling(r, h.asks, i), None, highs.get(region[i])
@@ -374,9 +374,12 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
             continue                                          # the walls held meet there: nothing stands open, and nothing is asked
         if kind:
             about = [y for e in on for y in (held.get(e), *at_gap.get(e, ()), *(h.ids.get((st, i)) for i, was in region.items() if e in (i, was))) if y]
-            h.note(st, kind, about=about, said=said, at=at)
-            if kind == "joined" and any(i in h.model.rooms and h.model.rooms[i].ceiling == "none" for i in about):
-                h.note(st, "stair_beside", about=[i for i in about if i in h.model.rooms and h.is_listed(i)])
+            rooms = [x for i in about if (x := h.model.rooms.get(i))]
+            beside = [x.id for x in rooms if is_listed(x)] if kind == "joined" and any(x.ceiling == "none" for x in rooms) else []
+            if beside:
+                h.note(st, "stair_beside", about=beside)
+            if len(beside) != 1:                              # a line between one room and a stair: how much of it is stair is the whole question
+                h.note(st, kind, about=about, said=said, at=at)
 
 
 def _corner(h: Held, walls: Sequence[str]) -> bool:

@@ -164,7 +164,7 @@ def test_a_space_open_to_the_stair_may_hold_some_of_it():
     a["rooms"]["R2"]["ceiling"] = "none"
     a["questions"] = [{"id": "Q1", "cause": "G1, an open line: where does it stand?", "elements": ["RG1", "RG2"]}]
     x = get(lines(readings(ground=a))[1], G, li.FLOOR, "Kitchen + Dining Room (one open space)")
-    assert not x.clear and {text("joined"), text("stair_beside")} <= set(x.questions)
+    assert not x.clear and text("stair_beside") in x.questions and text("joined") not in x.questions
 
 
 def test_a_side_our_code_drew_is_asked_about():

@@ -32,15 +32,16 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | Kind of doubt | Examples | Can change |
 |---|---|---|
 | what a thing is | finish, wall type, a name, more names in one space, what a screen is made of | nothing: its number stands beside the line |
+| what cannot matter | a leftover space under 0.25 m2; a stair, lift or void printed where we hold no room, so nothing is counted there | nothing, so never asked: [not measured](#not-measured-nrm-and-the-takeoff-file) |
 | where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
 | a hole not taken off | stair, lift or void printed in a room; a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
-| a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
-| a wall found, not held, and its place known | refused by the BIM model | the rooms beside it; the wall length |
-| a room or an inside wall found, not held, with no place on the plan | refused by the BIM model | the totals; the wall lengths. Ours, so never asked: [not measured](#not-measured-nrm-and-the-takeoff-file) |
+| a wall not sure | an open end; outside walls that do not meet; an outside wall whose rooms are all off their printed areas the same way | that wall's length; skirting along it. Not those rooms' floors: each has its own check against its own printed area |
+| a wall found, not held, and its place known | refused by the BIM model | the wall length; skirting beside it. An outside wall: those rooms' floors too. An inside wall: no floor, for it takes only its own thickness off one |
+| a room or an inside wall found, not held, with no place on the plan | refused by the BIM model | a room: the totals. A wall: the wall lengths and the skirting total. Ours, so never asked: [not measured](#not-measured-nrm-and-the-takeoff-file) |
 | a space in no room; a storey with no room | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
 | a door or swing found, not held; a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
@@ -50,6 +51,9 @@ reading's words into kinds. Words we do not know may change every area and lengt
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
 **Clear** does not mean checked.
+
+**One doubt is said once** (W1.302). A printed area we do not agree with is found by two checks of the drawing reader: the floor check's words are kept. A line of ours between
+one room and a stair asks only how much of the room is stair. A room with no name beside such a line keeps its own question: where the line stands does not say what the room is.
 
 **A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
 takes its storeys' too. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.

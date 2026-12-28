@@ -62,7 +62,7 @@ def shapes(w: an.Work, q: an.Question, s: an.Spot, storey: str) -> list[Shape]:
             if i in h.model.rooms and not doors:
                 loops = h.model.rooms[i].points
                 out += [Shape(list(p), colour, fill=q.id != "differ", dashed=bool(reading)) for p in loops]
-                out += [Shape([e.start, e.end], RED, closed=False, dashed=True, wide=4) for loop in h.model.rooms[i].loops for e in loop if q.id in ("joined", "side") and e.kind in pl.BARE]
+                out += [Shape([e.start, e.end], RED, closed=False, dashed=True, wide=4) for loop in h.model.rooms[i].loops for e in loop if q.id in ("joined", "side", "stair_beside") and e.kind in pl.BARE]
             elif i in h.model.walls:
                 out.append(Shape(body_of(h.model.walls[i]), _other(pick, i, colour), fill=True, dashed=bool(reading) and q.id == "differ"))
         for i in doors:

@@ -82,8 +82,18 @@ def test_a_room_or_wall_lost_with_no_place_is_ours_not_asked_and_named_on_the_no
     page = [(x.name, x.storey, x.why) for x in needs.left_out(*w.both)]
     assert [(n, s) for n, s, _ in page] == [("A room found and not held", G), ("An inside wall found and not held", G)]          # what both readings lost is there once
     assert "Store" in page[0][2] and page[1][2].startswith("Our second reading only") and "left of the hall" in page[1][2]
-    total = get(w.lines, G, li.FLOOR, li.TOTAL)
-    assert not total.clear and all(any(name in q for q in total.questions) for name in ("Store", "left of the hall"))
+    for item, name in ((li.FLOOR, "Store"), (li.PERIMETER, "Store"), (li.PERIMETER, "left of the hall")):
+        total = get(w.lines, G, item, li.TOTAL)
+        assert not total.clear and any(name in q for q in total.questions)
+
+
+def test_what_can_change_no_number_is_named_on_the_not_measured_page_and_not_asked():
+    a = d.ground()
+    a["unsure_texts"] = [{"text": "Stair", "box": [*d.at(11.9, 3.1), *d.at(12.1, 2.9)]}]
+    a["rooms"]["R2"]["outline_m2"] = 0.2
+    w = run(read(a))
+    assert not {"scrap", "hole_lost"} & {q.id for q in w.open} and get(w.lines, G, li.FLOOR, "Garage").clear
+    assert {"A leftover space under 0.25 m2", "A stair, lift or void where we hold no room"} <= {x.name for x in needs.left_out(*w.both)}
 
 
 def test_what_an_answer_leaves_to_us_stands_on_the_not_measured_page_too():
