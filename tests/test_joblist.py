@@ -724,6 +724,37 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
     assert any(x["what"] == "Garage" and x["before"].endswith("listed apart") for x in after["changes"]) and before["changes"] == []
 
 
+def test_each_storey_may_have_its_own_sheet_and_page(tmp_path: Path):
+    """Two storeys on two pages, only the second says not to scale. Ground on its own sheet; first floor on the house's, which stays the rule."""
+    house, setting, saved = drawn_house(tmp_path)
+    import pymupdf
+
+    from proto.w1272 import marked, page
+    doc = pymupdf.open()
+    for words, colour in (("The ground floor", (1, 0, 0)), ("Do not scale from this drawing.", (0, 0, 1))):
+        new = doc.new_page()
+        new.insert_text((50, 50), words)
+        new.draw_rect(pymupdf.Rect(300, 300, 400, 400), color=colour, fill=colour)
+    doc.save(tmp_path / "two.pdf")
+    setting |= {"sheet": "P-2", "page": 2}
+    for s in setting["storeys"]:
+        s["plan"] = str(tmp_path / "two.pdf")
+    setting["storeys"][0] |= {"sheet": "P-1", "page": 1}
+    first, second = house.reading(setting, 0)
+    assert [(x.sheet, x.page, x.no_scaling) for x in (first, second)] == [("P-1", 1, False), ("P-2", 2, True)]
+    path = Path(saved("house.json", setting))
+    house.main(path, tmp_path / "out")
+    got = json.loads((tmp_path / "out" / "list.json").read_text())
+    assert got["sheet"] == "P-1, P-2"
+    assert {(x["storey"], s) for x in got["lines"] if x["storey"] != li.HOUSE for s in x["sources"]} == {(G, "P-1, page 1"), (F, "P-2, page 2")}
+    marked.main(path, tmp_path / "out")
+    spot = 350 * marked.ZOOM, 350 * marked.ZOOM + marked.TOP
+    for storey, colour in ((G, (255, 0, 0)), (F, (0, 0, 255))):
+        pix = pymupdf.open(tmp_path / "out" / f"drawn marked plan {storey.lower()}.pdf")[0].get_pixmap()
+        assert pix.pixel(int(spot[0]), int(spot[1])) == colour
+    assert [page.Plans(setting).pages[n].number for n in (G, F)] == [0, 1]
+
+
 def test_the_workbook_says_an_answer_that_took_its_own_question_away(tmp_path: Path):
     pytest.importorskip("openpyxl")
     house, setting, saved = drawn_house(tmp_path)

@@ -12,7 +12,7 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
-from proto.w1272.house import shown
+from proto.w1272.house import plan_page, shown
 
 PT, ZOOM, TOP = 72 / 25.4, 1.6, 40
 AGREE, ASK, NONE, EYE = (0.1, 0.6, 0.25), (0.9, 0.5, 0.0), (0.45, 0.45, 0.45), (0.0, 0.5, 0.65)
@@ -27,7 +27,7 @@ def main(path: Path, out: Path) -> None:
     house, got = json.loads(path.read_text()), json.loads((out / "list.json").read_text())
     for s in house["storeys"]:
         x0, y0, x1, y1 = [v * PT for v in s["box_mm"]]
-        page = pymupdf.open(s["plan"])[house["page"] - 1]
+        page = plan_page(house, s)
         pix = page.get_pixmap(dpi=250, clip=pymupdf.Rect(x0, y0, x1, y1))
         doc = pymupdf.open()
         new = doc.new_page(width=(x1 - x0) * ZOOM, height=(y1 - y0) * ZOOM + TOP)
