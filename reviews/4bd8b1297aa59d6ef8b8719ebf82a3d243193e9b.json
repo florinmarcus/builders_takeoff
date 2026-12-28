@@ -1,0 +1,63 @@
+{
+  "tree": "4bd8b1297aa59d6ef8b8719ebf82a3d243193e9b",
+  "head": "2a2167fff0759c626d8f8f16cb03f3a8692aa1d8",
+  "base": "59f107a2d8661746e67471fb93f61da18fe56cd6",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T11:15:19Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.11.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_w411_weigh.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.7,
+      "tokens": {
+        "input": 127894,
+        "output": 4474
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/questions.md",
+        "architecture/results/money.md",
+        "decisions/0125-the-order-of-work-by-money.md",
+        "proto/w411/weigh.py",
+        "proto/w411/weights.json",
+        "requirements/briefs/W4.11.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 42.4,
+      "tokens": {
+        "input": 147568,
+        "output": 6605
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 72.2,
+  "tokens": {
+    "input": 275462,
+    "output": 11079
+  }
+}
