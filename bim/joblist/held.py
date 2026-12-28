@@ -188,7 +188,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
         h.note(st, "type", about=inside)
         h.high.update(dict.fromkeys(inside, sheets))
         if head:
-            h.note(st, "wall_head", about=inside, said=head)
+            h.note(st, head, about=inside)
     _rooms(h, r, highs, none)
     rooms = [x for x in m.rooms.values() if x.storey == st and is_listed(x)]
     if (unknown := [x.id for x in rooms if x.height.number is None]) or not rooms:
@@ -281,7 +281,7 @@ def _region(x: dict) -> str:
 
 
 def _wall_height(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.Height | None, none: Value) -> tuple[Value, tuple[Source, ...], str]:
-    """The height of the storey's inside walls, its sheets, and the question it raises. Their own where a sheet prints it; else the ceiling's, assumed, where every
+    """The height of the storey's inside walls, its sheets, and the kind of question it raises. Their own where a sheet prints it; else the ceiling's, assumed, where every
     room has that one height and none is known to slope; else none."""
     if own and own.number:
         return Value(own.number, Basis.BY_EYE), (own.source,), ""
@@ -290,9 +290,9 @@ def _wall_height(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.Hei
     rooms = {i: highs.get(_region(x)) for i, x in r.answers["rooms"].items() if x["ceiling"] != "none" and x["outline_m2"] >= SCRAP_M2}
     flat = all(_ceiling(r, h.asks, i)[0] in FLAT for i in rooms)
     number = next(iter(n)) if flat and len(n := {x and x.number for x in rooms.values()}) == 1 else None
-    said = text("wall_head", "" if number else " Its rooms do not all have one height and a flat ceiling, as far as we know, so these walls have no area.")
-    q = h.question(said, r.storey)
-    return (Value(number, Basis.ASSUMED, q), tuple(dict.fromkeys(x.source for x in rooms.values())), said) if number else (Value(None, Basis.MISSING, q), (), said)
+    kind = "wall_head" if number else "wall_wait"
+    q = h.question(text(kind), r.storey)
+    return (Value(number, Basis.ASSUMED, q), tuple(dict.fromkeys(x.source for x in rooms.values())), kind) if number else (Value(None, Basis.MISSING, q), (), kind)
 
 
 def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | None]:

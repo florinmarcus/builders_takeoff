@@ -92,8 +92,7 @@ def test_a_height_for_one_storey_moves_no_line_of_another_and_none_of_another_ki
 def test_a_room_s_own_height_wins_and_then_the_walls_wait_with_one_question():
     held = one(doors=DOOR, seen=[high(2.7, "Garage"), high(2.4)])
     assert areas(held) == pytest.approx({(li.ROOM_WALLS, OPEN): 50.91, (li.ROOM_WALLS, "Utility"): 19.2, (li.ROOM_WALLS, "Garage"): 17.8 * 2.7 - 1.89, (li.ROOM_WALLS, ALL): 116.28}, rel=0.01)
-    asked, = whole(held, "wall_head")
-    assert "no area" in asked.text and not whole(held, "level")
+    assert whole(held, "wall_wait") and not whole(held, "level")
     assert ("Inside walls, area", None) in {(x.name, x.storey) for x in needs.not_measured(li.lines(held), (G,))}
 
 
@@ -127,12 +126,23 @@ def test_walls_taken_to_the_ceiling_are_a_question_until_answered():
         assert (x.quantity, x.basis) == (pytest.approx(24.24), basis)
 
 
+@pytest.mark.parametrize("seen", [[high(2.4), high(2.7, "Garage")], [high(2.4, "Garage")], [high(2.4), eye.Ceiling(("Garage",), "sloping or stepped", SECTION)]])
+def test_walls_that_wait_are_asked_about_once_on_the_page_and_their_length_stands(seen):
+    before, w = run(read(doors=DOOR)), run(read(doors=DOOR, seen=seen))
+    asked, = (q for q in w.open if q.id == "wall_wait")
+    x = get(w.lines, G, li.INSIDE_WALL)
+    assert len(asked.spots) == 1 and asked.lines == (w.lines.index(x) + 1,) and text("wall_wait") in x.questions
+    assert (x.quantity, x.basis, x.clear) == (get(before.lines, G, li.INSIDE_WALL).quantity, Basis.CALCULATED, True)
+    now = run(read(doors=DOOR, seen=seen), said={asked.spots[0].place: "yes"})
+    assert "wall_wait" not in {q.id for q in now.open} and not any(y.item in (li.WALL_GROSS, li.WALL_NET) for y in now.lines)
+
+
 @pytest.mark.parametrize("by", ["section", "answer"])
 def test_no_wall_is_measured_beside_a_sloping_ceiling(by):
     seen, asks = ([high(2.4), eye.Ceiling(("Garage",), "sloping or stepped", SECTION)], ()) if by == "section" else ([high(2.4)], (ask(1, ak.CEILING, "sloping", rooms=((G, "Garage"),)),))
     held = one(seen=seen, asks=asks)
     assert set(areas(held)) == {(li.ROOM_WALLS, OPEN), (li.ROOM_WALLS, "Utility"), (li.ROOM_WALLS, ALL)}
-    assert text("slopes") in get(li.lines(held), G, li.ROOM_WALLS, ALL).questions and whole(held, "wall_head")
+    assert text("slopes") in get(li.lines(held), G, li.ROOM_WALLS, ALL).questions and whole(held, "wall_wait")
     assert any(x.name == "Ceiling and wall areas where the ceiling slopes" for x in needs.left_out(held))
 
 

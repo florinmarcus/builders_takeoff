@@ -35,6 +35,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a hole not taken off | stair, lift or void printed in a room; a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
+| walls that wait for a height | the rooms of the storey differ in height, or one slopes | nothing: the length stands, and carries the question |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
