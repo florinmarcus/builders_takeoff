@@ -100,7 +100,7 @@ def ours(lines: list[dict], item: str, storey: str) -> float | None:
     """Our figure, as the list has it: its own total; doors added up. None: the list has no such line."""
     rows = [x for x in lines if x["item"] == ITEMS[item]]
     if item == "doors":
-        rows = [x["quantity"] for x in rows if storey in (WHOLE, x["storey"])]
+        rows = [x["quantity"] for x in rows if storey == WHOLE or x["storey"].lower() == storey.lower()]
         return sum(rows) if rows else None
     return next((x["quantity"] for x in rows if x["what"] == ALL and x["storey"].lower() == storey.lower()), None)
 

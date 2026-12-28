@@ -57,7 +57,7 @@ def test_the_lists_own_totals_are_compared_and_only_with_the_frozen_match(tmp_pa
     match.freeze(tmp_path)
     assert [(r["ours"], r["theirs"], r["band"]) for r in match.compare(CAL, tmp_path, tmp_path)] == [
         (95.0, 100.0, "within 10%"), (None, 80.0, "cannot be compared: our list has no such line"), (None, 50.0, "cannot be compared: our list has no such line"), (4, 3.0, "within 50%")]
-    assert match.ours(lines, "doors", "first floor".capitalize()) == 2
+    assert match.ours(lines, "doors", "first floor") == 2
     (tmp_path / "match.json").chmod(0o644)
     (tmp_path / "match.json").write_text(json.dumps({"rows": rows[:1]}))
     with pytest.raises(SystemExit, match="frozen"):
