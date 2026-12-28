@@ -50,6 +50,9 @@ def _label(t: TextItem) -> tuple[str, str] | None:
     m = re.match(r"^\s*(.*?)\s+(?=\S*\d)(\S+)$", t.text)                       # "DRAWING No. 12-34", with no colon
     if m and plain(m[1]).replace(".", "") in WORDS["labels"]["number"]:
         return "number", m[2]
+    m = re.match(r"^\s*rev(?:ision)?\.?\s+([A-Z]{0,2}\d{0,2})\s*$", t.text, re.IGNORECASE)      # "Rev B"
+    if m and m[1]:
+        return "revision", m[1]
     return None
 
 

@@ -23,6 +23,7 @@ from bim.reader.job.drawing_list import (
 )
 from bim.reader.job.page_view import Box, hull
 from bim.reader.job.storeys import (
+    LEVELS,
     STOREY_WORDS,
     STOREYS,
     WORDS,
@@ -319,6 +320,11 @@ class _Lost:
     ids: list[str] = field(default_factory=list)
 
 
+def _only_a_count(d: Drawing) -> bool:
+    """"Seventh Recital and Part 1 of Schedule 2": a count, and no word that says floor."""
+    return all(s in LEVELS and LEVELS[s] >= 1 for s in d.said.storeys) and "attic" not in d.said.storeys and not has(plain(d.title), ["floor", "floors", "fl", "level", "levels", "storey"])
+
+
 def _shown(pages: Sequence[Page], plans: Sequence[Plan]) -> dict[Floor, _Lost]:
     """Every floor the folder shows, whatever shows it: a title, a level on a section or an elevation, "part 1 of 2"; with the reason and the place."""
     out: dict[Floor, _Lost] = {}
@@ -331,7 +337,7 @@ def _shown(pages: Sequence[Page], plans: Sequence[Plan]) -> dict[Floor, _Lost]:
     for p in pages:
         cut = [d for d in p.drawings if d.said.kind in ("section", "elevation")] if not p.instead else []
         for d in p.drawings:
-            for floor in _keys(d) if d.said.kind not in NO_FLOOR else ():
+            for floor in _keys(d) if d.said.kind not in NO_FLOOR and not (d.said.kind == "schedule" and _only_a_count(d)) else ():
                 if d.said.kind == "floor plan":
                     how = "not to scale" if not d.to_scale else "demolition" if d.said.rank >= NEVER else "not found on its sheet" if d.box is None else "left out"
                     add(floor, f"its plan is {how}", (d.page, d.box), d.id)

@@ -241,6 +241,8 @@ A line with no end is a fault of ours, and the run stops with an error that name
 page is asked about; so is a page not reached in time. Every patch of drawing of 60 mm or more both ways that no title names is a drawing with no name. Smaller ones, and one or no room name in thin lines
 alone, get no line of their own: only their page has one.
 
+**The settings of a floor** name the sheets the doors step reads: the other plans of the same building, floor and part, and the door schedules that name no other one.
+
 **The AI may fail.** Where it is not there, does not answer in time, or answers what makes no sense twice, those drawings stay unnamed and are asked about; the run ends with its record all the same.
 
 **The AI's word alone drops no drawing with rooms.** What it calls a detail, a section or a picture, and that names two rooms or more the way a plan does (the bare name, and in no table), is asked about. A table: most of its words stand in columns.
@@ -267,8 +269,8 @@ joist plan, a door schedule, a level printed on a section of that building, one 
 
 **3. Titles.**
 
-- **A file's name is a hint.** It proves nothing: kind, storey, number and revision come off the page. A code printed on the sheet that also stands in the file's name is taken as the sheet number
-  where no label says it, and the record says so. A sheet that a file is named after is not asked for as missing, but "QX-301" is not "QX/30".
+- **A file's name proves nothing.** Kind, storey, number and revision come off the page. A code printed on the sheet that also stands in the file's name is written down as its number where no label says it;
+  the record says so, and no revision is settled by it. A sheet that a file is named after is not asked for as missing, but "QX-301" is not "QX/30".
   A short number ("A105") is a missing sheet only where the words by it say drawing, sheet, refer or see: doors have such numbers too.
 - **A title is a name.** A line with a date, or with a word such as "added" or "amended", is a note of a revision; a name with a number behind it on the same line is a row of a table;
   "D. First Floor Garden Elevation" between C and E is a line of a list.
@@ -286,7 +288,7 @@ joist plan, a door schedule, a level printed on a section of that building, one 
 - **What the AI may add.** It is asked about a drawing with no kind or no floor. Its answer fills what the printed words leave open and never changes them: an answer of another kind, or of a floor
   the title does not name, is not taken, and the drawing is asked about. A bare "plan" or "layout" with no floor by it ("Tree Protection Plan") says no kind yet. One plan alone under a title that names two floors is not shown to it. A drawing with no title of its own has only hints from its sheet; there the answer goes first.
 
-**4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "B4", "LG" and, in a sheet number, "02" are codes; a code that no list knows ("B0", "P1") names no floor, and the plan is asked about: never the likeliest floor. "Level 1", "L01", "Lvl 1" are
+**4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers. The names of folders are not read. "Lower ground", "basement", "ground" and "upper ground" are four floors. "B4", "LG" and, in a sheet number, "02" are codes; a code that no list knows ("B0", "P1") names no floor, and the plan is asked about: never the likeliest floor. "Level 1", "L01", "Lvl 1" are
 numbers ("Level 21.350" is a height, "L41/12" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 

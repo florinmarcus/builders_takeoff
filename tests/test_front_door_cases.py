@@ -15,6 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proto/w1274"))
 
 import start
 
+from bim.reader.job.ledger import Lost, balance
+from bim.reader.job.scale_check import check
 from tests.front_door_sheets import (
     A3,
     MM,
@@ -758,3 +760,126 @@ def test_a_file_of_a_longer_number_is_not_the_sheet(go):
     a = ground("QX/301", after=note("Refer to drawing QX/30 for the doors"))
     assert "QX/30" in go(**{"QX-301": a}).asked[NOT_SENT]
     assert not go(**{"QX-301": ground("QX/301", after=note("Refer to drawing QX/30 for the doors")), "QX_30.dwg": b"AC1027"}).asked.get(NOT_SENT)
+
+
+# ---- 9. rules that choose a plan, order a revision, settle a scale or decide the settings: each fails here when it is taken out -------------------
+
+def test_the_plan_with_the_most_dimensions_goes_first(go):
+    """The other one has more ink and more words on its page."""
+    def notes(s):
+        s.titled(480, 440, "Section A-A")
+        s.wall(480, 100, 760, 420)
+        for k in range(20):
+            s.text(480, 445 + 4 * k, f"note {k}")
+    for names in (("a", "b"), ("b", "a")):
+        got = go(**{names[0]: ground(dims=False, after=notes), names[1]: ground("QX/302")})
+        assert got.plans == {"ground": f"{names[1]}.pdf"} and "which plan of a floor to measure" in got.asked
+
+
+def test_the_dimensions_of_the_drawing_beside_it_do_not_count(go):
+    def beside_(s):
+        s.plan(380, 100, 160, 260, (), scale=100)
+        s.titled(380, 400, "Site Plan", "1 : 100")
+    got = go(a=one("", own="Ground Floor Plan", after=beside_))
+    chk = next(d["scale_check"] for d in got.drawing.values() if d["scale_check"])
+    assert chk["fit"] == chk["of"] == 6
+
+
+def test_a_door_schedule_goes_to_the_floors_it_is_of(go):
+    got = go(a=one("Plot 1 Ground Floor Plan"), b=one("Plot 2 Ground Floor Plan", "QX/302"), c=one("Plot 1 First Floor Plan", "QX/303"), d=one("Plot 2 Door Schedule", "QX/12", plan=False),
+             e=one("Door Schedule", "QX/13", plan=False), f=one("Plot 1 First Floor Door Schedule", "QX/14", plan=False))
+    sheets = {f["floor"]: {Path(p).stem for p in json.loads((Path(f["settings"]) / "sheets.json").read_text())["schedules"]} for f in got.rec["floors"]}
+    assert sheets == {"Plot 1 ground floor": {"e"}, "Plot 2 ground floor": {"d", "e"}, "Plot 1 first floor": {"e", "f"}}
+
+
+def test_a_clause_of_a_contract_shows_no_floor(go):
+    assert NO_PLAN not in go(a=ground(), b=one("Seventh Recital and Part 1 of Schedule 2", "QX/1", plan=False)).asked
+
+
+def test_the_floors_stand_in_their_own_order(go):
+    got = go(a=one("First Floor Plan Part 2"), b=one("First Floor Plan Part 1", "QX/302"), c=ground("QX/303"))
+    assert list(got.plans) == ["ground", "first 1", "first 2"]
+
+
+def test_a_plan_of_a_numbered_flat_is_no_building(go):
+    assert go(a=ground(), b=one("Flat 3 Ground Floor Plan", "QX/302")).plans == {"ground": "a.pdf"}
+
+
+def test_levels_go_to_the_section_they_stand_by(go):
+    s = Sheet()
+    for x, house, floor in ((100, 1, "Ground"), (500, 2, "Second")):
+        s.wall(x, 100, x + 200, 250)
+        s.titled(x, 290, f"Plot {house} Section A-A")
+        s.text(x - 40, 120, f"{floor} Floor FFL")
+    s.block("Sections", "QX/500")
+    got = go(a=one("Plot 1 Ground Floor Plan"), b=one("Plot 2 Ground Floor Plan", "QX/302"), s=s)
+    assert "the second floor of plot 2" in got.asked[NO_PLAN] and "plot 1" not in got.asked[NO_PLAN]
+
+
+@pytest.mark.parametrize("name,end", [("~$ground.pdf", "left out"), (".ground.pdf", "left out"), ("ground.pdf", "asked")])
+def test_files_that_are_no_sheets(go, name, end):
+    assert name in go(**{"a": ground(), name: b"not a pdf"}).ends[end]
+
+
+def test_a_locked_file_is_asked_about(go, tmp_path):
+    s = ground()
+    s.done()
+    s.doc.save(tmp_path / "locked", encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="x")
+    assert "locked with a password" in go(**{"a": ground(), "b.pdf": (tmp_path / "locked").read_bytes()}).asked["a file we could not read"]
+
+
+def test_pages_not_reached_in_time_are_asked_about(tmp_path):
+    (tmp_path / "in").mkdir()
+    ground().save(tmp_path / "in" / "a.pdf")
+    start.main(tmp_path / "in", tmp_path / "out", "none", False, 0.0000001)
+    assert "out of time" in Run(tmp_path / "out").asked["a file we could not read"]
+
+
+def test_the_ai_gets_a_second_try(go):
+    tries = []
+
+    def answer(run, prompt, model, tag):
+        tries.append(tag)
+        if len(tries) == 1:
+            raise ValueError
+        return {"D": {i.strip(): {"kind": "floor plan", "storey": "first", "status": ""} for i in prompt.split("The ids:")[1].split(",")}}
+    assert go(ai=answer, a=ground(), b=one("Upstairs", "QX/309")).plans == {"ground": "a.pdf", "first": "b.pdf"}
+
+
+def test_a_line_with_no_reason_is_a_lost_one():
+    with pytest.raises(Lost):
+        balance({"D1": "a plan"}, {"D1": ("used", "")})
+
+
+def test_a_lost_drawing_stops_the_run_with_its_record(go, monkeypatch, tmp_path):
+    monkeypatch.setattr(start.Job, "ledger", lambda *_: balance({"D1": "a plan"}, {}))
+    with pytest.raises(Lost):
+        go(a=ground())
+    assert (next(tmp_path.glob("out*")) / "record.json").exists()
+
+
+@pytest.mark.parametrize("fits,scales,scale,doubt", [
+    ({50: 4, 100: 3}, ((50, ""),), 50, "could not be checked"),            # nearly as many fit another
+    ({50: 4}, ((100, ""),), 100, "could not be checked"),                  # too few to go against what is stated
+    ({50: 5}, ((100, ""),), 50, ""),
+    ({}, ((50, "A1"), (100, "A3")), 100, "could not be checked"),          # the one for this page
+    ({}, ((50, ""), (100, "")), None, "more than one scale"),
+    ({50: 2}, (), None, "no scale is stated"),
+    ({50: 3, 100: 2}, (), 50, "3 of 5"),
+])
+def test_what_settles_a_scale(fits, scales, scale, doubt):
+    values = [(s * float(n), float(n)) for s, k in fits.items() for n in range(20 + s // 10, 20 + s // 10 + k)]
+    got = check(values, scales, "A3", "A3")
+    assert got.scale == scale and (any(doubt in d for d in got.doubts) if doubt else not got.doubts)
+
+
+def test_a_sheet_of_ceilings_and_floor_plans_does_not_rename_its_plans(go):
+    assert go(a=one("Ceiling Plans and Floor Plans", own="Ground Floor Plan")).plans == {"ground": "a.pdf"}
+    assert not go(a=one("Ceiling Plans", own="Ground Floor Plan")).plans
+
+
+def test_one_page_in_two_files_keeps_the_number_the_name_gives(go):
+    """Whichever file comes first."""
+    for names in (("ZQ-1234", "b"), ("ZQ-1234", "a")):
+        got = go(**{n: one("Ground Floor Plan", "", after=lambda s: s.text(300, 500, "ZQ-1234", 4)) for n in names})
+        assert next(p["number"] for p in got.rec["pages"] if not p["instead"]) == "ZQ-1234"

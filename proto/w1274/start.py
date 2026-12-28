@@ -38,6 +38,7 @@ from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.page_view import MM, view
 from bim.reader.job.plan_choice import (
     Choice,
+    Floor,
     choose,
     much_smaller,
     not_in_folder,
@@ -221,7 +222,11 @@ def settings(job: Job, choice: Choice, scales: dict[str, ScaleSaid]) -> list[dic
     doc.save(blank_pdf)
     blank_walls.write_text(json.dumps({"types": {}, "walls": {}}))
     live = [d for p in job.pages if not p.instead for d in p.drawings]
-    doors = list(dict.fromkeys(str(job.one_page(d.page)) for d in live if "schedule" in (d.said.kind, *d.said.also) and re.search(r"\bdoors?\b", d.title, re.IGNORECASE)))
+    doors = [d for d in live if "schedule" in (d.said.kind, *d.said.also) and re.search(r"\bdoors?\b", d.title, re.IGNORECASE)]
+
+    def of(d, floor: Floor) -> bool:
+        """A door schedule that names no other building, floor or part than this one's."""
+        return any(floor.covers(Floor(s, d.said.building, d.said.part)) for s in d.said.storeys or (floor.storey,))
     out, many = [], len({p.building for p in choice.plans}) > 1
     for p in choice.plans:
         d, s = job.drawing(p.drawing), scales[p.drawing]
@@ -239,7 +244,7 @@ def settings(job: Job, choice: Choice, scales: dict[str, ScaleSaid]) -> list[dic
                "ceilings": str(job.one_page(ceiling.page) if ceiling else blank_pdf.resolve()), "ceilings_number": job.page(ceiling.page).block.number if ceiling else "none",
                "new_walls": str(blank_walls.resolve()), "not_covered": NOT_COVERED}
         (to / "config.json").write_text(json.dumps(got, indent=1))
-        (to / "sheets.json").write_text(json.dumps({"schedules": doors, "plans": list(dict.fromkeys(same))}, indent=1))
+        (to / "sheets.json").write_text(json.dumps({"schedules": list(dict.fromkeys(str(job.one_page(o.page)) for o in doors if of(o, p.floor))), "plans": list(dict.fromkeys(same))}, indent=1))
         out.append({"floor": got["storey"], "settings": str(to), "drawing": d.id})
     return out
 

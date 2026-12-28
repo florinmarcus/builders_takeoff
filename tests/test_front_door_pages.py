@@ -9,6 +9,7 @@ pymupdf = pytest.importorskip("pymupdf")
 from bim.reader.job.drawing_list import nameless, renamed, settled
 from bim.reader.job.page_view import patches_of, thick, view
 from bim.reader.job.storeys import ground_level, storeys_in
+from bim.reader.job.title_block import later
 from bim.reader.job.titles import is_title, joined_title, kinds_in, said, scales_in
 from tests.front_door_sheets import (
     A1,
@@ -445,3 +446,34 @@ def test_rooms_on_a_sheet_without_a_plan_are_kept(tmp_path):
         in_rows.text(60, 100 + 20 * k, r)
         in_rows.text(85, 100 + 20 * k, "12.5 m2 vinyl")
     assert not only(tmp_path, in_rows).stray
+
+
+@pytest.mark.parametrize("a,b,later_", [("A", "B", False), ("AA", "Z", True), ("Z", "AA", False), ("P01.2", "P01.1", True), ("P02", "P01.9", True), ("C1", "P9", True), ("T1", "C1", False), ("B", "C2", None), ("X1", "P1", None), ("A", "A", None), ("", "A", False)])
+def test_the_order_of_revisions(a, b, later_):
+    assert later(a, b) == later_
+
+
+@pytest.mark.parametrize("line,title", [("Ground Floor Plan", True), ("Ground Floor Plan amended 12/03/24", False), ("Ground Floor Plan,", False), ("Ground Floor Plan as sent round to Zork Blim Quax Wibble Snark", False)])
+def test_a_title_is_short_and_has_no_date(line, title):
+    assert is_title(line) == title
+
+
+def test_the_revision_beside_the_number_counts(tmp_path):
+    s = ground()
+    s.text(741, 420, "Rev:", 2)
+    s.text(741, 425, "C", 4)
+    assert only(tmp_path, s).block.revision == "A"
+
+
+def test_a_label_and_its_value_in_one_text(tmp_path):
+    s = Sheet()
+    s.plan(80, 100, 240, 260)
+    for k, t in enumerate(("Title: Ground Floor Plan", "Drawing No QX/301", "Rev B", "Scale: 1 : 50")):
+        s.text(741, 504 + 12 * k, t)
+    got = only(tmp_path, s).block
+    assert (got.number, got.revision) == ("QX/301", "B")
+
+
+@pytest.mark.parametrize("text,floors", [("Basement 2 Plan", ("basement 2",)), ("Basement 1 of 2", ("basement",)), ("Basement 1/2", ("basement",))])
+def test_a_sheet_of_the_basement_is_no_basement_2(text, floors):
+    assert storeys_in(text) == floors
