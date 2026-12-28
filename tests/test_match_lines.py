@@ -25,6 +25,14 @@ def test_whose_number_a_row_holds_is_read_from_its_lines():
     assert [r["whose"] for r in got["rows"]] == [["firm", "ours"], ["firm"], ["ours"], []]
 
 
+def test_an_id_cut_short_is_taken_only_when_one_line_begins_so():
+    by = {"TR1.B1.gf": 0, "TR2.B1.gf": 0, "TR2.B1.ff": 0, "TR10.B1.gf": 0}
+    assert [match.whole_id(i, by) for i in ("TR1", "TR10.B1.gf")] == ["TR1.B1.gf", "TR10.B1.gf"]
+    for wrong in ("TR2", "TR3", "TR"):
+        with pytest.raises(KeyError):
+            match.whole_id(wrong, by)
+
+
 @pytest.mark.parametrize("bad", [
     GOOD[:3], [*GOOD, GOOD[0]], [row("floor", ["X1"], storey="attic"), *GOOD[1:]], [row("floor", []), *GOOD[1:]], [*GOOD[:3], row("doors", ["X5"], verdict="cannot")],
     [row("floor", ["X9"]), *GOOD[1:]], [row("floor", ["X4"]), *GOOD[1:]], [*GOOD[:3], row("doors", ["X6"])], [row("floor", ["X1", "X1"]), *GOOD[1:]]])

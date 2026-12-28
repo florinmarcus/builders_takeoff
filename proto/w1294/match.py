@@ -34,6 +34,16 @@ def files(cal: dict, folder: Path) -> None:
     (folder / "gaps.txt").write_text(json.dumps({k: cal[k] for k in ("gaps", "holes", "not_scored", "firm_vs_drawing") if k in cal}, indent=1))
 
 
+def whole_id(i: str, by: dict) -> str:
+    """A line's id; one cut at its first dot is taken when one line alone begins so (`TR1` for `TR1.B1.gf`)."""
+    if i in by:
+        return i
+    hits = [x for x in by if x.startswith(f"{i}.")]
+    if len(hits) != 1:
+        raise KeyError(i)
+    return hits[0]
+
+
 def checked(text: str, cal: dict, storeys: list[str]) -> dict:
     """The answer, each row with whose numbers it holds; ValueError or KeyError when it is not in the form asked for."""
     got, by = json.loads(text[text.index("{"):text.rindex("}") + 1]), {x["id"]: x for x in cal["lines"]}
@@ -43,6 +53,7 @@ def checked(text: str, cal: dict, storeys: list[str]) -> dict:
     if len(set(seen)) != len(seen) or any(s not in (*storeys, WHOLE) for _, s in seen):
         raise ValueError("a row twice, or a storey the house does not have")
     for r in got["rows"]:
+        r["lines"] = [whole_id(i, by) for i in r["lines"]]
         if r["verdict"] not in VERDICTS or bool(r["lines"]) == (r["verdict"] == "cannot") or len(set(r["lines"])) != len(r["lines"]):
             raise ValueError("a verdict that does not go with its lines")
         lines = [by[i] for i in r["lines"]]
@@ -53,16 +64,18 @@ def checked(text: str, cal: dict, storeys: list[str]) -> dict:
 
 
 def ask(cal: dict, out: Path, storeys: list[str]) -> None:
-    if (out / "try1.log").exists():
+    if (out / "match.json").exists():
         raise SystemExit("asked before: a match is asked for once")
     files(cal, out / "sees")
     prompt = PROMPT.read_text().replace("%STOREYS%", ", ".join(storeys))
     for go in (1, 2):
-        r = subprocess.run(["claude", "-p", "--safe-mode", "--strict-mcp-config", "--tools", "Read,Grep", "--output-format", "json"], input=prompt,
-                           cwd=out / "sees", capture_output=True, text=True, check=False)
-        (out / f"try{go}.log").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
+        log = out / f"try{go}.log"
+        if not log.exists():                                  # an answer already given is read again, never asked for again
+            r = subprocess.run(["claude", "-p", "--safe-mode", "--strict-mcp-config", "--tools", "Read,Grep", "--output-format", "json"], input=prompt,
+                               cwd=out / "sees", capture_output=True, text=True, check=False)
+            log.write_text(r.stdout + "\n--ERR--\n" + r.stderr)
         try:
-            got = checked(json.loads(r.stdout)["result"], cal, storeys)
+            got = checked(json.loads(log.read_text().split("\n--ERR--\n")[0])["result"], cal, storeys)
         except (ValueError, KeyError, TypeError, AttributeError) as x:
             print("refused", go, type(x).__name__, x)
             continue
