@@ -32,6 +32,7 @@ ROUND_MM = 8.0                  # the box: the drawing's patch and this round it
 UNNAMED_MM = 60.0               # a patch so large both ways is a drawing, whether a title names it or not
 LARGE = 0.3                     # a patch near a plan is a part of it (a garage) when it is no larger beside it
 NEAR_MM = 60.0
+STRAY = 2                       # room names outside every drawing: one alone is a note
 LIST = 3                        # so many titles on a page with no drawing, or in the frame of a table, are a list
 SERVICES = 3                    # the rank of a plan of pipes and wires
 OF_ITS_SHEET = ("ceiling plan", "structure plan", "foundation plan")      # a "First Floor Plan" on a sheet of these is one of these
@@ -68,7 +69,7 @@ class Page:
     drawings: tuple[Drawing, ...]
     instead: str = ""              # the page that stands for this one: a later revision, a copy
     why: str = ""                  # why that one stands for it
-    stray: tuple[Box, ...] = ()    # rooms named outside every drawing, that no lines join to one
+    stray: tuple[Box, ...] = ()    # rooms named outside every drawing, that no lines join to one: two or more, one alone is a note
     ground: int | None = None      # the number this job gives its ground floor
 
     @property
@@ -138,7 +139,7 @@ def _boxes_checked(view: PageView, block: Block, drawings: list[Drawing]) -> tup
     boxes = widened(view, [d.box for d in boxed], outside(names, [d.box for d in boxed], blank))
     left = outside(names, boxes, blank, 0.5)                          # "Kitchen appliances" by a plan with a kitchen is a note: lines alone make it a room
     new = {d.id: _grown(b, view) if b != d.box else b for d, b in zip(boxed, boxes, strict=True)}
-    return tuple(replace(d, box=new[d.id], rooms=sum(within(t.box, new[d.id]) for t in rooms)) if d.box else d for d in drawings), tuple(t.box for t in left)
+    return tuple(replace(d, box=new[d.id], rooms=sum(within(t.box, new[d.id]) for t in rooms)) if d.box else d for d in drawings), tuple(t.box for t in left) if len(left) >= STRAY else ()
 
 
 def _own_scale(t: TextItem, texts: Sequence[TextItem]) -> tuple[tuple[int, str], ...]:

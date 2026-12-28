@@ -8,7 +8,7 @@ pymupdf = pytest.importorskip("pymupdf")
 
 from bim.reader.job.drawing_list import nameless, renamed, settled
 from bim.reader.job.page_view import patches_of, thick, view
-from bim.reader.job.storeys import storeys_in
+from bim.reader.job.storeys import ground_level, storeys_in
 from bim.reader.job.titles import is_title, joined_title, said, scales_in
 from tests.front_door_sheets import (
     MM,
@@ -109,6 +109,8 @@ def test_a_row_of_a_table_is_no_title(tmp_path):
     ("Lower Ground and Ground Floor Plans", ("lower ground", "ground")), ("Basement 2 Plan", ("basement 2",)), ("9th Floor Plan", ("floor 9",)), ("Ninth Floor Plan", ("floor 9",)), ("Level 1 to 3 Plan", ("level 1", "level 2", "level 3")),
     ("Levels 1 & 2 Plan", ("level 1", "level 2")), ("Second Fix Electrical - Ground Floor Plan", ("ground",)), ("Loft Conversion - First Floor Plan", ("first",)), ("Loft Conversion Plan", ("attic",)),
     ("Ground and Level 1 Plans", ("ground", "level 1")), ("Ground Floor Plan 1 : 50", ("ground",)), ("Plot 2 Level 1 Plan", ("level 1",)), ("Level 1 - 1:100", ("level 1",)),
+    ("Level B4 Plan", ("basement 4",)), ("Level B0 Plan", ()), ("Level B1 to B3 Plan", ("basement", "basement 2", "basement 3")), ("Levels B1 & B2 Plan", ("basement", "basement 2")), ("Levels B1, G and 2 Plan", ("basement", "ground", "level 2")),
+    ("Level B0 to B2 Plan", ()), ("Level 2 to B1 Plan", ("basement", "level 2")), ("Level 1 & 2 Plan", ("level 1", "level 2")), ("Level P1 Plan", ()), ("Level RF Plan", ()), ("Basement 0 Plan", ("basement",)), ("Basement 4 Plan", ("basement 4",)),
 ])
 def test_what_floor_a_line_names(text, floors):
     assert storeys_in(text) == floors
@@ -280,3 +282,42 @@ def test_a_frame_round_three_titles_has_none_of_their_names(tmp_path):
     page = only(tmp_path, s)
     framed = [d for d in page.drawings if d.box]
     assert [(d.title, d.said.kind) for d in framed] == [("", "")] and nameless([page]) == framed
+
+
+@pytest.mark.parametrize("code,storey", [("B4", "basement 4"), ("B0", ""), ("11", "floor 11"), ("RF", ""), ("ZZ", ""), ("LG", "lower ground"), ("M1", "")])
+def test_a_level_code_nobody_knows_names_no_floor(tmp_path, code, storey):
+    assert only(tmp_path, one("General Arrangement", f"9999-AR-QA-{code}-DR-A-2000")).drawings[0].storey == storey
+
+
+def test_the_number_of_the_ground_floor():
+    said = [(1, "first")] * 12 + [(2, "second")] * 7
+    assert ground_level((), [*said, (0, "third")]) == 0
+    assert ground_level((), [*said[:3], (0, "third")]) is None               # one of four is no misprint
+    assert ground_level(("ground",), [(0, "ground"), (1, "ground")]) is None
+    assert (ground_level((), [(1, "ground")]), ground_level(("level 0", "level 1"), ()), ground_level(("level 1",), ())) == (1, 0, None)
+
+
+def test_titles_that_disagree_leave_a_level_its_number(tmp_path):
+    pages = [only(tmp_path, one(t), f"{k}.pdf") for k, t in enumerate(("Ground Floor Plan - Level 0", "Ground Floor Plan - Level 1", "Level 2 Plan"))]
+    assert settled(pages)[2].drawings[0].storey == "level 2" and settled([pages[0], pages[2]])[1].drawings[0].storey == "second"
+
+
+@pytest.mark.parametrize("numbers,buildings", [
+    (("9999-AR-QA-00-DR-A-1", "9999-ST-QB-00-DR-S-1"), ["", ""]),             # each maker has a code of its own for the one building
+    (("9999-AR-QA-00-DR-A-1", "9999-AR-QB-00-DR-A-2"), ["qa", "qb"]), (("9999-AR-QA-00-DR-A-1", "9999-AR-QB-00-DR-A-2", "9999-ST-QA-00-DR-S-1"), ["qa", "qb", "qa"]),
+])
+def test_when_the_buildings_in_the_numbers_are_buildings(tmp_path, numbers, buildings):
+    pages = [only(tmp_path, one("Ground Floor Plan", n), f"{k}.pdf") for k, n in enumerate(numbers)]
+    assert [p.drawings[0].said.building for p in settled(pages)] == buildings
+
+
+@pytest.mark.parametrize("note,to_scale", [("NTS", False), ("Not to scale", False), ("1 : 50", True)])
+def test_a_note_by_the_title_says_not_to_scale(tmp_path, note, to_scale):
+    assert only(tmp_path, one("Ground Floor Plan", own="Ground Floor Plan", note=note)).drawings[0].to_scale is to_scale
+
+
+def test_one_room_name_outside_is_a_note_and_two_are_kept(tmp_path):
+    def names(*rooms):
+        return lambda s: [s.text(450, 200 + 60 * k, r) for k, r in enumerate(rooms)]
+    assert only(tmp_path, ground(after=names("Bathroom"))).stray == ()
+    assert len(only(tmp_path, ground(after=names("Bathroom", "Bedroom")), "b.pdf").stray) == 2

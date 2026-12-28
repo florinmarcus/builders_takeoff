@@ -271,7 +271,7 @@ where its title counts two.
 - **What the AI may add.** It is asked about a drawing with no kind or no floor. Its answer fills what the printed words leave open and never changes them: an answer of another kind, or of a floor
   the title does not name, is not taken, and the drawing is asked about. A bare "plan" or "layout" with no floor by it ("Tree Protection Plan") says no kind yet. One plan alone under a title that names two floors is not shown to it. A drawing with no title of its own has only hints from its sheet; there the answer goes first.
 
-**4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "Level 1", "L01", "Lvl 1" are
+**4. Storeys** are read in one place (`storeys.py`): titles, ceilings, sections, sheet numbers, the names of folders. "Lower ground", "basement", "ground" and "upper ground" are four floors. "B4", "LG" and, in a sheet number, "02" are codes; a code that no list knows ("B0", "P1") names no floor, and the plan is asked about: never the likeliest floor. "Level 1", "L01", "Lvl 1" are
 numbers ("Level 21.350" is a height, "L41/12" a clause of a specification), and one numbering holds for the job: a title that says both ("Ground Floor - Level 0") settles it, and one in ten that says otherwise is a misprint; else level 0 is the ground, where the job has a level 0, a level below it, or a floor called ground. With none of
 these, or with titles that disagree, "level 1" keeps its own name. A sheet number built the ISO 19650 way says building and level where the title does not.
 

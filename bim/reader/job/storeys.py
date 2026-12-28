@@ -15,9 +15,10 @@ STOREYS = tuple(LEVELS)
 PHRASES = sorted(((p, name) for name, _, ps in WORDS["storeys"] for p in ps), key=lambda x: -len(x[0]))      # the longest first: "lower ground" is no "ground"
 STOREY_WORDS = {w for p, _ in PHRASES for w in p.split()} | set(WORDS["storey_filler"])
 SCALE_LIKE = re.compile(r"\b\d+\s*[:/]\s*\d+")
-CELLAR = re.compile(r"\bbasement(?:\s+(?:level|floor))?\s+(\d)\b(?!\s*(?:of|/))")
+CELLAR = re.compile(r"\bbasement(?:\s+(?:level|floor))?\s+([1-9])\b(?!\s*(?:of|/))")
 NTH = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)\s+(?:floor|level)\b")
-LETTER = re.compile(r"\b(?:level|floor|lvl)\s+(lg|ug|gf|g|b\d?)\b")
+CODE = r"(?:lg|ug|gf|g|b\d{0,2})"
+LETTER = re.compile(rf"\b(?:levels?|floors?|lvl)\s+(?=[\d\s,&-]*(?:\s*(?:to|and)\s*)?{CODE}\b)({CODE}|\d{{1,2}})\b((?:\s*(?:-|to|&|and|,)\s*(?:{CODE}|\d{{1,2}})\b(?!\s*(?:of|:)))*)")
 # not "Level 21.350", a height, nor "L41/12", a clause
 NUMBER = re.compile(r"\b(?:levels?|floors?|lvl|l)\s*(-?\d{1,2})\b(?!\.\d|/\d)((?:\s*(?:-|to|&|and|,)\s*\d{1,2}\b(?!\s*(?:of|:)))*)")
 BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
@@ -26,6 +27,29 @@ BOTH = re.compile(r"\band\b|&|,|\bto\b|\+|/")
 def _name(n: int) -> str:
     """The floor of a level counted from the ground."""
     return next((s for s, h in LEVELS.items() if h == n), f"basement {-n}" if n < 0 else f"floor {n}")
+
+
+def coded_floor(code: str) -> str:
+    """The floor of a level's code: "B1", "LG", and in a sheet number "02", counted from the ground. '' where no list knows it: never the likeliest."""
+    code = code.lower()
+    if code in WORDS["level_codes"]:
+        return WORDS["level_codes"][code]
+    if m := re.fullmatch(r"b0?([1-9]\d?)|(\d\d)", code):
+        return _name(-int(m[1]) if m[1] else int(m[2]))
+    return ""
+
+
+def _run(first: str, more: str) -> tuple[list[str], list[int]]:
+    """"B1 to B3", "B1, G and 2": (floors, level numbers). One code that nobody knows, and the whole run names none."""
+    codes = [first, *re.findall(rf"{CODE}|\d+", more)]
+    floors, numbers = [coded_floor(c) for c in codes if not c.isdigit()], [int(c) for c in codes if c.isdigit()]
+    if not all(floors):
+        return [], []
+    at = [LEVELS.get(f, -float(re.sub(r"\D", "", f) or 0)) for f in floors]
+    if len(at) == 2 and not numbers and re.search(r"-|to", more) and all(h == int(h) for h in at):
+        a, b = map(int, at)
+        floors = [_name(n) for n in range(a, b + (1 if b >= a else -1), 1 if b >= a else -1)]
+    return floors, numbers
 
 
 def _read(text: str) -> tuple[list[str], list[int], str]:
@@ -43,11 +67,15 @@ def _read(text: str) -> tuple[list[str], list[int], str]:
             named.append((m.start(), name(m)))
         low = re.sub(pattern, lambda m: "|" + " " * (len(m[0]) - 1), low)
     take(CELLAR, lambda m: _name(-int(m[1])))
-    take(LETTER, lambda m: WORDS["level_codes"].get(m[1], "ground"))
+    numbers = []
+    for m in LETTER.finditer(low):
+        floors, more = _run(m[1], m[2])
+        named += [(m.start(), f) for f in floors]
+        numbers += more
+    low = LETTER.sub(lambda m: ("&" if m[2] else "|") + " " * (len(m[0]) - 1), low)
     take(NTH, lambda m: _name(int(m[1])))
     for p, s in PHRASES:
         take(rf"(?<![\w&]){re.escape(p)}(?![\w&])", lambda m, s=s: s)
-    numbers = []
     for m in NUMBER.finditer(low):
         more = [int(x) for x in re.findall(r"\d+", m[2])]
         numbers += [int(m[1]), *(range(int(m[1]) + 1, more[-1] + 1) if more and re.search(r"-|to", m[2]) else more)]
@@ -103,4 +131,4 @@ def height(storey: str) -> tuple[float, str]:
     return (-float(n[0]) if storey.startswith("basement") else float(n[0])) if n else 999.0, storey
 
 
-__all__ = ["LEVELS", "STOREYS", "STOREY_WORDS", "WORDS", "floor_of", "ground_level", "height", "number_of", "said_twice", "storeys_in"]
+__all__ = ["LEVELS", "STOREYS", "STOREY_WORDS", "WORDS", "coded_floor", "floor_of", "ground_level", "height", "number_of", "said_twice", "storeys_in"]

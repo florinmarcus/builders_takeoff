@@ -33,7 +33,6 @@ from bim.reader.job.storeys import (
 from bim.reader.job.title_block import within
 from bim.reader.job.titles import KINDS, has, plain
 
-STRAY = 2                       # one name alone is a note
 DETAIL = 25                     # a plan at 1:25, 1:20 or larger is a detail where the floor has another
 LEAST_M2 = 10.0                 # no floor of a building is smaller
 SMALL = 1 / 3                   # of the largest plan of the job: less is asked about
@@ -112,7 +111,7 @@ def choose(pages: Sequence[Page], dimensions: Mapping[str, int] | None = None) -
         _one_floor(house, storey, group, dims, byp, roofs, out)
     drawing = {d.id: d for d in drawings}
     stray = [(p, byp[drawing[p.drawing].page]) for p in out.plans]
-    cut = {page.id: page for _, page in stray if len(page.stray) >= STRAY and not any((page.id, None) in q.where for q in out.questions)}
+    cut = {page.id: page for _, page in stray if page.stray and not any((page.id, None) in q.where for q in out.questions)}
     if cut:
         out.questions.append(Question("rooms outside every drawing", f"{sum(len(p.stray) for p in cut.values())} room name(s) stand on the sheets of the plans we measure, outside every drawing we found.", ("they are part of the plan", "they are of no floor"),
                                       "Rooms may be missing from the plan.", "They are left out.", tuple((p.id, _round(hull(p.stray))) for p in cut.values())))

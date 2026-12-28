@@ -505,14 +505,6 @@ def test_a_few_dimensions_of_many_settle_nothing():
 
 # ---- seen on the practice jobs ---------------------------------------------------------------------------------------------------------------
 
-def test_one_misprint_does_not_undo_the_numbering_of_a_job():
-    from bim.reader.job.storeys import ground_level
-
-    said = [(1, "first")] * 12 + [(2, "second")] * 7
-    assert ground_level((), [*said, (0, "third")]) == 0
-    assert ground_level((), [*said[:3], (0, "third")]) is None               # one of four is no misprint
-
-
 def test_a_plan_found_by_the_sheets_title_is_not_lost_by_its_own(go):
     """Its own title stands too far off to be matched."""
     s = one("GA Ground Floor Plan")

@@ -6,7 +6,13 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from bim.reader.job.storeys import STOREY_WORDS, WORDS, said_twice, storeys_in
+from bim.reader.job.storeys import (
+    STOREY_WORDS,
+    WORDS,
+    coded_floor,
+    said_twice,
+    storeys_in,
+)
 
 KINDS = tuple(k for k, _ in WORDS["kinds"])
 CODED = re.compile(r"([A-Z0-9]{1,6})-([A-Z0-9]{1,6})-([A-Z0-9]{2})-(?:DR|M2|M3|SH|SK|DWG|D)-([A-Z]?)", re.IGNORECASE)      # a sheet number by ISO 19650: maker, building, level, kind of file, trade
@@ -94,7 +100,7 @@ def coded(number: str) -> tuple[str, str, str, str]:
     if not m:
         return "", "", "", ""
     house = m[2].lower()
-    return "" if house in WORDS["no_volume"] else house, WORDS["level_codes"].get(m[3].lower(), ""), f"{m[1]}-{m[4]}".lower(), WORDS["trades"].get(m[4].lower(), "")
+    return "" if house in WORDS["no_volume"] else house, coded_floor(m[3]), f"{m[1]}-{m[4]}".lower(), WORDS["trades"].get(m[4].lower(), "")
 
 
 def kinds_in(text: str) -> tuple[str, ...]:
