@@ -453,7 +453,7 @@ def test_the_order_of_revisions(a, b, later_):
     assert later(a, b) == later_
 
 
-@pytest.mark.parametrize("line,title", [("Ground Floor Plan", True), ("Ground Floor Plan amended 12/03/24", False), ("Ground Floor Plan,", False), ("Ground Floor Plan as sent round to Zork Blim Quax Wibble Snark", False)])
+@pytest.mark.parametrize("line,title", [("Ground Floor Plan", True), ("Ground Floor Plan 12/03/24", False), ("Ground Floor Plan,", False), ("Ground Floor Plan Zork Blim Quax Wibble", True), ("Ground Floor Plan Zork Blim Quax Wibble Snark", False)])
 def test_a_title_is_short_and_has_no_date(line, title):
     assert is_title(line) == title
 
@@ -545,3 +545,23 @@ def test_words_that_run_another_way_are_no_value(tmp_path):
     s = block((741, 530, "Drawing No:", "QX/301"), (780, 530, "Rev:", ""))
     s.pg.insert_text((782 / MM, 545 / MM), "C", fontsize=4 / MM, rotate=90)
     assert only(tmp_path, s).block.revision == ""
+
+
+def test_a_title_block_along_the_left_side(tmp_path):
+    """The maker's sign over it is no drawing."""
+    s = Sheet()
+    s.plan(380, 100, 240, 260)
+    s.wall(15, 60, 78, 140)
+    for x, y, label, value in ((15, 504, "Title:", "Ground Floor Plan"), (15, 529, "Scale:", "1 : 50"), (55, 529, "Size:", "A1"), (15, 549, "Drawing No:", "QX/301"), (60, 549, "Rev:", "A"), (15, 569, "Drawn:", "zz")):
+        s.text(x, y, label, 2)
+        s.text(x, y + 5, value, 4)
+    assert [d.said.kind for d in only(tmp_path, s).drawings] == ["floor plan"]
+
+
+def test_the_type_of_a_flat_is_no_building():
+    assert said("First Floor Flat Layout - Type 10").building == "" and said("House Type 10 - First Floor Plan").building == "house type 10"
+
+
+def test_an_attic_says_nothing_about_the_ground_and_one_of_two_is_no_level():
+    assert ground_level((), [(3, "attic")]) is None
+    assert said("Basement 1 of 2 Floor Plan").storeys == ("basement",) and said("Basement 2 Floor Plan").storeys != ("basement",)

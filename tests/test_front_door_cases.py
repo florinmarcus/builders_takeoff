@@ -880,7 +880,7 @@ def test_a_sheet_of_ceilings_and_floor_plans_does_not_rename_its_plans(go):
 
 def test_one_page_in_two_files_keeps_the_number_the_name_gives(go):
     """Whichever file comes first."""
-    for names in (("ZQ-1234", "b"), ("ZQ-1234", "a")):
+    for names in (("zq-1234", "a"), ("ZQ-1234", "a")):
         got = go(**{n: one("Ground Floor Plan", "", after=lambda s: s.text(300, 500, "ZQ-1234", 4)) for n in names})
         assert next(p["number"] for p in got.rec["pages"] if not p["instead"]) == "ZQ-1234"
 
@@ -961,3 +961,15 @@ def test_the_plans_of_a_part_go_with_that_part(go):
     got = go(a=one("Ground Floor Plan Part 1"), b=one("Ground Floor Plan Part 2", "QX/302"), c=one("Ground Floor Electrical Plan Part 2", "QX/303"), d=one("Ground Floor Electrical Plan", "QX/304"))
     sheets = {f["floor"]: {Path(p).stem for p in json.loads((Path(f["settings"]) / "sheets.json").read_text())["plans"]} for f in got.rec["floors"]}
     assert sheets == {"Ground floor part 1": {"d"}, "Ground floor part 2": {"c", "d"}}
+
+
+def test_of_two_copies_the_one_whose_file_name_gives_the_number_stays(go):
+    def sheet():
+        s = Sheet()
+        s.plan(100, 80)
+        s.text(120, 350, "Ground Floor Plan", 6)
+        s.text(760, 560, "QX-30177", 4)
+        return s
+    for files in (("a copy", "QX-30177 plan"), ("QX-30177 plan", "z copy")):
+        got = go(**{f: sheet() for f in files})
+        assert [x["number"] for x in got.rec["pages"] if not x["instead"]] == ["QX-30177"], files
