@@ -70,7 +70,7 @@ KINDS = {
     "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND)),
     "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
-    "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Its rooms do not all have one height and a flat ceiling, as far as we know, so these walls have no area.", named_on=(INSIDE_WALL,), who=ESTIMATOR),
+    "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those between rooms of one height with a flat ceiling are taken to it. The others wait, with no area: their rooms differ in height, have none, or slope, as far as we know.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
     "reader": K(changes=(*ROOM, *ANY_WALL)),                     # a question of the reading we have no words of our own for: it may change all it is about
