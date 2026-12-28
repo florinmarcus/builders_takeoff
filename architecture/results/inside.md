@@ -4,6 +4,7 @@
 rules are on the [design page](../design/bim-model-inside.md) and on [a whole job](../design/bim-reader-job.md). What is open is in
 the [parking lot](../../requirements/parking-lot.md). "The tester" in these sections is the developer who made the run.
 Areas and wall lengths against a fresh measure, and missed doors by where they were lost: [fresh-measure.md](fresh-measure.md) (W1.296).
+Wall areas on five more houses, outside walls, windows and one wall limit: [outside-and-openings.md](outside-and-openings.md) (W1.301).
 
 <a id="result-of-step-1"></a>
 ### Result of step 1 (W1.228, 26 Dec 2026)
