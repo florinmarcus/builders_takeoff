@@ -75,6 +75,10 @@ Florin corrects it.
 
 ## What an answer does
 
+**An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
+added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and
+counts in the words do not make them other words: they move with the answers. The page says so where a door's size is held as a guess. Known limits: P326.
+
 `questions.ASKED`: each question in plain words, two to four choices, and always "I don't know". Each choice has one of these effects, and the person
 reads it in the same words (`THEN`):
 

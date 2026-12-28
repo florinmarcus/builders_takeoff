@@ -2,17 +2,25 @@
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
-from bim.bimmodel import Basis, BimModel
+from bim.bimmodel import Basis, BimModel, Opening
 from bim.bimmodel import geometry as g
 from bim.joblist import places as pl
 from bim.joblist.doubts import DOORS, PERIMETER, ROOM, Doubt, text
-from bim.joblist.held import is_listed
-from bim.joblist.lines import HOUSE, TOTAL, WEAKEST, Line, doubted, keyed, total_of
-from bim.joblist.questions import DONT_KNOW
+from bim.joblist.held import Held, is_listed
+from bim.joblist.lines import (
+    HOUSE,
+    TOTAL,
+    WEAKEST,
+    Line,
+    door_size,
+    doubted,
+    keyed,
+    total_of,
+)
+from bim.joblist.questions import DONT_KNOW, bare
 
 SAME = 0.02                               # of the first reading's quantity
 LEAST = {"m2": 0.05, "m": 0.05}           # and at least this much: 10 mm, as far as two walls may be off and still meet, on each side of a space (questions.md)
@@ -37,7 +45,7 @@ class Row:
 
 
 def _near(other: float, ours: Line) -> bool:
-    return abs(other - ours.quantity) <= max(SAME * abs(ours.quantity), LEAST.get(ours.unit, 0.0)) + 1e-9
+    return other == ours.quantity if ours.unit == "nr" else abs(other - ours.quantity) <= max(SAME * abs(ours.quantity), LEAST.get(ours.unit, 0.0)) + 1e-9
 
 
 def differ_place(x: Line, name: Callable[[str], str]) -> str:
@@ -52,11 +60,37 @@ def pair_rooms(a: BimModel, b: BimModel, listed: bool = True) -> dict[str, str]:
             shared = g.shared_area(r.points, s.points)
             if shared > SHARED * r.outline_area and shared > SHARED * s.outline_area:
                 out[s.id] = r.id
-    for s in b.openings.values():
-        near = {o.id: math.dist(pl.middle(a, o), pl.middle(b, s)) for o in a.openings.values() if o.storey == s.storey}
-        if near and min(near.values()) < DOOR_M:
-            out[s.id] = min(near, key=lambda i: near[i])
+    near = sorted((off, s.id, o.id) for s in b.openings.values() for o in a.openings.values() if o.storey == s.storey and (off := math.dist(pl.middle(a, o), pl.middle(b, s))) < DOOR_M)
+    for _, s, o in near:                                      # the nearest two first: each door stands for one other
+        if s not in out and o not in out.values():
+            out[s] = o
     return out
+
+
+def doors_apart(a: Held, b: Held) -> None:
+    """Every door the two readings do not both have, with one tag and size: a doubt on that door, in the first reading's table."""
+    pairs = pair_rooms(a.model, b.model)
+    theirs = {o: s for s, o in pairs.items()}
+    for o in [o for o in a.model.openings.values() if o.kind == "door"]:
+        if why := _other_door(a.model, o, b.model, b.model.openings.get(theirs.get(o.id, ""))):
+            a.note(o.storey, "door", about=(o.id, *pl.doorway(a.model, o)), said=text("door", f"our second reading {why}"))
+    for o in [o for o in b.model.openings.values() if o.kind == "door"]:
+        ours = a.model.openings.get(pairs.get(o.id, ""))
+        if ours is None or ours.kind != "door":
+            a.lost(o.storey, "outside_door_lost" if b.model.walls[o.wall].external else "inside_door_lost",
+                   f"Our second reading found {f'door {o.mark}' if o.mark else 'a door with no tag'} here, {door_size(o)}, and the first did not. It is not counted.",
+                   about=[pairs[r] for r in pl.doorway(b.model, o) if r in pairs], at=pl.middle(b.model, o))
+
+
+def _other_door(a: BimModel, x: Opening, b: BimModel, y: Opening | None) -> str:
+    """What the second reading has where the first has this door; "" when it has the same."""
+    if y is None:
+        return "did not find it"
+    if y.kind != "door":
+        return "has an open way there, with no door in it"
+    other = b.walls[y.wall].external
+    return " and ".join([*[f"gives it {f'tag {y.mark}' if y.mark else 'no tag'}"] * (x.mark != y.mark), *[f"has it as {door_size(y)}"] * (door_size(x) != door_size(y)),
+                         *[f"has it in an {'outside' if other else 'inside'} wall"] * (a.walls[x.wall].external != other)])
 
 
 def as_it_is(d: Doubt) -> tuple[Doubt, bool]:
@@ -67,7 +101,8 @@ def as_it_is(d: Doubt) -> tuple[Doubt, bool]:
 def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put: Callable[[Doubt], tuple[Doubt, bool]] = as_it_is,
             name: Callable[[str], str] = str) -> tuple[list[Line], list[Row], list[Line]]:
     """The first reading's lines with all that speaks against them in the second; the rows compared; the second's lines the first lacks. `put`: the answer on
-    a doubt, and whether it chose the second reading's number; `name`: a room's lasting name."""
+    a doubt, and whether it chose the second reading's number; `name`: a room's lasting name.
+    Doors get no doubt here for being apart: `doors_apart` has put it on each door before."""
     ours, theirs = _sizes(keyed(one)), _sizes(keyed(two, lambda r: rooms.get(r, f"other {r}")))
     rows = [Row(x, theirs.get(k[:3]), ours[k[:3]]) for k, x in keyed(one).items()]
     on: dict[tuple, list[Doubt]] = {r.line.key: [] for r in rows}
@@ -77,9 +112,9 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     for r in sorted(rows, key=lambda r: r.line.what == TOTAL):        # a total last: what an answer decided in its rooms is no difference of its own
         x, where = r.line, name(r.line.room) if r.line.room else f"{r.line.item}, {r.line.what}"
         d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
-            not r.agrees or r.slight) else (None, False)
+            x.item not in DOORS and (not r.agrees or r.slight)) else (None, False)
         if d and (not r.slight or d.answer not in ("", DONT_KNOW.words)) and not (x.what == TOTAL and _rest_agrees(r, decided)):       # a slight one is not asked about; an answer to it holds
-            if second and (r.other is None or r.ours.quantity != x.quantity or x.what == TOTAL):
+            if second and (r.other is None or x.what == TOTAL):
                 d = replace(d, settled=False)                 # no one number to take
             elif second:
                 took[x.key] = r.other.quantity
@@ -89,7 +124,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
             on[x.key].append(d)
         on[x.key] += [put(d)[0] if d.kind == "second" and not d.of else d for d in _weaker(r, rooms, where)]
     extra = [x for k, x in theirs.items() if k not in ours]
-    for x in (x for x in extra if x.what != TOTAL and not (x.item in DOORS and set(x.elements) <= set(rooms))):      # a door both hold, of another size, is no new one
+    for x in (x for x in extra if x.what != TOTAL and x.item not in DOORS):
         d = put(Doubt("only_second", x.storey, only_second(x), place=f"only_second|{x.storey}|{x.item}, {name(x.room) if x.room else x.what}"))[0]
         for t in total_of(one, x.storey, x.item) if x.item in ROOM else [y for y in one if (y.storey, y.item) == (x.storey, x.item)]:
             on[t.key].append(d)
@@ -119,9 +154,6 @@ def _weaker(r: Row, pairs: dict[str, str], where: str) -> list[Doubt]:
     """All that the second reading doubts and this line does not say. A total gets its own: its lines' come with them. Doors: only of these doors."""
     if r.other is None:
         return []
-
-    def bare(words: str) -> str:
-        return re.sub(r"\d+\.\d+", "", words)                # a size read a little otherwise is no other doubt
     said = (*r.line.doubts, *r.line.own)
     had, places, out = {bare(d.text): d.text for d in said if not d.settled}, {d.place for d in said if d.place}, []
     about, own = (r.line.room,) if r.line.room else (), []
@@ -154,8 +186,7 @@ def _sizes(lines: dict[tuple, Line]) -> dict[tuple, Line]:
 
 
 def _found(r: Row) -> str:
-    return "the second reading did not find it" if r.other is None else f"the second reading gave {r.other.quantity:.2f} {r.line.unit}" + (
-        f" of this size, where this one has {r.ours.quantity:.0f}" if r.ours.quantity != r.line.quantity else "")
+    return "the second reading did not find it" if r.other is None else f"the second reading gave {r.other.quantity:.2f} {r.line.unit}"
 
 
 def changed(before: Sequence[Line], after: Sequence[Line], rooms: dict[str, str], clear: bool = False) -> list[tuple[Line | None, Line | None]]:
@@ -171,4 +202,4 @@ def changed(before: Sequence[Line], after: Sequence[Line], rooms: dict[str, str]
     return out + [(x, None) for x in was.values()]
 
 
-__all__ = ["Row", "changed", "compare", "differ_place", "only_second", "pair_rooms"]
+__all__ = ["Row", "changed", "compare", "differ_place", "doors_apart", "only_second", "pair_rooms"]

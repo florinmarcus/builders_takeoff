@@ -12,7 +12,7 @@ firm look (Florin, 26 Dec).
 | Step | What a firm gets | For | State |
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
-| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 to W1.281; its questions: W1.284 (stopped after two reviews), W1.286; the page he answers on: W1.285 |
+| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 to W1.281; its questions: W1.284 (stopped after two reviews), W1.286; the page he answers on: W1.285; a red team's six holes mended: W1.289 |
 | 3 | wall areas and wall finishes, from one height a storey | both | not designed |
 | 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | not designed |
 | 5 | drawings that are pictures; foundations, kitchens and the rest, by money | both | not designed |

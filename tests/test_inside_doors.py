@@ -709,6 +709,16 @@ def test_a_width_more_than_15_in_100_from_the_drawn_door_is_a_question(drawn, su
     assert (printed_size(row(hole_w=0.88, leaves=((0.780, 2.050),)), 1, drawn).doubts == ()) is sure
 
 
+@pytest.mark.parametrize("hole, leaf, sure", [
+    (None, 0.626, False), (None, 1.390, True), (1.580, 1.480, True), (0.700, 0.626, False), (1.200, None, False), (1.500, None, True), (None, 2.100, False)])
+def test_with_no_swing_the_printed_size_is_checked_against_the_break_in_the_wall(hole, leaf, sure):
+    """A break 1.60 m wide: the printed hole, or the leaf where none is printed, more than 15% off it is a question."""
+    leaves = 2 if leaf == 1.480 else 1
+    s = printed_size(row(hole_w=hole, leaves=((leaf / leaves, 2.050),) if leaf else ()), leaves, None, 1.60)
+    assert (s.doubts == ()) is sure and (sure or any("the break in the wall is 1.60 m" in d for d in s.doubts))
+    assert (s.leaf_w, s.hole_w) == (leaf, hole)
+
+
 @pytest.mark.parametrize("width", ["1480", "740"])
 def test_the_hole_and_the_drawn_pair_together_settle_one_leaf_or_both(width):
     s = printed_size(pair_row("Door Leaf Width", width, "1580"), 2, 1.5)

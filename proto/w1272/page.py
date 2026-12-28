@@ -18,6 +18,7 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
+from bim.bimmodel import Basis
 from bim.bimmodel import geometry as g
 from bim.bimmodel.regions import body_of
 from bim.joblist import answers as an
@@ -155,8 +156,10 @@ def why(w: an.Work, q: an.Question, s: an.Spot) -> list[str]:
     for i in s.about[0]:
         if i in w.both[0].model.openings:
             line = next((x for x in w.lines if i in x.elements and x.unit == "nr"), None)
-            mark = w.both[0].model.openings[i].mark
-            out.append(f"We list it as: {line.item.lower() if line else 'an open way'}{f', tag {mark}' if mark else ', with no tag'}{f', {line.what}' if line else ''}.")
+            o = w.both[0].model.openings[i]
+            mark, sizes = o.mark, (o.width, *((o.leaf_size.width,) if o.leaf_size else ()))
+            out.append(f"We list it as: {line.item.lower() if line else 'an open way'}{f', tag {mark}' if mark else ', with no tag'}{f', {line.what}' if line else ''}."
+                       + (" Its size is not sure either." if any(v.basis is Basis.ASSUMED for v in sizes) else ""))
     facts = " ".join(x for x in re.split(r"(?<=[.?]) +(?=[A-Z])", s.text.removeprefix("Our second reading only: ")) if not x.endswith("?"))
     return [*out, facts[0].upper() + facts[1:]] if facts and s.text != q.text else out
 

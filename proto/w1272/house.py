@@ -30,7 +30,7 @@ from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
-from bim.joblist.doubts import KINDS
+from bim.joblist.doubts import DOORS, KINDS
 
 NO_SCALING = re.compile(r"(do not scale|not to be scaled|no dimensions (are|is) to be scaled)", re.IGNORECASE)
 
@@ -235,7 +235,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
         c = floor_check(a, s["name"], piers=[_pier(p) for p in piers])
         if c.space_checked:
             gap = c.space - c.rooms - c.bodies
-            check(f"{s['name']}: rooms and walls fill the inside area", abs(gap) <= 0.02 * c.space, f"inside {c.space:.2f}, rooms {c.rooms:.2f}, walls and boxings {c.bodies:.2f}, gap {gap:.2f} m2")
+            check(f"{s['name']}: rooms and walls fill the inside area", abs(gap) <= held.FILL * c.space, f"inside {c.space:.2f}, rooms {c.rooms:.2f}, walls and boxings {c.bodies:.2f}, gap {gap:.2f} m2")
         solid = _solid(inner, piers)
         print(f"      {s['name']}, by a flood from outside: inside {whole:.2f}, rooms {rooms:.2f}, inside walls and boxings {solid:.2f}, gap {whole - rooms - solid:.2f} m2"
               + ("" if c.space_checked else f" (no ring to check against: {c.why_not})"))
@@ -248,7 +248,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
                "warnings": [f"{KINDS[q.id].warns} {s.text}" for s in q.spots if KINDS[q.id].warns and not s.settled]} for q in now.questions if not q.id.startswith(an.ASK)]
     asked_on = {n: [q["id"] for q in causes if n in q["lines"]] for n in range(1, len(lines) + 1)}
     causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""], "warnings": []}
-               for x in extra if not any(only_second(x) in q["says"] for q in causes)]
+               for x in extra if x.item not in DOORS and not any(only_second(x) in q["says"] for q in causes)]
     check("every question on a line is on the questions page", all(asked_on[n] for n, x in enumerate(lines, 1) if x.questions))
     to = {v: k for k, v in pair_rooms(first.both[0].model, a).items()}
     waited = {k: x.waits for k, x in li.keyed(first.lines, lambda r: to.get(r, f"before {r}")).items()}

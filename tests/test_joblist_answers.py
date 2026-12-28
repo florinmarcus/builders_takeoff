@@ -79,6 +79,77 @@ def test_what_an_answer_leaves_to_us_stands_on_the_not_measured_page_too():
     assert any(x.name == "Sizes checked against the printed ones" for x in needs.left_out(w.both[0])) and "not_scaled" not in {q.id for q in w.open}
 
 
+# ---- an answer settles only what its question said ------------------------------------------------------------
+
+TWO_DOUBTS = d.door(1, "P", (5.05, 1.0), doubts=["the wall is drawn right through", "tags D1 and D2 both stand at it"])
+
+
+def door_spots(w):
+    return {s.place: s.text for q in w.open if q.id == "door" for s in q.spots}
+
+
+def test_a_yes_to_one_doubt_on_a_door_leaves_the_other_open_and_asked():
+    r = read(doors=d.doors(TWO_DOUBTS))
+    was = door_spots(run(r))
+    first, second = was
+    assert first == f"door|{G}|D1" and "wall running on" in was[first] and "tags D1 and D2" in was[second]
+    w = run(r, said={first: "yes"})
+    assert set(door_spots(w)) == {second} and not get(w.lines, G, li.INSIDE_DOOR, LEAF).clear
+    assert get(run(r, said={first: "yes", second: "yes"}).lines, G, li.INSIDE_DOOR, LEAF).basis is Basis.SAID
+    for place in was:                                         # no door there: nothing is left to ask of it
+        w = run(r, said={place: "no"})
+        assert door_spots(w) == {} and not any(x.item == li.INSIDE_DOOR for x in w.lines)
+
+
+def test_one_doubt_in_both_readings_is_one_place_and_another_of_the_second_alone_is_its_own():
+    a, b = read(doors=d.doors({**TWO_DOUBTS, "doubts": TWO_DOUBTS["doubts"][:1]})), read(doors=d.doors({**TWO_DOUBTS, "doubts": TWO_DOUBTS["doubts"][::-1]}))
+    was = door_spots(run(a, b))
+    assert len(was) == 2 and f"door|{G}|D1" in was
+    w = run(a, b, {f"door|{G}|D1": "yes"})
+    assert ["tags D1 and D2" in x for x in door_spots(w).values()] == [True] and not get(w.lines, G, li.INSIDE_DOOR, LEAF).clear
+
+
+def test_a_number_read_a_little_otherwise_is_no_other_doubt():
+    a, b = (read(doors=d.doors({**TWO_DOUBTS, "doubts": [f"the printed width is 0.826 m, the door drawn is {x} m"]})) for x in ("0.70", "0.71"))
+    assert len(door_spots(run(a, b))) == 1
+
+
+def test_a_difference_between_the_readings_never_takes_the_place_of_a_doubt_asked_there_before():
+    """The second reading alone doubts the door, and has it in another size: a page made before doors were compared asked about the doubt only."""
+    r = d.door(1, "P", (5.05, 1.0), 0.8, doubts=["tags D1 and D2 both stand at it"])
+    a, b = read(doors=d.doors(d.door(1, "P", (5.05, 1.0)))), read(doors=d.doors(r))
+    was = door_spots(run(a, b))
+    assert len(was) == 2 and "tags D1 and D2" in was[f"door|{G}|D1"]
+    left, = door_spots(run(a, b, {f"door|{G}|D1": "yes"})).values()
+    assert "our second reading has it as" in left
+
+
+def test_an_answer_holds_when_the_ids_in_the_words_of_its_question_move():
+    """D3 lies on D2, held as O2, and is not held. With D1 taken out D2 is O1, and so are the words about D3."""
+    three = [d.door(1, "P", (5.05, 1.0), doubts=["two tags"]), d.door(2, "P", (5.05, 3.0)), d.door(3, "P", (5.05, 3.3))]
+    r = read(doors=d.doors(*three))
+    lost, = (s for q in run(r).open for s in q.spots if q.id == "inside_door_lost")
+    assert "O2" in lost.text
+    now = run(r, said={lost.place: "yes", f"door|{G}|D1": "no"})
+    there, = (s for q in now.questions for s in q.spots if q.id == "inside_door_lost")
+    assert "O1" in there.text and (there.place, bool(there.answer)) == (lost.place, True)
+    assert qs.bare("D3 lies on O2, 0.40 m (Number 2 like this.)") == qs.bare("D3 lies on O1, 0.41 m")
+
+
+def test_a_door_one_reading_alone_has_is_asked_about_there_and_an_answer_does_no_more_than_it_says():
+    one, two = d.door(1, "P", (5.05, 1.0)), d.door(2, "P", (5.05, 4.5))
+    a, b = read(doors=d.doors(one)), read(doors=d.doors(one, two))
+    lost, = ((q.id, s) for q in run(a, b).open for s in q.spots if q.id == "inside_door_lost")
+    assert "Our second reading found door D2 here" in lost[1].text and lost[1].at[0] == pytest.approx((5.05, 4.5))
+    yes, no = (get(run(a, b, {lost[1].place: x}).lines, G, li.INSIDE_DOOR, LEAF) for x in ("yes", "no"))
+    assert (yes.quantity, yes.clear, no.quantity, no.basis) == (1, False, 1, Basis.SAID)
+    place = f"door|{G}|D2"
+    assert "did not find it" in door_spots(run(b, a))[place]
+    kept, gone = (run(b, a, {place: x}) for x in ("yes", "no"))
+    assert [sum(x.quantity for x in w.lines if x.item == li.INSIDE_DOOR) for w in (kept, gone)] == [2, 1]
+    assert state(gone) == state(run(a, a)) | {k: v for k, v in state(gone).items() if v[1] is Basis.SAID}
+
+
 # ---- one cause, one question ----------------------------------------------------------------------------------
 
 def test_one_cause_in_two_places_and_two_readings_is_one_question():
@@ -277,9 +348,9 @@ def test_no_skirting_beside_the_hole_takes_that_length_off():
 
 
 def smaller_garage():
-    """The second reading's garage is 0.5 m short: 2.9 x 5.5 m."""
+    """The second reading's garage is 0.3 m short: 2.9 x 5.7 m, still within the floor check's 2%."""
     b = d.ground()
-    b["rooms"]["R3"] = d.room("RG3", ["Garage"], d.loop(((5.1, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 5.5), "assumed", "", None), ((5.1, 5.5), "wall", "P", "b")), 15.95)
+    b["rooms"]["R3"] = d.room("RG3", ["Garage"], d.loop(((5.1, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 5.7), "assumed", "", None), ((5.1, 5.7), "wall", "P", "b")), 16.53)
     b["rooms"]["R3"]["loops"][0][2]["kind"] = "open"
     return b
 
@@ -290,8 +361,8 @@ def test_between_two_readings_the_one_chosen_gives_the_number_of_every_line_of_t
     q = next(q for q in was.open if q.id == "differ")
     assert [s.place for s in q.spots] == [f"differ|{G}|R3"] and q.spots[0].about == (("R3",), ("R3",))
     first, second, neither = (run(*pair, {q.spots[0].place: c}) for c in ("first", "second", "neither"))
-    assert [get(w.lines, G, FLOORS, "Garage").quantity for w in (was, first, second, neither)] == [pytest.approx(x) for x in (17.4, 17.4, 15.95, 17.4)]
-    assert [get(w.lines, G, FLOORS, ALL).quantity for w in (first, second)] == [pytest.approx(x) for x in (46.99, 45.54)]
+    assert [get(w.lines, G, FLOORS, "Garage").quantity for w in (was, first, second, neither)] == [pytest.approx(x) for x in (17.4, 17.4, 16.53, 17.4)]
+    assert [get(w.lines, G, FLOORS, ALL).quantity for w in (first, second)] == [pytest.approx(x) for x in (46.99, 46.12)]
     assert [get(w.lines, G, FLOORS, "Garage").basis for w in (first, second, neither)] == [Basis.SAID, Basis.SAID, Basis.ASSUMED]
     assert get(second.lines, G, FLOORS, ALL).clear and get(first.lines, G, FLOORS, ALL).clear      # the totals differ by that room alone
 
