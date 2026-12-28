@@ -60,7 +60,7 @@ two walls held end on one point there, nothing stands open, and it is not asked.
 ## Biggest money first
 
 Decided, not built. [Principle 9](../ARCHITECTURE.md#principles), [ADR 0124](../../decisions/0124-biggest-money-first.md). **Today the order above goes by lines, not by money**; the code
-is W1.298, being built (P340). We hold no prices, so each question has a rough size, from a [rough weighing of ten practice jobs](../results/money.md).
+is W1.298, next and not started (P340). We hold no prices, so each question has a rough size, from a [rough weighing of ten practice jobs](../results/money.md).
 Florin corrects it.
 
 | Money | A doubt about | What happens |
