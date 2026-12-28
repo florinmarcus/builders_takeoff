@@ -1,0 +1,41 @@
+{
+  "tree": "def42bf9ac4e44b387b2d226bd5d766ec8edf07c",
+  "head": "dabee1ac3226a8209e561d99788f693ad579e5e3",
+  "base": "47f34260baadf165735f27aa5e2592a3d1986d1a",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T14:51:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.11.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0126-the-job-decides-what-is-read.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.4,
+      "tokens": {
+        "input": 64324,
+        "output": 1923
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 14.4,
+  "tokens": {
+    "input": 64324,
+    "output": 1923
+  }
+}
