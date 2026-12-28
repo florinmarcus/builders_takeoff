@@ -6,8 +6,9 @@ ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "da
 a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
 HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json], [..]],
-"by_eye": [what a look at other sheets adds]}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
+"by_eye": [what a look at other sheets adds], "sheet", "page"}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
 "notes": [what a person must know of this one house, printed on the first sheet]}.
+"sheet" and "page" stand on a storey when it has its own (W1.294); a storey with none has the house's. A house needs none of its own when every storey has one.
 """
 from __future__ import annotations
 
@@ -40,13 +41,22 @@ def shown(i: str) -> str:
     return re.sub(r"^([WROH])(\d+)$", lambda x: {"W": "wall ", "R": "room ", "O": "door ", "H": "hole "}[x[1]] + x[2], i)
 
 
+def sheet(house: dict, s: dict) -> tuple[str, int]:
+    """The sheet and page a storey is read from: its own, else the house's."""
+    return tuple(s[k] if k in s else house[k] for k in ("sheet", "page"))
+
+
+def plan_page(house: dict, s: dict) -> pymupdf.Page:
+    return pymupdf.open(s["plan"])[sheet(house, s)[1] - 1]
+
+
 def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     """The start of the chain: settings in the shape of `proto/w1232` (plan, box, scale, readings a storey) to readings. A front door that finds
     the sheets, boxes, storeys and scale itself (W1.274) can feed it."""
     out = []
     for s in house["storeys"]:
-        text = " ".join(pymupdf.open(s["plan"])[house["page"] - 1].get_text().split())
-        out.append(held.Reading(s["name"], *(json.loads(Path(f).read_text()) for f in s["readings"][n]), s["scale"], house["sheet"], house["page"],
+        text = " ".join(plan_page(house, s).get_text().split())
+        out.append(held.Reading(s["name"], *(json.loads(Path(f).read_text()) for f in s["readings"][n]), s["scale"], *sheet(house, s),
                                 no_scaling=bool(NO_SCALING.search(text)), seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
     return out
 
@@ -262,7 +272,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
     out.mkdir(parents=True, exist_ok=True)
     (out / "list.json").write_text(json.dumps({
-        "job": house["job"], "sheet": house["sheet"], "notes": house.get("notes", []),
+        "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": house.get("notes", []),
         "lines": [{"n": n, "storey": x.storey, "item": x.item, "what": x.what, "quantity": x.quantity, "unit": x.unit, "status": status(x), "waits": x.waits, "apart": x.apart, "basis": x.basis.value, "elements": x.elements,
                    "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
         "asks": [{"number": x.number, "text": x.text, "says": dict(x.says), "meanwhile": x.says[x.meanwhile], "answer": x.answer, "said": x.said,

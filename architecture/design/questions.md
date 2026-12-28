@@ -130,5 +130,5 @@ that is settled, no answer lost, no other door moved, nothing changed by "I don'
 |---|---|
 | `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
 | `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
-| `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers" |
+| `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers"; each storey read from its own sheet and page (W1.294) |
 | `proto/w1272/page.py`, `page.html` | scratch: the page |

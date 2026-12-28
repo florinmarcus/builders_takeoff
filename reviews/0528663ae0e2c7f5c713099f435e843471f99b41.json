@@ -1,0 +1,63 @@
+{
+  "tree": "0528663ae0e2c7f5c713099f435e843471f99b41",
+  "head": "510f3433582c03856e650d87d66ba5325f5f98ef",
+  "base": "22505b7cc860b779cdbbce95420c3a77105ec9d9",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T18:58:38Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.294.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.294.md",
+      "problem": "In scope 3 limits the code change to `proto/w1272/house.py` (\"Only that\"). But the same command calls `proto/w1272/marked.py`, which also opens every storey's plan at the house-wide `house[\"page\"]` (marked.py line 30). With a page per storey, the marked plans would fail or be drawn on the wrong page, and the developer could not fix it within scope.",
+      "fix": "Widen item 3 to \"`house.py` and `marked.py` take a sheet and page for each storey. Only that; at most 150 lines.\" Require the F-007 marked plans, as well as the list, to stay the same."
+    },
+    {
+      "file": "requirements/briefs/W1.294.md",
+      "problem": "The eval runs `proto/w1254/score.py` on each top floor, and that scorer needs a frozen printed-width list per floor, with its `SHA256SUMS`. The brief gives no such list for the three second floors and never says to make one. The list instructions in W1.264 are outside its rules 1 to 8, so they are not carried over. A developer must guess, and could make a list after seeing a reading.",
+      "fix": "Under Inputs or Method, say one of two things. Either give the three frozen width lists' hashes and say they are in the first message. Or say that before the first reading they are made and frozen as in W1.264 \"The blind counts\" (same script and prompt, a fresh session, pictures only, an empty list with the reason where there is no schedule), with their hashes pushed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.294.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.294.md",
+          "problem": "In scope 3 limits the code change to `proto/w1272/house.py` (\"Only that\"). But the same command calls `proto/w1272/marked.py`, which also opens every storey's plan at the house-wide `house[\"page\"]` (marked.py line 30). With a page per storey, the marked plans would fail or be drawn on the wrong page, and the developer could not fix it within scope.",
+          "fix": "Widen item 3 to \"`house.py` and `marked.py` take a sheet and page for each storey. Only that; at most 150 lines.\" Require the F-007 marked plans, as well as the list, to stay the same."
+        },
+        {
+          "file": "requirements/briefs/W1.294.md",
+          "problem": "The eval runs `proto/w1254/score.py` on each top floor, and that scorer needs a frozen printed-width list per floor, with its `SHA256SUMS`. The brief gives no such list for the three second floors and never says to make one. The list instructions in W1.264 are outside its rules 1 to 8, so they are not carried over. A developer must guess, and could make a list after seeing a reading.",
+          "fix": "Under Inputs or Method, say one of two things. Either give the three frozen width lists' hashes and say they are in the first message. Or say that before the first reading they are made and frozen as in W1.264 \"The blind counts\" (same script and prompt, a fresh session, pictures only, an empty list with the reason where there is no schedule), with their hashes pushed."
+        }
+      ],
+      "seconds": 36.0,
+      "tokens": {
+        "input": 247536,
+        "output": 5122
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 36.0,
+  "tokens": {
+    "input": 247536,
+    "output": 5122
+  }
+}
