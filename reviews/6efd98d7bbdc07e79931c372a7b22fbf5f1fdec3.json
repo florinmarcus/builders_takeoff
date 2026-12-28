@@ -1,0 +1,145 @@
+{
+  "tree": "6efd98d7bbdc07e79931c372a7b22fbf5f1fdec3",
+  "head": "14f977f10732868f4d445be39b5fd4c7c351104a",
+  "base": "0b3cf4f60ac2b4908ed0059fa47d4a0121d232ef",
+  "branch": "claude/bim-w1.290",
+  "reviewer": "review.py v2",
+  "created": "2026-12-28T11:50:39Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.290.md",
+    "requirements/briefs/W1.288.md",
+    "requirements/briefs/W1.287.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/title_block.py",
+      "problem": "A scale can be read in part and given as the whole, which breaks W1.290 item 1 and the design's \"Read in full, or not read\"; both name the scale. A scale cell printing \"1 : 50 / 100\" or \"1 : 50, 100\" gives scales ((50, \"\"),) with an empty scale_unread: SCALE matches only \"1 : 50\", odd_scale finds nothing, and the check for unread codes runs only when no scale was found. A drawing's own title goes the same way through drawing_list._own_scale.",
+      "fix": "Apply the one rule to scales. After taking out the SCALE matches (with their paper sizes), a code joined to or straight behind a match (storeys.left_over over the match spans) makes the scale not read and keeps the text. Do this both in the scale cell and in _own_scale. Add drawn cases for \"1 : 50 / 100\" and \"1 : 50, 100\" in the cell and in a title."
+    },
+    {
+      "file": "bim/reader/job/title_block.py",
+      "problem": "The paper size passes over the nearest text for a later one: size = next(v for v in vals if it starts A0-A4). A cell whose nearest text is \"B1\" with \"A1\" further off gives size \"A1\" and size_unread \"\". The design says a value is the nearest text in its label's own cell, and W1.288 says a printed value is not passed over for the next one.",
+      "fix": "Judge vals[0] only, as the number does: if it reads as a whole A0-A4 size, take it, else put it in size_unread. Add a drawn case with an unknown size nearest and an A-size further off in the same cell."
+    },
+    {
+      "file": "bim/reader/job/titles.py",
+      "problem": "A sheet written \"Sht 1 of 2\" is read as a part of the floor. `SHEET` treats \"sheet\" and \"sht\" the same (\"a sheet of the set\"), but the third branch of `PART` only excludes \"sheet \". So \"Ground Floor Plan Sht 1 of 2\" gives part \"1\", and even \"Sht 1 of 1\" marks the whole floor as a part. Because the part is already set, `settled` also skips its two-sheets-of-one-floor rule.",
+      "fix": "Exclude \"sht \" as well as \"sheet \" from the `N of M` branch of `PART` (add `(?<!sht )`). Add a test that \"Sht 1 of 2\" and \"Sheet 1 of 2\" both give part \"\" and sheet (1, 2)."
+    },
+    {
+      "file": "bim/reader/job/titles.py",
+      "problem": "Brief W1.290 lists under Principle 5 that \"words used around a title are data (`front_words.json`)\", and the module docstring says the same. The diff does not bear this out. The building nouns (`BUILDING`), part nouns (`PART`, `PARTLY`), `WITH`, `DRAWN`, `FACES`, `FLATS` and the section/elevation/detail/schedule list in `said` are all written into the code. A firm that says \"Tower A\" or \"Core B\" would need a code change.",
+      "fix": "Move these word lists into `bim/reader/job/front_words.json` and build the patterns in `titles.py` from them."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "\"Read in full, or not read\" says a code that stands by a scale and was not used makes the scale not read, with the text kept. Brief W1.290 (In scope 1) asks for the same. The code does not do this for the scale cell. In `bim/reader/job/title_block.py` (`read_block`, the `scale` branch), leftover codes are checked only when the cell gives no scale at all. A cell printing \"1:50 / 100\" or \"1:50 B\" is read as 1:50, and the rest is dropped without a word. The page therefore states a safety rule that is not true.",
+      "fix": "In the scale branch of `read_block`, take out the scales that were read, then put the value in `no_scale` if `_codes` still finds a code in the rest (keeping paper sizes such as \"@ A1\" as used). Add a drawn case for \"1:50 / 100\" that fails before the mend. If the code is to stay as it is, say in the design page and a parking row that a code beside a readable scale is ignored."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/box_check.py",
+        "bim/reader/job/drawing_list.py",
+        "bim/reader/job/front_words.json",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/page_view.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/storeys.py",
+        "bim/reader/job/title_block.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/title_block.py",
+          "problem": "A scale can be read in part and given as the whole, which breaks W1.290 item 1 and the design's \"Read in full, or not read\"; both name the scale. A scale cell printing \"1 : 50 / 100\" or \"1 : 50, 100\" gives scales ((50, \"\"),) with an empty scale_unread: SCALE matches only \"1 : 50\", odd_scale finds nothing, and the check for unread codes runs only when no scale was found. A drawing's own title goes the same way through drawing_list._own_scale.",
+          "fix": "Apply the one rule to scales. After taking out the SCALE matches (with their paper sizes), a code joined to or straight behind a match (storeys.left_over over the match spans) makes the scale not read and keeps the text. Do this both in the scale cell and in _own_scale. Add drawn cases for \"1 : 50 / 100\" and \"1 : 50, 100\" in the cell and in a title."
+        },
+        {
+          "file": "bim/reader/job/title_block.py",
+          "problem": "The paper size passes over the nearest text for a later one: size = next(v for v in vals if it starts A0-A4). A cell whose nearest text is \"B1\" with \"A1\" further off gives size \"A1\" and size_unread \"\". The design says a value is the nearest text in its label's own cell, and W1.288 says a printed value is not passed over for the next one.",
+          "fix": "Judge vals[0] only, as the number does: if it reads as a whole A0-A4 size, take it, else put it in size_unread. Add a drawn case with an unknown size nearest and an A-size further off in the same cell."
+        }
+      ],
+      "seconds": 62.0,
+      "tokens": {
+        "input": 277203,
+        "output": 8749
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/titles.py",
+        "tests/front_door_sheets.py",
+        "tests/test_front_door_pages.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/titles.py",
+          "problem": "A sheet written \"Sht 1 of 2\" is read as a part of the floor. `SHEET` treats \"sheet\" and \"sht\" the same (\"a sheet of the set\"), but the third branch of `PART` only excludes \"sheet \". So \"Ground Floor Plan Sht 1 of 2\" gives part \"1\", and even \"Sht 1 of 1\" marks the whole floor as a part. Because the part is already set, `settled` also skips its two-sheets-of-one-floor rule.",
+          "fix": "Exclude \"sht \" as well as \"sheet \" from the `N of M` branch of `PART` (add `(?<!sht )`). Add a test that \"Sht 1 of 2\" and \"Sheet 1 of 2\" both give part \"\" and sheet (1, 2)."
+        },
+        {
+          "file": "bim/reader/job/titles.py",
+          "problem": "Brief W1.290 lists under Principle 5 that \"words used around a title are data (`front_words.json`)\", and the module docstring says the same. The diff does not bear this out. The building nouns (`BUILDING`), part nouns (`PART`, `PARTLY`), `WITH`, `DRAWN`, `FACES`, `FLATS` and the section/elevation/detail/schedule list in `said` are all written into the code. A firm that says \"Tower A\" or \"Core B\" would need a code change.",
+          "fix": "Move these word lists into `bim/reader/job/front_words.json` and build the patterns in `titles.py` from them."
+        }
+      ],
+      "seconds": 44.1,
+      "tokens": {
+        "input": 266028,
+        "output": 6157
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.274.md",
+        "requirements/briefs/W1.282.md",
+        "requirements/briefs/W1.283.md",
+        "requirements/briefs/W1.287.md",
+        "requirements/briefs/W1.288.md",
+        "requirements/briefs/W1.290.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "\"Read in full, or not read\" says a code that stands by a scale and was not used makes the scale not read, with the text kept. Brief W1.290 (In scope 1) asks for the same. The code does not do this for the scale cell. In `bim/reader/job/title_block.py` (`read_block`, the `scale` branch), leftover codes are checked only when the cell gives no scale at all. A cell printing \"1:50 / 100\" or \"1:50 B\" is read as 1:50, and the rest is dropped without a word. The page therefore states a safety rule that is not true.",
+          "fix": "In the scale branch of `read_block`, take out the scales that were read, then put the value in `no_scale` if `_codes` still finds a code in the rest (keeping paper sizes such as \"@ A1\" as used). Add a drawn case for \"1:50 / 100\" that fails before the mend. If the code is to stay as it is, say in the design page and a parking row that a code beside a readable scale is ignored."
+        }
+      ],
+      "seconds": 50.3,
+      "tokens": {
+        "input": 376429,
+        "output": 7406
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 156.5,
+  "tokens": {
+    "input": 919660,
+    "output": 22312
+  }
+}
