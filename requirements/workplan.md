@@ -13,9 +13,10 @@ firm look (Florin, 26 Dec).
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
 | 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 to W1.281; its questions: W1.284 (stopped after two reviews), W1.286; the page he answers on: W1.285 |
-| 3 | wall, floor and ceiling finishes, from the rooms | both | not designed |
-| 4 | floors, roof, foundations and the rest | first firm | not designed |
-| 5 | one live tender with each firm | both | after the holdout score |
+| 3 | wall areas and wall finishes, from one height a storey | both | not designed |
+| 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | not designed |
+| 5 | drawings that are pictures; foundations, kitchens and the rest, by money | both | not designed |
+| 6 | one live tender with each firm | both | after the holdout score |
 
 ## The grid: every piece on every practice job
 
@@ -33,15 +34,20 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | Finishes from rooms | - | - | - | - | - | - | - | - | - | - |
 
 <a id="next"></a>
-Next, in order (27 Dec):
+Next, in order of money (28 Dec, [ADR 0125](../decisions/0125-the-order-of-work-by-money.md)). Shares of a whole job, rough ([how](../architecture/results/money.md)); today's
+rooms and inside doors are about 13% at best:
 
-1. join the front door (W1.274: a folder of PDFs in, the sheets, storeys and scale found) to the list (W1.281), so one command goes
-   from folder to list, with the questions asked as they arise (P276);
-2. bays left out in silence (P303), and other wrong areas with no question;
-3. the same whole run on the second firm's two practice jobs (ADR 0116's order again);
-4. wall heights, design first (P294); with it, matching each height the level finders find to its wall ([whole job,
-   heights](../architecture/design/bim-reader-job.md#5-heights), left open by W1.230);
-5. a job never seen, once Florin has one. Scanned plans (P219) come after.
+| | Piece | Share | Rows |
+|---|---|---|---|
+| 1 | One command from a folder of PDFs to the list: the front door (W1.274, W1.290) joined to the list (W1.281, W1.289), questions asked as they arise and by money | none itself: every job then gets a list | P276, P340, P325 |
+| 2 | Wall heights, small: one printed floor to ceiling height a storey, for inside wall areas and wall finishes. **First, by hand**: height x the lengths we hold, less doors, against our calibrated areas, on five jobs whose every storey is read; fewer than three within 10%: stop, and say why. Outside walls stay "gross, windows not taken off" | 14%; over half for the second firm | P294, P316, P269 |
+| 3 | Floor build-ups, ground and upper: areas we mostly have; what each is made of is one question a floor type | 9% | P321, P323, P289 |
+| 4 | Windows and outside doors, from schedules and elevations; then outside walls net of them | 8% + 7% | P324, P249, P227 |
+| 5 | The roof, from the roof plan and one section | 12% | none yet |
+| 6 | Drawings that are pictures, or whose letters are lines: two of the ten jobs give nothing today. Before any live tender | those jobs whole | P219, P271 |
+
+Beside them, as it comes up: the same whole run on the second firm's two practice jobs (with piece 2), and a job never seen, once Florin has one. A bay left out (P303)
+becomes a question.
 
 ## Area 1: the BIM-model route and its scoring
 
@@ -66,3 +72,4 @@ Next, in order (27 Dec):
 | W4.5 | The task contract written down: hand-off, develop, test and evaluate, verify with one fresh review ([ADR 0119](../decisions/0119-the-task-contract.md)). Documents only | developer | done (27 Dec): [brief](briefs/W4.5.md). Waits for Florin's yes: any new automatic check (a gates change). |
 | W4.8 | Part B and C of W4.6: shorter pages, one page a pull request; a word-count test; the trial with two paper tasks | developer | in progress (27 Dec): steps 1 (PR #204), 4 (as W4.9, PR #205) and 5 (PR #206) done; step 6: handover and this page (PR #207), then AGENTS.md. Left: steps 2 and 3, the word-count test, the trial, once W1.274 and W1.276 are in: [brief](briefs/W4.8.md) |
 | W4.10 | Biggest money first: principle 9, its detail on the questions page, ADR 0124; the code is P340 | manager | done (28 Dec) |
+| W4.11 | The whole effort ranked by money: [where the money is](../architecture/results/money.md), the order above, the parking lot | manager | done (28 Dec) |

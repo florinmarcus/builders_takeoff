@@ -59,14 +59,14 @@ two walls held end on one point there, nothing stands open, and it is not asked.
 ## Biggest money first
 
 Decided, not built. [Principle 9](../ARCHITECTURE.md#principles), [ADR 0124](../../decisions/0124-biggest-money-first.md). **Today the order above goes by lines, not by money**; the code
-follows later as its own piece (P340). We hold no prices, so each kind of work has a rough size. **This table is the manager's first guess, no evidence behind
-it yet; Florin corrects it.**
+follows later as its own piece (P340). We hold no prices, so each question has a rough size, from a [rough weighing of ten practice jobs](../results/money.md).
+Florin corrects it.
 
-| Money | Kinds of work | A doubt about it |
+| Money | A doubt about | What happens |
 |---|---|---|
-| big | outside walls, foundations, floors as built up, roof, windows and outside doors, kitchens and bathrooms | asked first |
-| medium | inside walls, inside doors, ceilings, floor and wall finishes | asked next |
-| small | skirting; the floor of a cupboard; who owns a wall's corner; boxings | a sensible default, not asked |
+| big | the whole job: is it all new, which finishes, what each wall is made of; a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
+| medium | a whole room; an inside wall or door missing; a ceiling | asked next |
+| small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked |
 
 - The size is the mistake's, not only the kind's: 0.2 m of an outside wall is small, a missed outside wall is big.
 - **A default is never hidden**: the line says it is assumed and what was assumed, and the estimator can change it. Its question stays in the BIM model, as
