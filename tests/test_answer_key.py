@@ -512,3 +512,245 @@ def test_the_judge_scores_an_item_line_against_a_count_and_keeps_other_units_apa
         assert row["band"] != "unit_mismatch" and row["ours"] == 8.0
     row = EJ.join({"lines": [x | {"unit": "m2"}]}, [q])["rows"][0]
     assert row["band"] == "unit_mismatch"
+
+
+# ---------------------------------------------------------------- W4.14 (ADR 0127): a person checked our line
+CHECK = {"by": "owner", "date": "2026-01-31", "picture": "P003, room outlines drawn over the plan", "what": "every room's outline",
+         "shows": "outline area", "why_differs": "the firm took the whole floor, walls included"}
+CEILING = "ceiling.unspecified_finish"
+
+
+def _ceiling_base(job="T-AK01", node=CEILING):
+    base = _base() | {"job": job}
+    base["lines"].append({"id": "X3", "node": node, "building": "B1", "storey": "all", "unit": "m2", "quantity": 110.0,
+                          "from": ["R6"], "how": "agreed", "flags": []})
+    return base
+
+
+def _checked(**kw):
+    ms = [AGREE[0] | {"quantity": 100.0}, AGREE[1] | {"quantity": 101.0}]
+    return _ours(id="O2", node=CEILING, storey="all", quantity=100.0, replaces=["R6"], methods=ms, checked=CHECK) | kw
+
+
+def _build_checked(job="T-AK01", **kw):
+    ln = _checked(**kw)
+    return AK.build(_ceiling_base(job, ln["node"]), _edits(ours=[_ours(), ln]))
+
+
+def test_a_line_a_person_checked_builds_and_shows_the_firms_figure():
+    key = _build_checked()
+    ln = key["lines"][-1]
+    assert AK.check(key) == [] and ln["checked"] == CHECK and ln["quantity"] == 100.0 and ln["firm_quantity"] == 110.0
+    md = AK.table(key)
+    assert "## Checked by a person" in md
+    assert ("| O2 | 100.0 | 110.0 | owner | 2026-01-31 | P003, room outlines drawn over the plan | every room's outline | outline area | "
+            f"{EV['how']} | the firm took the whole floor, walls included |") in md
+    assert "Checked by a person" not in AK.table(AK.build(_base(), _edits()))
+
+
+@pytest.mark.parametrize("field", ["by", "date", "picture", "what", "shows", "why_differs"])
+def test_a_check_with_a_part_missing_or_empty_is_refused(field):
+    gone = {k: v for k, v in CHECK.items() if k != field}
+    for bad in (gone, CHECK | {field: ""}, CHECK | {field: None}, CHECK | {field: "  "}, CHECK | {field: []}):
+        with pytest.raises(AK.NotAnswerKey, match="O2: checked"):
+            _build_checked(checked=bad)
+
+
+def test_an_empty_check_is_refused_not_ignored():
+    for bad in (None, {}, "yes", True, []):
+        with pytest.raises(AK.NotAnswerKey, match="O2: checked needs exactly"):
+            _build_checked(checked=bad)
+
+
+def test_a_check_says_a_role_and_has_no_place_for_a_name():
+    for by in ("A. Name", "the AI", ["owner"]):
+        with pytest.raises(AK.NotAnswerKey, match="by must be a role"):
+            _build_checked(checked=CHECK | {"by": by})
+    with pytest.raises(AK.NotAnswerKey, match="checked needs exactly"):
+        _build_checked(checked=CHECK | {"name": "A. Name"})
+    for date in ("31 Jan 2026", "2026-02-31", "last week", 20260131, "20260131"):
+        with pytest.raises(AK.NotAnswerKey, match="date must be a day"):
+            _build_checked(checked=CHECK | {"date": date})
+
+
+def test_a_checked_line_must_stand_for_a_firm_line_with_its_figure_beside_it():
+    with pytest.raises(AK.NotAnswerKey, match="O2: checked, but it replaces no firm line"):
+        _build_checked(replaces=[], firm_quantity=110.0)
+    with pytest.raises(AK.NotAnswerKey, match="O2: checked, but no firm figure"):          # R5: no figure in our unit
+        AK.build(_base(), _edits(removed=[], ours=[_ours(), _checked(replaces=["R5"])]))
+    with pytest.raises(AK.NotAnswerKey, match="O2: checked, but it has no number"):
+        _build_checked(quantity=None)
+    key = _build_checked()
+    key["lines"][0]["checked"] = CHECK
+    assert any("X1: checked, but it is not a line of ours" in p for p in AK.check(key))
+
+
+@pytest.mark.parametrize("job", ["F-003", "F-006", "F-010", "B-001", "B-003", None])
+def test_a_holdout_job_or_a_key_with_no_job_never_takes_a_checked_line(job):
+    with pytest.raises(AK.NotAnswerKey, match="never on a holdout job|names no job"):
+        _build_checked(job=job)
+    if job:
+        assert AK.build(_ceiling_base(job), _edits())["job"] == job                   # without a check: as before
+
+
+def test_a_checked_key_is_not_saved_under_another_jobs_name(tmp_path, monkeypatch):
+    from evals import expected_set as E
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    with pytest.raises(AK.NotAnswerKey, match="the key is of job T-AK01"):
+        AK.save(tmp_path, tmp_path, "F-003", _build_checked(), {})
+    assert not (tmp_path / "F-003").exists()
+
+
+def _at(node, unit, **kw):
+    """A key whose one checked line, and the firm line it replaces, are on this node in this unit."""
+    base = _ceiling_base(node=node)
+    base["lines"][-1]["unit"] = unit
+    return AK.build(base, _edits(ours=[_ours(), _checked(node=node, unit=unit, **kw)]))
+
+
+@pytest.mark.parametrize("node, unit, shows", [
+    ("ceiling.plasterboard_board", "m2", "outline area"), ("false_ceiling.general_m2", "m2", "outline area"),
+    ("floor_finish.carpet_finish", "m2", "outline area"), ("low_floor.beam_block", "m2", "outline area"),
+    ("upper_floor.general_m2", "m2", "outline area"), ("floor_finish.unspecified_skirting_m", "m", "run length"),
+    ("int_door.hatch_nr", "nr", "count")])
+def test_a_look_supports_an_outline_area_a_run_or_a_count(node, unit, shows):
+    assert _at(node, unit, checked=CHECK | {"shows": shows})["lines"][-1]["node"] == node
+    for other in set(AK.SHOWS) - {shows}:
+        with pytest.raises(AK.NotAnswerKey, match=f"a look that shows {other} does not support"):
+            _at(node, unit, checked=CHECK | {"shows": other})
+
+
+@pytest.mark.parametrize("node, unit", [
+    ("int_wall.unspecified", "m2"), ("ext_wall.brick", "m2"), ("wall_finish.paint", "m2"),
+    ("floor_finish.skirting_paint_m2", "m2"), ("low_floor.concrete", "m3"), ("frame.steel", "t"), ("ceiling.general_item", "item")])
+def test_no_look_at_a_plan_supports_a_wall_area_a_volume_a_weight_or_an_item(node, unit):
+    for shows in AK.SHOWS:
+        with pytest.raises(AK.NotAnswerKey, match="O2: checked, but no look at a plan shows"):
+            _at(node, unit, checked=CHECK | {"shows": shows})
+
+
+def test_shows_is_from_a_closed_set():
+    for bad in ("height", "finish", ["outline area"]):
+        with pytest.raises(AK.NotAnswerKey, match="shows must be one of"):
+            _build_checked(checked=CHECK | {"shows": bad})
+
+
+def test_a_check_stands_in_for_two_agreeing_methods():
+    one = [AGREE[0] | {"quantity": 100.0}]
+    ln = _build_checked(methods=one)["lines"][-1]
+    assert ln["headline"] is False and ln["scored"] is True              # the tag still means two methods that agree
+    line = _checked(methods=one)
+    del line["checked"]
+    with pytest.raises(AK.NotAnswerKey, match="O2: our line whose methods do not agree is a gap"):
+        AK.build(_ceiling_base(), _edits(ours=[_ours(), line]))
+
+
+def test_a_check_stands_in_for_the_10_percent_rule_on_every_line_of_the_group():
+    far = _checked(quantity=60.0, methods=[AGREE[0] | {"quantity": 60.0}])
+    assert AK.build(_ceiling_base(), _edits(ours=[_ours(), far]))["lines"][-1]["firm_quantity"] == 110.0
+    bare = {k: v for k, v in far.items() if k != "checked"}
+    with pytest.raises(AK.NotAnswerKey, match="differs from the firm's figure by over 10% and its methods do not agree"):
+        AK.build(_ceiling_base(), _edits(ours=[_ours(), bare]))
+    part = _checked(id="O3", storey="ff", quantity=10.0, methods=[m | {"quantity": 10.0} for m in AGREE])
+    del part["checked"]                                                   # two methods, but no person looked at this part
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_ceiling_base(), _edits(ours=[_ours(), far, part]))
+
+
+def test_a_check_changes_no_gap():
+    def edits(line, gaps=None, **change):
+        old = [_gap(lines=["X3"])]
+        new = gaps or old
+        ch = {"date": "2026-01-31", "why": "a person checked it", "runs_unseen": False,
+              "sha256_before": AK.gaps_sha(old), "sha256_after": AK.gaps_sha(new)} | change
+        return _edits(ours=[_ours(), line], gaps=new, gaps_frozen={"date": "2025-12-21", "sha256": AK.gaps_sha(old)},
+                      gap_changes=[ch] if gaps else [])
+    new = [_gap(lines=["O2"])]
+    with pytest.raises(AK.NotAnswerKey, match="needs date, why and either runs_unseen: true, or"):
+        AK.build(_ceiling_base(), edits(_checked(), new))
+    AK.build(_ceiling_base(), edits(_checked(), new, red_team={"verdict": "pass", "report": "r1", "lines": ["O2"]}))
+    with pytest.raises(AK.NotAnswerKey, match="names line X3, not in the key"):
+        AK.build(_ceiling_base(), edits(_checked()))
+    assert AK.build(_ceiling_base(), edits(_checked(id="X3")))["lines"][-1]["id"] == "X3"    # ours keeps the id the gap names
+
+
+def _judge(tmp_path, monkeypatch, key, ours):
+    """The report's two files for a key, from an invented run: a key set, and `ours` as measured lines and draft."""
+    from evals import expected_judge as EJ
+    from evals import expected_set as E
+    monkeypatch.setattr(E.DS, "require", lambda golden, job: None)
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    AK.save(tmp_path / "exp", tmp_path, "T-AK01", key, {})
+    E.approve(tmp_path / "exp", "T-AK01", "test")
+    plain = tmp_path / "run" / "T-AK01" / "plain"
+    E._write(plain / "keyset.json", {"entries": [{"id": f"K{i}", "node": n} for i, (n, *_) in enumerate(ours)]})
+    E._write(plain / "house.json", {"quantities": [
+        {"id": f"Q{i}", "node": n, "building": "B1", "storey": s, "unit": u, "value": q}
+        for i, (n, s, u, q) in enumerate(ours)]})
+    E._write(plain / "draft.json", {"lines": [
+        {"line_id": i, "node": n, "unit": u, "quantity": q, "key": {"building": "B1", "storey": s}}
+        for i, (n, s, u, q) in enumerate(ours)]})
+    assert EJ.main(["--expected", str(tmp_path / "exp"), "--run", str(tmp_path / "run"), "--job", "T-AK01"]) == 0
+    return E._read(tmp_path / "run" / EJ.OUT_JSON), (tmp_path / "run" / EJ.OUT_MD).read_text()
+
+
+OURS = [("int_wall.unspecified", "all", "m2", 690.0), ("low_floor.beam_block", "gf", "m2", 300.0), (CEILING, "all", "m2", 101.0)]
+
+
+def test_a_match_with_a_checked_line_is_counted_apart(tmp_path, monkeypatch):
+    res, md = _judge(tmp_path, monkeypatch, _build_checked(), OURS)
+    job = res["jobs"]["T-AK01"]
+    assert job["expected_lines"] == 4 and job["checked_lines"] == 1
+    for stage in ("measured", "draft"):
+        v = job[stage]
+        assert v["rows_n"] == 3 and v["cum"]["le10"] == 1 and "R6" not in v["refs"] and v["firm_lines"] == 4
+        assert v["ours_only"] == []                                       # ours is matched, not left over
+        [c] = v["checked"]
+        assert (c["expected_ids"], c["result"], c["difference"], c["with_unchecked"]) == (["O2"], "same", 0.01, [])
+    assert "T-AK01, " + stage + ": 1 same as the checked result, 0 moved from the checked result" in md
+    ks = job["keyset"]
+    assert (ks["rows_n"], ks["counts"]) == (3, {"found": 2, "not_found": 1})
+    assert [(r["id"], r["status"]) for r in ks["checked"]] == [("O2", "found")] and "R6" not in ks["refs"]
+    assert "| T-AK01 | draft | 3 | 1/3 = 33% |" in md
+    assert "## Against the checked results" in md and "| T-AK01 | draft | O2 | 100.0 | 101.0 | +1.0% | same |" in md
+    assert "checked" not in job["firm_only"]["draft"]
+
+
+@pytest.mark.parametrize("ours, unit, result", [(110.0, "m2", "same"), (111.0, "m2", "moved"), (89.0, "m2", "moved"),
+                                                (100.0, "m", "moved"), (None, None, "moved")])
+def test_a_checked_line_that_moved_is_said(ours, unit, result):
+    from evals import expected_judge as EJ
+    q = [] if ours is None else [{"id": "Q1", "node": CEILING, "building": "B1", "storey": None, "unit": unit, "value": ours}]
+    v = EJ.join({"lines": _build_checked()["lines"]}, q)
+    assert v["checked"][0]["result"] == result and v["counts"]["not_found"] == 3 and v["rows_n"] == 3
+
+
+def test_a_miss_leaves_the_bands_too_and_is_counted_as_moved(tmp_path, monkeypatch):
+    res, md = _judge(tmp_path, monkeypatch, _build_checked(), OURS[:2])
+    v = res["jobs"]["T-AK01"]["draft"]
+    assert (v["rows_n"], v["counts"]["not_found"], v["checked"][0]["result"]) == (3, 1, "moved")     # X2 is the one not found
+    assert "- T-AK01, draft: 0 same as the checked result, 1 moved from the checked result" in md
+    assert "| T-AK01 | draft | O2 | 100.0 |  | not found | moved |" in md
+    assert "- T-AK01, keyset: 0 of 1 checked lines found" in md
+
+
+def test_a_row_that_mixes_checked_and_other_lines_goes_apart_and_says_so():
+    from evals import expected_judge as EJ
+    base = _ceiling_base()
+    base["lines"].append(base["lines"][-1] | {"id": "X4", "storey": "ff", "quantity": 50.0, "from": ["R7"]})
+    key = AK.build(base, _edits(ours=[_ours(), _checked()]))
+    v = EJ.join(key, [{"id": "Q1", "node": CEILING, "building": "B1", "storey": None, "unit": "m2", "value": 150.0}])
+    assert v["checked"][0]["with_unchecked"] == ["X4"] and v["rows_n"] == 3 and "R7" not in v["refs"]
+
+
+def test_a_key_with_no_checked_line_gives_the_report_it_always_gave(tmp_path, monkeypatch):
+    """The two files' hashes were taken from the code before W4.14, on this same invented key and run."""
+    import hashlib
+    key = AK.build(_ceiling_base(), _edits())
+    _judge(tmp_path, monkeypatch, key, OURS)
+    names = [tmp_path / "run" / "expected-score.json", tmp_path / "run" / "expected-score.md",
+             tmp_path / "exp" / "T-AK01" / "expected.json", tmp_path / "exp" / "T-AK01" / "expected.md"]
+    assert [hashlib.sha256(p.read_bytes()).hexdigest()[:16] for p in names] == BEFORE
+
+
+BEFORE = ["2efecce7cd96a677", "7d8963099acdca37", "fc89adf26d24ca8e", "5d2ec175c8720b14"]
