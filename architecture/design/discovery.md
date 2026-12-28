@@ -24,7 +24,7 @@ flowchart LR
 
 **The uploader says the scope, once** ([ADR 0130](../../decisions/0130-the-uploader-says-the-scope-and-it-is-saved.md)). One short question to the person who uploads the job. The answer is
 saved in the firm's storage; the next job starts from it and **shows** it, and it can be changed for that job. It is not asked again unless it is changed. It is a default
-for a choice, not a rule about the firm: the job still decides. Why ask: in the manager's count of 28 Dec no sheet rules out a whole kind of work (0 of 170 cells, ten
+for a choice, not a rule about the firm: the job still decides. Why ask: in [a count of 28 Dec](../results/fresh-measure.md) no sheet rules out a whole kind of work (0 of 170 cells, ten
 jobs by 17 kinds); nine notes rule out parts of one, on 3 jobs.
 
 ## What it gives

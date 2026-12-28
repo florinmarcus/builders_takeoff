@@ -14,7 +14,7 @@ flowchart LR
 
 ## Context
 
-[ADR 0126](0126-the-job-decides-what-is-read.md) finds the scope on the drawings, and asks where they are not sure. The manager's count of 28 Dec: no sheet rules out a
+[ADR 0126](0126-the-job-decides-what-is-read.md) finds the scope on the drawings, and asks where they are not sure. [A count of 28 Dec](../architecture/results/fresh-measure.md): no sheet rules out a
 whole kind of work (0 of 170 cells, ten jobs by 17 kinds). Nine notes rule out parts of one, on 3 jobs. So the sheets cannot say it, and a person can.
 
 ## Decision
