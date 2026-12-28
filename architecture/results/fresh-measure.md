@@ -1,0 +1,94 @@
+# Results: our numbers against a fresh measure, and what one night showed (W1.296, 28 Dec 2026)
+
+**Nobody has to read this page.** It keeps what was found, as measured that day; no rule lives only here. No code changed. What is open is in the
+[parking lot](../../requirements/parking-lot.md). Rooms, walls and doors by run: [inside.md](inside.md).
+
+**Read this with every part.** All jobs are known: the reader was built and tuned on them, so nothing here is a score on a new job. The truth is an AI's,
+from the same sheets we read; no person has checked it. "a / b" is our first and second saved reading.
+
+```mermaid
+flowchart LR
+    pdf["the drawings of<br/>six known houses"] --> ours["our reader:<br/>rooms and walls held,<br/>each sure or not sure"]
+    pdf --> fresh["fresh measure:<br/>an AI that saw<br/>none of our numbers"]
+    ours & fresh --> cmp{"floor by floor,<br/>room by room"}
+    cmp --> right["areas right on 10 of 12 floors"]
+    cmp --> shy["but 4 m2 in 10<br/>marked not sure"]
+```
+
+## Floor areas and inside walls
+
+12 floors. Area: every room inside the outside walls, wall to wall, garage and stores in. Walls: length on the centre line, through openings.
+
+| Floor | Fresh, m2 | All held, off | Sure only, off | Fresh walls, m | Walls held, off |
+|---|---|---|---|---|---|
+| F-005 ground | 279.4 | -0.1% / -0.1% | -52% / -52% | 71.8 | -0.8% / -1.3% |
+| F-005 first | 211.5 | -0.5% / -0.7% | -68% / -68% | 74.5 | -4.2% / -7.8% |
+| F-007 ground | 113.6 | -3.0% / -2.7% | -13% / -13% | 39.5 | +3.1% / +3.9% |
+| F-007 first * | 111.1 | -3.5% / -3.5% | -3% / -4% | 46.1 | -0.9% / -0.9% |
+| F-008 ground | 318.0 | **+9.6% / +11.6%** | -57% / -63% | 125.6 | -1.9% / -1.8% |
+| F-008 first | 309.0 | **+6.4% / +16.4%** | -58% / -62% | 184.1 | -0.4% / +0.1% |
+| F-009 ground | 420.1 | -0.1% / -0.2% | -30% / -30% | 104.8 | -9.0% / -9.6% |
+| F-009 first | 309.7 | +0.6% / +0.6% | -53% / -53% | 122.0 | -9.3% / -9.3% |
+| F-011 ground | 236.6 | -1.9% / +1.3% | -13% / +1% | 56.8 | -0.7% / +5.5% |
+| F-011 first * | 158.7 | -0.0% / -0.0% | -40% / -40% | 61.3 | +0.9% / +0.9% |
+| F-012 ground | 233.3 | -1.5% / -1.5% | -5% / -5% | 60.4 | +3.2% / +3.2% |
+| F-012 first * | 135.2 | +0.2% / +0.1% | -3% / -3% | 49.8 | **+8.3% / +10.5%** |
+
+- **All held: within 5% on 10 of 12 floors; walls: within 10% on 11 of 12**, in both readings. **Sure only: 52 to 68% short on five floors.** We are right far
+  more often than we say.
+- **F-008 is over mostly for three reasons:** an outside passage held as a room (14.0 m2); the printed area of a whole flat taken as one room's (29.0 m2
+  too much); a big room whose printed area has a cupboard in it (10.4 m2 too much).
+- **Cannot show:** that a total is right room by room, as errors can cancel. The table's maker had seen some of our ground floor sums before the
+  rules were frozen. On the floors with * the area was measured one way only, by the checker of the fresh measure.
+
+## Which doubts marked a wrong room
+
+Both readings added, so most rooms count twice. Right: within 5% or 0.5 m2 of the fresh room; pieces of one room are judged together. A room can carry several doubts.
+
+| Rooms | Number | Right | Wrong | No truth, or a scrap | Error, m2 |
+|---|---|---|---|---|---|
+| sure | 307 | 242 | 9 | 56 | 10 |
+| not sure | 167 | 124 | 33 (23 on F-008, 10 on F-009) | 10 | 158 |
+| doubt: joined to the next room | 117 | 89 | 20 | 8 | 140 |
+| doubt: the printed area does not fit | 26 | 12 | 14 (all F-008) | 0 | 97 |
+
+- **A doubt alone says little:** "joined" as the only doubt, 27 rooms, none wrong; "no name" as the only one, 36, none wrong.
+- **The printed area misled us:** in 11 of those 14 wrong rooms our own outline was right, and we took the print (P286).
+- **Of the 9 sure and wrong, 7 differed between the two readings.** The other 2 are one room with a bay (P303), once a reading. One of the 7 is a porch, outside (P346).
+- **All the error is 191 m2:** the 168 in the table (10 + 158), and 23 m2 of rooms we do not hold at all, which no row can show (F-008 18 m2, F-005 5 m2).
+- **Asking only the large ones.** Today about 15 doubts a floor, 5 of them with no size. Asking those over 2% of the floor: 3.0 a floor (0 to 10), and
+  48 of 191 m2 of error is not asked about. Over 5%: 1.8 a floor, 119 m2 not asked about.
+- **Cannot show:** what it does on a new job. 159 of the 191 m2 are on one house, F-008, and two first floors (F-007, F-011) have no room truth.
+
+## Heights
+
+- **Two blind readings of the printed heights agree on 5 of 6 houses**, main part of each storey, to the mm: F-005 3 of 3 storeys, F-007 2 of 2, F-008,
+  F-009 and F-011 3 of 3. F-012 1 of 3: its sheets print heights to the joists, not to the ceiling.
+- **By hand, held length x printed height, beside our calibrated wall lines:** of 85 lines 14 could be shown and 2 compared, both on F-007's ground floor:
+  block -7% / -6%, stud -17% / -16%. Of the other 12, six take openings off, which we cannot yet, and six have a storey not read or a height not printed.
+- Block: the calibrated line goes up to the joists, ours to the ceiling. Stud: not settled. The table blamed lift walls; the fresh measure finds none drawn.
+- **Cannot show:** that the heights are true (both readers are the same AI), or that wall areas work beyond one floor of one house.
+
+## Missed doors, by where they were lost
+
+18 floors, 335 doors, 68 / 67 missed. The door held right, the room beside it wrong: 30 / 29.
+
+- Never offered as a place: 26 / 26. 15 of the 26 by one rule: a wall's face is drawn across the opening (`_breaks`, `bim/reader/job/doors.py`). Those 15 are
+  9 doors drawn shut and 6 pocket doors (P292). The other 11: 5 on a picture page, 6 by three smaller causes, 2 each. Offering every gap would bring back at most 12 / 13, for about 5 more places a floor to look at.
+- No wall held there: 9 / 9. One opening held twice: 2 / 2. The AI said no door: 1 / 1.
+- **Cannot show:** the first cause for certain; it was judged from saved rooms, not by eye.
+
+## The AI naming drawings, beside the rule code
+
+- One prompt, a closed list of kinds and storeys, boxes already found by code; 96 boxes scored, 9 known jobs.
+- **The fair lead is 20 against 18, on the 20 floors set by hand**, with the code not sure of the other 2. On all 96: the AI 94 right and 2 wrong in both runs;
+  the code 60 right, 3 wrong, 33 not sure. Of those 33, 13 are text pages, photos and forms, and 8 are one F-002 sheet counted again twice.
+- **Cannot show:** a new job, or boxes the code missed. Truth for the other 76 is an AI's. 20 of 20 still allows about 14% wrong, and asking twice catches almost
+  nothing: both mistakes came back the same.
+
+## Floor build-ups, and scope from the sheets
+
+- **Floor build-ups: stopped at 2 of 5 houses; the mark was 3.** F-005 -1.0%, F-008 +4.2% / +6.5%; on F-007, F-011 and F-012 the calibrated line says no
+  basis, so it was not compared (P345). Cannot show: a proof for F-008, whose line is made from room areas too.
+- **Scope from the sheets: 0 of 170 ruled out** (10 jobs x 17 kinds of work): 139 the sheets speak of, 31 they do not. No sheet says a whole kind is out,
+  so a person must be asked. Cannot show: that work the sheets are silent on is out, or in.
