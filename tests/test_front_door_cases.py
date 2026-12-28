@@ -966,10 +966,10 @@ def test_the_plans_of_a_part_go_with_that_part(go):
 def test_of_two_copies_the_one_whose_file_name_gives_the_number_stays(go):
     def sheet():
         s = Sheet()
-        s.plan(100, 80)
+        s.plan(100, 80, 240, 260)
         s.text(120, 350, "Ground Floor Plan", 6)
         s.text(760, 560, "QX-30177", 4)
         return s
-    for files in (("a copy", "QX-30177 plan"), ("QX-30177 plan", "z copy")):
+    for files in (("A copy", "QX-30177 plan"), ("QX-30177 plan", "Z copy")):
         got = go(**{f: sheet() for f in files})
         assert [x["number"] for x in got.rec["pages"] if not x["instead"]] == ["QX-30177"], files

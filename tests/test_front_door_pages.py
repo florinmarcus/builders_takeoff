@@ -565,3 +565,14 @@ def test_the_type_of_a_flat_is_no_building():
 def test_an_attic_says_nothing_about_the_ground_and_one_of_two_is_no_level():
     assert ground_level((), [(3, "attic")]) is None
     assert said("Basement 1 of 2 Floor Plan").storeys == ("basement",) and said("Basement 2 Floor Plan").storeys != ("basement",)
+
+
+def test_a_line_in_the_size_of_the_notes_is_no_title(tmp_path):
+    """No scale by it, and written as small as the rest of the page."""
+    s = Sheet()
+    s.plan(100, 80, 240, 260)
+    for k in range(12):
+        s.text(500, 100 + 8 * k, f"note number {k} of the works", 3)
+    s.text(120, 350, "First Floor Plan", 3)
+    s.block("Ground Floor Plan")
+    assert [d.said.storeys for d in only(tmp_path, s).drawings] == [("ground",)]
