@@ -79,8 +79,8 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # h the walls of a room, g and n one side of the inside walls with and less their openings.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
-    scrap - side fcsh joined fcsh joined_open fcsh second_space fcshwergn stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost - floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost sh+wgn wall_lost sh+wgn
+    scrap - side fcsh joined fcsh joined_open fcsh stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost - floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost sh+wgn wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_place shwergn reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
     scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergn second fcshiowergn only_second fcshiowergn looked fcshiowergn"""
@@ -106,8 +106,7 @@ def test_only_the_table_says_what_a_kind_changes(kind):
 
 @pytest.mark.parametrize(("cause", "kind"), [
     ("G1, an open line: where does it stand?", "joined"), ("G1, an open line: where does it stand? No area is sure.", "joined_open"),
-    ("RG1 (Hall): a door in a held wall has this same space on both sides. Is there a second space in it?", "second_space"),
-    ("RG1 (Hall): a flight of stairs is drawn across it, and its name is not a stair's. Is there a second space in it?", "reader"), ("a side of the outline is a line code drew: what stands there?", "side"), ("G1, a wall's end that stands open, no wall ahead: what stands there?", "open_end"),
+    ("RG1 (Hall): a door in a held wall has this same space on both sides. Is there a second space in it?", "reader"), ("a side of the outline is a line code drew: what stands there?", "side"), ("G1, a wall's end that stands open, no wall ahead: what stands there?", "open_end"),
     ("an empty space of 3.20 m2 at (3.00, 2.00) is no room: a shaft?", "space"), ("about 4.3 m2 at (1.00, 2.00) is held as no room; is a wall missed there?", "space"),
     ("ceiling height not printed or not told for this room", None), ("what nobody foresaw", "reader")])
 def test_a_question_of_the_reading_is_turned_into_a_kind(cause, kind):
@@ -131,7 +130,8 @@ def test_rooms_sure_together_are_sure_in_the_total_and_not_by_themselves():
 @pytest.mark.parametrize("a", [
     split("G1, an open line: where does it stand? No area is sure."),                             # the reading is not sure of them together
 
-    changed(questions=[*asked("G1, an open line: where does it stand?", "RG1", "RG3"), *asked("a side of the outline is a line code drew: what stands there?", "RG1")])])
+    changed(questions=[*asked("G1, an open line: where does it stand?", "RG1", "RG3"), *asked("a side of the outline is a line code drew: what stands there?", "RG1")]),
+    split("RG1 (Hall): a door in a held wall has this same space on both sides. Is there a second space in it?")])
 def test_a_total_holds_when_more_than_the_split_is_in_doubt(a):
     assert floors(li.lines(one(a))) == {OPEN: False, "Garage": False, ALL: False}
 
@@ -199,7 +199,7 @@ def test_a_tag_with_no_place_doubts_every_door_and_the_skirting_of_the_storey():
 
 @pytest.mark.parametrize(("a", "want"), [
     (changed(not_held=[{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x", "message": "It lies over another."}]), {(FLOORS, ALL), (SKIRT, ALL)}),
-    (changed(not_held=[{"id": "X", "what": "wall", "rule": "x", "message": "Too thin."}]), {(SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}),
+    (changed(not_held=[{"id": "X", "what": "wall", "rule": "x", "message": "Too thin."}]), {(FLOORS, ALL), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}),
     (changed(questions=asked("P: a wall's end that stands open, 0.4 m: what stands there?", "P")), {*BOTH_SIDES, (li.INSIDE_WALL, "60 to 120 mm thick")}),
     (changed(questions=asked("an empty space of 3.20 m2 at (3.00, 2.00) is no room", "P")), {*BOTH_SIDES, (FLOORS, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}),
     (printed(d.ground(), ("Stair", 12.0, 3.0)), set())])
@@ -688,8 +688,9 @@ def test_the_words_of_each_line():
         (G, SKIRT, OPEN): (19.3, round_), (G, SKIRT, "Utility"): (8.0, "round the room along its walls, less 0 door opening(s)"), (G, SKIRT, "Garage"): (13.7, round_)}
     assert got[F, FLOORS, "Landing"] == (24.0, area + ", less 6.00 m2 for the hole in it, read by eye") and got[F, FLOORS, "Bathroom"] == (17.4, area + apart)
     waits = "question 3: waits, listed apart; not in it, listed apart: Bathroom, 17.40 m2"
-    assert got[F, FLOORS, ALL] == (24.0, f"the 1 rooms added up; 24.00 m2 was partly read by eye; {waits}")
-    assert got[li.HOUSE, FLOORS, ALL] == (70.99, f"the 4 rooms added up; 21.40 m2 is a question; 24.00 m2 was partly read by eye; {waits}")
+    theirs = "the Ground floor total is a question of its own; the First floor total is a question of its own"
+    assert got[F, FLOORS, ALL] == (24.0, f"the 1 rooms added up; 24.00 m2 was partly read by eye; {waits}; more may be there")
+    assert got[li.HOUSE, FLOORS, ALL] == (70.99, f"the 4 rooms added up; 21.40 m2 is a question; 24.00 m2 was partly read by eye; {waits}; {theirs}")
     assert {k[2]: v for k, v in got.items() if k[0] == F and k[1] in (li.INSIDE_DOOR, li.OUTSIDE_DOOR)} == {
         "opening 800 mm wide, height not printed, as drawn: no size printed": (1, "counted"), "single leaf 826 x 2040 mm, fire rating FD30": (1, "counted: F1"),
         "opening 1000 x 2100 mm, as the schedule prints it": (1, "counted: F4"), "opening 2400 x 2100 mm, as the schedule prints it": (1, "counted: F5")}

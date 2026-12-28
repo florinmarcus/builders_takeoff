@@ -80,7 +80,7 @@ def test_a_room_or_wall_lost_with_no_place_is_ours_not_asked_and_named_on_the_no
     w = an.work((read(d.ground() | {"not_held": lost}), read(d.ground() | {"not_held": lost + wall})))
     assert not {"room_lost", "wall_lost"} & {q.id for q in w.open}
     page = [(x.name, x.storey, x.why) for x in needs.left_out(*w.both)]
-    assert [(n, s) for n, s, _ in page] == [("A room found and not held", G), ("An inside wall found and not held", G)]          # what both readings lost is there once
+    assert [(n, s) for n, s, _ in page] == [("A room found and not held", G), ("A wall found and not held", G)]          # what both readings lost is there once
     assert "Store" in page[0][2] and page[1][2].startswith("Our second reading only") and "left of the hall" in page[1][2]
     for item, name in ((li.FLOOR, "Store"), (li.PERIMETER, "Store"), (li.PERIMETER, "left of the hall")):
         total = get(w.lines, G, item, li.TOTAL)

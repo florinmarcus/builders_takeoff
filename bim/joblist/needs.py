@@ -77,7 +77,7 @@ GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and 
         "no_width": ("Skirting", "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan.")}
 
 
-OURS = {"room_lost": ("A room found and not held", PLAN), "wall_lost": ("An inside wall found and not held", PLAN), "scrap": ("A leftover space under 0.25 m2", PLAN), "hole_lost": ("A stair, lift or void where we hold no room", PLAN), "slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "not_scaled": ("Sizes checked against the printed ones", PLAN), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN)}
+OURS = {"room_lost": ("A room found and not held", PLAN), "wall_lost": ("A wall found and not held", PLAN), "scrap": ("A leftover space under 0.25 m2", PLAN), "hole_lost": ("A stair, lift or void where we hold no room", PLAN), "slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "not_scaled": ("Sizes checked against the printed ones", PLAN), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN)}
 
 
 def left_out(h: Held, second: Held | None = None) -> list[NotMeasured]:

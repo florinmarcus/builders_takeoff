@@ -9,7 +9,7 @@ Run on one known house, with [one person's twelve answers](../results/first-list
 flowchart LR
     d[("doubts of both readings<br/>+ where they differ")] --> q["one question a kind,<br/>showing every place it is in"]
     q --> who{"who can<br/>answer it?"}
-    who -- "we have not<br/>built it yet" --> nm["never asked:<br/>'not measured'"]
+    who -- "we have not built it,<br/>or we failed" --> nm["never asked:<br/>'not measured'"]
     who -- "the estimator, or<br/>a look at the plan" --> o["the one that can change<br/>most lines comes first"]
     o --> a["an answer,<br/>place by place"]
     a --> run["the whole list again,<br/>by the same code"]

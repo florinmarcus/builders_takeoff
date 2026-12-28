@@ -48,7 +48,6 @@ KINDS = {
     "side": K("One side of this room is a line our code drew. What stands there?", ROOM),
     "joined": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be?", ROOM, together=(FLOOR, CEILING, PERIMETER)),
     "joined_open": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be?", ROOM, asks="joined"),            # the reading is not sure of them together either
-    "second_space": K(changes=(*ROOM, *ANY_WALL), together=(FLOOR, CEILING)),  # two rooms held as one: apart they are less by no more than the wall between them
     "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM),
     "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off. How much should come off?", ROOM),
     "lift_in": K("A lift is printed inside this area and is not taken off. Does the floor or the ceiling stop at it?", ROOM),
@@ -76,7 +75,7 @@ KINDS = {
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those between rooms of one height with a flat ceiling are taken to it. The others wait, with no area: their rooms differ in height, have none, or slope, as far as we know.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", (PERIMETER, ROOM_WALLS), (INSIDE_WALL, *AREAS)),
-    "wall_lost": K("A wall was found and could not be held, so it is in no quantity, and we have no place for it: {}", (PERIMETER, ROOM_WALLS), (INSIDE_WALL, *AREAS), who=US),
+    "wall_lost": K("A wall was found and could not be held, so it is in no quantity, and we have no place for it: {}", ROOM, (INSIDE_WALL, *AREAS), who=US),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
     "wall_place": K(changes=(PERIMETER, ROOM_WALLS, *ANY_WALL)),               # by the printed areas along it: a room over 5% off its own has its own question
     "reader": K(changes=(*ROOM, *ANY_WALL)),                     # a question of the reading we have no words of our own for: it may change all it is about
@@ -107,7 +106,7 @@ KINDS = {
 READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
     (r"^outline [\d.]+ m2, the sheet gives", None), ("are all (larger|smaller) than printed", "wall_place"),
     ("^(ceiling height|storey height|existing wall's height)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names", None),
-    ("an open line: where.*No area is sure", "joined_open"), ("an open line: where", "joined"), ("a flight of stairs is drawn", "reader"), ("Is there a second space in it", "second_space"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
+    ("an open line: where.*No area is sure", "joined_open"), ("an open line: where", "joined"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
     ("area read, no name", "no_effect"), ("", "reader")))
 
 
