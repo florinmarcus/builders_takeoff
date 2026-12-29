@@ -20,7 +20,10 @@ from pathlib import Path
 here = Path(os.environ["ANSWERS"])
 n = len(list(here.glob("asked_*"))) + 1
 (here / f"asked_{{n}}").write_text(sys.argv[-1])
-print(json.dumps({{"result": json.dumps(json.loads((here / "answers.json").read_text())[n - 1])}}))
+answer = json.loads((here / "answers.json").read_text())[n - 1]
+raw = answer.get("raw") if isinstance(answer, dict) else None      # what it prints as it stands, and how it ends
+sys.stdout.write(raw[0] if raw else json.dumps({{"result": json.dumps(answer)}}))
+sys.exit(raw[1] if raw else 0)
 """
 GAP, SPACE, SAW = {"what": "door", "why": ""}, {"is": "room", "ceiling": "flat", "height": "", "why": ""}, {"walls": [], "piers": [], "doubts": []}
 # step: arguments, the saved name, a right answer, wrong ones with what the refusal must name
@@ -117,6 +120,111 @@ def test_two_refused_answers_stop_the_step_and_a_third_is_never_asked_for(tmp_pa
     assert r.returncode and len(asked) == 2 and f"refused twice: {why}" in r.stderr
     assert saved(folder, f"{name}_refused") == saved(folder, name) == wrong
     assert not any((folder / made).exists() for made in ("strips_not_labelled.json", "again/trace.json", "glass/glass.json", "doors/doors.json")) and (step in SEES or not (folder / "words.json").exists())
+
+
+def says(text):
+    return {"raw": [json.dumps({"result": text}), 0]}
+
+
+def unreadable(right):
+    """Answers nobody can read as one JSON object, and what the message has to say."""
+    good = json.dumps(right)
+    return [(says(f"{good}\n\nWait, G2 is a window: {{\"G2\": 1}}"), "more than one JSON object"), (says(f"{good}\nCorrected:\n{good}"), "more than one JSON object"), (says(f"{good} and then {{"), "more than one JSON object"),
+            (says(f"```json\n{good}\n```\n```json\n{good}\n```"), "more than one JSON object"), (says(""), "no JSON object"), (says("I could not open the pictures."), "no JSON object"), (says(good[:-1]), "no JSON object that can be read"),
+            ({"raw": ["", 1]}, "the call failed"), ({"raw": ["", 0]}, "the call gave nothing"), ({"raw": ["Not logged in", 0]}, "the call gave nothing"), ({"raw": [json.dumps({"is_error": True, "result": "limit reached"}), 1]}, "the call failed"),
+            ({"raw": [json.dumps({"is_error": True, "result": good}), 0]}, "the call failed"), ({"raw": [json.dumps({"subtype": "error_max_turns"}), 0]}, "the call gave nothing"), ({"raw": [json.dumps([1]), 0]}, "the call gave nothing")]
+
+
+NOT_READ = [(step, answer, why) for step in CASES for answer, why in (unreadable(CASES[step][2]) if step == "gaps" else unreadable(CASES[step][2])[:1])]
+
+
+@pytest.mark.parametrize(("step", "bad", "why"), NOT_READ)
+def test_an_answer_that_cannot_be_read_is_asked_for_once_more_and_kept_beside(tmp_path, step, bad, why):
+    _, name, right, _ = CASES[step]
+    r, asked, folder = run(tmp_path, step, bad, right)
+    assert r.returncode == 0 and len(asked) == 2 and f"asked twice, the first answer is refused: {why}" in r.stdout, r.stderr
+    assert asked[1].startswith(asked[0]) and why in asked[1][len(asked[0]):]
+    assert saved(folder, name) == right and why in saved(folder, f"{name}_refused")["not_read"]
+    assert (folder / f"{name}_refused_raw.json").read_text() == bad["raw"][0]
+    if step == "doors":
+        assert saved(folder, "doors/doors")["ai_calls"] == 2
+
+
+@pytest.mark.parametrize(("step", "bad", "why"), NOT_READ)
+def test_two_that_cannot_be_read_stop_the_step_with_a_plain_message(tmp_path, step, bad, why):
+    _, name, right, _ = CASES[step]
+    r, asked, folder = run(tmp_path, step, bad, bad, right)
+    assert r.returncode and len(asked) == 2 and "Traceback" not in r.stderr
+    assert f"{name.split('/')[-1]}: the answer is refused twice: {why}" in r.stderr
+    assert not (folder / f"{name}.json").exists() and (folder / f"{name}_refused.json").exists()
+
+
+def test_a_fault_of_either_kind_counts_as_the_first(tmp_path):
+    _, _, right, [(wrong, why), *_] = CASES["gaps"]
+    bad, unread = unreadable(right)[1]
+    r, asked, _ = run(tmp_path, "gaps", bad, wrong, right)
+    assert r.returncode and len(asked) == 2 and f"refused twice: {why}" in r.stderr
+    r, asked, folder = run(tmp_path, "gaps", wrong, bad, right)
+    assert r.returncode and len(asked) == 2 and f"refused twice: {unread}" in r.stderr
+    assert not (folder / "gap_words.json").exists()                                              # nor the one of the run before
+
+
+def test_an_object_of_another_shape_is_refused_with_a_plain_message(tmp_path):
+    right = CASES["trace"][2]
+    for bad in (SAW, {"H": ["H1"], **SAW}, {"H": None, **SAW}):
+        r, asked, _ = run(tmp_path, "trace", bad, right)
+        assert r.returncode == 0 and len(asked) == 2 and ("not in the shape asked for" in r.stdout), r.stderr
+        r, asked, _ = run(tmp_path, "trace", bad, bad)
+        assert r.returncode and len(asked) == 2 and "Traceback" not in r.stderr and "trace: the answer is refused twice: not in the shape asked for" in r.stderr
+
+
+def outside_the_run(tmp_path, script, args, *answers):
+    """A step that is no part of the chain above, with the same stand-in."""
+    here = tmp_path / "stand_in"
+    here.mkdir(exist_ok=True)
+    for old in here.glob("asked_*"):
+        old.unlink()
+    (here / "answers.json").write_text(json.dumps(answers))
+    (here / "claude").write_text(STAND_IN)
+    (here / "claude").chmod(0o755)
+    r = subprocess.run([sys.executable, str(STEPS.parent / script), *map(str, args)], capture_output=True, text=True, check=False, env={**os.environ, "ANSWERS": str(here), "PATH": f"{here}{os.pathsep}{os.environ['PATH']}"})
+    return r, len(list(here.glob("asked_*")))
+
+
+@pytest.mark.parametrize(("script", "name", "right", "short"), [
+    ("w1228/label.py", "labels", {"C": {"C1": {}}, "G": {}, "missed": [], "beside": []}, ({"C": {}, "G": {}, "missed": [], "beside": []}, "ids missing: C1")),
+    ("w1268/count.py", "count", {"outlines": [], "inside": []}, ({"outlines": []}, "no 'inside'"))])
+def test_the_older_steps_that_ask_the_ai_go_the_same_way(tmp_path, script, name, right, short):
+    sheet, out = pymupdf.open(), tmp_path / "out"
+    sheet.new_page()
+    sheet.save(tmp_path / "plan.pdf")
+    out.mkdir()
+    (out / "measured.json").write_text(json.dumps({"heights": [], "candidates": [{"id": "C1"}]}))
+    (tmp_path / "config.json").write_text(json.dumps({"plan": str(tmp_path / "plan.pdf"), "plan_box_mm": [0, 0, 150, 112]}))
+    args = [out] if name == "labels" else [tmp_path / "config.json", 50, out]
+    r, n = outside_the_run(tmp_path, script, args, right)
+    assert (r.returncode, n) == (0, 1) and (out / f"{name}.json").read_text() == json.dumps(right, indent=1), r.stderr
+    twice = says(json.dumps(right) * 2)
+    for bad, why in ((twice, "more than one JSON object"), short):
+        r, n = outside_the_run(tmp_path, script, args, bad, right)
+        assert (r.returncode, n) == (0, 2) and why in r.stdout and saved(out, name) == right, r.stderr
+        r, n = outside_the_run(tmp_path, script, args, bad, bad)
+        assert r.returncode and n == 2 and "Traceback" not in r.stderr and f"{name}: the answer is refused twice: {why}" in r.stderr
+
+
+def test_a_call_that_does_not_start_or_does_not_end_is_a_failed_call(tmp_path):
+    code = ("import subprocess, sys; from pathlib import Path; import trace_walls as t; e = getattr(subprocess, 'TimeoutExpired')('c', 1) if sys.argv[1] == 'slow' else FileNotFoundError('claude')\n"
+            "def no(*a, **k): raise e\nt.subprocess.run = no; t.ask(Path(sys.argv[2]), 'p', 'm', 'x', lambda y: None)")
+    for how, why in (("slow", "no answer in 1700 seconds"), ("none", "it did not start")):
+        r = subprocess.run([sys.executable, "-c", code, how, str(tmp_path)], cwd=STEPS, capture_output=True, text=True, check=False)
+        assert r.returncode and "Traceback" not in r.stderr and "x: the answer is refused twice: the call failed" in r.stderr and why in r.stderr
+
+
+@pytest.mark.parametrize("around", ["{}", "Here it is:\n```json\n{}\n```", "{}\n\nThe doubts are listed above."])
+def test_words_with_no_brace_round_one_object_are_read_as_before_and_the_files_are_the_same(tmp_path, around):
+    right = CASES["gaps"][2]
+    r, asked, folder = run(tmp_path, "gaps", says(around.replace("{}", json.dumps(right))))
+    assert r.returncode == 0 and len(asked) == 1 and (folder / "gap_words.json").read_text() == json.dumps(right, indent=1) and not list(folder.rglob("*refused*"))
 
 
 DOOR = {"K": {"K1": {"what": "single door"}}}

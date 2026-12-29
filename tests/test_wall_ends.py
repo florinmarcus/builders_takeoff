@@ -18,7 +18,7 @@ from bim.bimmodel import (
 from bim.bimmodel import geometry as g
 from bim.bimmodel.regions import empty_regions
 from bim.bimmodel.rules import THICK_EXISTING_M, THICK_INSIDE_M
-from bim.reader.job.ends import CLOSED, SLIT_M, run_on, strips_of
+from bim.reader.job.ends import CLOSED, SLIT_M, THROUGH, run_on, strips_of
 from bim.reader.job.settle import Strip
 
 
@@ -212,3 +212,74 @@ def test_a_new_wall_held_with_its_type_keeps_its_end():
     assert [(s.id, s.kept) for s in strips] == [("T1", False), ("T2", False), ("T3", False), ("C5", True)]
     done = run(strips, all_closed)
     assert done.ran == () and [s.why for s in done.left] == ["a new wall, held with its type"]
+
+
+# ---- on through an opening (W1.356): the label, and only the label, allows a wider gap ----
+
+SIDE = upright("T8", 0, 3, 4, 4.1)                             # the wall a sliding door shuts against
+STUB = across("T5", 0, 3.1, 1.5, 1.6)                          # traced up to the door only: 0.9 m short of T8
+
+
+def on(strips, word=says(T5_1=THROUGH), leads=lambda wall, at: None, inside=("T5", "T6")):
+    return run_on(strips, word, leads, inside)
+
+
+def test_a_wall_stopped_at_a_door_runs_on_to_the_wall_that_crosses():
+    done = on([SIDE, STUB])
+    new, = done.stretches
+    assert (new.of, new.at, new.to, round(new.by, 6)) == ("T5", 1, "T8", 0.9)
+    assert new.wall.face_a == (STUB.face_a[1], pytest.approx((4, 1.5))) and new.wall.face_b == (STUB.face_b[1], pytest.approx((4, 1.6)))
+    assert done.walls == (SIDE, STUB) and done.ran == () and done.left == ()              # what was measured stays as it was
+    assert held([*done.walls, new.wall])
+
+
+def test_a_wall_in_two_stretches_is_joined_once():
+    read = [STUB, across("T6", 4, 6, 1.5, 1.6)]
+    done = on(read, says(T5_1=THROUGH, T6_0=THROUGH), to(T5_1="T6", T6_0="T5"))
+    assert [(x.of, x.to, x.back, round(x.by, 6)) for x in done.stretches] == [("T5", "T6", 0, 0.9)] and done.left == ()
+
+
+@pytest.mark.parametrize("word", [None, CLOSED, "open between rooms", "glazed screen", "not sure"])
+def test_no_other_word_lets_a_wall_cross_a_doorway(word):
+    done = on([SIDE, STUB], says(T5_1=word))
+    assert done.stretches == () and done.left == ()
+
+
+def test_an_outside_wall_is_not_run_through_its_arch():
+    done = on([SIDE, STUB], inside=())
+    assert done == type(done)((SIDE, STUB), (), ())
+
+
+@pytest.mark.parametrize("gap, runs, asked", [(0.44, 0, 0), (0.46, 1, 0), (3.09, 1, 0), (3.11, 0, 1)])
+def test_the_gap_is_as_wide_as_an_opening_may_be(gap, runs, asked):
+    done = on([SIDE, across("T5", 0, 4 - gap, 1.5, 1.6)])
+    assert (len(done.stretches), len(done.left)) == (runs, asked)
+    assert all(x.why == "wider than an opening" and x.through for x in done.left)
+
+
+@pytest.mark.parametrize("y0, y1", [(1.52, 1.62), (1.5, 1.62), (1.55, 1.65)])
+def test_a_stretch_beside_its_line_or_of_another_thickness_is_asked(y0, y1):
+    done = on([STUB, across("T6", 4, 6, y0, y1)])
+    assert done.stretches == () and [x.why for x in done.left] == ["the wall ahead is not in line, or not as thick"]
+
+
+def test_the_words_at_the_two_ends_of_one_opening_must_agree():
+    read = [STUB, across("T6", 4, 6, 1.5, 1.6)]
+    done = on(read, says(T5_1=THROUGH, T6_0="open between rooms"), to(T5_1="T6", T6_0="T5"))
+    assert done.stretches == () and [x.why for x in done.left] == ["the two ends' words disagree"]
+
+
+def test_a_wall_that_crosses_only_part_of_the_end_is_asked():
+    done = on([upright("T8", 1.55, 3, 4, 4.1), STUB])
+    assert done.stretches == () and [x.why for x in done.left] == ["the wall it meets stops part way across its end"]
+
+
+def test_a_label_given_for_a_gap_to_another_wall_is_not_used():
+    done = on([SIDE, STUB, across("T7", 3.8, 3.9, 1.58, 2.5)], leads=to(T5_1="T8"))
+    assert done.stretches == () and [x.why for x in done.left] == ["another wall stands in the gap"]
+
+
+def test_a_new_wall_is_not_run_on():
+    new = Strip("T5", STUB.face_a, STUB.face_b, kept=True)
+    done = on([SIDE, new])
+    assert done.stretches == () and [x.why for x in done.left] == ["a new wall, held with its type"]
