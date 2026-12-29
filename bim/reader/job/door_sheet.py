@@ -5,6 +5,7 @@ wall right through, clipped or painted over.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +20,7 @@ MM = 25.4 / 72
 CUTS = 10                     # pieces of one curve
 DOT_MM = 0.02
 THIN_MM = 0.8                 # a filled bar this thin is a line
+PALE = 0.8                    # of 1: a bar filled in a colour this light is a strip of an area, not a line
 PX_MM = 10                    # pixels in a mm of paper
 DARK = 140                    # of 255: a pixel this dark is ink; a room's colour is lighter
 
@@ -30,11 +32,13 @@ class DoorSheet:
     rules: tuple[Line, ...]               # the straight ones, thin bars down their middle: a table's rules
     words: tuple[Word, ...]
     pixels: np.ndarray                    # grey, PX_MM to the mm
+    areas: frozenset[Line] = frozenset()  # of `drawn`, the sides of a shape filled in the colour of its own edge: an area painted, no line a person sees. A line
+    #                                         drawn on the very same points goes with it: known, and measured before it is changed (P433)
 
-    def lines(self, scale: float) -> list[Line]:
-        """The drawn lines in metres at 1:`scale`, y up."""
+    def lines(self, scale: float, areas: bool = True) -> list[Line]:
+        """The drawn lines in metres at 1:`scale`, y up; with the sides of areas painted, or without."""
         k = scale / 1000
-        return [((a[0] * k, -a[1] * k), (b[0] * k, -b[1] * k)) for a, b in self.drawn]
+        return [((a[0] * k, -a[1] * k), (b[0] * k, -b[1] * k)) for a, b in self.drawn if areas or (a, b) not in self.areas]
 
     def ink(self, scale: float) -> Ink:
         """Whether anything dark is seen at a place (metres, y up), or as near to it as a face may be off."""
@@ -46,6 +50,27 @@ class DoorSheet:
             here = self.pixels[max(0, y - r):max(0, y + r + 1), max(0, x - r):max(0, x + r + 1)]
             return bool(here.size) and int(here.min()) < DARK
         return seen
+
+
+def _shapes(sides: list[Line]) -> list[list[Line]]:
+    """The shapes of one path: a new one starts where a side does not start at the end of the one before, or where that one came back to its start."""
+    out: list[list[Line]] = []
+    for s in sides:
+        if out and math.dist(out[-1][-1][1], s[0]) < 1e-6 and math.dist(out[-1][-1][1], out[-1][0][0]) >= 1e-6:
+            out[-1].append(s)
+        else:
+            out.append([s])
+    return out
+
+
+def _thick(shape: list[Line]) -> float:
+    """How thick a shape is across its longest side: a bar drawn at a slant is as thin as one drawn level."""
+    a, b = max(shape, key=lambda s: math.dist(*s))
+    n = math.dist(a, b)
+    if n == 0:
+        return 0.0
+    off = [((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / n for s in shape for p in s]
+    return max(off) - min(off)
 
 
 def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
@@ -60,7 +85,9 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
         return q.x * MM, q.y * MM
     drawn: list[Line] = []
     rules: list[Line] = []
+    areas: list[Line] = []
     for path in pg.get_drawings():
+        before = len(drawn)
         for item in path["items"]:
             if item[0] == "l":
                 drawn.append((show(item[1]), show(item[2])))
@@ -74,13 +101,16 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
                 sides = list(zip(ps, ps[1:] + ps[:1], strict=True))
                 drawn += sides
                 rules += _middle(ps) or sides
+        fill = path.get("fill")
+        if fill is not None and path.get("color") in (None, fill):
+            areas += [s for shape in _shapes(drawn[before:]) if min(fill) > PALE or _thick(shape) > THIN_MM for s in shape]
     words = []
     for w in pg.get_text("words"):
         (x0, y0), (x1, y1) = show(w[:2]), show(w[2:4])
         words.append((w[4], (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))))
     pm = pg.get_pixmap(matrix=pymupdf.Matrix(PX_MM * MM, PX_MM * MM), colorspace=pymupdf.csGRAY, alpha=False)
     pixels = np.frombuffer(pm.samples, np.uint8).reshape(pm.height, pm.stride)[:, :pm.width]
-    return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels)
+    return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels, frozenset(areas))
 
 
 def read_door_sheets(pdf: Path) -> list[DoorSheet]:
