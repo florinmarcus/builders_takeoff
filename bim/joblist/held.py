@@ -190,7 +190,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
             h.high[now] = high[i][1]
         (lo, hi), thick = rules.new_range(w["external"]), m.walls[now].thickness
         if not lo - rules.EPS <= thick <= hi + rules.EPS:
-            h.note(st, "not_new", f"{thick * 1000:.0f}", "more" if thick > hi else "less", about=(now,))
+            h.note(st, "not_new", f"{thick:.3f}", "more" if thick > hi else "less", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
         h.note(st, "type", about=inside)
         if head:

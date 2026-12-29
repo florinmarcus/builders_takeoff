@@ -515,6 +515,15 @@ def test_no_or_i_dont_know_leaves_the_walls_lines_a_question(key):
     assert any(w.thickness == pytest.approx(0.7) for w in after.both[0].model.walls.values())
 
 
+def test_a_wall_read_a_millimetre_apart_is_one_place_and_one_yes_settles_both():
+    apart = read(d.thick_east(0.7)), read(d.thick_east(0.701))
+    before = run(*apart)
+    asked = [q for q in before.open if q.id == "not_new"]
+    assert len(asked) == 1 and len(asked[0].spots) == 1
+    yes = run(*apart, said={place_of(before, "not_new"): "yes"})
+    assert in_doubt_by(yes, "not_new") == set() and "not_new" not in {q.id for q in yes.open}
+
+
 def test_all_new_does_not_answer_for_a_wall_too_thick_to_be_new():
     thick = read(d.thick_east(0.7))
     before, after = run(thick), run(thick, said={"status||": "new"})

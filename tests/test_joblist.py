@@ -125,7 +125,7 @@ def test_a_wall_too_thick_or_thin_to_be_new_is_held_with_the_room_beside_it(thic
     assert held.refused == [] and any(w.thickness == pytest.approx(thick) and w.status is None for w in held.model.walls.values())
     assert get(li.lines(held), G, li.FLOOR, "Garage").quantity == pytest.approx(17.4)
     said = [x.text for x in held.doubts if x.kind == "not_new"]
-    assert said == [text("not_new", f"{thick * 1000:.0f}", "more" if thick > 0.6 else "less")] and said[0] in [q.cause for q in held.model.questions.values()]
+    assert said == [text("not_new", f"{thick:.3f}", "more" if thick > 0.6 else "less")] and said[0] in [q.cause for q in held.model.questions.values()]
 
 
 def test_a_wall_as_thick_as_a_new_one_may_be_is_not_asked_about():
