@@ -32,6 +32,7 @@ LONGER_M = 0.1               # a tread this much longer than its flight is wide,
 UNEVEN = 0.3                 # a going this much off the middle one of its flight is not alike
 SHARE = 0.3                  # of the smaller of two outlines: more in both, and they are one stair
 BESIDE_M = 0.3               # a line called a tread this near a stair, and in no row, is that stair's doubt
+RAIL_M = 0.15                # a handrail stands this near the stair's side
 STEP_M = 1.6                 # the ends of two rows this near each other, with nothing drawn between them, may be one stair: a landing
 EVEN = 1.5                   # winders share their corner about evenly: the last of them turns no more than this times the most any other does
 SQUARE_DEG = 4.0             # a stair begins and ends square to its flight, but for this
@@ -172,6 +173,7 @@ def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._S
         more.append(NEXT)
     if any(s.deep and not _deep(treads[k], treads[k + 1], s.inner, near, stairs._Sheet(list(sides)))[1] for k, s in enumerate(steps)):
         more.append(CORNER)
+    treads = _to_the_side(treads, steps, sides, rails)
     for _ in range(2):                                         # its last end, then its first
         treads, steps, square = _squared(treads, steps, [*sides, *rails, *rest])
         if not square:
@@ -441,19 +443,25 @@ def _inner(s: Line, t: Line) -> int:
 
 
 def _widened(flight: Sequence[Line]) -> list[Line] | None:
-    """The treads as wide as their flight: from the two beside each other that most of the others are as long as, on both ways. A line cut short, or one that runs on
-    past a side, gets the end the tread before it says. None: no two are alike."""
-    out = list(flight)
-    long = [math.dist(*s) for s in out]
-    pairs = [k for k in range(len(out) - 1) if abs(long[k] - long[k + 1]) <= 2 * stairs.END_M and _square(out[k], out[k + 1])]
+    """The treads as wide as their flight: from the two beside each other that say where most of the others end, and that most are as long as, on both ways. A line cut short, or one
+    that runs on past a side, gets the end the tread before it says. None: no two are alike."""
+    long = [math.dist(*s) for s in flight]
+    pairs = [k for k in range(len(flight) - 1) if abs(long[k] - long[k + 1]) <= 2 * stairs.END_M and _square(flight[k], flight[k + 1])]
     if not pairs:
         return None
-    k = max(pairs, key=lambda k: (sum(abs(n - long[k]) <= ALIKE_M for n in (*long, long[k + 1])), long[k]))
-    for i in range(k + 2, len(out)):
-        out[i] = _fitted(out[i], stairs._moved(out[i - 2], out[i - 1]))
-    for i in range(k - 1, -1, -1):
-        out[i] = _fitted(out[i], stairs._moved(out[i + 2], out[i + 1]))
-    return out
+
+    def on_from(k: int) -> list[Line]:
+        out = list(flight)
+        for i in range(k + 2, len(out)):
+            out[i] = _fitted(out[i], stairs._moved(out[i - 2], out[i - 1]))
+        for i in range(k - 1, -1, -1):
+            out[i] = _fitted(out[i], stairs._moved(out[i + 2], out[i + 1]))
+        return out
+
+    def told(k: int) -> tuple[int, int, float]:
+        there = sum(max(math.dist(p, q) for p, q in zip(s, t, strict=True)) <= ALIKE_M for s, t in zip(flight, on_from(k), strict=True))
+        return there, sum(abs(n - long[k]) <= ALIKE_M for n in (*long, long[k + 1])), long[k]
+    return on_from(max(pairs, key=told))
 
 
 def _square(s: Line, t: Line) -> bool:
@@ -502,6 +510,27 @@ def _squared(treads: Sequence[Line], steps: Sequence[Step], lines: Sequence[Line
         return list(treads), list(steps), False
     new = (best[1], best[2]) if inner == 0 else (best[2], best[1])
     return [*treads, new], [*steps, Step("turn", inner)], True
+
+
+def _to_the_side(treads: Sequence[Line], steps: Sequence[Step], sides: Sequence[Line], rails: Sequence[Line]) -> list[Line]:
+    """Treads drawn up to a handrail go on under it, to the stair's side a little further out. Not towards the flight beside it: that side may be the other flight's."""
+    out = list(treads)
+    for lo, hi in _flights([s.kind == "go" for s in steps]):
+        for e in (0, 1) if hi > lo else ():
+            edge = out[lo][e], out[hi][e]
+            n = math.dist(*edge)
+            if any(0 <= k < len(steps) and steps[k].inner == e for k in (lo - 1, hi)) or max(g.distance_to_segment(t[e], edge) for t in out[lo:hi + 1]) > stairs.TOUCH_M:
+                continue
+            way = g.sub(out[lo][e], out[lo][1 - e])
+            long = [[(g.dot(g.sub(g.midpoint(*s), g.midpoint(*edge)), way) / math.hypot(*way), s) for s in some if g.angle_between_deg(s, edge) <= SQUARE_DEG and _over(s, edge) * min(math.dist(*s), n) >= 0.6 * n]
+                    for some in (rails, sides)]
+            further = [d for d, _ in long[1] if stairs.TOUCH_M < d <= RAIL_M]
+            if further and any(abs(d) <= stairs.TOUCH_M for d, _ in long[0]) and not any(abs(d) <= stairs.TOUCH_M for d, _ in long[1]):
+                by = min(further) / math.hypot(*way)
+                for k in range(lo, hi + 1):
+                    moved = stairs._plus(out[k][e], way, by)
+                    out[k] = (moved, out[k][1]) if e == 0 else (out[k][0], moved)
+    return out
 
 
 def _beside(s: Line, stair: Stair) -> bool:

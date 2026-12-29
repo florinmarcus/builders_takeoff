@@ -385,6 +385,12 @@ def test_a_landing_closed_by_nothing_but_a_cupboard_is_in_doubt():
     assert len(r.stair.flights) == 2 and CORNER in r.doubts
 
 
+def test_a_tread_as_long_as_the_others_but_shifted_does_not_make_the_flight_lean():
+    lines = flight(6, rails=False)
+    r = looked([*lines[:2], ((-0.08, 0.5), (0.82, 0.5)), *lines[3:]])
+    assert r.stair.area == pytest.approx(5 * 0.25 * 0.9) and {round(p[0], 3) for p in r.stair.outline} == {0.0, 0.9}
+
+
 def test_a_landing_closed_on_a_part_of_it_only_is_not_closed():
     assert len(back_and_up([(((-0.1, 1.9), (0.5, 1.9)), NOT)])) == 2
 
@@ -416,6 +422,13 @@ def test_a_tread_drawn_in_one_line_with_the_side_of_the_flight_beside_it():
 def test_a_line_that_is_the_side_all_along_and_is_called_a_tread_is_no_doubt():
     r = looked([*flight(8, rails=False), ((0.9, 0.0), (0.9, 1.75))])
     assert r.doubts == () and r.stair.area == pytest.approx(7 * 0.25 * 0.9)
+
+
+def test_treads_drawn_up_to_a_handrail_go_on_to_the_side_past_it():
+    rail, side = ((0.9, 0.0), (0.9, 1.75)), ((0.98, -0.2), (0.98, 1.75))
+    assert looked(flight(8, rails=False), [(rail, RAIL), (side, SIDE)]).stair.area == pytest.approx(7 * 0.25 * 0.98)
+    assert looked(flight(8, rails=False), [(rail, SIDE), (side, SIDE)]).stair.area == pytest.approx(7 * 0.25 * 0.9)
+    assert looked(flight(8, rails=False), [(rail, RAIL), (side, NOT)]).stair.area == pytest.approx(7 * 0.25 * 0.9)
 
 
 # ---- winders and their corner --------------------------------------------------------------------------------------
