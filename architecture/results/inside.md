@@ -1155,3 +1155,60 @@ Of the 11 outlines measured and not sure, 7 are within 10% and 4 are not.
 On two floors of F-008 they divided the stairs otherwise; a third look settled those, told that two runs with a storey's floor between them are two stairs. That rule was added before the code ran, and it touches no sure outline that is wrong.
 
 **After the run** one fault of the scorer was mended: it showed one false stair on F-008, where a true stair stands and code had measured its neighbour. **Not run:** the opening against the validator, the rooms, the nine-house score. The five houses are known for stairs now: a next blind test needs others.
+
+<a id="result-of-the-stairs-mended"></a>
+## Result of the stairs after the second mend (W1.345)
+
+29 Dec 2026. **Verdict: better than `main`, on known houses only. It proves nothing on a new house**: every floor here was looked at while the code was mended. It is joined to no reading until a second blind test (P430).
+Brief [W1.345](../../requirements/briefs/W1.345.md), its marks and way of counting fixed before any run; [design](../design/bim-reader-job.md#stairs); [ADR 0154](../../decisions/0154-every-row-of-treads-is-its-own-stair.md).
+
+Both codes on the same words, 25 floors of ten houses, 40 stairs, 56 flights. The two readings give the same counts for each code, but for one word on P-009.
+
+| Mark | Needed | `main` before (8a32270) | New code | |
+|---|---|---|---|---|
+| a) flights found | 85% | 43 of 56 (77%) | 56 of 56 | holds |
+| b) sure outlines within 10% | all | 17 of 18 (reading 2: 17 of 17) | 33 of 33 | holds |
+| c) outlines sure, of all stairs | 60% | 18 of 40 (reading 2: 17) | 33 of 40 (82%) | holds |
+| d) held as a stair and is none | 0 | 0 | 0 | holds |
+| e) neither a sure outline nor a question of its own | 0 | 7 | 0 | holds |
+| f) right by `main`, lost by the new code | 0 | - | 0 | holds |
+
+| House | Flights | Sure, of all | Furthest out of the sure |
+|---|---|---|---|
+| F-005 | 6 of 6 | 3 of 4 | 2.1% |
+| F-007 | 4 of 4 | 1 of 2 | 1.5% |
+| F-009 | 4 of 4 | 4 of 4 | 0.9% |
+| F-011 | 5 of 5 | 2 of 4 | 0.3% |
+| F-012 | 4 of 4 | 4 of 4 | 1.4% |
+| P-003 | 16 of 16 | 5 of 8 | **8.0%** |
+| P-009 | 2 of 2 | 2 of 2 | 1.8% |
+| P-011 | 4 of 4 | 2 of 2 | 1.3% |
+| P-012 | 3 of 3 | 2 of 2 | 1.2% |
+| F-008 | 8 of 8 | 8 of 8 | 1.6% |
+
+**In floor area**, reading 1: the 33 sure stairs are 99.4 m2; ours is 0.6 more net, 1.0 off gross. All 40: 122.5 m2, 0.5 net, 1.6 gross. By house the most is P-003: 0.9 of 27.9 m2, all of it too much; the next F-007, 0.3 of 6.3.
+
+**P-003 is close to the limit.** Its five sure outlines are 5.5% to 8.0% out: 100 to 150 mm in the depth of a landing, where more than one line could be the wall, or one step too many on a tread line that runs through both flights.
+
+**The seven that are questions:** the width is not certain (5), a tread is missing under something drawn over it (3; one stair has both), and all seven are measured: six within 8%, one 10.7% out, so the question there is right (P432).
+There is one question about no stair: the steps beside a pool on F-012, as before.
+
+**What each mend bought**, reading 1, one after the other. Each is general, with a drawn case:
+
+| Code | Flights | Sure and right, of the sure | Sure, wrong |
+|---|---|---|---|
+| `main` before | 43 | 17 of 18 | P-009 12% |
+| rows by themselves (P-003, F-008) | 54 | 26 of 30 | four: P-003 10.5%, P-009 12%, F-008 16% and 63% |
+| the landing's far side (P-011) | 54 | 28 of 31 | three |
+| a tread in pieces, or in one line with a side (P-012) | 55 | 30 of 33 | three |
+| the square end (P-009) | 55 | 31 of 33 | F-008, two |
+| the corner must be drawn | 55 | 31 of 33 | F-008, two: no score changes, two drawn cases do |
+| a handrail is not the side (F-008) | 55 | 32 of 33 | F-008 60% |
+| the last step past the cut line (F-008) | 56 | 33 of 33 | none |
+| a flight hidden past the cut line is a question | 56 | 33 of 33 | none: no score changes |
+
+**Read it as a warning too.** Several mends rest on one house or two, and more stairs found alone made more silent mistakes until the later mends took them away. The last row was added because one stair was right by one word of the AI only: with that word taken away it was sure and 60% out; now it is a question.
+A new house may hold a cause not seen here.
+
+**The words.** The prompt and the lines offered did not change. The 11 floors of W1.340 ran on its saved words. W1.326's words were lost, so its 14 floors got 80 new blind looks (20 places, two looks, two readings), made once, none refused. No place needed a look for this change.
+**Not run:** the opening against the validator on these houses, the rooms, the nine-house score. No score of a take-off can change: nothing calls this code.
