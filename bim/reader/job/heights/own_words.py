@@ -23,7 +23,7 @@ A_STOREY = re.compile(r"\b(?:floors?|flr)\b|\blevel\s*\d{1,2}(?![\d.])", re.IGNO
 UNDER = (r"(?<![a-z])(?:under\s?side|u\s?/\s?s|u\.s\.)\s*(?:of\s+)?(?:(?:the|new|proposed|finished|next|upper|main|flat|pitched|first|second|third|1st|2nd|3rd)\s+)*"
          r"(?:floors?|roof|storey)(?![a-z])(?!\s*-?\s*(?:lights?|windows?|hatch(?:es)?)(?![a-z]))")
 CEILINGS_LEVEL = re.compile(rf"{CEILING_WORD.pattern}|(?<![a-z])soffits?(?![a-z])|{UNDER}", re.IGNORECASE)      # what the top of a room is called, where a level is asked for
-NAMES_NOTHING = re.compile(r"(?<![a-z])(?:levels?|lvl|aod|datum|height|ht|mm|m|at|approx)(?![a-z])\.?", re.IGNORECASE)      # in "Level +2.400m AOD" no word says of what
+NAMES_NOTHING = re.compile(r"(?<![a-z])(?:levels?|lvl|aod|a\.o\.d|datum|height|ht|mm|m|at|approx)(?![a-z])\.?", re.IGNORECASE)      # in "Level +2.400m AOD" no word says of what
 HERE = "#"                                                   # where the number itself stands among its own words
 BEFORE_NUMBER = rf"(?=\s*[\d{HERE}])"
 LIMIT = (r"(?:(?<![a-z])(?:min(?:imum)?|max(?:imum)?|at\s+(?:least|most)|(?:less|more|lower|higher|greater|smaller)\s+than|(?:not|no)\s+(?:under|over|below|above)|exceed(?:s|ing)?"
@@ -89,7 +89,7 @@ def names_ceiling(x: PrintedNumber) -> bool:
     """Do words say this level is a ceiling's? Its own; or, where they name nothing, those beside it. For one that is not `denied`."""
     if _said(x.text, x.metres, CEILINGS_LEVEL) == "ceiling":
         return True
-    return not re.search(r"[a-z]{2}", NAMES_NOTHING.sub(" ", x.text), re.IGNORECASE) and _said_beside(x, CEILINGS_LEVEL)
+    return not re.search(r"[a-z]", NAMES_NOTHING.sub(" ", x.text), re.IGNORECASE) and _said_beside(x, CEILINGS_LEVEL)
 
 
 def _said_beside(x: PrintedNumber, ceiling: re.Pattern) -> bool:

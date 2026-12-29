@@ -637,7 +637,7 @@ def test_a_storeys_height_from_a_level_needs_the_ceilings_word_too():
 
 @pytest.mark.parametrize("words, beside", [
     ("+2.400", ()), ("Level 2.400", ()), ("2.400 AOD", ()), ("top of upstand 2.400", ()), ("toe 2.400", ()), ("Copings 2.400", ()), ("Zorb 2.400", ()), ("u/s of rooflight 2.400", ()), ("U/S roof light 2.400", ()),
-    ("u/s of duct 2.400", ()), ("top of upstand 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
+    ("u/s of duct 2.400", ()), ("top of upstand 2.400", ("Ceiling",)), ("T.O.W. +2.400", ("Ceiling",)), ("T/W 2.400", ("Ceiling",)), ("T 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
 def test_a_level_no_word_calls_a_ceiling_is_assumed_and_asked_with_both_levels_as_printed(words, beside):
     got = from_levels(words, beside, rest="K1")
     assert got.heights == [] and got.rest is None and [(h.rooms, h.metres, h.basis) for h in got.assumed] == [(("RM1",), 2.4, Basis.ASSUMED)]
@@ -645,7 +645,7 @@ def test_a_level_no_word_calls_a_ceiling_is_assumed_and_asked_with_both_levels_a
     assert len(asked) == 1 and all(w in asked[0]["text"] for w in (repr(words), "'FFL 0.000'", "Kitchen", "2.400 m", "assumed", "ceiling"))
 
 
-@pytest.mark.parametrize("words", ["+2.400", "Level +2.400", "2.400m AOD"])
+@pytest.mark.parametrize("words", ["+2.400", "Level +2.400", "2.400m AOD", "2.400m A.O.D.", "LVL. +2.400", "at 2.400 m"])
 def test_a_ceiling_word_beside_a_level_that_names_nothing_is_its_own(words):
     assert [h.metres for h in from_levels(words, ("FCL",)).heights] == [2.4]
 
