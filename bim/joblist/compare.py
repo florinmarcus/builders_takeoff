@@ -214,15 +214,15 @@ def _weaker(r: Row, pairs: dict[str, str], where: str) -> list[Doubt]:
     if r.other is None:
         return []
     said = (*r.line.doubts, *r.line.own)
-    had, places, out = {bare(d.text): d.text for d in said if not d.settled}, {d.place for d in said if d.place}, []
+    had, places, out = {bare(d): d.text for d in said if not d.settled}, {d.place for d in said if d.place}, []
     about, own = (r.line.room,) if r.line.room else (), []
     for d in r.other.own if r.line.what == TOTAL else r.other.doubts:
         doors = {pairs[i] for i in d.about if i in pairs and i in r.other.elements} if r.line.item in A_DOOR else ()
-        if not d.about_item(r.line.item) or (doors and not doors & set(r.line.elements)) or (d.place in places and (d.settled or bare(d.text) in had)):
+        if not d.about_item(r.line.item) or (doors and not doors & set(r.line.elements)) or (d.place in places and (d.settled or bare(d) in had)):
             continue
-        if bare(d.text) in had:                               # the same words of another place: the line says them once, and the place is asked about too
+        if bare(d) in had:                               # the same words of another place: the line says them once, and the place is asked about too
             if d.place:
-                out.append(replace(d, kind="second", of=d.asks, storey=r.line.storey, text=had[bare(d.text)], about=about))
+                out.append(replace(d, kind="second", of=d.asks, storey=r.line.storey, text=had[bare(d)], about=about))
         else:
             if d.waits:
                 own.append(d.text)

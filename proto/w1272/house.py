@@ -5,7 +5,7 @@
 ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "date"}, ..]}, in the order they were given, as the page of questions saves it;
 a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
-HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json], [..]],
+HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json, openings.json], [..]],
 "by_eye": [what a look at other sheets adds], "sheet", "page"}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
 "notes": [what a person must know of this one house, printed on the first sheet]}.
 "sheet" and "page" stand on a storey when it has its own (W1.294); a storey with none has the house's. A house needs none of its own when every storey has one.
@@ -58,7 +58,9 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     the sheets, boxes, storeys and scale itself (W1.274) can feed it."""
     out = []
     for s in house["storeys"]:
-        out.append(held.Reading(s["name"], *(json.loads(Path(f).read_text()) for f in s["readings"][n]), s["scale"], *sheet(house, s),
+        answers, doors = (json.loads(Path(f).read_text()) for f in s["readings"][n][:2])
+        found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.368)
+        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text()) if found else None,
                                 seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
     return out
 
@@ -230,7 +232,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
             z = y or x
             changes.append({"by": name, "storey": z.storey, "item": z.item, "what": z.what, "before": said(x), "after": said(y), "number": None if not x or not y else [x.quantity, y.quantity]})
     storeys = [s["name"] for s in house["storeys"]]
-    missing = needs.not_measured(lines, storeys) + needs.left_out(both[0])
+    missing = needs.not_measured(lines, storeys, looked=both[0].looked) + needs.left_out(both[0])
     fault = []
 
     def check(name: str, ok: bool, said: str = "") -> None:
@@ -251,7 +253,9 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     counted = Counter(e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) for e in x.elements)
     doors = {i for i, o in a.openings.items() if o.kind == "door"}
     check("every door held is counted once", set(counted) == doors and set(counted.values()) <= {1}, f"{len(doors)} doors")
-    marks = Counter(o.mark for o in a.openings.values() if o.mark)
+    seen = Counter(e for x in lines if x.item == li.WINDOW for e in x.elements)
+    check("every window held is counted once", set(seen) == {i for i, o in a.openings.items() if o.kind == "window"} and set(seen.values()) <= {1}, f"{len(seen)} windows")
+    marks = Counter(o.mark for o in a.openings.values() if o.mark and o.kind == "door")
     check("no door tag twice", max(marks.values(), default=1) == 1, f"{sorted(marks)}")
     roomed = {x.room for x in lines if x.item == li.FLOOR and x.room}
     asked = {e for d in both[0].doubts if d.kind in ("stair", "scrap", "all_hole") for e in d.about}
@@ -291,7 +295,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         n = sum(x.number in y for y in waiting) if x.said else 0
         if n:
             changes.append({"by": "your answers", "storey": "", "item": f"Question {x.number}: {x.said[0].lower() + x.said[1:]}", "what": f"{n} lines waited for it", "before": "waiting", "after": "no longer waiting", "number": None})
-    unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
+    unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.WINDOW) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
     out.mkdir(parents=True, exist_ok=True)
     (out / "list.json").write_text(json.dumps({
         "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *(f"{x}, page {page} ({', '.join(on)}), scale {how}" for (x, page, how), on in scales.items())],
