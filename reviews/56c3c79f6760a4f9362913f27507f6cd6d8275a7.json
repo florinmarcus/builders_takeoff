@@ -1,0 +1,72 @@
+{
+  "tree": "56c3c79f6760a4f9362913f27507f6cd6d8275a7",
+  "head": "42eae1df86fbb1fe081e26ea88f91e3a96678744",
+  "base": "91b940451c7a816237ac8f5a75e437df07effd66",
+  "branch": "claude/bim-w1.315",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T09:52:42Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.315.md",
+    "requirements/briefs/W1.314.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/reader/job/door_by_tag.py",
+        "bim/reader/job/door_offer.py",
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_words.json",
+        "bim/reader/job/doors.py",
+        "tests/test_doors_by_tag.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 62.7,
+      "tokens": {
+        "input": 500018,
+        "output": 9006
+      },
+      "turns": 23
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "decisions/0138-a-tag-with-no-door-is-a-place-asked-about.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/prompts/doors.v2.md",
+        "requirements/briefs/W1.314.md",
+        "requirements/briefs/W1.315.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 37.6,
+      "tokens": {
+        "input": 364477,
+        "output": 5402
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 100.4,
+  "tokens": {
+    "input": 864495,
+    "output": 14408
+  }
+}
