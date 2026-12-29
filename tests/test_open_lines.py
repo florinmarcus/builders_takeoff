@@ -152,6 +152,15 @@ def test_only_the_stretch_two_spaces_share_goes_not_the_one_beside_a_third(print
     assert sorted(areas(done)) == [2.26, 9.61]
 
 
+@pytest.mark.parametrize("off", [0, 0.008])
+@pytest.mark.parametrize("printed", [None, 8.76])
+def test_two_nibs_that_face_each_other_a_hair_out_of_line_cut_no_room(off, printed):
+    """Each has its own line to the other: two lines, 8 mm apart, and no space between them."""
+    model, _ = held(*ring(3, 3), (0, 0.4, 1.5, 1.6), (2.6, 3, 1.5 + off, 1.6 + off))
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, printed)))
+    assert areas(done) == [8.92] and len(opened(model)) == 2
+
+
 def test_a_glass_screen_drawn_there_is_never_taken():
     model, _ = held(*ring(3, 3))
     screen = [ClosingLine((0, 1.5), (3, 1.5), "other", "S1")]

@@ -69,18 +69,21 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
         for i, r in enumerate(regions):
             if said[i].names:
                 continue
-            beside = {k: e for e in sum(r.loops, ()) if e.kind == "open"
-                      and (k := across(e, regions)) is not None and k != i
-                      and said[k].names and said[k].area is not None and not fits(regions[k].area, said[k].area)}
+            said_open = [c for c in lines if c.kind == "open"]
+            beside = [k for k, o in enumerate(regions) if k != i and said[k].names and said[k].area is not None
+                      and not fits(o.area, said[k].area) and _shared(r, o, said_open)]
             whole += [(i, k) for k in beside if fits(regions[k].area + r.area, said[k].area)]
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
         proven = sure is not None
         if sure is None and (sure := _loose(regions, said, walls, lines)) is None:
             return Opened(tuple(regions), tuple(gone), tuple(joined))
         cut = [s for _, s in _shared(regions[sure[0]], regions[sure[1]], lines)]
+        left = [piece for c in lines for piece in _without(c, cut)]
+        if left == lines:                                     # nothing to take: never round again on the same lines
+            return Opened(tuple(regions), tuple(gone), tuple(joined))
         gone += cut
         joined += [] if proven else cut
-        lines = [piece for c in lines for piece in _without(c, cut)]
+        lines = left
 
 
 def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[Wall], lines: Sequence[ClosingLine]) -> tuple[int, int] | None:
@@ -103,12 +106,12 @@ def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[W
 
 def _shared(r: Region, o: Region, lines: Sequence[ClosingLine]) -> list[tuple[ClosingLine, Line]]:
     """The stretches of these lines with one space on one side and the other on the other. One edge of a space may have two spaces behind
-    it, so it is not the edge that counts but what both have of it."""
+    it, so it is not the edge that counts but what both have of it. Two ends that face each other give two lines, a hair apart: both count."""
+    mine, theirs = ([e for e in sum(x.loops, ()) if e.kind in GAPS and any(_on(e, c) for c in lines)] for x in (r, o))
     out = []
-    mine, theirs = ([e for e in sum(x.loops, ()) if e.kind in GAPS] for x in (r, o))
-    for c in lines:
-        way = (c.start, c.end)
-        for e, f in ((e, f) for e in mine if _on(e, c) for f in theirs if _on(f, c)):
+    for e, f in ((e, f) for e in mine for f in theirs if max(g.distance_to_line(p, (e.start, e.end)) for p in (f.start, f.end)) <= BESIDE_M):
+        for c in (c for c in lines if _on(e, c) or _on(f, c)):
+            way = (c.start, c.end)
             (a0, a1), (b0, b1) = (sorted(_along(p, way) for p in (x.start, x.end)) for x in (e, f))
             if min(a1, b1) - max(a0, b0) > FIT_M / 10:
                 out.append((c, (_point(way, max(a0, b0)), _point(way, min(a1, b1)))))
