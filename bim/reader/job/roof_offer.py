@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from bim.bimmodel import BimModel, RoofIn, RoofPart, RoofPartIn, RoofSide, Source, Value
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import UNANSWERED, Basis, Refused
-from bim.bimmodel.roof_rules import MEET_DEG, fall, off_pitch, pitch_beside, shared_with
+from bim.bimmodel.roof_rules import MEET_DEG, fall, off_pitch, pitch_beside, roof_cover, shared_with, sides_shared
 from bim.reader.job.pitches import PitchRead
 from bim.reader.job.roof_sides import Part, RoofPicks
 
@@ -43,7 +43,18 @@ class RoofReport:
 def offer_roof(model: BimModel, name: str, picks: RoofPicks, pitches: Mapping[str, PitchRead], source: Source, *, person: bool = False) -> RoofReport:
     """Adds the roof and closes it. Whatever is in doubt is held with a question, never left out in silence. `person`: a person picked the sides, or
     said yes to them; else they are the AI's, and a guess."""
-    problems, shape = list(picks.problems), SHAPE if person else IS_THIS
+    shape = SHAPE if person else IS_THIS
+    if _guessed(picks):                       # closed with a question whatever is wrong: a trial on a copy says what, so that the one question can say it too
+        trial = copy.deepcopy(model)
+        _put(trial, name, picks, pitches, source, person, shape)
+        if name in trial.roofs and (gap := roof_cover(trial.roofs[name], _parts(trial, name))):
+            shape = f"{shape} In metres on the plan: {gap.message}"
+    return _put(model, name, picks, pitches, source, person, shape)
+
+
+def _put(model: BimModel, name: str, picks: RoofPicks, pitches: Mapping[str, PitchRead], source: Source, person: bool, shape: str) -> RoofReport:
+    """The adds and the close, with `shape` as the one question on the shape."""
+    problems = list(picks.problems)
     refused = None
     if picks.outline:
         doubt = None if person and not picks.outline_guessed else _ask(model, shape, name)
@@ -76,9 +87,16 @@ def offer_roof(model: BimModel, name: str, picks: RoofPicks, pitches: Mapping[st
             problems.append(f"{p.name}: {_said(got)}{_named(got, held)}")
         else:
             held[p.name] = got.id
-    guessed = picks.outline_guessed or any(p.guessed for p in picks.parts)
-    problems += _close(model, name, shape, bool(problems), guessed, held)
+    problems += _close(model, name, shape, bool(problems), _guessed(picks), held)
     return RoofReport(held, tuple(problems))
+
+
+def _guessed(picks: RoofPicks) -> bool:
+    return picks.outline_guessed or any(p.guessed for p in picks.parts)
+
+
+def _parts(model: BimModel, name: str) -> list[RoofPart]:
+    return [p for p in model.roof_parts.values() if p.roof == name]
 
 
 def _has_a_roof(model: BimModel, dormer: RoofPartIn, own: Sequence[RoofPartIn]) -> bool:
@@ -134,12 +152,17 @@ def _across(p: Part, piece: tuple[tuple[float, float], tuple[float, float]], kin
 
 
 def _close(model: BimModel, name: str, shape: str, doubted: bool, guessed: bool, held: Mapping[str, str]) -> list[str]:
-    """Closed as it is when nothing is wrong, else with a question on its shape. The pitches were settled before."""
-    refused = None if doubted or guessed else _bad(model.close_roof(name))
-    if refused is None and not (doubted or guessed):
+    """Closed as it is when nothing is wrong, else with a question on its shape. The pitches were settled before. A close with a question runs no check on
+    the cover or the shared sides, so for a side that is a guess both are asked here, each by itself: the first does not hide the second."""
+    if guessed:
+        parts = _parts(model, name)
+        refused = [roof_cover(model.roofs[name], parts), sides_shared(parts)]
+    else:
+        refused = [None if doubted else _bad(model.close_roof(name))]
+    if not (doubted or guessed or any(refused)):
         return []
     again = _bad(model.close_roof(name, _ask(model, shape, name)))
-    return [f"whole roof: {_said(r)}{_named(r, held)}" for r in (refused, again) if r]
+    return [f"whole roof: {_said(r)}{_named(r, held)}" for r in (*refused, again) if r]
 
 
 # ---- pitches ----------------------------------------------------------------------------------------------------

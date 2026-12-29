@@ -353,6 +353,36 @@ def test_a_side_the_ai_says_is_missing_is_closed_as_a_guess_with_a_question():
     assert t.plan_area.number == pytest.approx(80, abs=0.01) and t.plan_area.basis is Basis.ASSUMED
 
 
+@pytest.mark.parametrize("person", [False, True])
+@pytest.mark.parametrize("left_out, area", [("S1", 24), ("S2", 16), ("S3", 24), ("S4", 16)])
+def test_a_side_that_is_missing_does_not_hide_a_slope_that_is_left_out(left_out, area, person):
+    """W1.341: a side said to be missing closed the roof with a question before any check of the whole roof ran."""
+    lines, i = hipped()
+    i["ne"] = "missing"
+    a = answer(i)
+    del a["parts"][left_out]
+    m, report = held(read_picks(a, lines, 100), person=person)
+    said = f"{area}.00 m2 of the outline is in no slope or flat, near ("
+    assert sum(said in p for p in report.problems) == 1
+    assert any("sides-shared" in p for p in report.problems)          # the first refusal does not hide the second
+    (q,) = m.questions.values()                                       # still one question, and the person sees the gap in it
+    assert said in q.cause and q.cause.startswith("Part of the roof's shape" if person else "Is this the roof?")
+    t = qty.roof_totals(m, "house")
+    assert t.plan_area.number == pytest.approx(80 - area, abs=0.01)   # the number held is the one held before
+    assert (t.plan_area.basis, t.plan_area.question) == (Basis.ASSUMED, q.id)
+
+
+@pytest.mark.parametrize("person", [False, True])
+@pytest.mark.parametrize("side", ["ne", "ridge", "outline"])
+def test_a_missing_side_with_nothing_left_out_says_nothing_new(side, person):
+    lines, i = hipped()
+    a = answer(i | {side: "missing"}) if side != "outline" else answer(i) | {"outline": [[i["north"], "missing", i["south"], i["west"]]]}
+    m, report = held(read_picks(a, lines, 100), person=person)
+    assert report.problems == ()
+    assert len(m.questions) == 1 and all("m2" not in q.cause for q in m.questions.values())
+    assert qty.roof_totals(m, "house").plan_area.number == pytest.approx(80, abs=0.01)
+
+
 def test_a_missing_side_of_the_outline_makes_the_whole_roof_a_guess():
     lines, i = hipped()
     a = answer(i)
