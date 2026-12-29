@@ -182,6 +182,11 @@ def test_a_long_house_and_a_small_flat_are_both_a_houses_size(tmp_path, wide, de
     assert (got.scale, got.known) == (scale, "stated"), got.how
 
 
+def test_a_raised_2_on_the_sheet_is_no_number_of_a_bar(tmp_path):                               # "m" and its raised 2 come as two pieces of text
+    got = scale_on(Sheet().house(60, 70, 50).bar(60, 240, 50).words(200, 240, "\u00b2").words(360, 280, "1:50 @ A3"), tmp_path)
+    assert (got.scale, got.known) == (50, "checked"), got.how
+
+
 def test_a_scale_cut_in_two_pieces_of_text_is_one(tmp_path):
     assert scale_on(Sheet().house(60, 70, 50).words(360, 280, "Scale").words(368, 280, "1:").words(371, 280, "50 @ A3"), tmp_path).scale == 50
 

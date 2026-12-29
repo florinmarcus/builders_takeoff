@@ -295,7 +295,7 @@ def scale_bars(sheet: LevelSheet) -> list[float]:
     rows: dict[int, list[tuple[float, float]]] = {}
     for t in sheet.texts:
         digits = t.text.lower().removesuffix("metres").removesuffix("mm").removesuffix("m").strip()
-        if not t.turned and digits.replace(".", "", 1).isdigit():
+        if not t.turned and digits.replace(".", "", 1).isdecimal():
             rows.setdefault(round(t.centre[1]), []).append((t.centre[0], float(digits)))
     out = []
     for y, row in sorted(rows.items()):
