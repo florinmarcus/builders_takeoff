@@ -1270,6 +1270,8 @@ The two too many on P-003 were there before. P-012 also holds seven and eight do
 the AI said "not a door" when first asked and "cannot tell" when asked again, so a door is held there, with a question: one too many (P663).
 Two more readings have one labelled gap each that is not run on, a question each. All other walls, rooms and doors are the same to the last figure.
 
+**Main moved once more** before the push (W1.354, a thickness inside the drawing's noise). Walls and rooms ran again: 43 readings the same to the last figure; the three of P-009 that main changed are the same with and without this change, doors too.
+
 **What it does not show.** Fresh houses: none, all these floors are known. A stretch in line with another: no inside case among them. The ten doors were found in reading 1 without the rule: what it mends is a trace that stops short.
 
 <a id="result-of-the-stairs-mended"></a>
