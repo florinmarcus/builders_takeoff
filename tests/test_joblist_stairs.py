@@ -18,7 +18,6 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import nrm
 from bim.joblist.stairs import Seen, seen
-from bim.reader.job.stair_labels import Found
 
 G, F, S = "Ground floor", "First floor", "Second floor"
 
@@ -141,6 +140,8 @@ def test_the_question_of_the_opening_can_be_answered_and_a_no_leaves_the_doubt()
 
 
 def test_the_stairs_step_saves_the_stair_and_its_well_as_one():
+    pytest.importorskip("numpy")                              # the drawing reader needs the bim group; the list does not
+    from bim.reader.job.stair_labels import Found
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "proto" / "w1232"))
     import stairs as step
     found = [Found((0, 0, 1, 1), None, True, False, ("no row",))]
