@@ -12,7 +12,7 @@ firm look (Florin, 26 Dec).
 | Step | What a firm gets | For | State |
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
-| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built. Rooms: the blind test on unseen new houses decides (W1.321). Inside doors: about two in three found on unseen floors, the weak spot (W1.328). Answers that take a false wall out: W1.327 |
+| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built. Rooms: [38% right on eight unseen houses](../architecture/results/blind-test.md), 68% on known ones: the scale (W1.335), then room edges (W1.336) and names (W1.337); then a second blind test. Inside doors: about two in three found on unseen floors, the weak spot (W1.328). Answers that take a false wall out: W1.327 |
 | 3 | wall areas and wall finishes, from one height a storey | both | **started**: areas where a height was read on a sheet (W1.293, W1.295); most walls that wait stand beside a room with no height (P351). How we measure: [one page](../architecture/design/measuring.md). Heights off the sheets as a step of the product: W1.332. What the walls are made of: W1.333 |
 | 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | **started in part**: windows and outside doors W1.325; the stair and its opening W1.326; outside walls so far by hand, now W1.331; the roof tried twice and stopped, a third way is W1.330; floor build-ups: the areas, what they are made of is W1.333 |
 | 5 | drawings that are pictures; foundations, kitchens and the rest, by money | both | not started; pictures and altered houses parked until new houses drawn as lines are finished (Florin, 29 Dec) |
@@ -103,19 +103,24 @@ becomes a question.
 | W1.315 | A door the schedule names and the plan shows no swing for, offered at its tag (after W1.314) | developer | stopped by its own mark (29 Dec): 4 of 7 marked places offered, 5 were needed; PR #237 closed, not merged |
 | W1.317 | The draft take-off, laid out for an estimator | developer | stopped (29 Dec) at two "fix first"; W1.322 in its place |
 | W1.318 | Windows and outside doors, found in the outside walls and not by counting tags | developer | stopped (29 Dec) at two "fix first"; W1.325 in its place |
-| W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) | developer | stopped (29 Dec) at two "fix first"; W1.327 in its place |
+| W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) ([brief](briefs/W1.319.md)) | developer | stopped (29 Dec) at two "fix first"; W1.327 carries it on |
 | W1.320 | The stair and its opening, found on the plan (P321) | developer | stopped by its own mark (29 Dec): 20 of 23 flights found, 12 of 18 outlines within 10%, twice; W1.326 tries another way |
-| W1.321 | [Blind test](../architecture/design/evals.md#which-jobs-may-we-tune-on) of the drawing reader on eight unseen new houses, beside the five known ones, code frozen | reviewer | running (29 Dec): the rehearsal is done, the marks are locked |
-| W1.322 | W1.317's step with no doubt lost | developer | running (29 Dec) |
-| W1.323 | Each planning job delivered is checked before the blind test: is it the kind we asked for? | reviewer | running (29 Dec) |
+| W1.321 | [Blind test](../architecture/results/blind-test.md) of the drawing reader on eight unseen new houses, beside the five known ones, code frozen | reviewer | done (29 Dec): **fitted to the known houses**, 38% of rooms right against 68%; the scale alone cost four houses |
+| W1.322 | W1.317's step with no doubt lost | developer | done (29 Dec): PR #242; run on six real houses, 1,345 lines, none lost; hard to use as it is: W1.334 |
+| W1.323 | Each planning job delivered is checked before the blind test: is it the kind we asked for? | reviewer | eight of twelve new houses fitted (29 Dec); the next set waits |
 | W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | done (29 Dec): PR #240 |
 | W1.325 | W1.318's openings, its open review points mended: 148 of 156 held on five known houses, the mark is 95% | developer | running (29 Dec) |
 | W1.326 | The stair, second way: code offers the lines, the AI says by id which are treads, code measures | developer | running (29 Dec) |
-| W1.327 | W1.319's two parts, one open fault mended | developer | running (29 Dec) |
+| W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |
 | W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
 | W1.335 | The scale of each drawing on a sheet, proved on its own lines ([brief](briefs/W1.335.md)) | developer | written (29 Dec); marks (a), (b) and (e) missed, [the numbers](../architecture/design/bim-reader-job.md#page-scale); Florin decides the merge |
-| W1.329 | The six steps say where we are | manager | this change (29 Dec) |
+| W1.329 | The six steps say where we are | manager | done (29 Dec): PR #241 |
 | W1.330 | The roof, third way: join the pieces of a side, an id for every line, the pitch off any sheet (P354, P355) | developer | started (29 Dec) |
 | W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
 | W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
 | W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | started (29 Dec) |
+| W1.334 | The draft take-off says each question once; no doubt from a "do not scale" note (P375) | developer | started (29 Dec) |
+| W1.335 | Each drawing on a sheet has its own scale, proved before it is used | developer | started (29 Dec), first of all |
+| W1.336 | Rooms joined, split or cut at an open line | developer | started (29 Dec) |
+| W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
+| W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | this change (29 Dec) |

@@ -74,11 +74,6 @@ def test_what_is_ours_to_build_is_never_asked_and_stands_on_the_not_measured_pag
     assert any(x.name == need for x in needs.not_measured(w.lines, [G]))
 
 
-def test_what_an_answer_leaves_to_us_stands_on_the_not_measured_page_too():
-    w = run(asks=[ask(1, ak.SCALING, "yes")], said={"ask 1": "no"})
-    assert any(x.name == "Sizes checked against the printed ones" for x in needs.left_out(w.both[0])) and "not_scaled" not in {q.id for q in w.open}
-
-
 # ---- an answer settles only what its question said ------------------------------------------------------------
 
 TWO_DOUBTS = d.door(1, "P", (5.05, 1.0), doubts=["the wall is drawn right through", "tags D1 and D2 both stand at it"])
@@ -219,9 +214,9 @@ def test_inside_a_question_the_place_with_most_in_doubt_comes_first():
 def test_the_question_that_can_change_most_lines_comes_first_and_one_that_changes_none_last():
     a = printed(d.ground(), ("Lift", 6.5, 3.0))
     a["rooms"]["R2"]["names"], a["names_read"] = [], a["names_read"][:2] + a["names_read"][3:]
-    w = run(read(a, d.doors(CHECK)), asks=[ask(1, ak.SCALING, "yes")])
+    w = run(read(a, d.doors(CHECK)), asks=[ask(1, ak.APART, "in", rooms=((G, "Garage"),))])
     assert [q.id for q in w.open] == ["ask 1", "lift_in", "door", "ceiling", "no_name", "open_plan", "type", "finish", "status"]
-    assert w.open[0].id == "ask 1" and {q.id for q in w.open[-2:]} == {"finish", "status"} and all(not q.lines for q in w.open[-2:])
+    assert {q.id for q in w.open[-2:]} == {"finish", "status"} and all(not q.lines for q in w.open[-2:])
 
 
 # ---- what an answer does ---------------------------------------------------------------------------------------
@@ -441,7 +436,7 @@ def test_an_answer_that_is_no_choice_is_an_error():
 def test_an_answer_that_names_nothing_we_asked_stops_the_run_and_says_which(answer, says):
     pair = (read(doors=TWO_CHECKS),) * 2
     with pytest.raises(ValueError) as e:
-        an.play(pair, [ask(1, ak.SCALING, "yes")], (), [an.Answer("ask 1", {"ask 1": "yes"}), answer])
+        an.play(pair, [ask(1, ak.APART, "in", rooms=((G, "Garage"),))], (), [an.Answer("ask 1", {"ask 1": "in"}), answer])
     assert says in str(e.value)
 
 
@@ -476,11 +471,11 @@ def test_a_small_space_is_asked_about_only_when_the_readings_are_apart_by_enough
 
 def test_each_answer_says_which_lines_it_changed_from_what_to_what():
     pair = (read(doors=TWO_CHECKS),) * 2
-    _, steps = an.play(pair, [ask(1, ak.SCALING, "yes")], (), [an.Answer("ask 1", {"ask 1": "yes"}, 4.0), an.Answer("door", {f"door|{G}|D1": "no", f"door|{G}|D2": "size"}, 9.0), an.Answer("status", {"status||": "new"})])
-    assert [(s.asked, s.chosen) for s in steps] == [(steps[0].work.asks[0].text, (steps[0].work.asks[0].says["yes"],)), ("Is this door right?", ("No door there", "A door, but of another size")), ("Is all of this new work?", ("Yes, all new",))]
+    _, steps = an.play(pair, [ask(1, ak.APART, "in", rooms=((G, "Garage"),))], (), [an.Answer("ask 1", {"ask 1": "in"}, 4.0), an.Answer("door", {f"door|{G}|D1": "no", f"door|{G}|D2": "size"}, 9.0), an.Answer("status", {"status||": "new"})])
+    assert [(s.asked, s.chosen) for s in steps] == [(steps[0].work.asks[0].text, (steps[0].work.asks[0].says["in"],)), ("Is this door right?", ("No door there", "A door, but of another size")), ("Is all of this new work?", ("Yes, all new",))]
     assert [s.answer.seconds for s in steps] == [4.0, 9.0, None] and steps[2].changes == []
     assert all(x.quantity == y.quantity and not x.clear for x, y in steps[0].changes) and any(y.clear for _, y in steps[0].changes)
-    assert {(y.item, y.what): round(y.quantity - x.quantity, 6) for x, y in steps[1].changes if x.quantity != y.quantity} == {(li.INSIDE_DOOR, LEAF): -1, (SKIRT, OPEN): 0.9, (SKIRT, "Garage"): 0.9, (SKIRT, ALL): 1.8}
+    assert {(y.item, y.what): round(y.quantity - x.quantity, 6) for x, y in steps[1].changes if x.quantity != y.quantity} == {(li.INSIDE_DOOR, LEAF): -1, (SKIRT, OPEN): 0.9, (SKIRT, "Garage"): 0.9, (SKIRT, ALL): 1.8, (li.DOORWAY, "all"): -0.09}
 
 
 def test_stopping_sooner_is_measured_against_the_list_with_every_answer():
@@ -488,8 +483,8 @@ def test_stopping_sooner_is_measured_against_the_list_with_every_answer():
     first, steps = an.play(pair, (), (), [an.Answer("door", {f"door|{G}|D1": "no", f"door|{G}|D2": "yes"}), an.Answer("status", {"status||": "new"})])
     none, full = an.replay(first, steps)
     assert (none.after, full.after) == (0, 2) and full.same == full.lines and full.worst is None and full.bands == (0, 0, 0, 0) and full.clear > none.clear
-    x, then, all_ = none.worst                                # one door of two: 2 where all answers give 1
-    assert (x.item, then, all_) == (li.INSIDE_DOOR, 2, 1) and none.bands == (3, 0, 0, 1) and none.missing == 0 and none.same == none.lines - 4
+    x, then, all_ = none.worst                                # one door of two: 2 where all answers give 1, and so twice the floor in the doorways
+    assert (x.item, then, all_) == (li.INSIDE_DOOR, 2, 1) and none.bands == (3, 0, 0, 2) and none.missing == 0 and none.same == none.lines - 5
 
 
 def in_doubt_by(work, kind):
@@ -506,11 +501,11 @@ def test_a_wall_too_thick_to_be_new_is_asked_about_at_its_place_and_yes_settles_
     assert {k: v[0] for k, v in state(yes).items()} == {k: v[0] for k, v in state(before).items()}
 
 
-@pytest.mark.parametrize("key", ["no", "unknown"])
-def test_no_or_i_dont_know_leaves_the_walls_lines_a_question(key):
-    thick = read(d.thick_east(0.7))                           # no effect takes a wall out of the numbers today: so they never stand clear
+def test_i_dont_know_leaves_the_walls_lines_a_question():
+    """"No" takes the wall out: `test_joblist_no_wall.py`."""
+    thick = read(d.thick_east(0.7))
     before = run(thick)
-    after = run(thick, said={place_of(before, "not_new"): key})
+    after = run(thick, said={place_of(before, "not_new"): "unknown"})
     assert in_doubt_by(after, "not_new") == in_doubt_by(before, "not_new") != set() and "not_new" not in {q.id for q in after.open}
     assert any(w.thickness == pytest.approx(0.7) for w in after.both[0].model.walls.values())
 
@@ -559,7 +554,7 @@ def random_house(by):
         for to, x, some in zip(pair, (a, b), (doors, theirs), strict=True):
             to.append(h.Reading(st, x, d.doors(*some), 50, "P-1"))
     names = [(st.storey, n) for st in pair[0] for x in st.answers["rooms"].values() for n in x["names"]]
-    asks = [x for x in (ask(1, ak.SCALING, "yes"), ask(2, ak.SKIRTING, "all", rooms=(by.choice(names),)), ask(3, ak.APART, "apart", rooms=(by.choice(names),))) if by.random() < 0.6]
+    asks = [x for x in (ask(2, ak.SKIRTING, "all", rooms=(by.choice(names),)), ask(3, ak.APART, "apart", rooms=(by.choice(names),))) if by.random() < 0.6]
     return pair, asks
 
 
@@ -625,4 +620,4 @@ def test_when_every_answer_settles_no_line_is_left_in_question(seed):
         said |= {s.place: next((c.key for c in s.choices if c.does not in (qs.KEPT, qs.DROPS)), s.choices[0].key) for s in now.open[0].spots}
         now = an.work(pair, asks, (), said)
     left = {q.id for q in now.questions if q.who == US}
-    assert all(x.clear for x in now.lines) or left & {"units", "not_scaled", "slopes"}, [(x.key, x.questions) for x in now.lines if not x.clear]
+    assert all(x.clear for x in now.lines) or left & {"units", "slopes"}, [(x.key, x.questions) for x in now.lines if not x.clear]

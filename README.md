@@ -24,7 +24,7 @@ Solid: built. Dashed: not built yet.
 
 The route builds a BIM model of the building from the drawings ([ADR 0094](decisions/0094-route-builds-a-bim-model.md)).
 The BIM model checks every element added to it and refuses a bad one with a reason. Code then measures the BIM model
-under our rules, written in our own words and citing RICS NRM by section number. The draft is grouped by NRM 2 work section ([how](architecture/design/draft.md)); it holds no price, and has run on houses drawn by code only.
+under our rules, written in our own words and citing RICS NRM by section number. The draft is grouped by NRM 2 work section ([how](architecture/design/draft.md)); it holds no price, and has run on houses drawn by code, and once on six real ones (before W1.334; not yet again).
 
 ## How good is it
 

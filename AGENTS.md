@@ -24,7 +24,7 @@ flowchart LR
     pdf["PDF drawings"] --> rd["drawing reader:<br/>code finds, the AI labels,<br/>code measures"] --> val{"BIM model<br/>validator"} --> bim[("BIM model")] --> qty["quantities"] --> nrm["NRM mapping"] --> draft["draft take-off"]
 ```
 
-The draft covers only what the quantities hold, and has run on houses drawn by code only. What is built, part by part: [ARCHITECTURE, Parts](architecture/ARCHITECTURE.md#parts). The AI's wall
+The draft covers only what the quantities hold, and has run on houses drawn by code, and once on six real ones (before W1.334; not yet again). What is built, part by part: [ARCHITECTURE, Parts](architecture/ARCHITECTURE.md#parts). The AI's wall
 traces are [a known exception to principle 3](architecture/design/bim-reader-job.md#known-exception), waiting for Florin.
 
 Code goes first at every level: job, page, drawing, BIM model. Words mean what the [word list](architecture/design/domain-model.md) says:
@@ -68,6 +68,7 @@ the **BIM model** is the building we build, the **IFC file** its saved format, a
 
 ## Scoring ([evals](architecture/design/evals.md))
 
+- Any amount is scored **net and gross**, by house, names apart, silent mistakes always counted: [what we measure](architecture/design/evals-standard.md#what-we-measure).
 - Scores are bands, by number only: within 10%, 25%, 50%. Target: 100% within 10%. Never quote a full-set number.
 - Holdout, never tune on it: F-003, F-006, F-010, B-001, B-003.
 - A Claude session runs `evals.expected_judge` without `--golden`. The scorers that take `--golden`, `evals.compare` and the ledger

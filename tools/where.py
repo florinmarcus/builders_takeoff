@@ -4,6 +4,7 @@
   python tools/where.py "sync gate"    # every word must match
   python tools/where.py bim            # a contract topic (TOPICS) lists its files first, under "Start here"
   python tools/where.py bands          # a scoring topic: architecture/design/evals.md first
+  python tools/where.py metrics        # what we measure for any result: architecture/design/evals-standard.md first
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
 
@@ -29,6 +30,7 @@ CAP = 12
 # "Start here", before the search results (ADR 0057, kept by ADR 0095 for the BIM-model route).
 MAP, EVALS, TECH = "architecture/ARCHITECTURE.md", "architecture/design/evals.md", "architecture/design/tech-golden.md"
 GOLDEN = "architecture/design/golden-set.md"
+STANDARD, BLIND = "architecture/design/evals-standard.md", "architecture/results/blind-test.md"
 BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
 MODEL, INSIDE = "architecture/design/bim-model.md", "architecture/design/bim-model-inside.md"
 JOB = "architecture/design/bim-reader-job.md"
@@ -43,8 +45,14 @@ for _t in ("habit", "habits", "finder", "finders", "extend"):
     TOPICS[_t] = ["architecture/design/reader-extend.md", READER, "architecture/design/testing.md"]
 for _t in ("score", "scores", "bands", "judge", "pair judge", "node judge", "ledger", "compare", "rung", "mcnemar",
            "drawings only", "headline"):
-    TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
+    TOPICS[_t] = [EVALS, STANDARD, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
+# what we measure for any result, and how a change is proved: one home, whatever word a session thinks of
+for _t in ("metric", "metrics", "accuracy", "accurate", "eval", "evals", "evaluate", "evaluation", "eval standard", "evals standard", "net and gross", "over and under",
+           "how we score", "how do we score", "how we measure accuracy", "what we measure", "overfitting", "overfitted", "blind test"):
+    TOPICS[_t] = [STANDARD, EVALS, "decisions/0153-score-amounts-net-and-gross.md", BLIND]
+for _t in ("methodology",):                     # two: how a result is scored, how a thing is measured on a drawing
+    TOPICS[_t] = [STANDARD, "architecture/design/measuring.md"]
 for _t in ("s3", "calibrated", "calibrated take-off", "data map", "bucket", "s3 paths"):
     TOPICS[_t] = ["architecture/design/data-map.md", "evals/s3paths.py", "requirements/handover.md"]
 for _t in ("expected set", "answer key", "ideal set", "estimator team", "red team", "line check", "dictionary"):
