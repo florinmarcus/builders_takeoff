@@ -30,12 +30,15 @@ Rooms and inside doors are under their marks. The NRM mapping is not built.
 
 **The night of 28 to 29 Dec**, what was tried and where each stands: [night-28-dec.md](../architecture/results/night-28-dec.md). W1.299 waits for Florin's yes, W1.304 for a
 new review; W1.305, W1.307, W1.308 and W1.310 are on `main`. [What we may claim today](../architecture/results/night-28-dec.md#what-we-may-claim-today). The trial of picking drawn lines (R43) stopped and is dropped; four more unseen floors (R44) all missed their mark; W1.309 (PR #232) works but missed its mark on size, 43 lines for 25, and waits for Florin.
-PR #228 (W1.299) and #231 (W1.310) both took ADR 0133: #231 keeps it, #228 takes the next free number before its merge. Also for Florin: may a slightly uneven wall be held
-(ADR 0094 D17, P370)? How high an inside wall is measured is answered (P351): [how we measure](../architecture/design/measuring.md#inside-walls).
+PR #228 (W1.299) and #231 (W1.310) both took ADR 0133: #231 keeps it, #228 takes the next free number before its merge. Whether a slightly uneven wall may be held
+(ADR 0094 D17, P370) is parked, see Next. How high an inside wall is measured is answered (P351): [how we measure](../architecture/design/measuring.md#inside-walls).
 
 ## Next
 
-The order is in the [work plan](workplan.md#next).
+The order is in the [work plan](workplan.md#next). Florin, 29 Dec: first finish new houses drawn as lines. Two separate things are parked, one a kind of PDF, one a kind of building:
+
+- **Kind of PDF:** pages that are pictures, or part picture and part lines (P219), whatever the building.
+- **Kind of building:** old houses being altered (P370, P371, P372, P374), also when their PDF is all lines.
 
 ## Waiting for Florin
 
