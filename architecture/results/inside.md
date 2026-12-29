@@ -1162,14 +1162,21 @@ On two floors of F-008 they divided the stairs otherwise; a third look settled t
 29 Dec 2026. **Verdict: better than `main`, on known houses only. It proves nothing on a new house**: every floor here was looked at while the code was mended. It is joined to no reading until a second blind test (P430).
 Brief [W1.345](../../requirements/briefs/W1.345.md), its marks and way of counting fixed before any run; [design](../design/bim-reader-job.md#stairs); [ADR 0154](../../decisions/0154-every-row-of-treads-is-its-own-stair.md).
 
-Both codes on the same words, 25 floors of ten houses, 40 stairs, 56 flights. The two readings give the same counts for each code, but for one word on P-009.
+**The 40 are outlines as drawn, not staircases.** Each is a run, or a stair with its turn, on one floor plan. Florin's rule, given after this was scored (29 Dec 2026): a staircase is one object for each floor climbed, all its runs together; a run is a part of it, never a stair of its own. By that rule:
+
+- **The count is not measured here.** One staircase drawn on two plans is in the 40 twice (P-003's 8 are 4), and F-008's 8 are mostly single runs.
+- **One count is wrong and said as sure:** on F-008's ground floor two runs of one staircase are held as two sure stairs, with no question (P555).
+- **One truth outline was too small** (F-008 ground, the left run): it leaves out the rest of the staircase. Our outline agrees with it, so its "right" below says only that the run is right.
+- Florin looked at ten failing cases of W1.340 on the sheets. The truth stands for P-009, P-011 and P-003; on P-012 the answer is still open.
+
+Both codes on the same words, 25 floors of ten houses, 40 outlines, 56 flights. The two readings give the same counts for each code, but for one word on P-009.
 
 | Mark | Needed | `main` before (8a32270) | New code | |
 |---|---|---|---|---|
 | a) flights found | 85% | 43 of 56 (77%) | 56 of 56 | holds |
 | b) sure outlines within 10% | all | 17 of 18 (reading 2: 17 of 17) | 33 of 33 | holds |
-| c) outlines sure, of all stairs | 60% | 18 of 40 (reading 2: 17) | 33 of 40 (82%) | holds |
-| d) held as a stair and is none | 0 | 0 | 0 | holds |
+| c) outlines sure, of all drawn | 60% | 18 of 40 (reading 2: 17) | 33 of 40 (82%) | holds |
+| d) held as a stair where none is drawn | 0 | 0 | 0 | holds; a run held as a whole stair is not counted here |
 | e) neither a sure outline nor a question of its own | 0 | 7 | 0 | holds |
 | f) right by `main`, lost by the new code | 0 | - | 0 | holds |
 
@@ -1186,7 +1193,7 @@ Both codes on the same words, 25 floors of ten houses, 40 stairs, 56 flights. Th
 | P-012 | 3 of 3 | 2 of 2 | 1.2% |
 | F-008 | 8 of 8 | 8 of 8 | 1.6% |
 
-**In floor area**, reading 1: the 33 sure stairs are 99.4 m2; ours is 0.6 more net, 1.0 off gross. All 40: 122.5 m2, 0.5 net, 1.6 gross. By house the most is P-003: 0.9 of 27.9 m2, all of it too much; the next F-007, 0.3 of 6.3.
+**In floor area**, reading 1: the 33 sure outlines are 99.4 m2; ours is 0.6 more net, 1.0 off gross. All 40: 122.5 m2, 0.5 net, 1.6 gross. By house the most is P-003: 0.9 of 27.9 m2, all of it too much; the next F-007, 0.3 of 6.3.
 
 **P-003 is close to the limit.** Its five sure outlines are 5.5% to 8.0% out: 100 to 150 mm in the depth of a landing, where more than one line could be the wall, or one step too many on a tread line that runs through both flights.
 
