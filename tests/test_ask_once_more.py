@@ -5,8 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pymupdf
 import pytest
+
+pymupdf = pytest.importorskip("pymupdf")          # the BIM group
 
 STEPS = Path(__file__).resolve().parents[1] / "proto" / "w1232"
 STAND_IN = f"""#!{sys.executable}
