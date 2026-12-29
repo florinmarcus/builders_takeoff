@@ -1052,6 +1052,7 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 **On our own check, 9 (saved) and 8 (fresh) of the 18 wrong rooms we have a figure for are now within 5% by these two rules, and one more in the fresh reading by chance; none was. Whether the marks hold is not known yet: another session, which holds the sealed truths, scores all 206 rooms.**
 [Open lines](../design/bim-reader-job.md#open-lines), [curved walls](../design/bim-reader-job.md#curved-walls), [ADR 0151](../../decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md).
 All floors are known floors: **nothing here is blind.** The figures come from an AI measurer's count, checked by no person.
+**These are the figures of W1.336's last code.** Two rules came after it: an open line over 2 m parts nothing, whatever is printed, and a sign of a wall or a door keeps a line. What they change is [below](#result-of-w1349).
 
 **What stood on the paper at the 26 wrong rooms** (seven houses; a second fresh look at ten agreed)
 
@@ -1085,13 +1086,31 @@ All floors are known floors: **nothing here is blind.** The figures come from an
 
 - **The rooms with a stair or a void in them are whole now, and too large:** the count leaves out the stair or the void, ours does not (W1.326, P512).
 - **A room with a void in it is never sure now.** F-009's room 3 was held as sure and about 40% over, with no question on it; so was a landing on F-011 in the fresh reading. Both now ask whether there is floor in the void. By the word on the sheet each time; no
-  crossed box on these floors asks. One question more on F-011's first floor, none more on any other of the 32 floors read.
+  crossed box on these floors asks. Against the same code without the void's question that is one question more on F-011's first floor, and none more on any other of the 32 readings.
 - **F-012's room 1 is not our doing.** In the fresh reading the AI traced the lift's front as a wall. In the saved one, asked twice more, it called it a glass screen once and not the other time. Chance, no rule.
 - **Rooms that were run together:** four on F-009 each stand alone, in both. A pair on F-005 does in the fresh reading only. A pair on F-011 is still one.
-- **Questions** go down or stay on every floor: F-009's first floor from 16 to 10, F-005's ground floor from 14 to 9.
+- **Questions**, against the old code and before the void's question was added: down or the same on every floor, F-009's first floor from 16 to 10, F-005's ground floor from 14 to 9. With it, F-011's first floor may have one more than by the old code.
 - **Every other named room** of the 22 floors keeps its area in the saved readings built again. One space with no name on P-011, in three pieces before, is one of 24.5, its stair and its void in it, and asked about.
 - **Three faults found by looking, and mended.** Two spaces behind one long line both lost it, so a room ran into the next (P-011). The two walls of a round space were held as one, across both ways in (F-009). Two nibs 8 mm out of line kept their lines, and there the search for a printed area could run for ever. Each has a drawn case.
 - **Not run:** a second fresh reading by us; the 206 rooms against the sealed truths.
+
+<a id="result-of-w1349"></a>
+### Result of open lines past a printed area (W1.349, 29 Dec 2026)
+
+**In the first run the rule joined two floors that were parted before: one right, one wrong. The wrong one gave the rule its sign of a wall. The run with that sign in it is still to come.**
+[Design](../design/bim-reader-job.md#open-lines). The 32 saved readings of 22 known floors (22 saved, 10 fresh), built again with no new AI answer: W1.336's last code against the first form of W1.349's rule, without the signs of a wall or a door. No sealed truth was used.
+
+| Mark of the [brief](../../requirements/briefs/W1.349.md) | First run |
+|---|---|
+| spaces that join | P-003's ground floor, house D: 7.78 and 22.05 m2 become 29.83, four rooms, 28.5 m2 printed for them together. Right, by Florin. P-011's ground floor: 11.29, 20.76 and 14.08 m2 become 46.13. **Wrong:** a wall traced there was refused |
+| any other area moved | none |
+| a leak outside, or through a missing wall | none outside; P-011's join is one through a wall not held |
+| sure, with no question but the ceiling height | 196 before, 195 after. How many of them are wrong is not known here: the truths are sealed |
+| the reading's questions | 347 before, 352 after: a joined space is now asked about even where another line of it already is. At most two more on a floor |
+| the list's questions | 310 before, 309 after |
+
+- **Of the 43 stretches taken, 41 are W1.336's own.** Two of those, on F-005's first floor, also touch a refused wall. One runs straight across a landing, so it was right to go: that is why a refused wall counts only where it lies along the line or would part the space.
+- **Not run yet:** the rule with its signs, on `main` with W1.337's names. By drawn cases P-011's shape stays apart and F-005's joins. The sealed score is the tester's.
 
 ## Result of the walls, measured (W1.268)
 <a id="result-of-the-walls"></a>
