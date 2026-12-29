@@ -6,8 +6,8 @@ from __future__ import annotations
 import json
 import math
 import re
-from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections import Counter, defaultdict
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -28,6 +28,7 @@ FORMS = {k: re.compile(v, re.IGNORECASE) for k, v in {                # what a w
     "thick": r"[12]?\d{1,2}(?:\.5)?(?: ?mm)?",
     "count": r"\d{1,2}",
 }.items()}
+NAMES = {"hole": "structural opening", "leaf": "door leaf"}
 SIZED = ("thick", "clear", "frame", "leaf", "hole")            # the kinds that are sizes of different things
 
 
@@ -54,16 +55,17 @@ class _Table:
     flat: tuple[tuple[float, float, float], ...] = ()          # and every level one: (y, from, to)
 
 
-def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]]) -> dict[str, Row]:
+def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None) -> dict[str, Row]:
     """Every ruled table that is a door schedule on the pages of one file, in order: words and straight rules as displayed, mm, y down. The first
     table of a page goes on from the last of the page before when its columns stand at the same places and it says nothing else of itself: then
-    the headings printed there hold for it too."""
+    the headings printed there hold for it too. `asked` is filled with each column whose heading names a leaf or a hole, a size, and words we do not know,
+    by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole"."""
     rows: list[Row] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
         for n, t in enumerate(_tables(rules)):
-            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None)), key=lambda x: x[0])
+            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked)), key=lambda x: x[0])
         going = last[1]
     return together(rows)
 
@@ -166,9 +168,11 @@ class _Column:
     leaf_is: str                          # "one leaf", "both leaves" or "not told"
     bare: bool                            # a mark that may be a row's number: "No", with no word of whose
     heading: str
+    ask: bool = False                     # it names one leaf or hole, a size, and words we do not know: the AI may say whether it is that size
+    taken: bool = False                   # and it said yes
 
 
-def _column(heading: str) -> _Column:
+def _column(heading: str, said: Mapping[str, str] | None = None) -> _Column:
     text = _plain(heading)
     here = text.split()
     wide, high = (any(w in WORDS[s] for w in here) for s in ("width", "height"))
@@ -182,7 +186,8 @@ def _column(heading: str) -> _Column:
     leaf_is = "one leaf" if _says("one_leaf", text) else "both leaves" if _says("both_leaves", text) else "not told"
     sure, door = bool(kind) and set(here) <= known, side and set(here) <= {"door", *WORDS["size"]}
     bare = kind == "mark" and set(here) <= set(WORDS["bare_mark"])
-    return _Column(kind, side, sure, claims, bool(door or (sure and claims)), leaf_is, bare, heading)
+    ask = claims and not sure and _kinds(text) == [kind] and not _number_in(heading)
+    return _Column(kind, side, sure, claims, bool(door or (sure and claims)), leaf_is, bare, heading, ask, ask and (said or {}).get(text) == kind)
 
 
 @dataclass(frozen=True)
@@ -203,7 +208,8 @@ def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
         {_plain(x) for x in title} <= {"", *map(_plain, before.title)})
 
 
-def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None) -> _Going | None:
+def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None,
+          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None) -> _Going | None:
     """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page. Several tables may
     stand one under the other in the same columns: a new heading, or a title between the rows, starts afresh. `before`: the last table before."""
     mine = [w for w in words if t.xs[0] - 1 <= _mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - HEAD_MM <= _mid(w)[1] <= t.ys[-1]]
@@ -228,7 +234,9 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
             if rows and (begun or on):
                 rows[-1] = replace(rows[-1], unread=rows[-1].unread or unmarked)
         if at is not None:
-            now = [c if c.sure else _column(_storeys(t, mine, ya, yb, i, c.heading)) for i, c in enumerate(now)]
+            now = [c if c.sure else _column(_storeys(t, mine, ya, yb, i, c.heading), said) for i, c in enumerate(now)]
+            times = Counter(_plain(c.heading) for c in now)
+            now = [replace(c, ask=False, taken=False) if times[_plain(c.heading)] > 1 else c for c in now]          # two alike: which is meant is not told
             columns, mark, two_rows, begun = now, at, False, False
             on, forms, other, unmarked = False, frozenset(), "", ""
         elif mark is not None and re.search(r"\d", cells[mark]) and len(cells[mark].split()) <= 2 and not title_like:
@@ -239,6 +247,10 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
                 forms |= frozenset() if on else {form}
                 rows.append(_row(cells, columns, mark, two_rows, [x for x in (told, other, unmarked) if x and x != "windows"], told == "windows"))
                 unmarked = ""
+                for cell, c in zip(cells, columns, strict=True):
+                    if asked is not None and c.ask and _number_in(cell):
+                        x = asked.setdefault(_plain(c.heading), {"heading": " ".join(c.heading.split()), "kind": c.kind, "beside": [" ".join(o.heading.split()) for o in columns if o is not c], "cells": []})
+                        x["cells"].append(" ".join(cell.split()))
         elif _says("doors", line) or _says("windows", line):
             title, other = [" ".join(printed.split())], ""
         elif mark is not None and _strange(line) and ((alone and (begun or on or cells[mark])) or (begun and cells[mark])):
@@ -329,12 +341,13 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
                 more[got.kind].append((got, why))
             else:
                 doubts.append(why)
-    for kind, found in more.items():                                          # only where the strict way read nothing of this kind, and all agree
+    for kind, found in more.items():                                          # only a side the strict way did not read, and only when all agree
         sides = {s: {v for x, _ in found if (v := getattr(x, s)) is not None} for s in ("width", "height")}
-        if any(len(v) > 1 for v in sides.values()) or seen[kind, "width"] or seen[kind, "height"] or (kind == "leaf" and pairs):
+        if any(len(v) > 1 for v in sides.values()) or any(sides[s] and seen[kind, s] for s in sides) or (kind == "leaf" and pairs):
             doubts += [why for _, why in found]
             continue
-        seen[kind, "width"], seen[kind, "height"] = sides["width"], sides["height"]
+        for s in sides:
+            seen[kind, s] |= sides[s]
         notes += [n for x, _ in found for n in x.notes]
         said |= {x.leaf_is for x, _ in found if kind == "leaf"}
     if seen["leaf", "width"]:
@@ -364,14 +377,20 @@ class _More:
 
 
 def _more(text: str, c: _Column) -> _More | None:
-    """The one width by height of a cell with words beside it: no number among them, and none that names another thing than the column does."""
+    """The one width by height of a cell with words beside it: no number among them, and none that names another thing than the column does. Under a
+    heading the AI settled, a size with nothing beside it too."""
     found, beside = list(SIZE.finditer(text)), " ".join(re.sub(r"\bmm\b", " ", SIZE.sub(" ", text), flags=re.IGNORECASE).split())
-    if not c.sure or c.kind not in ("leaf", "hole") or c.side not in ("size", "") or len(found) != 1 or _number_in(beside):
+    if not (c.sure or c.taken) or c.kind not in ("leaf", "hole"):
+        return None
+    notes = [f'the heading "{" ".join(c.heading.split())}" in the door schedule holds words we do not know, and is taken for the {NAMES[c.kind]}'] if c.taken else []
+    if c.taken and c.side in ("width", "height") and (number := _number(text)):
+        return _More(c.kind, *((number, None) if c.side == "width" else (None, number)), c.leaf_is, tuple(notes))
+    if c.side not in ("size", "") or len(found) != 1 or _number_in(beside):
         return None
     size, here = _sizes(found[0][0]), _plain(beside)
     if not size or "x" in here.split() or any(kind != c.kind for kind in _kinds(here)):
         return None
-    return _More(c.kind, *size[0], c.leaf_is, (f'the door schedule prints "{beside}" beside the size',))
+    return _More(c.kind, *size[0], c.leaf_is, (*notes, *([f'the door schedule prints "{beside}" beside the size'] if beside else [])))
 
 
 def _kinds(plain: str) -> list[str]:
@@ -443,4 +462,4 @@ def _says(name: str, plain: str) -> bool:
     return any(re.search(w, plain) for w in WORDS[name])
 
 
-__all__ = ["Row", "read_pages", "together"]
+__all__ = ["NAMES", "Row", "read_pages", "together"]

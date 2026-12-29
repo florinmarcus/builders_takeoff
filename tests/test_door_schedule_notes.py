@@ -145,3 +145,59 @@ def test_the_question_keeps_its_place_when_an_answer_takes_one_of_its_doors_out(
         return [s.place for q in work(pair, **more).questions if q.id == kind for s in q.spots]
     door_, = places("door")
     assert places("schedule", said={door_: "no"}) == places("schedule") != []
+
+
+# ---- a heading with words we do not know ---------------------------------------------------------------------------
+
+SURVEY = "Size (structural openings as per survey)"
+PLAIN = "size structural openings as per survey"
+TRAPS = ["Structural opening size incl. lintel", "Structural opening lintel width", "Leaf vision panel width", "Leaf kick plate width", "Active leaf width", "Leaf glass size"]
+
+
+def heads(heading, *cells):
+    return [table(["Ref", "Location", heading], [[f"D{n}", "Lobby", c] for n, c in enumerate(cells, 1)], wide=80)]
+
+
+def test_a_heading_with_words_we_do_not_know_is_asked_about_and_gives_nothing_till_then():
+    asked = {}
+    r = read_pages(heads(SURVEY, "820 x 2100 TBC", "*"), asked=asked)
+    assert {k: (x["kind"], x["cells"]) for k, x in asked.items()} == {PLAIN: ("hole", ["820 x 2100 TBC"])}
+    assert all(x.hole_w is None and x.unread for x in r.values())
+
+
+@pytest.mark.parametrize("said", ["", "leaf"])
+def test_an_answer_the_heading_does_not_bear_out_gives_nothing(said):
+    assert read_pages(heads(SURVEY, "820 x 2100"), {PLAIN: said}) == read_pages(heads(SURVEY, "820 x 2100"))
+
+
+def test_a_size_the_ai_let_through_is_read_by_code_and_never_sure():
+    r = read_pages(heads(SURVEY, "820 x 2100 TBC", "810 x 2060", "*", "2 no. 820 x 2100"), {PLAIN: "hole"})
+    assert [(x.hole_w, x.hole_h, len(x.notes)) for x in r.values()] == [(0.820, 2.100, 2), (0.810, 2.060, 1), (None, None, 0), (None, None, 0)]
+    assert r["D1"].notes[0] == r["D2"].notes[0] and SURVEY in r["D2"].notes[0]          # one cause, in the same words
+    s = printed_size(r["D2"], 1, 0.80)
+    assert sizes(s, "Q1", 0.8, "Q2", "Q3")[0].basis.value == "assumed"
+
+
+def test_a_width_and_a_height_the_ai_let_through_are_one_size():
+    t = [table(["Ref", "Leaf width as survey", "Leaf height as survey"], [["D1", "790", "2050"], ["D2", "790 TBC", "2050"]], wide=60)]
+    r = read_pages(t, {"leaf width as survey": "leaf", "leaf height as survey": "leaf"})["D1"]
+    assert r.leaves == ((0.790, 2.050),) and r.notes
+
+
+@pytest.mark.parametrize("heading", TRAPS)
+def test_the_ai_is_asked_about_a_trap_and_code_alone_reads_nothing_there(heading):
+    asked = {}
+    r = read_pages(heads(heading, "820 x 2100"), asked=asked)["D1"]
+    assert len(asked) == 1 and (r.hole_w, r.leaves) == (None, ())
+
+
+@pytest.mark.parametrize("heading", ["Structural opening size", "Clear opening size", "Frame size", "Glass size", "Opening size", "Frame / leaf size as survey", "Leaf 1 size as survey"])
+def test_a_heading_code_knows_or_that_names_no_one_thing_is_not_asked_about(heading):
+    asked = {}
+    read_pages(heads(heading, "820 x 2100"), asked=asked)
+    assert asked == {}
+
+
+def test_two_columns_with_one_heading_are_not_asked_about():
+    asked, t = {}, [table(["Ref", SURVEY, SURVEY], [["D1", "820 x 2100", "900 x 2100"]], wide=80)]
+    assert read_pages(t, {PLAIN: "hole"}, asked)["D1"].hole_w is None and asked == {}

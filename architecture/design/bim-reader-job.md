@@ -993,7 +993,7 @@ flowchart LR
 <a id="inside-doors"></a>
 ### Inside doors (built, W1.254)
 
-This shows how a door gets its wall, its kind and its size. Code does every step but one: the AI says, by id, what stands at each place.
+This shows how a door gets its wall, its kind and its size. Code does every step but two: the AI says, by id, what stands at each place, and what a schedule's heading code does not know holds.
 
 ```mermaid
 flowchart LR
@@ -1003,6 +1003,8 @@ flowchart LR
     ink["the page as seen:<br/>is the face drawn here?"] --> k
     k --> ai["the AI, by id: single, pair, sliding,<br/>no door, outside, lift, not a door,<br/>cannot tell"]
     sch["door schedule:<br/>headings name the numbers"] --> size["size, with every doubt"]
+    sch -- "a heading that names a leaf or<br/>a hole, and words we do not know" --> col["the AI, by id: that size,<br/>neither, cannot tell"]
+    col -- "code reads the number;<br/>always a doubt" --> size
     tags["tags on the plan"] --> near["the one door<br/>clearly nearest"]
     two["another plan of the floor<br/>that prints the tags"] --> fit{{"do the sheets fit?"}}
     fit -- yes --> near
@@ -1033,6 +1035,9 @@ flowchart LR
 - **An outside wall** with a room held on one side only is not asked about: that is an outside door. The saved run lists it with its tag and the hole its schedule row prints, and each tag at no door saved, with its place, also one given to a place the AI then calls a lift's door: [the list](quantities.md) reads both (W1.272).
 - **The schedule** (`door_schedule.py`). Two rules, one for a column and one for a table (W1.256):
   - **A column counts only for what its own heading says.** Hole, frame, clear way, leaf, fire, room or mark: it counts only when every word of the heading is known for that kind (words in `door_words.json`). A count (number of leaves, quantity) or a thickness is no size, no mark, and no word about a width. A heading that names a leaf or a hole and more than we know is a question.
+  - **A heading with words we do not know goes to the AI, once a schedule (W1.316, [ADR 0139](../../decisions/0139-the-ai-says-what-an-unknown-heading-holds.md)).** Only one that names a leaf or a hole, not both nor another sized thing, a size, no number, and stands once in its table.
+    The AI sees the headings and four cells, and says by id: structural opening, door leaf, neither, cannot tell. Code refuses an answer the heading does not name, and reads the numbers by the same rules. "As per survey" and "incl. lintel" have one form and two meanings: no rule of code tells them apart.
+    A size let through this way is never sure: the heading is its doubt, one question for all its doors. The answer is saved (`columns.json`) and stands for that heading in that file; a run with `--saved` and no answer reads nothing there, as before.
   - **A table is a door schedule only if** its headings give a mark and at least one size of a door, its leaf or its hole, or its own title says door schedule. Else it gives no rows, so no tags. A title line that speaks of doors, windows or a schedule is read like a heading: a word we do not know makes the rows questions, and so does a table where nothing says door. A bare "No" may be a row's number: a question. A schedule for windows too counts only with a leaf column.
   - **A door's size is sure only when every cell of its schedule row is accounted for (W1.259).** Each cell is one of three: empty or a "nothing" word ("n/a", "-"); fully read as what its own heading says; or free text with no number in it. Anything else, in any column, makes the door a question that names the column. A heading is a cell too: a number in it makes its rows questions.
     - No list of the ways a number may be written decides this. The forms that count as read are few, matched whole, and only under a heading understood for that kind:
