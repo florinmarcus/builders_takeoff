@@ -19,7 +19,8 @@ flowchart LR
     f --> win["windows from the plan first:<br/>KILLED, third stop"]
     p --> q["few questions:<br/>STOPPED"]
     o --> wl["wall limit, W1.299:<br/>waits for Florin"]
-    o --> t["trial: the AI picks<br/>drawn lines: RUNNING"]
+    o --> t["trial: the AI picks<br/>drawn lines: STOPPED, dropped"]
+    wl --> r44["four more unseen floors, R44:<br/>RUNNING"]
 ```
 
 | Tried | Jobs | Marks, fixed before | Result | |
@@ -33,6 +34,7 @@ flowchart LR
 | A word for the party wall (R31) | the semi, and 3 known floors with none | inside walls right on the semi; none named falsely; the others within 1% | -6.6 / -1.7%; none; **missed on F-008** | not built |
 | The reader as it stands on an old house (R38) | 1 new to the reader, old, being altered | the five of R27, rooms 85% within 5% | floor, rooms, silence and doors missed; inside walls -5 / -7% | 1 mark of 5 |
 | The wall limit on that house (R39, W1.299) | the same one | the same | 14 rooms listed for 2, **3 right of 15** | waits for Florin |
+| The AI picks drawn lines round each room (R43) | the two new houses, now spent | 10 of 15 old and 13 of 16 new rooms within 5%; 0 m2 silent | **0 of 15 and 8 of 16**; 0 | stopped, dropped |
 
 ### What we may claim today
 
@@ -86,7 +88,7 @@ flowchart LR
 - On the semi 12 door sizes were lost because the schedule heads its tag column with a word we do not know. One word of data would mend that house, and no other (P358).
 - **W1.307, on main (PR #229):** a door the AI says is in another wall is asked about. 16 of 16 such answers now stand as a question; 7 new places on 17 known floors, of which 1 is a missed door.
 - **W1.308, on main (PR #230):** the list said "no size printed" of 132 doors whose size is printed, first reading; now 0. A glass screen's doubt stands on a line. Not all the way: one kind of doubt still stands on none (P359).
-- **W1.299, PR #228: ready, not merged, waits for Florin.** Its upper limit, 1,000 mm, stays; **its lower limit is out**: it let in the edges of a garage roof, and a false room of 19.5 m2. The final numbers, by its brief:
+- **W1.299, PR #228: ready, not merged, waits for Florin.** Its upper limit, 1,000 mm, stays; **its lower limit is out**: it let in the edges of a garage roof, and a false room of 19.5 m2. The final numbers, by the PR:
 
 | W1.299, six known houses | On main | With the lower limit, as tried | Upper limit only, now |
 |---|---|---|---|
@@ -97,13 +99,26 @@ flowchart LR
 
   The other four houses do not change. It is still stopped by its own mark: 4 new questions in F-009's attic, the limit was 3. On the old house 18 places are asked, all real walls, 10 and 8 a floor.
 
-### What next (R40, R41), and a trial that is running (R43)
+### What next (R40, R41), and the trial that stopped (R43)
 
 - **An architect with fresh eyes, then a red team, one mend.** The AI traces 70 to 100% of the wall length on the eight jobs tabled, though both faces are measured on drawn lines. The other way: code numbers
   the drawn lines, the AI names those round each room, code joins and measures. With perfect picks 11 of 15 rooms of the old house and 14 of 16 of the semi come within 5%: the best it could do, not a score.
 - **A sign to spot old houses fell:** of 17 fresh planning jobs, 5 altered ones were stopped and 5 missed. So it is a question at upload (P367). 10 of the 17 were altered: planning sheets, not a firm's customers.
-- **The trial:** spent floors first, which can only stop it; then four sealed ground floors, beside today's reader. A pass buys a design page and ten more unseen floors, no more.
-- **Result of R43: not known yet. To fill in: ____**
+- **The trial (R43): stopped at its first stage, on spent floors, and dropped.** One mend was allowed, and used; this is the run after it:
+
+| Mark, fixed before | The old house | The semi |
+|---|---|---|
+| rooms within 5%: 10 of 15 old, 13 of 16 new | **0 of 15: missed** | **8 of 16: missed** |
+| 0 m2 wrong and not asked about | 0: holds | 0: holds |
+
+- **Why:** mostly a fault in the trial's own code, which dropped 14 to 25% of the length of the long lines. With it mended, no AI asked, only 10 of 15 and 12 of 16 rooms have every side numbered. So the mark of 13 could not be
+  met, even with perfect picks; the 14 above was counted another way.
+- **Learned:** whether the AI picks lines well on old houses is untested, not disproved. The four sealed floors were not opened for it.
+
+### Still running, to fill in
+
+- **R44**, today's reader with W1.299's limit, on those four sealed ground floors, both readings; this spends them. Result: ____
+- **W1.309**, a refused answer of the AI is asked for once more (P362): being built. Result: ____
 
 ## The first half of the night
 
