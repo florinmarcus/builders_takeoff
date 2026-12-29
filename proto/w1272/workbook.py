@@ -22,11 +22,12 @@ WHO = {"estimator": "For you", "plan": "Anyone who looks at the plan", "us": "No
 LINE = Border(bottom=Side(style="thin", color="D0D5DD"))
 
 
-def ids(elements) -> str:
-    """Rooms 1, 2; wall 4."""
+def ids(elements, openings: dict) -> str:
+    """Rooms 1, 2; wall 4. `openings`: the list file's, each with its kind."""
     by: dict[str, list[str]] = {}
     for e in elements:
-        word, n = shown(e).split(" ") if " " in shown(e) else (e, "")
+        name = shown(e, openings.get(e, {}).get("kind", "door"))
+        word, n = name.split(" ") if " " in name else (e, "")
         by.setdefault(word, []).append(n)
     return "; ".join(f"{word}{'s' if len(n) > 1 else ''} {', '.join(sorted(n, key=int))}" for word, n in by.items())
 
@@ -83,7 +84,7 @@ def main(out: Path) -> None:
     qty["A2"].font = Font(name=FONT, size=11, bold=True, color="B00020")
     rows = [(x["n"], x["storey"], x["item"], x["what"] + (" (listed apart)" if x["apart"] else ""), x["quantity"] if x["unit"] == "nr" else round(x["quantity"], 2), x["unit"],
              STATUS[x["status"]][0] + (f": see {see}" if (see := nums([number[c] for c in x["asked"]])) else ""), nums(x["waits"]) or None, x["how"],
-             ids(x["elements"]) if x["what"] != "All rooms listed" else "the rooms above", "\n".join(x["sources"]), x["nrm1"]) for x in lines]
+             ids(x["elements"], got["doors"]) if x["what"] != "All rooms listed" else "the rooms above", "\n".join(x["sources"]), x["nrm1"]) for x in lines]
     end = table(qty, 3, ("Line", "Storey", "Item", "Room, size or type", "Quantity", "Unit", "How far to trust it", "Waits for your answer to", "How it was worked out", "On the marked plan", "Drawing", "NRM 1"),
                 (6, 13, 24, 30, 10, 6, 20, 13, 52, 28, 44, 8), rows)
     for n, x in enumerate(lines, 4):
@@ -102,9 +103,9 @@ def main(out: Path) -> None:
     def row(x, who):
         choices = "\n".join(f"- {v}" for v in x["says"].values()) + "\n- I don't know"
         answer = f"{x['said']}\n(the estimator, {x['date'] or 'no date'})" if x["said"] else "I don't know, so far" if x["answer"] else None
-        return x["number"], who, x["text"], choices, "Used in the list" if x["said"] else f"Until you answer: {x['meanwhile'][0].lower() + x['meanwhile'][1:]}", len(x["lines"]), nums(x["lines"]), ids(x["elements"]), answer
+        return x["number"], who, x["text"], choices, "Used in the list" if x["said"] else f"Until you answer: {x['meanwhile'][0].lower() + x['meanwhile'][1:]}", len(x["lines"]), nums(x["lines"]), ids(x["elements"], got["doors"]), answer
     rows = [row(x, "For you") for x in waiting] + [
-        (n, WHO[q["who"]], q["cause"] + "".join(f"\n- {x}" for x in q["says"] if x != q["cause"]) + (f"\nIn {q['places']} places." if q["places"] > 1 else ""), None, None, len(q["lines"]), nums(q["lines"]) or "no number", ids(q["elements"]),
+        (n, WHO[q["who"]], q["cause"] + "".join(f"\n- {x}" for x in q["says"] if x != q["cause"]) + (f"\nIn {q['places']} places." if q["places"] > 1 else ""), None, None, len(q["lines"]), nums(q["lines"]) or "no number", ids(q["elements"], got["doors"]),
          "\n".join(x or "no answer yet" for x in q["answers"]) if any(q["answers"]) else None)
         for n, q in known.items()] + [row(x, "Answered") for x in done]
     table(ask, 3, ("No.", "For whom", "Question", "Choices", "What the list does now", "Lines it touches", "Which lines", "On the marked plan", "Your answer"), (6, 18, 58, 42, 34, 10, 26, 34, 34), rows)
