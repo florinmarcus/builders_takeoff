@@ -10,7 +10,7 @@ from bim.bimmodel import Basis, OpeningIn, Source, Value
 from bim.bimmodel import geometry as g
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
-from bim.joblist.doubts import text
+from bim.joblist.doubts import Doubt, text
 from bim.reader.job.door_offer import offset
 
 if TYPE_CHECKING:
@@ -30,7 +30,6 @@ def hold(h: Held, r: Reading, none: Value, status: str) -> None:
     """Every window found into the BIM model, through the validator; what is not held, and what the step asks, into the table of doubts."""
     st, m, x = r.storey, h.model, r.openings
     h.looked.add(st)
-    causes: dict[str, list[str]] = {}                         # one cause on many windows is one question: no answer to it takes one off
     tall: list[str] = []
     for o in (o for o in x["openings"] if o["kind"] == "window"):
         wall = _wall(h, r, o)
@@ -55,14 +54,12 @@ def hold(h: Held, r: Reading, none: Value, status: str) -> None:
             _lost(h, st, o, [*o["why"], got.message])
             continue
         h.windows[held] = tuple(o["at"])
-        for c in why:
-            causes.setdefault(c, []).append(held)
+        for c in why:                                         # a place a window: which others share the cause may differ between the readings, and with an answer
+            h.note(st, "window", c, about=with_rooms(h, held), who=c)            # `who`: its words name printed tags, and W1 looks like an id of ours
         if high.number is None:
             tall.append(held)
-    for c, ids in causes.items():
-        h.note(st, "window", c, about=_with_rooms(h, ids), who=c)            # `who`: its words name printed tags, and W1 looks like an id of ours
     if tall:
-        h.note(st, "no_height", f"{len(tall)} window(s) of the {st} ({', '.join(called(h, i) for i in tall)})", about=_with_rooms(h, tall))
+        h.note(st, "no_height", f"{len(tall)} window(s) of the {st} ({', '.join(called(h, i) for i in tall)})", about=[x for i in tall for x in with_rooms(h, i)], who="no height")
     for o in (o for o in x["not_held"] if o["what"] not in DOORS):
         _lost(h, st, o, o["why"] or [o["message"]])
     if n := sum(o["what"] in DOORS for o in (*x["openings"], *x["not_held"])):
@@ -87,9 +84,9 @@ def _asked(h: Held, r: Reading) -> None:
                about=pl.rooms_near(h.model, st, t["at"], TAG_M), at=tuple(t["at"]), who="tag {} at {:.2f};{:.2f}".format(t["mark"], *t["at"]))
     beside = x.get("tags_beside_the_plan", ())
     if x["storey_questions"]:
-        h.note(st, "openings_asked", f"About the windows and outside doors of the {st}: {'; '.join(x['storey_questions'])}" + (f" Printed beside the plan: {', '.join(beside)}." if beside else ""))
+        h.note(st, "openings_asked", f"About the windows and outside doors of the {st}: {'; '.join(x['storey_questions'])}" + (f" Printed beside the plan: {', '.join(beside)}." if beside else ""), who="storey")
     for c in x.get("job_questions", ()):
-        h.note(st, "openings_asked", c[0].upper() + c[1:])
+        h.note(st, "openings_asked", c[0].upper() + c[1:], who=c)
     if x.get("roof_lights"):
         h.roof_lights[st] = tuple(x["roof_lights"])
 
@@ -109,9 +106,35 @@ def _wall(h: Held, r: Reading, o: dict) -> str | None:
     return named if named in walls else min(walls, key=off, default=None)
 
 
-def _with_rooms(h: Held, ids: Iterable[str]) -> list[str]:
-    ids = list(ids)
-    return [*ids, *(room for i in ids for room in pl.doorway(h.model, h.model.openings[i]))]
+def with_rooms(h: Held, i: str) -> tuple[str, ...]:
+    return i, *pl.doorway(h.model, h.model.openings[i])
+
+
+def names(h: Held) -> dict[tuple[str, str], str]:
+    """The windows held, by (storey, name): the name is the one look's own, so it is the same in both readings and in every run."""
+    return {k: i for k, i in h.ids.items() if i in h.windows}
+
+
+def pair_windows(a: Held, b: Held) -> dict[str, str]:
+    """The second reading's windows: the first's of the same name."""
+    ours = names(a)
+    return {i: ours[k] for k, i in names(b).items() if k in ours}
+
+
+def windows_apart(a: Held, b: Held) -> None:
+    """One window, one place, where the two readings do not both hold it: asked about in the first reading's table alone, as held there and not in the second,
+    or as lost there. And a loose tag is not asked about in one reading where the other holds, and so asks about, the door of that tag."""
+    mine, second = names(a), names(b)
+    for k in (k for k in mine if k not in second):
+        a.note(k[0], "window", "our second reading could not hold it in its walls", about=with_rooms(a, mine[k]), who="second")
+    by_id = {i: k for k, i in second.items()}
+
+    def said_already(d: Doubt) -> bool:
+        return (d.kind == "window_lost" and (d.storey, d.who) in mine) or (d.kind == "window" and any(i in by_id and by_id[i] not in mine for i in d.about))
+    b.doubts = [d for d in b.doubts if not said_already(d)]
+    for h, other in ((a, b), (b, a)):
+        doors = {(o.storey, f"tag {key(o.mark)}") for o in other.model.openings.values() if o.kind == "door" and o.mark}
+        h.doubts = [d for d in h.doubts if d.kind != "opening_lost" or not d.who.startswith("tag ") or (d.storey, f"tag {key(d.who[4:].rsplit(' at ', 1)[0])}") not in doors]
 
 
 def _words(why: Iterable[str]) -> str:
@@ -125,4 +148,4 @@ def _lost(h: Held, st: str, o: dict, why: Iterable[str]) -> None:
            about=pl.rooms_near(h.model, st, o["at"], NEAR_M), at=tuple(o["at"]), who=f"window {o['id']}")
 
 
-__all__ = ["called", "hold", "key"]
+__all__ = ["called", "hold", "key", "names", "pair_windows", "windows_apart"]

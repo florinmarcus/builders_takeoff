@@ -136,12 +136,14 @@ def place(d: Doubt, name) -> str:
 
 def bare(d: Doubt) -> str:
     """The words of a doubt without its sizes, the ids held and its count among its like: read a little otherwise, or counted anew after an answer, it is no other doubt.
-    A tag printed on the sheet may look like an id of ours: it stands apart, in `who`."""
+    A tag printed on the sheet may look like an id of ours: it stands apart, in `who`. Of what was not held `who` says it all, whatever stopped each reading."""
+    if d.who and d.asks != "window":
+        return d.who
     return re.sub(r"\d+\.\d+|\b[WROH]\d+\b| \(Number \d+ like this\.\)", "", d.text) + d.who
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "no_height")                        # or of a storey
 
 
 AT = re.compile(r"(?<=\S) at -?\d+\.\d\d;-?\d+\.\d\d$")                               # the end of `held.tag_id`, where a tag stands twice

@@ -121,11 +121,25 @@ flowchart LR
     add -- "no height" --> named
 ```
 
-- **No answer takes a window off or changes a number.** "No window there" is written down and its line stays a question. So one cause may be asked once over many windows ([one thing an answer](questions.md#one-thing)).
+- **No answer takes a window off or changes a number.** "No window there" is written down and its line stays a question. ([One thing an answer](questions.md#one-thing) holds for windows with nothing to take off.)
 - **One look, both readings** ([ADR 0167](../../decisions/0167-one-look-at-the-windows-is-given-to-both-readings.md)). The step runs once a floor. Its windows are given to both readings, each on the outside wall that stands at its place, whatever that wall is called. The two readings do not check it: a line that rests on it says "looked for once" and is read by eye at best, never clear.
 - **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting, and nothing off the outside walls' own area (W1.363).
 - **At a wall's end:** a window that runs past it is moved in by at most 150 mm, as the doors are; further is refused, and asked.
-- **Who it is:** the window's id in that file, never its tag. Two not held are two questions, also with one tag; W1 and W2 on the sheet are no ids of ours (`Doubt.who`).
+- **Who it is:** the window's id in that file, never its tag, never a mark of the reading it came from. Every place where that could slip, and what it must be:
+
+| | Where a name or a mark hangs on the reading or the step | For a window it is |
+|---|---|---|
+| 1 | the lasting name (`answers._names`, `_called`): what only the second reading has is marked `2:` | `window O1`, its id in the one look, in both readings and in every run, also when an answer about a door lets it in |
+| 2 | held in one reading only (`openings.windows_apart`) | asked in the first reading's table alone: held there and not in the second, or lost there |
+| 3 | one cause on several windows, which may be other windows in the other reading | a place a window; the cause is one question, and the page's tick answers the next places too |
+| 4 | no height read: which windows are named | one place a storey |
+| 5 | held by neither, for two different reasons | one place, `window O1`; the first reading's reason is shown |
+| 6 | a loose tag that is the door of one reading only | not asked about beside that door, which is asked about itself |
+| 7 | a look of its own for each reading | refused: the run stops, as O1 in one is not O1 in the other (P892) |
+| 8 | a printed tag in the words of a question: W1 looks like an id of ours, and those are left out | kept apart from the words (`Doubt.who`), so W1 and W2 stay two |
+| 9 | the number on the marked plan and in the workbook | "window 5 (W1)", of the first reading's plan only, as every number there |
+| 10 | the line's own words | the size; with no whole size its tag, or the place the look gives it, never the wall's |
+
 - **Never dropped:** what is not held, a tag at no opening that the doors' step has not either, and the questions of the storey and of the job each stand as a doubt. Roof lights by their tags, sills and lintels are on the "not measured" page.
 - **Known limit:** where the doors' step holds a door at a guessed place, a window there is refused and asked about (P891).
 
@@ -215,7 +229,7 @@ Which questions, in what order, and what an answer does: [questions.md](question
 `compare.py` pairs rooms when they share over half of each, other lines by name. A line is clear only when **both** readings bear it out: over 2%
 apart ([and by enough](questions.md#one-cause-one-question)), in one only, or in doubt in the second reading makes it a question. The list prints reading 1.
 **Doors are compared one by one**, never by how many: each with the one in its place, within 0.3 m. In one reading only, or with another tag, size or fire rating, is a
-doubt on that door. So are windows: both readings were given the same ones, so one that only the second could not hold is asked about, and one that only the first could not hold is asked about as lost. A window is never laid beside a door.
+doubt on that door. Windows go by [their name](#windows), and are never laid beside a door.
 
 **The floor in the doorways** is asked about by itself only for what no question on a door explains (`compare.doorways_apart`, W1.327). An answered doubt on a door silences no other cause:
 

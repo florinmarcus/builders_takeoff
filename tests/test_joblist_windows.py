@@ -110,7 +110,7 @@ def test_what_is_not_held_and_what_the_step_asks_stand_on_a_line(more, words, he
     assert not held_ or any(words in q for q in get(held, li.WINDOW).questions)
 
 
-def test_a_doubt_that_openings_share_is_one_question_and_no_line_is_surer_than_the_file():
+def test_a_doubt_that_windows_share_is_one_question_a_place_a_window_and_no_line_is_surer_than_the_file():
     why = ["no tag stands at it"]
     held = hold(found(opening(1, SOUTH, 2.5, why=why), opening(2, SOUTH, 6.5, why=why), opening(3, NORTH, 6.5, (0.6, 1.0), mark="W3", why=["the column says frame"], basis="assumed")))
     assert sum("no tag stands at it" in q.cause for q in held.model.questions.values()) == 1
@@ -340,3 +340,81 @@ def test_a_window_only_the_second_reading_holds_is_asked_about_once():
     look = found(opening(1, SOUTH, 6.5, mark="W1"))
     w = an.work([[reading(G, d.ground(), look, d.doors(outside=[D9]))], [reading(G, d.ground(), look)]])
     assert len(spots(w, "W1")) == 1 and not any(q.id == "only_second" for q in w.questions)
+
+
+# ---- one window has one name, whichever reading or step it comes from: a case a row of the table on the design page --------------
+
+SIZES = "the schedule prints two sizes for it"
+
+
+def door_at(x, tag="D9"):
+    return d.doors(outside=[{**D9, "at": [x, -0.15], "mark": tag, "by_schedule": [SIZES]}])
+
+
+def two(look, first=None, second=None, said=None):
+    return an.work([[reading(G, d.ground(), look, first)], [reading(G, d.ground(), look, second)]], said=said)
+
+
+def about_windows(w):
+    """The places of every question that speaks of a window or of what was found with it."""
+    return [s.place for q in w.questions for s in q.spots if s.place.startswith(("window", "opening", "no_height"))]
+
+
+@pytest.mark.parametrize(("first", "second"), [(6.5, 6.5), (6.5, None), (None, 6.5), (None, None)], ids=["both hold the door", "first only", "second only", "both hold the window"])
+@pytest.mark.parametrize("tag", ["W1", None])
+def test_rows_1_and_2_a_window_has_one_name_and_one_place_a_doubt_before_and_after_the_door_goes(first, second, tag):
+    look = found(opening(1, SOUTH, 6.5, (1.0, 2.1), mark=tag, why=["the column says frame"]))
+    pair = [door_at(x) if x else None for x in (first, second)]
+    w = two(look, *pair)
+    assert len([p for p in about_windows(w) if "window O1" in p]) == (2 if (first, second) == (None, 6.5) else 1)        # held in the first alone: its own doubt, and that the second could not hold it
+    if first is None:
+        assert [x.quantity for x in w.lines if x.item == li.WINDOW] == [1]
+        return
+    door = next(s.place for q in w.questions for s in q.spots if q.id == "door" and SIZES in s.text)
+    now = two(look, *pair, {door: "no"})
+    asked = about_windows(now)
+    assert asked == [f"window|{G}|window O1"]
+    x, = (x for x in two(look, *pair, {door: "no", asked[0]: "yes"}).lines if x.item == li.WINDOW)
+    assert x.questions == () and not x.clear
+
+
+def test_row_3_two_windows_with_one_cause_are_two_places_also_where_a_reading_holds_one_of_them():
+    why = ["no tag stands at it"]
+    look = found(opening(1, SOUTH, 6.5, why=why), opening(2, NORTH, 6.5, why=why))
+    for second in (None, door_at(6.5)):
+        w = two(look, None, second)
+        assert sorted(p for p in about_windows(w) if "could not hold" not in p) == [f"window|{G}|window O1", f"window|{G}|window O2"]
+    after = two(look, None, door_at(6.5), {f"window|{G}|window O2": "yes"})
+    assert spots(after, "no tag stands at it")[f"window|{G}|window O2"].settled and not spots(after, "no tag stands at it")[f"window|{G}|window O1"].settled
+
+
+@pytest.mark.parametrize("second", [None, 6.5])
+def test_row_4_windows_with_no_height_are_one_place_a_storey_in_both_readings(second):
+    look = found(opening(1, SOUTH, 6.5, (1.0, None), mark="W1"), opening(2, NORTH, 6.5, (1.0, None), mark="W2"))
+    assert [p for p in about_windows(two(look, None, second and door_at(second))) if p.startswith("no_height")] == [f"no_height|{G}|"]
+
+
+def test_row_5_a_window_neither_reading_could_hold_is_one_place_whatever_stopped_each():
+    """A door in the first, a wall not there in the second."""
+    b = d.ground()
+    b["walls"]["S"]["external"] = False
+    look = found(opening(1, SOUTH, 6.5, (1.0, 2.1), mark="W1"))
+    w = an.work([[reading(G, d.ground(), look, door_at(6.5))], [reading(G, b, look)]])
+    assert [x.kind for x in w.both[0].doubts if x.who == "window O1"] == ["window_lost"] and w.both[1].windows == {}
+    assert [p for p in about_windows(w) if "O1" in p] == [f"window_lost|{G}|window O1"]
+
+
+@pytest.mark.parametrize(("first", "second"), [(6.5, None), (None, 6.5)])
+def test_row_6_a_loose_tag_of_a_door_one_reading_holds_is_not_asked_about_beside_that_door(first, second):
+    w = two(found(loose=[loose("D9", 6.5)]), first and door_at(first), second and door_at(second))
+    assert not any("prints the tag D9" in s.text for q in w.questions for s in q.spots) and any("D9" in s.text or "door" in q.id for q in w.questions for s in q.spots)
+
+
+def test_row_7_the_look_must_be_one():
+    with pytest.raises(ValueError, match="two looks"):
+        an.work([[reading(G, d.ground(), found(opening(1, SOUTH, 6.5)))], [reading(G, d.ground(), found(opening(1, NORTH, 6.5)))]])
+
+
+def test_row_8_two_questions_of_the_job_that_name_two_tags_are_two_places():
+    w = both(found(job_questions=["the schedule prints W4, and no plan shows it", "the schedule prints W5, and no plan shows it"]))
+    assert len(spots(w, "no plan shows it")) == 2
