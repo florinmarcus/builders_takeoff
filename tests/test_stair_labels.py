@@ -24,7 +24,9 @@ from bim.reader.job.stair_labels import (  # noqa: E402
     SIGN,
     TREAD,
     UNSURE,
+    TWO,
     WIDTH,
+    once,
     read,
     settle,
 )
@@ -41,6 +43,11 @@ def at(treads, others=()):
 
 
 def looked(treads, others=(), more=()):
+    got, = every(treads, others, more)
+    return got
+
+
+def every(treads, others=(), more=()):
     place, said = at(treads, others)
     return read(place, said, [*treads, *(s for s, _ in others), *more])
 
@@ -109,7 +116,8 @@ def test_a_tread_not_named_leaves_a_gap():
 
 
 def test_a_wall_named_a_tread_fits_no_step():
-    assert LEFT in looked([*flight(8, rails=False), ((-0.9, 0.0), (-0.9, 1.75))]).doubts
+    assert LEFT in looked([*flight(8, rails=False), ((-0.2, 0.0), (-0.2, 1.75))]).doubts
+    assert looked([*flight(8, rails=False), ((-0.9, 0.0), (-0.9, 1.75))]).doubts == ()       # not beside it: W1.345
 
 
 def test_goings_that_are_not_alike():
@@ -153,7 +161,7 @@ def test_treads_cut_from_both_sides_of_a_zigzag_are_one_flight():
 def test_the_rounded_end_of_the_first_step_is_no_tread_left_over():
     place, said = at(flight(6, rails=False))
     curl = Offered("L99", tuple((0.9 + 0.1 * math.sin(math.radians(a)), 0.1 - 0.1 * math.cos(math.radians(a))) for a in range(0, 200, 20)))
-    r = read(Place(place.box, (*place.lines, curl)), {**said, "L99": TREAD}, flight(6, rails=False))
+    r, = read(Place(place.box, (*place.lines, curl)), {**said, "L99": TREAD}, flight(6, rails=False))
     assert r.doubts == ()
 
 
@@ -181,6 +189,11 @@ def test_an_outline_that_crosses_itself_is_no_stair():
 # ---- two looks ------------------------------------------------------------------------------------------------------
 
 def both(treads, others=(), change=None, more=()):
+    found, = all_of(treads, others, change, more)
+    return found
+
+
+def all_of(treads, others=(), change=None, more=()):
     place, said = at(treads, others)
     return settle(place, [said, {**said, **(change or {})}], [*treads, *(s for s, _ in others), *more])
 
@@ -208,20 +221,20 @@ def test_lines_named_treads_with_no_sign_on_the_sheet_are_a_question():
 def test_no_treads_in_either_look_and_no_sign_is_no_stair():
     boards = flight(rails=False)
     place, said = at(boards)
-    assert settle(place, [dict.fromkeys(said, NOT)] * 2, boards) is None
+    assert settle(place, [dict.fromkeys(said, NOT)] * 2, boards) == []
 
 
 def test_no_treads_in_either_look_where_code_is_sure_is_a_question():
     treads = flight()
     place, said = at(treads)
-    f = settle(place, [dict.fromkeys(said, NOT)] * 2, treads + arrow())
+    f, = settle(place, [dict.fromkeys(said, NOT)] * 2, treads + arrow())
     assert f.stair is not None and not f.is_stair and not f.outline_sure and f.doubts == (FEW,)
 
 
 def test_one_look_is_not_enough():
     treads = flight(rails=False)
     place, said = at(treads)
-    assert not settle(place, [said], treads + arrow()).outline_sure
+    assert not settle(place, [said], treads + arrow())[0].outline_sure
 
 
 # ---- the lines offered ----------------------------------------------------------------------------------------------
@@ -266,21 +279,21 @@ def test_a_walls_filling_is_not_offered():
 def test_lines_called_tread_that_make_no_row_are_a_question():
     treads = [((0, y), (0.9, y)) for y in (0.0, 0.25, 3.0, 3.25, 6.0, 6.25)]
     place, said = at(treads)
-    f = settle(place, [said, said], treads)
+    f, = settle(place, [said, said], treads)
     assert (f.stair, f.is_stair, f.outline_sure) == (None, False, False) and ROW in f.doubts
 
 
 def test_one_look_that_names_them_is_enough_for_the_question():
     treads = [((0, y), (0.9, y)) for y in (0.0, 0.25, 3.0, 3.25, 6.0, 6.25)]
     place, said = at(treads)
-    assert ROW in settle(place, [dict.fromkeys(said, NOT), said], treads).doubts
+    assert ROW in settle(place, [dict.fromkeys(said, NOT), said], treads)[0].doubts
 
 
 def test_an_outline_that_crosses_itself_in_both_looks_is_a_question(monkeypatch):
     treads = flight(6, rails=False)
     place, said = at(treads)
     monkeypatch.setattr("bim.reader.job.stairs._crosses", lambda ring: True)
-    f = settle(place, [said, said], treads)
+    f, = settle(place, [said, said], treads)
     assert f.stair is None and not f.is_stair and CROSS in f.doubts
 
 
@@ -288,4 +301,60 @@ def test_three_lines_called_tread_name_no_flight():
     treads = flight(6, rails=False)
     place, said = at(treads)
     said = {i: TREAD if n < 3 else NOT for n, i in enumerate(said)}
-    assert settle(place, [said, said], treads) is None
+    assert settle(place, [said, said], treads) == []
+
+
+# ---- W1.345: as many stairs as the treads make rows ------------------------------------------------------------------
+
+WALL = [(((1.2, -0.5), (1.2, 2.6)), NOT)]
+
+
+def two(x=1.5, n=6):
+    return flight(9, rails=False) + flight(n, at=(x, 0.0), rails=False)
+
+
+def test_two_stairs_in_one_place_are_two_each_with_its_own_outline():
+    a, b = every(two(), WALL)
+    assert a.doubts == b.doubts == ()
+    assert [r.stair.area for r in (a, b)] == pytest.approx([8 * 0.25 * 0.9, 5 * 0.25 * 0.9])
+
+
+def test_a_doubt_on_one_stair_is_not_a_doubt_on_the_other():
+    a, b = every([t for t in two(n=8) if t != ((1.5, 1.0), (2.4, 1.0))], WALL)
+    assert a.doubts == () and b.doubts == (MISSING,)
+
+
+def test_a_line_left_over_is_a_doubt_on_the_stair_it_stands_beside_alone():
+    a, b = every([*two(), ((2.5, 0.0), (2.5, 1.2))], WALL)
+    assert a.doubts == () and b.doubts == (LEFT,)
+
+
+def test_two_rows_with_nothing_drawn_between_their_ends_may_be_one_stair():
+    up, on = flight(8, rails=False), flight(6, at=(0.0, 3.15), rails=False)
+    assert [TWO in r.doubts for r in every(up + on)] == [True, True]
+    assert [r.doubts for r in every(up + on, [(((-0.2, 2.4), (1.1, 2.4)), NOT)])] == [(), ()]
+
+
+def test_each_stair_has_its_own_sign_and_its_own_answer():
+    a, b = all_of(two(), WALL, more=arrow())
+    assert (a.is_stair, a.outline_sure, b.is_stair, b.doubts) == (True, True, False, (SIGN,))
+
+
+def test_a_stair_one_look_alone_sees_is_a_question_and_the_other_stays_sure():
+    a, b = all_of(two(), WALL, change={f"L{i}": NOT for i in range(10, 16)}, more=arrow() + arrow(6, x=1.95))
+    assert a.outline_sure and not b.is_stair and LOOKS in b.doubts and b.stair.area == pytest.approx(5 * 0.25 * 0.9)
+
+
+def test_four_lines_left_that_make_no_row_are_a_question_of_their_own():
+    far = [((3.0, y), (3.9, y)) for y in (0.0, 1.5, 3.0, 4.5)]
+    a, b = all_of(flight(rails=False) + far, more=arrow())
+    assert a.outline_sure and b.stair is None and b.doubts == (ROW,) and b.box == (3.0, 0.0, 3.9, 4.5)
+
+
+def test_a_stair_seen_from_the_place_beside_it_is_held_once():
+    treads = flight(rails=False)
+    home, said = at(treads)
+    away = Place((2.0, 0.0, 3.0, 2.0), home.lines)
+    mine, theirs = (settle(p, [said, said], treads + arrow()) for p in (home, away))
+    assert once([(away, theirs), (home, mine)]) == mine and len(mine) == 1
+    assert once([(away, theirs)]) == theirs

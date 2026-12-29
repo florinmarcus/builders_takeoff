@@ -8,7 +8,7 @@ of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, 
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
 their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 **a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](#second-space), W1.265), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
-**the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240), **inside doors** ([as built](#inside-doors), W1.254, prototype step) and **windows and outside doors** ([as built](#outside-openings), W1.318, prototype step). **Stairs and their openings** ([as built](#stairs), W1.326) are built too, but failed on new houses (W1.340): do not join them to a reading. It is written from what the outside-wall prototype proved on
+**the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240), **inside doors** ([as built](#inside-doors), W1.254, prototype step) and **windows and outside doors** ([as built](#outside-openings), W1.318, prototype step). **Stairs and their openings** ([as built](#stairs), W1.326) are built too, but failed on new houses (W1.340) and were mended on them (W1.345): do not join them to a reading before a new blind test. It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
@@ -539,13 +539,13 @@ flowchart TD
 - **Limits.** A framed shower screen, 15 mm or more, with a hinged door asks too. Not seen: a second space with a folding or sliding door, one with a front drawn as a single line, a front that turns a corner or ends on nothing; a flight that does not reach from side to side, as in an open hall; a break line alone. Boards as wide as a tread look like a flight.
 
 <a id="stairs"></a>
-### Stairs and their openings (built, W1.326; do not join it to a reading)
+### Stairs and their openings (built, W1.326, W1.345; do not join it to a reading yet)
 
-**Do not join it to a reading.** On five houses it was not mended on it found 20 of 33 flights, was sure of 4 of 22 outlines, and one of those 4 was wrong with no question (W1.340, [the test](../results/inside.md#result-of-the-stairs-on-new-houses)). It is fitted to the houses it was mended on.
-Two silent ways are open, too (P553): **a second stair in one place** is never named, as the question there is about the first; and **on the lowest storey** `offer` asks nothing about a stair that is sure while its outline is not.
+**Do not join it to a reading yet.** On five houses it was not mended on, W1.326's code found 20 of 33 flights and was sure of 4 of 22 outlines, one of them wrong with no question (W1.340, [the test](../results/inside.md#result-of-the-stairs-on-new-houses)). W1.345 mended the causes, on those same houses,
+so its marks ([the numbers](../results/inside.md#result-of-the-stairs-mended)) are of known houses only. A second blind test, on houses not used, comes first (P430).
 
 Every house of two storeys has a stair, and the floor above it has a hole. Code finds the place, the AI says by id what each line there is, code checks its words against the way a stair repeats, measures the outline, and offers the opening to the BIM model
-([ADR 0143](../../decisions/0143-the-ai-names-the-lines-of-a-stair.md)).
+([ADR 0143](../../decisions/0143-the-ai-names-the-lines-of-a-stair.md); as many stairs as rows, each proved by what is drawn: [ADR 0154](../../decisions/0154-every-row-of-treads-is-its-own-stair.md)).
 
 ```mermaid
 flowchart TD
@@ -553,19 +553,20 @@ flowchart TD
     run -- "no" --> none["nothing"]
     run -- yes --> place["a place: every line in it and 1.5 m round it, with an id"]
     place --> ai[/"two blind looks: the AI says by id what each line is:<br/>tread, side, handrail, cut line, arrow,<br/>not of the stair, cannot tell"/]
-    ai --> order{"code: do the lines called tread<br/>make one row of steps?"}
+    ai --> order{"code: the longest row of steps<br/>the lines called tread make"}
     order -- "both looks name<br/>three treads or fewer" --> alone{"is code alone sure<br/>of a stair here?"}
-    order -- "more, and they make<br/>no row or no outline" --> ask
+    order -- "four or more, and they make<br/>no row or no outline" --> ask
     alone -- no --> none
     alone -- yes --> ask
-    order -- yes --> outline["the outline through their ends"]
-    outline --> is{"is it a stair?<br/>a sign on the sheet, nothing against it,<br/>both looks see one"}
+    order -- "a row" --> outline["the outline through their ends,<br/>to the sides and corners drawn there"]
+    outline -- "four treads or more left:<br/>the next row" --> order
+    outline -- "each row, by itself" --> is{"is it a stair?<br/>a sign on the sheet, nothing against it,<br/>both looks see one"}
     is -- no --> ask["a question, with the place"]
-    is -- yes --> low{"is this the lowest storey?"}
-    low -- yes --> kept["no hole in this floor,<br/>and no question"]
-    low -- no --> sure{"is its outline right?<br/>no doubt in either look,<br/>and both give the same"}
+    is -- yes --> sure{"is its outline right?<br/>no doubt in either look,<br/>and both give the same"}
     sure -- no --> ask
-    sure -- yes --> up{"a stair in the same place<br/>on the storey below?"}
+    sure -- yes --> low{"is this the lowest storey?"}
+    low -- yes --> kept["no hole in this floor,<br/>and no question"]
+    low -- no --> up{"a stair in the same place<br/>on the storey below?"}
     up -- "none found, or not known<br/>how the two stand" --> ask
     up -- yes --> hole["the opening: HoleIn,<br/>under the storey below"] --> gate{"validator:<br/>add_hole"}
     gate -- Refused --> ask
@@ -584,21 +585,30 @@ flowchart TD
 
 **2. The words** (ids L; prompt `proto/w1232/prompts/stairs.v1.md`). The AI sees the place as printed, and with the ids, whole and in quarters. It gives each id one word, and never a size, a place or a count. Each look is a fresh session in a folder with the pictures alone.
 
-**3. The measuring** (`stair_labels.py`):
+**3. The measuring** (`stair_labels.py`). Every limit below is a size of a house or of the pen, our own judgement where no source is named; none is taken from one job.
 
+- **As many stairs as rows.** The longest row of treads is one stair. The treads left are tried again, until fewer than four are left or they make no row. Each stair has its own outline, sign, doubts and question. Two rows whose ends stand within 1.6 m (a landing) with nothing drawn between them: one stair or two? A doubt on both.
+  The two looks are matched stair by stair (30% shared); one that a single look sees is a question. A stair that code alone is sure of, where neither look has one, is a question too. A place sees 1.5 m round it, so a stair may be found from two places: the one found at its own place stays (`once`).
 - **A tread is cut where a side or a handrail crosses it,** or would, 150 mm further on (a post stands there): one line drawn is often the treads of two flights, or runs on past the stair as a wall's face or a dimension line.
-- **In order.** Two treads beside each other are a going, two that lean by 13 to 60 degrees and meet at a post are winders, more is a corner; two flights beside each other have a half landing. Each side of a tread goes with the nearest tread. A tread that the cut line stops goes on past it.
-- **The width** is that of the treads most others are as long as. One cut short, or one a little longer, gets its flight's width.
-- **The outline** runs through the ends of the tread lines, one side and then the other. Round a corner it takes the square corner where the winders' ends lie on it, and an arc where they do not. Posts, strings, handrails and rounded ends are outside it. **The well** between two flights beside each other is in the opening, not in the stair.
+  **It is cut too where two other treads or more end on it**: there it is the side of their flight, and what is left past them may be a tread of the next one (two things drawn in one line).
+- **Two pieces on one line are one tread** with 300 mm between them at most, or more where the cut line runs through the gap; never with a side between them, and never longer together than the longest tread drawn in one: those are two flights beside each other.
+- **In order.** Two treads beside each other are a going, two that lean by 13 to 60 degrees and meet at a post are winders, more is a corner; two flights beside each other have a half landing. Its far side is a line the AI calls a side; else the nearest line that runs from side to side of the landing; else a wall in pieces round a window. A line that covers most of it only (a cupboard) gives a depth in doubt. Each side of a tread goes with the nearest tread. A tread that the cut line stops goes on past it.
+- **The width** is that of the treads most others are as long as. One cut short, or one a little longer, gets its flight's width. The two treads the others are measured from are the pair that says where most of the others end. Treads drawn up to a handrail go on to the side of the stair, if one is drawn within 150 mm past it.
+- **Past the cut line** a plan often draws only the flight's last step. A line called tread, straight on within 4 m, is that step when the cut line runs between and both sides of the flight are drawn all the way. Else it is a doubt.
+- **A stair begins and ends square to its flight.** After winders at the foot or the top one more line comes, through the post and square to the flight, whatever the AI calls it (it is a side or a wall's edge too). It must turn about as much as the winders do (1.5 times the most at the outside). None there, or one slanted step only: a doubt.
+- **The outline** runs through the ends of the tread lines, one side and then the other. Round a corner it takes the square corner where the winders' ends lie on it or lines are drawn along it, and an arc where they do not. Nothing drawn that shows either: a doubt. Posts, strings, handrails and rounded ends are outside it. **The well** between two flights beside each other is in the opening, not in the stair.
 - **Words and steps disagree: the outline is a question.** Any one of these, in either look:
 
 | Doubt | When |
 |---|---|
-| a line left over | a line called tread fits no step (the rounded end of a step does not count) |
+| a line left over | a line called tread fits no step and stands within 300 mm of this stair, or straight on from its end (the rounded end of a step does not count) |
+| one stair or two | another row's end stands within 1.6 m of its own, with nothing drawn between |
+| its end | it ends on a slanted step, and no line square to its flight is drawn there |
+| its corner | nothing drawn shows where the outer side runs round a corner, or how deep a landing is |
 | one missing | two goings or more between two treads, or a line just like a tread, in the next one's place, that is called something else |
 | goings not alike | one is 30% or more off the middle one of its flight |
 | the width | no two treads beside each other are alike, or one is 100 mm longer with no side drawn there |
-| no row | the lines called tread make no four steps in order, or the outline crosses itself: no outline at all, and the place is asked about |
+| no row | the lines called tread make no four steps in order, or the outline crosses itself: no outline at all, and they are asked about at their own place |
 | the two looks | more than 3% of one outline lies outside the other: a question, however tidy one of them is |
 
 **Signs that it is a stair**, any one (`stairs.py`); the AI's word alone will not do:
@@ -614,16 +624,16 @@ flowchart TD
 
 **4. The opening** (`stair_offer.py`, tested on drawn storeys only: no reading runs it).
 
-- **Which floor the hole is in.** A stair is drawn on the storey it leaves and on the one it reaches. So a stair here whose place covers half of one on the storey below (of the smaller of the two, as the lower plan stops at the cut line) came up through this floor. On the lowest storey no stair makes a hole: there only a place that is not sure to be a stair is asked about.
+- **Which floor the hole is in.** A stair is drawn on the storey it leaves and on the one it reaches. So a stair here whose place covers half of one on the storey below (of the smaller of the two, as the lower plan stops at the cut line) came up through this floor. On the lowest storey no stair makes a hole; one that is not sure to be a stair, or whose outline is not sure, is asked about all the same.
 - **Offered only where** it is a stair, its outline is sure and a stair stands under it. On a storey above the lowest everything else is a question with its place: not sure to be a stair, an outline in doubt, none found below, one below with none here, how the two storeys stand not known, a hole the validator refuses.
 
-**Code alone** (`stairs.find`, W1.320) also follows a stair round its corners. It is used for one thing now: where neither look sees a stair and code is sure of one, that is a question. Its rules round a corner: from a flight's last tread, a line that starts near its inner end (350 mm, room for a post) and is turned 10 to 100 degrees on about it is a winder,
+**Code alone** (`stairs.find`, W1.320) also follows a stair round its corners. It is used for one thing now: where code is sure of a stair and neither look has one there, that is a question. Its rules round a corner: from a flight's last tread, a line that starts near its inner end (350 mm, room for a post) and is turned 10 to 100 degrees on about it is a winder,
 or the first riser after a quarter landing. After a landing (turned more than 60 degrees in one step) there are two goings or more, or one riser: a line drawn in one piece, where the landing is closed on its two other sides and nothing is drawn along behind the riser as a wall or a handrail would be. A landing does not follow a winder.
 
-**Limits.** One place gives one stair, so of two that stand within 1.5 m or so one has no outline (P550); winders at the foot or the top may lose their corners (P551); the row of treads may break off early (P552). Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
+**Limits.** A stair is measured as this plan draws it: one that stops at the cut line, with no step drawn past it, ends there and can be sure (P554). Fewer than four lines called tread that stand beside no stair are dropped with no question. Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
 taken from it.
 
-**Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, drawn cases only. **Results**: [the stairs](../results/inside.md#result-of-the-stairs), on the houses it was mended on; [on new houses](../results/inside.md#result-of-the-stairs-on-new-houses).
+**Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, drawn cases only. **Results**: [the stairs](../results/inside.md#result-of-the-stairs), on the houses it was mended on; [on new houses](../results/inside.md#result-of-the-stairs-on-new-houses); [after the second mend](../results/inside.md#result-of-the-stairs-mended).
 
 <a id="outside-corners"></a>
 ### Outside corners (built, W1.247)

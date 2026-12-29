@@ -23,7 +23,8 @@ def stair(x=0.5, y=0.5, n=9, **said):
     """A straight flight with its arrow, as both looks give it."""
     treads = flight(n, GOING, WIDE, (x, y), rails=False)
     place, words = place_of(treads)
-    return replace(settle(place, [words, words], treads + arrow(n, GOING, x + WIDE / 2, y)), **said)
+    found, = settle(place, [words, words], treads + arrow(n, GOING, x + WIDE / 2, y))
+    return replace(found, **said)
 
 
 def asks(m, ids):
@@ -124,7 +125,7 @@ def test_a_place_with_no_outline_at_all_is_asked_about_on_the_lowest_storey_too(
 def test_the_opening_of_a_stair_that_turns_back_takes_its_well_in():
     up, down = flight(5, rails=False), flight(5, at=(1.2, 0.0), rails=False)
     place, said = place_of(up + down, [(((0.92, 0.0), (0.92, 1.0)), SIDE), (((1.18, 0.0), (1.18, 1.0)), SIDE), (((0, 1.9), (2.1, 1.9)), SIDE)])
-    s = settle(place, [said, said], [o.line for o in place.lines]).stair
+    s = settle(place, [said, said], [o.line for o in place.lines])[0].stair
     assert s.well and s.area == pytest.approx(1.9 * 2.1 - 1.0 * 0.3)
     ring = opening(s)
     assert len(ring) == 4 and {(round(x, 3), round(y, 3)) for x, y in ring} == {(0, 0), (0, 1.9), (2.1, 1.9), (2.1, 0)}

@@ -30,12 +30,16 @@ ROUND_M = 0.12               # a curve that ends this near a tread's end is that
 ALIKE_M = 0.02               # treads of one width, as drawn: the two the others are measured from
 LONGER_M = 0.1               # a tread this much longer than its flight is wide, with no side drawn there: which of the two is the width?
 UNEVEN = 0.3                 # a going this much off the middle one of its flight is not alike
+SHARE = 0.3                  # of the smaller of two outlines: more in both, and they are one stair
+BESIDE_M = 0.3               # a line called a tread this near a stair, and in no row, is that stair's doubt
+STEP_M = 1.6                 # the ends of two rows this near each other, with nothing drawn between them, may be one stair: a landing
 SAME = 0.03                  # two looks give one outline when neither has more than this of it outside the other
 
 FEW, LEFT, MISSING, OFF, NEXT, WIDTH, CROSS = (
     "too few lines are called a tread", "a line called a tread fits no step of the stair", "a tread is missing between two others", "the goings of a flight are not alike",
     "a line stands where the next tread should be, and is not called one", "the treads of a flight do not say how wide it is", "its outline crosses itself")
 ROW = "the lines called a tread do not make one row of steps"
+TWO = "another row of treads stands at its end with nothing drawn between them: one stair or two?"
 LOOKS, SIGN = "two looks at it do not give one outline", "nothing on the sheet says that it is a stair"
 
 
@@ -44,11 +48,12 @@ class Reading:
     """What one look says. `doubts`: why its outline is not sure."""
     stair: Stair | None
     doubts: tuple[str, ...]
+    box: tuple[float, float, float, float]
 
 
 @dataclass(frozen=True)
 class Found:
-    """One place after both looks. The two words are apart: `is_stair`, that it is one; `outline_sure`, that its outline is right."""
+    """One stair after both looks; `box`: its treads. The two words are apart: `is_stair`, that it is one; `outline_sure`, that its outline is right."""
     box: tuple[float, float, float, float]
     stair: Stair | None
     is_stair: bool
@@ -67,48 +72,103 @@ class _Tie:
     size: float
 
 
-def settle(place: Place, looks: Sequence[Mapping[str, str]], drawn: Sequence[Line], words: Sequence[Word] = ()) -> Found | None:
-    """One place, from both looks. None: neither look names a flight there, and code alone is not sure of one either."""
+def settle(place: Place, looks: Sequence[Mapping[str, str]], drawn: Sequence[Line], words: Sequence[Word] = ()) -> list[Found]:
+    """The stairs at one place, from both looks, each with its own words. Empty: neither look names a flight there, and code alone is not sure of one either."""
     got = [read(place, said, drawn, words) for said in looks]
-    alone = [s for s in stairs.find(_near(drawn, place), words) if s.sure and _in(place, s)]
-    best = max((r for r in got if r.stair), key=lambda r: len(r.stair.treads), default=None)
-    if best is None:
-        why = tuple(dict.fromkeys(d for r in got for d in r.doubts))
-        if not alone and not {ROW, CROSS} & set(why):
-            return None
-        return Found(place.box, max(alone, key=lambda s: len(s.treads), default=None), False, False, why)
-    doubts = [d for r in got for d in r.doubts]
-    if len(got) < 2 or not all(r.stair and _same(best.stair, r.stair) for r in got):
+    held: list[list[Reading | None]] = []                      # one row a stair: what each look gives for it
+    for n, some in enumerate(got):
+        for r in (r for r in some if r.stair):
+            home = max((h for h in held if h[n] is None), key=lambda h: _share(r.stair, _most(h).stair), default=None)
+            if home is None or _share(r.stair, _most(home).stair) < SHARE:
+                held.append(home := [None] * len(got))
+            home[n] = r
+    both = [h for h in held if all(h)]
+    odd = {id(o) for h in held if not all(h) for o in both if _share(_most(h).stair, _most(o).stair) >= SHARE}      # one look has a second row on a stair that both have
+    held = [h for h in held if all(h) or not any(_share(_most(h).stair, _most(o).stair) >= SHARE for o in both)]
+    out = [_found(h, id(h) in odd) for h in sorted(held, key=lambda h: -len(_most(h).stair.treads))]
+    lost = [r for some in got for r in some if r.stair is None and {ROW, CROSS} & set(r.doubts)]
+    for r in lost:
+        if not any(_overlap(r.box, f.box) for f in out):
+            out.append(Found(r.box, None, False, False, r.doubts))
+    few = tuple(dict.fromkeys(d for some in got for r in some for d in r.doubts)) if not held else (FEW,)
+    alone = sorted((s for s in stairs.find(_near(drawn, place), words) if s.sure and _in(place.box, s)), key=lambda s: -len(s.treads))
+    for s in alone:                                            # code is sure of a stair that neither look has
+        if not any(f.stair and _share(s, f.stair) > 0 for f in out):
+            out = [f for f in out if f.stair or not _in(f.box, s)] + [Found(_box(s.treads), s, False, False, few or (FEW,))]
+    return out
+
+
+def once(found: Sequence[tuple[Place, Sequence[Found]]]) -> list[Found]:
+    """The stairs of a whole floor. A place sees 1.5 m round it, so a stair beside it too, and seldom the whole of it: of two that share a floor the one found at its own place stays."""
+    every = [(p, f) for p, some in found for f in some]
+    first = sorted(range(len(every)), key=lambda i: (every[i][1].stair is None, not (every[i][1].stair and _in(every[i][0].box, every[i][1].stair)), -len(every[i][1].stair.treads) if every[i][1].stair else 0))
+    kept: list[int] = []
+    for i in first:
+        f = every[i][1]
+        if not any(_same_place(f, every[k][1]) for k in kept if every[k][0] is not every[i][0]):
+            kept.append(i)
+    return [every[i][1] for i in sorted(kept)]
+
+
+def _same_place(f: Found, o: Found) -> bool:
+    if f.stair and o.stair:
+        return _share(f.stair, o.stair) >= SHARE
+    return _overlap(f.box, o.box)
+
+
+def _most(looks: Sequence[Reading | None]) -> Reading:
+    return max((r for r in looks if r), key=lambda r: len(r.stair.treads))
+
+
+def _found(looks: Sequence[Reading | None], odd: bool) -> Found:
+    best = _most(looks).stair
+    doubts = [d for r in looks if r for d in r.doubts]
+    if odd or len(looks) < 2 or not all(r and _same(best, r.stair) for r in looks):
         doubts.append(LOOKS)
-    is_stair = best.stair.sure and all(r.stair for r in got)
-    return Found(place.box, best.stair, is_stair, is_stair and not doubts, tuple(dict.fromkeys([*doubts, *(() if best.stair.sure else (SIGN, *best.stair.against))])))
+    is_stair = best.sure and all(looks)
+    return Found(_box(best.treads), best, is_stair, is_stair and not doubts, tuple(dict.fromkeys([*doubts, *(() if best.sure else (SIGN, *best.against))])))
 
 
-def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Sequence[Word] = ()) -> Reading:
-    """The stair one look gives: the lines called tread, in order, and an outline through their ends."""
+def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Sequence[Word] = ()) -> list[Reading]:
+    """The stairs one look gives: the lines called tread, put in rows, the longest row first, and an outline through the ends of each."""
     named = {w: [o for o in place.lines if said.get(o.id) == w] for w in LABELS}
     sides, cuts = ([s for w in ws for o in named[w] for s in pairwise(o.points)] for ws in ((SIDE, RAIL), (CUT,)))
     parts = [[p for s in _straight(o) for p in _parts(s, sides)] for o in named[TREAD]]
     groups = _nosings(_pieces([s for some in parts for s in some], sides))
     if len(groups) <= GOINGS:
-        return Reading(None, (FEW,))
+        return [Reading(None, (FEW,), place.box)]
     near = stairs._Sheet(_near(drawn, place))
-    chain, ties = _chain([c[0] for c in groups], [_past(c[0], cuts, max(math.dist(*c[0]) for c in groups)) for c in groups], near)
-    if len(chain) <= GOINGS:
-        return Reading(None, (ROW,))
-    used = [s for i in chain for s in groups[i]]
-    doubts = [LEFT] if any(not any(_lies(s, t) for s in some for t in used) and not _rounded(o, used) for o, some in zip(named[TREAD], parts, strict=True)) else []
-    if any(t.kind == "gap" for t in ties):
-        doubts.append(MISSING)
-    treads, steps, more = _walked(chain, ties, groups)
+    wide = max(math.dist(*c[0]) for c in groups)
+    left, rows, used = list(range(len(groups))), [], []
+    while len(left) > GOINGS:
+        chain, ties = _chain([groups[i][0] for i in left], [_past(groups[i][0], cuts, wide) for i in left], near)
+        if len(chain) <= GOINGS:
+            break
+        rows.append(([groups[left[i]] for i in chain], [_Tie(chain.index(t.a), t.ahead, chain.index(t.b), t.back, t.kind, t.size) for t in ties]))
+        left = [i for k, i in enumerate(left) if k not in chain]
+    out = [_row(mine, ties, near, named, drawn, words, place) for mine, ties in rows]
+    used = [s for mine, _ in rows for c in mine for s in c] + [t for r in out if r.stair for t in r.stair.treads]
+    over = [s for o, some in zip(named[TREAD], parts, strict=True) if not _rounded(o, used) and not any(_lies(s, t) for s in some for t in used) for s in some]
+    out = [Reading(r.stair, (*r.doubts, LEFT), r.box) if r.stair and any(_beside(s, r.stair) for s in over) else r for r in out]
+    out = [Reading(r.stair, (*r.doubts, TWO), r.box) if r.stair and any(o is not r and o.stair and _may_go_on(r.stair, o.stair, near) for o in out) else r for r in out]
+    if len(left) > GOINGS:
+        out.append(Reading(None, (ROW,), _box([groups[i][0] for i in left])))
+    return out
+
+
+def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._Sheet, named: Mapping[str, Sequence[Offered]], drawn: Sequence[Line],
+         words: Sequence[Word], place: Place) -> Reading:
+    """One row of treads as a stair, with what is not sure about it."""
+    doubts = [MISSING] if any(t.kind == "gap" for t in ties) else []
+    treads, steps, more = _walked(range(len(groups)), ties, groups)
     if _goes_on(treads, steps, [o.line for w in (NOT, UNSURE, CUT) for o in named[w] if o.line]):
         more.append(NEXT)
     outline, well = stairs._outline(treads, steps)
     if stairs._crosses(outline):
-        return Reading(None, (CROSS,))
+        return Reading(None, (CROSS,), _box([c[0] for c in groups]))
     plain = Stair(tuple(treads), tuple(steps), tuple(outline), tuple(well))
     s = Stair(plain.treads, plain.steps, plain.outline, plain.well, stairs._signs(plain, drawn, words), stairs._against(plain, stairs._Sheet([o.line for o in place.lines if o.line])))
-    return Reading(s, tuple(dict.fromkeys([*doubts, *more])))
+    return Reading(s, tuple(dict.fromkeys([*doubts, *more])), _box(treads))
 
 
 # ---- the lines called tread, one a tread --------------------------------------------------------------------------
@@ -373,6 +433,22 @@ def _fitted(t: Line, p: Line) -> Line:
     return (t[0] if math.dist(t[0], ends[0]) <= stairs.END_M else ends[0], t[1] if math.dist(t[1], ends[1]) <= stairs.END_M else ends[1])
 
 
+def _beside(s: Line, stair: Stair) -> bool:
+    ring = list(stair.outline)
+    return g.point_in(g.midpoint(*s), [ring]) or any(g.distance_to_segment(p, e) <= BESIDE_M for e in pairwise([*ring, ring[0]]) for p in (*s, g.midpoint(*s)))
+
+
+def _may_go_on(a: Stair, b: Stair, near: stairs._Sheet) -> bool:
+    """One could step from an end of the one to an end of the other: nothing is drawn across the way between them."""
+    def ends(s: Stair) -> list[Pt]:                          # a little past the first and the last tread
+        return [stairs._plus(g.midpoint(*t), stairs._ahead(t), by) for t, by in ((s.treads[0], -STUB_M), (s.treads[-1], STUB_M))]
+    for p in ends(a):
+        for q in ends(b):
+            if math.dist(p, q) <= STEP_M and not any(math.dist(*s) >= stairs.WIDE_M[0] / 2 and g.crossing_point((p, q), s) for s in near.lines):
+                return True
+    return False
+
+
 def _goes_on(treads: Sequence[Line], steps: Sequence[Step], others: Sequence[Line]) -> bool:
     """Past an end of the stair, in the place of the next tread and as long as it, a line stands that is called something else."""
     for row, how in ((treads, steps), (stairs._turned(treads), list(reversed(steps)))):
@@ -388,9 +464,9 @@ def _near(drawn: Sequence[Line], place: Place) -> list[Line]:
     return [s for s in drawn if any(x0 - NEAR_M <= p[0] <= x1 + NEAR_M and y0 - NEAR_M <= p[1] <= y1 + NEAR_M for p in s)]
 
 
-def _in(place: Place, s: Stair) -> bool:
+def _in(box: tuple[float, float, float, float], s: Stair) -> bool:
     """The stair stands at this place, not at one beside it."""
-    x0, y0, x1, y1 = place.box
+    x0, y0, x1, y1 = box
     return x0 - 0.1 <= s.middle[0] <= x1 + 0.1 and y0 - 0.1 <= s.middle[1] <= y1 + 0.1
 
 
@@ -399,4 +475,17 @@ def _same(s: Stair, t: Stair) -> bool:
     return max(s.area, t.area) - shared <= SAME * max(s.area, t.area)
 
 
-__all__ = ["LABELS", "Found", "Reading", "read", "settle"]
+def _share(s: Stair, t: Stair) -> float:
+    return g.shared_area([list(s.outline)], [list(t.outline)]) / min(s.area, t.area)
+
+
+def _box(lines: Sequence[Line]) -> tuple[float, float, float, float]:
+    xs, ys = [p[0] for s in lines for p in s], [p[1] for s in lines for p in s]
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
+    return min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
+
+
+__all__ = ["LABELS", "Found", "Reading", "once", "read", "settle"]
