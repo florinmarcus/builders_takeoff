@@ -80,11 +80,11 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
                printed: Callable[[Region], Printed], standing: Sequence[ClosingLine] = (),
                seen: Seen | None = None) -> Opened:
     """The spaces between the walls, once each line of ours that cuts a room is taken away there. `lines`: drawn by code from a wall's
-    end; `standing`: those that something on the paper stands for, never taken. `seen`: signs that
-    a line stands where a wall or a door is (W1.349).
+    end; `standing`: those that something on the paper stands for, never taken. `seen`: what tells that a
+    line stands where a wall or a door is: it stays, whatever a print says (W1.349).
     First what the sheet proves: the room alone does not fit its printed area, it and a nameless piece together do, and neither has
     another it would fit with. Then what no print settles (W1.336, W1.349): `_loose`."""
-    lines, standing, gone, joined = list(lines), list(standing), [], []
+    lines, standing, gone, joined, seen = list(lines), list(standing), [], [], seen or Seen()
     while True:
         regions = empty_regions(walls, [*lines, *standing], piers)
         said = [printed(r) for r in regions]
@@ -96,10 +96,19 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
             beside = [k for k, o in enumerate(regions) if k != i and said[k].names and said[k].area is not None
                       and not fits(o.area, said[k].area) and _shared(r, o, said_open)]
             whole += [(i, k) for k in beside if fits(regions[k].area + r.area, said[k].area)]
-        sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
-        proven, kept = sure is not None, []
+
+        def signs(pair: tuple[int, int], on: Sequence[ClosingLine], regions=regions, lines=tuple(lines)) -> list[Kept]:
+            cut = [s for _, s in _shared(regions[pair[0]], regions[pair[1]], lines)]
+            left = [piece for c in lines for piece in _without(c, cut)]
+            return [Kept(c, pair, why) for c, s in _shared(regions[pair[0]], regions[pair[1]], on) if (
+                why := _sign(pair, s, regions, seen, lambda more: empty_regions(walls, [*left, *standing], [*piers, *more])))]
+        
+        fit = {p: signs(p, lines) for p in whole if sum(p[0] == a or p[1] == b for a, b in whole) == 1}
+        sure, kept = next((p for p, why in fit.items() if not why), None), []
+        proven = sure is not None
         if sure is None:
-            sure, kept = _loose(regions, said, walls, lines, standing, piers, seen or Seen())
+            sure, more = _loose(regions, said, walls, lines, signs)
+            kept = list(dict.fromkeys([*(replace(k, sides=tuple(sorted(k.sides))) for x in fit.values() for k in x), *more]))
         if sure is None:
             return Opened(tuple(regions), tuple(gone), tuple(joined), tuple(kept))
         cut = [s for _, s in _shared(regions[sure[0]], regions[sure[1]], lines)]
@@ -112,7 +121,7 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
 
 
 def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[Wall], lines: Sequence[ClosingLine],
-           standing: Sequence[ClosingLine], piers: Sequence[Pier], seen: Seen) -> tuple[tuple[int, int] | None, list[Kept]]:
+           signs: Callable[[tuple[int, int], Sequence[ClosingLine]], list[Kept]]) -> tuple[tuple[int, int] | None, list[Kept]]:
     """Two spaces with nothing between them but a line of ours that closes no opening in a wall; and the lines that part two such spaces only
     because a wall or a door was seen on one of them (W1.349). Where the AI calls it open and what the two share of it is wider than any
     door, it never parts them, whatever is printed on either side (W1.349): a space ends at walls. Any other line goes only where no area
@@ -128,15 +137,9 @@ def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[W
             n in pair and short & set(pair) - {n} for n in nameless for pair in beside)
         if not free and not any(c.kind == "open" and math.dist(*s) > DOORS_M + FIT_M for c, s in shared):
             continue
-        cut = [s for _, s in _shared(regions[i], regions[k], lines)]
-        left = [piece for c in lines for piece in _without(c, cut)]
-
-        def without(more: Sequence[Pier], left=left) -> list[Region]:
-            return empty_regions(walls, [*left, *standing], [*piers, *more])
-        signs = [Kept(c, (i, k), why) for c, s in shared if (why := _sign((i, k), s, regions, seen, without))]
-        if not signs:
+        if not (why := signs((i, k), loose)):
             return (i, k), []
-        kept += signs
+        kept += why
     return None, kept
 
 

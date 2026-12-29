@@ -775,7 +775,9 @@ room, that line cuts the room in two. A look at 26 wrong rooms on seven houses b
 ```mermaid
 flowchart TD
     line["a line of ours at a gap, cut where the<br/>space on either side of it changes"] --> both{"does the AI say open between rooms, does a room not<br/>fit its printed area alone, but fit it together with<br/>a nameless space, and has neither<br/>another it would fit with?"}
-    both -- "yes" --> gone["that stretch goes:<br/>one room, proven"]
+    both -- "yes" --> sign2{"a sign of a wall<br/>or a door on it?"}
+    sign2 -- "no" --> gone["that stretch goes:<br/>one room, proven"]
+    sign2 -- "yes" --> asked
     both -- "no" --> wide{"does the AI say open between rooms,<br/>and is the stretch the two sides<br/>share over 2 m?"}
     wide -- "yes, whatever is printed" --> sign{"does a wall that was seen and is not held lie<br/>along it, or meet it and part the two if it stood;<br/>or does a door shut along it?"}
     sign -- "no" --> joined["the stretch goes: one space with all its names,<br/>held as assumed; one question with its m2<br/>and the sum of the areas printed in it"]
@@ -800,7 +802,7 @@ flowchart TD
 - **But a sign of a wall or a door keeps the line (W1.349).** On P-011 a wall was traced where two such lines ended, and the BIM model refused it (its faces are not parallel): the rule above made three spaces one. So the line stays, and is asked about,
   where a wall the reading saw and does not hold, refused or not measured, lies along the stretch, or meets it and would part the joined space if it stood; or where a door's leaf shuts along it. "Meets" is within 1.6 mm on paper (`END_MM`, how far off a
   traced end may be). **To meet the line is not enough:** on F-005 a refused wall stands on a line across one landing and ends free beside it, and that landing is one space. A refused wall counts as it was read, before any of its ends was moved. One that lies for
-  half its length or more in held walls is one of those seen twice, and no sign. One sign on any stretch keeps every line between those two spaces. **This rests on two houses,** P-011 and F-005, and on their shapes drawn as tests. Asked also where both sides fit their printed areas.
+  half its length or more in held walls is one of those seen twice, and no sign. One sign on any stretch keeps every line between those two spaces. A sign comes before a print: a room and a nameless space may fit the printed area together by chance. **This rests on two houses,** P-011 and F-005, and on their shapes drawn as tests. Asked also where both sides fit their printed areas.
 - **What counts is the stretch the two spaces share,** not the length of the line. A line may run on past the end of a wall that comes down to it: 3 m open on one side of that wall and 1.9 m on the other are two openings.
 - **A nameless space beside a room short of its printed area stays apart** at a line of 2 m or less, or one the AI does not call open: it may be that room's.
 - **Only the stretch two spaces share goes.** A long line may have one space on this side and two behind it, one of them with its area printed: the stretch beside that one stays.

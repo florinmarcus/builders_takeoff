@@ -220,6 +220,22 @@ def test_two_spaces_with_a_sign_on_one_of_their_lines_stay_two():
     assert len(open_lines(walls, lines, (), names).regions) == 1
 
 
+@pytest.mark.parametrize("signs", [Seen({}, (shuts((1.2, 1.5), (2, 1.5)),), 0.08), Seen({"L1": faces(1.1, 2.9, 1.5, 1.6)}, (), 0.08)])
+def test_a_sign_keeps_the_line_also_where_the_print_fits_both_together(signs):
+    """W1.349: a wrong pair may fit a print by chance, and a wall or a door stands there."""
+    model, _ = held(*ring(3, 3), NIB)
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 8.9)), seen=signs)
+    assert areas(done) == [4.6, 4.3] and done.gone == () and len(done.kept) == 1
+
+
+def test_a_door_in_an_opening_keeps_its_line_where_the_print_fits_both_together():
+    model, _ = held(*ring(3, 3), (0, 1.0, 1.5, 1.6), (1.8, 3.0, 1.5, 1.6))
+    walls, names = list(model.walls.values()), print_at((2, 0.5, 8.8))
+    done = open_lines(walls, opened(model), (), names, seen=Seen({}, (shuts((1, 1.55), (1.8, 1.55)),), 0.08))
+    assert len(done.regions) == 2 and done.gone == () and done.kept
+    assert len(open_lines(walls, opened(model), (), names).regions) == 1
+
+
 def test_a_wall_seen_twice_is_no_wall_that_is_not_held():
     model, _ = held((0, 3, 1.5, 1.6))
     seen = {"double": faces(0.1, 3.1, 1.49, 1.61), "runs on": faces(2.5, 5, 1.5, 1.6)}

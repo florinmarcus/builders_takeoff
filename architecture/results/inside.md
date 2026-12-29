@@ -1109,8 +1109,8 @@ All floors are known floors: **nothing here is blind.** The figures come from an
 | the reading's questions | 347 before, 352 after: a joined space is now asked about even where another line of it already is. At most two more on a floor |
 | the list's questions | 310 before, 309 after |
 
-- **Of the 43 stretches taken, 41 are W1.336's own.** Two of those, on F-005's first floor, also touch a refused wall. One runs straight across a landing, so it was right to go: that is why a refused wall counts only where it lies along the line or would part the space.
-- **Not run yet:** the rule with its signs, on `main` with W1.337's names. By drawn cases P-011's shape stays apart and F-005's joins. The sealed score is the tester's.
+- **Of the 43 stretches taken with no print to prove it, 40 are W1.336's own;** three are new: one on P-003, two on P-011. Two of the 40, on F-005's first floor, also touch a refused wall. One runs straight across a landing, so it was right to go: that is why a refused wall counts only where it lies along the line or would part the space.
+- **Not run yet:** the rule with its signs, which now also hold where a print fits two spaces together, on `main` with W1.337's names. By drawn cases P-011's shape stays apart and F-005's joins. The sealed score is the tester's.
 
 ## Result of the walls, measured (W1.268)
 <a id="result-of-the-walls"></a>

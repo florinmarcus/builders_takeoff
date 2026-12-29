@@ -162,12 +162,15 @@ flowchart TD
     g1 -- "yes" --> lab{"the AI labels G"}
     g2 -- "yes" --> lab
     lab -- "wall line through<br/>an opening" --> w["a wall, faces assumed<br/>(job design)"] --> empty
-    lab -- "open between rooms" --> o["edge: open"] --> ok
+    lab -- "open between rooms" --> parts{"does the line part anything?<br/>(open lines)"}
+    parts -- "yes" --> o["edge: open"] --> ok
+    parts -- "no: over 2 m, or on nothing beside a<br/>nameless space; no wall or door seen there" --> goes["the line goes: one space, all its<br/>names, assumed, a question"]
     lab -- "not sure" --> a["edge: assumed; the whole<br/>outline assumed, a question"] --> ok
     p -- "yes" --> pa["held with the printed area only:<br/>floor known, the rest<br/>missing, a question"]
     p -- "no" --> no["not held: listed,<br/>'room found, not closed'"]
 ```
 
+- **Which open line parts nothing** is [the reader's rule](bim-reader-job.md#open-lines) (W1.336, W1.349).
 - **A gap is never closed silently.** Up to 10 mm is a join, as today. Anything wider is a G for the AI, an `assumed`
   edge with its question, or no outline.
 - **An assumed edge has no finish and no skirting.** Its length is listed, since a wall may stand there.
