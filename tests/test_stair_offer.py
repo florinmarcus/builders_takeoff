@@ -116,6 +116,19 @@ def test_on_the_lowest_storey_no_stair_makes_a_hole_and_one_not_sure_is_asked_ab
     assert len(offer(m, "00", [stair(is_stair=False, outline_sure=False)], EYE, None)[1]) == 1
 
 
+def test_on_the_lowest_storey_a_stair_whose_outline_is_not_sure_is_asked_about():
+    m = house()
+    holes, asked = offer(m, "00", [stair(outline_sure=False, doubts=(LOOKS,))], EYE, None)
+    assert holes == [] and len(asked) == 1 and LOOKS in asks(m, asked)[0]
+
+
+def test_a_stair_with_no_outline_is_asked_about_beside_one_that_is_sure():
+    m = house()
+    lost = replace(stair(2.0), stair=None, box=(2.0, 0.5, 2.9, 2.5), is_stair=False, outline_sure=False, doubts=(ROW,))
+    _, asked = offer(m, "00", [stair(), lost], EYE, None)
+    assert len(asked) == 1 and "near 2.5, 1.5" in asks(m, asked)[0]
+
+
 def test_a_place_with_no_outline_at_all_is_asked_about_on_the_lowest_storey_too():
     m = house()
     holes, asked = offer(m, "00", [replace(stair(), stair=None, is_stair=False, outline_sure=False, doubts=(ROW,))], EYE, None)
