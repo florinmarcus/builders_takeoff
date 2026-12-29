@@ -28,7 +28,7 @@ def printed(*lines):
     ("1:50, 1:100 @ A1", ["1:50 @ A1", "1:100 @ A1"]), ("1:50@A1 / 1:100@A3", ["1:50 @ A1", "1:100 @ A3"]), ("Scale 1:50/100 @ A1/A3", ["1:50 @ A1", "1:100 @ A3"]),
     ("Location plan 1:1,250", ["1:1250"]), ("1:100 (A3)", ["1:100 @ A3"]),
     ("Pitched Roof Plan 1:100", ["1:100"]), ("Section through ramp - 1:50", ["1:50"]),
-    ("SCALE:1:50", ["1:50"]), ("Scale:1/50", ["1:50"]), ("Scale:1:100@A1", ["1:100 @ A1"]), ("1:50/1:100", ["1:50", "1:100"]), ("1:50@A1/1:100@A3", ["1:50 @ A1", "1:100 @ A3"])])
+    ("SCALE:1:50", ["1:50"]), ("Scale:1/50", ["1:50"]), ("Scale:1:100@A1", ["1:100 @ A1"]), ("1:50/1:100", ["1:50", "1:100"]), ("Floor plans 1:50/100", ["1:50", "1:100"]), ("Section 1:50, 100 insulation", ["1:50"]), ("1:50@A1/1:100@A3", ["1:50 @ A1", "1:100 @ A3"])])
 def test_every_way_a_scale_is_printed(words, said):
     assert printed(words) == said
 
@@ -302,6 +302,11 @@ def test_several_scales_and_no_witness_are_one_question_by_id_and_the_id_settles
 
 
 # ---- the settings are a voice like the others -------------------------------------------------------------------------------------------------
+
+def test_two_scales_joined_in_a_title_are_two(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 100).words(80, 245, "Floor plans 1:50/100"), tmp_path)
+    assert got.scale is None and "S1 1:50" in got.how and "S2 1:100" in got.how
+
 
 def test_the_settings_are_used_where_the_sheet_does_not_say_and_proved_too(tmp_path):
     assert scale_on(Sheet().house(60, 70, 50), tmp_path).scale is None

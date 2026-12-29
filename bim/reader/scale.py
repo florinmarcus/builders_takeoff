@@ -69,7 +69,7 @@ def _in_line(text: str, said: bool) -> list[int]:
     for rule in (COLON, OTHER) if said else (COLON,):
         for m in rule.finditer(text):
             got[m.start()], end = _number(m), m.end()
-            while said and (more := MORE.match(text, end)):
+            while (said or text[end:].lstrip().startswith("/")) and (more := MORE.match(text, end)):          # a comma may start other words
                 got[more.start(1)], end = _number(more), more.end()
     return [got[k] for k in sorted(got) if got[k] in SCALES]
 
