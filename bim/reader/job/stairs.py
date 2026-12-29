@@ -480,8 +480,8 @@ def _plus(p: Pt, v: Pt, by: float) -> Pt:
 
 # ---- its outline ----------------------------------------------------------------------------------------------
 
-def _outline(treads: Sequence[Line], steps: Sequence[Step]) -> tuple[list[Pt], list[Pt]]:
-    """The corners round the stair, and round the well between two flights that turn back."""
+def _outline(treads: Sequence[Line], steps: Sequence[Step], sheet: _Sheet | None = None) -> tuple[list[Pt], list[Pt]]:
+    """The corners round the stair, and round the well between two flights that turn back. `sheet`: what is drawn there, which may say that a corner is square."""
     sides: list[list[Pt]] = [[treads[0][0]], [treads[0][1]]]
     well: list[Pt] = []
     k = 0
@@ -496,7 +496,7 @@ def _outline(treads: Sequence[Line], steps: Sequence[Step]) -> tuple[list[Pt], l
             end += 1
         inner, group = steps[k].inner, treads[k:end + 1]
         sides[inner].append(group[-1][inner])                 # the winders' own inner ends stand at the post
-        sides[1 - inner] += _outer([t[1 - inner] for t in group], group[0], group[-1], steps[k].deep)
+        sides[1 - inner] += _outer([t[1 - inner] for t in group], group[0], group[-1], steps[k].deep, sheet)
         if _bend(group) > 135:                                # it turns back: a well as long as the shorter flight
             well = _well(treads, steps, k, end, inner)
         k = end
@@ -509,6 +509,36 @@ def _bend(group: Sequence[Line]) -> float:
     return sum(math.degrees(math.acos(max(-1.0, min(1.0, g.dot(a, b) / math.hypot(*a) / math.hypot(*b))))) for a, b in pairwise(ways))
 
 
+def _corners_drawn(treads: Sequence[Line], steps: Sequence[Step], sheet: _Sheet) -> bool:
+    """The outer side round every corner is shown: a winder ends on the square corner's sides, or lines are drawn along them; round an arc, a curve is drawn along it."""
+    k = 0
+    while k < len(steps):
+        end = k
+        while end < len(steps) and steps[end].kind == "turn" and steps[end].inner == steps[k].inner:
+            end += 1
+        if end == k:
+            k += 1
+            continue
+        group, o = treads[k:end + 1], 1 - steps[k].inner
+        path = [group[0][o], *_outer([t[o] for t in group], group[0], group[-1], steps[k].deep, sheet)]
+        between = [t[o] for t in group[1:-1]]
+        on = between and len(path) <= 4 and all(min(g.distance_to_segment(p, s) for s in pairwise(path)) <= CORNER_M for p in between)
+        if not on and not steps[k].deep and not all(_drawn(s, sheet) for s in pairwise(path)):
+            return False
+        k = end
+    return True
+
+
+def _drawn(s: Line, sheet: _Sheet, off_m: float = CORNER_M) -> bool:
+    """Lines run along this side for most of it."""
+    n = math.dist(*s)
+    if n <= CORNER_M * 2:
+        return True
+    _, lo, hi, off = sheet.along(s, 12 if n < 0.5 else OFF_DEG)
+    on = sorted((max(float(a), 0.0), min(float(b), n)) for a, b, o in zip(lo, hi, off, strict=True) if abs(o) <= off_m and b > 0 and a < n)
+    return _covered(on) >= 0.8 * n
+
+
 def _covered(spans: Iterable[tuple[float, float]]) -> float:
     got, at = 0.0, 0.0
     for a, b in sorted(spans):
@@ -516,8 +546,8 @@ def _covered(spans: Iterable[tuple[float, float]]) -> float:
     return got
 
 
-def _outer(ends: Sequence[Pt], first: Line, last: Line, deep: float) -> list[Pt]:
-    """The outer side round a corner, after its first point: square where the ends lie on the square corner, else an arc through them."""
+def _outer(ends: Sequence[Pt], first: Line, last: Line, deep: float, sheet: _Sheet | None = None) -> list[Pt]:
+    """The outer side round a corner, after its first point: square where the ends lie on the square corner, or where lines are drawn along it; else an arc through them."""
     u, w = _ahead(first), _ahead(last)
     a, b = ends[0], ends[-1]
     if g.dot(u, w) < -0.7:                                    # back the way it came: two corners
@@ -527,7 +557,7 @@ def _outer(ends: Sequence[Pt], first: Line, last: Line, deep: float) -> list[Pt]
         c = g.crossing_point(_through(a, u), _through(b, w))
         square = [c] if c else []
     path = [a, *square, b]
-    if square and all(min(g.distance_to_segment(p, s) for s in pairwise(path)) <= CORNER_M for p in ends[1:-1]):
+    if square and (all(min(g.distance_to_segment(p, s) for s in pairwise(path)) <= CORNER_M for p in ends[1:-1]) or sheet and all(_drawn(s, sheet) for s in pairwise(path))):
         return path[1:]
     out: list[Pt] = []
     for i, (p, q) in enumerate(pairwise(ends)):

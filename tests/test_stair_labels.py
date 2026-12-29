@@ -438,10 +438,26 @@ def test_winders_that_stop_on_a_slanted_line_are_in_doubt():
     assert END in r.doubts
 
 
-@pytest.mark.parametrize("lean", [12, 20, 30])
+@pytest.mark.parametrize("lean", [12, 20, 30, 45])
 def test_a_slanted_first_step_beside_a_wall_that_runs_on_is_a_question_and_not_a_corner(lean):
     a = math.radians(lean)
     slanted = ((0.0, 1.5), (0.95 * math.cos(a), 1.5 + 0.95 * math.sin(a)))
     walls = [(((x, 0.0), (x, 3.0)), SIDE) for x in (0.0, 0.95)]
     r, = every([*flight(6, 0.25, 0.95, rails=False), slanted], walls)
     assert r.doubts and r.stair.area <= 0.95 * 1.5 + 0.95 * 0.95
+
+
+def test_the_outer_side_takes_the_square_corner_the_walls_draw_when_the_winders_stop_short_of_it():
+    short = [(t[0], (t[1][0] - 0.12, t[1][1] - 0.12)) if i == 0 else t for i, t in enumerate(winders(1, (0, 1.0)))]
+    lines = flight(5, 0.25, 0.95, rails=False) + short + side_flight(5, 0.25, 0.95, (0, 1.0))
+    walls = [(((0.95, -0.1), (0.95, 1.95)), NOT), (((0.95, 1.95), (-1.1, 1.95)), NOT)]
+    r, = every(lines, walls)
+    assert r.doubts == () and r.stair.area == pytest.approx(0.95 * 2.0 + 0.95 * 0.95, rel=0.02)
+    r, = every(lines)
+    assert CORNER in r.doubts
+
+
+def test_a_landing_whose_corner_is_not_drawn_is_in_doubt():
+    lines = flight(5, rails=False) + side_flight(5, 0.25, 0.9, (-0.05, 1.05))
+    walls = [(((0.9, 0.0), (0.9, 1.95)), NOT), (((0.9, 1.95), (-1.1, 1.95)), NOT)]
+    assert [CORNER in every(lines, w)[0].doubts for w in ((), walls)] == [True, False]

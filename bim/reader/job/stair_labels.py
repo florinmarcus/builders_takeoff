@@ -177,9 +177,11 @@ def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._S
         if not square:
             more.append(END)
         treads, steps = stairs._turned(treads), [Step(s.kind, 1 - s.inner, s.deep) for s in reversed(steps)]
-    outline, well = stairs._outline(treads, steps)
+    outline, well = stairs._outline(treads, steps, near)
     if stairs._crosses(outline):
         return Reading(None, (CROSS,), _box([c[0] for c in groups]))
+    if not stairs._corners_drawn(treads, steps, near):
+        more.append(CORNER)
     plain = Stair(tuple(treads), tuple(steps), tuple(outline), tuple(well))
     s = Stair(plain.treads, plain.steps, plain.outline, plain.well, stairs._signs(plain, drawn, words), stairs._against(plain, stairs._Sheet([o.line for o in place.lines if o.line])))
     return Reading(s, tuple(dict.fromkeys([*doubts, *more])), _box(treads))
