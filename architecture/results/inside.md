@@ -1122,7 +1122,7 @@ All floors are known floors: **nothing here is blind.** The figures come from an
 | the reading's questions | 347 before, 336 after |
 
 - **Three faults the runs found, and mended.** (1) Our own cut of a found strip, at a wall nearly parallel to it, ran one face about 500 m off or left it no length. The first parted a landing on P-011 (24.49 m2) with a wall that stands 1.6 m away; the second stopped
-  the run on three floors. A refused strip now counts as it lies on the paper; the cut itself is W1.371. (2) The round end of a bath was taken for a door and parted an ensuite on F-005 (10.88 m2). (3) A first mend of the 500 m missed P-011's strip, which the BIM model takes when it is
+  the run on three floors. A refused strip now counts as it lies on the paper. The cut itself is left: on 43 readings every strip it spoils stands in a wall that is held (P617). (2) The round end of a bath was taken for a door and parted an ensuite on F-005 (10.88 m2). (3) A first mend of the 500 m missed P-011's strip, which the BIM model takes when it is
   tried alone: the replay said so, and that shape is now a drawn case too.
 - **The sign of a door has kept no true wall yet** on these floors: the bath was the only place it spoke. It stays for the wall nobody read, by a drawn case only.
 - **Looked at by eye, no truth used.** The sealed score is the tester's, on the head that goes in.
