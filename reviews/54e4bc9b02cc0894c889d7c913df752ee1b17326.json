@@ -1,0 +1,40 @@
+{
+  "tree": "54e4bc9b02cc0894c889d7c913df752ee1b17326",
+  "head": "c71d84e930bdd9a93acf8e42cc551e301a849362",
+  "base": "68c484b9cca46c329e7964e4c7115069f3b9c559",
+  "branch": "claude/pages-w1.348",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T19:11:27Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "decisions/0160-our-own-measure-is-the-reference-not-the-print.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 90399,
+        "output": 2920
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 22.0,
+  "tokens": {
+    "input": 90399,
+    "output": 2920
+  }
+}
