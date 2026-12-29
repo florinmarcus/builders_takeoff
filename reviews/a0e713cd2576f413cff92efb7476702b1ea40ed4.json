@@ -1,0 +1,53 @@
+{
+  "tree": "a0e713cd2576f413cff92efb7476702b1ea40ed4",
+  "head": "34b7f5acfbbbb37673e49add6a50eea00cff25b5",
+  "base": "85d5838ed245f4cc2e5b2dcb292a636ec1efff49",
+  "branch": "claude/docs-w1.306",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T06:48:43Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/night-28-dec.md",
+      "problem": "The room totals under \"What we may claim today\" do not add up from the page's own figures. It says \"Four altered buildings, 23 of 50 rooms\", and later \"34 of 69 rooms\". The four altered buildings appear to be the old house (3 right of 15) and j1, j2 and j3 (13 of 18, 5 of 12, 2 of 8). That gives 23 of 53, and 34 of 72 over all six. The page explains a different counting rule only for the semi, so a reader cannot tell whether 50 and 69 are wrong or the old house has 12 rooms under the R44 rule. The handover sends readers to this claim.",
+      "fix": "Check the old house's count. If it is 3 of 12 under R44's rule, say so beside the existing note on the semi (R39 counted 3 of 15). If it is 3 of 15, change the totals to 23 of 53 altered and 34 of 72 overall, in both places."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/results/night-28-dec.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/night-28-dec.md",
+          "problem": "The room totals under \"What we may claim today\" do not add up from the page's own figures. It says \"Four altered buildings, 23 of 50 rooms\", and later \"34 of 69 rooms\". The four altered buildings appear to be the old house (3 right of 15) and j1, j2 and j3 (13 of 18, 5 of 12, 2 of 8). That gives 23 of 53, and 34 of 72 over all six. The page explains a different counting rule only for the semi, so a reader cannot tell whether 50 and 69 are wrong or the old house has 12 rooms under the R44 rule. The handover sends readers to this claim.",
+          "fix": "Check the old house's count. If it is 3 of 12 under R44's rule, say so beside the existing note on the semi (R39 counted 3 of 15). If it is 3 of 15, change the totals to 23 of 53 altered and 34 of 72 overall, in both places."
+        }
+      ],
+      "seconds": 22.6,
+      "tokens": {
+        "input": 114332,
+        "output": 3204
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 22.6,
+  "tokens": {
+    "input": 114332,
+    "output": 3204
+  }
+}
