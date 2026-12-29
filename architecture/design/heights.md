@@ -151,7 +151,7 @@ is assumed too. **Limit:** one printed height, with no sum, still counts for the
 height at the drawing's scale, and is not built (P470).
 
 **One storey, two levels** (`floor_levels.py`, W1.351). A look says a level is a storey's finished floor in three places: the storey's own floor; the lower end of its floor to floor; the upper end of the floor to floor of the storey below.
-Where two of these stand on two sheets over 25 mm apart, it is a question with both levels and their sheets (cause "sheets disagree"), and neither that floor level nor a floor to floor that ends on it is handed on.
+Where two of these stand on two sheets over 25 mm apart, it is a question with both levels and their sheets (cause "sheets disagree"), and neither that floor level nor a floor to floor that ends on any level said for that storey is handed on.
 **Limits:** the storey below is known by its name (ground, first, second ...), else only the storey's own places are compared; two sheets with two datums are asked about too; two levels of one sheet are not (a floor may step).
 
 ## 5. Handed on

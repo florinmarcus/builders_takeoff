@@ -129,7 +129,7 @@ def _picked_levels(looks: Sequence[dict], numbers: Mapping[str, PrintedNumber]) 
     for x in looks:
         if (i := x["storey"].get("floor")) and level(i, numbers).metres is not None:
             floors.append(numbers[i])
-        if (k := x["storey"].get("floor_to_floor") or {}).get("id") and floor_to_floor(k, numbers).metres is not None and k["less"]:
+        if (k := x["storey"].get("floor_to_floor") or {}).get("id") and floor_to_floor(k, numbers).metres is not None and k.get("less"):
             above.append(numbers[k["id"]])
             floors.append(numbers[k["less"][0]])
             span += [above[-1], floors[-1]]

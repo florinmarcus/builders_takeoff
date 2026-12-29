@@ -703,6 +703,23 @@ def test_the_storeys_own_two_places_are_compared_too():
     assert [q["cause"] for q in out["questions"]] == ["sheets disagree"] and out["storeys"][0]["levels"] == {"floor_level": None, "floor_to_floor": None}
 
 
+@pytest.mark.parametrize("ends_on", [2.75, 2.7, 2.89])
+def test_where_a_storeys_level_clashes_no_floor_to_floor_ends_on_any_of_its_levels(ends_on):
+    """Three sheets: the storey below ends on a third one's level, the same as one of the two or between them."""
+    none = {r.id: ("none", "") for r in ROOMS}
+    numbers = {x.id: x for x in (num("S1.L1", 0.0, "FFL 0.000"), num("S1.L2", ends_on, "FFL up"), num("S2.L1", 2.7, "FFL 2.700"), num("S3.L1", 2.89, "FFL 2.890"), num("S3.L2", 5.6, "FFL 5.600"))}
+    low = settle("Ground floor", ROOMS, both({}, none, floor="S1.L1", up=pick("S1.L2", "S1.L1")), numbers)
+    high = settle("First floor", ROOMS, both({}, none, floor="S2.L1", up=pick("S3.L2", "S3.L1")), numbers)
+    out = hand_on([(low, ROOMS, 50), (high, ROOMS, 50)])
+    assert len(out["questions"]) == 1 and [s["levels"]["floor_to_floor"] for s in out["storeys"]] == [None, None]
+    assert out["storeys"][0]["levels"]["floor_level"]["number"] == 0.0 and out["storeys"][1]["levels"]["floor_level"] is None
+
+
+def test_a_floor_to_floor_of_one_printed_number_needs_no_empty_list():
+    got = settle("Ground floor", ROOMS, both({}, {r.id: ("none", "") for r in ROOMS}, floor="S1.L1", up={"id": "S1.V2"}), NUMBERS)
+    assert got.floor_to_floor.metres == 2.7 and got.above_picks == () and [x.id for x in got.floor_picks] == ["S1.L1"]
+
+
 def test_a_clash_of_levels_and_one_of_heights_share_one_question():
     ks, none = {"K1": pick("S1.V1"), "K2": pick("S2.T2")}, {"RM2": ("none", "")}
     numbers = {**NUMBERS, "S2.L4": num("S2.L4", 2.89, "FFL 2.890")}

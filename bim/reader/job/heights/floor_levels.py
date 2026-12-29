@@ -13,8 +13,9 @@ from bim.reader.job.heights.sheets import storeys_in
 
 def compare_floor_levels(storeys: Sequence[Settled]) -> list[Settled]:
     """The storeys as given, but where a storey's level clashes: a question, and no level that stands on either number."""
-    clashes = [_clash([*s.floor_picks, *(x for below in storeys if _just_under(below, s) for x in below.above_picks)]) for s in storeys]
-    doubted = {x.id for c in clashes for x in c}
+    said = [[*s.floor_picks, *(x for below in storeys if _just_under(below, s) for x in below.above_picks)] for s in storeys]
+    clashes = [_clash(x) for x in said]
+    doubted = {x.id for xs, clash in zip(said, clashes, strict=True) if clash for x in xs}
     return [_without(s, c, doubted) for s, c in zip(storeys, clashes, strict=True)]
 
 
@@ -31,7 +32,7 @@ def _clash(said: Sequence[PrintedNumber]) -> tuple[PrintedNumber, ...]:
 
 
 def _without(s: Settled, clash: Sequence[PrintedNumber], doubted: set[str]) -> Settled:
-    """`doubted`: every level of the house that clashes, for the storey below ends on one."""
+    """`doubted`: every level said for a storey that clashes, on whatever sheet; the storey below ends on one."""
     if clash:
         s = replace(s, floor=None, asked=[*s.asked, Asked(DISAGREE, (), " or ".join(f"{x.metres:.3f} m ({x.text!r}, {x.sheet}, page {x.page})" for x in clash))])
     return replace(s, floor_to_floor=None) if doubted & {x.id for x in s.span_picks} else s
