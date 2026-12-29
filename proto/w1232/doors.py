@@ -48,7 +48,7 @@ from bim.reader.job.door_tags import (
     rooms_agree,
     tags_on,
 )
-from bim.reader.job.doors import Host, candidates, point_on, swings
+from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
 from bim.reader.job.sheet_fit import fit
 from bim.reader.scale import scale_of
 from bim.reader.sheet_vectors import read_vectors
@@ -212,6 +212,9 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         else:
             m.ask(f"a door found but not held: {r.message}", st, (i, c.wall))
             not_held.append({**row, "rule": r.rule, "message": r.message})
+    no = {i for i in asked if said[i]["what"] == "not a door"}
+    stand = [(point_on(hosts[c.wall], c.start), point_on(hosts[c.wall], c.end)) for i, c in places.items() if i not in no and (c.leaves or i in asked)]
+    swung = [{"id": i, "at": p} for i in asked if i in no for p in elsewhere(places[i], hosts[places[i].wall], stand)]
     net = {}
     for w in dict.fromkeys(d["wall"] for d in doors):
         n = qty.wall_areas(m, w).net
@@ -224,7 +227,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
                                                                 "hole": [rows[given.given[i]].hole_w, rows[given.given[i]].hole_h] if i in given.given else None} for i in outside],
            "loose_tags": [{"mark": t.mark, "at": t.at, "hole": [rows[t.mark].hole_w, rows[t.mark].hole_h], "why": sorted(
                {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "})} for t in at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *(given.given.get(i) for i in outside)})],
-           "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
+           "loose_swings": swung, "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
            "questions": len(m.questions), "ai_calls": calls, "asked_now": len(fresh) if calls else 0}
     (new / "doors.json").write_text(json.dumps(out, indent=1))

@@ -36,6 +36,7 @@ LOOK_M = 0.02                 # a face is looked at every so often along it
 BROKEN = 0.8                  # a doorway: at least one face is drawn over less than this part of it; a threshold may run along the other,
                               # and a label or a leaf cross it. A wall drawn through is drawn all the way
 BREAK_M = (0.45, 2.6)         # a break in both faces as wide as one narrow leaf, or as two wide ones
+ELSEWHERE_M = 0.3             # a place this near the middle of a shut leaf is that door's
 FRAME_M = 0.15                # a hole is wider than its leaf by at most this at each side
 
 Ink = Callable[[Pt], bool]    # whether anything is drawn at a place, or within FACE_M of it
@@ -134,6 +135,14 @@ def point_on(w: Host, along: float) -> Pt:
     """The place on the wall's axis this far from its start."""
     (a, b), n = w.axis, g.length(w.axis)
     return a[0] + (b[0] - a[0]) * along / n, a[1] + (b[1] - a[1]) * along / n
+
+
+def elsewhere(c: Candidate, w: Host, others: Sequence[Line]) -> list[Pt]:
+    """For a place whose swing does not shut in this wall: the middle of the other line each of its leaves may shut along, unless one of the
+    `others`, the places that stand, is there."""
+    here = point_on(w, c.middle)
+    at = [max((g.midpoint(s.hinge, e) for e in s.ends), key=lambda p: math.dist(p, here)) for s in c.curves]
+    return [p for p in at if all(g.distance_to_segment(p, o) > ELSEWHERE_M for o in others)]
 
 
 # ---- curves ---------------------------------------------------------------------------------------------------
@@ -452,4 +461,4 @@ def _away(p: Pt, body, w: Host) -> float:
     return min(g.distance_to_segment(p, s) for s in (w.face_a, w.face_b, (w.face_a[0], w.face_b[0]), (w.face_a[1], w.face_b[1])))
 
 
-__all__ = ["Candidate", "Host", "Swing", "candidates", "point_on", "swings"]
+__all__ = ["Candidate", "Host", "Swing", "candidates", "elsewhere", "point_on", "swings"]

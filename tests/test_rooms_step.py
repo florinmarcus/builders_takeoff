@@ -108,3 +108,37 @@ def test_a_door_with_no_swing_has_its_printed_leaf_checked_against_the_break(tmp
     door, = json.loads((new / "doors.json").read_text())["doors"]
     assert (door["how"], door["mark"], door["leaf_w"][0]) == ("break", "D7", int(leaf) / 1000)
     assert [d for d in door["doubts"] if "the break in the wall is 1.59 m" in d] == ["the printed width is 0.626 m, the break in the wall is 1.59 m"] * asked
+
+
+def doors_said(tmp_path, said):
+    """The doors step on the run made by `read`, with this word for every place asked about, and no schedule."""
+    (tmp_path / "sheets.json").write_text(json.dumps({"schedules": [], "plans": []}))
+    (new := tmp_path / "doors").mkdir()
+    (new / "words.json").write_text(json.dumps({"K": said}))
+    done = subprocess.run([sys.executable, str(BUILD.with_name("doors.py")), *(str(tmp_path / x) for x in ("config.json", "run", "sheets.json", "doors")), "--saved"], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    return json.loads((new / "doors.json").read_text())
+
+
+def swing(x, y, r=0.84):
+    return list(pairwise((x + r * math.cos(t * math.pi / 24), y + r * math.sin(t * math.pi / 24)) for t in range(13)))
+
+
+@pytest.mark.parametrize(("said", "asked"), [("not a door", [[5 + 2.45, 2.1 - 10]]), ("single door", [])])
+def test_a_swing_the_ai_says_is_not_in_this_wall_is_saved_with_the_other_place_it_may_shut(tmp_path, said, asked):
+    """Two inside walls meet. The upright one is open where the leaf stands, the level one is drawn right through where the door shuts. The sheet puts the room at (5, -10)."""
+    faces = [((x, 2.95), (x, 4)) for x in (1.9, 2.0)] + [((0, y), (5, y)) for y in (2, 2.1)]
+    read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 5), "H6": upright(1.9, 2.0, 2.1, 4)}, [*faces, *swing(2.03, 2.1)], words=[("Study", (3, 3.6)), ("Store", (0.5, 3.6))], broken=("H5", "H6"))
+    got = doors_said(tmp_path, {"K1": {"what": said}})
+    assert [x["at"] for x in got["loose_swings"]] == [pytest.approx(p, abs=0.02) for p in asked]
+    assert len(got["doors"]) == (said == "single door")
+
+
+def test_a_bare_break_in_an_outside_wall_is_no_answer_for_a_swing(tmp_path):
+    """The door shuts in the outside wall, and its swing went to the inside wall its leaf stands along: the break left there would pass for a window."""
+    faces = [((x, 0.95), (x, 4)) for x in (3.4, 3.5)] + [((a, y), (b, y)) for y in (-0.3, 0) for a, b in ((-0.3, 3.5), (4.4, 5.3))]
+    read(tmp_path, SIDES | WHOLE | {"H6": upright(3.4, 3.5)}, [*faces, *swing(3.55, 0.08)], words=[("Study", (4, 3.6)), ("Store", (0.5, 3.6))], broken=("H4", "H6"))
+    got = doors_said(tmp_path, {"K2": {"what": "not a door"}})
+    (away, where), = ((x["id"], x["at"]) for x in got["loose_swings"])
+    assert [(x["id"], got["places"][x["id"]]["leaves"]) for x in got["outside"]] == [("K1", 0)]
+    assert (away, where) == ("K2", pytest.approx([5 + 3.97, 0.08 - 10], abs=0.02))

@@ -188,6 +188,7 @@ LOST = {"mark": "D9", "hole": [1.0, 2.1]}
     ({"doors": [], "outside": [], "said": {"D7": "lift door"}, "places": {"D7": {"wall": "P", "at": [5.05, 3.0]}}}, set()),
     ({"doors": [], "outside": [], "said": {"D7": "outside door or window"}, "places": {"D7": {"wall": "P", "at": [5.05, 3.0]}}}, set()),
     ({"doors": [], "outside": [], "loose_tags": [{**LOST, "at": [5.05, 3.0]}]}, set()),
+    ({"doors": [], "outside": [], "loose_swings": [{"id": "K1", "at": [5.05, 3.0]}]}, set()),
     (d.doors(d.door(1, "Z", (5.05, 3.0))), set()),
     (d.doors(d.door(1, "P", (5.05, 3.0), 9.0)), set()),
     (d.doors(NO_WIDTH), {(li.INSIDE_DOOR, "single leaf width not read, 2040 mm high")}),
@@ -196,6 +197,22 @@ LOST = {"mark": "D9", "hole": [1.0, 2.1]}
 def test_a_door_that_may_be_there_doubts_the_skirting_on_both_sides(doors, more):
     want = {x for x in BOTH_SIDES if NO_WIDTH not in doors["doors"] or x[1] == ALL}   # with no width the two rooms have no skirting line at all
     assert in_doubt(one(doors=doors)) == want | more
+
+
+@pytest.mark.parametrize(("more", "asked"), [
+    ({}, 1),
+    ({"loose_tags": [{**LOST, "at": [5.05, 3.7]}]}, 0),                                    # its tag asks already
+    ({"loose_tags": [{**LOST, "at": [5.05, 3.8]}]}, 1),                                    # another door's tag, over 0.75 m off
+    ({"not_held": [{"id": "D7", "mark": "D7", "wall": "P", "at": [5.05, 3.3], "rule": "x"}]}, 0),
+    ({"said": {"K2": "outside door or window"}, "places": {"K2": {"wall": "P", "at": [5.05, 2.6]}}}, 0),
+    ({"doors": [d.door(1, "P", (5.05, 3.5), 0.8, doubts=["two tags"])]}, 1),               # a door held beside it, itself in doubt, asks nothing about this one
+    ({"loose_swings": [{"id": "K1", "at": [5.05, 3.0]}, {"id": "K1", "at": [5.05, 3.4]}]}, 1),
+    ({"loose_swings": [{"id": "K1", "at": [5.05, 3.0]}, {"id": "K2", "at": [5.05, 4.5]}]}, 2)])
+def test_a_swing_in_no_wall_is_asked_once_and_not_where_a_lost_door_is_asked_about(more, asked):
+    held = one(doors={**d.doors(), "loose_swings": [{"id": "K1", "at": [5.05, 3.0]}], **more})
+    got = [x for x in held.doubts if "swing is drawn here" in x.text]
+    assert len(got) == asked and all(x.kind == "inside_door_lost" and len(x.about) == 2 for x in got)
+    assert not got or got[0].at == (5.05, 3.0)
 
 
 @pytest.mark.parametrize("doors", [

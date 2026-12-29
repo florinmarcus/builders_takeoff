@@ -965,6 +965,7 @@ flowchart LR
     fit -- no --> q["question"]
     near --> size
     ai --> add["opening add:<br/>BIM model validator"]
+    ai -- "not a door, but a swing<br/>is drawn, and no place stands<br/>where else it may shut" --> q
     size --> add
     size -- "any doubt" --> q
 ```
@@ -979,6 +980,10 @@ flowchart LR
   - Limit: one dash over 0.15 m, drawn in four pieces or more, was carried on along its circle by the older rule before; there the two-sizes test does not hold.
 - **Its wall.** Hinge and shut edge stand within 0.12 m of a held wall and run along it. Where a leaf opens against a second wall, the wall that is open there wins.
   Two leaves that hang on one side and shut against each other are a pair.
+- **When the AI says it is the wrong wall (W1.307).** "Not a door", said of a place found by a swing, takes the place away, not the swing. A swing can shut along two lines from its hinge; code looks at the other one.
+  If a place that stands is within 0.3 m of its middle, that door has its own answer (a bare break in an outside wall is none: it passes for a window). If not, the run saves it (`elsewhere`, saved as `loose_swings`), and [the list](quantities.md) asks there if a door is missing, unless a lost door is
+  asked about within 0.75 m already. Nothing is held from it. Known limits: a curve that is no door (a winding stair, a round corner) is asked about too: on six known houses 7 new places on 17 floors, one of them a door; on the unseen one 2, one of them a door. A pair
+  with no tag is asked about once a leaf.
 - **Is the wall open there?** This is read off the page as it looks, not off the file's lines: a file may hold the wall right through, clipped or painted over. Label or threshold in the doorway: still open. Drawn right through: a question.
 - **A break with no curve** in both faces, 0.45 to 2.6 m wide, is a place too. The AI may call it a door; without a tag that stays a question.
 - **An outside wall** with a room held on one side only is not asked about: that is an outside door. The saved run lists it with its tag and the hole its schedule row prints, and each tag at no door saved, with its place, also one given to a place the AI then calls a lift's door: [the list](quantities.md) reads both (W1.272).
@@ -1010,7 +1015,7 @@ flowchart LR
 - **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
   the ground floor's sheet laid on the first floor, 17%.
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
-- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing whose hinge or open leaf stands by another wall that suits it better (P299); a pocket door (P298). A tag with no door is listed, never dropped.
+- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); a pocket door (P298). A tag with no door is listed, never dropped.
 
 <a id="three-things-agree"></a>
 #### Rejected: sure when leaf, hole and plan agree (W1.263)
