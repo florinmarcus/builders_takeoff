@@ -349,13 +349,16 @@ def _round(sheet: LevelSheet, box: Box, by: float) -> LevelSheet:
 
 
 def _pair(found: Sequence[tuple[int, DimensionMark]], may_be: Collection[float], each_way: bool) -> tuple[float, int] | None:
-    says: dict[float, dict[float, int]] = {}                  # a printed scale: the lengths that fit it, and the way each runs
+    """The printed scale the long lengths agree on, and how many. Any length, short ones too, that fits another one alone speaks against it."""
+    says: dict[float, dict[float, int]] = {}                  # a printed scale: the long lengths that fit it alone, and the way each runs
     for axis, m in found:
         v, n = m.metres * 1000, m.hi - m.lo
         fit = [s for s in may_be if abs(v / s - n) <= max(AGREE * n, AGREE_MM, rounding(m.text.text) * 1000 / s)]
-        if _long(m) and len(fit) == 1:
-            says.setdefault(fit[0], {})[v] = axis
-    (s, agree), = says.items() if len(says) == 1 else [(None, {})]
+        if len(fit) == 1:
+            says.setdefault(fit[0], {}).update({v: axis} if _long(m) else {})
+    if len(says) != 1:
+        return None
+    (s, agree), = says.items()
     return (s, len(agree)) if len(agree) >= PAIR and (not each_way or len(set(agree.values())) == 2) else None
 
 

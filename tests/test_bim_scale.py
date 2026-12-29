@@ -617,6 +617,20 @@ def test_the_next_plans_length_is_not_counted_with_this_drawings_two(tmp_path):
     assert "2 printed dimensions alone" in scale_on(sheet, tmp_path, (45, 60, 200, 190)).how
 
 
+@pytest.mark.parametrize("sheet", [
+    lambda: plan().chain(70, 130, [(30, "1500"), (32, "1600"), (34, "1700")]),                                    # three short ones say 1:50
+    lambda: plan().chain(70, 130, [(30, "1500")]),
+    lambda: upright(plan(across=None, up=None).chain(70, 74, [(30, "1500")]), 52, 80, 36, "1800"),                # they agree on 1:50, both under 2 m
+    lambda: upright(plan(across=None, up=None).chain(70, 74, [(1.76, "2200")]), 52, 80, 2.0, "2500")])           # they agree on 1:1250, on 2 mm of paper
+def test_short_lengths_never_pick_but_speak_against(tmp_path, sheet):
+    assert scale_on(sheet(), tmp_path).scale is None
+
+
+def test_the_two_must_be_long_on_paper_too(tmp_path):
+    sheet = Sheet().words(360, 260, "1:200").words(360, 280, "1:50").house(60, 80, 200).chain(70, 74, [(12, "2400")])
+    assert scale_on(upright(sheet, 52, 80, 14, "2800"), tmp_path).scale is None
+
+
 def test_an_unfitting_length_up_the_side_does_not_vouch_for_two_of_the_next_drawings(tmp_path):
     sheet = plan(across=None, up=None).chain(70, 66, [(60, "3000"), (84, "4200")])                                 # the plan above, at 1:50
     assert scale_on(upright(sheet, 52, 80, 104.86, "7777"), tmp_path, (55, 75, 200, 175)).scale is None
