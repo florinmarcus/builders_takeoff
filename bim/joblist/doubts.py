@@ -87,6 +87,9 @@ KINDS = {
     "door_lost": K("{}", BESIDE, A_DOOR),
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
     "wall_out": K("You said that this is no wall, so {} is in no length and no area, and the rooms beside it were found again without it.", ROOM, who=US),
+    "lone_door": K("A door is drawn here and we hold no wall. Is there a wall? The door is counted, and nothing comes off a wall or a skirting for it.", (INSIDE_DOOR,)),
+    "lone_door_out": K("You said that there is no door here, so {} is not counted.", who=US),
+    "screen_door": K("A screen's or a shower's door is drawn here. It is not counted with the inside doors.", who=US),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
     # what the estimator is asked
     "ask skirting": K(changes=(PERIMETER,), guess=False, who=ESTIMATOR),

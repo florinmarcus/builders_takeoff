@@ -80,6 +80,7 @@ def pair_rooms(a: BimModel, b: BimModel, listed: bool = True) -> dict[str, str]:
             if shared > SHARED * r.outline_area and shared > SHARED * s.outline_area:
                 out[s.id] = r.id
     near = sorted((off, s.id, o.id) for s in b.openings.values() for o in a.openings.values() if o.storey == s.storey and (off := math.dist(pl.middle(a, o), pl.middle(b, s))) < DOOR_M)
+    near += sorted((off, s.id, o.id) for s in b.lone_doors.values() for o in a.lone_doors.values() if o.storey == s.storey and (off := math.dist(o.middle, s.middle)) < DOOR_M)
     for _, s, o in near:                                      # the nearest two first: each door stands for one other
         if s not in out and o not in out.values():
             out[s] = o
@@ -96,15 +97,32 @@ def doors_apart(a: Held, b: Held) -> None:
     """Every door the two readings do not both have, with one tag and size: a doubt on that door, in the first reading's table."""
     pairs = pair_rooms(a.model, b.model)
     theirs = {o: s for s, o in pairs.items()}
+    for x in a.model.lone_doors.values():
+        if not _door_at(b.model, x.storey, x.middle):
+            a.note(x.storey, "lone_door", about=(x.id,), said="Our second reading did not find this door, and we hold no wall here. Is there a door?")
+    for x in b.model.lone_doors.values():
+        if not _door_at(a.model, x.storey, x.middle):
+            a.lost(x.storey, "inside_door_lost", "Our second reading found a door here with no wall held, and the first did not. It is not counted.", at=x.middle)
     for o in [o for o in a.model.openings.values() if o.kind == "door"]:
+        if theirs.get(o.id) is None and _lone_at(b.model, o.storey, pl.middle(a.model, o)):
+            continue                                          # there, with no wall held: the same door
         if why := _other_door(a.model, o, b.model, b.model.openings.get(theirs.get(o.id, ""))):
             a.note(o.storey, "door", about=(o.id, *pl.doorway(a.model, o)), said=text("door", f"our second reading {why}"))
     for o in [o for o in b.model.openings.values() if o.kind == "door"]:
         ours = a.model.openings.get(pairs.get(o.id, ""))
-        if ours is None or ours.kind != "door":
+        if (ours is None or ours.kind != "door") and not _lone_at(a.model, o.storey, pl.middle(b.model, o)):
             a.lost(o.storey, "outside_door_lost" if b.model.walls[o.wall].external else "inside_door_lost",
                    f"Our second reading found {f'door {o.mark}' if o.mark else 'a door with no tag'} here, {door_size(o)}, and the first did not. It is not counted.",
                    about=[pairs[r] for r in pl.doorway(b.model, o) if r in pairs], at=pl.middle(b.model, o))
+
+
+def _lone_at(m: BimModel, st: str, at: tuple[float, float]) -> bool:
+    """A door held with no wall stands there."""
+    return any(d.storey == st and math.dist(d.middle, at) < DOOR_M for d in m.lone_doors.values())
+
+
+def _door_at(m: BimModel, st: str, at: tuple[float, float]) -> bool:
+    return _lone_at(m, st, at) or any(o.storey == st and o.kind == "door" and math.dist(pl.middle(m, o), at) < DOOR_M for o in m.openings.values())
 
 
 def _other_door(a: BimModel, x: Opening, b: BimModel, y: Opening | None) -> str:

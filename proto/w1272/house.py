@@ -238,7 +238,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         if not ok:
             fault.append(name)
     print("refused by the validator:", [x.refused for x in both])
-    known = {*a.walls, *a.rooms, *a.openings, *a.holes}
+    known = {*a.walls, *a.rooms, *a.openings, *a.lone_doors, *a.holes}
     check("every line has an element id held", all(x.elements and set(x.elements) <= known for x in lines), f"{len(lines)} lines")
     check("every line has a source", all(x.sources for x in lines))
     check("no number without a basis", all(isinstance(x.basis, Basis) and x.basis is not Basis.MISSING for x in lines))
@@ -249,9 +249,9 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
           and not any(x.clear for x in lines if x.basis is Basis.BY_EYE))
     check("an answer is on its question in the BIM model", all(any(q.cause == x.text and q.answer == x.said for q in a.questions.values()) for x in asks if x.said), f"{sum(bool(x.said) for x in asks)} answered of {len(asks)}")
     counted = Counter(e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) for e in x.elements)
-    doors = {i for i, o in a.openings.items() if o.kind == "door"}
+    doors = {i for i, o in a.openings.items() if o.kind == "door"} | set(a.lone_doors)
     check("every door held is counted once", set(counted) == doors and set(counted.values()) <= {1}, f"{len(doors)} doors")
-    marks = Counter(o.mark for o in a.openings.values() if o.mark)
+    marks = Counter(o.mark for o in (*a.openings.values(), *a.lone_doors.values()) if o.mark)
     check("no door tag twice", max(marks.values(), default=1) == 1, f"{sorted(marks)}")
     roomed = {x.room for x in lines if x.item == li.FLOOR and x.room}
     asked = {e for d in both[0].doubts if d.kind in ("stair", "scrap", "all_hole") for e in d.about}
@@ -306,7 +306,8 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
             status(x) in ("readings agree", "said by the estimator") for x in lines if x.item == li.FLOOR and x.room == i), "eye": any(status(x) == "read by eye" for x in lines if x.item == li.FLOOR and x.room == i)} for i, r in a.rooms.items()},
         "walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in a.walls.items()},
         "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
-        "doors": {i: {"storey": o.storey, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()},
+        "doors": {i: {"storey": o.storey, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}
+        | {i: {"storey": o.storey, "mark": o.mark, "at": o.middle, "clear": False} for i, o in a.lone_doors.items()},
         "missed_marks": fault}, indent=1))
     for x in changes:
         print("      changed by", x["by"], "|", x["storey"], "|", x["item"], "|", x["what"], "|", x["before"], "->", x["after"])

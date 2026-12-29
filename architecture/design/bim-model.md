@@ -513,6 +513,26 @@ every opening held is deducted. It is an open question, parking lot P248, not a 
 
 <a id="the-outer-face-w1331"></a>
 
+<a id="a-door-by-itself"></a>
+### A door that stands by itself (W1.377)
+
+One door is held with no wall: one drawn where we hold none ([ADR 0174](../../decisions/0174-a-door-drawn-with-no-wall-held-still-counts.md)). It is no opening: it has no wall, so nothing can come off a wall for it.
+
+```mermaid
+flowchart LR
+    d["LoneDoorIn<br/>storey, shut: its line on the plan,<br/>width, leaf, mark, question"] -- "add_lone_door" --> c{"source, storey open,<br/>numbers, opening-size,<br/>lone-door-asked"}
+    c --> w{"lone-door-has-wall,<br/>openings-overlap"}
+    c -- "fails" --> r["Refused"]
+    w -- "fails" --> r
+    w -- "passes" --> h[("lone_doors,<br/>ids O...")]
+```
+
+- **`lone-door-asked`**: its width is `assumed`, with a question that was asked. It is never sure.
+- **`lone-door-has-wall`**: no held wall of its storey runs along it: within 10 degrees, both its ends within 0.12 m of the wall's faces. Such a door goes in that wall, by `add_opening`, or it is a question.
+- **`openings-overlap`**: no other door that stands by itself, and no opening in a wall, has its middle within 0.3 m of this one's.
+- Its id is taken from the openings' numbers, so a door is "O7" whichever way it is held. An opening with no wall is still refused (`wall-unknown`).
+- **Not checked**: that it stands inside the outside walls (P761).
+
 ### The outer face of the outside walls (W1.331)
 
 Brick and render are measured on the outer face. The mean face is short of it by half a thickness at each outside corner. Once a floor is closed, its loop says which side is

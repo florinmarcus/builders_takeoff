@@ -1386,7 +1386,34 @@ flowchart LR
 - **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
   the ground floor's sheet laid on the first floor, 17%.
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
-- **Not found this way:** a door in a wall we do not hold (P440); a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); two jambs with no sign between them (P292, below). A tag with no door is listed, never dropped.
+- **Not found this way:** a door in a wall we do not hold (P440), unless its swing and leaf are drawn ([a door with no wall](#a-door-with-no-wall)); a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); two jambs with no sign between them (P292, below). A tag with no door is listed, never dropped.
+
+<a id="a-door-with-no-wall"></a>
+#### A door with no wall (built, W1.377)
+
+**Why.** Every place above is on a held wall. A door drawn in glazing, in a thin screen, in a single line or in a wall we did not trace has none, and was lost. What is drawn as a door is a door ([ADR 0174](../../decisions/0174-a-door-drawn-with-no-wall-held-still-counts.md)).
+
+```mermaid
+flowchart LR
+    sw["a swing on the plan,<br/>its leaf drawn from the hinge"] --> p{"does a door<br/>stand there?"}
+    p -- yes --> no["nothing"]
+    p -- "no place, or its place<br/>is 'not a door'" --> pic["one picture of 3 m,<br/>a red line where it shuts"]
+    pic --> ai["the AI, by id"]
+    ai -- "inside door,<br/>cupboard door" --> add["add_lone_door:<br/>place, width; assumed;<br/>one question"]
+    ai -- "outside door,<br/>cannot tell" --> q["a question"]
+    ai -- "screen or<br/>shower door" --> name["said by name"]
+    ai -- "not a door" --> none["as before"]
+    add -- "a held wall runs<br/>along it: refused" --> q
+```
+
+- **The sign** (`lone_doors.py`). A swing whose leaf is drawn: a line as long as its radius, from its hinge to one end of its curve. The leaf shuts at the other end. With a line at both ends, it shuts at the one nearer a held wall. A curve with no leaf is no sign: most are furniture.
+- **A pair**: two such swings that shut against each other in line, within 0.15 m. One door, from hinge to hinge.
+- **A door stands there** when the swing is that of one of our places, one that is not "not a door" and not an opening with no door; a file may draw the leaf shut, and then its line says nothing. Or when such a place runs the same way (within 45 degrees) no more than 0.5 m from the middle of the shut leaf. Some files draw a leaf's curve twice, or hang a pair clear of its wall.
+- **The words**: `inside door`, `outside door`, `screen or shower door`, `cupboard door`, `not a door`, `cannot tell`. A cupboard's door counts, as it does in a wall: a cupboard, a store or a riser built into the house. A wardrobe and a kitchen unit are no door.
+- **What is held**: the shut leaf as drawn, `assumed`, with the question "a door is drawn here and we hold no wall: is there a wall?". No wall is made up.
+- **Its tag**: a tag no other door took, by the same rule of the nearest. Its size is the drawn one still (P760).
+- **Saved** as `alone` in `doors.json`, and the AI's words in `near.json`. A saved run with no `near.json` lists the places as "not asked", and [the list](quantities.md) asks there.
+- **Not found this way**: a door with no swing (sliding, folding, shut), and one whose leaf is not drawn.
 
 <a id="between-two-jambs"></a>
 #### An opening between two jambs (built, W1.328)
