@@ -37,8 +37,13 @@ def _storey(s: Settled, rooms: Sequence[Room], scale: float) -> dict:
     names = Counter(r.name for r in rooms)
     ref = {r.id: r.name if names[r.name] == 1 else [round(r.at[0] * scale / 1000, 3), round(-r.at[1] * scale / 1000, 3)] for r in rooms}
     whole = s.rest if s.rest and not s.sloping and not s.no_ceiling and not any(q.rooms for q in s.asked) else None
-    items = [_item(whole)] if whole else []
-    items += [{**_item(h), "rooms": [ref[i] for i in h.rooms]} for h in s.heights if not whole or h.metres != whole.metres]
+    here = {i: h.metres for h in s.heights for i in h.rooms if i in s.printed}
+
+    def printed(h: Height) -> dict:
+        """The rooms both looks gave this height, as one printed number: also beside a storey's height, which is said of no room."""
+        return {"printed": refs} if (refs := [ref[i] for i, metres in here.items() if metres == h.metres and (not h.rooms or i in h.rooms)]) else {}
+    items = [{**_item(whole), **printed(whole)}] if whole else []
+    items += [{**_item(h), "rooms": [ref[i] for i in h.rooms], **printed(h)} for h in s.heights if not whole or h.metres != whole.metres]
     return {"name": s.storey, "by_eye": items, "assumed": [{**_item(h), "rooms": [ref[i] for i in h.rooms]} for h in s.assumed],
             "ceilings": [{"kind": "ceiling", "rooms": [ref[i] for i in s.sloping], "word": "sloping or stepped"}] if s.sloping else [],
             "levels": {"floor_level": _level(s.floor), "floor_to_floor": _level(s.floor_to_floor)}}

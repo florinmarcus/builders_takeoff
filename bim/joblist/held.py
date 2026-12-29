@@ -164,6 +164,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
     st, m = r.storey, h.model
     _one_room_a_name(r, h.asks)
     highs, own = _heights(h, r)
+    r = _drops(r, h.asks, highs)
     a, lost, into = _changed(r, h)
     highs |= _heights_again(a, highs)
     r = replace(r, answers=a)
@@ -358,6 +359,15 @@ def _parts(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height], roo
     return [(_ceiling(old, asks, p)[0], y.number if (y := highs.get(_region(x))) else None) for p, x in room.get("parts", {}).items()]
 
 
+def _drops(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height]) -> Reading:
+    """The reading with each ceiling marked `drop` that only the look at the rooms calls not flat, where two blind looks at the sheets both picked one printed height for that
+    room (ADR 0178). It is held as flat, assumed and asked. What an answer or a section says of it stands."""
+    def is_drop(i: str, x: dict) -> bool:
+        word, says = _ceiling(r, asks, i)
+        return word not in (*FLAT, "none") and says is None and (y := highs.get(_region(x))) is not None and bool(y.number) and any(i in _find(r, ref) for ref in y.printed)
+    return replace(r, answers={**r.answers, "rooms": {i: {**x, "ceiling": "flat", "drop": True} if is_drop(i, x) else x for i, x in r.answers["rooms"].items()}})
+
+
 def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | None]:
     """What a room's ceiling is, and what says so: an answer, before a section."""
     def about(refs) -> bool:
@@ -408,10 +418,14 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
             told = Told(Basis.ASSUMED if says.waits else Basis.SAID, Source(r.sheet, r.page, f"question {says.number}"), h.question(says.text, st))
         elif says:
             told = Told(Basis.BY_EYE, says.source)
+        drop = None
+        if high and high.number and says is None and word in FLAT and any(p.get("drop") for p in (x, *x.get("parts", {}).values())):
+            drop = text("drop", f"{high.number:.3f}")
+            word, told = "flat", Told(Basis.ASSUMED, high.source, h.question(drop, st))
         named = None if len(x["names"]) == 1 else h.question(split.text if split and not what else text(*(what[0], *what[1])), st)
         got = h.answer(h.model.add_room(RoomIn(
             st, Source(r.sheet, r.page, f"the space between the walls held, scaled at 1:{r.scale:g}" + (f"; parted where the answer to question {by.number} says" if by else "")),
-            tuple(tuple(_edge(e, st, h.ids) for e in loop) for loop in x["loops"]), known, Value(high.number, Basis.BY_EYE) if high and high.number else none, names=tuple(x["names"]),
+            tuple(tuple(_edge(e, st, h.ids) for e in loop) for loop in x["loops"]), known, none if not high or not high.number else Value(high.number, Basis.ASSUMED, told.question) if drop else Value(high.number, Basis.BY_EYE), names=tuple(x["names"]),
             label_at=tuple(p for p in names if g.point_in(p, _shape(x))) if x["names"] else (), names_question=named, outline_question=h.question(unsure, st) if unsure else None,
             ceiling=word, ceiling_told=told, printed_area=Value(x["printed_m2"], Basis.DIMENSIONED) if x["printed_m2"] else None)), st, i)
         if got is None:
@@ -419,6 +433,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
             continue
         if high and high.number:
             h.high[got] = (high.source,)
+        if drop:                                              # and the walls beside it that were taken to that ceiling
+            beside = [i for i in dict.fromkeys(e.id for loop in h.model.rooms[got].loops for e in loop if e.kind == "wall") if h.model.walls[i].height.basis is Basis.ASSUMED]
+            h.note(st, "drop", about=(got, *beside), said=drop)
         for kind, said in about:
             h.note(st, kind, about=(got,), said=said)
         if stair:
