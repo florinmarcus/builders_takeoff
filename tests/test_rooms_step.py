@@ -103,6 +103,23 @@ def test_two_rooms_with_one_cause_are_one_question(tmp_path, texts, words, cause
     assert len(got["rooms"]) == 2 and sorted(r["names"] for r in got["rooms"].values()) == [["Snug"], ["ZORBERY"]]
     asked, = [q for q in got["questions"] if cause in q["cause"]]
     assert sorted(asked["elements"]) == sorted(r["region"] for r in got["rooms"].values())
+    assert "cannot tell" not in words or sum("ZORBERY" in q["cause"] for q in got["questions"]) == 1
+
+
+@pytest.mark.parametrize(("home", "asked"), [("House Q 91.5m2", True), ("House Q 20.5m2", False)])
+def test_the_area_of_a_home_is_checked_against_the_floors_spaces(tmp_path, home, asked):
+    got = read(tmp_path, SIDES | WHOLE, words=[(home, (2, 3))], said={"Bedroom": "room", home: "home or storey"})
+    room, = got["rooms"].values()
+    assert (room["names"], room["outline_basis"], room["printed_m2"]) == (["Bedroom"], "calculated", None)
+    assert any("do they hold more than this floor" in q["cause"] for q in got["questions"]) is asked
+
+
+def test_a_print_larger_than_a_space_already_in_doubt_is_asked_about(tmp_path):
+    got = read(tmp_path, SIDES | WHOLE, words=[("26 m2", (2, 0.42)), ("ZORBERY", (2, 3))], said={"Bedroom": "room", "ZORBERY": "cannot tell"})
+    room, = got["rooms"].values()
+    assert (room["floor_m2"], room["floor_basis"]) == (26, "assumed")
+    assert [q["elements"] for q in got["questions"] if "more area than the space has" in q["cause"]] == [[room["region"]]]
+    assert sum("ZORBERY" in q["cause"] for q in got["questions"]) == 1
 
 
 def test_a_thing_no_one_takes_for_a_name_raises_no_doubt(tmp_path):

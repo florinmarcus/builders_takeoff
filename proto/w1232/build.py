@@ -334,8 +334,6 @@ def main(config: Path, run: Path) -> None:
     for n in names:
         if n.listed is not None:
             ask(f"{n.number or n.name}: the name prints {n.area} m2 and the room list {n.listed} m2: which is right?", n.name)
-    if printed.unsure:
-        ask("which of these printed texts is a room's name? " + "; ".join(f"{i} {t.text}" for i, t in printed.unsure), st)
     if printed.denied:
         ask("code reads these as rooms' names and the AI says they are none; no room is named by them: " + "; ".join(n.name for n in printed.denied), st)
     on_plan = [(i, t) for i, t in printed.lone_areas if inside(t.box, cfg["plan_box_mm"])]
@@ -404,10 +402,10 @@ def main(config: Path, run: Path) -> None:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
     # W1.337: beside a room's name, a text that may be a second one: the AI cannot tell, or denies what code reads. As above, one room or two?
     beside = {i: also for i, r in enumerate(regions) if (mine := read_in(r)[0]) and (also := [
-        n.name for n in (*printed.maybe, *printed.denied) if n.at not in {m.at for m in mine} and g.point_in(up(n.at), r.points)])}
+        n for n in (*printed.maybe, *printed.denied) if n.at not in {m.at for m in mine} and g.point_in(up(n.at), r.points)])}
     if beside:
         q = ask("beside the room's name the sheet prints a text that may name a second room: is a wall missed there? " + "; ".join(
-            f"RG{i + 1} {', '.join(also)}" for i, also in beside.items()), *(f"RG{i + 1}" for i in beside))
+            f"RG{i + 1} {', '.join(n.name for n in also)}" for i, also in beside.items()), *(f"RG{i + 1}" for i in beside))
         for i in beside:
             unproven.setdefault(i, q)
     # one question a storey for each of these causes, whatever the number of rooms
@@ -417,6 +415,9 @@ def main(config: Path, run: Path) -> None:
     code_drew = [any(e.kind == "assumed" for loop in loops for e in loop) for loops in outlines]
     not_sure = ask_of("is this text its space's name? The AI cannot tell:", {
         i: mine[0].name for i, r in enumerate(regions) if (mine := read_in(r)[0]) and mine[0].at in doubtful and len(read_in(r)[1]) == 1})
+    placed = {t for n in (*(read_in(regions[i])[0][0] for i in not_sure), *(n for also in beside.values() for n in also)) for t in n.lines}
+    if left := [f"{i} {t.text}" for i, t in printed.unsure if t not in placed]:        # those asked about at their space are not asked again
+        ask("which of these printed texts is a room's name? " + "; ".join(left), st)
     not_its = ask_of("the sheet prints an area here that is not this space's own: whose is it, or is a wall here none?", {
         i: f"prints {' and '.join(f'{n.name} {n.area:g} m2' for n in ns)}, the space is {regions[i].area:.2f} m2" for i, ns in too_large.items()})
     larger = ask_of("the sheet gives more area than the space has: which is right?", {
