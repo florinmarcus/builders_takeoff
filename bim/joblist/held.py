@@ -42,7 +42,8 @@ ASKED_M = 0.75                            # a lost door asked about this near a 
 WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstairs?\b|\bstaircase\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
 HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
-CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands"}
+CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
+          "no size is printed for it": "we read no printed size for it"}
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
 
 

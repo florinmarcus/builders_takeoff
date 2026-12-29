@@ -39,7 +39,7 @@ KINDS = {
     "open_plan": K("One open space has more than one name. Is it one floor finish throughout, or where does it change?", named_on=ROOM, who=ESTIMATOR),
     "no_name": K("What is this room? No name was read for it.{}", named_on=ROOM),
     "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),
-    "screen": K("A glass screen stands between two spaces. It is in no wall length and not measured. What is it made of?", who=ESTIMATOR),
+    "screen": K("A glass screen stands between two spaces. It is in no wall length and not measured. What is it made of?", named_on=(INSIDE_WALL, OUTSIDE_WALL), who=ESTIMATOR),
     "no_effect": K(who=US),
     # the rooms
     "scrap": K("Is this a boxing or a gap in the drawn lines? It is a leftover space under 0.25 m2, and is not in the list as a room.", adds=(FLOOR, CEILING)),
