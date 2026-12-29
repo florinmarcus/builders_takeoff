@@ -1,7 +1,7 @@
 # Results: a roof's slopes read by line id (W1.330, 29 Dec 2026): two of four marks missed
 
 **Nobody has to read this page.** It keeps what was found, as measured; no rule lives only here. The design: [the reader, roofs](../design/bim-reader-job.md#roofs), [roofs in the BIM model](../design/bim-model-roof.md).
-What is open: the [parking lot](../../requirements/parking-lot.md), P354, P355 and P450 to P457.
+What is open: the [parking lot](../../requirements/parking-lot.md), P354, P355, P450 to P457 and P562.
 
 **In short, and it holds for all below:**
 
@@ -64,3 +64,7 @@ with one question a roof, "Is this the roof?", until a person says yes or picks 
 
 **Played again with that rule** (the twelve saved answers of round 2, no new reading): no number moved at all. Only how sure it is changed: no roof is `calculated` any more, before it was so in 4 readings of 12.
 There is one question a roof beside the pitch. **Marks b) and c) stay missed.** The scorer now counts 0 silent slopes, but only because every roof is asked about: the reading finds a short roof no better than before.
+
+**Played again after a mend in the code** (W1.341, the same twelve answers): a side marked `missing` no longer keeps the checks of the whole roof from running. No held number, basis or question moved in 12 of 12, and nothing new is said back.
+It shows the mend breaks nothing here, not that it helps: 2 of the 12 have a side marked `missing` (F-005 and F-008, one reading each, on flats), and neither has a slope left out. That is proven on drawn roofs only.
+F-012 takes the way that is still open, in both readings: a part is refused, and the rest of the roof is then not checked ([P562](../../requirements/parking-lot.md)).
