@@ -23,10 +23,10 @@ from bim.bimmodel import (
     Under,
     Value,
     WallIn,
+    rules,
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
-from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.hole_rules import hole_in_storey
 from bim.bimmodel.regions import Pier
@@ -527,7 +527,7 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         start = g.dot(g.sub(tuple(d["at"]), w.start), g.sub(w.end, w.start)) / w.length - (width.number or 0) / 2
         fits = max(0.0, min(w.length - (width.number or 0), start))                  # moved up to 150 mm to stay in its wall
         door = OpeningIn(
-            wall, d["kind"], Value(fits if abs(fits - start) <= 0.15 else start, *((Basis.ASSUMED, asked[0]) if LOOSE in d["doubts"] else (Basis.SCALED,))),
+            wall, d["kind"], Value(fits if abs(fits - start) <= 0.15 else start, *((Basis.ASSUMED, asked[0]) if LOOSE in d["doubts"] or d.get("how") == "tag" else (Basis.SCALED,))),
             Value(0.0, Basis.ASSUMED, none.question), width, value(d["hole_h"]), Source(r.sheet, r.page, d.get("source") or "place from the plan; size from the door schedule by its tag"),
             mark=d["mark"], leaf=d["leaf"], leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=status)
         got = m.add_opening(door)

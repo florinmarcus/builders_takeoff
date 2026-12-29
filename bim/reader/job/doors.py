@@ -68,7 +68,7 @@ class Candidate:
     """A place in a held wall. `start`, `end`: the shut leaf, or the break, metres along the wall's axis. `hole`: the break round it, where
     one is drawn; `broken`: the wall is not drawn across it. `leaves`: 1 or 2 by the curves, 0 where there is none."""
     wall: str
-    how: str                              # "swing" or "break"
+    how: str                              # "swing" or "break"; `door_by_tag`: "frame" or "tag"
     leaves: int
     start: float
     end: float

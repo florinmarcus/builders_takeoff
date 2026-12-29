@@ -1004,6 +1004,10 @@ flowchart LR
     k --> ai["the AI, by id: single, pair, sliding,<br/>no door, outside, lift, not a door,<br/>cannot tell"]
     sch["door schedule:<br/>headings name the numbers"] --> size["size, with every doubt"]
     tags["tags on the plan"] --> near["the one door<br/>clearly nearest"]
+    near -- "a tag on this sheet<br/>with no door found" --> t{{"places T: between two frame marks as far<br/>apart as printed, or the hole laid at the tag"}}
+    held --> t
+    t --> ai2["the AI, by id, a second question:<br/>the same words"]
+    ai2 --> size
     two["another plan of the floor<br/>that prints the tags"] --> fit{{"do the sheets fit?"}}
     fit -- yes --> near
     fit -- no --> q["question"]
@@ -1030,6 +1034,15 @@ flowchart LR
   with no tag is asked about once a leaf.
 - **Is the wall open there?** This is read off the page as it looks, not off the file's lines: a file may hold the wall right through, clipped or painted over. Label or threshold in the doorway: still open. Drawn right through: a question.
 - **A break with no curve** in both faces, 0.45 to 2.6 m wide, is a place too. The AI may call it a door; without a tag that stays a question.
+- **A tag with no door found by it is a place too (W1.314, [ADR 0138](../../decisions/0138-a-tag-with-no-door-is-a-place-asked-about.md)).** `door_by_tag.py`. A door that slides into a pocket and one drawn shut have no curve, and often no clean break. So after the AI's first answer, code takes each
+  mark of the schedule printed on the doors' own sheet that no found door carries. One place at most for each tag, T1, T2 ..., in a second question (`doors.v2.md`, which says how a door drawn shut and a pocket door look). The first question is not touched.
+  - **Where.** In the walls clearly nearest to the tag, at most 1.2 m off: between two frame marks, lines that cross the wall from face to face and stop there (a wall's end may be one of the two), as far apart as the row's hole, or its leaf where no hole is printed, within 15%.
+    With no such frame, the printed hole is laid on the one nearest wall at the tag. That place is **assumed, never sure**, and the question says so: "no frame is seen on the plan: its place is taken from its tag, not measured".
+  - **Nothing is offered:** two walls or two frames as near; a place that lies over one found already on the same wall; two tags at one place; a tag that is a doubt between found doors; a row with no size; a row that says outside, window or gate; an outside wall with a room on one side only.
+    A place the AI calls no door draws no tag, so a curve on a short return wall does not hide the wall the tag stands on.
+  - **After the answer.** A T door carries its own tag; tags given already do not move. One mark at two T doors: neither is held. An opening with no door laid at a tag has no width, so it is not held. In each case the tag stays a question, as before.
+  - **`--saved`** with no answer to the second question lists the places (`by_tag` in `doors.json`) and holds nothing from them. A floor with no such tag has the same file, byte for byte.
+  - Limits: two halves of one wide opening found as two doors stay two (P380); a frame drawn in several pieces, or as a fill, is not seen; a tag printed on another sheet only offers nothing. Not yet run on a real plan.
 - **An outside wall** with a room held on one side only is not asked about: that is an outside door. The saved run lists it with its tag and the hole its schedule row prints, and each tag at no door saved, with its place, also one given to a place the AI then calls a lift's door: [the list](quantities.md) reads both (W1.272).
 - **The schedule** (`door_schedule.py`). Two rules, one for a column and one for a table (W1.256):
   - **A column counts only for what its own heading says.** Hole, frame, clear way, leaf, fire, room or mark: it counts only when every word of the heading is known for that kind (words in `door_words.json`). A count (number of leaves, quantity) or a thickness is no size, no mark, and no word about a width. A heading that names a leaf or a hole and more than we know is a question.
@@ -1158,7 +1171,7 @@ flowchart LR
 **Limits.** The cost is sizes lost to questions, or whole tables unread. A firm's own word in a heading or a title (a job's name, "fire door schedule") needs a line in the words file; until then its rows are questions. The lists are ours: they show what we thought of, not every table, and list 2 shows that a list written with the reader
 proves little. Only two firms' real schedules have been read.
 
-Result: [80% on four of the five floors it was built on](../results/inside.md#result-of-inside-doors), [53% / 59% on eight others](../results/inside.md#result-of-inside-doors-on-five-more-jobs), [77% / 80% with dashed swings](../results/inside.md#result-of-the-dashed-swings), no longer blind. The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
+Result: [80% on four of the five floors it was built on](../results/inside.md#result-of-inside-doors), [53% / 59% on eight others](../results/inside.md#result-of-inside-doors-on-five-more-jobs), [77% / 80% with dashed swings](../results/inside.md#result-of-the-dashed-swings), no longer blind. The step is `proto/w1232/doors.py`, prompts `prompts/doors.v1.md` and, for the places by a tag, `prompts/doors.v2.md`; tests in `tests/test_inside_doors.py` and `tests/test_doors_by_tag.py`.
 
 ## The run report
 
@@ -1325,7 +1338,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
-| `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
+| `bim/reader/job/doors.py`, `door_sheet.py`, `door_by_tag.py` (W1.314) | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |

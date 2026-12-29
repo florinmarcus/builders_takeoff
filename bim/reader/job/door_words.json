@@ -1,5 +1,5 @@
 {
- "about": "What a door schedule's headings say (W1.254, W1.256). A heading is read as small letters and digits, spaces between. count: the column counts things; it says nothing of a size and is no mark; nor does the kind thick. kinds: the first whose word (is) stands in the heading wins, in this order; the heading is understood only when every other word is one of that kind's own (with) or a size word. title: the words a table's title may hold beside floor and sheet numbers; any other makes its rows questions. room_words: a number of one or two digits after one of these is a room's own. A new firm's word is a line here, never code.",
+ "about": "What a door schedule's headings say (W1.254, W1.256). A heading is read as small letters and digits, spaces between. count: the column counts things; it says nothing of a size and is no mark; nor does the kind thick. kinds: the first whose word (is) stands in the heading wins, in this order; the heading is understood only when every other word is one of that kind's own (with) or a size word. not_inside: a cell of a row that says one of these: the tag of that row is offered no place in an inside wall (W1.314). title: the words a table's title may hold beside floor and sheet numbers; any other makes its rows questions. room_words: a number of one or two digits after one of these is a room's own. A new firm's word is a line here, never code.",
  "count": ["\\bno of\\b", "\\bnos\\b", "\\bnumber of\\b", "\\bnr\\b", "\\bqty\\b", "\\bquantity\\b", "\\bcount\\b", "\\btotal\\b", "\\bno leaves\\b", "\\bno leaf\\b", "\\bleaves no\\b", "\\bleaf no\\b"],
  "kinds": [
   ["thick", ["thickness", "thick"], ["wall", "door", "leaf", "frame", "nominal", "overall", "mm"]],
@@ -19,6 +19,7 @@
  "one_leaf": ["\\bone leaf\\b", "\\beach\\b", "\\bper leaf\\b"],
  "both_leaves": ["\\bboth leaves\\b"],
  "doors": ["\\bdoors?\\b"],
+ "not_inside": ["\\boutside\\b", "\\bexternal\\b", "\\bexterior\\b", "\\bwindows?\\b", "\\bgates?\\b"],
  "windows": ["\\bwindows?\\b", "\\bglazing\\b"],
  "schedule": ["\\bdoors? schedules?\\b", "\\bschedules? of (?:\\w+ )?doors?\\b", "^(?:internal )?doors$"],
  "title": ["door", "doors", "window", "windows", "schedule", "schedules", "internal", "inside", "new", "proposed", "of", "and", "the", "for", "sheet", "plot", "house", "block", "flat", "flats", "level", "floor", "floors",

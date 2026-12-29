@@ -8,7 +8,7 @@ import math
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from bim.bimmodel.elements import Line
@@ -42,6 +42,7 @@ class Row:
     leaf_is: str                          # "one leaf", "both leaves" or "not told"
     fire: str                             # as printed; "none"; "not said"
     unread: str
+    not_inside: bool = field(default=False, compare=False)                # a cell of it says outside, window or gate
 
 
 @dataclass(frozen=True)
@@ -69,7 +70,7 @@ def together(rows: Iterable[Row]) -> dict[str, Row]:
     out: dict[str, Row] = {}
     for r in rows:
         old = out.get(r.mark)
-        out[r.mark] = r if old is None or old == r else replace(old, unread="the schedule prints this mark twice, with two different rows")
+        out[r.mark] = r if old is None else replace(old, not_inside=old.not_inside or r.not_inside, unread=old.unread if old == r else "the schedule prints this mark twice, with two different rows")
     return out
 
 
@@ -316,7 +317,7 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
     if windows and not leaves:
         doubts.append("the schedule holds windows too, and the row prints no leaf")
     return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, next(iter(said - {"not told"}), "not told"), fire,
-               "; ".join(dict.fromkeys(doubts)))
+               "; ".join(dict.fromkeys(doubts)), any(_says("not_inside", _plain(x)) for x in cells))
 
 
 def _accounted(text: str, c: _Column, size: bool) -> bool:
