@@ -95,5 +95,5 @@ becomes a question.
 | W1.309 | A refused answer of the AI is asked for once more ([brief](briefs/W1.309.md)) | developer | done (29 Dec): PR #232, accepted by Florin with 43 lines for a mark of 25 |
 | W1.310 | A printed scale holds for the paper it is printed for ([brief](briefs/W1.310.md)) | developer | done (29 Dec): PR #231 |
 | W1.311 | How we measure, on one page beside NRM 2; a "do not scale" sheet is measured (ADR 0134) ([brief](briefs/W1.311.md)) | developer | this change (29 Dec) |
-| W1.313 | Holes in floors and ceilings by NRM 2: a stair, a lift, a void (ADR 0137) ([brief](briefs/W1.313.md)) | developer | this change (29 Dec) |
-| W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | written (29 Dec): waits for the manager's run on the real plans |
+| W1.313 | Holes in floors and ceilings by NRM 2: a stair, a lift, a void (ADR 0137) ([brief](briefs/W1.313.md)) | developer | done (29 Dec): PR #236 |
+| W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | done (29 Dec): PR #235 |

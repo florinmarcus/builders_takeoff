@@ -99,4 +99,16 @@ tester's own second working, not our calibrated line, which says no basis.**
   - An old house nobody had seen, now spent: 2 to 14 of 15 rooms on the list, 3 of them right, the other 11 each with a doubt; 18 places asked "is it a wall?", 10 and 8 a floor.
 - **History, first try, stopped** (50 to 1,000 mm; 1 to 6 of 11 on F-005, F-009 as now): of 11 places newly held 2 are no walls (a door's threshold and a stair, on F-005), and nothing said so. The mark allowed 1 in 10.
 - **History, second try, stopped** (the same limits and gain): each such wall is asked about by itself: 11 questions, the 2 false walls among them. But F-009's attic gets 4 new questions, the limit was 3.
+- **Checked by a person, 29 Dec.** Florin looked at everything the change added on these two houses, one picture at a time, the plain drawing beside our shape: 10 walls and 10 rooms.
+
+  | | Right | Right place, wrong edge | Wrong |
+  |---|---|---|---|
+  | F-005, 3 walls | 2 | | 1 |
+  | F-005, 5 rooms | 2 | 1: a strip by a door left out, about 5% | 2 |
+  | F-009, 7 walls | 6 | 1: one front entrance with fixed glass each side, held as a narrower opening in a wall | |
+  | F-009, 5 rooms | 4 | 1: the hall, about 10% short at a curved wall and a doorway | |
+
+  - **So F-005's 5 of 11 is partly luck, and is not to be quoted as a score:** a boxed-in space beside a stair, shaded solid, is held as a wall 673 mm thick; its middle line, carried on, cuts a piece off a bedroom, and the rest of that
+    bedroom is one room with its bathroom. The list did ask "is it a wall?" of it. F-009's 4 of 5 stands on this check; its attic is right in all 4 walls and 3 rooms.
+  - **Only what was added was looked at,** not what is missing. The percentages are read off the pictures, not measured.
 - **Florin took it as it is, with those questions** ([ADR 0135](../../decisions/0135-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md)). **Cannot show:** lines within 10% on a new house; the gain in bands was first seen on these same two.
