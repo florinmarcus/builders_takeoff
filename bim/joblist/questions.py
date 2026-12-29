@@ -24,6 +24,9 @@ THEN = {                                  # what the code does with an answer, a
 }
 
 
+TOUCHES = {DROPS: "openings", NO_WALL: "walls", SHORTER: "rooms", NAMES: "rooms"}         # what an answer takes off or changes: given for one thing (W1.388)
+
+
 @dataclass(frozen=True)
 class Choice:
     key: str
@@ -93,6 +96,11 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
 PRINTED = re.compile(r'The sheet prints "(.*)" there\.$')
 
 
+def touches(kind: str) -> str | None:
+    """What an answer to this kind may take off or change: "openings", "walls" or "rooms"; none where every answer only settles or is written down."""
+    return next((TOUCHES[c.does] for c in ASKED.get(kind, ("", ()))[1] if c.does in TOUCHES), None)
+
+
 def choices(d: Doubt) -> tuple[Choice, ...]:
     """What this one place can be answered with. A room with no name may be called what is printed in it."""
     out = ASKED[d.asks][1]
@@ -128,6 +136,17 @@ ONCE = ("status", "finish", "type")                  # asked of the whole house
 WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait")                        # or of a storey
 
 
+AT = re.compile(r"(?<=\S) at -?\d+\.\d\d;-?\d+\.\d\d$")                               # the end of `held.tag_id`, where a tag stands twice
+
+
+def fits_two(old: str, offered: Sequence[str]) -> bool:
+    """Whether a place saved before is of a tag that stands at more than one door now: `tag D9`, where `tag D9 at 2.00;-0.15` is asked about; or the id held that one of
+    the two had for a name, as its own was the other's (before W1.388)."""
+    def was(p: str) -> str:
+        return "".join(f"(?:{re.escape(x[:AT.search(x).start()])}|O\\d+)" if AT.search(x) else re.escape(x) for x in re.split(r"([|,])", p))
+    return any(re.fullmatch(was(p), old) for p in offered if any(AT.search(x) for x in re.split(r"[|,]", p)))
+
+
 def pick(options: Sequence[Choice], key: str) -> Choice:
     """The choice an answer names. An answer that is no choice is an error."""
     for c in (*options, DONT_KNOW):
@@ -136,4 +155,4 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
     raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
-__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "bare", "choices", "is_asked", "pick", "place", "reached"]
+__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "TOUCHES", "UNKNOWN", "Choice", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]
