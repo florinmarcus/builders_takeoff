@@ -209,6 +209,18 @@ def test_a_line_says_how_where_and_what_is_in_doubt():
     assert of[li.HOUSE, li.FLOOR, li.TOTAL].description.endswith("total of the whole house")
 
 
+def test_each_way_a_number_is_known_has_its_own_words():
+    got, _ = drafted(small())
+    plain = next(x for x in got if x.item == li.FLOOR and x.what == "Garage" and not x.doubts)
+    answered = db.Doubt("side", G, "What stands there?", settled=True)
+    waits = db.Doubt("ask apart", G, "Question 3?", waits=3)
+    cases = (({}, dr.NO_DOUBT), ({"known": li.Basis.SCHEDULE}, dr.NO_DOUBT), ({"known": li.Basis.BY_EYE}, dr.BY_EYE), ({"known": li.Basis.SAID}, dr.SAID), ({"doubts": (answered,)}, dr.SAID),
+             ({"known": li.Basis.BY_EYE, "doubts": (answered,)}, dr.BY_EYE), ({"known": li.Basis.BY_EYE, "doubts": (waits,)}, dr.WAITS), ({"doubts": (replace(answered, settled=False), waits)}, dr.IN_DOUBT))
+    for change, state in cases:
+        one, = dr.draft([replace(plain, **change)], ()).lines
+        assert one.state == state, change
+
+
 def test_not_measured_goes_by_money_and_names_every_need():
     assert set(dr.MONEY) == {n.name for n in needs.NEEDS} and len(set(dr.MONEY)) == len(dr.MONEY)
     held = h.hold([h.Reading(G, d.ground(), d.doors(NO_WIDTH), 50, "P-1")])
@@ -242,6 +254,8 @@ def test_the_workbook_holds_every_line_every_gap_and_every_question(tmp_path):
     assert [r[0] for r in rows(book["Not measured"])] == [x.name for x in draft.not_measured]
     asked = rows(book["Asked of the job"])
     assert {r[1] for r in asked} == {x.text for x in draft.whole_job} and len(asked) == len({r[1] for r in asked}) and f"{G}, {F}" in {r[0] for r in asked}
+    assert {r[2] for r in asked if r[1] in (db.text("status"), db.text("finish"))} == {"You"}
+    assert {r[1] for r in rows(book["Not measured"])} >= {"Whole house"}
     heads = [r[0] for r in book["Draft take-off"].iter_rows(min_row=4, values_only=True) if r[1] is None]
     assert [x for x in heads if x.startswith(("NRM 2", "Section"))] == [g.title for g in draft.groups]
     assert "NOBODY HAS CHECKED" in book["Draft take-off"]["A2"].value
