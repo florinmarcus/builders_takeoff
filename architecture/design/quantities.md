@@ -72,8 +72,8 @@ takes its storeys' too. A room listed apart is in no total, only named; its door
 ## By place
 
 `places.py`: rooms, doors and storeys meet by where they stand, never by a wall's id. A door comes off **each side of a room its hole faces**: one
-room on both sides loses it twice; a wall read as two leaves makes no difference. Two storeys are laid over each other by the move that puts most
-corners of the outside walls on one another; too few, or two moves as good: a question.
+room on both sides loses it twice; a wall read as two leaves makes no difference. Two storeys are laid over each other by the outside
+walls held: [one finder](bim-reader-job.md#storeys-laid) gives the move (60% of the upper wall on walls below, the next move 10 points behind), else a question.
 
 ## What each line is
 

@@ -137,7 +137,7 @@ becomes a question.
 | W1.350 | A fall is no scale; a scale given by a person wins over a weak sign on the sheet, with the doubt said ([brief](briefs/W1.350.md), ADR 0157) | developer | done (29 Dec): PR #263 |
 | W1.351 | A height worked out from two levels needs a word for the ceiling | developer | started (29 Dec) |
 | W1.352 | One staircase for each floor climbed, all its runs together, counted once though two plans draw it (Florin, 29 Dec) | developer | not started; after W1.353 |
-| W1.353 | Where an upper plan stands on the plan below (P430) | developer | started (29 Dec) |
+| W1.353 | Where an upper plan stands on the plan below (P430, ADR 0161) ([brief](briefs/W1.353.md)) | developer | built, waiting for the tester: 13 of 15 known pairs right, 0 wrong, 2 asked, [the numbers](../architecture/results/inside.md#result-of-the-storeys-laid) |
 | W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | started (29 Dec) |
 | W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | started (29 Dec); after W1.349 |
 | W1.356 | An inside wall that ends at a labelled opening runs on through it, so the door in it is found | developer | started (29 Dec) |

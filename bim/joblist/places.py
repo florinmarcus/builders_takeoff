@@ -6,9 +6,9 @@ from itertools import pairwise
 
 from bim.bimmodel import BimModel, Opening, Room, Wall
 from bim.bimmodel import geometry as g
+from bim.bimmodel.storeys_laid import Drawn, lay
 
 BESIDE_M = 0.3                            # how far off a wall's face the room a hole opens to may start
-SAME_PLACE_M, CORNERS = 0.025, 4          # two storeys are laid over each other when this many corners of their outside walls agree this well
 UNDER_M2 = 0.05                           # two outlines that share less only touch
 IN_M = 0.03                               # this far in from a wall, a hole that runs along it has begun
 BARE = ("open", "assumed")                # a side with nothing drawn on it: no skirting
@@ -75,24 +75,9 @@ def under(m: BimModel, shift: tuple[float, float] | None, low: str, r: Room | No
 
 
 def shift_down(m: BimModel, st: str, low: str) -> tuple[float, float] | None:
-    """What to add to a place on one storey's plan to stand on the same place of the storey below: the move that lays most corners of the outside
-    walls on each other. None: too few agree, or two moves do as well."""
-    a, b = ([p for p in dict.fromkeys((round(x, 3), round(y, 3)) for w in m.walls.values() if w.storey == s and w.external for face in (w.face_a, w.face_b) for x, y in face)]
-            for s in (st, low))
-    cells: dict[tuple[int, int], list] = {}
-    for p in a:
-        for q in b:
-            d = g.sub(q, p)
-            cells.setdefault((round(d[0] / SAME_PLACE_M), round(d[1] / SAME_PLACE_M)), []).append((p, d))
-
-    def near(c: tuple[int, int]) -> list:
-        return [x for i in (-1, 0, 1) for j in (-1, 0, 1) for x in cells.get((c[0] + i, c[1] + j), ())]
-    count = {c: len({p for p, _ in near(c)}) for c in cells}
-    best = max(count, key=lambda c: (count[c], len(cells[c])), default=None)
-    if best is None or count[best] < CORNERS or any(n == count[best] and max(abs(c[0] - best[0]), abs(c[1] - best[1])) > 3 for c, n in count.items()):
-        return None
-    moves = [d for _, d in near(best)]
-    return sum(d[0] for d in moves) / len(moves), sum(d[1] for d in moves) / len(moves)
+    """What to add to a place on one storey's plan to stand on the same place of the storey below, by the outside walls held. None: not known."""
+    held = [Drawn([(w.face_a, w.face_b) for w in m.walls.values() if w.storey == s and w.external]) for s in (st, low)]
+    return lay(*held).shift
 
 
 def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:

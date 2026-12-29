@@ -323,22 +323,53 @@ There is one drawing expert conversation for the job, so what it learns on the g
 | existing wall | the same | listed: "existing wall: held, not new work" |
 | pier | no. A pier or nib is not a wall of the ring; the ring is walked without it | listed with its measured faces and length; one grouped question. Holding piers in the BIM model is not designed |
 
+<a id="storeys-laid"></a>
+
 ### Putting an upper plan in the ground plan's frame
 
-Each plan is in its own box, so its walls are in its own frame. They are moved into the ground plan's frame so that
-code can say which wall stands on which.
+**Built, W1.353** ([ADR 0161](../../decisions/0161-one-finder-says-how-an-upper-plan-stands-on-the-one-below.md)): `lay` in `bim/bimmodel/storeys_laid.py`, plain geometry. Called by `shift_down` in `bim/joblist/places.py` with the outside walls held ([by place](quantities.md#by-place)), and by `proto/w1232/storeys.py` with whole drawings. No reading of the drawing reader calls it yet. [What it found](../results/inside.md#result-of-the-storeys-laid).
+Each plan is in its own box, so its walls are in its own frame. The **shift** is what to add to a place on the upper plan to get the same place on the plan below. One finder gives it, to every reader of it: the hole a stair opens, the ceiling under a void, later which wall stands on which, and a staircase from floor to floor.
 
-| Evidence, in order | How | Accepted when |
+```mermaid
+flowchart TD
+    up["upper storey:<br/>the two faces of its walls"] --> turn{"both plans at the same<br/>angle on the sheet?"}
+    low["storey below:<br/>the two faces of its walls"] --> turn
+    turn -- "no" --> ask["not placed: a question"]
+    turn -- "yes" --> try["every move that lays walls<br/>of one on walls of the other"]
+    try --> check{"60% of the upper wall<br/>lies on walls below?"}
+    check -- "none does: a floor set back,<br/>or walls we do not know" --> again["the same score on the long lines<br/>of the two drawings: walls, the roof's<br/>edge, a chimney, a shaft"]
+    again --> two{"the best move lays 25%?"}
+    two -- "no" --> ask
+    two -- "yes" --> lead{"the next is<br/>10 points behind?"}
+    check -- "yes, at two places<br/>across, each way" --> lead
+    check -- "yes, but at one place" --> ask
+    lead -- "yes" --> ok["the shift, with its evidence"]
+    lead -- "no, two or more are close" --> stair{"the same staircase on both<br/>plans fits exactly one of them?"}
+    stair -- "yes" --> ok
+    stair -- "no, or no staircase" --> ask
+```
+
+| Step | How | Accepted when |
 |---|---|---|
-| grid lines with the same tags on both plans | code matches the tag texts and their lines | two crossing grid lines match |
-| wall lines | the shift (no turn beyond the main angle) that lays the most upper outside wall length on ground wall lines, within 50 mm | at least 60% of the upper outside wall length lies on ground walls, and the next best shift lays at least 10 percentage points less |
-| neither | the storey is "not placed" | never: a question |
+| angle | on each plan the direction most of the wall runs along or square to; a slanted wing does not pull it | the turn between the plans moves the upper plan's farthest corner by 25 mm or less, half of what a wall may be off. The shift is a move, never a turn. Both plans turned alike on their sheets is no turn |
+| walls | each move is scored: the length of upper wall whose near face lies along a near face below, or far face along far face, within 50 mm across; each stretch of a wall counted once | at least 60% of the upper wall, on walls at two places or more across, each way (one wall each way fits any corner); and the next best move, more than 100 mm away, lays at least 10 points less |
+| lines both plans draw | only where the walls give less than 60%: every line of 0.6 m or more of the two drawings, the same score | the best move lays at least 25%, and the next at least 10 points less. The answer names the lines and says it rests on them: weaker than walls |
+| staircase | only where two moves or more are within 10 points of the best and over the least share: three treads of one staircase, end on end within 50 mm, on both plans | exactly one of those moves fits. **It never makes a move of its own**: treads repeat every 250 mm, so a stair alone fits many |
+| none of these | the storey is "not placed" | never: a question |
 
-- **What the frame is used for:** which upper wall stands on which lower wall, and which stretches are set back; the
-  parts (step 4); tying elevations to walls (steps 5 and 6).
-- **What it is not used for:** lengths. A storey that is not placed still has every length and still closes as its
-  own loop. What it loses is in step 4.
-- The numbers above are first values. Each goes into the [rules register](rules-register.md) when it is built.
+- **Which walls.** The outside walls held in the BIM model. A storey whose outside walls are not held: every wall the finders offer inside the plan's box, inside ones too; the caller says which it gave.
+- **Why the lines are tried at all.** The finders miss many walls and offer many pairs of lines that are none, so on 12 of the 15 known pairs under 60% of what they offer lies on walls below. The drawing's own lines still agree. They hold furniture and dimension lines too: that is why the share, the lead and the staircase must all speak.
+- **Grid lines and tags prove nothing alone.** On one known house a grid line is drawn 0.36 m off on the upper plan, and on the same house the tag of one stair changes from plan to plan. A grid line counts as one line among many.
+- **Another building on the sheet** (the neighbour's house beside ours): on the lower plan alone it changes nothing; on the upper one it lowers the share. The plan's box leaves it out.
+- **A small set-back** is no fault: the share is of the *upper* wall. An upper floor that is larger (a jetty, a room over a porch) lowers it, and may end in a question.
+- **A thinner wall above** keeps one face in line. Near is laid on near and far on far, so the inside and the outside face give two moves, never a mean of the two; where both are as good, it is a tie.
+- **What it hands on:** the shift, the share, the next best share, what settled it, and the lines where lines did. Basis: calculated from walls held, scaled from walls as drawn; from lines, scaled at best.
+- **More than two storeys:** each is laid on the one below it, and the moves are added. One not placed breaks the chain above it.
+- **What it is not used for:** lengths. A storey that is not placed still has every length and still closes as its own loop. What it loses is in step 4.
+
+**Not built:** the finder inside a reading, so that it opens a stair's hole; which upper wall stands on which lower one; elevations tied to walls (steps 5 and 6).
+
+**Tests**, `tests/test_storeys_laid.py`, all drawn: a ring moved; a set-back; a thinner wall above; both plans turned alike, and turned against each other; a slanted wing; a home that fits two places, with no staircase (a question), with one (settled), with the same one twice and with one that fits no move offered (questions); a floor in the roof with the roof's edge on both plans and without; two walls at a corner; a staircase where almost nothing else agrees; a neighbour's house; a grid line drawn off; too few walls; the command on a drawn PDF.
 
 ### A wall no finder offers
 

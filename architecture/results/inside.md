@@ -1294,3 +1294,40 @@ A new house may hold a cause not seen here.
 
 **The words.** The prompt and the lines offered did not change. The 11 floors of W1.340 ran on its saved words. W1.326's words were lost, so its 14 floors got 80 new blind looks (20 places, two looks, two readings), made once, none refused. No place needed a look for this change.
 **Not run:** the opening against the validator on these houses, the rooms, the nine-house score. No score of a take-off can change: nothing calls this code.
+
+<a id="result-of-the-storeys-laid"></a>
+
+## Result of the storeys laid on each other (W1.353)
+
+29 Dec 2026. **On known houses only: 13 of 15 pairs of plans placed and right, none wrong, 2 asked about**, the same in both readings. It proves nothing on a new house.
+Brief [W1.353](../../requirements/briefs/W1.353.md); [design](../design/bim-reader-job.md#storeys-laid); [ADR 0161](../../decisions/0161-one-finder-says-how-an-upper-plan-stands-on-the-one-below.md). The truth, three places a pair by eye with a ruler on the sheet, was sealed before any code.
+Run by the developer on walls as the finders offer them, the drawing's lines, and the stairs of W1.345's two saved readings; the walls and the lines are the same in both readings, only the stairs could differ. The tester's run on held walls is still to come.
+
+| Mark | Needed | Found | |
+|---|---|---|---|
+| a) a wrong move called sure, more than 50 mm off | 0 | 0; the furthest out is 15 mm | holds |
+| b) pairs sure and right, both readings | 12 of 15 | 13 of 15 | holds |
+| c) no other number moves on the known floors | none | **not run**: needs the tester's readings | open |
+
+| Upper plan on the one below | Settled by | Upper length that lies on the one below, and by the next move | Off |
+|---|---|---|---|
+| F-005 first on ground | lines, then the staircase | 47%, 38% | 3 mm |
+| F-005 second on first | **asked** | 36%, 31% | |
+| F-007 first on ground | walls | 83%, 68% | 3 mm |
+| F-008 first on ground | walls | 61%, 47% | 3 mm |
+| F-008 second on first | walls | 92%, 65% | 3 mm |
+| F-009 first on ground | **asked** | 25%, no other | |
+| F-009 second on first | lines, then the staircase | 34%, 27% | 6 mm |
+| F-011 first on ground | lines | 53%, 41% | 8 mm |
+| F-011 second on first | lines, then the staircase | 31%, 27% | 14 mm |
+| F-012 first on ground | lines, then the staircase | 48%, 39% | 7 mm |
+| F-012 second on first | lines | 58%, 43% | 6 mm |
+| P-003 first on ground | lines | 59%, 44% | 2 mm |
+| P-009 first on ground | lines, then the staircase | 49%, 41% | 15 mm |
+| P-011 first on ground | lines | 45%, 34% | 11 mm |
+| P-012 first on ground | lines, then the staircase | 44%, 44% | 4 mm |
+
+- **Without the stairs' words, 7 of 15** (walls and lines alone), none wrong.
+- **Plans of two different houses, 200 pairs, reading 1:** the first rules placed 4 of them, which they never should. One rested on one short wall each way; three on a staircase that chose among 50 to 130 moves that laid almost nothing. The two rules added for that (two places each way; 25% of the lines) were chosen on these same pairs, so "now none" is no proof.
+- **F-008's first floor is close to the limit:** 61% where 60% is needed. F-011's second floor rests on 31% and a staircase that chose among 25 moves.
+- **Not run:** `bim/joblist` on the real houses, the rooms, the nine-house score.
