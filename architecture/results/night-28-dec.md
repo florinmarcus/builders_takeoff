@@ -1,7 +1,7 @@
 # Results: one draft, two new houses, doubts, the floor check, heights, windows and roofs (W1.306, night of 28 to 29 Dec 2026)
 
-**Nobody has to read this page.** It keeps what was found, as measured that night; no rule lives only here. Three pieces on this page are in the product code on
-`main`: W1.305, W1.307 and W1.308. Nothing else is. No mark was moved after a run. The night's earlier results: [fresh-measure.md](fresh-measure.md) and [outside-and-openings.md](outside-and-openings.md). What is open: the [parking lot](../../requirements/parking-lot.md).
+**Nobody has to read this page.** It keeps what was found, as measured that night; no rule lives only here. Four pieces on this page are in the product code on
+`main`: W1.305, W1.307, W1.308 and W1.310. Nothing else is. No mark was moved after a run. The night's earlier results: [fresh-measure.md](fresh-measure.md) and [outside-and-openings.md](outside-and-openings.md). What is open: the [parking lot](../../requirements/parking-lot.md).
 
 **Known** jobs are F-005 to F-012, six houses: the reader was built and tuned on them. **Unseen** jobs are public drawings nobody had opened, named j1, r1 and so on; each set is now
 spent. "a / b" is a first and a second reading. The truth is an AI's in every part; no person has checked it.
@@ -21,7 +21,8 @@ flowchart LR
     o --> wl["wall limit, W1.299:<br/>waits for Florin"]
     o --> t["trial: the AI picks<br/>drawn lines: STOPPED, dropped"]
     wl --> r44["four more unseen floors, R44:<br/>all four MISS"]
-    r44 --> sc["read at half size:<br/>W1.310, being built"]
+    r44 --> sc["read at half size:<br/>W1.310, ON MAIN"]
+    o --> ask["a refused answer asked again,<br/>W1.309: 1 mark missed,<br/>waits for Florin"]
     r44 --> uw["uneven walls, R46:<br/>STOPPED, Florin's rule"]
 ```
 
@@ -44,7 +45,7 @@ flowchart LR
 
 1. **One known house, F-007, which the code was built on:** 10 of the 12 largest lines were checked blind by a second reader, and all 10 are within 10%; two of
    them repeat floor areas. The 2 ceiling lines were not checked blind. **Two rooms failed the 5% mark: the hall and the snug.**
-2. **Two new buildings, 11 of 19 rooms within 5%.** The semi: 11 of 14. The other: 0 of 5, as its sheet was read at half size and nothing warned.
+2. **Two new buildings, 11 of 19 rooms within 5%.** The semi: 11 of 14. The other: 0 of 5, as its sheet was read at half size and nothing warned (since W1.310 the run stops there).
 3. **Four altered buildings, 23 of 50 rooms**, with W1.299's wall limit, which is not on `main`. **Not usable: we say "not yet".**
 4. **On those six, every wrong room on the list had a doubt of its own.** Rooms only: the half-size list also has wrong wall lengths and a wrong door width, with no word of it. And rooms can be missing from the list.
 5. **No claim** on the count of windows, on scans, flats, time saved or prices. No person has checked any of this: both sides of every comparison are an AI's.
@@ -159,10 +160,12 @@ On j2 no name was read in any of 17 rooms: the sheet prints them with spaces bet
 mark was 80%. The rooms come back in the total, not one by one: floor totals are right again on two of the three floors, -17 to -1% and -19 to +2%; the third goes from -95 to -38%. **Limit of the test:** the AI was not asked again about the spaces that came back.
 The 5 mm rule is ADR 0094's D17, so a change of it is Florin's.
 
-### Still being built, to fill in
+### Two pieces that came out of these runs (W1.310, W1.309)
 
-- **W1.310**, the printed paper size is held against the page; a clash is asked about, and nothing is measured until it is answered: being built. Result: ____
-- **W1.309**, a refused answer of the AI is asked for once more (P362): being built. Result: ____
+- **W1.310, on main (PR #231):** code lays the paper size a sheet prints beside the page's own. Another paper: the run stops with a question, before anything is measured. On 25 sheets it stopped 1, the half-size one, and
+  none falsely; the six known houses come out as before. Only the way that reads rooms checks it, not the other callers (P369). 5 of the 25 sheets print no paper size, and there the list says "not checked".
+- **W1.309, PR #232: one mark missed, so not merged. It waits for Florin.** An answer of the AI that code refuses is asked for once more, with the reason (P362). It works, and every mark on that holds. The mark on size does
+  not: 43 lines added, at most 25 allowed; 34 lines were taken out. **Not tested:** whether the AI answers right the second time.
 
 ## The first half of the night
 
