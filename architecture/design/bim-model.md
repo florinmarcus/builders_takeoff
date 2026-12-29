@@ -428,7 +428,7 @@ flowchart LR
     f -- "fails" --> r
     f -- "passes" --> held[("openings,<br/>ids O1 ...")]
     walls[("walls<br/>(axis, two faces,<br/>foot, height)")] --> f
-    held --> q["quantities.py (plain code)<br/>opening_area, opening_perimeter<br/>wall_areas: gross, openings, net<br/>total_wall_areas, opening_totals<br/>inside_doors_by_size"]
+    held --> q["quantities.py (plain code)<br/>opening_area, opening_perimeter<br/>wall_areas: gross, openings, net<br/>total_wall_areas, outer_wall_areas<br/>opening_totals<br/>inside_doors_by_size"]
     walls --> q
 ```
 
@@ -496,7 +496,8 @@ rule above (`missing` wins, then `assumed`).
 | `opening_perimeter(model, id)` | twice the width plus twice the height, m | all four sides; an item measured on three sides (jambs and head) is for the NRM quantities (W1.160) |
 | `face_height(model, wall id)` | the wall's height plus its `foot_below` (W1.219); with no foot, the wall's height, the same `Value` | the face runs from foot to head |
 | `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`; `openings`: the sum of the wall's opening areas (0 when it has none); `deducted`: for each face, the part of the openings that lies on that face; `net`: each face's gross less its `deducted`; `count`; `sources`: the wall's, then each opening's | an opening goes through the wall, so it comes off both faces. A face mitred short at a corner is shorter than the wall's axis: an opening as long as the wall takes off only what lies on that face (a 3.0 m door in a wall whose inner face is 2.7 m takes 2.7 m off it), so a net area is never below 0. An opening on the longer face past the axis comes off that face in full and off the shorter face only where it lies on it. Up the wall it comes off between the wall's foot and head. Two openings may share up to 10 mm (`openings-overlap`): the shared strip comes off once, so `deducted` is the area the openings cover together on the face. Every BIM model whose adds were accepted gets an answer. A gable raises `ValueError`, as `face_areas` does (a caller's slip, not a state the answer cannot hold) |
-| `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its face height (foot to head) | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249). A wall id not held raises `KeyError`, never a zero; one named twice counts once. `left_in` (here and in `wall_areas`): openings the caller leaves in, such as those with no size; it says so beside the number (W1.293) |
+| `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its face height (foot to head) | any walls, on an open storey too. For the outer face of a closed floor: `outer_wall_areas`. A wall id not held raises `KeyError`, never a zero; one named twice counts once. `left_in` (here and in `wall_areas`): openings the caller leaves in, such as those with no size; it says so beside the number (W1.293) |
+| `outer_wall_areas(model, storey)` | for each outside wall of a closed floor, its outer face: length, height, `gross`, `deducted`, `net`; and the floor's three totals ([the outer face](#the-outer-face-w1331)) | on an open storey it raises `KeyError`, as `outer_girth` does |
 | `opening_totals(model, wall ids or all)` | count by kind, area by kind, and the length round every opening | the count needs no size, so it is whole even when an area is missing. `opening` is listed once one is held. A wall id not held raises `KeyError` |
 | `inside_doors_by_size(model)` | the doors in inside walls, counted by storey, printed size, leaf, fire rating and status (W1.254, [inside the building](bim-model-inside.md#the-quantities)) | the leaf's printed size, else the hole's, else one size group "not printed" with the widths held beside it |
 
@@ -504,6 +505,33 @@ rule above (`missing` wins, then `assumed`).
 door opening held in it, as far as the opening lies on that face, each part of the face taken off once. This follows NRM 2 work section 14 (masonry), where walls are measured by area with
 openings taken off. NRM gives a least size below which a void is not taken off; that limit is not applied here:
 every opening held is deducted. It is an open question, parking lot P248, not a guess.
+
+<a id="the-outer-face-w1331"></a>
+
+### The outer face of the outside walls (W1.331)
+
+Brick and render are measured on the outer face. The mean face is short of it by half a thickness at each outside corner. Once a floor is closed, its loop says which side is
+outside, so code can measure there. This shows how, for one wall of the loop.
+
+```mermaid
+flowchart TD
+    loop["a closed floor's loop"] --> len["length: the wall's edge of the loop moved out<br/>to the outer faces, as in outer_girth"]
+    len --> gable{"a gable?"}
+    gable -- "yes" --> out["left out by name, with its length"]
+    gable -- "no" --> top{"is its top held?<br/>its own height, else its storey's"}
+    top -- "no" --> ask["left out by name,<br/>with the question the BIM model holds"]
+    top -- "yes" --> foot["gross: length x foot to head.<br/>The foot is the storey's floor,<br/>or foot_below it where that is given"]
+    foot --> open{"openings held in it:<br/>all with a size?"}
+    open -- "no" --> net0["gross counts;<br/>net is left out by name"]
+    open -- "yes" --> net["net: less what lies on the outer face"]
+```
+
+- **The lengths add up to `outer_girth`,** always. Where two walls in line differ in thickness, the small return between them goes with the thicker wall: it is that wall's side.
+- **From where to where.** From the storey's floor, or the foot given below it (the ground line, on a lowest storey), up to where the wall stops. A storey's own height is floor to floor, so the walls of
+  two storeys meet with no strip missing or counted twice.
+- **A top nobody read is never a usual height.** The wall is named with its question, and the total is `Covered`: "at least", until every wall is in.
+- **Openings come only from the BIM model,** by the deduction rule above. No opening held means net is gross; whether a floor's windows were looked for is not known here, so whoever prints the net says it.
+- **Where the wall stops at the top** (plate, soffit, parapet) is decided by whoever offers the height ([measuring](measuring.md), P350).
 
 ## Runtime flow
 
@@ -754,7 +782,7 @@ every refusal, and stable ids.
 | Box | File |
 |---|---|
 | inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `LeafSize`, `DimensionString`, `RoomIn`, `Told`, `HoleIn`, `Under`, `Hole`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
-| quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals; partitions by type, floor and ceiling area by room (`Covered`), inside doors by size | `bim/bimmodel/quantities.py` |
+| quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals, the outer face of a closed floor; partitions by type, floor and ceiling area by room (`Covered`), inside doors by size | `bim/bimmodel/quantities.py` |
 | the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
 | the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py` |
