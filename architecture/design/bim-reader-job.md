@@ -236,7 +236,11 @@ paper) and `bim/reader/job/scale_check.py` (`drawing_scale`, `decide`).
 
 ```mermaid
 flowchart TD
-    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
+    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> tw{"drawings of two scales<br/>in the box, and nobody<br/>has answered?"}
+    tw -- yes --> id
+    tw -- no --> ex["the box; where it proves nothing,<br/>the drawing's own extent"]
+    ex -. "two scales in the extent" .-> id
+    ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
     d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
     d -- no --> p{"a pasted picture?"}
@@ -255,6 +259,8 @@ flowchart TD
     o -- "scale_sure" --> g2["used: given, with all<br/>that speaks against it"]
 ```
 
+- **First, where to look** (W1.374): a box that holds drawings of two scales asks, though one of them has more dimensions. A box that proves nothing is looked past, to [the drawing's own extent](#drawings-extent); all below
+  then holds for that.
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
   any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
   A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
