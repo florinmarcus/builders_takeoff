@@ -262,15 +262,15 @@ flowchart TD
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one; "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
   else it is a question. No paper size printed: "paper size not checked", unless a witness proves the scale.
-- **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture. They answer every other question: which of two witnesses is right, what is printed against a bar,
+- **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture, or where a person was asked and is sure (`scale_sure`, W1.350). They answer every other question: which of two witnesses is right, what is printed against a bar,
   or the scale where the drawing's size denies what is printed. Such a scale is `given`, and says it is not checked. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
 - **A person's answer wins** (`scale` or `scale_id`, W1.350) over the weak witnesses: a house's size and its doors no longer refuse it. It is used, `given`, with their doubt beside it ("but at 1:100 its 7 doors
   would be half as wide as a door"). Where dimensions, a scale bar or the printed scale speak against it, it is asked about once more, and the question says how to end it: `"scale_sure": true`. Then it is used
-  too, with everything that speaks against it.
+  too, with everything that speaks against it. An answer backed by the printed scale against a lone bar, or by one of two witnesses that disagree, is used at once, with the disagreement beside it.
 
 ```mermaid
 flowchart LR
-    a["a person's answer:<br/>scale or scale_id"] --> s{"dimensions, a bar or the<br/>printed scale against it?"}
+    a["a person's answer:<br/>scale or scale_id"] --> s{"dimensions, a bar or the<br/>printed scale against it,<br/>and no other of them for it?"}
     s -- no --> u["used: given, with the<br/>doubt of size and doors"]
     s -- yes --> k{"scale_sure?"}
     k -- no --> o["asked once more"]

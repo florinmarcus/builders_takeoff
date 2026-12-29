@@ -2,7 +2,8 @@
 Design: architecture/design/bim-reader-job.md, "The scale of every drawing".
 
 What is printed, and what the settings say, are voices. A strong witness (printed dimensions, a scale bar) picks among them or speaks against
-them; a weak one (door leaves, the size of a house) only rules a scale out. Nothing here goes on with a scale the drawing denies.
+them; a weak one (door leaves, the size of a house) only rules out a scale that no person gave. A person's answer is used with what speaks
+against it written beside it; where that is strong, only after they were asked once more (`sure`).
 """
 from __future__ import annotations
 
@@ -140,7 +141,7 @@ def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
             return answer(proof.person, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
         return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale? Give it as \"scale\" in the settings", "none")
     if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
-        return answer(*_pasted_in(voices, told))
+        return answer(*_pasted_in(voices, told or proof.person))
     if proof.scale is not None:
         return answer(*_proved(voices, bool(own), printed, proof, told))
     return answer(*_not_proved(voices, printed, papers, proof, told, box is None))

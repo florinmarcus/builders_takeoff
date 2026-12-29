@@ -179,6 +179,12 @@ def test_a_pasted_picture_is_a_question_whatever_its_sheet_says(tmp_path):      
     assert (got.scale, got.known) == (52.6, "given") and "; a pasted picture, not checked" in got.how
 
 
+def test_a_scale_picked_for_a_pasted_picture_is_used_and_still_said_to_be_one(tmp_path):
+    sheet = Sheet().pasted(60, 70, 100, 1).words(360, 260, "1:100").words(360, 280, "1:20")
+    got = scale_on(sheet, tmp_path, (50, 60, 200, 170), pick="S1")
+    assert (got.scale, got.known) == (100, "given") and "; a pasted picture, not checked" in got.how, got.how
+
+
 def test_a_stray_line_on_a_pasted_picture_is_not_its_size(tmp_path):
     sheet = Sheet().pasted(60, 70, 100, 1.9).words(360, 280, "1:100 @ A3")
     sheet.line((70, 235), (100, 235))                                                          # under its title: 1.6 m at 1:52.6
