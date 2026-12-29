@@ -53,6 +53,7 @@ from bim.reader.job.open_lines import (
     Seen,
     along_walls,
     fits,
+    no_length,
     open_lines,
     splits,
 )
@@ -260,13 +261,19 @@ def main(config: Path, run: Path) -> None:
     new_walls = {p.id for p in pieces}
     # W1.266: an outside wall drawn in layers, each found as a strip of its own, is one wall. As found: a layer is not cut by the layer beside it
     layers = layered(*([Strip(s["id"], tuple(map(up, a)), tuple(map(up, b))) for s, a, b, outside in strips if outside is side] for side in (True, False)))
+    as_found = {}                                             # W1.349: a strip refused as it is, by its faces on the paper: the cut below may have run one of them far off, or left none
     for s, a, b, outside in strips:
+        paper = tuple(map(up, a)), tuple(map(up, b))
         a, b = square_cut(a, b, [list(map(down, body_of(w))) for w in trial.walls.values()])
         strip = Strip(s["id"], tuple(map(up, a)), tuple(map(up, b)))
         how[strip.id] = ("found", (f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces on "
                          f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
         tried(trial, strip.face_a, strip.face_b, outside)
-        (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted else alone).append(strip)
+        if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted:
+            pieces.append(strip)
+        else:
+            alone.append(strip)
+            as_found[strip.id] = paper
     sheet, bent = read_door_sheet(Path(cfg["plan"])), []
     for t in trace["walls"]:
         now = settle(pieces, traces)
@@ -397,9 +404,10 @@ def main(config: Path, run: Path) -> None:
     # W1.349: but it stays, and is asked about, where a wall was seen that is not held, or a door is drawn
     drawn = sheet.lines(found["scale"])
     leaves = swings(drawn)
-    as_read = {s.id: (s.face_a, s.face_b) for s in settled}        # before any end was moved
-    unheld = walls_not_held({**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused}, **{
-        t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}, list(walls.values()))
+    as_read = {s.id: (s.face_a, s.face_b) for s in settled} | as_found        # before any end was moved
+    was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused}, **{
+        t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}
+    unheld = walls_not_held(was_seen, list(walls.values()))
     opened = open_lines(list(walls.values()), closing, piers, says, screens, Seen(unheld, leaves, END_MM * k))
     regions = opened.regions
     outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
@@ -575,7 +583,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
+           "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

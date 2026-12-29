@@ -15,6 +15,7 @@ from bim.reader.job.open_lines import (
     Seen,
     Split,
     along_walls,
+    no_length,
     not_held,
     open_lines,
     splits,
@@ -248,6 +249,14 @@ def test_a_wall_seen_twice_is_no_wall_that_is_not_held():
     model, _ = held((0, 3, 1.5, 1.6))
     seen = {"double": faces(0.1, 3.1, 1.49, 1.61), "runs on": faces(2.5, 5, 1.5, 1.6)}
     assert list(not_held(seen, list(model.walls.values()))) == ["runs on"]
+
+
+@pytest.mark.parametrize("strip", [(((1, 1), (1, 1)), ((1, 1.1), (1, 1.1))), (((1, 1), (1, 1)), ((1, 1.1), (3, 1.1))), (((1, 1), (3, 1)), ((3, 1.1), (1, 1.1)))])
+def test_a_strip_of_no_length_is_no_wall_seen(strip):
+    """Both faces, one face, or the line between them."""
+    model, _ = held((0, 3, 1.5, 1.6))
+    assert no_length(strip) and not no_length(faces(2.5, 5, 1.5, 1.6))
+    assert not_held({"H10": strip}, list(model.walls.values())) == {}
 
 
 def test_an_open_space_never_runs_out_through_a_missing_wall():

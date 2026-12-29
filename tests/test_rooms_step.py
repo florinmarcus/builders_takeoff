@@ -44,9 +44,10 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves=(), traces=(), gaps="open between rooms", space=None, said=None, at=(2, 0.6)):
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves=(), traces=(), gaps="open between rooms", space=None, said=None, at=(2, 0.6), inner=()):
     """`words`: more text on the plan, with its place; `said`: what the AI calls each text, None when it was not asked; `broken`: strips whose faces `drawn` draws, in pieces;
-    `curves`: true curves drawn on the page; `traces`: the AI's inside walls, two rough faces each; `gaps`: its word for every gap; `space`: for every space."""
+    `curves`: true curves drawn on the page; `traces`: the AI's inside walls, two rough faces each; `gaps`: its word for every gap; `space`: for every space;
+    `inner`: the strips it calls inside walls."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
     ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
@@ -67,7 +68,7 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves
                                    "storey": "Ground", "job": "none", "date": "", "plan_box_mm": [50, 50, 300, 260], "not_covered": []})
     put(run / "found.json", {"scale": SCALE, "scale_how": "", "candidates": 0, "texts": [], "new_walls": [], "strips": [
         {"id": i, "finder": "test", "finder_id": i, "face_a": [paper(p) for p in a], "face_b": [paper(p) for p in b]} for i, (a, b) in strips.items()]})
-    put(run / "trace.json", {"H": dict.fromkeys(strips, "outside wall"), "walls": [
+    put(run / "trace.json", {"H": {i: "inside wall" if i in inner else "outside wall" for i in strips}, "walls": [
         {"id": f"T{n}", "side": "inside", "where": "", **{f: [round(v * 10) for p in line for v in paper(p)] for f, line in zip(("face_a", "face_b"), t, strict=True)}}
         for n, t in enumerate(traces, 1)], "piers": [], "doubts": []})
     if said is not None:
@@ -155,6 +156,21 @@ def test_an_open_line_with_a_wall_seen_or_a_door_on_it_joins_nothing_and_asks(tm
     assert sorted(r["names"] for r in got["rooms"].values()) == [["Bedroom"], ["Kitchen"]] and got["joined_not_proven"] == []
     asked, = (q for q in got["questions"] if "Is it open there" in q["cause"])
     assert {r["region"] for r in got["rooms"].values()} == set(asked["elements"]) and ("a door" if sign == "door" else "T2") in asked["cause"]
+
+
+BODY = level(1.8, 2.1, 5.9, 9.4)
+SKEWED = {                                                                    # its faces lean by 2 mm, and one end of it stands in BODY
+    "run away": (((5.6, 2.102), (8.0, 2.0998)), ((5.6, 2.202), (8.0, 2.2022))),
+    "nothing left": (((6.5, 2.102), (8.0, 2.0985)), ((6.5, 2.0985), (8.0, 2.102)))}
+
+
+@pytest.mark.parametrize("strip", SKEWED)
+def test_a_strip_cut_at_a_side_it_runs_along_is_no_sign_far_from_where_it_was_drawn(tmp_path, strip):
+    """W1.349: P-011's landing, parted by a strip 1.6 m past it whose one face the cut had run on 500 m; and F-005's, cut to no length, which stopped the run."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    got = read(tmp_path, SIDES | WHOLE | {"H8": BODY, "H9": SKEWED[strip]}, [*nib, ((1, 2), (1, 2.1))], traces=[nib], inner=("H8", "H9"))
+    assert "H9" in [x["id"] for x in got["not_held"]]
+    assert got["open_kept_by_a_sign"] == [] and len(got["joined_not_proven"]) == 1
 
 
 def test_two_rooms_with_a_missed_wall_between_them_stay_two_by_its_door_and_without_one_are_asked_about(tmp_path):

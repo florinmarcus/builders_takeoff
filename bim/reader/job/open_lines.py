@@ -18,7 +18,7 @@ from bim.bimmodel.regions import (
     region_at,
 )
 from bim.bimmodel.room_rules import AREA_PCT, FIT_M, TOUCH_M
-from bim.bimmodel.rules import PARALLEL_DEG
+from bim.bimmodel.rules import MIN_FACE_M, PARALLEL_DEG
 from bim.reader.job.doors import ALONG_DEG, Swing
 from bim.reader.job.doors import BESIDE_M as DOOR_OFF_M
 
@@ -190,12 +190,17 @@ def _off_line(s: Line, body: Sequence[Pt]) -> float:
     return min(_off(g.midpoint(*s), body), *(g.segment_distance(s, (q, body[(n + 1) % len(body)])) for n, q in enumerate(body)))
 
 
+def no_length(faces: tuple[Line, Line]) -> bool:
+    """A face too short for the BIM model: no wall was read there, and nothing can be measured along it."""
+    return min(map(g.length, (*faces, (g.midpoint(faces[0][0], faces[1][0]), g.midpoint(faces[0][1], faces[1][1]))))) < MIN_FACE_M
+
+
 def not_held(seen: Mapping[str, tuple[Line, Line]], held: Sequence[Wall]) -> dict[str, tuple[Line, Line]]:
     """The walls `seen`, each by its two faces, that are not in the BIM model; one that lies for half its length or more in walls
-    that are held is one of those, seen twice, and no wall of its own."""
+    that are held is one of those, seen twice, and no wall of its own. Nor is one with `no_length`: the caller names it."""
     bodies = [[(*w.face_a, *w.face_b[::-1])] for w in held]
     out = {}
-    for i, (a, b) in seen.items():
+    for i, (a, b) in ((i, f) for i, f in seen.items() if not no_length(f)):
         middle = g.midpoint(a[0], b[0]), g.midpoint(a[1], b[1])
         looks = [_point(middle, g.length(middle) * (n + 0.5) / LOOKS) for n in range(LOOKS)]
         if 2 * sum(any(g.point_in(p, body) for body in bodies) for p in looks) < LOOKS:
@@ -339,4 +344,4 @@ def _point(line: Line, t: float) -> Pt:
     return (line[0][0] + d[0] / n * t, line[0][1] + d[1] / n * t)
 
 
-__all__ = ["DOORS_M", "across", "Kept", "Opened", "Printed", "Seen", "Split", "along_walls", "in_a_wall", "not_held", "open_lines", "splits"]
+__all__ = ["DOORS_M", "across", "Kept", "Opened", "Printed", "Seen", "Split", "along_walls", "in_a_wall", "no_length", "not_held", "open_lines", "splits"]
