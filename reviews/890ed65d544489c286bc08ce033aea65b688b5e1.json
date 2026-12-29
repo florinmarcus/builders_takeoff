@@ -1,0 +1,20 @@
+{
+  "tree": "890ed65d544489c286bc08ce033aea65b688b5e1",
+  "head": "56f28916f009ccb240de5237e8877acb96969511",
+  "base": "30200e65705e0473b9b010aea24b207bddc1aa4f",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T13:13:20Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

@@ -1,6 +1,6 @@
 """Scratch (W1.272): the first list of a whole house from its saved readings; its checks printed; the list saved for the workbook and the marked plans.
 
-    python proto/w1272/house.py HOUSE.json OUT_DIR [ANSWERS.json]       # the one command: list, checks, marked plans, workbook
+    python proto/w1272/house.py HOUSE.json OUT_DIR [ANSWERS.json]       # the one command: list, checks, marked plans, workbook, draft take-off
 
 ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "date"}, ..]}, in the order they were given, as the page of questions saves it;
 a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
@@ -23,6 +23,7 @@ import pymupdf
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.bimmodel import Basis, Source
 from bim.bimmodel.floor_check import floor_check
+from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
@@ -31,7 +32,7 @@ from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
-from bim.joblist.doubts import DOORS, KINDS
+from bim.joblist.doubts import A_DOOR, KINDS, Doubt
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 
@@ -196,7 +197,8 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
     return " ".join([*out, *(f"Not in it: {x['what'].lower()}, {x['quantity']:.1f} {t['unit']}." for x in rooms if x["apart"])])
 
 
-def main(path: Path, out: Path, answers: Path | None = None) -> None:
+def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
+    """The list and its checks, saved; and the draft take-off made from it."""
     house = json.loads(path.read_text())
     try:                                                      # W1.312: one storey we do not support means no list, never a short one
         for s in house["storeys"]:
@@ -274,7 +276,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
                "warnings": [f"{KINDS[q.id].warns} {s.text}" for s in q.spots if KINDS[q.id].warns and not s.settled]} for q in now.questions if not q.id.startswith(an.ASK)]
     asked_on = {n: [q["id"] for q in causes if n in q["lines"]] for n in range(1, len(lines) + 1)}
     causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""], "warnings": []}
-               for x in extra if x.item not in DOORS and not any(only_second(x) in q["says"] for q in causes)]
+               for x in extra if x.item not in A_DOOR and not any(only_second(x) in q["says"] for q in causes)]
     check("every question on a line is on the questions page", all(asked_on[n] for n, x in enumerate(lines, 1) if x.questions))
     to = {v: k for k, v in pair_rooms(first.both[0].model, a).items()}
     waited = {k: x.waits for k, x in li.keyed(first.lines, lambda r: to.get(r, f"before {r}")).items()}
@@ -307,6 +309,8 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
         print(f"      {n}. {q.id} ({q.who}), {len(q.spots)} places, {len(q.lines)} lines: {q.text}")
     for x in an.replay(first, steps) if steps else ():
         print("      stopped after", x.after, "|", x)
+    second = [Doubt("only_second", x.storey, only_second(x)) for x in extra if any(q["id"] == only_second(x) for q in causes)]      # on no line, so said of the whole job
+    return dr.draft(lines, missing, (*both[0].doubts, *second))
 
 
 def _step(x: an.Step) -> dict:
@@ -343,7 +347,10 @@ def _solid(walls, piers) -> float:
 
 
 if __name__ == "__main__":
+    from bim.draft import workbook as take_off
     from proto.w1272 import marked, workbook
-    main(*map(Path, sys.argv[1:4]))
+    drafted = main(*map(Path, sys.argv[1:4]))
     marked.main(Path(sys.argv[1]), Path(sys.argv[2]))
     workbook.main(Path(sys.argv[2]))
+    saved = json.loads((Path(sys.argv[2]) / "list.json").read_text())
+    print(take_off.write(drafted, saved["job"], Path(sys.argv[2]) / f"{saved['job']} draft take-off.xlsx", saved["notes"]))

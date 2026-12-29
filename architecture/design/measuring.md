@@ -3,7 +3,7 @@
 **Purpose:** one page that says what we measure, where it starts and stops, what comes off, and which section of NRM 2 it stands on. The pages it links to stay the source of each rule.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. `bim/joblist/lines.py` and
-> `bim/bimmodel/quantities.py` do the measuring; the rule on [holes](#holes) is in `bim/joblist/nrm.py`.
+> `bim/bimmodel/quantities.py` do the measuring; the rule on [holes](#holes) is in `bim/joblist/nrm.py`. The sections named here group the [draft take-off](draft.md).
 
 ```mermaid
 flowchart TD
@@ -30,6 +30,7 @@ flowchart TD
 | Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
 | Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: the printed area, with a question |
 | Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
+| Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
 | Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |
 | Void | no floor; no ceiling in the room under it | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
@@ -66,6 +67,25 @@ flowchart TD
 - **The ceiling under a space with no floor** comes off only where the sheet itself prints what the space is (void, lift, stair) inside its outline. The AI's label alone will not do: it calls
   a dead space between two walls a void too. With no word nothing comes off, and the question stays: [the whole rule](bim-model-inside.md#a-hole-in-a-floor).
 - **Where:** `nrm.HOLES`, handed to `lines.lines`. The BIM model and the plain quantities take every hole off and know no limit.
+
+<a id="doorway"></a>
+## The floor in a doorway (W1.319)
+
+A room's floor stops at the wall faces, but its finish runs on into the doorway, so the strip counts (section 28). It was 2 to 16 m2 a house on six known houses.
+
+```mermaid
+flowchart LR
+    d["an inside door"] --> w{"the width of<br/>its hole known?"}
+    w -- yes --> s["width x the wall's<br/>thickness, as drawn"] --> l["one line a storey:<br/>'Floor in the doorways'"]
+    w -- no --> n["not in it; the line says how many.<br/>Asked once, as a question on the door"]
+```
+
+- **A line of its own, in no room and no total**: which room's finish runs through is on no sheet we read. So the floor totals are still low by this line; add it.
+- **What is in doubt on a door is in doubt on this line**, and it is asked at the door, never again here. The one question of its own: the two readings are still apart on
+  the doors both have, once what the doors are asked about is left out ([how](quantities.md#two-readings)). That is a wall read thicker, or a hole read wider.
+- It moves no question up the order: it goes with the door.
+- Outside doors are not in it. A storey where no door has a width has no line; "not measured" says so.
+- **Where:** `lines._doorways`.
 
 ## When a room is a room
 
@@ -114,7 +134,7 @@ Listed, not settled. Not in order of size: only the doorway has been measured.
 | Windows in room walls | those over 1 m2 come off (28) | not read, so they all stay in; the line says so (P344) |
 | Openings of no known size | the rule is by size | stay in; the line says how many |
 | Reveals round openings | the area the finish touches (28), so they count | not measured |
-| Floor in a doorway | the area the finish touches (28), so it counts | stops at the wall faces: the strip is left out, 2 to 16 m2 a house on six known houses (P382) |
+| Floor in a doorway | the area the finish touches (28), so it counts | [a line of its own](#doorway), in no room and in no total. Under an open way with no door: left out (P422) |
 | Pair of doors | two doors, unless supplied as a set (24) | one, called a pair |
 | Splitting inside walls | by what they are made of and their thickness; framed ones by steps of height too (14, 20) | by drawn thickness, in five bands |
 | Narrow or high work | finishes up to 600 mm wide go by length; ceilings over 3.5 m are kept apart (28) | all by area, in one line |

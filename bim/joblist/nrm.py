@@ -9,7 +9,7 @@ from bim.bimmodel import Room
 from bim.bimmodel import geometry as g
 from bim.joblist import lines as li
 
-NRM1 = {li.INSIDE_DOOR: "2.8.1", li.OUTSIDE_DOOR: "2.6.2", li.WALL_GROSS: "2.7.1", li.ROOM_WALLS: "3.1.1"}      # 2.7.1 leaves openings in; less them is NRM 2 section 20
+NRM1 = {li.INSIDE_DOOR: "2.8.1", li.OUTSIDE_DOOR: "2.6.2", li.WALL_GROSS: "2.7.1", li.ROOM_WALLS: "3.1.1"}      # 2.7.1 leaves openings in; less them has no NRM 1 code
 
 SMALL_M2, EDGE_M = 1.0, 0.010             # a hole no larger stays in; one this near a side of the room is at its edge: as near as two walls that meet
 

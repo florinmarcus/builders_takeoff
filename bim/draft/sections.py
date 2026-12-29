@@ -1,0 +1,48 @@
+"""Our items to NRM 2 work sections (design: architecture/design/draft.md, "Which section"). By number, names in our own words; no text of the standard.
+
+The one source is architecture/design/measuring.md, "What we measure". Where it leaves a choice that hangs on something nobody read, the item has no
+section here, only the choices.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from bim.joblist import lines as li
+
+NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
+         29: "Painting and decorating", 30: "Hung ceilings"}
+
+
+@dataclass(frozen=True)
+class Place:
+    """Where an item goes in the draft."""
+    title: str                            # what its lines are called
+    section: int | None = None            # None: not settled
+    note: str = ""                        # settled: what else to know; not settled: which sections it may be, and what decides
+
+
+MADE_OF = "14 if it is brick or block, 20 if it is a framed partition: what each wall is made of was not read."
+OUTSIDE = "14 if it is brick or block: what the outside wall is made of was not read."
+SAME_WALLS = " Two lines measure the same walls, one with the openings left in and one less them: use one of the two."
+ITEMS = {                                 # in the order they stand inside a section
+    li.INSIDE_DOOR: Place("Inside door", 24),
+    li.OUTSIDE_DOOR: Place("Outside door", 24),
+    li.FLOOR: Place("Floor, area to finish", 28, "Which finish was not read."),
+    li.DOORWAY: Place("Floor in the doorways, area to finish", 28, "Under the inside doors; in no room's floor and in no total above. Which finish was not read."),
+    li.ROOM_WALLS: Place("Walls of the room, area to finish, less its doors", 28, "Which finish was not read. Paint on the same area is section 29."),
+    li.CEILING: Place("Ceiling, area", None, "28 for its finish, 20 for its boards, 30 if it is hung: how it is made was not read."),
+    li.WALL_GROSS: Place("Inside walls, area of one side, openings left in", None, MADE_OF + SAME_WALLS),
+    li.WALL_NET: Place("Inside walls, area of one side, less their openings", None, MADE_OF + SAME_WALLS),
+    li.INSIDE_WALL: Place("Inside walls, length", None, MADE_OF),
+    li.OUTSIDE_WALL: Place("Outside walls, length along the middle", None, OUTSIDE),
+    li.ROUND: Place("Outside walls, length round the outside", None, OUTSIDE),
+    li.PERIMETER: Place("Skirting, length, less the doors", None, "22 if it is timber, else 28: what it is made of was not read."),
+}
+
+
+def place_of(item: str) -> Place:
+    """Where an item goes. One the table does not know is never forced into a section: it says so."""
+    return ITEMS.get(item, Place(item, None, "Our table has no section for this item yet."))
+
+
+__all__ = ["ITEMS", "NAMES", "Place", "place_of"]
