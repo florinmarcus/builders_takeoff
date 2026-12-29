@@ -1,0 +1,80 @@
+{
+  "tree": "0b8b2af71a35d66e6bcc082864cdb981eeac7e7a",
+  "head": "4bfa632eabb732b95634c33b069975f9db5f2742",
+  "base": "1fb72ed92c8a0cb60d7ea2f707b26f62541e3786",
+  "branch": "claude/bim-w1.336",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:31:31Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.336.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/held.py",
+      "problem": "The new fallback in `_rooms` (line 372) says `void_in` in place of the `side` doubt for any room with a void, including one whose void has `alone: False`, so it is also assumed for another reason. One such reason is the reading's \"already closed\" question (`still_open`, kind `open_end`) on a room whose printed area does not fit. `open_end` does not move floor or ceiling, so `side` was the doubt that held those lines. Now only `void_in` holds them. The answer \"No, the floor runs on here\" settles it, and the floor reads as clear although the reading's other doubt was never answered.",
+      "fix": "Only let the void stand in for `side` when the void is the one reason: build the set as `{v[\"space\"] for v in a.get(\"voids\", ()) if v[\"alone\"]}`, so that other rooms still get the `side` note as well as `void_in` from `_printed`. Add a test in tests/test_joblist.py: a room with `alone: False`, assumed, with an `open_end` reading question. Its floor line must still carry the `side` text, and must not be clear after the void question is answered \"nothing\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/reader/job/second_space.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_no_wall.py",
+        "tests/test_rooms_step.py",
+        "tests/test_second_space.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/held.py",
+          "problem": "The new fallback in `_rooms` (line 372) says `void_in` in place of the `side` doubt for any room with a void, including one whose void has `alone: False`, so it is also assumed for another reason. One such reason is the reading's \"already closed\" question (`still_open`, kind `open_end`) on a room whose printed area does not fit. `open_end` does not move floor or ceiling, so `side` was the doubt that held those lines. Now only `void_in` holds them. The answer \"No, the floor runs on here\" settles it, and the floor reads as clear although the reading's other doubt was never answered.",
+          "fix": "Only let the void stand in for `side` when the void is the one reason: build the set as `{v[\"space\"] for v in a.get(\"voids\", ()) if v[\"alone\"]}`, so that other rooms still get the `side` note as well as `void_in` from `_printed`. Add a test in tests/test_joblist.py: a room with `alone: False`, assumed, with an `open_end` reading question. Its floor line must still carry the `side` text, and must not be clear after the void question is answered \"nothing\"."
+        }
+      ],
+      "seconds": 47.9,
+      "tokens": {
+        "input": 309114,
+        "output": 6776
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md",
+        "proto/w1232/build.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.2,
+      "tokens": {
+        "input": 164303,
+        "output": 6253
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 91.2,
+  "tokens": {
+    "input": 473417,
+    "output": 13029
+  }
+}
