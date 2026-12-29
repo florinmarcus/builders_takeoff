@@ -10,8 +10,6 @@ from bim.bimmodel import Basis, BimModel, Source, StoreyIn, Value, WallIn
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.reader.job.corners import corners
-from bim.reader.job.doors import Swing
-from bim.reader.job.pocket import stands_in
 from bim.reader.job.ring import shut
 from bim.reader.job.settle import Strip
 
@@ -195,60 +193,7 @@ def test_a_new_wall_held_with_its_type_is_never_cut():
     as_before(shut(walls, [inner]), walls, [inner])
 
 
-# a porch's parapet, 3.3 x 2.3 m over all, stands against the south wall: two ways round
-PORCH = [upright("P1", -2, 0, 3, 3.3), across("P2", 3, 6.3, -2.3, -2), upright("P3", -2, 0, 6, 6.3)]
-
-
-def test_two_ways_round_and_nobody_says_the_pocket_is_empty_stays_open():
-    walls = [SOUTH, EAST, WEST, NORTH, NOOK, SIDE, *PORCH]
+def test_two_ways_round_stay_open():
+    # a porch's parapet, 3.3 x 2.3 m over all, stands against the south wall: nobody has said which way the ring goes
+    walls = [SOUTH, EAST, WEST, NORTH, NOOK, SIDE, upright("P1", -2, 0, 3, 3.3), across("P2", 3, 6.3, -2.3, -2), upright("P3", -2, 0, 6, 6.3)]
     as_before(shut(walls), walls)
-    as_before(shut(walls, empty=lambda _: False), walls)
-
-
-@pytest.mark.parametrize("south", [[SOUTH], [across("S1", 0, 3.3, 0, 0.3), across("S2", 3.3, 6, 0, 0.3), across("S3", 6, 12, 0, 0.3)]])
-def test_an_empty_pocket_beside_the_house_is_passed_by(south):
-    walls = [*south, EAST, WEST, NORTH, NOOK, SIDE, *PORCH]
-    got = shut(walls, empty=lambda quad: max(p[1] for p in quad) < 1)
-    held(got, 42, 86.79)
-    pocket, = got.pockets
-    assert pocket.walls == ("P1", "P2", "P3")
-    assert g.area_where([[list(pocket.corners)]], all)[0] == pytest.approx(3 * 2.3)          # its middle lines: x 3.15 to 6.15, y -2.15 to 0.15
-    assert {"P1", "P2", "P3"}.isdisjoint(w.id for w in got.outside.walls)
-
-
-def test_two_ways_that_could_both_be_the_pocket_stay_open():
-    walls = [across("S1", 0, 3.3, 0, 0.3), across("S2", 3.3, 6, 0, 0.3), across("S3", 6, 12, 0, 0.3), EAST, WEST, NORTH, NOOK, SIDE, *PORCH]
-    as_before(shut(walls, empty=lambda _: True), walls)
-
-
-def test_a_wall_that_stands_round_no_pocket_keeps_the_ring_open():
-    walls = [across("S1", 0, 3.3, 0, 0.3), across("S2", 3.3, 6, 0, 0.3), across("S3", 6, 12, 0, 0.3), EAST, WEST, NORTH, NOOK, SIDE, *PORCH, upright("X", -5, -3, 8, 8.3)]
-    as_before(shut(walls, empty=lambda quad: max(p[1] for p in quad) < 1), walls)
-
-
-POCKET = [(3.15, -2.15), (6.15, -2.15), (6.15, 0.15), (3.15, 0.15)]
-IN, OUT = (4.5, -1.0), (9.0, 4.0)
-
-
-def swing(x, y):
-    return Swing((x, y), 0.8, ((x + 0.8, y), (x, y + 0.8)), ((x + 0.8, y), (x + 0.57, y + 0.57), (x, y + 0.8)))
-
-
-@pytest.mark.parametrize("texts, names, swings, said, why", [
-    ([("RWO", IN)], [], [], [("cannot tell", IN)], None),
-    ([("STORE", OUT)], [OUT], [swing(9, 4)], [("void", IN), ("room", OUT)], None),
-    ([("Cycle store", IN)], [], [], [("cannot tell", IN)], "a room word is printed in it"),
-    ([("12.4", IN)], [IN], [], [("cannot tell", IN)], "a room's name is printed in it"),
-    ([], [], [swing(4, -1)], [("cannot tell", IN)], "a door stands in it or in its walls"),
-    ([], [], [swing(4, 0.3)], [("cannot tell", IN)], "a door stands in it or in its walls"),        # opens into the house from it
-    ([], [], [], [("room", IN)], "the AI calls it a room"),                                         # a basin or a bath, with no name printed
-    ([], [], [], [("cannot tell", OUT)], "nobody has said what stands in it")])
-def test_what_stands_in_a_pocket(texts, names, swings, said, why):
-    assert stands_in(POCKET, texts, names, swings, said) == why
-
-
-@pytest.mark.parametrize("deep, why", [(0.9, None), (0.5, "a door stands in it or in its walls")])
-def test_a_curve_that_never_leaves_its_wall_is_no_door(deep, why):
-    # scraps of a window's frame on one circle, all inside the wall; the same curve in a thinner wall opens out of it, as a leaf does
-    wall = [(3, 0.0), (6.3, 0.0), (6.3, deep), (3, deep)]
-    assert stands_in(POCKET, [], [], [swing(4, 0.05)], [("cannot tell", IN)], [wall]) == why

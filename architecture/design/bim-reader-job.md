@@ -13,7 +13,7 @@ their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as b
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `pocket.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -575,7 +575,7 @@ flowchart TD
 
 After [outside corners](#outside-corners) the ring still stood open on 7 of 10 known floors, for two causes most of all: a wall inside the house takes the corner, and a wall gets thicker on a stretch.
 In both the drawing is shut and only our way of cutting it into walls is open. This step cuts it another way, and lets the BIM model's own `walls-close` say whether that is a ring
-([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`proto/w1232/build.py`). On ten known floors the ring closes on 8 and 7, from 3 and 2 ([result](../results/outside-and-openings.md#result-of-the-ring-shut)).
+([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`proto/w1232/build.py`). On ten known floors the ring closes on 7 and 6, from 3 and 2: one short of the mark of 7 in the second reading ([result](../results/outside-and-openings.md#result-of-the-ring-shut)).
 
 ```mermaid
 flowchart TD
@@ -585,10 +585,7 @@ flowchart TD
     joint -- "the other wall runs on<br/>past the corner" --> cut["cut there; what runs on<br/>is an inside wall"]
     joint -- "an inside wall<br/>stands in the corner" --> back["the inside wall is cut back<br/>to the outside walls' inner side"]
     joint -- "in line but set apart,<br/>an inside wall runs into the joint" --> ret["a short outside wall between them,<br/>on that wall's own two faces"]
-    joint -- "no other end" --> no
-    joint -- "two ways round" --> pocket{"one way passes by<br/>pockets that are empty?"}
-    pocket -- "yes" --> judge
-    pocket -- "no" --> no
+    joint -- "no other end, or two" --> no
     cut --> judge
     back --> judge
     ret --> judge{"one ring by walls-close, and<br/>every piece cut off lies inside it?"}
@@ -604,17 +601,7 @@ flowchart TD
   as a [pier](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds), so the rooms keep their shape. An outside wall that was read up to that face runs on through the pier. It is the one place where a face leaves its own drawn line, for the line of the next wall. **What it costs:** the wall's thickness there is the thinner one, and a projection on the
   *outside* is in neither the outer length nor the outline. Each is listed with its length, its depth and its side, so a person can put the outer length right: two depths more, or one at a corner.
 - **A step of both faces with no inside wall at it** has no drawn return: it stays open. So does a wall held new, with its type: it is never cut.
-- **Limits.** A corner where a wall stops more than 10 mm short of the other: open. Where the longer of two walls in line is the thicker one, the thickness really changes: open too (P461).
-
-**A pocket beside the ring** (`pocket.py`). Outside walls may shut a second space beside the house: a porch's parapet seen from above, a chimney. Then there are two ways round, and the ring cannot tell. It passes the pocket by only when all of this holds:
-
-- there is one way round, and one only, where every wall not on it stands round a pocket that lies beside the ring;
-- nothing is known to stand in the pocket: no room's name and no text that may be one, no [room word](#room-names), no door's curve in it or in its walls (a curve that never leaves its wall is a window's frame, not a leaf), and
-  the AI, asked what each space is, said "cannot tell" or "void". Said nothing yet: not empty. So the first pass of a reading keeps the pocket, and the second may leave it out;
-- the ring then closes by `walls-close`, as above.
-
-The walls round it are then not held, and each is listed under "not held". **One question every time** names them, their length, the pocket's area and its place. No code finds a fitting: a basin in a pocket with no name is seen by the AI's word alone (P460).
-A space after a pocket left out gets a new number, so the AI's words are found again by their place. Asked again after that, the AI is not shown the pocket: it then counts as said nothing, and comes back.
+- **Limits.** A space that outside walls shut beside the ring (a porch's parapet) gives two ways round: not chosen here, the ring stays open (P460). A corner where a wall stops more than 10 mm short of the other: open. Where the longer of two walls in line is the thicker one, the thickness really changes: open too (P461).
 
 <a id="open-lines"></a>
 ### Open lines and edges along a wall (built, W1.244, W1.245)
@@ -1365,7 +1352,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `pocket.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
+## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
 
 | Planned | What |
 |---|---|
@@ -1376,7 +1363,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
-| `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); `pocket.py` says what stands in a space shut beside the ring; tests in `tests/test_ring_shut.py` |
+| `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); tests in `tests/test_ring_shut.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |

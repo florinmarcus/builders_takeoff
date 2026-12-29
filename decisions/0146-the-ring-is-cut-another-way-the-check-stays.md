@@ -23,12 +23,13 @@ corner, or a wall gets thicker on a stretch, so its middle line steps. In both t
 3. A short stretch thicker than the wall in line with it, one face straight on, is held as that wall at the thinner thickness and a pier beside it.
 4. Two walls set apart get a return only where an inside wall already stands at the joint, on that wall's own two faces. With nothing drawn there, the ring stays open.
 5. The outer face's area runs from corner to corner of the outer face; where the thickness changes the return goes with the thicker wall. A wall with no top read has no area, and is named.
-6. Where outside walls shut an empty pocket beside the house, the ring passes it by. Its walls are not held, and one question names them each time. A room word, a door or a space the AI knows keeps the pocket.
 
-Points 3 and 6 depart from the brief as first written (faces stay on their drawn lines; two causes at most). The manager agreed to both on 29 Dec 2026, and the brief says so.
+Point 3 departs from the brief as first written (faces stay on their drawn lines). The manager agreed on 29 Dec 2026, and the brief says so.
 
 ## Consequences
 
 - One face of a thicker stretch is held off its drawn line, on the line of the wall beside it. The pier keeps the rooms as drawn.
 - A projection on the outside is not in the outer length or the outline. It is listed with length and depth for a person to add.
 - Every closed ring still passed the old check, so a floor's double check means what it meant.
+- **The mark of 7 floors in 10 is missed in the second reading**: 7 and 6 close, from 3 and 2. The manager accepts the piece in spite of it: no closed ring is wrong (13 readings of 13 within 5%), and every floor that stays open says so.
+- A space that outside walls shut beside the house, a porch's parapet, still leaves the ring open. A rule for it was built and taken out: it helped one floor, and was tuned after seeing that floor (P460).

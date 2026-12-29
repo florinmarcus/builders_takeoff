@@ -5,7 +5,7 @@ only when the BIM model's own `walls-close` then finds one ring; else every wall
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
 
@@ -32,8 +32,6 @@ from bim.reader.job.corners import (
 )
 from bim.reader.job.settle import Strip
 
-WAYS = 200                    # more ways round than this: no plan, a tangle
-
 
 @dataclass(frozen=True)
 class Change:
@@ -56,13 +54,6 @@ class Projection:
 
 
 @dataclass(frozen=True)
-class Pocket:
-    """A space outside walls shut beside the ring, left out of it. `walls`: those that stand round it only; `corners`: its middle lines."""
-    walls: tuple[str, ...]
-    corners: tuple[Pt, ...]
-
-
-@dataclass(frozen=True)
 class Ring:
     """`outside.walls` make one ring when `shut`. `others`: the other walls, some cut back; `inside`: stretches cut off outside walls."""
     outside: Outside
@@ -70,7 +61,6 @@ class Ring:
     inside: tuple[Strip, ...] = ()
     piers: tuple[Projection, ...] = ()
     changes: tuple[Change, ...] = ()
-    pockets: tuple[Pocket, ...] = ()
     shut: bool = False
 
 
@@ -84,30 +74,24 @@ class _Joint:
     in_line: bool = False
 
 
-def shut(walls: Sequence[Strip], others: Sequence[Strip] = (), empty: Callable[[Sequence[Pt]], bool] = lambda _: False) -> Ring:
-    """The walls with their corners made (`corners`), cut another way where the ring is still open and that closes it. `empty`: nothing at
-    all is known to stand in a pocket with these corners; only then may the ring pass it by."""
+def shut(walls: Sequence[Strip], others: Sequence[Strip] = ()) -> Ring:
+    """The walls with their corners made (`corners`), cut another way where the ring is still open and that closes it."""
     plain = corners(walls, others)
     as_is = Ring(plain, tuple(others), shut=_loop(plain.walls) is not None)
     if as_is.shut:
         return as_is
     scraps = {i for i, _ in plain.covered}
-    return _another_way([w for w in walls if w.id not in scraps], others, plain, empty) or as_is
+    return _another_way([w for w in walls if w.id not in scraps], others, plain) or as_is
 
 
-def _another_way(walls: list[Strip], others: Sequence[Strip], plain: Outside, empty: Callable[[Sequence[Pt]], bool]) -> Ring | None:
+def _another_way(walls: list[Strip], others: Sequence[Strip], plain: Outside) -> Ring | None:
     was = {w.id: w for w in (*walls, *others)}
     now, extra, ran = _levelled(walls)
-    joints, pockets = _joints(now, others), ()
+    joints = _joints(now, others)
     if joints is None:
-        if (way := _past_pockets(now, others, empty)) is None:
-            return None
-        joints, pockets = way
-        aside = {i for p in pockets for i in p.walls}
-        now = {i: w for i, w in now.items() if i not in aside}
+        return None
     rest: dict[str, Strip | None] = {x.id: x for x in others}
     level, inside, made, met = dict(now), [], [], []
-    extra, ran = [x for x in extra if x[0] in now], [c for c in ran if c.wall in now]
     changes = [Change("thicker than the wall in line with it: the rest is a pier", i, _long(level[i]), to) for i, to, _ in extra] + ran
     for j in joints:
         if j.in_line:
@@ -149,7 +133,7 @@ def _another_way(walls: list[Strip], others: Sequence[Strip], plain: Outside, em
             g.point_in(g.midpoint(*_axis(s)), [loop]) for s in (*inside, *(x for x in left if x != was[x.id]))):
         return None
     piers = tuple(Projection(i, quad, not g.point_in(_middle(quad), [loop]), g.length(quad[:2]), g.distance_to_line(quad[0], quad[2:])) for i, _, quad in extra)
-    return Ring(Outside(tuple(now.values()), tuple(made), plain.covered, ()), tuple(left), tuple(inside), piers, tuple(changes), pockets, True)
+    return Ring(Outside(tuple(now.values()), tuple(made), plain.covered, ()), tuple(left), tuple(inside), piers, tuple(changes), True)
 
 
 def _levelled(walls: Sequence[Strip]) -> tuple[dict[str, Strip], list[tuple[str, str, tuple[Pt, ...]]], list[Change]]:
@@ -209,68 +193,6 @@ def _joints(now: dict[str, Strip], others: Sequence[Strip]) -> list[_Joint] | No
         out += found
         free -= set(used)
     return None if free else out
-
-
-def _past_pockets(now: dict[str, Strip], others: Sequence[Strip], empty: Callable[[Sequence[Pt]], bool]) -> tuple[list[_Joint], tuple[Pocket, ...]] | None:
-    """The one way round that passes by every empty pocket: each wall it does not take stands round a pocket that lies beside it and is empty.
-    None when there is no such way, or more than one."""
-    ways = _ways_round(now, others)
-    good = []
-    for way in ways:
-        mine, ring = {i for x in way for i, _ in (x.a, x.b)}, _corners_of(way, now)
-        beside = []
-        for other in ways:
-            walls = tuple(sorted({i for x in other for i, _ in (x.a, x.b)} - mine))
-            quad = _corners_of(other, now)
-            if walls and not any(now[i].kept for i in walls) and g.area_where([[quad], [ring]], all)[0] <= JOIN_M ** 2 and empty(quad):
-                beside.append(Pocket(walls, tuple(quad)))
-        if beside and mine | {i for p in beside for i in p.walls} == set(now):
-            good.append((way, tuple(beside)))
-    return good[0] if len(good) == 1 else None
-
-
-def _ways_round(now: dict[str, Strip], others: Sequence[Strip]) -> list[list[_Joint]]:
-    """Every closed way along walls from end to end, through ends that could meet, no wall twice; of two along the same walls, the one that
-    leaves the least wall past its corners. None at all when there are too many."""
-    def past(x: _Joint) -> tuple[float, float]:
-        """How far the wall that runs on goes past the corner, and how far it comes to it."""
-        if not x.past:
-            return 0, 0
-        axis = _axis(now[x.past[0]])
-        at = _cross(*(_axis(now[i]) for i, _ in (x.a, x.b)))
-        return math.dist(axis[x.past[1]], at), math.dist(axis[1 - x.past[1]], at)
-
-    meets: dict[End, list[tuple[End, _Joint]]] = {}
-    ids = sorted(now)
-    for n, i in enumerate(ids):
-        for m in ids[n + 1:]:
-            for k, j in ((0, 0), (0, 1), (1, 0), (1, 1)):
-                w, o = now[i], now[m]
-                x = _touching(w, k, o, j) or _running_on(w, k, o, j) or _set_apart(w, k, o, j, others)
-                if x and past(x)[0] <= past(x)[1]:            # a wall goes on past its near end only
-                    meets.setdefault((i, k), []).append(((m, j), x))
-                    meets.setdefault((m, j), []).append(((i, k), x))
-    out: list[list[_Joint]] = []
-    for n, first in enumerate(ids):                           # each way is found once, from its first wall by name
-        later, stack = set(ids[n:]), [((first, 1), (first,), ())]
-        while stack:
-            end, taken, way = stack.pop()
-            for (i, k), x in meets.get(end, ()):
-                if (i, k) == (first, 0) and len(taken) >= 3:
-                    out.append([*way, x])
-                elif i in later and i not in taken:
-                    stack.append(((i, 1 - k), (*taken, i), (*way, x)))
-            if len(out) > WAYS or len(stack) > WAYS:
-                return []
-    best: dict[frozenset[str], list[_Joint]] = {}
-    for way in sorted(out, key=lambda way: sum(past(x)[0] for x in way)):
-        best.setdefault(frozenset(i for x in way for i, _ in (x.a, x.b)), way)
-    return list(best.values())
-
-
-def _corners_of(way: Sequence[_Joint], now: dict[str, Strip]) -> list[Pt]:
-    """The middle lines' corners along a way round."""
-    return [_axis(now[x.a[0]])[x.a[1]] if x.in_line or x.along else _cross(_axis(now[x.a[0]]), _axis(now[x.b[0]])) for x in way]
 
 
 def _touching(w: Strip, k: int, o: Strip, j: int) -> _Joint | None:
@@ -370,4 +292,4 @@ def _middle(quad: Sequence[Pt]) -> Pt:
     return sum(p[0] for p in quad) / 4, sum(p[1] for p in quad) / 4
 
 
-__all__ = ["Change", "Pocket", "Projection", "Ring", "shut"]
+__all__ = ["Change", "Projection", "Ring", "shut"]
