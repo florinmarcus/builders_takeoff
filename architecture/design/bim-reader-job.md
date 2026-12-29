@@ -831,16 +831,20 @@ flowchart TD
 - **An answer is refused whole** when it names an unknown id or a word outside the set, or leaves out an id asked about. **It is asked for once more** (W1.309), one rule for every step that asks the AI here: the first look, gaps, spaces, look
   again, [glass screens](#glass-screens), [doors](#inside-doors) (`trace_walls.py`, `ask`). The same prompt goes again, with the reason and the ids under it. Refused again, the step stops and names them; there is never a third
   call. Nothing is guessed and no wrong id is dropped. The first answer stays in the run's files as `NAME_refused.json` and `NAME_refused_raw.json`, and the run prints "asked twice".
-  A found strip the first look does not label is not offered, and the run lists it (P285). An answer that is no JSON stops the step at once. This shows the rule:
+  A found strip the first look does not label is not offered, and the run lists it (P285). This shows the rule:
 
 ```mermaid
 flowchart LR
-    q["the prompt,<br/>and the ids"] --> one["answer 1"] --> c1{"every id once, none unknown,<br/>words from the set?"}
+    q["the prompt,<br/>and the ids"] --> one["answer 1"] --> c1{"one JSON object?<br/>every id once, none unknown,<br/>words from the set?"}
     c1 -- yes --> on["the step goes on"]
     c1 -- "no: kept as<br/>NAME_refused" --> two["the same prompt, and why<br/>it was refused: answer 2"] --> c2{"the same check"}
     c2 -- yes --> on
-    c2 -- no --> stop["the step stops,<br/>and names the ids"]
+    c2 -- no --> stop["the step stops,<br/>and says why"]
 ```
+
+- **An answer that cannot be read is a refused answer** (W1.362): no JSON object, one cut off, more than one, or a brace after it; so is a call that fails, runs over its time or gives nothing. It uses the one second call there is.
+  **Of two objects code never takes one**: the AI may have corrected itself, and which it means is not for code to say. Words with no brace round one object are let be. What came stays as `NAME_refused_raw.json`, and
+  `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
 - **The prompts** are files with a version: `proto/w1232/prompts/`. The first look is v2; v1 is the wording used up to W1.241.

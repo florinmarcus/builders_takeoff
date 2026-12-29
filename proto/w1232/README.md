@@ -12,7 +12,8 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    Then `label.py CONFIG RUN names` (W1.337): what each text on the plan is the name of, by id, once a reading, into `names.json`, with `prompts/room_text.v1.md`; the looks again copy it. Without it code reads the names alone.
 3. `build.py`: measures each trace on the page's drawn lines, each face on one line (W1.239, `bim/reader/job/faces.py`), settles pieces and traces (W1.237), offers the walls, finds the empty spaces, ends the open lines and marks the rooms that rest on one (W1.244, W1.245, `bim/reader/job/open_lines.py`), offers the
    rooms, runs the floor check. Writes every wall and room one by one (`answers.json`).
-4. `label.py`: a fresh AI session names each gap, then each room's ceiling, by id. `build.py` runs again after each.
+4. `label.py`: a fresh AI session names each gap, then each room's ceiling, by id. `build.py` runs again after each. The config's `"ceilings"` is the sheet it is shown for the ceilings, and `"ceilings_number"` that sheet's printed number:
+   `build.py` and `sheet.py` write it in a room's source ("ceiling from ..."). Without it the run stops at the first room with a ceiling's word.
 5. `look_again.py` (W1.242): once, after the last build. Shows what is still open by id; the answer goes into `RUN/again`, where
    `build.py` and `label.py ... --before RUN` run as before, on a new BIM model. Run it once a reading.
 6. `glass.py` (W1.249): once, after that. The lines that could be a thin glass screen, by id; the answer goes into `RUN/again/glass`, where `build.py`, `label.py ... rooms --before RUN/again` and `build.py` run.
@@ -24,4 +25,4 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
 
 `cases.py`: one small made-up case for each slip met on the real plan.
 
-A step that asks the AI asks once more when the answer is refused (W1.309), and says "asked twice"; the first answer stays as `NAME_refused.json`. Refused again, the step stops: do not run it a third time, report the reading as not made.
+A step that asks the AI asks once more when the answer is refused (W1.309) or cannot be read as one JSON object (W1.362), and says "asked twice"; the first answer stays as `NAME_refused.json`. Refused again, the step stops: do not run it a third time, report the reading as not made.
