@@ -6,7 +6,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis
-from bim.draft.causes import Cause, causes, key, moving, naming, short
+from bim.draft.causes import Cause, causes, key, moving, naming, short, together
 from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
 from bim.joblist.doubts import Doubt
@@ -127,7 +127,7 @@ def _named(doubts: Iterable[Doubt], found: Mapping[str, Cause]) -> list[str]:
     by: dict[str, dict[str, set[int]]] = {}
     for d in doubts:
         by.setdefault(key(d), {}).setdefault(short(d), set()).add(found[key(d)].cases.get(d, 0))
-    return [f"{runs([f'{found[k].name}.{n}' if n else found[k].name for n in sorted(set().union(*by[k].values()))])}: {'; '.join(by[k])}." for k in sorted(by, key=lambda k: found[k].number)]
+    return [f"{runs([f'{found[k].name}.{n}' if n else found[k].name for n in sorted(set().union(*by[k].values()))])}: {together(by[k])}." for k in sorted(by, key=lambda k: found[k].number)]
 
 
 def _doubts(x: li.Line, found: Mapping[str, Cause]) -> tuple[str, ...]:

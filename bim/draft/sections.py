@@ -28,6 +28,7 @@ ITEMS = {                                 # in the order they stand inside a sec
     li.INSIDE_DOOR: Place("Inside door", 24),
     li.OUTSIDE_DOOR: Place("Outside door", 24),
     li.FLOOR: Place("Floor, area to finish", 28, "Which finish was not read."),
+    li.DOORWAY: Place("Floor in the doorways, area to finish", 28, "Under the inside doors; in no room's floor and in no total above. Which finish was not read."),
     li.ROOM_WALLS: Place("Walls of the room, area to finish, less its doors", 28, "Which finish was not read. Paint on the same area is section 29."),
     li.CEILING: Place("Ceiling, area", None, "28 for its finish, 20 for its boards, 30 if it is hung: how it is made was not read."),
     li.WALL_GROSS: Place("Inside walls, area of one side, openings left in", None, MADE_OF + SAME_WALLS),

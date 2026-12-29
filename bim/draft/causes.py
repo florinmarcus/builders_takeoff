@@ -28,10 +28,11 @@ SHORT = {                                 # each kind in few words, as a line sa
     "reader": "our reading was not sure here",
     "door": "a door to check: {0}", "schedule": "sizes the door schedule leaves in doubt", "way": "an open way to check: {0}", "no_width": "the width of a door was not read",
     "inside_door_lost": "there may be an inside door we do not count", "outside_door_lost": "there may be an outside door we do not count", "door_lost": "there may be a door we do not count",
-    "door_out": "a door left out by your answer", "lift_door": "a lift's door is not counted",
+    "door_out": "a door left out by your answer", "wall_out": "a wall left out by your answer", "lift_door": "a lift's door is not counted",
     "ask skirting": "which rooms have skirting", "ask apart": "whether this room counts", "ask split": "one room or two", "ask parted": "where one room ends and the next starts", "ask ceiling": "whether the ceiling is flat",
     "differ": "our two readings are apart", "second": "a point the first reading does not have", "only_second": "only the second reading found something here", "looked": "seen by a look at the marked plans",
 }
+LEAD = re.compile("(?:our second reading only: )?(?:" + "|".join(re.escape(w.partition("{")[0]) for w in SHORT.values() if ": {" in w) + ")")
 EACH = {k for k, words in SHORT.items() if "{" in words}      # one question a kind, whose lines each say their own case, in full
 LISTED = {k for k, kind in KINDS.items() if "{}" in kind.text and k not in EACH and not k.startswith("ask ")}      # one question a kind, whose cases stand at the question, each with a number the lines name
 HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used."}
@@ -84,6 +85,15 @@ def short(d: Doubt) -> str:
     case, (_, second, n) = _case(d), parts(d)
     words = SHORT[d.asks].format(*case) if case is not None else "see the question" if d.asks in EACH else SHORT.get(d.asks, "see the question")
     return ("our second reading only: " if second and d.asks not in LISTED else "") + words.rstrip(".") + (f" (number {n} like this)" if n > 1 and d.asks not in LISTED else "")
+
+
+def together(said: Iterable[str]) -> str:
+    """What one line says of one question. Cases that begin alike say their beginning once: "a door to check: two tags; no swing"."""
+    by: dict[str, list[str]] = {}
+    for words in said:
+        lead = LEAD.match(words)
+        by.setdefault(lead[0] if lead else words, []).append(words[lead.end():] if lead else "")
+    return "; ".join(lead + "; ".join(rest) for lead, rest in by.items())
 
 
 def moving(x: li.Line) -> tuple[Doubt, ...]:
@@ -176,4 +186,4 @@ def _amounts(k: str, lines: Sequence[li.Line]) -> dict[str, tuple[str, float]]:
     return out
 
 
-__all__ = ["EACH", "LISTED", "SHORT", "Cause", "causes", "key", "moving", "naming", "parts", "short"]
+__all__ = ["EACH", "LISTED", "SHORT", "Cause", "causes", "key", "moving", "naming", "parts", "short", "together"]

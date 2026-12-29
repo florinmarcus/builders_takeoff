@@ -238,7 +238,7 @@ def test_a_door_with_no_width_is_counted_and_the_skirting_beside_it_is_named():
     x = get(got, G, li.INSIDE_DOOR)
     assert (x.quantity, x.what, x.basis) == (1, "single leaf width not read, 2040 mm high", Basis.ASSUMED) and text("no_width") in x.questions
     assert [y.what for y in got if y.item == li.PERIMETER and y.storey == G] == ["Utility", li.TOTAL]
-    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Kitchen + Dining Room (one open space)", G), ("Skirting: Garage", G)]
+    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Kitchen + Dining Room (one open space)", G), ("Skirting: Garage", G), (li.DOORWAY, G)]
 
 
 def test_a_ceiling_only_the_plan_calls_flat_is_a_question_too():

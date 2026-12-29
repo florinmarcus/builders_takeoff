@@ -1,4 +1,4 @@
-# The draft take-off: the list by work section, as one workbook (W1.317, W1.322, W1.334)
+# The draft take-off: the list by work section, as one workbook (W1.317, W1.322, W1.327, W1.334)
 
 **Purpose:** the last step of the route. It takes [the list of a job](quantities.md) and gives an estimator lines grouped by NRM 2 work section, what is still asked, each question once, and what is not measured.
 
@@ -42,6 +42,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 |---|---|---|
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
+| Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
@@ -67,7 +68,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
 | Sheet and page | each source once; one read by eye says what was seen |
 | How far to trust it | below |
-| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. A total says its own, and by number alone what reaches it from its lines |
+| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines |
 
 ```mermaid
 flowchart LR
@@ -91,11 +92,11 @@ clears them all. Today such a line says "In doubt", like a door that may not be 
 
 | Lines of 40 houses drawn at random | |
 |---|---|
-| all | 2,652 |
-| in doubt today | 1,585 |
+| all | 2,731 |
+| in doubt today | 1,640 |
 | of them, for the flat ceiling alone | 583 |
 | for the top of the inside walls alone | 79 |
-| would stay in doubt | 923 |
+| would stay in doubt | 978 |
 
 The proposal: those 662 lines get a state of their own, "Rests on an assumption", in a colour of its own, and still name their question; the assumption stands at the top of the first page, with how many lines and how much rest on it.
 They never say "No doubt found", and one more doubt on such a line makes it "In doubt" as before. Against it: a sixth state to learn, and a sloping ceiling in a loft is a real mistake, so on a top storey it should stay "In doubt".
@@ -131,7 +132,7 @@ It holds the firm's job, so it is written outside git. `proto/w1272/house.py` wr
 
 ## Tests
 
-`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums; in the workbook read back, doubts lost 0, from line to question and back, and no question in full twice), a third of them with a wall that is all door, whose area less its opening is 0 or a speck; a line refused; no zero; the table against the list's items; the order; what hangs on a question, by hand; a house of 42 rooms with long names, read twice and apart: no row at the limit.
+`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums; in the workbook read back, doubts lost 0, from line to question and back, and no question in full twice), a third of them with a wall that is all door, whose area less its opening is 0 or a speck; the same marks on 20 more with [a wall said to be none](questions.md#a-wall-that-is-none), and on one drawn by hand; a line refused; no zero; the table against the list's items; the order; what hangs on a question, by hand; a house of 42 rooms with long names, read twice and apart: no row at the limit.
 
 ## Code map
 

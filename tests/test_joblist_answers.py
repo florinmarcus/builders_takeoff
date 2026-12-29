@@ -475,7 +475,7 @@ def test_each_answer_says_which_lines_it_changed_from_what_to_what():
     assert [(s.asked, s.chosen) for s in steps] == [(steps[0].work.asks[0].text, (steps[0].work.asks[0].says["in"],)), ("Is this door right?", ("No door there", "A door, but of another size")), ("Is all of this new work?", ("Yes, all new",))]
     assert [s.answer.seconds for s in steps] == [4.0, 9.0, None] and steps[2].changes == []
     assert all(x.quantity == y.quantity and not x.clear for x, y in steps[0].changes) and any(y.clear for _, y in steps[0].changes)
-    assert {(y.item, y.what): round(y.quantity - x.quantity, 6) for x, y in steps[1].changes if x.quantity != y.quantity} == {(li.INSIDE_DOOR, LEAF): -1, (SKIRT, OPEN): 0.9, (SKIRT, "Garage"): 0.9, (SKIRT, ALL): 1.8}
+    assert {(y.item, y.what): round(y.quantity - x.quantity, 6) for x, y in steps[1].changes if x.quantity != y.quantity} == {(li.INSIDE_DOOR, LEAF): -1, (SKIRT, OPEN): 0.9, (SKIRT, "Garage"): 0.9, (SKIRT, ALL): 1.8, (li.DOORWAY, "all"): -0.09}
 
 
 def test_stopping_sooner_is_measured_against_the_list_with_every_answer():
@@ -483,8 +483,8 @@ def test_stopping_sooner_is_measured_against_the_list_with_every_answer():
     first, steps = an.play(pair, (), (), [an.Answer("door", {f"door|{G}|D1": "no", f"door|{G}|D2": "yes"}), an.Answer("status", {"status||": "new"})])
     none, full = an.replay(first, steps)
     assert (none.after, full.after) == (0, 2) and full.same == full.lines and full.worst is None and full.bands == (0, 0, 0, 0) and full.clear > none.clear
-    x, then, all_ = none.worst                                # one door of two: 2 where all answers give 1
-    assert (x.item, then, all_) == (li.INSIDE_DOOR, 2, 1) and none.bands == (3, 0, 0, 1) and none.missing == 0 and none.same == none.lines - 4
+    x, then, all_ = none.worst                                # one door of two: 2 where all answers give 1, and so twice the floor in the doorways
+    assert (x.item, then, all_) == (li.INSIDE_DOOR, 2, 1) and none.bands == (3, 0, 0, 2) and none.missing == 0 and none.same == none.lines - 5
 
 
 def in_doubt_by(work, kind):
@@ -501,11 +501,11 @@ def test_a_wall_too_thick_to_be_new_is_asked_about_at_its_place_and_yes_settles_
     assert {k: v[0] for k, v in state(yes).items()} == {k: v[0] for k, v in state(before).items()}
 
 
-@pytest.mark.parametrize("key", ["no", "unknown"])
-def test_no_or_i_dont_know_leaves_the_walls_lines_a_question(key):
-    thick = read(d.thick_east(0.7))                           # no effect takes a wall out of the numbers today: so they never stand clear
+def test_i_dont_know_leaves_the_walls_lines_a_question():
+    """"No" takes the wall out: `test_joblist_no_wall.py`."""
+    thick = read(d.thick_east(0.7))
     before = run(thick)
-    after = run(thick, said={place_of(before, "not_new"): key})
+    after = run(thick, said={place_of(before, "not_new"): "unknown"})
     assert in_doubt_by(after, "not_new") == in_doubt_by(before, "not_new") != set() and "not_new" not in {q.id for q in after.open}
     assert any(w.thickness == pytest.approx(0.7) for w in after.both[0].model.walls.values())
 

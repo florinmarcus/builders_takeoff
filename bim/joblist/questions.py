@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from bim.joblist.doubts import KINDS, US, Doubt
 
 UNKNOWN = "unknown"
-SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS = "settles", "kept", "drops", "names", "shorter", "other", "less"
+SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall"
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
     KEPT: "We write it down. We cannot work it into the numbers yet, so what was open stays open.",
@@ -20,6 +20,7 @@ THEN = {                                  # what the code does with an answer, a
     SHORTER: "That length comes off the skirting.",
     OTHER: "The list takes the second number.",
     LESS: "The other one comes off the length.",
+    NO_WALL: "The wall comes out of every number, and the rooms beside it are found again without it.",
 }
 
 
@@ -70,7 +71,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
-    "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, something else"))),
+    "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
@@ -135,4 +136,4 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
     raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
-__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "bare", "choices", "is_asked", "pick", "place", "reached"]
+__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "bare", "choices", "is_asked", "pick", "place", "reached"]

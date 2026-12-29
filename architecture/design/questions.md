@@ -3,7 +3,7 @@
 **Purpose:** ask a person what a list of a job still needs, never the same thing twice, and measure how many questions that is and what each was worth.
 Run on one known house, with [one person's twelve answers](../results/first-lists.md#the-small-house-with-a-persons-answers-w1292-28-dec-2026).
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers.py`.
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/joblist/questions.py`, `answers.py`, `no_wall.py`.
 
 ```mermaid
 flowchart LR
@@ -58,7 +58,7 @@ where it is not sure that it opens downwards ([which ones](bim-model-inside.md#a
 `Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its
 item), then the lines that only name it. A place no answer can bear on any more is not asked about. A question that touches no line (finishes, new
 work) is asked last, and says that it changes nothing yet.
-Inside a question, the place with most in doubt comes first.
+Inside a question, the place with most in doubt comes first. The [floor in the doorways](measuring.md#doorway) moves nothing up: it goes with its door.
 
 A wall's end that stands open is put on the plan by its place, never by the wall's name, which is from before the reading's last numbering. Where
 two walls held end on one point there, nothing stands open, and it is not asked.
@@ -99,10 +99,39 @@ reads it in the same words (`THEN`):
 | `shorter` | the length beside the hole comes off the skirting |
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
+| `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
 
-**A wall that is none** (W1.299). "Is it a wall?" has a "no", but no effect takes a wall out of the numbers, so "no" is `kept`: its lines stay a question. "All new" does not answer it: that question
-is on the house, this one on the wall.
+<a id="a-wall-that-is-none"></a>
+
+**A wall that is none** (W1.299, W1.319, [ADR 0142](../../decisions/0142-a-wall-said-to-be-none-is-left-out-and-the-storey-built-again.md)). "Is it a wall?" is asked of a wall thicker than a new one
+can be. "All new" does not answer it: that question is on the house, this one on the wall. "No" takes it out. Nothing held is edited: `no_wall.without` leaves the wall out of the saved reading, and the BIM model is built again.
+
+```mermaid
+flowchart TD
+    no["'No, that is no wall'"] --> out["the wall leaves<br/>the saved reading"]
+    out --> find["the spaces that touched it are<br/>found again between the walls left;<br/>all others stay as read"]
+    find --> n{"what stands<br/>there now?"}
+    n -- "one old room, bigger" --> one["the same room:<br/>it keeps its name"]
+    n -- "two old rooms, together" --> two["one space by walls,<br/>with both names"]
+    n -- "open to the outside" --> lost["not held: listed as found,<br/>not closed, and asked about"]
+    one --> v["the BIM model again,<br/>through the validator"]
+    two --> v
+    lost --> v
+    v --> list["the whole list again"]
+```
+
+- **What two rooms agree on stays; the rest is open again**: one flat and one not said is not said. An area printed for one of two names says nothing of both. An answer about one part is not about the whole.
+- **A printed area is checked against the new outline**, 5% as for any room. A side that was a guess only because the size did not fit, or because of a line between two rooms that are now one, is a guess no more.
+- **A stair or a void that runs into the space** makes the whole space a question: it is counted as floor, and how much is stair is not known. A false wall inside a stair changes no floor.
+- **Doors in it** are not counted, and are asked about: they stand in what is no wall.
+- **Questions follow**: those on the wall, on a line that ended on it, on a size it spoiled or on a space it hid are gone. A wall that ended on it has an open end now, and that is asked.
+- **It is said** on every line of the rooms found again: "you said that this is no wall".
+- **Only the shape asked about goes.** It leaves the other reading too where that has the same shape, sharing over half of each. A wall of another shape there, as a real thin one inside the thick one, stays, and the
+  two readings differ: asked, never lost in silence (`answers._taken_out`, W1.327).
+- **Taken back**, the first list is there again, byte for byte.
+
+**Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
 
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
 which; one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
@@ -132,12 +161,15 @@ never published. No server, no outside link (the page's own rule forbids any), n
 run without a browser, gives a file that `house.py` reads. How it looks was checked by eye at phone and PC width.
 `tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none
 that is settled, no answer lost, no other door moved, nothing changed by "I don't know", the replay of all answers is the full list, of none today's.
+`tests/test_joblist_no_wall.py`: a false wall across a room, beside a stair, between two named rooms, and one whose removal opens the house, each sum by hand; houses drawn at random with a false wall
+in them, taken out, are the same as the house drawn without.
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/joblist/questions.py` | the words, the choices, the lasting name of a place |
+| `bim/joblist/no_wall.py` | the saved reading without a wall that is none |
 | `bim/joblist/answers.py` | `work` (one run), `Work.open`, `play`, `replay` |
 | `proto/w1272/house.py`, `workbook.py` | scratch: the answers file, the sheets "Questions" and "Your answers"; each storey read from its own sheet and page (W1.294) |
 | `proto/w1272/page.py`, `page.html` | scratch: the page |
