@@ -83,7 +83,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
-| Outside doors | counted by the hole the schedule prints for the tag |
+| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them; those of W1.318's step, and its windows, are not on the list yet (P412) |
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them |

@@ -41,7 +41,7 @@ flowchart TD
 | Wall finish: room walls | the skirting's sides, floor to ceiling | the doors; windows are still in it | 28; 29 paint | no height given, or a slope: no area, and said |
 | Outside wall | length along the middle, and round the outside. No area on the list yet | nothing | 14 if masonry | where it stops at the top: open (P350) |
 | Door | counted, by leaf, size and fire rating; an outside door by its hole | - | 24 | the size as drawn, and said |
-| Window | not on the list yet | - | 23: counted | "not measured" |
+| Window | read by [a prototype step](bim-reader-job.md#outside-openings) (W1.318), not on the list yet (P412) | - | 23: counted | "not measured" |
 
 Every height is one that is printed on a sheet and read with its page ([wall areas](quantities.md#wall-areas)). None printed: no area.
 

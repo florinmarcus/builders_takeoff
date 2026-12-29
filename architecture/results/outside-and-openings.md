@@ -1,6 +1,6 @@
 # Results: windows, outside walls, wall areas, and naming drawings (W1.301, 28 Dec 2026)
 
-**Nobody has to read this page.** It keeps what was found, as measured that day; no rule lives only here. No product code came of it: most of these tries were stopped by
+**Nobody has to read this page.** It keeps what was found, as measured that day; no rule lives only here. Product code came of one part only, [windows and outside doors by place](#windows-and-outside-doors-by-place-w1318) (W1.318, W1.325): most of the other tries were stopped by
 their own marks, set before the run, and no mark was moved. What is open is in the [parking lot](../../requirements/parking-lot.md). The first half: [fresh-measure.md](fresh-measure.md).
 
 "a / b" is our first and second reading or run. The six houses F-005 to F-012 are known: the reader was built and tuned on them.

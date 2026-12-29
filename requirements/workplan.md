@@ -14,7 +14,7 @@ firm look (Florin, 26 Dec).
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
 | 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built. Rooms: [38% right on eight unseen houses](../architecture/results/blind-test.md), 68% on known ones: the scale (W1.335), then room edges (W1.336) and names (W1.337); then a second blind test. Inside doors: about two in three found on unseen floors, the weak spot (W1.328). Answers that take a false wall out: W1.327 |
 | 3 | wall areas and wall finishes, from one height a storey | both | **started**: areas where a height was read on a sheet (W1.293, W1.295); most walls that wait stand beside a room with no height (P351). How we measure: [one page](../architecture/design/measuring.md). Heights off the sheets as a step of the product: W1.332. What the walls are made of: W1.333 |
-| 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | **started in part**: windows and outside doors W1.325; the stair and its opening W1.326; outside walls so far by hand, now W1.331; the roof tried twice and stopped, a third way is W1.330; floor build-ups: the areas, what they are made of is W1.333 |
+| 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | **started in part**: windows and outside doors found on five known houses (W1.325, W1.339), not on the list yet; the stair and its opening W1.326; outside walls so far by hand, now W1.331; the roof tried twice and stopped, a third way is W1.330; floor build-ups: the areas, what they are made of is W1.333 |
 | 5 | drawings that are pictures; foundations, kitchens and the rest, by money | both | not started; pictures and altered houses parked until new houses drawn as lines are finished (Florin, 29 Dec) |
 | 6 | one live tender with each firm | both | after the holdout score |
 
@@ -109,7 +109,7 @@ becomes a question.
 | W1.322 | W1.317's step with no doubt lost | developer | done (29 Dec): PR #242; run on six real houses, 1,345 lines, none lost; hard to use as it is: W1.334 |
 | W1.323 | Each planning job delivered is checked before the blind test: is it the kind we asked for? | reviewer | eight of twelve new houses fitted (29 Dec); the next set waits |
 | W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | done (29 Dec): PR #240 |
-| W1.325 | Windows and outside doors, second half: W1.318's open points ([brief](briefs/W1.325.md)) | developer | written (29 Dec): 151 of 156 held on the same five known houses (the gain is one house's three windows), 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); waits for the manager's check on fresh houses |
+| W1.325 | Windows and outside doors, second half: W1.318's open points ([brief](briefs/W1.325.md)) | developer | written (29 Dec): 151 of 156 held on the same five known houses (the gain is one house's three windows), 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); stopped at two "fix first", the last on one page; W1.339 brings it to main. The check on fresh houses waits |
 | W1.326 | The stair, second way: code offers the lines, the AI says by id which are treads, code measures | developer | running (29 Dec) |
 | W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |
 | W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
@@ -123,3 +123,4 @@ becomes a question.
 | W1.336 | Rooms joined, split or cut at an open line | developer | started (29 Dec) |
 | W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
 | W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | this change (29 Dec) |
+| W1.339 | W1.325's windows and outside doors brought to main, and every page that still called them not built put right ([brief](briefs/W1.339.md)) | developer | this change (29 Dec) |

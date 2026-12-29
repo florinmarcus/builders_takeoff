@@ -156,7 +156,7 @@ flowchart TD
     bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
-    reader --> rjob["design/bim-reader-job.md<br/>a whole job: walls, rooms, inside<br/>doors, level finders built;<br/>the rest designed"]
+    reader --> rjob["design/bim-reader-job.md<br/>a whole job: walls, rooms, inside<br/>doors, windows, outside doors,<br/>level finders built;<br/>the rest designed"]
     bim --> bm["design/bim-model.md"]
     bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (all built but linings:<br/>designed)"]
     bim --> list["design/quantities.md<br/>the list of a whole job"]

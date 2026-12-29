@@ -939,7 +939,11 @@ not counted.
 accepted sizes printed on two jobs) and placed them badly: from a box on the elevation, good to centimetres, with 14
 to 15 openings a run on no wall at all.
 
-This shows the sources and where they meet: the plan gives the place and the width, the schedule or the elevation
+**What of this is built** (W1.318, W1.325, a prototype step on held outside walls): the place and the width from the plan, the size from the schedule by
+its tag, the labels by id from a longer list, the add. Where it differs from the design here, [as built](#outside-openings) holds. **Not built:** the boxes on the elevations,
+so no height or sill from them; arched heads; an opening in a gap wall; the look-again round. No list and no draft shows these openings yet (P412).
+
+This shows the sources and where they meet, as designed: the plan gives the place and the width, the schedule or the elevation
 the rest.
 
 ```mermaid
@@ -1295,7 +1299,7 @@ what the small cases must hold. A real job follows in the same step ([the five s
 | 2 | parts from the rings; storey names; fixed names | a block with a one-storey wing; an oversail | the patches; every wall's part; a wall cut at a junction |
 | 3 | the run report | nothing new | every list above filled by a made-up job with a pier, a party wall, a missing height |
 | 4 (the finders built ahead, W1.230) | heights from level marks and level lines, fixed picks; the datum; disagreeing drawings; the one split | an elevation and a section of the building: outline, level lines, level marks | storeys with heights per part; a wing taller than the block's ground storey accepted after one split; two printed heights that disagree end as missing |
-| 5 | openings: plan gaps and schedule rows, fixed labels | window and door symbols in the walls, tags, a schedule table; boxes on the elevation | every opening on its wall with its size; the "found but not held" cases |
+| 5 (built ahead in part, W1.318, W1.325: [as built](#outside-openings); not the elevation boxes) | openings: plan gaps and schedule rows, fixed labels | window and door symbols in the walls, tags, a schedule table; boxes on the elevation | every opening on its wall with its size; the "found but not held" cases |
 | 6 | gap candidates | a wall that is all sliding door; an open car port side | the gap wall offered with assumed faces and its opening; the open side listed |
 | 7 | the drawing list by code: boxes, title blocks, the crop | title blocks; two drawings on one sheet; a later revision | the list equals the hand-given one of step 1 |
 | 8 | the answer shape for every id kind in `labels.py`; the checker's doubtful rules | nothing new | refused answers: a digit, an unknown id, a label from another kind's set |
@@ -1366,8 +1370,8 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 
 ## What could not be designed from the evidence
 
-- **Windows and outside doors on plans.** Both inside doors ([as built](#inside-doors)) and, since W1.318, windows and outside doors ([as built](#outside-openings)) are found by code and named by the AI. There is no survey of how the work jobs draw windows and doors. The finders above are the shape of the design; the
-  symbols need a survey first, as the wall styles had.
+- **Windows and outside doors on plans.** Both inside doors ([as built](#inside-doors)) and, since W1.318, windows and outside doors ([as built](#outside-openings)) are found by code and named by the AI. There is no survey of how the work jobs draw windows and doors, so code looks for
+  jambs, not for window symbols, and the AI says by id what stands between them. It has run on five known houses only.
 - **Window schedules.** The door schedule reader is built ([inside doors](#inside-doors), `door_schedule.py`). Tables and cards of windows
   and outside doors are read by `opening_schedule.py` ([as built](#outside-openings)), built on the sheets of four known houses.
 - **Drawing boxes on a sheet.** "Frames and title lines" is a first rule; how real sheets separate two drawings was
@@ -1383,7 +1387,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
+## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the inside doors, and the windows and outside doors)
 
 | Planned | What |
 |---|---|
@@ -1404,7 +1408,8 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
-| `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |
+| `bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`, `opening_sheet.py`, `opening_words.json` | step 6, windows and outside doors: the places in a held outside wall, whose tag it is, the size the schedule or a card prints, a page's words and rules, the words as data, **built** (W1.318, W1.325); tests in `tests/test_outside_openings.py` |
+| boxes on the elevations (heights, sills, arched heads) | step 6, the rest: planned |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
 | `bim/reader/labels.py` (changed) | the id kinds, their closed sets and the `picks` block, as data |
 
