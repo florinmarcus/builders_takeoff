@@ -50,6 +50,10 @@ DOORS = {
     + bar(1.4, 2.08, 0.035, 0.065) + bar(2.82, 3.5, 0.035, 0.065),
     "a panel slid along the wall, one face drawn on": level(0, 0.1, (0, 2), (2.9, 6)) + [((2.0, 0), (2.9, 0))] + bar(1.1, 2.1, 0.13, 0.17),
     "a threshold along both faces of a wall drawn filled": THROUGH + JAMBS + HATCH,
+    "walls that meet it on both sides, in line with the jambs": THROUGH + JAMBS + leaf(90)
+    + [((x, y), (x, z)) for x in (2.0, 2.9) for y, z in ((0.1, 3), (-3, 0))],
+    "a jamb in two lines 30 mm apart, as a rebate is": THROUGH + [((2.0, 0), (2.0, 0.05)), ((2.03, 0.05), (2.03, 0.1)), JAMBS[1]] + leaf(90),
+    "jambs a little off square": THROUGH + [((x, 0), (x + 0.01, 0.1)) for x in (2.0, 2.9)] + leaf(90),
 }
 
 
@@ -80,6 +84,12 @@ NO_DOOR = {
     "a grid line and a dimension's beside it": THROUGH + [((x, -0.06), (x, 0.16)) for x in (2.0, 2.9)] + leaf(90),
     "a grid line in dashes": THROUGH + [((x, y), (x, z)) for x in (2.0, 2.9) for y, z in ((-0.12, -0.045), (-0.04, 0.04), (0.045, 0.12))] + leaf(90),
     "a label's ground laid over the wall": THROUGH + bar(2.0, 2.9, -0.02, 0.12) + [((2.0, -0.02), (2.9, 0.12))] + leaf(90),
+    "a grid line with a dash across the wall": THROUGH + [((x, y), (x, z)) for x in (2.0, 2.9) for y, z in ((-0.2, -0.05), (-0.02, 0.12), (0.15, 0.3))] + leaf(90),
+    "lines that lean": THROUGH + [((x, 0), (x + 0.05, 0.1)) for x in (2.0, 2.9)] + leaf(90),
+    "a gap wider than two doors": level(0, 0.1, (0, 1.4), (4.6, 6)) + [((x, 0), (x, 0.1)) for x in (1.4, 4.6)],
+    "a jamb open over more than 0.7 of the wall": THROUGH + [((x, y), (x, z)) for x in (2.0, 2.9) for y, z in ((0, 0.012), (0.088, 0.1))] + leaf(90),
+    "a shelf beside the wall, past a stud": THROUGH + JAMBS + bar(1.2, 2.1, 0.12, 0.16),
+    "a line off the wall from the middle of the stretch": THROUGH + JAMBS + leaf(90, at=(2.45, 0.1)),
     "a jamb too near and one too far": THROUGH + [((x, 0), (x, 0.1)) for x in (2.0, 2.4, 5.6)] + leaf(90),
 }
 
@@ -115,6 +125,29 @@ def test_a_break_as_wide_as_the_opening_stays_a_break():
     assert found(drawn) == [("break", 2.0, 2.9)]
 
 
+THICK = Host("W1", ((0, 0), (6, 0)), ((0, 0.3), (6, 0.3)))
+
+
+def test_a_bar_in_a_thick_wall_is_a_panel_only_when_it_is_thin():
+    drawn = [((0, y), (6, y)) for y in (0, 0.3)] + [((x, 0), (x, 0.3)) for x in (2.0, 2.9)]
+    assert found(drawn + bar(1.2, 2.1, 0.13, 0.17), walls=(THICK,)) == HERE
+    assert found(drawn + bar(1.2, 2.1, 0.1, 0.2), walls=(THICK,)) == []
+
+
+def test_a_slot_over_80_mm_is_no_jamb_in_a_thick_wall_either():
+    def slotted(wide):
+        return [((0, y), (6, y)) for y in (0, 0.3)] + leaf(90, at=(2.03, 0.3)) + [
+            ((x, y), (x, z)) for x in (2.0, 2.9) for y, z in ((0, 0.1), (0.1 + wide, 0.3))]
+    assert found(slotted(0.07), walls=(THICK,)) == HERE
+    assert found(slotted(0.1), walls=(THICK,)) == []
+
+
+def test_a_swing_in_a_much_wider_opening_stays_a_swing():
+    """Only a break gives way; a leaf that is seen does not."""
+    drawn = level(0, 0.1, (0, 2), (3.8, 6)) + [((x, 0), (x, 0.1)) for x in (2.0, 3.8)] + arc((2.0, 0.1), 0.7, 0, 90) + leaf(90, 0.7, at=(2.0, 0.1))
+    assert [c.how for c in places(drawn)] == ["swing"]
+
+
 def test_two_breaks_in_one_opening_give_way_to_it():
     """A line down the middle of a wide opening, as an arrow's or a grid's, parts it in two."""
     drawn = level(0, 0.1, (0, 1.6), (4.4, 6)) + [((2.95, 0), (3.05, 0)), ((2.95, 0.1), (3.05, 0.1))]
@@ -126,7 +159,7 @@ def test_an_outside_wall_is_left_alone():
 
 
 def test_the_leaf_of_a_swing_found_beside_it_is_no_sign():
-    drawn = THROUGH + JAMBS + arc((2.0, 0.15), 0.84, 90, 180) + leaf(90, at=(2.0, 0.15))
+    drawn = THROUGH + JAMBS + arc((2.0, 0.12), 0.84, 90, 180) + leaf(90, at=(2.0, 0.12))
     assert [(c.how, round(c.start, 1), round(c.end, 1)) for c in places(drawn)] == [("swing", 1.2, 2.0)]
 
 
