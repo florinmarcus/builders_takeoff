@@ -217,10 +217,10 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         ids = [m.ask(d, st, (i, c.wall)).id for d in why]
         start, end = c.hole or (c.start, c.end)
 
-        def offered(s, ids=ids, c=c, n=n, kind=kind, leaf=leaf, mark=mark, start=start, end=end, how=s.how if s else ""):
-            width, height, size = sizes(s, ids[0] if ids else None, end - start, q["head"], q["frame"])
-            return OpeningIn(wall=c.wall, kind=kind, offset=Value(offset(n, (start + end) / 2, width.number), *((Basis.ASSUMED, ids[0]) if c.how == "tag" else (Basis.SCALED,))), sill=Value(0.0, Basis.ASSUMED, q["sill"]),
-                             width=width, height=height, source=replace(src, how="; ".join(x for x in (FROM_TAG if c.how == "tag" else src.how, how) if x)), mark=mark, leaf=leaf, leaf_size=size, fire=rows[mark].fire if mark else "not said",
+        def offered(s, ids=ids, laid=laid, c=c, n=n, kind=kind, leaf=leaf, mark=mark, start=start, end=end, how=s.how if s else ""):
+            width, height, size = sizes(s, ids[0] if ids else None, None if laid else end - start, q["head"], q["frame"])
+            return OpeningIn(wall=c.wall, kind=kind, offset=Value(offset(n, (start + end) / 2, width.number), *((Basis.ASSUMED, ids[0]) if laid else (Basis.SCALED,))), sill=Value(0.0, Basis.ASSUMED, q["sill"]),
+                             width=width, height=height, source=replace(src, how="; ".join(x for x in (FROM_TAG if laid else src.how, how) if x)), mark=mark, leaf=leaf, leaf_size=size, fire=rows[mark].fire if mark else "not said",
                              status_question=q["status"])
         r = m.add_opening(offered(s))
         if not r.accepted and s is not None and not laid:     # the printed size does not go into this wall: the door is there, its size is a question
@@ -228,7 +228,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             m.ask(why[-1], st, (i, c.wall))
             r = m.add_opening(offered(None))
         row = {"id": i, "wall": c.wall, "at": point_on(h, c.middle), "kind": kind, "what": what, "how": c.how, "curves": c.leaves, "leaf": leaf, "mark": mark,
-               "drawn_m": c.end - c.start, "second_sheet": other_sheet, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why}
+               "drawn_m": None if laid else c.end - c.start, "second_sheet": other_sheet, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why}
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],

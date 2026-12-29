@@ -1037,7 +1037,7 @@ flowchart LR
 - **A tag with no door found by it is a place too (W1.314, [ADR 0138](../../decisions/0138-a-tag-with-no-door-is-a-place-asked-about.md)).** `door_by_tag.py`. A door that slides into a pocket and one drawn shut have no curve, and often no clean break. So after the AI's first answer, code takes each
   mark of the schedule printed on the doors' own sheet that no found door carries. One place at most for each tag, T1, T2 ..., in a second question (`doors.v2.md`, which says how a door drawn shut and a pocket door look). The first question is not touched.
   - **Where.** In the walls clearly nearest to the tag, at most 1.2 m off: between two frame marks, lines that cross the wall from face to face and stop there (a wall's end may be one of the two), as far apart as the row's hole, or its leaf where no hole is printed, within 15%.
-    With no such frame, the printed hole is laid on the one nearest wall at the tag. That place is **assumed, never sure**, and the question says so: "no frame is seen on the plan: its place is taken from its tag, not measured".
+    With no such frame, the printed hole is laid on the one nearest wall at the tag. That place is **assumed, never sure**, and so is every size of that door, for nothing of it was measured; its hole is taken as wide as its leaf where the row prints no hole. The question says so: "no frame is seen on the plan: its place is taken from its tag, not measured".
   - **Nothing is offered:** two walls or two frames as near; a place that lies over one found already on the same wall; two tags at one place; a tag that is a doubt between found doors; a row with no size; a row that says outside, window or gate; an outside wall with a room on one side only.
     A place the AI calls no door draws no tag, so a curve on a short return wall does not hide the wall the tag stands on.
   - **After the answer.** A T door carries its own tag; tags given already do not move. One mark at two T doors: neither is held. An opening with no door laid at a tag has no width, so it is not held. In each case the tag stays a question, as before.
@@ -1072,7 +1072,8 @@ flowchart LR
 - **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
   the ground floor's sheet laid on the first floor, 17%.
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
-- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); a pocket door (P298). A tag with no door is listed, never dropped.
+- **Not found by a curve or a break:** a door drawn closed with no swing (P292) and a pocket door (P298). They are offered by their tag alone (W1.314, above), so they are still missed with no tag on the doors' own sheet, or where those rules offer nothing.
+- **Not found at all:** one in a wall we do not hold; a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above). A tag with no door is listed, never dropped.
 
 <a id="three-things-agree"></a>
 #### Rejected: sure when leaf, hole and plan agree (W1.263)

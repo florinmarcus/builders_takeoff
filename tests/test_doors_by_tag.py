@@ -161,8 +161,9 @@ def test_a_row_that_says_outside_window_or_gate_is_marked(cell, is_):
 
 
 def test_the_list_says_in_words_that_the_place_is_taken_from_the_tag():
-    held = hold_one(doors=d.doors(d.door(1, "P", (5.05, 3.0), how="tag", doubts=[LAID])))
+    held = hold_one(doors=d.doors(d.door(1, "P", (5.05, 3.0), how="tag", hole_w=[0.9, "assumed"], hole_h=[2.1, "assumed"], doubts=[LAID])))
     opening, = held.model.openings.values()
+    assert {x.basis for x in (opening.offset, opening.width, opening.height)} == {Basis.ASSUMED} and LAID in held.model.questions[opening.width.question].cause
     assert opening.offset.basis is Basis.ASSUMED and LAID in held.model.questions[opening.offset.question].cause
 
 
@@ -204,12 +205,16 @@ def test_the_ai_is_asked_about_the_tags_place_and_the_door_is_held(tmp_path):
     assert doors(folder)["loose_tags"] == [] and doors(folder)["tags_with_no_door"] == [] and doors(folder)["ai_calls"] == 1
 
 
-def test_a_door_laid_at_its_tag_is_held_as_assumed_and_never_sure(tmp_path):
+@pytest.mark.parametrize("said", ["single door", "pair of doors"])
+def test_a_door_laid_at_its_tag_is_held_as_assumed_and_never_sure(tmp_path, said):
+    """The schedule prints a leaf and no hole: no number of the door was measured, so none is `scaled`."""
     plan(tmp_path)
-    r, _, folder = run(tmp_path, "doors", {"K": {"T1": {"what": "single door"}}})
+    r, _, folder = run(tmp_path, "doors", {"K": {"T1": {"what": said}}})
     assert r.returncode == 0, r.stderr
     door, = doors(folder)["doors"]
     assert (door["how"], door["leaf_w"], door["doubts"][0]) == ("tag", [0.826, "assumed"], LAID)
+    assert door["hole_w"] == [0.826, "assumed"] and door["hole_h"][1] == door["leaf_h"][1] == "assumed" and door["drawn_m"] is None
+    assert not any(t["measured_widths"] for t in doors(folder)["by_size"])
     assert "scaled" not in door["source"] and "sure 0" in r.stdout
 
 

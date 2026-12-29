@@ -37,9 +37,10 @@ def doubts(what: str, curves: int, broken: bool, mark: str | None, *, second_she
     return (*out, *(size.doubts if size else ()))
 
 
-def sizes(size: Size | None, question: str | None, drawn: float, no_height: str, frame: str) -> tuple[Value, Value, LeafSize | None]:
+def sizes(size: Size | None, question: str | None, drawn: float | None, no_height: str, frame: str) -> tuple[Value, Value, LeafSize | None]:
     """The hole's width and height and the leaf. A printed size is the schedule's; under a doubt (`question`) it is assumed, so no count by size
-    takes it for sure. With none printed the hole's width is the `drawn` one, and there is no leaf size. `no_height`, `frame`: the storey's
+    takes it for sure. With none printed the hole's width is the `drawn` one, and there is no leaf size; `drawn` None (a door laid at its tag: nothing was
+    measured): it is taken as wide as the printed leaf, with the leaf's basis. `no_height`, `frame`: the storey's
     questions that a height is not printed, and that a hole is taken 50 mm higher than its leaf."""
     def printed(v: float | None) -> Value:
         if v is None:
@@ -48,7 +49,7 @@ def sizes(size: Size | None, question: str | None, drawn: float, no_height: str,
     if size is None:
         return Value(drawn, Basis.SCALED), Value(None, Basis.MISSING, no_height), None
     leaf = LeafSize(printed(size.leaf_w), printed(size.leaf_h)) if size.leaf_w is not None else None
-    width = Value(drawn, Basis.SCALED) if size.hole_w is None else printed(size.hole_w)
+    width = printed(size.hole_w) if size.hole_w is not None else printed(size.leaf_w) if drawn is None else Value(drawn, Basis.SCALED)
     height = hole_height_from_leaf(leaf.height, frame) if size.hole_h is None and leaf else printed(size.hole_h)
     return width, height, leaf
 
