@@ -76,6 +76,11 @@ def test_a_storey_with_some_heights_asks_of_the_rooms_that_have_none_and_the_wal
     assert {r.names: r.height.number for r in w.both[0].model.rooms.values()}["Garage",] == 2.4 and not {i for i in waits(w.both[0]) if i in w.both[0].model.rooms}
 
 
+def test_the_answer_is_not_said_of_the_storeys_own_level_in_the_bim_model():
+    m = run(read(doors=DOOR), said={LEVEL: "one=2.4"}).both[0].model
+    assert [q.answer for q in m.questions.values() if q.cause == hd.NO_LEVEL] == [None]
+
+
 def test_a_storey_with_every_height_is_not_asked():
     held = one(seen=[high(2.4)])
     assert not [x for x in held.doubts if x.kind == "level"] and not waits(held)
@@ -96,10 +101,11 @@ def test_a_question_with_numbers_to_pick_from_stays_and_the_walls_go_with_the_ot
 
 
 def test_under_sloping_ceilings_the_outside_walls_are_asked_about_and_no_room_is_doubted():
-    held = one(seen=[high(2.4), eye.Ceiling(("Kitchen", "Dining Room", "Utility", "Garage"), "sloping or stepped", HAND)])
+    held = house(seen_g=[high(2.4), eye.Ceiling(("Kitchen", "Dining Room", "Utility", "Garage"), "sloping or stepped", HAND)], seen_f=[high(2.4)])
     x, = (x for x in held.doubts if x.kind == "level")
     assert x.about and all(held.model.walls[i].external for i in x.about)
     got = li.lines(held)
+    assert get(got, li.HOUSE, li.ROOM_WALLS)
     assert x in get(got, G, li.OUTSIDE_WALL).doubts and not any(x in (*y.doubts, *y.own) for y in got if y.item in (*li.AREAS, li.ROOM_WALLS))
 
 
