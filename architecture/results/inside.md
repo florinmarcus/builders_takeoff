@@ -1167,7 +1167,8 @@ Brief [W1.345](../../requirements/briefs/W1.345.md), its marks and way of counti
 - **The count is not measured here.** One staircase drawn on two plans is in the 40 twice (P-003's 8 are 4), and F-008's 8 are mostly single runs.
 - **One count is wrong and said as sure:** on F-008's ground floor two runs of one staircase are held as two sure stairs, with no question (P555).
 - **One truth outline was too small** (F-008 ground, the left run): it leaves out the rest of the staircase. Our outline agrees with it, so its "right" below says only that the run is right.
-- Florin looked at ten failing cases of W1.340 on the sheets. The truth stands for P-009, P-011 and P-003; on P-012 the answer is still open.
+- Florin looked at ten failing cases of W1.340 on the sheets: every miss is the code's, none is taken off the list. The truth outline stands for P-009, P-011, P-003 and P-012 (dashed steps included). On another sheet of P-012 the same stair is drawn on to the wall, 140 mm and 0.12 m2 more; our truth stops at the last tread drawn.
+- P-012 shows the rule too: steps 1 to 10 are on the ground floor's plan, 11 to 16 on the floor above, and it is one staircase.
 
 Both codes on the same words, 25 floors of ten houses, 40 outlines, 56 flights. The two readings give the same counts for each code, but for one word on P-009.
 
