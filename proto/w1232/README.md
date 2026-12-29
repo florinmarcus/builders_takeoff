@@ -5,7 +5,7 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
 [W1.232](../../requirements/briefs/W1.232.md). No firm content here: paths and page names come from a config outside git.
 
 1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI. It takes the plan's own scale, proved on its lines
-   where it can be; a lone printed scale, or one only a far-off scale bar says, is used and said to be not checked; else it stops with a question. The config answers: `"scale_id"` picks one of the printed scales, `"scale"` gives one (W1.335, [the rule](../../architecture/design/bim-reader-job.md#page-scale)).
+   where it can be; a lone printed scale, or one only a far-off scale bar says, is used and said to be not checked; else it stops with a question. The config answers: `"scale_id"` picks one of the printed scales, `"scale"` gives one, and `"scale_sure": true` stays with it where the drawing says otherwise (W1.335, [the rule](../../architecture/design/bim-reader-job.md#page-scale)).
 2. `trace_walls.py`: a fresh AI session says what each H is and traces the walls and piers the strips do not give whole (W1.242: each strip is
    shaded from end to end in `pictures1`). A strip it does not label is not offered; the run lists it. The prompts are in `prompts/`, one file a version; `trace_walls.v1.md` is the wording up to W1.241.
 3. `build.py`: measures each trace on the page's drawn lines, each face on one line (W1.239, `bim/reader/job/faces.py`), settles pieces and traces (W1.237), offers the walls, finds the empty spaces, ends the open lines and marks the rooms that rest on one (W1.244, W1.245, `bim/reader/job/open_lines.py`), offers the

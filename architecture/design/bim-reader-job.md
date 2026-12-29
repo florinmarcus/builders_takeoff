@@ -258,12 +258,25 @@ flowchart TD
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
   say nothing of its size. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
-- **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
+- **The weak witnesses** only rule out, and never a person's answer: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one; "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
   else it is a question. No paper size printed: "paper size not checked", unless a witness proves the scale.
 - **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture. They answer every other question: which of two witnesses is right, what is printed against a bar,
-  or the scale where the drawing's size denies what is printed. Such a scale is `given`, and says it is not checked. One the drawing denies, or its dimensions, is asked about again. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+  or the scale where the drawing's size denies what is printed. Such a scale is `given`, and says it is not checked. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+- **A person's answer wins** (`scale` or `scale_id`, W1.350) over the weak witnesses: a house's size and its doors no longer refuse it. It is used, `given`, with their doubt beside it ("but at 1:100 its 7 doors
+  would be half as wide as a door"). Where dimensions, a scale bar or the printed scale speak against it, it is asked about once more, and the question says how to end it: `"scale_sure": true`. Then it is used
+  too, with everything that speaks against it.
+
+```mermaid
+flowchart LR
+    a["a person's answer:<br/>scale or scale_id"] --> s{"dimensions, a bar or the<br/>printed scale against it?"}
+    s -- no --> u["used: given, with the<br/>doubt of size and doors"]
+    s -- yes --> k{"scale_sure?"}
+    k -- no --> o["asked once more"]
+    k -- yes --> u2["used: given, with all<br/>that speaks against it"]
+```
+
 - **Where a person sees it:** what is not `checked` stands after "; " in `scale_how`; `proto/w1272/house.py` puts it on the first page of the list and of the draft, storey by storey.
 - **A page read whole** (no box) has no size to check, as its frame and title block are in it: only its doors speak, and a scale used says so (P505). `candidates_of` measures nothing on a page whose scale
   nobody proved.

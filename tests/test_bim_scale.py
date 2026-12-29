@@ -220,11 +220,52 @@ def test_the_settings_answer_a_bar_that_stands_away_from_the_drawing(tmp_path):
     (lambda: Sheet().house(60, 70, 50).words(360, 285, "1:125 @ A3"), "1:125"),                                     # a printed scale it denies
     (lambda: Sheet().house(60, 70, 50, dims=50).bar(60, 247, 100).words(360, 285, "1:50"), "1:100"),                # dimensions against a bar under it
     (lambda: Sheet().house(60, 70, 50).bar(60, 247, 100).words(360, 285, "1:50"), "1:100")])                        # the printed scale against that bar
-def test_every_question_can_be_answered_by_the_settings_and_a_denied_answer_is_asked_again(tmp_path, sheet, says):
+def test_every_question_can_be_answered_by_the_settings(tmp_path, sheet, says):
     assert scale_on(sheet(), tmp_path, kind="elevation").scale is None
     got = scale_on(sheet(), tmp_path, kind="elevation", told=50)
     assert (got.scale, got.known) == (50, "given") and "; " in got.how and says in got.how and "not checked" in got.how, got.how
-    assert scale_on(sheet(), tmp_path, kind="elevation", told=1250).scale is None
+
+
+def by_a_person(got, scale, *doubts):
+    assert (got.scale, got.known) == (scale, "given") and "; " in got.how and all(d in got.how for d in doubts), got.how
+
+
+def test_a_persons_answer_wins_over_doors_and_a_houses_size_and_the_doubt_stands_beside_it(tmp_path):         # W1.350: a loft was refused for good
+    def loft():
+        return Sheet().house(60, 70, 50, doors=4).words(360, 260, "1:100").words(360, 280, "1:20")
+    by_a_person(scale_on(loft(), tmp_path, pick="S1"), 100, "doors would be", "S1")
+    by_a_person(scale_on(loft(), tmp_path, told=100), 100, "doors would be")
+    by_a_person(scale_on(Sheet().house(60, 70, 50), tmp_path, told=1250), 1250, "310.0 m long")
+    by_a_person(scale_on(Sheet().house(60, 70, 50).words(360, 260, "1:125").words(360, 280, "1:50"), tmp_path, kind="elevation", pick="S1"), 125, "m high")
+
+
+@pytest.mark.parametrize("answer", [{"told": 100}, {"pick": "S1"}])
+@pytest.mark.parametrize("proof, says", [
+    (lambda s: s.house(60, 70, 50, dims=50), "4 printed dimensions"),
+    (lambda s: s.house(60, 70, 50, dims=50).bar(60, 245, 25), "scale bar says 1:25")])
+def test_dimensions_against_a_persons_answer_ask_once_more_and_sure_ends_it(tmp_path, answer, proof, says):
+    def sheet():
+        return proof(Sheet()).words(360, 260, "1:100").words(360, 280, "1:20")
+    got = scale_on(sheet(), tmp_path, **answer)
+    assert got.scale is None and says in got.how and '"scale_sure": true' in got.how and got.how.count("?") == 1, got.how
+    by_a_person(scale_on(sheet(), tmp_path, sure=True, **answer), 100, says, "not checked")
+
+
+@pytest.mark.parametrize("answer", [{"told": 100}, {"pick": "S1"}])
+def test_a_person_and_the_sheet_together_win_over_a_lone_bar_and_a_scale_only_the_person_says_is_asked_once_more(tmp_path, answer):
+    def sheet():
+        return Sheet().house(60, 70, 50).bar(60, 245, 50).words(360, 260, "1:100").words(360, 280, "1:20")
+    by_a_person(scale_on(sheet(), tmp_path, **answer), 100, "scale bar by the drawing says 1:50")
+    assert '"scale_sure": true' in scale_on(sheet(), tmp_path, told=200).how
+    by_a_person(scale_on(sheet(), tmp_path, told=200, sure=True), 200, "scale bar says 1:50")
+
+
+def test_sure_ends_every_question_a_persons_scale_can_raise_and_says_nothing_alone(tmp_path):
+    by_a_person(scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:50 @ A3"), tmp_path, told=100, sure=True), 100, "printed 1:50")
+    by_a_person(scale_on(Sheet().house(60, 70, 100).words(360, 280, "1:50 @ A1"), tmp_path, told=50, sure=True), 50, "A3")
+    assert scale_on(Sheet().house(60, 70, 50, dims=50).words(360, 280, "1:100"), tmp_path, sure=True).scale is None       # sure of what?
+    assert scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:50"), tmp_path, pick="S9", sure=True).scale is None
+    assert scale_on(Sheet().house(60, 70, 50, dims=50), tmp_path, told=50, sure=True).known == "checked"
 
 
 def test_the_title_blocks_bar_says_nothing_against_the_drawings_own_dimensions(tmp_path):
@@ -315,7 +356,6 @@ def test_the_settings_are_used_where_the_sheet_does_not_say_and_proved_too(tmp_p
     assert scale_on(Sheet().house(60, 70, 50, dims=50), tmp_path, told=50).known == "checked"
     wrong = scale_on(Sheet().house(60, 70, 50, dims=50), tmp_path, told=100)
     assert wrong.scale is None and "1:50" in wrong.how and "1:100" in wrong.how
-    assert scale_on(Sheet().house(60, 70, 50), tmp_path, told=1250).scale is None
 
 
 def test_the_settings_never_overrule_a_printed_scale_without_a_witness(tmp_path):
@@ -417,6 +457,16 @@ def test_the_first_step_stops_before_anything_is_measured(tmp_path):
     done, found = find(tmp_path, Sheet().house(60, 70, 50, dims=50).words(360, 40, "Location plan, scale 1:1250"))
     assert done.returncode != 0 and not found.exists()
     assert "Traceback" not in done.stderr and "1:1250" in done.stderr and "1:50" in done.stderr
+
+
+def test_the_first_step_goes_on_when_the_person_is_sure(tmp_path):
+    def sheet():
+        return Sheet().house(60, 70, 50, dims=50).words(360, 280, "1:100")
+    done, found = find(tmp_path, sheet(), scale=100)
+    assert done.returncode != 0 and "scale_sure" in done.stderr and not found.exists()
+    done, found = find(tmp_path, sheet(), scale=100, scale_sure=True)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(found.read_text())["scale"] == 100 and "4 printed dimensions" in json.loads(found.read_text())["scale_how"]
 
 
 def test_the_first_step_goes_on_by_the_users_scale_and_keeps_the_words(tmp_path):

@@ -58,9 +58,14 @@ class Proof:
     long: float | None = None
     high: float | None = None
     leaves: Callable[[float], int] = lambda scale: 0                  # the door leaves of a person's width, were this the scale
+    person: float | None = None         # the scale a person gave: a weak witness is a doubt beside it, never against it
 
     def denies(self, scale: float) -> str:
         """Why the drawing cannot be at this scale, or nothing."""
+        return "" if self.person and _same(scale, self.person) else self.doubts(scale)
+
+    def doubts(self, scale: float) -> str:
+        """What the weak witnesses, a house's size and its doors, say against this scale, whoever gave it."""
         if self.long is not None and not HOUSE_M[0] <= self.long * scale / 1000 <= HOUSE_M[1]:
             return f"at 1:{scale:g} it would be {self.long * scale / 1000:.1f} m long"
         if self.high is not None and self.high * scale / 1000 > HIGH_M:
@@ -81,15 +86,16 @@ class DrawingScale:
 
 
 def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: float | None = None, pick: str | None = None,
-                  kind: str = FLOOR) -> DrawingScale:
+                  kind: str = FLOOR, sure: bool = False) -> DrawingScale:
     """The scale of the drawing in `box` (paper mm, the page as displayed; None: the page holds one drawing). `told`: the scale the settings give.
-    `pick`: the id of the printed scale somebody says is this drawing's. `kind`: what it is, as the drawing list says; doors and a house's size speak by it."""
+    `pick`: the id of the printed scale somebody says is this drawing's. `kind`: what it is, as the drawing list says; doors and a house's size speak by it.
+    `sure`: a person has seen what speaks against the scale they gave, and stays with it."""
     sheet = read_level_sheet(Path(pdf), page, None, None, "")
     printed = printed_scales(_lines(sheet.texts))
     proof = proof_of(sheet, box, len({p.scale for p in printed}) > 1, _leaves(pdf, page, box) if kind == FLOOR else None, kind)
     if (proof.scale is None or not proof.sure) and not proof.against and _pasted(pdf, page, box or sheet.box):
         proof = Proof(pasted=True)                            # its few lines are not the drawing: neither its size nor its doors
-    return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof, box, told, pick)
+    return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof, box, told, pick, sure)
 
 
 def proved(vec: SheetVectors, pdf: Path | str, page: int = 0) -> SheetVectors:
@@ -101,8 +107,27 @@ def proved(vec: SheetVectors, pdf: Path | str, page: int = 0) -> SheetVectors:
 # ---- the decision ----------------------------------------------------------------------------------------------------------------------------
 
 def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[float, float], proof: Proof, box: Box | None = None,
-           told: float | None = None, pick: str | None = None) -> DrawingScale:
-    """One drawing's scale from every voice, or one question."""
+           told: float | None = None, pick: str | None = None, sure: bool = False) -> DrawingScale:
+    """One drawing's scale from every voice, or one question. A person's answer (`told`, `pick`) wins over the weak witnesses; what else speaks
+    against it is asked once more, and `sure` ends that."""
+    person = told or next((_Voice(p, papers, page_mm).here for p in printed if p.id == pick), None)
+    if not person:
+        return _weigh(printed, papers, page_mm, proof, box, told, pick)
+    proof = replace(proof, person=person)
+    got = _weigh(printed, papers, page_mm, proof, box, told, pick)
+    doubt = "" if proof.scale and proof.sure else proof.doubts(person)
+    if got.scale is not None:
+        by = f"{pick} picked in the settings, " if pick and got.known == "stated" else ""
+        return replace(got, how=by + got.how + (f"; but {doubt}" if doubt else ""), known="given" if by else got.known)
+    if not sure:
+        return replace(got, how=f'{got.how} If you are sure of 1:{person:g}, add "scale_sure": true to the settings')
+    voices = [_Voice(p, papers, page_mm) for p in printed]
+    against = [proof.against, f"{proof.by} {'say' if proof.sure else 'says'} 1:{proof.scale:g}" if proof.scale else "", f"the sheet has {_said(voices)}" if voices else "",
+               *dict.fromkeys(v.other for v in voices), doubt]
+    return DrawingScale(int(person) if person == int(person) else person, "given by a person who is sure, not checked; " + "; ".join(a for a in against if a), "given", tuple(printed))
+
+
+def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
     def answer(scale, how, known):
         return DrawingScale(int(scale) if scale and scale == int(scale) else scale, how, known, tuple(printed))
 
@@ -111,8 +136,8 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     own = [p for p in printed if p.id == pick] if pick else _own(printed, box)
     voices = [_Voice(p, papers, page_mm) for p in own or printed]
     if proof.against:
-        if told and any(_same(told, s) for s in proof.either) and not proof.denies(told):
-            return answer(told, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
+        if proof.person and any(_same(proof.person, s) for s in proof.either):
+            return answer(proof.person, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
         return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale? Give it as \"scale\" in the settings", "none")
     if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
         return answer(*_pasted_in(voices, told))
@@ -143,16 +168,16 @@ def _pasted_in(voices, told) -> tuple[float | None, str, str]:
 
 
 def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
-    s, said = proof.scale, _said(voices)
+    s, said, told = proof.scale, _said(voices), told or proof.person
     if not proof.sure and (why := proof.denies(s)):           # a bar may be the title block's, and the drawing at another scale
-        if told and not proof.denies(told):
+        if told:
             return told, f"given by the settings; {proof.by} says 1:{s:g}, but {why}; not checked by any dimension", "given"
         return None, f"{proof.by} says 1:{s:g}, but {why}. What is the drawing's scale? Give it as \"scale\" in the settings", "none"
     say = "says" if not proof.sure else "say"
     known, checked = ("checked", f"checked: 1:{s:g} by {proof.by}") if proof.own else (BAR_ONLY, f"1:{s:g} by {proof.by}")
     lone = "" if proof.own else "; by the scale bar only: it stands away from the drawing, not checked by any dimension"
     if told and not _same(told, s):
-        if not proof.sure and not proof.denies(told) and (any(_same(told, at) for v in voices for at in v.may_be()) or not voices and not proof.own):
+        if not proof.sure and (any(_same(told, at) for v in voices for at in v.may_be()) or not voices and not proof.own):
             return told, f"given by the settings; a scale bar {'by' if proof.own else 'away from'} the drawing says 1:{s:g}, not checked by any dimension" + (f"; the sheet has {said}" if voices else ""), "given"
         return None, f"The settings say 1:{told:g}, and {proof.by} {say} 1:{s:g}. Which one is it?", "none"
     for v in voices:
@@ -175,8 +200,6 @@ def _not_proved(voices, printed, papers, proof, told, whole) -> tuple[float | No
         here.setdefault(v.here, v)
     said = _said(voices)
     if told:
-        if why := proof.denies(told):
-            return None, f"The settings say 1:{told:g}, but {why}. What is its scale?", "none"
         if not voices:
             return told, "given by the settings; no scale printed, not checked: no printed dimension or scale bar", "given"
         for s, v in here.items():

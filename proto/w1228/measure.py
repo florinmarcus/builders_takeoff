@@ -154,7 +154,7 @@ def main(config: Path, out: Path) -> None:
     page = pymupdf.open(plan)[n]
     show = displayed(page)
     vec = read_vectors(plan, n)
-    known = drawing_scale(plan, n, cfg.get("plan_box_mm"), cfg.get("scale"), cfg.get("scale_id"))
+    known = drawing_scale(plan, n, cfg.get("plan_box_mm"), cfg.get("scale"), cfg.get("scale_id"), sure=cfg.get("scale_sure") is True)
     scale, how = known.scale, known.how
     if scale is None:
         raise SystemExit(f"Stopped, nothing measured. {how}")
