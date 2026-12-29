@@ -14,7 +14,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
-from bim.joblist.doubts import ESTIMATOR, KINDS, PLAN, US
+from bim.joblist.doubts import ESTIMATOR, KINDS, PLAN, US, text
 from tests import joblist_house as d
 from tests.test_joblist_doubts import (
     ALL,
@@ -94,6 +94,36 @@ def test_a_yes_to_one_doubt_on_a_door_leaves_the_other_open_and_asked():
     for place in was:                                         # no door there: nothing is left to ask of it
         w = run(r, said={place: "no"})
         assert door_spots(w) == {} and not any(x.item == li.INSIDE_DOOR for x in w.lines)
+
+
+def with_void(*more):
+    """The garage held as assumed, for a void printed in it and for each of `more`, the reading's other questions on it."""
+    a = d.ground()
+    room = a["rooms"]["R3"]
+    room["outline_basis"] = "assumed"
+    a["voids"] = [{"space": room["region"], "what": "the word void is printed in it", "at": [6.5, 3.0]}]
+    a["questions"] += [{"id": f"Q{90 + n}", "cause": x, "elements": [room["region"]]} for n, x in enumerate(("RG3 (Garage): the word void is printed in it. Part of this space looks like a void: is there floor there?", *more))]
+    return read(a)
+
+
+@pytest.mark.parametrize(("why", "left"), [
+    ("G1, a wall's end that stands open, said to be closed: what stands there?", "side"),
+    ("a side of the outline is a line code drew: what stands there?", "side"),
+    ("G1, an open line: where does it stand?", "joined"),
+    ("A flight of stairs is drawn across it: is it one room?", "reader")])
+def test_a_no_to_the_void_leaves_the_rooms_other_doubt_open_and_asked(why, left):
+    """W1.349: a gap said closed that is open, a line of ours, a flight of stairs: each is a doubt of its own beside the void's."""
+    r = with_void(why)
+    w = run(r, said={place_of(run(r), "void_in"): "nothing"})
+    x = get(w.lines, G, li.FLOOR, "Garage")
+    assert "void_in" not in {q.id for q in w.open} and left in {q.id for q in w.open}
+    assert not x.clear and x.basis is not Basis.SAID and (why if left == "reader" else text(left)) in x.questions
+
+
+def test_a_yes_to_every_doubt_of_a_room_with_a_void_settles_its_floor():
+    r = with_void()
+    w = run(r, said={place_of(run(r), "void_in"): "nothing", place_of(run(r), "side"): "yes"})
+    assert get(w.lines, G, li.FLOOR, "Garage").basis is Basis.SAID
 
 
 def test_one_doubt_in_both_readings_is_one_place_and_another_of_the_second_alone_is_its_own():

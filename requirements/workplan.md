@@ -120,10 +120,11 @@ becomes a question.
 | W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | stopped by its own mark (29 Dec): 10 of 17 floors read whole, 85% needed; 113 of 124 layers right |
 | W1.334 | The draft take-off says each question once; no doubt from a "do not scale" note (P375) | developer | done (29 Dec): PR #245 |
 | W1.335 | Each drawing on a sheet has its own scale, proved before it is used | developer | started (29 Dec), first of all |
-| W1.336 | Where one room stops and the next starts: a line of ours on nothing cuts no room; a curved wall is held as short straight ones (ADR 0151) ([brief](briefs/W1.336.md)) | developer | this change (29 Dec) |
+| W1.336 | Where one room stops and the next starts: a line of ours on nothing cuts no room; a curved wall is held as short straight ones (ADR 0151) ([brief](briefs/W1.336.md)) | developer | stopped (29 Dec) at two "fix first", the last in the list only; brought to main by W1.349 |
 | W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
 | W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | done (29 Dec): PR #244 |
 | W1.339 | W1.325's windows and outside doors brought to main, and every page that still called them not built put right ([brief](briefs/W1.339.md)) | developer | PR #249 (29 Dec): 151 of 156 held on five known houses, 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); on no list yet (P412); nothing proven on a new house |
 | W1.340 | Stairs tried on houses not used for them, then taken off the rooms' floors (P430) | developer | started (29 Dec) |
 | W1.341 | W1.330's roof brought to main | developer | started (29 Dec) |
 | W1.342 | The pages say where we are after the stairs | manager | this change (29 Dec) |
+| W1.349 | W1.336's rooms brought to main; a room with a void in it is never sure, and keeps every doubt it has (P512) ([brief](briefs/W1.349.md)) | developer | this change (29 Dec); not scored yet |

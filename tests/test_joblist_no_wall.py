@@ -411,14 +411,14 @@ def test_the_command_takes_the_wall_out_with_all_its_checks_held(tmp_path, store
     assert len(now["walls"]) == len(was["walls"]) - 1 and any(x["by"] == "your answers" and x["item"] == li.INSIDE_WALL for x in now["changes"])
 
 
-def test_a_void_in_a_room_joined_with_the_next_is_asked_about_once_and_no_side_is():
-    """W1.336: the reading holds the landing as assumed for the void alone."""
+def test_a_void_in_a_room_joined_with_the_next_is_asked_about_once_and_the_space_stays_assumed():
+    """W1.336, W1.349: the void's question stands in for no other doubt of the space."""
     a = across(low=("Store",))
     a["rooms"]["R2"]["outline_basis"] = "assumed"
-    a["voids"] = [{"space": "RG2", "what": "the word void is printed in it", "at": [2.5, 4.5], "alone": True}]
+    a["voids"] = [{"space": "RG2", "what": "the word void is printed in it", "at": [2.5, 4.5]}]
     a["questions"].append({"id": "Q99", "cause": "RG2 (Landing), 16.50 m2: a void. Part of this space looks like a void: is there floor there?", "elements": ["RG2"]})
     held = h.hold([h.Reading(F, a, d.doors(), 50, "P-1")], without=[(F, "Z")])
     room, = (r for r in held.model.rooms.values() if "Landing" in r.names)
     assert set(room.names) == {"Store", "Landing"}
     on = [x.kind for x in held.doubts if room.id in x.about]
-    assert on.count("void_in") == 1 and "side" not in on and room.outline_basis is Basis.CALCULATED
+    assert on.count("void_in") == 1 and "side" in on and room.outline_basis is Basis.ASSUMED

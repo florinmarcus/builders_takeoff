@@ -428,7 +428,7 @@ def main(config: Path, run: Path) -> None:
         if all(second_space.VOID.fullmatch(n) for n in called) and (called or words["RG"].get(v.space, {}).get("is") == "void"):
             continue
         q = ask(f"{v.space} ({', '.join(called) or 'no name'}), {r.area:.2f} m2: {v.what}. Part of this space looks like a void: is there floor there?", v.space)
-        voids.append({**vars(v), "alone": i not in unproven})
+        voids.append(vars(v))
         unproven.setdefault(i, q)
     placed = {v["space"] for v in voids}
     unplaced = [(i, t) for i, t in printed.unsure if not (second_space.VOID.search(t.text) and any(g.point_in(place(t), spaces[s]) for s in placed))]
