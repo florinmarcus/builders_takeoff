@@ -141,7 +141,7 @@ flowchart TD
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
-- **Known limits**: windows are not read, so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling stop at the ceiling (P344);
+- **Known limits**: windows and outside doors are read ([W1.318](bim-reader-job.md#outside-openings), `proto/w1232/openings.py`) but not yet taken off here (P412), so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling stop at the ceiling (P344);
   a room found and not held says nothing, so the wall beside it goes by its other side.
 
 <a id="read-by-eye-from-another-sheet"></a>

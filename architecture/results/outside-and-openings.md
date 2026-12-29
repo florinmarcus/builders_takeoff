@@ -24,6 +24,53 @@ flowchart LR
 - **The place is the easy part:** given the tag, 164 of 168 openings are found on the plans of ten floors.
 - **Cannot show:** that the sizes are true. Both readers are the same AI.
 
+<a id="windows-and-outside-doors-by-place-w1318"></a>
+## Windows and outside doors by place (W1.318, 29 Dec 2026)
+
+Ground and first floors of five **known** houses, one reading a floor. The count was made by eye by other sessions, and sealed, before any code ran: 156 openings. Known houses
+only prove that it can work: the rules were written by someone who had seen these sheets. Not run on any fresh house.
+
+"First" is the first run; "mended" is the one mend allowed. Asked: openings with a question of their own.
+
+| House | Openings | Found, right storey and tag (first, mended) | Of those held in a wall (mended) | Asked first | Asked mended |
+|---|---|---|---|---|---|
+| F-005 | 29 | 29, 29 | 29 | 4 | 1 |
+| F-007 | 21 | 21, 21 | 20 | 6 | 1 |
+| F-009 (no tag, no size printed) | 40 | 40, 40 | 40 | 0 | 0 |
+| F-011 | 33 | 33, 33 | 33 | 6 | 1 |
+| F-012 | 33 | 33, 33 | **26** | 4 | **7** |
+| **All** | **156** | **156, 156** | **148 (94.9%)** | **20 (12.8%)** | **10 (6.4%)** |
+
+- **Right storey, right tag** (mark 95%): 100%, counting those found but listed in no wall. Counting only those held in the BIM model: 94.9%.
+- **Counted twice, no question** (mark 0): 0. With a question: 3 more things listed that are not openings of their own (two faces of one bay window; one place made of three windows).
+- **Sizes wrong, no question** (mark 0): 0. 114 sizes taken as sure, all as the count read them. Both readers are the same AI: this does not show that the sheet was read right by either.
+- **Asked** (mark 10%): the first run missed it. After the mend it holds for the five houses together and for four of them; **F-012 alone is at 21%: missed.** The work stopped there, as the brief says.
+- **The mend:** slivers under 0.25 m beside an opening count as "may be part of it", so a right printed width is no longer questioned (14 openings); tags printed beside the plan are one question, not one each (20); an arch's tag counts as an outside opening's.
+- **What the mend broke:** on F-012's first floor three windows with thin piers between them became one place with three tags, so three questions. In the first run they were right. Put right by W1.325, below.
+- **The other seven:** four on F-012 stand in walls that were not held; one bay window on F-007, whose wall is held, has a tag that fits no face; one garage door has no schedule row; one printed width is longer than its wall.
+
+<a id="windows-and-outside-doors-second-half-w1325"></a>
+### The second half (W1.325, 29 Dec 2026)
+
+The same 156 openings, the same sealed count, the AI's saved answers of W1.318; only code changed. **All five marks hold, on known houses only: this proves nothing on a new house.**
+
+| House | Openings | Held in a wall, right storey and tag (before, now) | Only listed (now) | Lost | Asked (before, now) |
+|---|---|---|---|---|---|
+| F-005 | 29 | 29, 29 | 0 | 0 | 1, 1 (3%) |
+| F-007 | 21 | 20, 20 | 1 | 0 | 1, 1 (5%) |
+| F-009 (no tag, no size printed) | 40 | 40, 40 | 0 | 0 | 0, 0 |
+| F-011 | 33 | 33, 33 | 0 | 0 | 1, 2 (6%) |
+| F-012 | 33 | 26, **29** | 4 | 0 | 7, 6 (18%) |
+| **All** | **156** | **148, 151 (96.8%)** | **5** | **0** | **10, 10 (6.4%)** |
+
+- **Held** (mark 95%, none lost that was held): 96.8%. The three gained are F-012's windows with thin piers; they are the whole gain. The five listed: four in F-012's courtyard walls, not held (P411), and F-007's bay window.
+- **A size wrong with no question** (mark 0): 0 of 111 sure. **Counted twice with no question** (mark 0): 0; two faces of the F-007 bay are held, each with a question. **Asked** (mark 10% over the five houses): 6.4%; F-012 alone 18%.
+- **A tag taken from more than 1.5 m out** is a doubt now: 2 openings, both on F-012 (2.5 and 2.8 m), their tags right. **A tag about as near to two openings** was given to one of them by a fault of W1.318: none on these ten floors, so no number moved.
+- **A line under a schedule row with no tag of its own** makes that row's size a question, whatever its shape: one row on the five houses (F-011: the line holds only a "*"), one more asked. Asking also about a size beside the tag under a heading we do not know: 13 asked (F-012 9 of 33), not done ([why](../design/bim-reader-job.md#outside-openings), P415). Every cell not used: 88 asked.
+- **A second reading** by a fresh AI of two floors (F-012 first, F-011 ground), on the same held walls: all 239 labels the same, the 39 openings and their sizes the same.
+- **New questions, one a job:** the schedule's rows on none of the plans read, by name: F-005 8 rows, F-011 9, F-012 22. Only ground and first floors were read, so rows of a floor above, roof lights and inside doors are among them.
+- **Cannot show:** the other rules (a sill's height, "blocked up", a card with no size, a same tag far across) meet none of these sheets. They stand on drawn cases only.
+
 ## The AI points at schedule cells by id, code reads the numbers
 
 Marks: at least 90% right; 0 wrong without a flag; at most 15% right but flagged. Both runs were stopped.

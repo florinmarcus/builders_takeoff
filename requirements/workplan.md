@@ -102,14 +102,14 @@ becomes a question.
 | W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | done (29 Dec): PR #235 |
 | W1.315 | A door the schedule names and the plan shows no swing for, offered at its tag (after W1.314) | developer | stopped by its own mark (29 Dec): 4 of 7 marked places offered, 5 were needed; PR #237 closed, not merged |
 | W1.317 | The draft take-off, laid out for an estimator | developer | stopped (29 Dec) at two "fix first"; W1.322 in its place |
-| W1.318 | Windows and outside doors, found in the outside walls and not by counting tags | developer | stopped (29 Dec) at two "fix first"; W1.325 in its place |
+| W1.318 | Windows and outside doors from the plan into the BIM model, by place (ADR 0141) ([brief](briefs/W1.318.md)) | developer | stopped (29 Dec) at two "fix first": 148 of 156 openings held in a wall with the right tag on five known houses, 8 only listed; W1.325 carries it on |
 | W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) ([brief](briefs/W1.319.md)) | developer | stopped (29 Dec) at two "fix first"; W1.327 carries it on |
 | W1.320 | The stair and its opening, found on the plan (P321) | developer | stopped by its own mark (29 Dec): 20 of 23 flights found, 12 of 18 outlines within 10%, twice; W1.326 tries another way |
 | W1.321 | [Blind test](../architecture/results/blind-test.md) of the drawing reader on eight unseen new houses, beside the five known ones, code frozen | reviewer | done (29 Dec): **fitted to the known houses**, 38% of rooms right against 68%; the scale alone cost four houses |
 | W1.322 | W1.317's step with no doubt lost | developer | done (29 Dec): PR #242; run on six real houses, 1,345 lines, none lost; hard to use as it is: W1.334 |
 | W1.323 | Each planning job delivered is checked before the blind test: is it the kind we asked for? | reviewer | eight of twelve new houses fitted (29 Dec); the next set waits |
 | W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | done (29 Dec): PR #240 |
-| W1.325 | W1.318's openings, its open review points mended: 148 of 156 held on five known houses, the mark is 95% | developer | running (29 Dec) |
+| W1.325 | Windows and outside doors, second half: W1.318's open points ([brief](briefs/W1.325.md)) | developer | written (29 Dec): 151 of 156 held on the same five known houses (the gain is one house's three windows), 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); waits for the manager's check on fresh houses |
 | W1.326 | The stair, second way: code offers the lines, the AI says by id which are treads, code measures | developer | running (29 Dec) |
 | W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |
 | W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |

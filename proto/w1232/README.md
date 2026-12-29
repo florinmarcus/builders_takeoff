@@ -16,7 +16,8 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
 6. `glass.py` (W1.249): once, after that. The lines that could be a thin glass screen, by id; the answer goes into `RUN/again/glass`, where `build.py`, `label.py ... rooms --before RUN/again` and `build.py` run.
    `RUN/again` stays the same reading without them. The gap prompt is now `prompts/gaps.v2.md`; v1 was worded for one plan.
 7. `doors.py` (W1.254): the inside doors, after the rooms. Its steps: [inside doors](../../architecture/design/bim-reader-job.md#inside-doors). A schedule's heading that code does not know is asked about once, by id, with `prompts/door_columns.v1.md`; the answer is `columns.json` (W1.316).
-8. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
+8. `openings.py` (W1.318): the windows and outside doors, after the last `build.py`; needs the held outside walls only. [Its rules](../../architecture/design/bim-reader-job.md#outside-openings). Then once a job, also one of a single floor, `openings.py --storeys OUT OUT ...`: a tag on two floors' plans is a question, and so are, by name, the schedule's rows on no plan read (`job_questions`, the same in each file). A sheet with two plans needs `"other_plans_mm": [[x0, y0, x1, y1]]` in the config.
+9. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
 
 `cases.py`: one small made-up case for each slip met on the real plan.
 
