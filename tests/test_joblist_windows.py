@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
+from pathlib import Path
 
+import openpyxl
+import pymupdf
 import pytest
 
 from bim.bimmodel import Basis, BimModel, Source, Value
@@ -14,7 +17,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
-from proto.w1272 import house
+from proto.w1272 import house, marked, workbook
 from tests import joblist_house as d
 
 G, F = "Ground floor", "First floor"
@@ -258,3 +261,82 @@ def test_the_command_gives_the_one_look_of_a_storey_to_both_readings(tmp_path, i
         files[in_which].append(saved("o.json", found(opening(1, SOUTH, 6.5, mark="W1"))))
     pair = house.pair({"job": "drawn", "sheet": "P-1", "page": 1, "storeys": [{"name": G, "scale": 50, "readings": files}]})
     assert [r[0].openings is not None for r in pair] == [in_which is not None] * 2 and pair[0][0].openings == pair[1][0].openings
+
+
+# ---- a window is no door, wherever openings are laid side by side ------------------------------------------------
+
+def test_a_door_of_one_reading_is_never_paired_with_a_window_of_the_other():
+    """The first reading holds D9; the second has no such door, so there the one look's window at that place is held."""
+    look = found(opening(1, SOUTH, 6.5, (1.0, 2.1), mark="W1"))
+    pair = [[reading(G, d.ground(), look, d.doors(outside=[{**D9, "by_schedule": ["the schedule prints two sizes for it"]}]))], [reading(G, d.ground(), look)]]
+    w = an.work(pair)
+    assert [[o.kind for o in x.model.openings.values()] for x in w.both] == [["door"], ["window"]]
+    asked = [s for q in w.questions for s in q.spots if q.id == "door"]
+    assert asked and not any("open way" in s.text for s in asked)
+    for s in asked:
+        now = an.work(pair, said={s.place: "no"})
+        assert not any(o.kind == "door" for o in now.both[0].model.openings.values())
+        assert [o.kind for o in now.both[1].model.openings.values()] == ["window"] and not any("W1 is not counted" in x.text for x in now.both[1].doubts)
+
+
+def test_the_list_file_the_plan_and_the_workbook_call_a_window_a_window(tmp_path):
+    def saved(name, x):
+        (tmp_path / name).write_text(json.dumps(x))
+        return str(tmp_path / name)
+    down = 8.0                                                # the house of `joblist_house` stands above the sheet's top: moved down onto it
+    a = d.ground()
+    for x in a["walls"].values():
+        for f in ("face_a", "face_b"):
+            x[f] = [[p, q - down] for p, q in x[f]]
+    for e in (e for r in a["rooms"].values() for loop in r["loops"] for e in loop):
+        e.update({k: [e[k][0], e[k][1] - down] for k in ("from", "to")})
+    for n in a["names_read"]:
+        n["at"] = [n["at"][0], n["at"][1] + down * 20]
+    look = found(opening(1, ("S", -0.15 - down), 6.5, mark="W1"), opening(2, ("N", 6.15 - down), 6.5, mark="W2", why=["the column says frame"]))
+    doc = pymupdf.open()
+    doc.new_page().insert_text((50, 50), "a plan")
+    doc.save(tmp_path / "plan.pdf")
+    files = [saved("a.json", a), saved("d.json", d.doors(d.door(1, "P", (5.05, 3.0 - down)))), saved("o.json", look)]
+    setting = {"job": "drawn", "sheet": "P-1", "page": 1, "asks": [], "storeys": [{"name": G, "plan": str(tmp_path / "plan.pdf"), "box_mm": [0, 0, 200, 200], "scale": 50, "readings": [files, files[:2]]}]}
+    out = tmp_path / "out"
+    path = Path(saved("house.json", setting))
+    house.main(path, out)
+    marked.main(path, out)
+    workbook.main(out)
+    got = json.loads((out / "list.json").read_text())
+    assert sorted(x["kind"] for x in got["doors"].values()) == ["door", "window", "window"] and got["missed_marks"] == []
+    assert {x["mark"]: x["clear"] for x in got["doors"].values()} == {"D1": True, "W1": True, "W2": False}
+    plans = "".join(p.get_text() for f in out.glob("*.pdf") for p in pymupdf.open(f))
+    book = openpyxl.load_workbook(out / "drawn first list.xlsx")
+    cells = [c for s in book for row in s.iter_rows(values_only=True) for c in row if isinstance(c, str)]
+    number = {x["mark"]: i[1:] for i, x in got["doors"].items()}
+    assert f"window {number['W1']} (W1)" in plans and f"door {number['D1']} (D1)" in plans and f"door {number['W1']}" not in plans
+    assert any(f"window {number['W1']}" in c for c in cells) and not any(f"door {number['W1']}" in c or "doors" in c and number["W1"] in c.split("doors ")[-1].split(";")[0].split(", ") for c in cells)
+
+
+def test_a_doubt_on_one_window_is_not_on_another_of_its_size():
+    w = both(found(opening(1, SOUTH, 6.5, mark="W1"), opening(2, NORTH, 6.5, mark="W2", why=["the column says frame"])))
+    said = {x.how.split(";")[0]: (x.basis, len(x.questions)) for x in w.lines if x.item == li.WINDOW}
+    assert said == {"counted: W1": (Basis.BY_EYE, 0), "counted: W2": (Basis.ASSUMED, 1)}
+
+
+@pytest.mark.parametrize("other", [True, False])
+def test_a_window_the_second_reading_could_not_hold_is_asked_about_and_no_answer_takes_it_off(other):
+    """The second reading has an outside door there. `other`: a second window of that size stands in both."""
+    look = found(opening(1, SOUTH, 6.5, mark="W1"), *([opening(2, NORTH, 6.5, mark="W2")] if other else []))
+    pair = [[reading(G, d.ground(), look)], [reading(G, d.ground(), look, d.doors(outside=[D9]))]]
+    w = an.work(pair)
+    asked = [s for q in w.questions for s in q.spots if "could not hold it" in s.text]
+    assert len(asked) == 1 and any("could not hold it" in q for x in w.lines if x.item == li.WINDOW for q in x.questions)
+    windows = lambda now: sum(x.quantity for x in now.lines if x.item == li.WINDOW)  # noqa: E731
+    assert windows(w) == 1 + other
+    for q in w.questions:
+        for s in q.spots:
+            for c in s.choices:
+                assert windows(an.work(pair, said={s.place: c.key})) == 1 + other, (s.place, c)
+
+
+def test_a_window_only_the_second_reading_holds_is_asked_about_once():
+    look = found(opening(1, SOUTH, 6.5, mark="W1"))
+    w = an.work([[reading(G, d.ground(), look, d.doors(outside=[D9]))], [reading(G, d.ground(), look)]])
+    assert len(spots(w, "W1")) == 1 and not any(q.id == "only_second" for q in w.questions)

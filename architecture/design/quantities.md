@@ -237,7 +237,7 @@ Which questions, in what order, and what an answer does: [questions.md](question
 `compare.py` pairs rooms when they share over half of each, other lines by name. A line is clear only when **both** readings bear it out: over 2%
 apart ([and by enough](questions.md#one-cause-one-question)), in one only, or in doubt in the second reading makes it a question. The list prints reading 1.
 **Doors are compared one by one**, never by how many: each with the one in its place, within 0.3 m. In one reading only, or with another tag, size or fire rating, is a
-doubt on that door.
+doubt on that door. So are windows: both readings were given the same ones, so one that only the second could not hold is asked about, and one that only the first could not hold is asked about as lost. A window is never laid beside a door.
 
 **The floor in the doorways** is asked about by itself only for what no question on a door explains (`compare.doorways_apart`, W1.327). An answered doubt on a door silences no other cause:
 

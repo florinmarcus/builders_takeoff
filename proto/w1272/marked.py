@@ -16,7 +16,7 @@ from proto.w1272.house import plan_page, shown
 
 PT, ZOOM, TOP = 72 / 25.4, 1.6, 40
 AGREE, ASK, NONE, EYE = (0.1, 0.6, 0.25), (0.9, 0.5, 0.0), (0.45, 0.45, 0.45), (0.0, 0.5, 0.65)
-WALL, OUTER, DOOR = (0.45, 0.1, 0.6), (0.1, 0.25, 0.75), (0.8, 0.05, 0.1)
+WALL, OUTER, DOOR, WINDOW = (0.45, 0.1, 0.6), (0.1, 0.25, 0.75), (0.8, 0.05, 0.1), (0.0, 0.5, 0.5)
 
 
 def tone(r: dict) -> tuple:
@@ -87,14 +87,14 @@ def main(path: Path, out: Path) -> None:
             c = [at(p) for p in x["outline"]]
             label([shown(i), "no floor"], around(pymupdf.Point(sum(p.x for p in c) / len(c), sum(p.y for p in c) / len(c)), (14, 28, 44, 60)), EYE, 9)
         for i, d in mine["doors"].items():
-            label([shown(i) + (f" ({d['mark']})" if d["mark"] else "")], around(at(d["at"]), (12, 20, 30, 42, 55, 70)), DOOR if d["clear"] else ASK, 7.5)
+            label([shown(i, d["kind"]) + (f" ({d['mark']})" if d["mark"] else "")], around(at(d["at"]), (12, 20, 30, 42, 55, 70)), ASK if not d["clear"] else WINDOW if d["kind"] == "window" else DOOR, 7.5)
         for i, w in sorted(mine["walls"].items(), key=lambda x: -math.dist(x[1]["start"], x[1]["end"])):
             a, b = at(w["start"]), at(w["end"])
             spots = [a + (b - a) * t for t in (0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8)]
             label([shown(i)], spots[:1] + spots[1:] + around(spots[0], (14, 24, 36, 50, 66, 84, 100))[1:], OUTER if w["external"] else WALL, 6.5)
         new.insert_text((10, 17), f"{got['job']}, {s['name'].lower()}: what is in the list. Draft: nobody has checked it.", fontname="hebo", fontsize=13)
         x = 10
-        for text, colour in (("room: two readings agree on its floor", AGREE), ("room: floor partly read by eye", EYE), ("room or door: a question", ASK), ("space not in the list", NONE), ("dashed: hole in the floor", EYE), ("inside wall", WALL), ("outside wall", OUTER), ("door", DOOR)):
+        for text, colour in (("room: two readings agree on its floor", AGREE), ("room: floor partly read by eye", EYE), ("room or door: a question", ASK), ("space not in the list", NONE), ("dashed: hole in the floor", EYE), ("inside wall", WALL), ("outside wall", OUTER), ("door", DOOR), *([("window: looked for once", WINDOW)] if any(d["kind"] == "window" for d in mine["doors"].values()) else [])):
             new.draw_rect(pymupdf.Rect(x, 24, x + 9, 33), color=colour, fill=colour)
             new.insert_text((x + 13, 32), text, fontsize=9)
             x += 22 + pymupdf.get_text_length(text, fontsize=9)
