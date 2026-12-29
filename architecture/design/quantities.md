@@ -40,7 +40,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
-| a room found, not held; a space in no room; a storey with no room | | the totals |
+| a room found, not held; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
 | a door or swing found, not held; a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
 | the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |
@@ -76,7 +76,21 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
-Only questions: a stair or void, a space under 0.25 m2. Of several storeys, one with no stair space: the stair may be in any corridor (or room).
+Only questions: a stair or void, a space under 0.25 m2.
+
+**A stair we did not find** (W1.305). Of several storeys, one where no space labelled a stair is held as one (a riser, a lift or a void is none) still has one somewhere, counted as floor. Its doubt goes where the drawing says it can be:
+
+```mermaid
+flowchart LR
+    no["no stair held<br/>on this storey"] --> w{"a room whose label or<br/>printed words say stair?"}
+    w -- yes --> r["that room, its total,<br/>and the ceiling under it"]
+    w -- no --> c{"a corridor, hall or landing,<br/>by label or printed name?"}
+    c -- yes --> h["each of them, but for one with<br/>its hole known; the same"]
+    c -- no --> t["the storey's totals alone, and<br/>the ceiling total under them"]
+```
+
+**Known limits.** A stair in a living room with no word: that room's own line is too big by the stair and says nothing. The doubt stands on a corridor, hall or landing if there is one, else only on
+the totals. A note about a stair, or the name of a cupboard under one, printed in another room than the stair: the doubt stands there, not on the hall. Treads and arrows are not looked at.
 
 <a id="wall-areas"></a>
 

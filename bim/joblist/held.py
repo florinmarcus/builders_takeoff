@@ -39,6 +39,7 @@ SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
 TAG_M, NEAR_M = 1.2, 0.4                  # a door's tag stands this near its wall, as `door_tags.REACH_M`; a room this near a place found is beside it
 WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstairs?\b|\bstaircase\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
+HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands"}
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
@@ -149,7 +150,7 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
         shift = pl.shift_down(h.model, r.storey, low.storey)
         for _, room, at in (x for x in h.open_up if x[0] == r.storey):
             below = [i for i in pl.under(h.model, shift, low.storey, h.model.rooms.get(room), at) if h.is_listed(i)]
-            if below or shift is None:
+            if below or shift is None or (room, at) == (None, None):
                 h.note(low.storey, "open_above", about=below)
 
 
@@ -427,10 +428,14 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
             h.open_up.append((st, None, p))
     if words:
         h.note(st, "words", ", ".join(f'"{t}"' for t in words), about=[i for on in words.values() for i in on if i])
-    if stacked and not any(x.ceiling == "none" and x.outline_area >= SCRAP_M2 for x in rooms):
-        known = {i for d in h.doubts if d.kind == "stair_in" and d.storey == st for i in d.about}
-        halls = [i for y, x in r.answers["rooms"].items() if x["is"] == "corridor" and (i := h.ids.get((st, y)))] or [x.id for x in rooms]
-        for i in (i for i in halls if i not in known and h.is_listed(i) and not qty.holes_in_floor(m, i)):
+    is_ = {h.ids.get((st, y)): x["is"] for y, x in r.answers["rooms"].items()}
+    if stacked and not any(is_.get(x.id) == "stair" and x.ceiling == "none" and x.outline_area >= SCRAP_M2 for x in rooms):
+        known, listed = {i for d in h.doubts if d.kind == "stair_in" and d.storey == st for i in d.about}, [x for x in rooms if is_listed(x)]
+        where = [x.id for x in listed if x.id in known or is_.get(x.id) == "stair" or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
+        if listed and not where:
+            h.note(st, "no_stair")
+            h.open_up.append((st, None, None))
+        for i in (i for i in where if i not in known and not qty.holes_in_floor(m, i)):
             h.note(st, "stair_in", about=(i,))
             h.open_up.append((st, i, None))
 
