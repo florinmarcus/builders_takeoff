@@ -6,7 +6,7 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
@@ -26,6 +26,7 @@ TRIED = 12                   # moves tried each way: those that lay most
 TREADS = 3                   # treads of one staircase that must meet, end on end
 
 WALLS, STAIRCASE, AGAIN = "walls on walls", "the same staircase on both plans", "lines both plans draw"
+LEAST = {WALLS: SHARE, AGAIN: SHARE_AGAIN}
 
 
 Faces = Sequence[Line]       # a wall's two faces, or one line
@@ -78,33 +79,37 @@ def lay(upper: Drawn, lower: Drawn) -> Laid:
         return Laid(None, why=f"the two plans are turned against each other: {moved * 1000:.0f} mm at the far corner")
     offers = _moves(a, b, angle)
     if offers and offers[0][1] >= SHARE:
-        got = _choose(offers, upper, lower, WALLS, SHARE)
-        if got.shift and min(_places(a, b, angle, got.shift)) < PLACES:      # the move handed on, whether it led or the staircase chose it
-            return Laid(None, got.share, got.next_share, why="one way, the walls that stand on walls below are at one place only: it could fit any corner")
-        return got
+        return _settled(offers, a, b, angle, upper, lower, WALLS)
     # few walls stand on walls: a floor set back, or walls the finders do not offer
-    again = _moves([(s,) for s in upper.lines if g.length(s) >= LONG_M], [(s,) for s in lower.lines if g.length(s) >= LONG_M], angle)
+    long, below = ([(s,) for s in d.lines if g.length(s) >= LONG_M] for d in (upper, lower))
+    again = _moves(long, below, angle)
     if not again:
         share = offers[0][1] if offers else 0.0
         return Laid(None, share, why=f"only {share:.0%} of the outside walls stand on walls below, and no line is on both plans")
-    got = _choose(again, upper, lower, AGAIN, SHARE_AGAIN)
-    if got.shift is None:
-        return got
-    return Laid(got.shift, got.share, got.next_share, got.by, "", tuple(s for s in upper.lines if g.length(s) >= LONG_M and _lies(s, got.shift, lower.lines)))
+    got = _settled(again, long, below, angle, upper, lower, AGAIN)
+    return replace(got, lines=tuple(s for s, in long if _lies(s, got.shift, lower.lines))) if got.shift else got
 
 
-def _choose(offers: list[tuple[Pt, float]], upper: Drawn, lower: Drawn, by: str, least: float) -> Laid:
-    best, share = offers[0]
-    if share < least:
-        return Laid(None, share, why=f"the best move lays only {share:.0%} of the {'long lines' if by == AGAIN else 'outside walls'}")
-    close = [m for m, s in offers if share - s < LEAD and s >= least]
-    after = offers[1][1] if len(offers) > 1 else 0.0
-    if len(close) == 1 and share - after >= LEAD:
-        return Laid(best, share, after, by)
-    fit = [m for m in close if any(_same_stair(s, t, m) for s in upper.stairs for t in lower.stairs)]
-    if len(fit) == 1:
-        return Laid(fit[0], next(s for m, s in offers if m == fit[0]), after, f"{by}, and {STAIRCASE}")
-    return Laid(None, share, after, why=f"two ways to lay it are as good: {share:.0%} and {after:.0%}")
+def _settled(offers: list[tuple[Pt, float]], a: Sequence[Faces], b: Sequence[Faces], angle: float, upper: Drawn, lower: Drawn, by: str) -> Laid:
+    """The one place a move becomes sure. Whoever proposes it, walls, lines or the staircase, it must meet every row of the design page's table; there is no other way out."""
+    best, after = offers[0][1], offers[1][1] if len(offers) > 1 else 0.0
+    close = [(m, s) for m, s in offers if best - s < LEAD]                    # the best and all that are as good, too small ones too
+
+    def fails(move: Pt, share: float) -> str:                                 # rows 1 and 2: the move by itself
+        if share < LEAST[by]:
+            return f"the best move lays only {share:.0%} of the {'long lines' if by == AGAIN else 'outside walls'}"
+        if min(_places(a, b, angle, move)) < PLACES:
+            return f"one way, the {'lines' if by == AGAIN else 'walls'} that lie on each other are at one place only: it could fit any corner"
+        return ""
+    picks = close
+    if len(close) > 1:                                                        # row 3: not clear of the next, so the staircase must speak
+        picks = [x for x in close if any(_same_stair(s, t, x[0]) for s in upper.stairs for t in lower.stairs)]
+        if len(picks) != 1 or sum(not fails(*x) for x in close) < 2:
+            return Laid(None, best, after, why=fails(*offers[0]) or f"two ways to lay it are as good: {best:.0%} and {after:.0%}")
+    (move, share), = picks
+    if why := fails(move, share):
+        return Laid(None, share, after, why=why)
+    return Laid(move, share, after, by if len(close) == 1 else f"{by}, and {STAIRCASE}")
 
 
 # ---- moves ----------------------------------------------------------------------------------------------------

@@ -128,7 +128,7 @@ def test_one_wall_each_way_fits_by_chance_and_is_a_question():
 def test_a_staircase_does_not_pick_a_move_with_walls_at_one_place_only():
     whole = ring([(0, 0), (10, 0), (10, 8), (0, 8)])
     whole[2] = (((10.0, 8.0), (9.0, 8.0)), ((10.0, 7.7), (9.0, 7.7)))              # the rear wall is a stub of 1 m
-    low = [*move(whole, MOVE), *(w for i, w in enumerate(move(whole, (60.0, 0.0))) if i != 2)]     # a second one like it, with no rear wall
+    low = [*move(whole, MOVE), *move(whole, (0.0, 50.0)), *(w for i, w in enumerate(move(whole, (60.0, 0.0))) if i != 2)]     # a second one like it, with no rear wall
     stair = treads(1.0, 3.0)
     first = lay(Drawn(whole, stairs=[stair]), Drawn(low, stairs=[move(stair, MOVE)]))
     assert near(first) and first.share - first.next_share < 0.10
@@ -182,3 +182,80 @@ def test_walls_one_way_only_leave_the_other_way_open():
     along = [w for w in ring(HOUSE) if abs(w[0][0][1] - w[0][1][1]) < 1e-9]
     long = [(((-30, y), (40, y)), ((-30, y + 0.3), (40, y + 0.3))) for y in (0, 4.7, 7.7)]
     assert lay(Drawn(along), Drawn(long)).shift is None
+
+
+# ---- the one table: each row, whoever proposes the move ------------------------------------------------------------
+
+BOX = [(0, 0), (10, 0), (10, 8), (0, 8)]
+AWAY, FAR, FIRST, NEXT = (60.0, 0.0), (0.0, 50.0), (5.2, 6.5, 5.2, 6.5), (5.2, 5.2, 5.2, 5.2)      # of BOX's 36 m: 65% and 58%
+STAIR = treads(4.0, 3.0)
+
+
+def cut(corners, keep, by):
+    """The walls round these corners, each drawn only this long from where it begins, and moved."""
+    out = []
+    for w, k in zip(ring(corners), keep, strict=True):
+        if k:
+            long = math.dist(*w[0])
+            out.append(tuple((p, tuple(a + (b - a) * k / long for a, b in zip(p, q, strict=True))) for p, q in w))
+    return move(out, by)
+
+
+def plans(kind, copies, stairs, noise=0.0):
+    """BOX above, and below it one copy for each (lengths kept, where), drawn as walls or as lines; `noise`: metres of upper line that lie on nothing below."""
+    above, low = ring(BOX), [w for keep, by in copies for w in cut(BOX, keep, by)]
+    st, below = [STAIR] if stairs else [], [move(STAIR, by) for by in stairs]
+    if kind == WALLS:
+        return Drawn(above, stairs=st), Drawn(low, stairs=below)
+    stray = [((-20 - 0.77 * i, -9.0 - 1.13 * i), (-20 - 0.77 * i + noise / 12, -9.0 - 1.13 * i)) for i in range(12)] if noise else []
+    return Drawn(IN_THE_ROOF, lines=[w[0] for w in above] + stray, stairs=st), Drawn(ring([(200, 200), (230, 200), (230, 217), (200, 217)]), lines=[w[0] for w in low], stairs=below)
+
+
+ALL = (10, 8, 10, 8)
+THIN = {WALLS: 0.0, AGAIN: 48.5}                                   # lines need 25%, walls 60%: the same two copies then stand on both sides of either
+
+
+@pytest.mark.parametrize("kind", [WALLS, AGAIN])
+def test_a_move_that_meets_every_row_is_sure_by_itself_or_by_the_staircase(kind):
+    assert near(lay(*plans(kind, [(ALL, MOVE)], [])))
+    got = lay(*plans(kind, [(ALL, MOVE), (ALL, AWAY)], [AWAY]))
+    assert near(got, AWAY) and got.by == f"{kind}, and {STAIRCASE}"
+
+
+@pytest.mark.parametrize("kind", [WALLS, AGAIN])
+@pytest.mark.parametrize("stairs", [[], [MOVE]])
+def test_row_1_too_small_a_share_is_a_question(kind, stairs):
+    few = NEXT if kind == WALLS else (5.2, 4.2, 5.2, 4.2)
+    assert lay(*plans(kind, [(few, MOVE)], stairs, 2 * THIN[kind])).shift is None
+
+
+@pytest.mark.parametrize("kind", [WALLS, AGAIN])
+@pytest.mark.parametrize("stairs", [[], [MOVE]])
+def test_row_2_one_place_across_is_a_question(kind, stairs):
+    got = lay(*plans(kind, [((10, 8, 0, 8), MOVE)], stairs))
+    assert got.shift is None and "one place only" in got.why
+
+
+def test_row_2_holds_for_the_move_the_staircase_picks_among_lines():       # among walls: the case with the stub of 1 m above
+    got = lay(*plans(AGAIN, [(ALL, MOVE), ((10, 8, 0, 8), AWAY)], [AWAY], 66.0))      # so much line on nothing brings the two within 10 points
+    assert got.shift is None and got.share - got.next_share < 0.10
+
+
+@pytest.mark.parametrize("kind", [WALLS, AGAIN])
+@pytest.mark.parametrize("stairs", [[], [MOVE]])
+def test_row_3_the_next_move_within_ten_points_is_a_question_though_it_is_too_small_itself(kind, stairs):
+    got = lay(*plans(kind, [(FIRST, MOVE), (NEXT, AWAY)], stairs, THIN[kind]))
+    least = 0.60 if kind == WALLS else 0.25
+    assert got.share >= least > got.next_share > got.share - 0.10 and got.shift is None
+
+
+@pytest.mark.parametrize("kind", [WALLS, AGAIN])
+def test_row_3_a_staircase_that_fits_a_second_close_move_settles_nothing_though_that_one_is_too_small(kind):
+    copies = [(FIRST, MOVE), (FIRST, FAR), (NEXT, AWAY)]
+    assert near(lay(*plans(kind, copies, [MOVE], THIN[kind])))
+    assert lay(*plans(kind, copies, [MOVE, AWAY], THIN[kind])).shift is None
+
+
+@pytest.mark.parametrize("kind", [WALLS, AGAIN])
+def test_a_staircase_never_brings_in_a_move_that_is_far_behind(kind):
+    assert near(lay(*plans(kind, [(ALL, MOVE), (NEXT, AWAY)], [AWAY])))

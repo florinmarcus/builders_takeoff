@@ -1316,7 +1316,7 @@ Run by the developer on walls as the finders offer them, the drawing's lines, an
 | F-007 first on ground | walls | 83%, 68% | 3 mm |
 | F-008 first on ground | walls | 61%, 47% | 3 mm |
 | F-008 second on first | walls | 92%, 65% | 3 mm |
-| F-009 first on ground | **asked** | 25%, no other | |
+| F-009 first on ground | **asked** | 25%, 19% | |
 | F-009 second on first | lines, then the staircase | 34%, 27% | 6 mm |
 | F-011 first on ground | lines | 53%, 41% | 8 mm |
 | F-011 second on first | lines, then the staircase | 31%, 27% | 14 mm |
@@ -1327,7 +1327,16 @@ Run by the developer on walls as the finders offer them, the drawing's lines, an
 | P-011 first on ground | lines | 45%, 34% | 11 mm |
 | P-012 first on ground | lines, then the staircase | 44%, 44% | 4 mm |
 
-- **Without the stairs' words, 7 of 15** (walls and lines alone), none wrong.
-- **Plans of two different houses, 200 pairs, reading 1:** the first rules placed 4 of them, which they never should. One rested on one short wall each way; three on a staircase that chose among 50 to 130 moves that laid almost nothing. The two rules added for that (two places each way; 25% of the lines) were chosen on these same pairs, so "now none" is no proof.
+**Against the list's old corner count**, given the same walls as the finders offer them. That is not how the list used it (outside walls held only), so this compares the rules, not two lists:
+
+| | Old corner count | The new finder |
+|---|---|---|
+| 15 pairs of one house: right, wrong, asked | 14, **1** (P-012, 3.4 m out, called sure), 0 | 13, 0, 2 |
+| 200 pairs of two different houses: placed, though none should be | **151** | 0 |
+
+- **Asked now and not before: 2 of the 15**, F-005's second floor and F-009's first; the old count had both right. The other way: P-012 was wrong and is right.
+- **"0 of 200" is no proof.** The first rules placed 4. Two rules were added for that, walls at two places each way and 25% of the lines, and chosen on these same pairs, reading 1.
+- **Without the stairs' words, 7 of 15** by the first build (walls and lines alone), none wrong.
+- **Three reviews by hand said "fix first"** on the first build. Two found the staircase's way round a check, so every proposal now goes through one table. No pair of the 15 changed by it, nor any of the 200.
 - **F-008's first floor is close to the limit:** 61% where 60% is needed. F-011's second floor rests on 31% and a staircase that chose among 25 moves.
-- **Not run:** `bim/joblist` on the real houses, the rooms, the nine-house score.
+- **Not run:** `bim/joblist` on the real houses (mark c), the rooms, the nine-house score.

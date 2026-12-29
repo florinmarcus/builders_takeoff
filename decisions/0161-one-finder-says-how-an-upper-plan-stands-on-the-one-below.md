@@ -22,11 +22,11 @@ Each storey is drawn in its own place on its own sheet. The list laid two storey
 1. One finder in the BIM model's geometry gives the move, from lengths of wall that lie on each other, not corners. The list calls it; there is no second one.
 2. Where the walls give under 60%, the long lines both drawings have are scored the same way. A weaker basis of its own, and the answer names the lines.
 3. A staircase on both plans only chooses between close moves. It never makes one.
-4. No clear move is a question. A turned plan is a question.
+4. Every move, whoever proposes it, must meet one table of conditions, checked in one place. A row not met is a question; so is a turned plan.
 
 ## Consequences
 
 - On 15 pairs of ten known houses, 13 are placed and right, none is wrong, 2 are questions. All ten were known; nothing is proved on a new house.
 - The first rules placed 4 of 200 pairs of plans that are not of one house. Two rules were added for that, chosen on the same pairs.
 - Ten of the 13 rest on lines, not walls. Better walls would move them to the stronger basis.
-- The old corner count is gone from the list. A pair it placed by four corners may now be a question.
+- The old corner count is gone from the list. A pair it placed by four corners may now be a question: 2 of the 15, given the same walls as drawn. On those walls the old count was sure and 3.4 m out on one pair, and placed 151 of the 200 pairs that are not of one house.
