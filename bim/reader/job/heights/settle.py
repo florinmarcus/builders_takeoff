@@ -20,6 +20,7 @@ from bim.reader.job.heights.sums import Sum, floor_to_floor, level, work_out
 
 SAME_M = 0.010                # two looks
 AGAINST_M = 0.025             # two sheets
+ONLY_ITS_FLOOR = "its floor level"
 NOT_SURE, DISAGREE, NOT_PRINTED = CAUSES = ("not sure", "sheets disagree", "not printed")
 
 
@@ -100,8 +101,10 @@ def settle(storey: str, rooms: Sequence[Room], looks: Sequence[dict], numbers: M
     ups = [floor_to_floor(k, numbers) if (k := x["storey"].get("floor_to_floor") or {}).get("id") else None for x in looks]
     out.floor_to_floor = _agreed(*ups)
     out.floor_picks, out.above_picks, out.span_picks = _picked_levels(looks, numbers)
-    if (not out.floor and any(x["storey"].get("floor") for x in looks)) or (not out.floor_to_floor and any(ups)):
+    if not out.floor_to_floor and any(ups):
         out.asked.append(Asked(NOT_SURE, (), "its floor level, or the height from floor to floor"))
+    elif not out.floor and any(x["storey"].get("floor") for x in looks):
+        out.asked.append(Asked(NOT_SURE, (), ONLY_ITS_FLOOR))
     return out
 
 

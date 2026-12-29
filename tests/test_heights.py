@@ -715,6 +715,25 @@ def test_where_a_storeys_level_clashes_no_floor_to_floor_ends_on_any_of_its_leve
     assert out["storeys"][0]["levels"]["floor_level"]["number"] == 0.0 and out["storeys"][1]["levels"]["floor_level"] is None
 
 
+def two_looks_at_a_floor(second_up):
+    """The first floor's two looks take its floor from two sheets, 0.19 m apart. Its floor to floor: the first look says 2.7 m, the second as given."""
+    none = {r.id: ("none", "") for r in ROOMS}
+    numbers = {**NUMBERS, "S2.L4": num("S2.L4", 2.89, "FFL 2.890")}
+    looks = look({}, none, floor="S1.L2", up=pick("S1.V2")), look({}, none, floor="S2.L4", up=second_up)
+    return hand_on([(settle("First floor", ROOMS, looks, numbers), ROOMS, 50)])
+
+
+def test_a_level_two_sheets_print_is_asked_once_not_also_as_not_sure():
+    assert [q["cause"] for q in two_looks_at_a_floor(pick("S1.V2"))["questions"]] == ["sheets disagree"]
+    assert [q["cause"] for q in two_looks_at_a_floor(None)["questions"]] == ["not sure", "sheets disagree"]      # its floor to floor is in doubt too: another thing
+
+
+def test_what_was_settled_is_written_as_it_is_handed_on():
+    got = two_storeys("S2.L4")
+    assert [s["floor_to_floor"] for s in got["settled"]] == [None, None] and got["settled"][1]["floor"] is None
+    assert [q["cause"] for q in got["settled"][1]["asked"]] == ["sheets disagree"]
+
+
 def test_a_floor_to_floor_of_one_printed_number_needs_no_empty_list():
     got = settle("Ground floor", ROOMS, both({}, {r.id: ("none", "") for r in ROOMS}, floor="S1.L1", up={"id": "S1.V2"}), NUMBERS)
     assert got.floor_to_floor.metres == 2.7 and got.above_picks == () and [x.id for x in got.floor_picks] == ["S1.L1"]

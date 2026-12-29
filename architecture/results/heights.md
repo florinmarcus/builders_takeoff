@@ -74,7 +74,7 @@ Five kinds, so it is not one house's style; but each kind comes from **one house
 ## Storey levels: not scored
 
 Floor levels came out for F-005, F-007 and F-011 (the others print none that code found), floor to floor for four houses. Nothing compared them with the sealed list. On F-005 two sheets print second floor
-levels 0.19 m apart; the AI said so in its doubts, but code asks no question about it (P475).
+levels 0.19 m apart; the AI said so in its doubts. Code asks about it since [W1.351](#two-levels-and-a-word-for-the-ceiling-w1351).
 
 ## Before the first mend
 
@@ -122,7 +122,22 @@ settled its saved answers of the last two readings again with the mended code: c
 lines. Those rules stand on drawn cases alone, and a house not seen is their first real test. The missed mark is as it was: F-011 84.6%, F-012 at most 4%.
 
 **A level less a level has never been scored.** None of the 297 heights the AI named used it. 312 of the pairs, all on F-005, still give a height though no word names a ceiling: the first level is an upstand's top or a
-"toe". That could be a wrong height with no question (P572). Not run: sums no look had picked.
+"toe". That could be a wrong height with no question: mended by W1.351, next. Not run: sums no look had picked.
+
+## Two levels, and a word for the ceiling (W1.351)
+
+The rules: [a ceiling's level](../design/heights.md#a-ceilings-level) and one storey's level on two sheets. The same saved answers settled again, code only, no new looks. Known houses only.
+
+| Mark | Result |
+|---|---|
+| a) of the 312 pairs on F-005 none is sure | held: 312 assumed, 0 sure; the other 1994 of the 2306 refused, as before |
+| b) a pair whose words do name a ceiling stays as it is | **nothing to test it on**: none of the 152 levels of the five houses has such a word, its own or beside it |
+| c) no room's height moves, no sure room lost | held: 93 / 94 of 123 sure; 297 heights, 152 levels and 445 texts the same |
+| d) F-005's second floor, 0.19 m apart, is one question; no other house gains more than one | held: one question about that level, with both numbers and sheets, in the place of a "not sure"; the other four houses gain none |
+| e) wrong called sure | 0 / 0 |
+
+- By that question F-005's first floor loses its floor to floor (2.8 m): it ends on one of the two levels.
+- **So the way "a level less a level" gives no sure height on any known house**, and what makes one sure stands on drawn cases alone. No look ever used it.
 
 ## Not done
 

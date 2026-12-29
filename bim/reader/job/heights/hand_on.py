@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
+from dataclasses import asdict
 
 from bim.reader.job.heights.floor_levels import compare_floor_levels
 from bim.reader.job.heights.settle import (
@@ -26,9 +27,10 @@ LEVELS = {NOT_SURE: "What is the storey's floor level, and its height from floor
 
 
 def hand_on(storeys: Sequence[tuple[Settled, Sequence[Room], float]]) -> dict:
-    """For each storey (what was settled, its rooms, its plan's scale); and the house's questions, one a cause."""
+    """For each storey (what was settled, its rooms, its plan's scale); the house's questions, one a cause; and what was settled, after one storey's levels were compared."""
     storeys = [(s, rooms, scale) for s, (_, rooms, scale) in zip(compare_floor_levels([s for s, _, _ in storeys]), storeys, strict=True)]
-    return {"storeys": [_storey(*x) for x in storeys], "questions": _questions([(s, {r.id: r.name for r in rooms}) for s, rooms, _ in storeys])}
+    return {"storeys": [_storey(*x) for x in storeys], "questions": _questions([(s, {r.id: r.name for r in rooms}) for s, rooms, _ in storeys]),
+            "settled": [asdict(s) for s, _, _ in storeys]}
 
 
 def _storey(s: Settled, rooms: Sequence[Room], scale: float) -> dict:
