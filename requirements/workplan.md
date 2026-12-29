@@ -119,7 +119,7 @@ becomes a question.
 | W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
 | W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | stopped by its own mark (29 Dec): 10 of 17 floors read whole, 85% needed; 113 of 124 layers right |
 | W1.334 | The draft take-off says each question once; no doubt from a "do not scale" note (P375) | developer | done (29 Dec): PR #245 |
-| W1.335 | The scale of each drawing on a sheet, proved on its own lines ([brief](briefs/W1.335.md)) | developer | written (29 Dec); marks (a), (b) and (e) missed, [the numbers](../architecture/design/bim-reader-job.md#page-scale); Florin said yes to the merge, PR #254 |
+| W1.335 | The scale of each drawing on a sheet, proved on its own lines ([brief](briefs/W1.335.md)) | developer | done (29 Dec): PR #254; marks (a), (b) and (e) missed, [the numbers](../architecture/design/bim-reader-job.md#page-scale); Florin said yes to the merge, PR #254 |
 | W1.336 | Rooms joined, split or cut at an open line | developer | started (29 Dec) |
 | W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
 | W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | done (29 Dec): PR #244 |
@@ -132,11 +132,13 @@ becomes a question.
 | W1.345 | Stairs tried again on the known houses, after W1.340 stopped | developer | started (29 Dec); Florin has looked at the ten worst stairs (W1.348) |
 | W1.346 | A wall whose faces are slightly uneven is held at its average, marked assumed, with one question a storey | developer | started (29 Dec) |
 | W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | done (29 Dec): PR #258 |
-| W1.348 | A missed mark goes to Florin as pictures before the piece stops (ADR 0156) | manager | this change (29 Dec) |
+| W1.348 | A missed mark goes to Florin as pictures before the piece stops (ADR 0156) | manager | done (29 Dec): PR #259 |
 | W1.349 | W1.336's rooms brought to main: a line on the floor never splits an open room | developer | started (29 Dec) |
 | W1.350 | A scale given by a person wins over a weak sign on the sheet, with the doubt said | developer | started (29 Dec); after W1.335 |
 | W1.351 | A height worked out from two levels needs a word for the ceiling | developer | not started; after W1.343 |
 | W1.352 | One staircase for each floor climbed, all its runs together, counted once though two plans draw it (Florin, 29 Dec) | developer | not started; after W1.353 |
 | W1.353 | Where an upper plan stands on the plan below (P430) | developer | designing (29 Dec) |
 | W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | not started; counted first |
-| W1.355 | A printed area that leaves low floor out is a note, never our number: the floor counts wall to wall (Florin, 29 Dec) | developer | not started; after W1.349 |
+| W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | not started; after W1.349 |
+| W1.356 | A wall runs on through an opening with a door in it, so the door is found | developer | counting first (29 Dec) |
+| W1.357 | What we compare with: our own independent measure, not the printed number (ADR 0160) | manager | this change (29 Dec) |
