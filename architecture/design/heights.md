@@ -114,7 +114,7 @@ flowchart TD
 
 - **Its own part:** between two numbers the words are parted at a comma or its like. With none, a text that starts with a number has its words after each number, and one that ends with a number has them
   before it. Else nobody can say: the words are in doubt for both. In "2400 floor to ceiling, 2700 floor to floor" the 2400 is taken and the 2700 refused.
-- **A limit is never a measurement**, whatever ceiling word stands with it, and goes into no sum either: min, max, at least, not less than, up to, "2300+", "2400 to 2700". It is the number's that it touches: in
+- **A limit is never a measurement**, whatever ceiling word stands with it, and goes into no sum and no storey's level either: min, max, at least, not less than, up to, "2300+", "2400 to 2700". It is the number's that it touches: in
   "ceiling 2400, min 2000 headroom" only the 2000 is a limit. One that touches no number and names no other thing counts for the whole text ("Minimum heights: ..."). "30 min" is a fire rating.
 - **Another thing:** joist, rafter, truss, slab, SSL, floor to floor, storey height, headroom, a head, sill, lintel, plate, eaves, ridge or parapet. A ceiling word does not clear it: "ceiling joists" is a joist. In a text whose own words for the number name nothing, such a word anywhere denies it.
 - **Refused is not forgotten:** a height named `against` a room's, whose text names a ceiling, still makes its question.

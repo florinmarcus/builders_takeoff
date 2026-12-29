@@ -281,6 +281,24 @@ def test_a_limit_or_a_range_is_never_a_measured_height_whatever_ceiling_word_sta
     assert "limit" in says(words, metres)
 
 
+LIMITS_BEFORE = ("min", "min.", "MINIMUM", "max", "Maximum", "at least", "at most", "not less than", "no more than", "greater than", "not exceeding", "up to", "over", "<", ">", "\u2265", "\u2264")
+LIMITS_AFTER = ("min", "min.", "minimum", "max.", "or more", "or greater", "at least", "varies", "+")
+
+
+@pytest.mark.parametrize("number", ["2300", "2300mm", "2300 mm", "2,300", "2.30", "2.30m", "2.300", "2.3m", "2.3 m"])
+def test_every_limit_word_counts_with_every_way_to_write_the_number(number):
+    """Among them "2.30 min": thirty minutes of fire would leave no limit there."""
+    texts = [t for w in LIMITS_BEFORE for t in (f"ceiling height {w} {number}", f"{w} {number} floor to ceiling", f"floor to ceiling, {w} {number}")]
+    texts += [t for w in LIMITS_AFTER for t in (f"ceiling height {number} {w}", f"{number} {w} floor to ceiling", f"ceiling {number} ({w})") if t[-3:] != "(+)"]
+    assert [t for t in texts if "limit" not in says(t, 2.3)] == []
+
+
+@pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
+def test_every_other_thing_counts_on_either_side_of_the_number(thing):
+    texts = (f"ceiling {thing} 2300", f"2.30m ceiling {thing}", f"{thing} 2300 ceiling", f"ceiling 2300 ({thing})", f"ceiling 2300, {thing}", f"{thing}: 2,300 to ceiling", f"15mm board, ceiling 2300 {thing}")
+    assert [t for t in texts if "not floor to ceiling" not in says(t, 2.3)] == []
+
+
 @pytest.mark.parametrize("words, metres", [
     ("2650 U/S of ceiling joists", 2.65), ("CEILING JOISTS 2650", 2.65), ("SSL to ceiling 2600", 2.6), ("2100 headroom to ceiling", 2.1), ("ceiling 2600 (u/s of rafters)", 2.6), ("ceiling 2600, to u/s of slab", 2.6),
     ("ceiling zone, ground floor to first floor 2700", 2.7), ("2700 floor-to-floor (ceiling by others)", 2.7), ("finished floor to finished floor 2700 incl. ceiling", 2.7), ("ceiling to storey height 2700", 2.7),
@@ -419,6 +437,12 @@ def test_the_storeys_levels_come_from_both_looks_and_a_floor_to_floor_that_is_no
     assert (got.floor.metres, got.floor.sheet, got.floor_to_floor.metres, got.floor_to_floor.basis) == (0.0, "sheet S1", 2.7, Basis.CALCULATED)
     other = settled(look({}, {"RM1": ("none", "")}, floor="S1.L1", up=up), look({}, {"RM1": ("none", "")}, floor="S1.L2", up={"id": "S1.V1", "less": []}), ROOMS[:1])
     assert other.floor is None and other.floor_to_floor is None and [q.cause for q in other.asked] == ["not sure"]
+
+
+def test_a_storeys_floor_level_printed_as_a_limit_is_asked_about():
+    numbers = {**NUMBERS, "S1.L8": num("S1.L8", 2.7, "FFL 2.700 MIN")}
+    got = settle("Ground floor", ROOMS[:1], both({}, {"RM1": ("none", "")}, floor="S1.L8"), numbers)
+    assert got.floor is None and [(q.cause, q.rooms) for q in got.asked] == [("not sure", ())]
 
 
 LESS_BOARD = "height less thicknesses"

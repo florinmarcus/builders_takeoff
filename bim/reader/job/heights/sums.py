@@ -45,7 +45,8 @@ def floor_to_floor(k: Mapping, numbers: Mapping[str, PrintedNumber]) -> Sum:
 
 def level(i: str, numbers: Mapping[str, PrintedNumber]) -> Sum:
     x = numbers[i]
-    return Sum(x.metres if x.kind == "L" else None, Basis.DIMENSIONED, _words(x), x.sheet, x.page, "" if x.kind == "L" else f"{x.text!r} is not a level")
+    refused = f"{x.text!r} is not a level" if x.kind != "L" else limited(x)
+    return Sum(None if refused else x.metres, Basis.DIMENSIONED, _words(x), x.sheet, x.page, refused)
 
 
 def _refused(way: str, first: PrintedNumber, less: list[PrintedNumber]) -> str:
