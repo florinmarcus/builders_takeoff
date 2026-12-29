@@ -376,6 +376,79 @@ def test_the_question_on_one_side_is_settled_by_yes_only_when_no_other_is_open()
         assert (x.quantity, x.basis) == (pytest.approx(24.24), basis)
 
 
+# ---- a printed height and a drop or slope seen (W1.366) -------------------------------------------------------
+
+def dropped(*rooms):
+    """The ground floor as read, and the look at the rooms calls these ceilings sloping or stepped."""
+    a = d.ground()
+    for x in a["rooms"].values():
+        if set(x["names"]) & set(rooms):
+            x["ceiling"] = "sloping or stepped"
+    return a
+
+
+def looked(m, *rooms):
+    """A height as the heights step hands it on: one printed number, which both its looks picked for these rooms."""
+    return replace(high(m, *rooms), printed=rooms)
+
+
+def test_a_printed_height_stands_against_a_bulkhead_seen_and_one_question_says_both():
+    # the garage: 17.8 x 2.4 less the door's 1.89 = 40.83, as with a flat ceiling; its wall P, 6.0 m, has its height again. The ceiling is the floor's area
+    held = one(dropped("Garage"), DOOR, [looked(2.4, "Garage"), high(2.4, "Kitchen", "Utility")])
+    assert areas(held) == areas(one(doors=DOOR, seen=[high(2.4)]))
+    room, asked = held.ids[G, "R3"], whole(held, "drop")
+    assert [x.text for x in asked] == [text("drop", "2.400")] and "2.400 m" in asked[0].text and set(asked[0].about) == {room, held.ids[G, "P"]}
+    assert not whole(held, "slopes") and room not in [i for x in whole(held, "ceiling") for i in x.about]
+    r = held.model.rooms[room]
+    assert (r.height.number, r.height.basis, r.ceiling, r.ceiling_told.basis) == (2.4, Basis.ASSUMED, "flat", Basis.ASSUMED) and held.model.questions[r.height.question].cause == asked[0].text
+    got = li.lines(held)
+    for x in (get(got, G, li.ROOM_WALLS, "Garage"), get(got, G, li.CEILING, "Garage"), get(got, G, li.WALL_GROSS), get(got, G, li.WALL_NET)):
+        assert x.basis is Basis.ASSUMED and asked[0].text in x.questions and not x.clear
+    assert "a drop or a slope is seen" in get(got, G, li.ROOM_WALLS, "Garage").how and SECTION in get(got, G, li.ROOM_WALLS, "Garage").sources
+    assert get(got, G, li.ROOM_WALLS, "Utility").known is Basis.BY_EYE
+    storey = one(dropped("Garage"), DOOR, [replace(high(2.4), printed=("Garage",))])                 # the storey has one height, and both looks picked it for this room too
+    assert areas(storey) == areas(held) and [x.text for x in whole(storey, "drop")] == [asked[0].text]
+
+
+@pytest.mark.parametrize(("seen", "asks"), [
+    ([high(2.4)], ()),                                                                               # one height for the storey, by eye: nobody said it of this room
+    ([high(2.4, "Garage")], ()),                                                                     # not one printed number of two looks: a sum, or a person's
+    ([], ()),                                                                                        # the heights step says sloping, or has no sure height
+    ([replace(high(2.4), printed=("Kitchen",))], ()),                                                # one for the storey, said of another room
+    ([looked(2.4, "Kitchen", "Utility")], ()),                                                       # a height, and of other rooms
+    ([looked(2.1, "Garage"), eye.Ceiling(("Garage",), "sloping or stepped", SECTION)], ()),          # a real slope with its low end printed, and a section says so
+    ([looked(2.1, "Garage")], (ask(1, ak.CEILING, "sloping", rooms=((G, "Garage"),)),)),             # or the estimator does
+    ([looked(24.0, "Garage")], ()),                                                                  # no height at all
+])
+def test_a_slope_stays_a_slope_where_no_printed_height_of_that_room_speaks_against_it(seen, asks):
+    held = one(dropped("Garage"), DOOR, seen, asks)
+    assert not whole(held, "drop") and held.model.rooms[held.ids[G, "R3"]].ceiling == "sloping or stepped"
+    assert (li.ROOM_WALLS, "Garage") not in areas(held) and whole(held, "slopes")[0].about == (held.ids[G, "R3"],)
+
+
+def test_a_printed_height_changes_nothing_in_a_room_nobody_called_sloping():
+    for a in (d.ground(), dropped("Utility")):                # flat or not said there; and a hall partly open above is a hole, not a drop
+        void = [eye.Hole("Bathroom", (2.9, 2.0), SECTION, (5.1, 0.0))]
+        before, now = (li.lines(house(a, doors=DOOR, seen_g=[f(2.4, "Garage", "Kitchen")], seen_f=void)) for f in (high, looked))
+        assert before == now
+
+
+def test_what_a_person_says_of_the_drop():
+    seen = [looked(2.4, "Garage"), high(2.4, "Kitchen", "Utility")]
+    first = run(read(dropped("Garage"), doors=DOOR, seen=seen))
+    asked, = (q for q in first.open if q.id == "drop")
+    assert len(asked.spots) == 1
+    for said, basis in (("yes", Basis.SAID), ("no", Basis.ASSUMED)):
+        x = get(run(read(dropped("Garage"), doors=DOOR, seen=seen), said={asked.spots[0].place: said}).lines, G, li.ROOM_WALLS, "Garage")
+        assert (x.quantity, x.basis) == (pytest.approx(40.83, rel=0.01), basis)
+
+
+def test_two_rooms_with_a_drop_are_one_question_with_two_places():
+    w = run(read(dropped("Garage", "Utility"), seen=[looked(2.4, "Garage", "Utility", "Kitchen")]))
+    asked, = (q for q in w.open if q.id == "drop")
+    assert len(asked.spots) == 2
+
+
 @pytest.mark.parametrize("by", ["section", "answer"])
 def test_no_wall_is_measured_beside_a_sloping_ceiling(by):       # the walls of the utility are: 4.10 x 2.4 = 9.84
     seen, asks = ([high(2.4), eye.Ceiling(("Garage",), "sloping or stepped", SECTION)], ()) if by == "section" else ([high(2.4)], (ask(1, ak.CEILING, "sloping", rooms=((G, "Garage"),)),))
