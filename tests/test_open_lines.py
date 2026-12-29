@@ -9,7 +9,16 @@ from bim.bimmodel import Basis, BimModel, RoomIn, Source, StoreyIn, Value, WallI
 from bim.bimmodel import geometry as g
 from bim.bimmodel.quantities import floor_area
 from bim.bimmodel.regions import ClosingLine, Pier, empty_regions, free_ends, region_at
-from bim.reader.job.open_lines import Printed, Split, along_walls, open_lines, splits
+from bim.reader.job.doors import Swing
+from bim.reader.job.open_lines import (
+    Printed,
+    Split,
+    along_walls,
+    not_held,
+    open_lines,
+    sign_at,
+    splits,
+)
 
 SRC = Source("made up", 1, "drawn by code")
 
@@ -155,6 +164,48 @@ def test_an_open_line_across_two_spaces_parts_each_by_the_opening_it_has_there(o
     lines = [ClosingLine((0, 1.5), (5, 1.5), "open", "G1")]
     done = open_lines(list(model.walls.values())[::order], lines, (), print_at((1, 0.5, 7.5), (1, 2.5, 4.5), (4, 2.5, 2.85)))
     assert sorted(areas(done)) == [2.85, 12.0]
+
+
+@pytest.mark.parametrize("names", [((2, 0.5, 4.61), (2, 2.5, 4.3)), ((2, 0.5, None),)])
+def test_a_line_with_a_sign_of_a_wall_on_it_stays_and_is_named(names):
+    """W1.349: over 2 m and called open; or beside a space with no name. Something the reader saw there is no wall held."""
+    model, _ = held(*ring(3, 3), (0, 0.9, 1.5, 1.6))
+    walls, lines = list(model.walls.values()), opened(model)
+    done = open_lines(walls, lines, (), print_at(*names), seen=lambda s: "a wall was traced there")
+    assert areas(done) == [4.61, 4.3] and done.gone == ()
+    assert [(k.line.id, k.why) for k in done.kept] == [("G1", "a wall was traced there")]
+    assert open_lines(walls, lines, (), print_at(*names), seen=lambda s: None).kept == ()
+
+
+def test_two_spaces_with_a_sign_on_one_of_their_lines_stay_two():
+    """Two ways round a wall that stands free, each over 2 m; a sign on one of them."""
+    model, _ = held(*ring(7, 3), (3.0, 4.0, 1.5, 1.6))
+    walls, lines = list(model.walls.values()), opened(model)
+    assert len(lines) == 2
+    left = open_lines(walls, lines, (), print_at((2, 0.5, None), (2, 2.5, None)), seen=lambda s: "a door" if s[0][0] < 3.5 and s[1][0] < 3.5 else None)
+    assert len(left.regions) == 2 and len(left.kept) == 1
+    assert len(open_lines(walls, lines, (), print_at((2, 0.5, None), (2, 2.5, None))).regions) == 1
+
+
+@pytest.mark.parametrize(("body", "there"), [
+    (((1, 1.45), (2, 1.45), (2, 1.65), (1, 1.65)), True),            # along it
+    (((2, 1.0), (2.1, 1.0), (2.1, 2.0), (2, 2.0)), True),            # across it
+    (((3.05, 0), (3.2, 0), (3.2, 3), (3.05, 3)), True),              # where it ends
+    (((1, 1.8), (2, 1.8), (2, 1.9), (1, 1.9)), False)])              # beside it
+def test_a_wall_seen_and_not_held_is_a_sign_where_the_line_meets_it(body, there):
+    assert (sign_at(((0.9, 1.55), (3, 1.55)), {"L1": body}, (), 0.08) is not None) is there
+
+
+def test_a_wall_seen_twice_is_no_wall_that_is_not_held():
+    model, _ = held((0, 3, 1.5, 1.6))
+    faces = {"double": (((0.1, 1.49), (3.1, 1.49)), ((0.1, 1.61), (3.1, 1.61))), "runs on": (((2.5, 1.5), (5, 1.5)), ((2.5, 1.6), (5, 1.6)))}
+    assert list(not_held(faces, list(model.walls.values()))) == ["runs on"]
+
+
+@pytest.mark.parametrize(("hinge", "shut", "there"), [((1, 1.5), (1.8, 1.5), True), ((1, 1.5), (1, 0.7), False), ((1, 0.9), (1.8, 0.9), False)])
+def test_a_door_that_shuts_along_the_line_is_a_sign(hinge, shut, there):
+    leaf = Swing(hinge, 0.8, (shut, (hinge[0], hinge[1] + 0.8)), ())
+    assert (sign_at(((0.9, 1.55), (3, 1.55)), {}, [leaf], 0.08) is not None) is there
 
 
 def test_an_open_space_never_runs_out_through_a_missing_wall():

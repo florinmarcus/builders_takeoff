@@ -47,11 +47,13 @@ from bim.reader.job.ends import CLOSED, run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.layers import join, layered
 from bim.reader.job.left_open import left_open
+from bim.reader.job.open_lines import not_held as walls_not_held
 from bim.reader.job.open_lines import (
     Printed,
     along_walls,
     fits,
     open_lines,
+    sign_at,
     splits,
 )
 from bim.reader.job.ring import shut as shut_ring
@@ -392,7 +394,12 @@ def main(config: Path, run: Path) -> None:
         return up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2))
     other = [place(t) for _, t in (*printed.unsure, *printed.lone_areas)]
     # W1.244, W1.336: a line of ours cuts no room the sheet says is whole, and none where nothing stands there
-    opened = open_lines(list(walls.values()), closing, piers, says, screens)
+    # W1.349: but it stays, and is asked about, where a wall was seen that is not held, or a door is drawn
+    drawn = sheet.lines(found["scale"])
+    leaves = swings(drawn)
+    unheld = walls_not_held({**{i: (w.face_a, w.face_b) for i, w in refused}, **{
+        t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}, list(walls.values()))
+    opened = open_lines(list(walls.values()), closing, piers, says, screens, lambda s: sign_at(s, unheld, leaves, END_MM * k))
     regions = opened.regions
     outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
     # W1.337: a text the AI cannot tell is the name, with a question, of a space that prints no other
@@ -424,6 +431,9 @@ def main(config: Path, run: Path) -> None:
                         f"The areas printed in it come to {given:g} m2, which {'agrees' if fits(r.area, given) else 'does not agree'}")
                     + ". Is it one room?", f"RG{i + 1}")
             unproven.setdefault(i, q)
+    for why, sides in {(x.why, x.sides): None for x in opened.kept}:
+        ids = [f"RG{i + 1}" for i in sides]
+        ask(f"{' and '.join(ids)}: no wall is held between them, but {why}. Is it open there, or do they stay two?", *ids)
     named = [len(read_in(r)[1]) > 0 for r in regions]
     for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
         if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
@@ -445,11 +455,10 @@ def main(config: Path, run: Path) -> None:
                 unproven.setdefault(i, q)
     # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
     # large the whole is, not that it is one room. No name, or two, is a question already
-    drawn = sheet.lines(found["scale"])
     spaces = {f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)}
     second, asked = second_space.ask(spaces,
                                      {f"RG{i + 1}": [n.name for n in read_in(r)[1]] for i, r in enumerate(regions)},
-                                     [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, swings(drawn), sheet.ink(found["scale"]), ask)
+                                     [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, leaves, sheet.ink(found["scale"]), ask)
     for i in range(len(regions)):
         if f"RG{i + 1}" in asked:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
@@ -565,7 +574,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
+           "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

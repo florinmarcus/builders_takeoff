@@ -20,11 +20,12 @@ Until now only a printed area could take a line of ours away, and most sheets pr
 1. A line of ours that closes no opening in a wall stands on nothing. With no area printed beside it, it does not part a room from a space where nothing is printed, whatever word the AI gave the gap.
 2. A space ends at walls. Where the AI says two sides are open to each other and they share over 2 m of the line, it never parts them, whatever is printed on either side: one space, all names, held against the sum of the areas printed in it. With
    one missing, nothing is compared.
-3. What is joined so is always held as assumed, with one question, also where the sum agrees. The danger is a wall we missed: then two rooms are one, and marked.
-4. A traced wall that no straight line gives is measured on two drawn arcs round one centre, and offered as short straight walls, each within 5 mm of its arc. The BIM model holds straight walls only, and none of
+3. A line stays, and is asked about, where a wall was seen that is not held or a door is drawn (the manager's rule, 29 Dec: on one known floor a refused wall stood there and three rooms became one).
+4. What is joined so is always held as assumed, with one question, also where the sum agrees. The danger is a wall we missed: then two rooms are one, and marked.
+5. A traced wall that no straight line gives is measured on two drawn arcs round one centre, and offered as short straight walls, each within 5 mm of its arc. The BIM model holds straight walls only, and none of
    its checks changes.
 
-5. A space with a void in it, by the word or by a crossed box over 1 m2, is never held as sure: it asks whether there is floor there. Rule 1 made a landing whole round its void, wrong and silent.
+6. A space with a void in it, by the word or by a crossed box over 1 m2, is never held as sure: it asks whether there is floor there. Rule 1 made a landing whole round its void, wrong and silent.
 
 ## Not chosen
 

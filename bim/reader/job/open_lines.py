@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
@@ -19,9 +19,12 @@ from bim.bimmodel.regions import (
 )
 from bim.bimmodel.room_rules import AREA_PCT, FIT_M, TOUCH_M
 from bim.bimmodel.rules import PARALLEL_DEG
+from bim.reader.job.doors import ALONG_DEG, Swing
+from bim.reader.job.doors import BESIDE_M as DOOR_OFF_M
 
 DOORS_M = 2.0                 # an opening in a wall is no wider than this: two door leaves of 1 m, open
 GAPS = ("open", "other", "assumed")      # the edges a line across a gap makes
+LOOKS = 20                    # a wall seen twice is looked at in as many places along it
 BESIDE_M = 0.01              # this far across an open edge is the space on its other side
 
 
@@ -48,17 +51,27 @@ class Split:
 
 
 @dataclass(frozen=True)
+class Kept:
+    """A line that would go, but for a sign of a wall or a door on it. `sides`: the two spaces, by place in the list; `why`: the sign."""
+    line: ClosingLine
+    sides: tuple[int, int]
+    why: str
+
+
+@dataclass(frozen=True)
 class Opened:
     """`gone`: the stretches of lines taken away. `joined`: those of them that no printed area proves (W1.336, W1.349)."""
     regions: tuple[Region, ...]
     gone: tuple[Line, ...]
     joined: tuple[Line, ...] = ()
+    kept: tuple[Kept, ...] = ()
 
 
 def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Sequence[Pier],
-               printed: Callable[[Region], Printed], standing: Sequence[ClosingLine] = ()) -> Opened:
+               printed: Callable[[Region], Printed], standing: Sequence[ClosingLine] = (),
+               seen: Callable[[Line], str | None] = lambda _: None) -> Opened:
     """The spaces between the walls, once each line of ours that cuts a room is taken away there. `lines`: drawn by code from a wall's
-    end; `standing`: those that something on the paper stands for, never taken.
+    end; `standing`: those that something on the paper stands for, never taken. `seen`: the sign of a wall or a door on a stretch, if any.
     First what the sheet proves: the room alone does not fit its printed area, it and a nameless piece together do, and neither has
     another it would fit with. Then what no print settles (W1.336, W1.349): `_loose`."""
     lines, standing, gone, joined = list(lines), list(standing), [], []
@@ -74,9 +87,11 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
                       and not fits(o.area, said[k].area) and _shared(r, o, said_open)]
             whole += [(i, k) for k in beside if fits(regions[k].area + r.area, said[k].area)]
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
-        proven = sure is not None
-        if sure is None and (sure := _loose(regions, said, walls, lines)) is None:
-            return Opened(tuple(regions), tuple(gone), tuple(joined))
+        proven, kept = sure is not None, []
+        if sure is None:
+            sure, kept = _loose(regions, said, walls, lines, seen)
+        if sure is None:
+            return Opened(tuple(regions), tuple(gone), tuple(joined), tuple(kept))
         cut = [s for _, s in _shared(regions[sure[0]], regions[sure[1]], lines)]
         left = [piece for c in lines for piece in _without(c, cut)]
         if left == lines:                                     # nothing to take: never round again on the same lines
@@ -86,22 +101,53 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
         lines = left
 
 
-def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[Wall], lines: Sequence[ClosingLine]) -> tuple[int, int] | None:
-    """Two spaces with nothing between them but a line of ours that closes no opening in a wall. Where the AI calls it open and what the two
-    share of it is wider than any door, it never parts them, whatever is printed on either side (W1.349): a space ends at walls. Any other line goes only where no area
+def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[Wall], lines: Sequence[ClosingLine],
+           seen: Callable[[Line], str | None]) -> tuple[tuple[int, int] | None, list[Kept]]:
+    """Two spaces with nothing between them but a line of ours that closes no opening in a wall; and the lines that part two such spaces only
+    because a wall or a door was seen on one of them (W1.349). Where the AI calls it open and what the two share of it is wider than any
+    door, it never parts them, whatever is printed on either side (W1.349): a space ends at walls. Any other line goes only where no area
     is printed for either, and one of them has no name and nothing in it that could be one. A nameless space beside a room that is short
     of its printed area may be that room's: there it stays."""
     loose = [c for c in lines if not in_a_wall(c, walls)]
-    beside = [[(k, c, math.dist(*s)) for k, o in enumerate(regions) if k != i for c, s in _shared(r, o, loose)] for i, r in enumerate(regions)]
-    short = [s.area is not None and r.area < s.area and not fits(r.area, s.area) for r, s in zip(regions, said, strict=True)]
-    for i, near in enumerate(beside):
-        for k, c, wide in near:
-            if c.kind == "open" and wide > DOORS_M + FIT_M:
-                return i, k
-            nameless = [n for n in (i, k) if not said[n].names and not said[n].other]
-            if nameless and said[i].area is None and said[k].area is None and not any(short[m] for n in nameless for m, *_ in beside[n]):
-                return i, k
+    beside = {(i, k): shared for i, r in enumerate(regions) for k, o in enumerate(regions) if i < k and (shared := _shared(r, o, loose))}
+    short = {n for n, (r, s) in enumerate(zip(regions, said, strict=True)) if s.area is not None and r.area < s.area and not fits(r.area, s.area)}
+    kept = []
+    for (i, k), shared in beside.items():
+        nameless = [n for n in (i, k) if not said[n].names and not said[n].other]
+        free = nameless and said[i].area is None and said[k].area is None and not any(
+            n in pair and short & set(pair) - {n} for n in nameless for pair in beside)
+        if not free and not any(c.kind == "open" and math.dist(*s) > DOORS_M + FIT_M for c, s in shared):
+            continue
+        signs = [Kept(c, (i, k), why) for c, s in shared if (why := seen(s))]
+        if not signs:
+            return (i, k), []
+        kept += signs
+    return None, kept
+
+
+def sign_at(stretch: Line, walls: Mapping[str, Sequence[Pt]], doors: Sequence[Swing], near: float) -> str | None:
+    """The sign on this stretch that something parts its two sides: one of these `walls`, seen and not held, each with its corners, lies on
+    it, crosses it or stands at its end, within `near`; or a door's leaf shuts along it."""
+    for i, body in walls.items():
+        if g.point_in(g.midpoint(*stretch), [body]) or min(g.segment_distance(stretch, (p, body[(n + 1) % len(body)])) for n, p in enumerate(body)) <= near:
+            return f"{i}, a wall the reading saw, stands there and is not held"
+    if any(g.angle_between_deg(stretch, (d.hinge, shut)) <= ALONG_DEG and max(g.distance_to_segment(p, stretch) for p in (d.hinge, shut)) <= DOOR_OFF_M
+           for d in doors for shut in d.ends):
+        return "a door is drawn that shuts there"
     return None
+
+
+def not_held(seen: Mapping[str, tuple[Line, Line]], held: Sequence[Wall]) -> dict[str, tuple[Pt, ...]]:
+    """The corners of the walls `seen`, each by its two faces, that are not in the BIM model; one that lies for half its length or more in walls
+    that are held is one of those, seen twice, and no wall of its own."""
+    bodies = [[(*w.face_a, *w.face_b[::-1])] for w in held]
+    out = {}
+    for i, (a, b) in seen.items():
+        middle = g.midpoint(a[0], b[0]), g.midpoint(a[1], b[1])
+        looks = [_point(middle, g.length(middle) * (n + 0.5) / LOOKS) for n in range(LOOKS)]
+        if 2 * sum(any(g.point_in(p, body) for body in bodies) for p in looks) < LOOKS:
+            out[i] = (*a, *b[::-1])
+    return out
 
 
 def _shared(r: Region, o: Region, lines: Sequence[ClosingLine]) -> list[tuple[ClosingLine, Line]]:
@@ -240,4 +286,4 @@ def _point(line: Line, t: float) -> Pt:
     return (line[0][0] + d[0] / n * t, line[0][1] + d[1] / n * t)
 
 
-__all__ = ["DOORS_M", "across", "Opened", "Printed", "Split", "along_walls", "in_a_wall", "open_lines", "splits"]
+__all__ = ["DOORS_M", "across", "Kept", "Opened", "Printed", "Split", "along_walls", "in_a_wall", "not_held", "open_lines", "sign_at", "splits"]

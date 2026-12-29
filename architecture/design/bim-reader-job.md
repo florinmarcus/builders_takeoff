@@ -777,12 +777,15 @@ flowchart TD
     line["a line of ours at a gap, cut where the<br/>space on either side of it changes"] --> both{"does the AI say open between rooms, does a room not<br/>fit its printed area alone, but fit it together with<br/>a nameless space, and has neither<br/>another it would fit with?"}
     both -- "yes" --> gone["that stretch goes:<br/>one room, proven"]
     both -- "no" --> wide{"does the AI say open between rooms,<br/>and is the stretch the two sides<br/>share over 2 m?"}
-    wide -- "yes, whatever is printed" --> joined["the stretch goes: one space with all its names,<br/>held as assumed; one question with its m2<br/>and the sum of the areas printed in it"]
+    wide -- "yes, whatever is printed" --> sign{"was a wall seen on it that is not held,<br/>or is a door drawn that shuts along it?"}
+    sign -- "no" --> joined["the stretch goes: one space with all its names,<br/>held as assumed; one question with its m2<br/>and the sum of the areas printed in it"]
     wide -- "no" --> wall{"does it close an opening in a wall:<br/>2 m or less, a wall that runs its way<br/>ending at both its ends?"}
     wall -- "yes" --> stays["the line stays"]
     wall -- "no: it stands<br/>on nothing" --> named{"is no area printed on either side, and<br/>nothing at all on one: no name,<br/>no text without a place?"}
-    named -- "yes" --> joined
+    named -- "yes" --> sign
     named -- "no" --> stays
+    sign -- "yes" --> asked["the line stays, and one question says what was<br/>seen there: is it open, or do they stay two?"]
+    asked --> stays
     stays --> check{"each room beside it: is an area or size<br/>printed for it?"}
     check -- "yes" --> area["the BIM model's room-area check:<br/>agrees: held as sure;<br/>disagrees: held as assumed"]
     check -- "no" --> mark["held as assumed (W1.245);<br/>one question for each line"]
@@ -794,15 +797,18 @@ flowchart TD
 - **A space ends at walls, so an open line over 2 m parts nothing (W1.349, Florin's rule).** A kitchen and a living room with no wall between them are one space and keep both names, as [measured](measuring.md) for open plan rooms.
   An area printed for one side, or for both, is no reason to keep the line, even where each side fits its own. The space is held against the **sum** of the areas printed in it, and its question says whether that agrees within 5%.
   Where one of the names prints no area, nothing is compared, and the question says so.
+- **But a sign of a wall or a door keeps the line (W1.349).** On P-011 a wall was traced where two such lines ended, and the BIM model refused it (its faces are not parallel): the rule above made three spaces one. So the line stays, and is asked about,
+  where a wall the reading saw and does not hold, refused or not measured, lies on the stretch, crosses it or stands at its end, within 1.6 mm on paper (`END_MM`, how far off a traced end may be); or where a door's leaf shuts along it. A wall that lies
+  for half its length or more in held walls is one of those seen twice, and no sign. One sign on any stretch keeps every line between those two spaces. Asked also where both sides fit their printed areas.
 - **What counts is the stretch the two spaces share,** not the length of the line. A line may run on past the end of a wall that comes down to it: 3 m open on one side of that wall and 1.9 m on the other are two openings.
 - **A nameless space beside a room short of its printed area stays apart** at a line of 2 m or less, or one the AI does not call open: it may be that room's.
 - **Only the stretch two spaces share goes.** A long line may have one space on this side and two behind it, one of them with its area printed: the stretch beside that one stays.
-- **Weighed, not built: more that would keep a line.** Any text at all in the nameless space, or a door that swings in it. Together they undo 7 of the 9 rooms mended on known floors, for what they read there is door tags, notes and the room's own
+- **Weighed, not built: more that would keep a line.** Any text at all in the nameless space, or a door that swings anywhere in it, not on the line. Together they undo 7 of the 9 rooms mended on known floors, for what they read there is door tags, notes and the room's own
   entrance door. Every joined space is assumed and asked about, so a wrong join is never silent. Fittings are not looked for.
 - **2 m.** On known floors the openings that stand in a wall are 0.88 to 1.56 m wide on four houses; the next ones are 2.43 m and more, on two. **A known limit:** a cupboard with no name behind an opening of 2.1 m becomes part of the room, assumed and asked about.
 - **Known to be wrong, and kept for now (P612):** a gap in a wall with no door in it does not split a room (Florin, 29 Dec). Here a line of 2 m or less stays between two names or beside a printed area, door or not. Three houses have a
   sliding door in just such a gap, 0.90 m wide, and there the two are real rooms. Such a door is found where the wall is held through the opening, and lost where a reading stops the wall there. So two spaces and a question is the safe answer until that is mended.
-- **The danger:** where the reader missed a wall, the line was the only thing between two rooms, and now they are one. So nothing joined this way is ever held as sure, and the question says where to look.
+- **The danger:** where the reader never saw a wall, and no door is drawn in it, the line was the only thing between two rooms, and now they are one. So nothing joined this way is ever held as sure, and the question says where to look.
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
 - **At 2 m or less, where an area is printed, only it can take a line away.** Such a line between two named rooms stays, also where both areas say it is in the wrong place: `room-area` then marks both rooms.
 - **One room, one space.** Where a space would make two rooms whole, or two spaces would each make the same room whole, nobody knows which: every line of 2 m or less stays.
@@ -816,7 +822,7 @@ flowchart TD
 - **An edge that lies along a held wall names that wall.** An open line, an assumed line or a pier's side may run along a wall's face or end, within the 10 mm of
   `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape. An edge with no length to the BIM model (two walls' corners rounded to the grid) is left
   out: one such scrap refused the whole room (`room-closed`).
-- **Nothing goes in silence.** The stretches taken away are listed in the run (`open_stretches_gone`; those no print proves, `joined_not_proven`).
+- **Nothing goes in silence.** The lines kept by a sign are listed too (`open_kept_by_a_sign`). The stretches taken away are listed in the run (`open_stretches_gone`; those no print proves, `joined_not_proven`).
 - **Limits.** Only a room and one nameless space are tried at a time: where neither of two nameless spaces makes the room whole by itself, it stays cut, and marked. That is where an area is printed.
 
 <a id="two-looks"></a>

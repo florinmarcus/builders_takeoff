@@ -140,15 +140,36 @@ def test_an_open_space_with_two_names_is_one_and_is_held_against_the_sum_of_its_
     assert asked["elements"] == [room["region"]] and says in asked["cause"]
 
 
-def test_two_rooms_wrongly_joined_with_a_door_between_them_are_asked_about(tmp_path):
-    """W1.336: the reader took the first metre of a wall and missed the rest, with its door. The two rooms are one, which is wrong, and never silent."""
+WEDGE = ((1.5, 2.0), (4.5, 2.0)), ((1.5, 2.1), (4.5, 2.4))                   # 100 mm thick at one end, 400 at the other: no wall the BIM model takes
+
+
+@pytest.mark.parametrize("sign", ["refused", "not measured", "door"])
+def test_an_open_line_with_a_wall_seen_or_a_door_on_it_joins_nothing_and_asks(tmp_path, sign):
+    """W1.349: P-011's case. The two printed areas fit, so without a question it would be silent."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    leaf = [(2 + 0.8 * math.cos(t * math.pi / 24), 2.05 + 0.8 * math.sin(t * math.pi / 24)) for t in range(13)]
+    drawn = {"refused": WEDGE, "not measured": (), "door": [*pairwise(leaf), ((2, 2.05), (2, 2.85))]}[sign]
+    traces = [nib] if sign == "door" else [nib, WEDGE]
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *drawn], words=[("Kitchen", (4, 3)), ("10.0 m2", (2, 0.42)), ("9.5 m2", (4, 2.82))], traces=traces)
+    assert [x["rule"] for x in got["not_held"]] == {"refused": ["faces-parallel"], "not measured": ["not measured"], "door": []}[sign]
+    assert sorted(r["names"] for r in got["rooms"].values()) == [["Bedroom"], ["Kitchen"]] and got["joined_not_proven"] == []
+    asked, = (q for q in got["questions"] if "Is it open there" in q["cause"])
+    assert {r["region"] for r in got["rooms"].values()} == set(asked["elements"]) and ("a door" if sign == "door" else "T2") in asked["cause"]
+
+
+def test_two_rooms_with_a_missed_wall_between_them_stay_two_by_its_door_and_without_one_are_asked_about(tmp_path):
+    """W1.336, W1.349: the reader took the first metre of a wall and missed the rest. Its door says that something parts them; with no door drawn the two are
+    one, which is wrong, and never silent."""
     nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
     missed = [((1.8, 2), (5, 2)), ((1.8, 2.1), (5, 2.1)), ((1.8, 2), (1.8, 2.1))]
     leaf = [(1 + 0.8 * math.cos(t * math.pi / 24), 2.1 + 0.8 * math.sin(t * math.pi / 24)) for t in range(13)]
-    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *missed, *pairwise(leaf), ((1, 2.1), (1, 2.9))], traces=[nib])
-    room, = got["rooms"].values()
-    assert (room["names"], room["outline_basis"]) == (["Bedroom"], "assumed") and len(got["joined_not_proven"]) == 1
-    assert [q["elements"] for q in got["questions"] if "is held as one space" in q["cause"]] == [[room["region"]]]
+    for n, door in enumerate(([], [*pairwise(leaf), ((1, 2.1), (1, 2.9))])):
+        (at := tmp_path / str(n)).mkdir()
+        got = read(at, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *missed, *door], traces=[nib])
+        rooms = {tuple(r["names"]): r for r in got["rooms"].values()}
+        assert set(rooms) == ({(), ("Bedroom",)} if door else {("Bedroom",)}) and {r["outline_basis"] for r in rooms.values()} == {"assumed"}
+        asked, = (q for q in got["questions"] if ("Is it open there" if door else "is held as one space") in q["cause"])
+        assert set(asked["elements"]) == {r["region"] for r in rooms.values()} and len(got["joined_not_proven"]) == (not door)
 
 
 def test_a_plain_room_is_sure(tmp_path):
