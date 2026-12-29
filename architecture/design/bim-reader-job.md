@@ -587,7 +587,7 @@ flowchart TD
 
 **3. The measuring** (`stair_labels.py`). Every limit below is a size of a house or of the pen, our own judgement where no source is named; none is taken from one job.
 
-- **A row is a run, or a stair with its turn; not yet a staircase.** Florin's rule (29 Dec 2026): a staircase is one object for each floor climbed, all its runs together, and a run is only a part of it. This code sees one plan at a time: it joins runs only where winders or a half landing are drawn between them, knows no storeys and gives no count. Two runs of one staircase can come out as two sure stairs (P555).
+- **A row is a run, or a stair with its turn; not yet a staircase.** Florin's rule (29 Dec 2026): a staircase is one object for each floor climbed, all its runs together, and a run is only a part of it. This code sees one plan at a time: it joins runs only where winders, a quarter landing or a half landing are drawn between them, knows no storeys and gives no count. Two runs of one staircase can come out as two sure stairs (P555).
   "Stair" in the rules below means what one row gives.
 - **As many stairs as rows.** The longest row of treads is one stair. The treads left are tried again, until fewer than four are left or they make no row. Each stair has its own outline, sign, doubts and question. Two rows whose ends stand within 1.6 m (a landing) with nothing drawn between them: one stair or two? A doubt on both.
   The two looks are matched stair by stair (30% shared); one that a single look sees is a question. A stair that code alone is sure of, where neither look has one, is a question too. A place sees 1.5 m round it, so a stair may be found from two places: the one found at its own place stays (`once`).
