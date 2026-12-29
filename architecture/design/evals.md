@@ -18,7 +18,7 @@ flowchart LR
     skey --> plain
     key --> plain
     key -.-> gaps["gap score: hits,<br/>false confidence, noise<br/>(not built yet)"]
-    ours[("our draft take-off<br/>(BIM route: not built yet)")] -.-> judge
+    ours[("our draft take-off<br/>(BIM route: a workbook,<br/>not scored yet)")] -.-> judge
     ours -.-> plain
     drawn --> judge["pair judge, count once<br/>evals.judge_flow"]
     exp --> plain["plain judge<br/>evals.expected_judge"]

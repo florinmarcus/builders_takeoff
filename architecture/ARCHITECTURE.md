@@ -40,7 +40,7 @@ flowchart LR
 ```
 
 Runtime: [bim.md](design/bim.md), [bim-reader.md](design/bim-reader.md), [bim-model.md](design/bim-model.md),
-[model-calls.md](design/model-calls.md), [review-file.md](design/review-file.md). Development time:
+[draft.md](design/draft.md), [model-calls.md](design/model-calls.md), [review-file.md](design/review-file.md). Development time:
 [loop.md](design/loop.md), [gates.md](design/gates.md), [code-guidelines.md](design/code-guidelines.md), [testing.md](design/testing.md) (no fix
 without a failing flavour), [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md).
 
@@ -89,13 +89,15 @@ flowchart LR
     wq -.-> qty["quantities<br/>free of any standard"]
     gate -.-> ifc[("IFC file")]
     reader --> ifcr[("IFC file<br/>(first reader's own,<br/>test sheets only)")]
-    qty -.-> nrm["NRM mapping<br/>one rule id per line"]
-    nrm -.-> draft["draft take-off<br/>review file: takeoff/"]
-    draft --> scorer["scorer<br/>evals/, method/"]
+    qty -.-> list["the list of a job<br/>bim/joblist/"]
+    list --> nrm["NRM mapping, bim/draft/<br/>NRM 2 section per item,<br/>or 'not settled'"]
+    nrm --> draft["draft take-off<br/>one workbook"]
+    draft -. "does not fit yet (P320)" .-> rfile["review file: takeoff/"]
+    rfile --> scorer["scorer<br/>evals/, method/"]
     scorer --> ai["the AI calls<br/>ai/"]
     gates["gates, hooks,<br/>push review<br/>tools/"] --> repo[("every commit<br/>and push")]
     classDef todo stroke-dasharray: 5 5
-    class disc,qty,nrm,ifc,learn todo
+    class disc,qty,ifc,learn todo
 ```
 
 **Vector page or picture page.** A PDF page is drawn as lines (vector), is a picture (a scan, an image PDF), or both.
@@ -123,8 +125,9 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | Plain quantities from the BIM model: wall and opening areas, centre line, outer girth; partitions by type, floor and ceiling areas, inside doors by size | `bim/bimmodel/quantities.py` | walls and openings: [bim-model.md](design/bim-model.md#storeys-and-wall-heights-w1207); inside: [bim-model-inside.md](design/bim-model-inside.md#the-quantities) | yes; run on real floors for partitions, rooms and doors |
 | The list of a whole job: floors, ceilings, skirting, doors, wall lengths; wall areas where a height was read on a sheet (W1.293); questions, answers, not measured (W1.272) | `bim/joblist/` | [quantities.md](design/quantities.md) | yes, on buildings drawn by code; run on six real jobs beside our calibrated take-offs, no answers given: [bands, house by house](results/first-lists.md#whole-houses-beside-our-calibrated-take-offs-w1294-28-dec-2026) |
 | The questions on that list: who can answer, one at a time, what each answer changed, the job as if we had stopped sooner (W1.284) | `bim/joblist/questions.py`, `answers.py` | [questions.md](design/questions.md) | yes, on buildings drawn by code and one known house, where one person has answered twelve |
-| The rest of the quantities, then the NRM mapping | none | none: work plan W1.160 | no |
-| Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
+| Draft take-off: the list by NRM 2 work section, what is not measured, one workbook (W1.317) | `bim/draft/` | [draft.md](design/draft.md) | yes, for what the list holds, on buildings drawn by code; no real job yet |
+| The rest of the quantities | none | none: work plan W1.160 | no |
+| The review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; the draft [does not fit it yet](design/review-file.md#does-the-draft-fit) |
 | Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [golden-set.md](design/golden-set.md), [tech-golden.md](design/tech-golden.md) | yes |
 | Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [gates.md](design/gates.md); parking lot: [loop.md](design/loop.md) | yes |
 | Testing the reader: flavours, full circle, the two gates | `tests/`, `tools/real_run.py`, `tools/duplex_ai_run.py` | [testing.md](design/testing.md) | yes |
@@ -159,6 +162,7 @@ flowchart TD
     bim --> list["design/quantities.md<br/>the list of a whole job"]
     list --> asked["design/questions.md<br/>its questions and answers"]
     list --> how["design/measuring.md<br/>how we measure, beside NRM 2"]
+    list --> dr["design/draft.md<br/>the draft take-off"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
     arch --> rf["design/review-file.md"]
@@ -190,6 +194,7 @@ flowchart TD
 | [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
 | [design/questions.md](design/questions.md) | the questions of that list: who can answer which, the order, what each answer does, what it changed, and what fewer questions would have cost (W1.284) |
 | [design/measuring.md](design/measuring.md) | how we measure: where each thing starts and stops, what comes off, the NRM 2 section, what a room is, where we differ from NRM (W1.311) |
+| [design/draft.md](design/draft.md) | the draft take-off: the list by NRM 2 work section, what is not settled, what is not measured, the workbook (W1.317) |
 | [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
