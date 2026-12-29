@@ -167,7 +167,7 @@ flowchart TD
     arch --> calls["design/model-calls.md"]
     arch --> rf["design/review-file.md"]
     arch --> evals["design/evals.md"]
-    evals --> std["design/evals-standard.md<br/>is a change better?<br/>five steps"]
+    evals --> std["design/evals-standard.md<br/>what we measure;<br/>is a change better?"]
     evals --> tg["design/tech-golden.md"]
     evals --> bsplit["design/second-firm-split.md"]
     arch --> loop["design/loop.md"]
@@ -195,7 +195,7 @@ flowchart TD
 | [design/questions.md](design/questions.md) | the questions of that list: who can answer which, the order, what each answer does, what it changed, and what fewer questions would have cost (W1.284) |
 | [design/measuring.md](design/measuring.md) | how we measure: where each thing starts and stops, what comes off, the NRM 2 section, what a room is, where we differ from NRM (W1.311) |
 | [design/draft.md](design/draft.md) | the draft take-off: the list by NRM 2 work section, what is not settled, what is not measured, the workbook (W1.317) |
-| [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
+| [design/evals-standard.md](design/evals-standard.md) | what we measure for any result (net and gross, names apart), and how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |

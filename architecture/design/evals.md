@@ -1,6 +1,6 @@
 # Evals: scoring a draft take-off
 
-> Where am I: [architecture](../ARCHITECTURE.md) → **this page**. How a change is proved: [evals standard](evals-standard.md). Decisions: scores on the drawings-only golden set
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page**. **What we measure, for any result: [net and gross](evals-standard.md#what-we-measure).** How a change is proved: [evals standard](evals-standard.md). Decisions: scores on the drawings-only golden set
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
 > calibrated take-off alone, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%

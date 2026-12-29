@@ -122,4 +122,4 @@ becomes a question.
 | W1.335 | Each drawing on a sheet has its own scale, proved before it is used | developer | started (29 Dec), first of all |
 | W1.336 | Rooms joined, split or cut at an open line | developer | started (29 Dec) |
 | W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
-| W1.338 | The blind test on a results page | manager | this change (29 Dec) |
+| W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | this change (29 Dec) |

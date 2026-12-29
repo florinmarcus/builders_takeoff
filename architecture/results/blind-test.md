@@ -44,6 +44,30 @@ A room is right when its name is right and its area, by the reader's own outline
 **The four new houses it could read: 39 of 67 (58%); found 97%, named 84%, within 5% 66%, within 10% 78%.** That is no verdict: the rule asks for six houses, and leaving out the four that failed is a
 choice made after the results. The columns between "rooms" and "right" were added after the results too.
 
+## In square metres
+
+Added after the results, to [the way we score now](../design/evals-standard.md#what-we-measure); it changes no verdict. The worse reading; names left out; only rooms that are scored.
+
+| | True m2 | Over | Under | Missed | **Net** | **Gross** |
+|---|---|---|---|---|---|---|
+| F-005 | 570.2 | 29.4 | 70.9 | 0 | -7% | 18% |
+| F-007 | 205.5 | 11.9 | 0 | 0 | +6% | 6% |
+| F-009 | 880.3 | 10.7 | 23.8 | 0 | -1% | 4% |
+| F-011 | 428.2 | 20.9 | 5.0 | 0 | +4% | 6% |
+| F-012 | 423.9 | 3.4 | 4.3 | 18.1 | -5% | 6% |
+| **Known, five** | **2,508.1** | 76.3 | 104.0 | 18.1 | **-2%** | **8%** |
+| P-003 | 312.0 | 8.4 | 3.5 | 0 | +2% | 4% |
+| P-009 | 74.7 | 2.6 | 4.0 | 0 | -2% | 9% |
+| P-011 | 221.6 | 1.9 | 5.0 | 32.0 | -16% | 18% |
+| P-012 | 88.5 | 8.0 | 1.4 | 0 | +7% | 11% |
+| **New, the four read** | **696.8** | 20.8 | 13.8 | 32.0 | **-4%** | **10%** |
+| P-010, P-014, P-015, P-017 | 471.1 | 0 | 0 | 471.1 | -100% | 100% |
+| **New, all eight** | **1,167.9** | 20.8 | 13.8 | 503.1 | **-42%** | **46%** |
+
+- Where the scale is read, a house's total is close, and its rooms less so: over and under cancel.
+- On known houses nearly all the floor that is short stands in another room of ours (98.6 of 104.0 m2): divided wrongly, not lost.
+- What is lost on new houses is lost whole: four houses, and two rooms behind one refused wall.
+
 ## The causes
 
 | Cause | Rooms | Houses | Who is on it |
