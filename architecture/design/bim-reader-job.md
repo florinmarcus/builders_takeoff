@@ -418,6 +418,22 @@ flowchart TD
 - **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
   scratch reading. The BIM model holds no curved wall.
 
+<a id="the-step-of-a-sheets-grid"></a>
+### The step of a sheet's grid (built, W1.354)
+
+Code: `bim/reader/job/grid_step.py` (`grid_step`). A PDF printer rounds the ends of all lines to one fixed grid. That grid is the noise in everything measured on the sheet.
+
+```mermaid
+flowchart LR
+    ends["the ends of the drawing's lines,<br/>across and up"] --> gaps["the gaps between<br/>neighbouring values"] --> common["the commonest gap"]
+    common --> ok{"0.005 mm on paper or more,<br/>and 80% of the gaps<br/>whole numbers of it?"}
+    ok -- yes --> step["the step: it goes with each wall<br/>to the BIM model"]
+    ok -- no --> none["none: nobody may lean on it"]
+```
+
+- **Seen** on 23 floors of ten houses: 1/300 to 1/2400 of an inch on paper, 0.5 to 4.2 mm on the building; 87 to 100% of the gaps fit, across and up alike. One house (P-011) has none that can be told from our own rounding.
+- **Used for** one thing: a wall [just outside its range](bim-model.md#inside-the-drawings-own-noise). A picture page has no lines, so no step.
+
 <a id="one-wall-of-layers"></a>
 ### One wall of several layers (built, W1.266, W1.267)
 
@@ -1718,6 +1734,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/scale.py`, `bim/reader/job/scale_check.py` | step 2: a drawing's printed scales, and their proof, **built** (W1.335); `from the plan` is not |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
+| `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |

@@ -155,6 +155,22 @@ def test_an_uneven_wall_is_asked_about_though_the_reading_saved_no_question():
     assert rules.UNEVEN in get(li.lines(held), G, li.FLOOR, "Garage").questions
 
 
+def test_a_wall_thinner_than_the_least_by_its_sheets_grid_is_held_and_asked_about():
+    a = d.ground()                                            # W1.354: the saved reading carries the grid's step with the wall
+    i, w = next((i, w) for i, w in a["walls"].items() if not w["external"])
+    (x0, y0), (x1, y1) = w["face_a"]
+    n, t = math.dist((x0, y0), (x1, y1)), 0.0497
+    nx, ny = -(y1 - y0) / n * t, (x1 - x0) / n * t
+    if math.dist((x0 + nx, y0 + ny), w["face_b"][0]) > math.dist((x0 - nx, y0 - ny), w["face_b"][0]):
+        nx, ny = -nx, -ny
+    w["face_b"], w["grid_step_m"] = [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny]], 0.0005
+    a["rooms"] = {}
+    held = h.hold(readings(ground=a))
+    now = held.model.walls[held.ids[G, i]]
+    assert now.thickness == pytest.approx(t) and held.model.questions[now.question].cause == rules.UNEVEN
+    assert sum(x.text == rules.UNEVEN for x in held.doubts) == 1
+
+
 def test_an_outside_strip_too_thin_to_be_new_closes_no_room():
     held = h.hold(readings(ground=d.thick_east(0.075)))       # a roof's edge, a door's threshold: it once closed a room that was none (W1.299)
     assert [x for x in li.lines(held) if x.storey == G and x.item == li.FLOOR and x.what == "Garage"] == []

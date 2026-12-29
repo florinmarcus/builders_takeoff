@@ -1,0 +1,73 @@
+{
+  "tree": "55bfe5bf89e3c667956f959f0573e08267670274",
+  "head": "360519389be3def146644203c5c22c1ceea8e197",
+  "base": "d265e5c0aa7730f788dd9b61016d2c5cc6d87e8c",
+  "branch": "claude/bim-w1.337",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T20:22:54Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.354.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/held.py",
+        "bim/reader/job/grid_step.py",
+        "tests/test_bim_model.py",
+        "tests/test_grid_step.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 209390,
+        "output": 4442
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/blind-test.md",
+        "decisions/0159-a-thickness-inside-the-drawings-own-noise-breaks-no-limit.md",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1236/score.py",
+        "requirements/briefs/W1.354.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.7,
+      "tokens": {
+        "input": 138296,
+        "output": 4757
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 61.4,
+  "tokens": {
+    "input": 347686,
+    "output": 9199
+  }
+}
