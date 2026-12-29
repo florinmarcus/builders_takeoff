@@ -34,11 +34,13 @@ class Ceiling:
 @dataclass(frozen=True)
 class Height:
     """A height a sheet prints, metres: floor to ceiling in the `rooms` named, or in every room of the storey when none is; or `of_walls`, the storey's
-    inside walls' own, foot to head. `source` holds the printed words."""
+    inside walls' own, foot to head. `source` holds the printed words. `printed`: the rooms for which two blind looks at the job's
+    sheets both picked it as one printed number, no sum (design: architecture/design/heights.md, "Handed on")."""
     number: float | None                  # None: one that cannot be a height here, so not used
     source: Source
     rooms: tuple[Ref, ...] = ()
     of_walls: bool = False
+    printed: tuple[Ref, ...] = ()
 
 
 @dataclass(frozen=True)

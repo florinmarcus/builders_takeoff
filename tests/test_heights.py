@@ -786,7 +786,7 @@ def test_the_items_are_the_shape_the_list_takes():
     items = got["storeys"][0]["by_eye"]
     assert [_eye(x).rooms for x in items] == [("Kitchen",)]                  # not the whole storey: the hall slopes
     h = _eye(items[0])
-    assert isinstance(h, eye.Height) and h.number == 2.45 and h.source.drawing == "sheet S1" and h.source.page == 1 and not h.of_walls
+    assert isinstance(h, eye.Height) and h.number == 2.45 and h.source.drawing == "sheet S1" and h.source.page == 1 and not h.of_walls and h.printed == ("Kitchen",)
     assert got["storeys"][0]["ceilings"][0]["rooms"] == ["Hall"] and got["storeys"][0]["levels"]["floor_level"]["number"] == 0.0
 
 
@@ -794,6 +794,22 @@ def test_a_whole_storey_is_one_item_with_a_rooms_own_beside_it():
     k = {"K1": pick("S1.V1"), "K2": pick("S2.T2")}
     items = handed(*both(k, {"RM1": ("flat", "K1"), "RM2": ("flat", "K2")}, rest="K1"))["storeys"][0]["by_eye"]
     assert [(x["number"], x.get("rooms")) for x in items] == [(2.45, None), (2.55, ["Hall"])]
+    assert [x["printed"] for x in items] == [["Kitchen"], ["Hall"]]          # the storey's too: said of this very room, not only of the storey
+
+
+def test_a_sum_is_not_handed_on_as_a_printed_height():
+    got = handed(*both({"K1": pick("S1.V1", "S1.N3", says=LESS_BOARD)}, {"RM1": ("flat", "K1"), "RM2": ("none", "")}))["storeys"][0]
+    items = [*got["by_eye"], *got["assumed"]]
+    assert items and not any("printed" in x for x in items)
+
+
+def test_a_height_printed_to_one_look_and_a_sum_to_the_other_is_not_handed_on_as_printed():
+    numbers = {**NUMBERS, "S1.L9": num("S1.L9", 2.45, "Ground floor FCL 2.450")}
+    one = look({"K1": pick("S1.V1")}, {"RM1": ("flat", "K1")})
+    two = look({"K1": pick("S1.L9", "S1.L1", says="ceiling level less floor level")}, {"RM1": ("flat", "K1")})
+    for looks, printed in (((one, one), ["RM1"]), ((one, two), []), ((two, one), []), ((two, two), [])):
+        got = settle("Ground floor", ROOMS[:1], looks, numbers)
+        assert [h.metres for h in got.heights] == [2.45] and got.printed == printed
 
 
 def test_two_rooms_of_one_name_go_by_a_place_in_each():

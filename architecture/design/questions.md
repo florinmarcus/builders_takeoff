@@ -27,8 +27,8 @@ One column of the table of doubts, `doubts.KINDS`:
 
 | `who` | What it is | Examples |
 |---|---|---|
-| `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, skirting beside a hole |
-| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, two readings apart |
+| `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, or at the one ceiling read beside them (W1.364), skirting beside a hole |
+| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, a drop or slope seen in a ceiling whose height is printed (W1.366), two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
 A "do not scale" note is no question: [we always measure](measuring.md#do-not-scale). An answer once given to that old question is read, said to be needless, and changes nothing (`house.given`, W1.334).

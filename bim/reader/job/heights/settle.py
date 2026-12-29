@@ -53,6 +53,7 @@ class Settled:
     storey: str
     heights: list[Height] = field(default_factory=list)
     assumed: list[Height] = field(default_factory=list)      # a sum from a number of another room: asked about, never sure
+    printed: list[str] = field(default_factory=list)         # rooms whose height is one printed number, no sum, in both looks
     rest: Height | None = None
     sloping: list[str] = field(default_factory=list)
     no_ceiling: list[str] = field(default_factory=list)      # a stair, a lift, a void: both looks say so
@@ -88,6 +89,8 @@ def settle(storey: str, rooms: Sequence[Room], looks: Sequence[dict], numbers: M
             asked.setdefault((NOT_PRINTED, why), []).append(r.id)
         elif a.word == "height":
             given.setdefault(a.sum, []).append(r.id)
+            if a.sum.basis is b.sum.basis is Basis.DIMENSIONED:
+                out.printed.append(r.id)
         elif a.word == SLOPES:
             out.sloping.append(r.id)
         elif a.word == NO_CEILING:

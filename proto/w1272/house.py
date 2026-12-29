@@ -75,7 +75,7 @@ def _eye(x: dict):
     if x["kind"] == "ceiling":
         return eye.Ceiling(tuple(map(_ref, x["rooms"])), x["word"], source)
     if x["kind"] == "height":                                 # "of": "ceiling" (of "rooms", or of the whole storey) or "walls"; "how": the printed words
-        return eye.Height(x["number"], source, tuple(map(_ref, x.get("rooms", ()))), {"ceiling": False, "walls": True}[x["of"]])
+        return eye.Height(x["number"], source, tuple(map(_ref, x.get("rooms", ()))), {"ceiling": False, "walls": True}[x["of"]], tuple(map(_ref, x.get("printed", ()))))
     if x["kind"] == "hole":
         return eye.Hole(_ref(x["room"]), tuple(x["sides"]), source, tuple(x["corner"]) if "corner" in x else None, tuple(map(_ref, x["below"])))
     return eye.Bay(_ref(x["room"]), tuple(x["at"]), x["opening"], x["front"], x["out"], source)
