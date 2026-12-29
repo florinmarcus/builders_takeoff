@@ -22,7 +22,7 @@ flowchart LR
     o --> t["trial: the AI picks<br/>drawn lines: STOPPED, dropped"]
     wl --> r44["four more unseen floors, R44:<br/>all four MISS"]
     r44 --> sc["read at half size:<br/>W1.310, ON MAIN"]
-    o --> ask["a refused answer asked again,<br/>W1.309: 1 mark missed,<br/>waits for Florin"]
+    o --> ask["a refused answer asked again,<br/>W1.309: 1 mark missed,<br/>ACCEPTED (29 Dec)"]
     r44 --> uw["uneven walls, R46:<br/>STOPPED, Florin's rule"]
 ```
 
@@ -165,7 +165,7 @@ The 5 mm rule is ADR 0094's D17, so a change of it is Florin's.
 
 - **W1.310, on main (PR #231):** code lays the paper size a sheet prints beside the page's own. Another paper: the run stops with a question, before anything is measured. On 25 sheets it stopped 1, the half-size one, and
   none falsely; the six known houses come out as before. Only the way that reads rooms checks it, not the other callers (P369). 5 of the 25 sheets print no paper size, and there the list says "not checked".
-- **W1.309, PR #232: one mark missed, so not merged. It waits for Florin.** An answer of the AI that code refuses is asked for once more, with the reason (P362). It works, and every mark on that holds. The mark on size does
+- **W1.309, PR #232: one mark missed, accepted by Florin (29 Dec).** An answer of the AI that code refuses is asked for once more, with the reason (P362). It works, and every mark on that holds. The mark on size does
   not: 43 lines added, at most 25 allowed; 34 lines were taken out. **Not tested:** whether the AI answers right the second time.
 
 ## The first half of the night

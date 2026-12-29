@@ -23,7 +23,7 @@ from label import units
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from build import Lines
 from find import around, tiles
-from trace_walls import PROMPTS, ask
+from trace_walls import PROMPTS, ask, wrong
 
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.reader.job.screens import candidates
@@ -68,9 +68,8 @@ def main(config: Path, run: Path, model: str) -> None:
         (new / "pictures4").mkdir()
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures4", "plan", lines, places=places)
         listed = "\n".join(f"- {s['id']}: from {units(s['start'], k)} to {units(s['end'], k)}" for s in out)
-        got = ask(new, (PROMPTS / "screens.v1.md").read_text() + listed, model, "glass_words")["S"]
-        if set(got) != {s["id"] for s in out} or any(x["what"] not in WHAT for x in got.values()):
-            raise SystemExit("the answer is refused: ids missing or unknown, or a word outside the set")
+        got = ask(new, (PROMPTS / "screens.v1.md").read_text() + listed, model, "glass_words",
+                  lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, (s["id"] for s in out), WHAT))["S"]
     (new / "glass.json").write_text(json.dumps([{**s, **got[s["id"]]} for s in out], indent=1))
     said = [x["what"] for x in got.values()]
     print(f"{len(spaces)} spaces looked at, {len(out)} lines; answers { {w: said.count(w) for w in sorted(set(said))} }")
