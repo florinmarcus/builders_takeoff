@@ -368,14 +368,14 @@ The angle of a plan is the direction most of its wall runs along or square to; a
 - **Grid lines and tags prove nothing alone.** On one known house a grid line is drawn 0.36 m off on the upper plan, and on the same house the tag of one stair changes from plan to plan. A grid line counts as one line among many.
 - **Another building on the sheet** (the neighbour's house beside ours): on the lower plan alone it changes nothing; on the upper one it lowers the share. The plan's box leaves it out.
 - **A small set-back** is no fault: the share is of the *upper* wall. An upper floor that is larger (a jetty, a room over a porch) lowers it, and may end in a question.
-- **A thinner wall above** keeps one face in line. Near is laid on near and far on far, so the inside and the outside face give two moves, never a mean of the two; where both are as good, it is a tie.
+- **A thinner wall above** keeps one face in line. Near is laid on near and far on far, never crosswise, so a ring that is thinner all round is laid by its outside faces. **Known limit:** moves within 100 mm of each other count as one and the better is kept, so a second fit that near is not asked about.
 - **What it hands on:** the shift, the share, the next best share, what settled it, and the lines where lines did. Basis: calculated from walls held, scaled from walls as drawn; from lines, scaled at best.
 - **More than two storeys:** each is laid on the one below it, and the moves are added. One not placed breaks the chain above it.
 - **What it is not used for:** lengths. A storey that is not placed still has every length and still closes as its own loop. What it loses is in step 4.
 
 **Not built:** the finder inside a reading, so that it opens a stair's hole; which upper wall stands on which lower one; elevations tied to walls (steps 5 and 6).
 
-**Tests**, `tests/test_storeys_laid.py`, all drawn: a ring moved; a set-back; a thinner wall above; both plans turned alike, and turned against each other; a slanted wing; a home that fits two places, with no staircase (a question), with one (settled), with the same one twice with one that fits no move offered and with one that fits a move with walls at one place only (questions); a floor in the roof with the roof's edge on both plans and without; two walls at a corner; a staircase where almost nothing else agrees; a neighbour's house; a grid line drawn off; too few walls; the command on a drawn PDF. Then the table: each row red first, for walls, for lines and for the staircase's pick.
+**Tests**, `tests/test_storeys_laid.py`, all drawn: a ring moved; a set-back; a thinner wall above; both plans turned alike, and turned against each other; a slanted wing; a home that fits two places, with no staircase (a question), with one (settled), with the same one twice, with one that fits no move offered, and with one that fits a move with walls at one place only (questions); a floor in the roof with the roof's edge on both plans and without; two walls at a corner; a staircase where almost nothing else agrees; a neighbour's house; a grid line drawn off; too few walls; the command on a drawn PDF. Then the table: each row red first, for walls, for lines and for the staircase's pick.
 
 ### A wall no finder offers
 
