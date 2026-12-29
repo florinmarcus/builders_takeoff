@@ -124,7 +124,7 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     got = _weigh(printed, papers, page_mm, proof, box, told, pick)
     doubt = "" if proof.scale and proof.sure else proof.doubts(person)
     if got.scale is not None:
-        by = f"{pick} picked in the settings, " if pick and got.known == "stated" else ""
+        by = "" if got.known != "stated" else f"{pick} picked in the settings, " if pick else "given by the settings, " if doubt else ""
         return replace(got, how=by + got.how + (f"; but {doubt}" if doubt else ""), known="given" if by else got.known)
     if not sure:
         return replace(got, how=f'{got.how} If you are sure of 1:{person:g}, add "scale_sure": true to the settings')

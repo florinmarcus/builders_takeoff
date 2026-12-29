@@ -243,6 +243,17 @@ def test_a_persons_answer_wins_over_doors_and_the_doubt_stands_beside_it(tmp_pat
     by_a_person(scale_on(loft(), tmp_path, told=100), 100, "doors would be")
 
 
+def test_a_person_who_says_the_one_printed_scale_again_is_named_beside_the_doubt(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50, doors=4).words(360, 280, "1:100"), tmp_path, told=100)
+    by_a_person(got, 100, "doors would be", "settings")
+
+
+@pytest.mark.parametrize("answer", [{"told": 100}, {"pick": "S1"}])
+def test_a_person_who_agrees_with_one_of_two_witnesses_that_disagree_is_used_at_once(tmp_path, answer):
+    sheet = Sheet().house(60, 70, 50, dims=50).bar(60, 247, 100).words(360, 260, "1:100").words(360, 280, "1:20")
+    by_a_person(scale_on(sheet, tmp_path, **answer), 100, "does not agree with itself")
+
+
 @pytest.mark.parametrize("words, kind, answer, scale, says", [
     ((), "floor plan", {"told": 1250}, 1250, "310.0 m long"),                                  # a slip of the pen, nothing printed
     (("1:1250", "1:50"), "floor plan", {"pick": "S1"}, 1250, "310.0 m long"),                  # the location plan's

@@ -249,6 +249,10 @@ flowchart TD
     n -- "several" --> id["one question: which id?<br/>scale_id in the settings"]
     n -- "one, and a house's size" --> st["used: not checked, said so"]
     n -- "one, no house's size,<br/>or no person's doors" --> q
+    q & qp & id --> a["a person answers:<br/>scale or scale_id"]
+    a -- "nothing against it,<br/>or only its doors" --> g["used: given,<br/>the doubt beside it"]
+    a -- "more against it:<br/>the table below" --> o["asked once more"]
+    o -- "scale_sure" --> g2["used: given, with all<br/>that speaks against it"]
 ```
 
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
