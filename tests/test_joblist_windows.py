@@ -201,6 +201,90 @@ def test_the_doubt_on_a_loose_tags_size_stays_when_its_door_is_found():
     assert any(row in q for q in said) and not any("could not tell its exact place" in q for q in said)
 
 
+# ---- who is this opening: a case a row of the table on the design page
+
+def both(look, doors=None, said=None):
+    r = h.Reading(G, d.ground(), doors or d.doors(), 50, "P-1", seen=(HIGH,), openings=look)
+    return an.work([[r], [r]], said=said)
+
+
+def spots(w, words):
+    """Each place asked about, by the words of its question."""
+    return {s.place: s for q in w.questions for s in q.spots if words in s.text}
+
+
+def out(tag, x, **more):
+    return {**D9, "mark": tag, "at": [x, -0.15], **more}
+
+
+def seen_door(n, x, tag):
+    return opening(n, SOUTH, x, (1.0, 2.1), "outside door", tag)
+
+
+@pytest.mark.parametrize(("ours", "theirs"), [("D9", "D9"), ("D9", "D-9"), (None, "D9"), ("D9", None), (None, None)])
+def test_rows_1_to_3_both_steps_one_tag_or_none_is_one_door_and_no_question_on_its_tag(ours, theirs):
+    inner = {"id": "D1", "kind": "door", "wall": "S", "at": [6.5, -0.15], "outside": True, "hole_w": [1.0, "schedule"], "hole_h": [2.1, "schedule"], "leaf": "single", "leaf_w": None, "mark": theirs, "doubts": []}
+    w = both(found(seen_door(1, 6.5, ours)), d.doors(inner))
+    line, = (x for x in w.lines if x.item == li.OUTSIDE_DOOR)
+    assert line.quantity == 1 and not spots(w, "two tags")
+    o, = w.both[0].model.openings.values()
+    assert o.mark == (ours or theirs)
+
+
+def test_row_4_two_different_tags_on_one_door_are_asked_about():
+    w = both(found(seen_door(1, 6.5, "D8")), d.doors(outside=[out("D9", 6.5)]))
+    line, = (x for x in w.lines if x.item == li.OUTSIDE_DOOR)
+    assert line.quantity == 1 and not line.clear
+    asked, = spots(w, "two tags").values()
+    assert "D8" in asked.text and "D9" in asked.text
+
+
+@pytest.mark.parametrize("look", [None, found(seen_door(1, 2.0, "D9"), seen_door(2, 6.5, "D9"))])
+def test_row_5_one_tag_on_two_doors_an_answer_reaches_the_one_asked_about(look):
+    why = "the schedule prints two sizes for it"
+    doors = d.doors(outside=[out("D9", 2.0, by_schedule=[why]), out("D9", 6.5)])
+    w = both(look, doors)
+    assert sum(x.quantity for x in w.lines if x.item == li.OUTSIDE_DOOR) == 2
+    asked, = spots(w, why)
+    assert asked != f"door|{G}|tag D9"
+    now = both(look, doors, {asked: "no"})
+    assert [round(o.offset.number + o.width.number / 2 - 0.15, 2) for o in now.both[0].model.openings.values()] == [6.5]
+    old = both(look, doors, {f"door|{G}|tag D9": "no"})       # from before: it fits both, so it settles neither
+    assert len(old.both[0].model.openings) == 2 and spots(old, why)[asked].answer == ""
+
+
+def test_row_5_an_answer_from_before_stays_with_the_one_door_its_tag_fits():
+    doors = d.doors(outside=[out("D9", 2.0, by_schedule=["the schedule prints two sizes for it"])])
+    assert not both(None, doors, {f"door|{G}|tag D9": "no"}).both[0].model.openings
+
+
+def not_held(n, tag, x):
+    return {**opening(n, SOUTH, x, (1.0, 1.0), mark=tag), "message": "no room for it"}
+
+
+def loose(tag, x):
+    return {"mark": tag, "at": [x, -1.0], "prints": [[x, -1.0]], "why": ["no opening stands by it"], "width": [1.0, "schedule"], "height": [1.0, "schedule"]}
+
+
+@pytest.mark.parametrize("look", [
+    found(not_held=[not_held(1, "W1", 6.0), not_held(2, "W2", 6.3)]), found(not_held=[not_held(1, None, 6.0), not_held(2, None, 6.3)]),
+    found(not_held=[not_held(1, "W1", 6.0), not_held(2, "W1", 6.3)]), found(loose=[loose("W8", 6.0), loose("W9", 6.3)]), found(loose=[loose("W8", 6.0), loose("W8", 6.3)])],
+    ids=["row 6: two tags", "row 7: no tag", "row 6: one tag twice", "row 8: two loose tags", "row 8: one loose tag twice"])
+def test_rows_6_to_8_two_that_are_not_held_are_two_places_and_an_answer_settles_one(look):
+    asked = spots(w := both(look), "not counted")
+    assert len(asked) == 2 and len({s.text for s in asked.values()}) == 2
+    first, other = asked
+    after = spots(both(look, said={first: "no"}), "not counted")
+    assert after[first].settled and not after[other].settled
+    assert w.both[0].model.openings == {}
+
+
+def test_a_door_with_a_tag_like_one_of_our_own_ids_is_no_other_door():
+    """Lost by the inside doors' step: O1 and O2 are what the sheet prints."""
+    lost = [{**out(t, x), "wall": "gone"} for t, x in (("O1", 6.0), ("O2", 6.3))]
+    assert len(spots(both(None, d.doors(outside=lost)), "could not be held")) == 2
+
+
 # ---- one look, two readings ----------------------------------------------------------------------------------
 
 def reading(st, a, openings=None):

@@ -40,6 +40,17 @@ def key(mark: str | None) -> str:
     return re.sub(r"[^A-Z0-9]", "", (mark or "").upper())
 
 
+def who(tag: str | None, at: Iterable[float] | None, more: bool = True) -> str:
+    """The id of what the sheet names by a tag alone. `more`: that tag stands at other places too, so its place says which. One tag at one place is
+    its tag, as saved answers have it: an answer from before to a tag that stands twice fits neither, and is asked again."""
+    return f"tag {tag}" + (" at ({:.2f}, {:.2f})".format(*at) if more and at else "")
+
+
+def like_ours(tag: str | None, at: Iterable[float] | None) -> str:
+    """`who`, for a printed tag that reads as an id of ours, like W1: said apart from the words, where ids are left out. Else the words say who it is."""
+    return who(tag, at) if re.search(r"\b[WROH]\d+\b", tag or "") else ""
+
+
 def pair(r: Reading, doors: Iterable[dict]) -> Same:
     """The openings and the other step's `doors` in outside walls that are one: they share a place, the nearest two first; then a tag that step found at no
     place, and the opening of that name near it."""
@@ -76,6 +87,7 @@ def hold(h: Held, r: Reading, none: Value, status: str, same: Same, checks: Mapp
     the inside doors' step found too; `checks`: that step's words for a doubt, in ours."""
     st, m, x = r.storey, h.model, r.openings
     h.looked.add(st)
+    tags: dict[str, str] = {}                                 # a cause that names printed tags, and those tags
     causes: dict[tuple[str, str], list[str]] = {}             # one cause on many openings is one question
     tall: list[str] = []
     for o in x["openings"]:
@@ -91,6 +103,10 @@ def hold(h: Held, r: Reading, none: Value, status: str, same: Same, checks: Mapp
             why += [checks.get(c, c) for c in (door["by_schedule"] if door.get("loose") else door["doubts"])]      # loose: its place is known now, its size is as it was
             if o["kind"] != door["kind"]:
                 why.append(f"one of our two looks at the plan calls it {_a(o['kind'])} and the other {_a(door['kind'])}")
+            if o["mark"] and door["mark"] and key(o["mark"]) != key(door["mark"]):
+                apart = f"{o['mark']} and {door['mark']}"
+                why.append(c := f"our two looks read two tags at it: {apart}")
+                tags[c] = apart
         if not why and "assumed" in (width[1], height[1]):
             why = ["its size is our guess"]
         why = [c.rstrip("?. ") for c in dict.fromkeys(why)]
@@ -124,7 +140,7 @@ def hold(h: Held, r: Reading, none: Value, status: str, same: Same, checks: Mapp
         if m.openings[held].height.number is None and held not in h.printed:
             tall.append(held)
     for (kind, c), ids in causes.items():
-        h.note(st, kind, c, about=[*ids, *(room for i in ids for room in pl.doorway(m, m.openings[i]))])
+        h.note(st, kind, c, about=[*ids, *(room for i in ids for room in pl.doorway(m, m.openings[i]))], who=tags.get(c, ""))
     if tall:
         h.note(st, "no_height", f"{len(tall)} window(s), outside door(s) or open way(s) of the {st} ({', '.join(called(h, i) for i in tall)})", about=[*tall, *(room for i in tall for room in pl.doorway(m, m.openings[i]))])
     for o in x["not_held"]:
@@ -134,7 +150,7 @@ def hold(h: Held, r: Reading, none: Value, status: str, same: Same, checks: Mapp
             n = len(t["prints"])
             size = " x ".join(f"{v * 1000:.0f}" for v in (t["width"][0], t["height"][0]) if v is not None)
             h.lost(st, "opening_lost", f"The plan prints the tag {t['mark']}{f' at {n} places' if n > 1 else ''}, and no opening was found by it, so {'they are' if n > 1 else 'it is'} not counted"
-                   + (f" ({size} mm in the schedule)" if size else "") + (", beside the one of that name we hold" if t.get("again") else "") + f": {_words(t['why'])}.", about=pl.rooms_near(m, st, t["at"], TAG_M), at=tuple(t["at"]))
+                   + (f" ({size} mm in the schedule)" if size else "") + (", beside the one of that name we hold" if t.get("again") else "") + f": {_words(t['why'])}.", about=pl.rooms_near(m, st, t["at"], TAG_M), at=tuple(t["at"]), who=who(t["mark"], t["at"]))
     beside = x.get("tags_beside_the_plan", ())
     if x["storey_questions"]:
         h.note(st, "openings_asked", f"About the windows and outside doors of the {st}: {'; '.join(x['storey_questions'])}" + (f" Printed beside the plan: {', '.join(beside)}." if beside else ""))
@@ -175,7 +191,7 @@ def _lost(h: Held, st: str, o: dict, why: Iterable[str]) -> None:
     door = o["what"] in ("outside door", "garage door")
     name = {"wall and opening": "An opening", "cannot tell": "Something that may be an opening"}.get(o["what"], o["what"][0].upper() + o["what"][1:])
     h.lost(st, "outside_door_lost" if door else "window_lost" if o["what"] == "window" else "opening_lost", f"{name}, {o['mark'] or 'with no tag'}, was found and could not be held, so it is not counted: {_words(why)}.",
-           about=pl.rooms_near(h.model, st, o["at"], NEAR_M), at=tuple(o["at"]))
+           about=pl.rooms_near(h.model, st, o["at"], NEAR_M), at=tuple(o["at"]), who=o["id"])
 
 
-__all__ = ["Same", "called", "hold", "key", "pair", "wall_of"]
+__all__ = ["Same", "called", "hold", "key", "like_ours", "pair", "wall_of", "who"]

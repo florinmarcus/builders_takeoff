@@ -92,20 +92,20 @@ class Held:
     roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
 
-    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
+    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
         """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's."""
-        d = Doubt(kind, st, said or text(kind, *words), tuple(dict.fromkeys(about)), waits, at=at)
+        d = Doubt(kind, st, said or text(kind, *words), tuple(dict.fromkeys(about)), waits, at=at, who=who)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
-    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None) -> None:
+    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "") -> None:
         """Something found and not held. Two lost in the same words are two."""
         first = said = text(kind, *words)
         n = 1
         while any((d.storey, d.text) == (st, said) for d in self.doubts):
             n += 1
             said = f"{first} (Number {n} like this.)"
-        self.note(st, kind, about=about, said=said, at=at)
+        self.note(st, kind, about=about, said=said, at=at, who=who)
 
     def question(self, words: str, st: str, *on: str) -> str:
         return self.model.ask(words, st, on or (st,)).id
@@ -537,13 +537,18 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> op.Same:
         """A door found, or possibly there, and not held: the rooms on both sides of it may lose skirting to it."""
         wall, at = wall_of(d), d.get("at")
         along = g.dot(g.sub(tuple(at), m.walls[wall].start), g.sub(m.walls[wall].end, m.walls[wall].start)) / m.walls[wall].length if wall else 0.0
-        h.lost(st, kind, *([said] if said else []), about=pl.faced(m, m.walls[wall], along - 0.1, along + 0.1) if wall else pl.rooms_near(m, st, at, reach) if at else (), at=tuple(at) if at else None)
+        h.lost(st, kind, *([said] if said else []), about=pl.faced(m, m.walls[wall], along - 0.1, along + 0.1) if wall else pl.rooms_near(m, st, at, reach) if at else (), at=tuple(at) if at else None, who=op.like_ours(d.get("mark"), at))
+
+    tags = [d.get("mark") for d in (*doors["outside"], *doors.get("loose_tags", ()))]
+
+    def tag(d: dict) -> str:
+        return op.who(d.get("mark"), d.get("at"), tags.count(d.get("mark")) > 1)
 
     def printed(d: dict, wall: str, **more) -> dict:
         """An outside door, in the shape of an inside one: the schedule prints its hole, and nothing says its leaf."""
         why = d.get("by_schedule", [])
         basis = "assumed" if why else "schedule"
-        return {"id": f"tag {d['mark']}", "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
+        return {"id": tag(d), "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
                 "mark": d["mark"], "source": "place from the plan; size of the hole from the door schedule by its tag", **more, "by_schedule": why, "doubts": [*more.get("doubts", []), *why]}
 
     def out(d: dict) -> bool:
@@ -555,8 +560,6 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> op.Same:
     def left(of: Iterable[dict], name: Callable[[dict], str] = lambda d: d["id"]) -> list[dict]:
         return [d for d in of if (name(d), d.get("at")) not in ours]
 
-    def tag(d: dict) -> str:
-        return f"tag {d.get('mark')}"
     outside = left((d for d in doors["outside"] if d.get("mark")), tag)
     found = [*left(doors["doors"]), *(printed(d, d["wall"], outside=True) for d in outside)]
     if r.openings is not None:

@@ -128,6 +128,7 @@ class Doubt:
     answer: str = ""                      # what was said of it, in words
     at: tuple[float, float] | None = None            # where it is, when it is about no element held
     settled: bool = False                 # the answer leaves nothing to doubt
+    who: str = ""                         # something not held, or its printed tags: who it is, where its words alone could be another's (`openings.who`)
 
     @property
     def asks(self) -> str:

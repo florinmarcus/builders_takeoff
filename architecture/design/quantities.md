@@ -115,19 +115,39 @@ flowchart LR
     w -- no --> lost["not counted: a question,<br/>with its tag and place"]
     add -- "too tall for its wall" --> noh["held without its height; its line<br/>keeps the size; asked"]
     add -- "refused" --> lost
-    add --> line["a line by kind, tag and size"]
+    add --> line["a line by kind and size, the tags in its note;<br/>no whole size: by its tag or place"]
     add -- "width and height known" --> off["off the walls of<br/>the rooms it opens to"]
     noh --> named["left in the wall area,<br/>by name, and asked"]
     add -- "no height" --> named
 ```
 
 - **One look, both readings.** The step runs once a floor, on the first reading's walls. Like a thing read by eye it is given to both readings, and each opening goes on the outside wall that stands at its place, whatever that wall is called. A reading with a file of its own keeps it. One with no tag is named by the place the step gives it, so its name is the same in both.
-- **At a wall's end:** one that runs past it is moved in by at most 150 mm, as the doors are (`door_offer.offset`); further is refused, and asked.
   So the two readings do not check it: a line that rests on an opening only this step found is marked as read by eye, says "looked for once", and is never clear. A second look is parked (P700).
+- **At a wall's end:** one that runs past it is moved in by at most 150 mm, as the doors are (`door_offer.offset`); further is refused, and asked.
 - **Found by both steps:** the openings' step says what it is and where. A side of the size it did not read off a schedule is taken from the other step, where that has it. Two printed sizes over 10 mm apart, or a door in one and a window in the other: a question. A loose tag's doubt about its place goes once its door is found; one about its size stays.
 - **What comes off:** the hole's width by its height, up to the ceiling, off each room it opens to. An outside door and an open way also come off the skirting, as every outside door does; a window never does. The outside walls' own area is another piece (W1.363).
 - **One cause, one question:** a cause that several openings share is asked once, with all of them. No height read is one question a storey.
 - **Never dropped:** what is not held (a curtain wall, ends not found, no wall there), a tag at no opening, and the questions of the storey and of the job each stand as a doubt. Roof lights are counted by their tags only: they are named on the "not measured" page, with sills and lintels.
+
+<a id="who-is-this-opening"></a>
+**Who is this opening?** An opening is a place on the plan. Its tag is something printed beside it, never who it is: two doors may print one tag, and one door may be read with two. "The look" is `openings.json`; "the doors' step" is `doors.json`.
+`openings.who` gives the id of what the sheet names by a tag alone; `questions.place` and `answers` go by the id, never by a tag or an id read back out of a sentence.
+
+| | What was found | Who it is | What is held | The question | What one answer settles |
+|---|---|---|---|---|---|
+| 1 | by both, one tag | the doors' step's id, so that answers saved before still fit | one, with that tag | the doubts of both | that opening |
+| 2 | by both, a tag in one only | the same | one, with that tag | the doubts of both | that opening |
+| 3 | by both, no tag | the same; its line names it by the look's place | one | the doubts of both | that opening |
+| 4 | by both, two different tags | the same | one, with the look's tag and size | "our two looks read two tags at it", with both | that opening |
+| 5 | one tag at two places | each its tag and its place | two, one line, the tag twice | each its own | the one asked about |
+| 6 | not held, with a tag | the look's id | nothing | is there one here that we do not list? with the tag | that one |
+| 7 | not held, no tag | the look's id | nothing | the same | that one |
+| 8 | a tag at no opening | the tag and its place | nothing | the same, with the tag | that tag, at that place |
+| 9 | a loose tag of the doors' step, its opening found by the look | the tag, as in 1 | one | the doubt on its size; the one on its place goes | that opening |
+
+- **Found by one step only:** that step's own id; for an outside door the doors' step knows by its tag alone, the tag, as in rows 1 and 5.
+- **An answer saved before** names a door by its tag alone (`tag D9`). It is taken where that tag stands at one place. Where it stands at two it fits neither, and both are asked again. Before W1.368 both doors had that one id, and one "No door there" took both off the list.
+- **A tag may look like an id of ours:** W1 is a window on the sheet and a wall to us. Ids of ours are left out when the words of two doubts are compared; a printed tag is kept beside the words (`Doubt.who`), so W1 and W2 stay two.
 
 **A stair we did not find** (W1.305). Of several storeys, one where no space labelled a stair is held as one (a riser, a lift or a void is none) still has one somewhere, counted as floor. Its doubt goes where the drawing says it can be:
 
