@@ -4,7 +4,8 @@ Every room and door result is run here. Its design page: [drawing reader, a whol
 Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#build-order), brief
 [W1.232](../../requirements/briefs/W1.232.md). No firm content here: paths and page names come from a config outside git.
 
-1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI. It takes the plan's own scale, proved on its lines
+1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI. Draw `plan_box_mm` about 10 mm wider than the walls, so that the
+   printed dimensions round the plan are in it (P620). It takes the plan's own scale, proved on its lines
    where it can be; a lone printed scale, or one only a far-off scale bar says, is used and said to be not checked; else it stops with a question. The config answers: `"scale_id"` picks one of the printed scales, `"scale"` gives one, and `"scale_sure": true` stays with it where the drawing says otherwise (W1.335, [the rule](../../architecture/design/bim-reader-job.md#page-scale)).
 2. `trace_walls.py`: a fresh AI session says what each H is and traces the walls and piers the strips do not give whole (W1.242: each strip is
    shaded from end to end in `pictures1`). A strip it does not label is not offered; the run lists it. The prompts are in `prompts/`, one file a version; `trace_walls.v1.md` is the wording up to W1.241.
