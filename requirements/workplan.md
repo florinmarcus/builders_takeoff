@@ -86,3 +86,4 @@ becomes a question.
 | W1.299 | One limit for a wall whose status nobody has said (P347): [tried twice, stopped twice](../architecture/results/outside-and-openings.md) | developer | waits for Florin (28 Dec): take it with its questions? |
 | W1.300 | Windows and outside doors, from the drawings to the list: a design on paper | manager | running (28 Dec) |
 | W1.301 | The night's results, second half: [windows, outside walls, wall areas, naming drawings](../architecture/results/outside-and-openings.md) | developer | this change (28 Dec) |
+| W1.308 | The list says where a door's size is from, and no doubt is lost ([brief](briefs/W1.308.md)) | developer | this change (29 Dec) |
