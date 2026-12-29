@@ -8,8 +8,10 @@ from dataclasses import dataclass, field, replace
 from functools import cached_property
 from itertools import pairwise
 
+from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
 from bim.joblist import lines as li
+from bim.joblist import nrm
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import (
@@ -26,6 +28,7 @@ from bim.joblist.held import Held, Reading, hold
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
 WALL_M = 0.3                              # two walls this near each other, end for end, are one
 SAME = 0.005
+OUTLINED = dict.fromkeys(("stair_in", "lift_in", "void_in"), qty.holes_in_floor) | {"open_above": qty.holes_in_ceiling}      # what a hole with a known outline settles
 BANDS = (10, 25, 50)                      # percent
 
 
@@ -322,7 +325,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)
         return d, c is not None and c.does == qs.OTHER
-    lines, rows, extra = compare(*map(li.lines, both), pair_rooms(both[0].model, both[1].model), put, lambda i: names[0][i][1] if i in names[0] else i)
+    lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pair_rooms(both[0].model, both[1].model), put, lambda i: names[0][i][1] if i in names[0] else i)
     for x in seen:
         lines = _looked(both[0], names[0], lines, x, said)
     return Work(both, asks, said, tuple(seen), names, lines, rows, extra)
@@ -383,19 +386,31 @@ def play(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask], seen: Sequen
 
 
 def in_words(a: Answer, works: Sequence[Work], n: int = 1) -> tuple[str, tuple[str, ...]]:
-    """The question of an answer and what was chosen, as they stood in the last run that offered them. One that names no question, no place or no choice is an error."""
+    """The question of an answer and what was chosen, as they stood in the last run that offered them. One that names no question, no place or no choice is an error;
+    one about a hole whose outline is known by now is read, and not needed."""
     asked = [w.offered[a.question] for w in reversed(works) if a.question in w.offered]
-    if not asked:
+    known = {p for p in a.spots if _outlined(works[-1], a.question, p)}
+    if not asked and not (known and known == set(a.spots)):
         raise ValueError(f"answer {n}: there is no question {a.question!r}")
     if not a.spots:
         raise ValueError(f"answer {n}, to {a.question!r}, names no place")
     out = []
     for place, key in a.spots.items():
         choices = next((of[place] for _, of in asked if place in of), None)
+        if choices is None and place in known:
+            out.append(qs.pick(qs.ASKED[a.question][1], key).words + " (not needed: its outline is known)")
+            continue
         if choices is None:
             raise ValueError(f"answer {n}: question {a.question!r} has no place {place!r}")
         out.append(qs.pick(choices, key).words)
-    return asked[0][0], tuple(dict.fromkeys(out))
+    return asked[0][0] if asked else qs.ASKED[a.question][0], tuple(dict.fromkeys(out))
+
+
+def _outlined(w: Work, question: str, place: str) -> bool:
+    """Whether a hole held cuts the floor, or opens the ceiling, of every room the place names: the outline says what the question would have asked."""
+    kind, storey, rooms = (*place.split("|"), "", "")[:3]
+    ids = w.held(storey, names := rooms.split(","))
+    return kind == question and kind in OUTLINED and len(ids) == len(names) and all(i in w.both[0].model.rooms and OUTLINED[kind](w.both[0].model, i) for i in ids)
 
 
 def _rooms(was: Work, now: Work) -> dict[str, str]:

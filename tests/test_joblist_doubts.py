@@ -343,13 +343,16 @@ def test_a_void_or_lift_upstairs_doubts_the_ceiling_under_it_and_no_other(word):
 def stair_upstairs(found):
     u = d.upper()                                             # the landing is the stair's own space, or a corridor with the stair somewhere in it
     u["rooms"]["R1"] |= {"ceiling": "none", "is": "stair"} if found else {"ceiling": "not said"}
-    return u
+    return printed(u, ("Stair", 1.0, 1.0)) if found else u
 
 
-@pytest.mark.parametrize("found", [True, False])
-def test_a_stair_upstairs_doubts_the_ceilings_under_it_and_no_other(found):
+@pytest.mark.parametrize(("found", "asked"), [(True, []), (False, [OPEN, ALL])])
+def test_a_stair_upstairs_opens_the_ceiling_under_it_or_doubts_it_and_no_other(found, asked):
+    """Its own space has an outline, so the ceiling under it is open and nothing is asked (W1.313). The landing is over all of the big room."""
     got = li.lines(house(a=stair_below(), u=stair_upstairs(found)))
-    assert [x.what for x in got if x.storey == G and x.item == li.CEILING and text("open_above") in x.questions] == [OPEN, ALL]
+    assert [x.what for x in got if x.storey == G and x.item == li.CEILING and text("open_above") in x.questions] == asked
+    assert (OPEN in {x.what for x in got if x.storey == G and x.item == li.CEILING}) is not found
+    assert get(got, G, li.CEILING, "Garage").quantity == pytest.approx(17.4)
 
 
 def stair_below():

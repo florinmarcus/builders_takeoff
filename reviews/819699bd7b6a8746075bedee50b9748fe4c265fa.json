@@ -1,0 +1,71 @@
+{
+  "tree": "819699bd7b6a8746075bedee50b9748fe4c265fa",
+  "head": "84e9e293db0cbbcce8c72d17f10a719dbff005f2",
+  "base": "3e6a3e28633db511afb7857f46042d39c42bf49a",
+  "branch": "claude/bim-w1.313",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T08:57:32Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.313.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/nrm.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_holes.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 66.1,
+      "tokens": {
+        "input": 259747,
+        "output": 9747
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/first-lists.md",
+        "decisions/0137-holes-in-floors-and-ceilings-by-nrm-2.md",
+        "proto/w1272/page.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.6,
+      "tokens": {
+        "input": 265643,
+        "output": 4527
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 97.8,
+  "tokens": {
+    "input": 525390,
+    "output": 14274
+  }
+}

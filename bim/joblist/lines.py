@@ -23,6 +23,13 @@ WEAKEST = (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID)
 
 
 @dataclass(frozen=True)
+class HoleRule:
+    """What a measuring standard says of the holes in an area, handed in by whoever knows one: whether a hole `stays` in the room's area, and its `words`."""
+    words: str
+    stays: Callable[[Room, Sequence[tuple[float, float]]], bool]
+
+
+@dataclass(frozen=True)
 class Line:
     storey: str
     item: str
@@ -79,9 +86,9 @@ def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple
     return out
 
 
-def lines(h: Held) -> list[Line]:
-    """Every line, storey by storey, then the house's totals, each with the doubts that reach it."""
-    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st), *_doors(h, st), *_walls(h, st))])
+def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
+    """Every line, storey by storey, then the house's totals, each with the doubts that reach it. No `rule`: every hole comes off."""
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_walls(h, st))])
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
@@ -171,7 +178,7 @@ def no_skirting(h: Held, room: str) -> ak.Ask | None:
     return min(out, key=lambda q: q.waits, default=None)
 
 
-def _rooms(h: Held, st: str) -> list[Line]:
+def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
     m, out = h.model, {item: [] for item in ROOM}
     for r in (r for r in m.rooms.values() if r.storey == st and is_listed(r)):
         aside = any(q.kind == ak.APART and q.choice == "apart" and r.id in h.asked[q.number][0] for q in h.asks)
@@ -181,11 +188,14 @@ def _rooms(h: Held, st: str) -> list[Line]:
         def line(item: str, v: Value, unit: str, elements, sources, how: str, r=r, eyed=eyed, aside=aside) -> None:
             out[item].append(Line(st, item, called(h, r), v.number, unit, v.basis, elements, _once((r.source, *eyed, *sources)),
                                   how + ("; its doors and walls stay in their own counts" if aside else ""), r.id, aside))
-        for item, v, holes, where in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it"), (CEILING, qty.ceiling_area(m, r.id), over, "the hole in the floor above")):
+        for item, v, holes, where, shape in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it", "outline"), (CEILING, qty.ceiling_area(m, r.id), over, "the hole in the floor above", "below")):
+            stays = {i: off for i, off in holes.items() if rule and rule.stays(r, getattr(m.holes[i], shape))}
+            v = replace(v, number=v.number + sum(stays.values())) if stays else v
             if v.number < SCRAP_M2:
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
             how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
-                f", less {off:.2f} m2 for {where}{', read by eye' if m.holes[i].basis is Basis.BY_EYE else ''}" for i, off in holes.items())
+                (f", {where}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {where}") + (", read by eye" if m.holes[i].basis is Basis.BY_EYE else "") for i, off in holes.items())
+            how += f"; {rule.words}" if rule and holes else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:
                 how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
@@ -319,5 +329,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]

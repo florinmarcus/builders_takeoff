@@ -38,7 +38,6 @@ DONT_KNOW = Choice(UNKNOWN, "I don't know")
 DOOR = (C("yes", "Yes, that door", SETTLES), C("size", "A door, but of another size"), C("no", "No door there", DROPS))
 LOST_DOOR = (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))
 LOST = (C("nothing", "Nothing is there", SETTLES), C("there", "Yes, it is there"))
-OFF = (C("nothing", "Nothing: the floor runs on", SETTLES), C("some", "Some of it comes off"))
 ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "status": ("Is all of this new work?", (C("new", "Yes, all new"), C("mixed", "No, some of it is there already"))),
     "finish": ("Which finishes go in the rooms: floor, walls, ceiling?", (C("one", "The same in every room"), C("rooms", "It changes from room to room"), C("out", "Finishes are not in our price"))),
@@ -54,8 +53,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "stair_beside": ("Does the stair take up some of the marked floor?", (C("none", "No, the stair is outside it", SETTLES), C("some", "Yes, some of it is stair"))),
     "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here"))),
     "no_stair": ("We found no stair on this storey. Is it in one of the rooms?", (C("none", "No, no stair is in them", SETTLES), C("some", "Yes, one of them holds it"))),
-    "lift_in": ("A lift is printed here. Does the floor run on under it?", (C("on", "Yes: count the floor and ceiling as they are", SETTLES), C("stops", "No, there is a hole for the lift"))),
-    "void_in": ("A void is printed here. Does some of this floor come off for it?", OFF),
+    "lift_in": ("A lift is printed here. Is there a hole in the floor for it?", (C("on", "No, the floor runs on here", SETTLES), C("stops", "Yes, there is a hole for the lift"))),
+    "void_in": ("A void is printed here. Is some of this floor open?", (C("nothing", "No, the floor runs on here", SETTLES), C("some", "Yes, some of it is open"))),
     "hole_lost": ("A stair, lift or void is printed where we hold no room. Does floor or ceiling come off for it?", (C("nothing", "No, nothing", SETTLES), C("some", "Yes, some of it"))),
     "floor_hole": ("There is a hole in the floor here that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
     "ceiling_hole": ("There is a hole above this ceiling that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),

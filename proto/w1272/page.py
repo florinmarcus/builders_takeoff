@@ -23,6 +23,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.regions import body_of
 from bim.joblist import answers as an
 from bim.joblist import lines as li
+from bim.joblist import nrm
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from proto.w1272 import house as hs
@@ -81,7 +82,7 @@ def _other(pick: dict, i: str, colour: tuple) -> tuple:
 
 def _second_walls(w: an.Work, s: an.Spot) -> list[str]:
     x = w.lines[s.lines[0] - 1]
-    return [e for y in li.lines(w.both[1]) if (y.storey, y.item, y.what) == (x.storey, x.item, x.what) for e in y.elements if e in w.both[1].model.walls]
+    return [e for y in li.lines(w.both[1], nrm.HOLES) if (y.storey, y.item, y.what) == (x.storey, x.item, x.what) for e in y.elements if e in w.both[1].model.walls]
 
 
 def _storey(h, i: str) -> str | None:
@@ -147,7 +148,7 @@ def why(w: an.Work, q: an.Question, s: an.Spot) -> list[str]:
         return [f"Until you answer, the list stands on: {said[0].lower() + said[1:]}."]
     out = []
     if q.id == "differ":
-        two = li.keyed(li.lines(w.both[1]), lambda r: {b: a for b, a in zip(s.about[1], s.about[0], strict=False)}.get(r, f"other {r}"))
+        two = li.keyed(li.lines(w.both[1], nrm.HOLES), lambda r: {b: a for b, a in zip(s.about[1], s.about[0], strict=False)}.get(r, f"other {r}"))
         for x in (w.lines[n - 1] for n in s.lines):
             if x.what != li.TOTAL and x.key in two:
                 name = {li.FLOOR: "Floor", li.CEILING: "Ceiling", li.PERIMETER: "Skirting"}.get(x.item, x.item)

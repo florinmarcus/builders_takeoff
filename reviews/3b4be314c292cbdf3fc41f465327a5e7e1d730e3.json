@@ -1,0 +1,94 @@
+{
+  "tree": "3b4be314c292cbdf3fc41f465327a5e7e1d730e3",
+  "head": "025c9f14ae6a5c38d42f4aa65d596c1e866aa48a",
+  "base": "3e6a3e28633db511afb7857f46042d39c42bf49a",
+  "branch": "claude/bim-w1.313",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T08:39:13Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.313.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/held.py",
+      "problem": "`_open_spaces` also makes a hole from a space whose outline is only `assumed`, then removes the `open_above` entry. The upper space's `side` doubt is about that unlisted space, on the upper storey, so it never reaches the ceiling lines below (`lines._reached`). A partly open ceiling below is therefore reduced by a guessed outline, is marked ASSUMED, and carries no question saying why. A fully open one drops off the list, and `all_open` does not say the outline is a guess. Before this change `open_above` asked about it. `test_a_space_whose_side_is_a_guess_leaves_the_ceiling_under_it_a_question` checks only the hole object, not any line, so it does not catch this.",
+      "fix": "In `_open_spaces`, skip a space whose `outline_basis` is `Basis.ASSUMED`, so nothing comes off and the `open_above` question stays. Change the test to assert that the ceiling line or total below still carries the question and keeps its number, using an outline that only partly covers the room below as well. Say this exception in bim-model-inside.md, \"A hole in a floor\"."
+    },
+    {
+      "file": "architecture/design/questions.md",
+      "problem": "The new line says a stair, a lift or a void is asked about only while neither its outline nor its size is known. That is false, and it contradicts bim-model-inside.md, \"A hole in a floor\", which says the question stays for a stair with a storey above, a shaft, or an unplaced storey below. A stair space there has a known outline, yet the ceiling below is still asked about (`open_above`, raised by `held._open_above`). `stair_beside` also asks about a stair whose space is held. A session trusting the line could remove these questions and leave ceilings silently too big.",
+      "fix": "Narrow the sentence to the case it is true for. For example: \"A stair, a lift or a void printed inside a room is asked about only while we hold no outline and no size for it. The ceiling under a stair or shaft may still be asked about when the outline is known but it is not sure that it opens downwards ([which ones](bim-model-inside.md#a-hole-in-a-floor)). The question is what is there, never how to measure it: that is the standard's.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/nrm.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_holes.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/held.py",
+          "problem": "`_open_spaces` also makes a hole from a space whose outline is only `assumed`, then removes the `open_above` entry. The upper space's `side` doubt is about that unlisted space, on the upper storey, so it never reaches the ceiling lines below (`lines._reached`). A partly open ceiling below is therefore reduced by a guessed outline, is marked ASSUMED, and carries no question saying why. A fully open one drops off the list, and `all_open` does not say the outline is a guess. Before this change `open_above` asked about it. `test_a_space_whose_side_is_a_guess_leaves_the_ceiling_under_it_a_question` checks only the hole object, not any line, so it does not catch this.",
+          "fix": "In `_open_spaces`, skip a space whose `outline_basis` is `Basis.ASSUMED`, so nothing comes off and the `open_above` question stays. Change the test to assert that the ceiling line or total below still carries the question and keeps its number, using an outline that only partly covers the room below as well. Say this exception in bim-model-inside.md, \"A hole in a floor\"."
+        }
+      ],
+      "seconds": 53.9,
+      "tokens": {
+        "input": 393390,
+        "output": 8039
+      },
+      "turns": 20
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/first-lists.md",
+        "decisions/0137-holes-in-floors-and-ceilings-by-nrm-2.md",
+        "proto/w1272/page.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/questions.md",
+          "problem": "The new line says a stair, a lift or a void is asked about only while neither its outline nor its size is known. That is false, and it contradicts bim-model-inside.md, \"A hole in a floor\", which says the question stays for a stair with a storey above, a shaft, or an unplaced storey below. A stair space there has a known outline, yet the ceiling below is still asked about (`open_above`, raised by `held._open_above`). `stair_beside` also asks about a stair whose space is held. A session trusting the line could remove these questions and leave ceilings silently too big.",
+          "fix": "Narrow the sentence to the case it is true for. For example: \"A stair, a lift or a void printed inside a room is asked about only while we hold no outline and no size for it. The ceiling under a stair or shaft may still be asked about when the outline is known but it is not sure that it opens downwards ([which ones](bim-model-inside.md#a-hole-in-a-floor)). The question is what is there, never how to measure it: that is the standard's.\""
+        }
+      ],
+      "seconds": 34.0,
+      "tokens": {
+        "input": 251026,
+        "output": 5283
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 87.9,
+  "tokens": {
+    "input": 644416,
+    "output": 13322
+  }
+}

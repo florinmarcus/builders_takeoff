@@ -49,6 +49,9 @@ at a point of the plan keeps the place it had there. This is the one way from a 
 10 mm off and still meet ([bim model](bim-model.md)). 10 mm on each side of a space of 2.5 m2 is about 0.06 m2, and there 2% is 0.05; on the four sides of
 a room it is 0.04 m of length. Under that a difference is within what the drawing can say. Counts have no such amount. An answer given to one still holds.
 
+**A stair, a lift or a void printed inside a room** is asked about only while we hold no outline and no size for it. The ceiling under a stair or a shaft may still be asked about when the outline is known,
+where it is not sure that it opens downwards ([which ones](bim-model-inside.md#a-hole-in-a-floor)). The question is what is there, never how to measure it: [that is the standard's](measuring.md#holes).
+
 ## The order
 
 `Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its
@@ -101,7 +104,7 @@ reads it in the same words (`THEN`):
 is on the house, this one on the wall.
 
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
-which; one that a later answer made needless is read, and does nothing. What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
+which; one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.
 
 ## What it changed, and stopping sooner

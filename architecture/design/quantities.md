@@ -12,6 +12,7 @@
 flowchart LR
     r["one reading of each storey<br/>+ a look at other sheets<br/>+ the estimator's answers"] --> h["held.py: one BIM model,<br/>through the validator"]
     h -- "numbers" --> l["lines.py: one line a quantity"]
+    nr["nrm.py: which holes stay in<br/>(NRM 2 3.2.1, 28)"] --> l
     h -- "all not sure, not held,<br/>or possibly there" --> d[("doubts.py: one table<br/>kind, about, what it can change")]
     d --> l
     l -- "state = the doubts<br/>that reach the line" --> c["compare.py: the same for<br/>reading 2; its doubts and<br/>every difference go on too"]
@@ -19,7 +20,7 @@ flowchart LR
     n["needs.py: what a house needs"] --> nm["not measured, and why"]
 ```
 
-Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts.
+Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts; the rule on holes is handed to it, and with none every hole comes off.
 
 <a id="doubts"></a>
 
@@ -33,7 +34,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 |---|---|---|
 | what a thing is | finish, wall type, a name, more names in one space, what a screen is made of | nothing: its number stands beside the line |
 | where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
-| a hole not taken off | stair, lift or void printed in a room; a hole we could not place | those, and the ceiling of the room under it |
+| a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
@@ -73,8 +74,8 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 
 | Item | How it is worked out |
 |---|---|
-| Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it. With an area printed and a side in doubt: the printed one, a question, both areas on the line |
-| Ceiling area, the same | less the holes in the floor above; all open: no line, but named |
+| Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it, [but for a small one inside](measuring.md#holes), and the line says which and why. With an area printed and a side in doubt: the printed one, a question, both areas on the line |
+| Ceiling area, the same | less the holes in the floor above, by the same rule; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Outside doors | counted by the hole the schedule prints for the tag |
@@ -180,20 +181,20 @@ doubt on that door.
 
 `needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0.
 `nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
-doors in, so the line says how much came off. Less their openings is NRM 2 section 20: no NRM 1 code. Nothing else has a code yet, nor is the list in the
+doors in, so the line says how much came off. `nrm.HOLES` is NRM 2's rule on [holes in floors and ceilings](measuring.md#holes). Less their openings is NRM 2 section 20: no NRM 1 code. Nothing else has a code yet, nor is the list in the
 [review file](review-file.md) (P320).
 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_heights.py`: wall areas, each sum by hand.
+`tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
-| `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections |
+| `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
 | `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |
