@@ -1,7 +1,7 @@
 # Results: windows, outside walls, wall areas, and naming drawings (W1.301, 28 Dec 2026; W1.331, 29 Dec 2026)
 
-**Nobody has to read this page.** It keeps what was found, as measured that day; no rule lives only here. No product code came of it: most of these tries were stopped by
-their own marks, set before the run, and no mark was moved. What is open is in the [parking lot](../../requirements/parking-lot.md). The first half: [fresh-measure.md](fresh-measure.md).
+**Nobody has to read this page.** It keeps what was found, as measured that day; no rule lives only here. No product code came of the W1.301 tries: most were stopped by
+their own marks, set before the run, and no mark was moved. The last section, W1.331, did bring product code; the manager accepted it with one mark missed in the second reading. What is open is in the [parking lot](../../requirements/parking-lot.md). The first half: [fresh-measure.md](fresh-measure.md).
 
 "a / b" is our first and second reading or run. The six houses F-005 to F-012 are known: the reader was built and tuned on them.
 

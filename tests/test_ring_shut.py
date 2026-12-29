@@ -103,6 +103,16 @@ def test_two_walls_set_apart_with_an_inside_wall_at_the_joint_get_a_short_return
     assert min(p[1] for p in body(got.others[0])) == pytest.approx(0.5)
 
 
+@pytest.mark.parametrize("tilt", [0, 0.01])
+def test_a_thin_inside_wall_along_an_outside_one_at_the_corner_is_cut_or_left(tilt):
+    # P runs in line with K, not across it, and D is read up to K's inner face only: where P ends is D's side to say, never K's
+    inner = Strip("P", ((0.3, 5.85), (7, 5.85 + tilt)), ((0.3, 5.95), (7, 5.95 + tilt)))
+    walls = [SOUTH, EAST, WEST, NORTH, NOOK, upright("D", 6, 8.7, 6.7, 7)]
+    got = shut(walls, [inner])
+    held(got, 42, 86.79)
+    assert max(p[0] for p in body(got.others[0])) == pytest.approx(6.7)
+
+
 def test_one_inside_wall_at_two_joints_gives_two_returns():
     # drawn: a 12 x 9 m house, front and back both set back by 0.2 m at x = 5, where one inside wall runs from front to back. Outer face still 42 m
     walls = [across("F", 0, 5, 0, 0.3), across("B", 5, 12, 0.2, 0.5), upright("E", 0.5, 8.5, 11.7, 12), WEST, across("N1", 0, 5, 8.7, 9), across("N2", 5, 12, 8.5, 8.8)]

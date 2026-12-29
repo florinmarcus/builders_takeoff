@@ -123,7 +123,8 @@ def _another_way(walls: list[Strip], others: Sequence[Strip], plain: Outside) ->
                     continue
                 if x.kept:
                     return None
-                rest[i] = _cut_back(x, _axis(now[a[0]])[a[1]], over)
+                across = w if g.angle_between_deg(_axis(x), _axis(over)) <= CORNER_DEG else over       # it stops at the one it does not run along
+                rest[i] = _cut_back(x, _axis(now[a[0]])[a[1]], across)
                 gone = _long(x) - (_long(rest[i]) if rest[i] else 0)
                 if gone > JOIN_M:
                     changes.append(Change("stands in the outside corner: cut back to the outside walls", i, gone, w.id))
