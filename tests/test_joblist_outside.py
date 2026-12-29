@@ -238,3 +238,11 @@ def test_the_command_reads_the_three_shapes():
     on = {"number": 2.9, "sheet": "S-1", "page": 3, "how": "levels"}
     assert [command._eye({**on, **x}) for x in ({"kind": "level"}, {"kind": "floor to floor"}, {"kind": "height", "of": "outside walls"})] == [
         level(2.9), eye.Rise(2.9, SECTION), eye.Top(2.9, SECTION)]
+
+
+def test_a_height_from_floor_to_floor_on_the_top_storey_changes_nothing_and_does_not_stop_the_run():
+    def top(*seen):
+        return hd.hold([hd.Reading(G, d.ground(), d.doors(), 50, "P-1", seen=(eye.Height(2.4, SECTION), *seen))])
+    bare, up = top(), top(eye.Rise(2.7, SECTION))
+    assert [(x.key, x.quantity) for x in li.lines(up)] == [(x.key, x.quantity) for x in li.lines(bare)]
+    assert "No storey stands over them" in next(x.text for x in up.doubts if x.kind == "outside_top")
