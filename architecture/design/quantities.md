@@ -42,7 +42,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
-| a door or swing found, not held; a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
+| a door or swing found, not held; a swing the AI says is no door in the wall code gave it, with no place standing where else it may shut (once, where no lost door or loose tag is asked about within 0.75 m); a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
 | the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
