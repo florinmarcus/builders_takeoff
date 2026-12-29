@@ -62,7 +62,7 @@ The layout: [ADR 0004](../decisions/0004-review-file-and-two-steps.md) (proposed
 
 | Input | Where from | Note |
 |---|---|---|
-| Planning drawings | Council planning portals, through the planning connector | Public. Often scaled (1:50, 1:100), but some say "do not scale". |
+| Planning drawings | Council planning portals, through the planning connector | Public. Often scaled (1:50, 1:100), and some say "do not scale": [we measure them all the same](../architecture/design/measuring.md#do-not-scale). |
 | The firm's drawings | The firm's cloud folder, through its own connector | Never copied into our repo. |
 | Specifications | Same | Often missing at planning stage: becomes questions. |
 
