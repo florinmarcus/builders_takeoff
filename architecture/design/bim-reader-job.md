@@ -1401,12 +1401,14 @@ flowchart TD
 | **One side, one line** | the longest piece leads; others join when both their ends lie on its line and the gap is no more than a dash. Pieces that meet end to end and hardly turn are one line too: a wavy tile edge. A line in an even row is a tile course, unless another way's line ends on its end: the last course is often the eaves | `roof_lines.py` |
 | **What the AI may say** | ids, part kinds and side kinds from [the closed sets](bim-model-roof.md#what-it-holds). `L3+L4` is one side: two pieces that run on, or the two edges of a band, whose middle line counts | `roof_sides.py` |
 | **Corners** | where two sides in a row cross as whole lines. A line may run on at most 1.5 m past its end to get there; further, or two sides that run the same way: a side is missing, and it is said which. What a chimney or a dormer hides of the way does not count: a hip runs on under it | `roof_sides.py` |
-| **A side with no line** | the AI says `missing`, with its kind. Code closes the shape straight across between the free ends beside it; the part is `assumed`, with the question on the shape. Two in a row are said back, never closed. **A missing side hides nothing else** (W1.341): a roof with one is always closed with a question, and such a close runs no check of the cover or the shared sides; so the reader asks both itself, each apart, and says back what they refuse. A gap in the cover, its size and place, is also put into the question on the shape, for the person | `roof_sides.py`, `roof_offer.py` |
+| **A side with no line** | the AI says `missing`, with its kind. Code closes the shape straight across between the free ends beside it; the part is `assumed`, with the question on the shape. Two in a row are said back, never closed. **A missing side hides nothing else** (W1.341): a roof with one is always closed with a question, and such a close runs no check of the cover or the shared sides; so the reader asks both itself, each apart, and says back what they refuse | `roof_sides.py`, `roof_offer.py` |
+| **A part that is not held** | it hides nothing else either (W1.347): the reader asks both checks of the whole roof, each apart, also when a part was refused or has no outline. What such a part does to them is [below](#roof-part-not-held) | `roof_offer.py` (`_gap`, `_alone`) |
+| **Where the roof is short** | a gap in the cover, its size and place, is said back to the AI and put into the one question on the shape, for the person, on every roof. A trial on a copy finds it first | `roof_offer.py` (`offer_roof`) |
 | **Knitting** | hips and a ridge as drawn seldom cross in exactly one point. Corners of different parts within 0.15 m are one, nearest first; a corner that near another part's side is laid on it. Never two corners of one part, and never onto a line the part itself has: what one part shows apart is apart | `roof_sides.py` |
 | **Ridge or top** | one drawn line can be a ridge and then the edge of a flat. Code cuts it where another part has a corner on it; a flat across makes the piece `top`, a slope `ridge` | `roof_offer.py` |
 | **Pitch** | printed words first (`dimensioned`), else the line measured on a section or an elevation (`scaled`). An angle needs no scale. Two that differ by over 1 degree: `assumed`, one question with both. Neither: worked out over a hip or a valley ([below](#roof-pitch-over-a-hip)); else `missing`, a question. Never a usual pitch. Each slope's source says which, with the sheet | `pitches.py`, `roof_offer.py` |
 | **Slopes that do not meet** | two sure pitches that cannot both be right along a shared hip or valley (over 2 degrees): every slope in such a clash is `assumed`, one question. Code cannot tell which is wrong. A pitch worked out from one of them is as doubtful | `roof_offer.py` |
-| **What stays in doubt** | one question on the shape, for the whole roof: "Is this the roof?" for the AI's picks, always, naming the parts to look at first; for a person's picks only where a side is missing or a check fails. One on dormers whose own roof is not read, or is refused: such a dormer is `assumed`, and so is the slope it takes area off. Then the pitches. Every total that rests on a doubt says `assumed` or `missing` | `roof_offer.py` |
+| **What stays in doubt** | one question on the shape, for the whole roof: "Is this the roof?" for the AI's picks, always, naming the parts to look at first; for a person's picks only where a side is missing or a check fails. Where the slopes do not cover the outline it says so, with size and place. One on dormers whose own roof is not read, or is refused: such a dormer is `assumed`, and so is the slope it takes area off. Then the pitches. Every total that rests on a doubt says `assumed` or `missing` | `roof_offer.py` |
 | **What was left out, listed** | every tile course set aside, by id; every line inside a slope that no part uses (`loose_lines`). `check` shows the loose lines to the AI; the courses are in the pictures of `look` (`plan-courses`) and in what `read` writes. They raise no question of their own | `roof_sides.py`, `proto/w1330/roof.py` |
 
 <a id="roof-pitch-over-a-hip"></a>
@@ -1414,16 +1416,37 @@ flowchart TD
 ([the sum](bim-model-roof.md#roof-checks)). The eaves need not be at one level for that. What it needs is that the drawn line is where the two slopes truly meet. Code takes that as sure (`calculated`)
 only where the line starts at the corner of both slopes' eaves, which also puts both eaves at one level there. Anywhere else the pitch is `assumed`, with a question. Worked out from a guess, it is the same guess, also when the doubt is found later.
 
+<a id="roof-part-not-held"></a>
+**A part that is not held, and the checks of the whole roof** (W1.347). One fault is said once, and it hides no other.
+
+```mermaid
+flowchart LR
+    n["a part the AI named<br/>that is not held"] --> o{"has it an outline?"}
+    o -- "yes: the BIM model<br/>refused it" --> c["it counts as if it lay there:<br/>its own gap is not said again"]
+    o -- "no, or it is said to be on<br/>a dormer it is not on" --> m["the gap is said once:<br/>all or part of this may be S1"]
+    c --> k["cover, and shared sides:<br/>what is still wrong is another fault"]
+    m --> k
+    k --> ai["said back to the AI"]
+    k -- "a gap in the cover" --> q["in the person's question"]
+```
+
+- **The gap's words say what is counted.** Where a refused part counts, the text names it and says that it is not held: the roof held is short by that part too.
+- **Two slopes that do not agree on a side** (`sides-shared`): a side is not said when it is alone only because the slope across it is not held. A wrong side kind, a wrong pitch or a lost line of that slope is said already, at the slope itself, and "give both the same kind" could send the AI to mend its neighbour instead.
+  The side is asked about again once the slope is held. A side between two held slopes is always said; so is one beside a slope left out, unless a part with no outline may be that slope. Code stands in, for that one check, a neighbour that agrees; nothing of it enters the BIM model.
+- **A part with no outline may not be the whole gap.** Code cannot tell it from a slope left out beside it, so it says "all or part".
+- **A loop of the outline that cannot be made:** slopes that then lie outside the outline are said once, with "this may be a loop of the outline that could not be made".
+- **Not seen:** a slope left out where a refused part, with a side picked too far, already lies. It shows once that part is right.
+- **The person is not told of a refused part when nothing else is wrong** (P600): only the AI is.
+
 - **Known gaps:** a slope whose only level side is a foot on a flat roof is refused, and asked about (P450). An outline and its slopes that are drawn short alike pass every check: nothing sets the outline beside the walls or another sheet yet, so only the person who is asked can see it (P451).
-- **A refused part still hides a slope left out** (P562): the reader says the part back and does not check the rest of the roof till it is picked again.
 - **The person's yes is not wired:** `roof.py show` draws the picks on the plan, but nothing yet takes the answer or lets a person pick (P457).
 - **A curved roof is not measured as curved.** The AI may give it as a flat (a barrel dormer): it is then held with its area on plan, so its area is short. No question of its own says so: the person asked "Is this the roof?" must look for them (P456).
 - **An elevation shows a pitch only end on.** Seen from any other side the same slope looks steeper or is not seen as a line at all. Code cannot tell; the AI picks, and `slopes-meet` and the second sheet check it.
 - **No digit of the AI's enters.** Its answer is ids and words; the pictures and the check are in `proto/w1330/` (`roof.py`, `prompts/roof.v2.md`, `score.py`).
 - **Not read:** picture pages, a roof drawn on an elevation as a shaded picture (its pitch is then a question), altered houses. Dots shorter than 1 mm with no longer piece among them make no line.
-- **What the draft needs next** (not built): the slope area, and the lengths by kind, from `roof_totals`; each carries its basis and its question (P455). **No reading, list or draft may call the roof before P562 is mended.**
+- **What the draft needs next** (not built): the slope area, and the lengths by kind, from `roof_totals`; each carries its basis and its question (P455).
 
-Tests: `tests/test_roof_reader.py`, a hipped house drawn by code: sides in 1, 3, 12 and 17 pieces, a wave, a band, tile courses, lines that stop short, hips that miss each other, a hip under a chimney, a missing side alone and with each slope left out, two in a row, the AI's picks beside a person's, a dormer with and without its own slopes, a thin strip beside a ridge, a ridge that becomes a flat's edge, each wrong pick, each way to a pitch.
+Tests: `tests/test_roof_reader.py`, a hipped house drawn by code: sides in 1, 3, 12 and 17 pieces, a wave, a band, tile courses, lines that stop short, hips that miss each other, a hip under a chimney, a missing side alone and with each slope left out, two in a row, the AI's picks beside a person's, a dormer with and without its own slopes, a thin strip beside a ridge, a ridge that becomes a flat's edge, each wrong pick, each way to a pitch; each slope refused in three ways, alone and with each other slope left out; each slope with no outline; a part on a dormer it is not on; a loop of the outline that cannot be made.
 
 ## The run report
 

@@ -11,7 +11,7 @@ from bim.bimmodel import roof_quantities as qty
 from bim.reader.job.level_sheet import LevelSheet, TextItem
 from bim.reader.job.pitches import PitchRead, printed_pitches, read_pitch, slope_lines
 from bim.reader.job.roof_lines import roof_lines
-from bim.reader.job.roof_offer import BARE, IS_THIS, offer_roof
+from bim.reader.job.roof_offer import BARE, IS_THIS, SHAPE, offer_roof
 from bim.reader.job.roof_sides import read_picks
 from bim.reader.sheet_vectors import Segment
 
@@ -195,7 +195,8 @@ def test_a_missing_slope_is_said_with_its_place_and_asked():
     del a["parts"]["S2"]
     m, report = held(read_picks(a, lines, 100))
     assert len(report.problems) == 1 and "16.00 m2 of the outline is in no slope" in report.problems[0]
-    assert [q.cause for q in m.questions.values()] == ["Part of the roof's shape is not sure. Do these slopes, and their sides, look right?"]
+    (q,) = m.questions.values()                              # the person sees the gap too, not only the AI (W1.347)
+    assert q.cause.startswith(f"{SHAPE} In metres on the plan: 16.00 m2 of the outline is in no slope or flat, near (")
     assert qty.roof_totals(m, "house").slope_area.basis is Basis.ASSUMED
 
 
@@ -486,7 +487,8 @@ def test_the_ais_picks_are_checked_as_a_persons_are_and_still_one_question():
     del a["parts"]["S4"]
     m, report = held(read_picks(a, lines, 100), person=False)
     assert len(report.problems) == 1 and "in no slope" in report.problems[0]
-    assert [q.cause for q in m.questions.values()] == [IS_THIS]
+    (q,) = m.questions.values()
+    assert q.cause.startswith(f"{IS_THIS} In metres on the plan: 16.00 m2 of the outline is in no slope or flat, near (")
     i["ne"] = "missing"
     m, _ = held(read_picks(answer(i), lines, 100), person=False)
     assert [(q.cause, q.elements) for q in m.questions.values()] == [(IS_THIS, ("house", "house:S1", "house:S2"))]        # where to look first
@@ -562,3 +564,174 @@ def test_lines_inside_a_slope_that_no_part_uses_are_listed():
 def test_a_short_line_counts_where_it_meets_a_long_one():
     long, touching, alone = seg((0, 0), (50, 0)), seg((50, 0), (52.5, 2.5)), seg((20, 20), (23, 23))
     assert len(roof_lines([long, touching, alone])) == 2
+
+
+# ---- a part that is not held hides nothing (W1.347) ----------------------------------------------------------------
+
+AREA = {"S1": 24, "S2": 16, "S3": 24, "S4": 16}
+IN_NONE = "m2 of the outline is in no slope or flat, near ("
+
+
+def refuse(a, name, how):
+    """The part keeps its place on plan, and the BIM model refuses it."""
+    part = a["parts"][name]
+    if how == "no level side":
+        part["sides"] = [[x, "other" if kind in ("eaves", "ridge") else kind] for x, kind in part["sides"]]
+    elif how == "hips called valleys":
+        part["sides"] = [[x, "valley" if kind == "hip" else kind] for x, kind in part["sides"]]
+    return ALL_THIRTY | ({name: PitchRead(80.0, Basis.DIMENSIONED, "80 printed")} if how == "too steep" else {})
+
+
+@pytest.mark.parametrize("person", [False, True])
+@pytest.mark.parametrize("how", ["no level side", "hips called valleys", "too steep"])
+@pytest.mark.parametrize("bad, left_out", [(b, o) for b in AREA for o in AREA if b != o])
+def test_a_refused_part_does_not_hide_a_slope_that_is_left_out(bad, left_out, how, person):
+    lines, i = hipped()
+    a = answer(i)
+    pitches = refuse(a, bad, how)
+    del a["parts"][left_out]
+    m, report = held(read_picks(a, lines, 100), pitches, person=person)
+    assert sum(p.startswith(f"{bad}: ") for p in report.problems) == 1
+    said = f"{AREA[left_out]}.00 {IN_NONE}"                            # the slope left out, and not the refused part's own area with it
+    assert sum(said in p for p in report.problems) == 1
+    (q,) = [q for q in m.questions.values() if "pitches" not in q.cause]        # 80 degrees also clashes with its neighbours' 30
+    assert q.cause.startswith(f"{SHAPE if person else IS_THIS} In metres on the plan: {said}")
+    assert f"{bad} is counted here as if it lay there, but it was refused and is not held." in q.cause
+    t = qty.roof_totals(m, "house")
+    assert t.plan_area.number == pytest.approx(80 - AREA[left_out] - AREA[bad], abs=0.01)       # what is held is only what the BIM model took
+    assert (t.plan_area.basis, t.plan_area.question) == (Basis.ASSUMED, q.id)
+
+
+@pytest.mark.parametrize("person", [False, True])
+@pytest.mark.parametrize("how", ["no level side", "hips called valleys", "too steep"])
+@pytest.mark.parametrize("bad", AREA)
+def test_a_refused_part_with_nothing_left_out_says_no_more(bad, how, person):
+    """A guard: so it was before. Its own gap, and its neighbours' sides along it, are its one fault, said once."""
+    lines, i = hipped()
+    a = answer(i)
+    pitches = refuse(a, bad, how)
+    m, report = held(read_picks(a, lines, 100), pitches, person=person)
+    assert len(report.problems) == 1 and report.problems[0].startswith(f"{bad}: ")
+    assert [q.cause for q in m.questions.values() if "pitches" not in q.cause] == [SHAPE if person else IS_THIS]
+
+
+@pytest.mark.parametrize("person", [False, True])
+@pytest.mark.parametrize("bad", AREA)
+def test_a_part_with_no_outline_is_one_gap_said_once(bad, person):
+    lines, i = hipped()
+    a = answer(i)
+    a["parts"][bad]["sides"][1][0] = "L99"
+    m, report = held(read_picks(a, lines, 100), person=person)
+    assert len(report.problems) == 2 and report.problems[0].startswith(f"{bad}: there is no line")
+    said = f"{AREA[bad]}.00 {IN_NONE}"
+    may = f"All or part of this may be {bad}, which could not be placed."
+    assert said in report.problems[1] and may in report.problems[1]
+    (q,) = m.questions.values()
+    assert said in q.cause and may in q.cause
+
+
+def test_a_part_with_no_outline_beside_a_slope_left_out_is_not_taken_for_the_whole_gap():
+    lines, i = hipped()
+    a = answer(i)
+    a["parts"]["S1"]["sides"][1][0] = "L99"
+    del a["parts"]["S4"]
+    _, report = held(read_picks(a, lines, 100))
+    assert f"40.00 {IN_NONE}" in report.problems[1] and "All or part of this may be S1," in report.problems[1]
+
+
+def test_two_parts_with_no_outline_are_both_named():
+    lines, i = hipped()
+    a = answer(i)
+    a["parts"]["S1"]["sides"][1][0] = a["parts"]["S4"]["sides"][1][0] = "L99"
+    _, report = held(read_picks(a, lines, 100))
+    assert len(report.problems) == 3 and "may be S1 or S4, which could not be placed." in report.problems[2]
+
+
+@pytest.mark.parametrize("lost", ["refused", "no outline"])
+def test_a_side_two_held_slopes_do_not_agree_on_is_still_said(lost):
+    """S1 calls its hip to S4 `other`; S2, on the far side, is the part that is not held."""
+    lines, i = hipped()
+    a = answer(i)
+    a["parts"]["S1"]["sides"][3][1] = "other"
+    if lost == "refused":
+        refuse(a, "S2", "no level side")
+    else:
+        a["parts"]["S2"]["sides"][1][0] = "L99"
+    _, report = held(read_picks(a, lines, 100))
+    (said,) = [p for p in report.problems if "sides-shared" in p]
+    assert "(S3 is your S4.)" in said or "(S2 is your S4.)" in said
+
+
+def test_a_part_said_to_be_on_a_dormer_nobody_gave_may_be_the_gap():
+    lines, i = hipped()
+    a = answer(i)
+    a["parts"]["S2"]["on"] = "D9"
+    _, report = held(read_picks(a, lines, 100))
+    assert len(report.problems) == 2 and f"16.00 {IN_NONE}" in report.problems[1] and "may be S2, which could not be placed." in report.problems[1]
+
+
+def test_a_main_slope_said_to_be_on_a_dormer_it_is_not_on_may_be_the_gap():
+    box = [((40, 25), (50, 25)), ((50, 25), (50, 35)), ((50, 35), (40, 35)), ((40, 35), (40, 25))]
+    lines = roof_lines([seg(a, b) for a, b in [*SIDES.values(), *box]])
+    i = {name: find(lines, a, b) for name, (a, b) in SIDES.items()}
+    a = answer(i, D1={"kind": "dormer", "sides": [find(lines, x, y) for x, y in box]})
+    a["parts"]["S2"]["on"] = "D1"
+    _, report = held(read_picks(a, lines, 100))
+    assert len(report.problems) == 2 and report.problems[0].startswith("S2: roof-part-on")
+    assert f"16.00 {IN_NONE}" in report.problems[1] and "may be S2, which could not be placed." in report.problems[1]
+
+
+def test_a_dormer_with_no_outline_is_not_taken_for_a_gap_in_the_roof():
+    """A dormer stands over the slopes: neither it nor its own slope can be what the cover lacks."""
+    lines, i = hipped()
+    ghost = {"D1": {"kind": "dormer", "sides": ["L99"]}, "S5": {"kind": "slope", "on": "D1", "sides": [["L99", "eaves"]]}}
+    _, whole = held(read_picks(answer(i, **ghost), lines, 100))
+    assert len(whole.problems) == 2 and not any("whole roof" in p for p in whole.problems)
+    a = answer(i, **ghost)
+    del a["parts"]["S4"]
+    _, short = held(read_picks(a, lines, 100))
+    (gap,) = [p for p in short.problems if IN_NONE in p]
+    assert "may be" not in gap and any("sides-shared" in p for p in short.problems)
+
+
+@pytest.mark.parametrize("off", ["D1", None])
+def test_a_dormers_own_slope_with_no_outline_excuses_only_the_sides_on_that_dormer(off):
+    """S5 has no outline, so S6's ridge has nothing across it: S5's own fault. The hip S1 and S4 do not agree on is another."""
+    box = [((40, 25), (50, 25)), ((50, 25), (50, 35)), ((50, 35), (40, 35)), ((40, 35), (40, 25))]
+    ridge = ((45, 25), (45, 35))
+    lines = roof_lines([seg(a, b) for a, b in [*SIDES.values(), *box, ridge]])
+    i = {name: find(lines, a, b) for name, (a, b) in SIDES.items()}
+    front, right, back, left = (find(lines, a, b) for a, b in box)
+    a = answer(i, D1={"kind": "dormer", "sides": [front, right, back, left]},
+               S5={"kind": "slope", "on": "D1", "sides": [["L99", "verge"], [left, "eaves"]]},
+               S6={"kind": "slope", "on": "D1", "sides": [[front, "verge"], [right, "eaves"], [back, "other"], [find(lines, *ridge), "ridge"]]})
+    if off is None:
+        del a["parts"]["S4"]
+    _, report = held(read_picks(a, lines, 100), ALL_THIRTY | {"S6": THIRTY})
+    alone = [p for p in report.problems if "sides-shared" in p]
+    assert len(alone) == (off is None) and all("a hip of" in p for p in alone)
+
+
+def test_a_loop_of_the_outline_that_cannot_be_made_is_named_where_slopes_lie_outside_it():
+    """Two roofs in one answer, 30 m apart; the second loop has a line that is not there."""
+    far = [(x + 300, y) for x, y in (A, B, C, D)]
+    more = list(zip(far, [*far[1:], far[0]], strict=True))
+    lines = roof_lines(seg(a, b) for a, b in [*SIDES.values(), *more])
+    i = {name: find(lines, a, b) for name, (a, b) in SIDES.items()}
+    loop = [find(lines, a, b) for a, b in more]
+    a = answer(i, F1={"kind": "flat", "sides": loop})
+    a["outline"].append([*loop[:3], "L99"])
+    _, report = held(read_picks(a, lines, 100))
+    assert len(report.problems) == 2 and "80.00 m2 of its slopes and flats is outside the outline" in report.problems[1]
+    assert "This may be a loop of the outline that could not be made." in report.problems[1]
+
+
+def test_what_is_said_of_a_whole_roof_moves_no_number():
+    """The question's words differ, and nothing else: the parts held, their sides, pitches and bases are the ones the BIM model took one by one."""
+    lines, i = hipped()
+    a = answer(i)
+    refuse(a, "S2", "no level side")
+    del a["parts"]["S4"]
+    m, report = held(read_picks(a, lines, 100))
+    assert sorted(report.held) == ["S1", "S3"] and len(m.roof_parts) == 2
+    assert {p.basis for p in m.roof_parts.values()} == {Basis.SCALED} and {p.pitch.number for p in m.roof_parts.values()} == {30.0}
