@@ -8,12 +8,12 @@ of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, 
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
 their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245, W1.336), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 **a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](#second-space), W1.265), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
-**the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240) and **inside doors** ([as built](#inside-doors), W1.254, prototype step). It is written from what the outside-wall prototype proved on
+**the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240) and **inside doors** ([as built](#inside-doors), W1.254, prototype step). **Stairs and their openings** ([as built](#stairs), W1.326) are built too, but no reading calls them yet. It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -135,6 +135,7 @@ The drawing expert answers every step in one shape. Code checks it before anythi
 | L, V, H | a level mark, a vertical dimension, a level line | named only inside a pick | 5 |
 | S | a side of the building (a stretch of the footprint's outline) | named only inside a pick: an elevation's D id picks `shows`, naming the S id, where code's own match is a tie | 5 |
 | K | an opening candidate on a plan | window, outside door, garage door, not an opening. Picks: `size` naming an R or E id, where code's match is not one to one | 6 |
+| L | a line at a place where a stair may stand | tread, side, handrail, cut line, arrow, not of the stair, cannot tell ([stairs](#stairs)). Not the L of step 5: this step runs by itself | stairs |
 | R | a schedule row | named only inside a pick | 6 |
 | E | a box on an elevation | rectangle, arched | 6 |
 
@@ -566,6 +567,90 @@ flowchart TD
 - **A space with no name, or with two,** is a question already, so no sign is asked about there.
 - **Weighed, not built: a line as thick as a screen with no door in it.** It would ask about 20 / 23 of the 263 / 267 sure rooms with one name on the known floors.
 - **Limits.** A framed shower screen, 15 mm or more, with a hinged door asks too. Not seen: a second space with a folding or sliding door, one with a front drawn as a single line, a front that turns a corner or ends on nothing; a flight that does not reach from side to side, as in an open hall; a break line alone. Boards as wide as a tread look like a flight.
+
+<a id="stairs"></a>
+### Stairs and their openings (built, W1.326; no reading calls it yet)
+
+Every house of two storeys has a stair, and the floor above it has a hole. Code finds the place, the AI says by id what each line there is, code checks its words against the way a stair repeats, measures the outline, and offers the opening to the BIM model
+([ADR 0143](../../decisions/0143-the-ai-names-the-lines-of-a-stair.md)).
+
+```mermaid
+flowchart TD
+    lines["the plan's drawn lines<br/>(pieces of one line joined)"] --> run{"four lines or more, where the step<br/>from one to the next repeats?"}
+    run -- "no" --> none["nothing"]
+    run -- yes --> place["a place: every line in it and 1.5 m round it, with an id"]
+    place --> ai[/"two blind looks: the AI says by id what each line is:<br/>tread, side, handrail, cut line, arrow,<br/>not of the stair, cannot tell"/]
+    ai --> order{"code: do the lines called tread<br/>make one row of steps?"}
+    order -- "both looks name<br/>three treads or fewer" --> alone{"is code alone sure<br/>of a stair here?"}
+    order -- "more, and they make<br/>no row or no outline" --> ask
+    alone -- no --> none
+    alone -- yes --> ask
+    order -- yes --> outline["the outline through their ends"]
+    outline --> is{"is it a stair?<br/>a sign on the sheet, nothing against it,<br/>both looks see one"}
+    is -- no --> ask["a question, with the place"]
+    is -- yes --> low{"is this the lowest storey?"}
+    low -- yes --> kept["no hole in this floor,<br/>and no question"]
+    low -- no --> sure{"is its outline right?<br/>no doubt in either look,<br/>and both give the same"}
+    sure -- no --> ask
+    sure -- yes --> up{"a stair in the same place<br/>on the storey below?"}
+    up -- "none found, or not known<br/>how the two stand" --> ask
+    up -- yes --> hole["the opening: HoleIn,<br/>under the storey below"] --> gate{"validator:<br/>add_hole"}
+    gate -- Refused --> ask
+    gate -- Accepted --> held[("the BIM model")]
+```
+
+**Two words, kept apart.** `is_stair`: it is one. `outline_sure`: its outline is right. A stair can be sure and its outline a question; the first run (W1.320) had one word for both, and five wrong outlines were called sure.
+
+**1. The place** (`stair_lines.py`, on the finder in `stairs.py`). **One rule: the step repeats.** What carries one tread line to the next carries that one to the third. With no turn in the step it is a straight flight; with a small one, a curved flight. There is no list of stair kinds.
+
+- **The going** is 220 to 400 mm, measured between the middles of two lines: Approved Document K, table 1.1, the numbers of [second space](#second-space). Three goings alike make a flight. A tread is 0.6 to 2.0 m wide.
+- **Alike** means each line lies within 15 mm and 6 degrees of where the step before says it should, and ends within 60 mm of the tread's ends. Printing at 1:100 moves a line by about 5 mm; these limits are our own judgement. To find a place, a line that the cut line stops counts from the first going on.
+- **A hatch is no flight.** Where other lines run along the middle of the goings, in more than one going of four, the lines are a hatch, a fill or narrow boards.
+- **What is offered.** Dashes and pieces on one line are one line (150 mm between them at most; not over a side that runs between two flights), a curve is one line. Left out: hatches (four lines or more beside each other within 200 mm; twelve for a line as long as a tread, which has a nosing, a riser and rails near it), a wall's filling
+  (more than eight short lines of one length), scraps, and the sides of a painted area (`DoorSheet.areas`: a shape filled in the colour of its own edge, pale or thicker than 0.8 mm on paper; each shape by itself, at any slant).
+
+**2. The words** (ids L; prompt `proto/w1232/prompts/stairs.v1.md`). The AI sees the place as printed, and with the ids, whole and in quarters. It gives each id one word, and never a size, a place or a count. Each look is a fresh session in a folder with the pictures alone.
+
+**3. The measuring** (`stair_labels.py`):
+
+- **A tread is cut where a side or a handrail crosses it,** or would, 150 mm further on (a post stands there): one line drawn is often the treads of two flights, or runs on past the stair as a wall's face or a dimension line.
+- **In order.** Two treads beside each other are a going, two that lean by 13 to 60 degrees and meet at a post are winders, more is a corner; two flights beside each other have a half landing. Each side of a tread goes with the nearest tread. A tread that the cut line stops goes on past it.
+- **The width** is that of the treads most others are as long as. One cut short, or one a little longer, gets its flight's width.
+- **The outline** runs through the ends of the tread lines, one side and then the other. Round a corner it takes the square corner where the winders' ends lie on it, and an arc where they do not. Posts, strings, handrails and rounded ends are outside it. **The well** between two flights beside each other is in the opening, not in the stair.
+- **Words and steps disagree: the outline is a question.** Any one of these, in either look:
+
+| Doubt | When |
+|---|---|
+| a line left over | a line called tread fits no step (the rounded end of a step does not count) |
+| one missing | two goings or more between two treads, or a line just like a tread, in the next one's place, that is called something else |
+| goings not alike | one is 30% or more off the middle one of its flight |
+| the width | no two treads beside each other are alike, or one is 100 mm longer with no side drawn there |
+| no row | the lines called tread make no four steps in order, or the outline crosses itself: no outline at all, and the place is asked about |
+| the two looks | more than 3% of one outline lies outside the other: a question, however tidy one of them is |
+
+**Signs that it is a stair**, any one (`stairs.py`); the AI's word alone will not do:
+
+| Sign | What code looks for |
+|---|---|
+| an arrow | a drawn line or curve that runs along the flight across three treads or more, inside its sides, and stays in the stair |
+| step numbers | three whole numbers or more, printed one tread after the other, in order |
+| the sheet's word | stair, steps, riser, up, down, dn, or ST. and a number, printed in it |
+| a turn | two flights round a corner, or a flight and three lines that turn on after it (two winders and what follows them): no boards do that |
+
+**Against it**, any one: the same lines run on past one side (boards, tiles, a rack); two lines or more, 205 mm or more apart, run the other way across the whole flight (tiles); more than 36 risers without a turn (Approved Document K, paragraph 1.17, asks for a turn).
+
+**4. The opening** (`stair_offer.py`, tested on drawn storeys only: no reading runs it).
+
+- **Which floor the hole is in.** A stair is drawn on the storey it leaves and on the one it reaches. So a stair here whose place covers half of one on the storey below (of the smaller of the two, as the lower plan stops at the cut line) came up through this floor. On the lowest storey no stair makes a hole: there only a place that is not sure to be a stair is asked about.
+- **Offered only where** it is a stair, its outline is sure and a stair stands under it. On a storey above the lowest everything else is a question with its place: not sure to be a stair, an outline in doubt, none found below, one below with none here, how the two storeys stand not known, a hole the validator refuses.
+
+**Code alone** (`stairs.find`, W1.320) also follows a stair round its corners. It is used for one thing now: where neither look sees a stair and code is sure of one, that is a question. Its rules round a corner: from a flight's last tread, a line that starts near its inner end (350 mm, room for a post) and is turned 10 to 100 degrees on about it is a winder,
+or the first riser after a quarter landing. After a landing (turned more than 60 degrees in one step) there are two goings or more, or one riser: a line drawn in one piece, where the landing is closed on its two other sides and nothing is drawn along behind the riser as a wall or a handrail would be. A landing does not follow a winder.
+
+**Limits.** Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
+taken from it.
+
+**Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, drawn cases only. **Results**, both ways: [the stairs](../results/inside.md#result-of-the-stairs).
 
 <a id="outside-corners"></a>
 ### Outside corners (built, W1.247)
@@ -1374,6 +1459,8 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245, W1.336); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
+| `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
+| `bim/reader/job/stair_lines.py`, `stair_labels.py`, `stair_offer.py` | step 3: the lines at a place with their ids, a stair measured off the lines the AI names, and its opening offered to the BIM model, **built, called by no reading** (W1.326); run by `proto/w1232/stairs.py`; tests in `tests/test_stair_labels.py`, `tests/test_stair_offer.py` |
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |

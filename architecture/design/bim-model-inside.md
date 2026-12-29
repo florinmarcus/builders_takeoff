@@ -219,7 +219,7 @@ flowchart LR
 | `holes-overlap` | two holes of a storey share under 0.01 m2 | - | one hole read from two sheets |
 | `hole-under` | the storey below is held, of the same part, and its floor is lower (a level not read waits) | - | the storey above; the storey itself |
 
-Not built: code that finds a hole on a drawing (P321).
+A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it yet (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)

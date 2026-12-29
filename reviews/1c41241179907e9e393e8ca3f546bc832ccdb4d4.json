@@ -1,0 +1,88 @@
+{
+  "tree": "1c41241179907e9e393e8ca3f546bc832ccdb4d4",
+  "head": "6347cf75bec4a5443add92fc32256ffe17e62d06",
+  "base": "1a6164bac1b1e0b0d02b4cf17b29882d43f2b46d",
+  "branch": "claude/bim-w1.326",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T14:34:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.326.md",
+    "requirements/briefs/W1.320.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/stair_labels.py",
+        "bim/reader/job/stair_lines.py",
+        "bim/reader/job/stair_offer.py",
+        "bim/reader/job/stairs.py",
+        "tests/test_inside_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 46.8,
+      "tokens": {
+        "input": 317255,
+        "output": 6616
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_stair_labels.py",
+        "tests/test_stair_offer.py",
+        "tests/test_stairs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 46934,
+        "output": 914
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0143-the-ai-names-the-lines-of-a-stair.md",
+        "proto/w1232/README.md",
+        "proto/w1232/prompts/stairs.v1.md",
+        "proto/w1232/stairs.py",
+        "requirements/briefs/W1.320.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.6,
+      "tokens": {
+        "input": 174529,
+        "output": 5402
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 90.8,
+  "tokens": {
+    "input": 538718,
+    "output": 12932
+  }
+}

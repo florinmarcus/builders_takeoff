@@ -125,7 +125,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | Plain quantities from the BIM model: wall and opening areas, centre line, outer girth; partitions by type, floor and ceiling areas, inside doors by size | `bim/bimmodel/quantities.py` | walls and openings: [bim-model.md](design/bim-model.md#storeys-and-wall-heights-w1207); inside: [bim-model-inside.md](design/bim-model-inside.md#the-quantities) | yes; run on real floors for partitions, rooms and doors |
 | The list of a whole job: floors, ceilings, skirting, doors, wall lengths; wall areas where a height was read on a sheet (W1.293); questions, answers, not measured (W1.272) | `bim/joblist/` | [quantities.md](design/quantities.md) | yes, on buildings drawn by code; run on six real jobs beside our calibrated take-offs, no answers given: [bands, house by house](results/first-lists.md#whole-houses-beside-our-calibrated-take-offs-w1294-28-dec-2026) |
 | The questions on that list: who can answer, one at a time, what each answer changed, the job as if we had stopped sooner (W1.284) | `bim/joblist/questions.py`, `answers.py` | [questions.md](design/questions.md) | yes, on buildings drawn by code and one known house, where one person has answered twelve |
-| Draft take-off: the list by NRM 2 work section, what is not measured, one workbook (W1.317) | `bim/draft/` | [draft.md](design/draft.md) | yes, for what the list holds, on buildings drawn by code; no real job yet |
+| Draft take-off: the list by NRM 2 work section, each question once, what is not measured, one workbook (W1.317, W1.334) | `bim/draft/` | [draft.md](design/draft.md) | yes, for what the list holds, on buildings drawn by code; run on six real houses before and after W1.334: every quantity the same, no doubt lost but the "do not scale" one, dropped on purpose (P375) |
 | The rest of the quantities | none | none: work plan W1.160 | no |
 | The review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; the draft [does not fit it yet](design/review-file.md#does-the-draft-fit) |
 | Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [golden-set.md](design/golden-set.md), [tech-golden.md](design/tech-golden.md) | yes |
@@ -167,7 +167,7 @@ flowchart TD
     arch --> calls["design/model-calls.md"]
     arch --> rf["design/review-file.md"]
     arch --> evals["design/evals.md"]
-    evals --> std["design/evals-standard.md<br/>is a change better?<br/>five steps"]
+    evals --> std["design/evals-standard.md<br/>what we measure;<br/>is a change better?"]
     evals --> tg["design/tech-golden.md"]
     evals --> bsplit["design/second-firm-split.md"]
     arch --> loop["design/loop.md"]
@@ -188,14 +188,14 @@ flowchart TD
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, level finders; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights, windows |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
-| [results/inside.md](results/inside.md), [results/fresh-measure.md](results/fresh-measure.md), [results/outside-and-openings.md](results/outside-and-openings.md), [results/night-28-dec.md](results/night-28-dec.md), [results/evals.md](results/evals.md), [results/gates.md](results/gates.md), [results/first-lists.md](results/first-lists.md), [results/money.md](results/money.md) | what each run found: inside the building, our numbers against a fresh measure, windows and outside walls and wall areas, one night on a whole draft and two new houses and doubts and heights and windows and roofs, our scoring, the gates, the first rough lists, where the money of a job is; nobody has to read them, no rule lives only there |
+| [results/blind-test.md](results/blind-test.md), [results/inside.md](results/inside.md), [results/fresh-measure.md](results/fresh-measure.md), [results/outside-and-openings.md](results/outside-and-openings.md), [results/night-28-dec.md](results/night-28-dec.md), [results/evals.md](results/evals.md), [results/gates.md](results/gates.md), [results/first-lists.md](results/first-lists.md), [results/money.md](results/money.md) | what each run found: inside the building, our numbers against a fresh measure, windows and outside walls and wall areas, one night on a whole draft and two new houses and doubts and heights and windows and roofs, our scoring, the gates, the first rough lists, where the money of a job is; nobody has to read them, no rule lives only there |
 | [design/gates.md](design/gates.md) | every gate: what it checks, and how; for a session one has stopped, and for whoever changes one |
 | [design/golden-set.md](design/golden-set.md) | how the golden set and our calibrated take-offs are built, checked and changed; for the answer-key builder and the manager |
 | [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
 | [design/questions.md](design/questions.md) | the questions of that list: who can answer which, the order, what each answer does, what it changed, and what fewer questions would have cost (W1.284) |
 | [design/measuring.md](design/measuring.md) | how we measure: where each thing starts and stops, what comes off, the NRM 2 section, what a room is, where we differ from NRM (W1.311) |
 | [design/draft.md](design/draft.md) | the draft take-off: the list by NRM 2 work section, what is not settled, what is not measured, the workbook (W1.317) |
-| [design/evals-standard.md](design/evals-standard.md) | how a change is proved better: five steps, two measures, what fools us, the report |
+| [design/evals-standard.md](design/evals-standard.md) | what we measure for any result (net and gross, names apart), and how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |

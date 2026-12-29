@@ -31,6 +31,23 @@ def test_topic_starts_at_its_contract(idx, topic):
     assert where.find(idx, topic)["Start here"][0] == START[topic]
 
 
+@pytest.mark.parametrize("topic", ["metrics", "accuracy", "evals", "evaluation", "how do we score", "net and gross", "over and under", "blind test", "overfitting", "methodology",
+                                   "which metrics do we use", "room accuracy", "roof accuracy", "door metrics", "score", "bands"])
+def test_what_we_measure_is_found_by_any_word_for_it(idx, topic):
+    """W1.338, Florin's ask: a new session finds how a result is scored, whatever it calls it and whatever it measures."""
+    assert "architecture/design/evals-standard.md" in where.find(idx, topic)["Start here"]
+
+
+def test_what_we_measure_is_there_and_every_session_is_told():
+    """The page the finder names holds the rule, and AGENTS.md, read at every start, links to it."""
+    page = (ROOT / "architecture/design/evals-standard.md").read_text(encoding="utf-8")
+    part = page.split("## What we measure", 1)[1].split("\n## ", 1)[0]
+    for word in ("NET = over - under - missed", "GROSS = over + under + missed", "**measured**", "**counted**", "**read**", "wrong with no question", "The house is the unit"):
+        assert word in part, word
+    for f in ("AGENTS.md", "requirements/briefs/TEMPLATE.md", "architecture/design/evals.md"):
+        assert "evals-standard.md#what-we-measure" in (ROOT / f).read_text(encoding="utf-8"), f
+
+
 def test_start_here_for_the_map_and_the_tech_golden_set(idx):
     assert where.find(idx, "map")["Start here"][0] == "architecture/ARCHITECTURE.md"
     assert where.find(idx, "tech golden")["Start here"][0] == "architecture/design/tech-golden.md"
