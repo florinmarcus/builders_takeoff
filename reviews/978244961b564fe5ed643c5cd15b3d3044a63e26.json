@@ -1,0 +1,55 @@
+{
+  "tree": "978244961b564fe5ed643c5cd15b3d3044a63e26",
+  "head": "32e867d0d8245973576dba4c39f3ae06c3fccad9",
+  "base": "976cb4f0d3b49155b47384ab1dc924eeff071c61",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:25:48Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "The loop diagram does not match the new rule. Its edge `ev -- \"a step fails, or worse\" --> look` sends every failed evaluation step to Florin. That includes step 2 (a made-up drawing case fails) and step 1 (no floor has the problem), where there is no count to compare and no sheet or page to show. The new text, ADR 0156 and evals-standard.md say only a missed mark goes to Florin. A session following the diagram would block routine failures on Florin.",
+      "fix": "Relabel the edge to the rule's trigger, for example `ev -- \"a missed mark would stop the piece\" --> look`. If other step failures need an arrow, send them straight back to `c`. If steps 3 and 4 (a loss, worse, no gain) count as a missed mark, say so in the florin-looks-first bullet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/loop.md",
+        "decisions/0144-an-opening-is-two-jambs-and-a-sign.md",
+        "decisions/0146-the-ring-is-cut-another-way-the-check-stays.md",
+        "decisions/0156-florin-looks-before-a-missed-mark-stops-a-piece.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "The loop diagram does not match the new rule. Its edge `ev -- \"a step fails, or worse\" --> look` sends every failed evaluation step to Florin. That includes step 2 (a made-up drawing case fails) and step 1 (no floor has the problem), where there is no count to compare and no sheet or page to show. The new text, ADR 0156 and evals-standard.md say only a missed mark goes to Florin. A session following the diagram would block routine failures on Florin.",
+          "fix": "Relabel the edge to the rule's trigger, for example `ev -- \"a missed mark would stop the piece\" --> look`. If other step failures need an arrow, send them straight back to `c`. If steps 3 and 4 (a loss, worse, no gain) count as a missed mark, say so in the florin-looks-first bullet."
+        }
+      ],
+      "seconds": 32.4,
+      "tokens": {
+        "input": 116711,
+        "output": 4553
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 32.5,
+  "tokens": {
+    "input": 116711,
+    "output": 4553
+  }
+}
