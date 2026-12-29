@@ -152,14 +152,14 @@ def test_the_wall_that_waits_is_named_by_its_rooms_and_length_also_after_an_answ
 def test_a_side_with_no_listed_room_says_nothing(ceiling):
     # D is a stair, or a scrap: the wall beside it goes by C alone
     a = row()
-    a["rooms"]["R4"] |= {"ceiling": ceiling, "outline_m2": 12.0 if ceiling == "none" else 0.2}
-    assert areas(one(a, seen=[high(2.4), high(2.7, "D")]))[li.WALL_GROSS, BAND] == pytest.approx(18 * 2.4)
+    a["rooms"]["R4"] |= {"ceiling": ceiling, "outline_m2": 12.0 if ceiling == "none" else 0.2, "names": ["Stairs"]}
+    assert areas(one(a, seen=[high(2.4), high(2.7, "Stairs")]))[li.WALL_GROSS, BAND] == pytest.approx(18 * 2.4)
 
 
 def test_a_wall_with_no_listed_room_on_either_side_goes_by_all_the_rooms_of_its_storey():
     a = row()
     for i in ("R3", "R4"):
-        a["rooms"][i]["ceiling"] = "none"
+        a["rooms"][i] |= {"ceiling": "none", "names": ["Stairs"]}
     assert areas(one(a, seen=[high(2.4)]))[li.WALL_GROSS, BAND] == pytest.approx(18 * 2.4)       # one height: as before
     assert areas(one(a, seen=[high(2.4), high(2.7, "B")]))[li.WALL_GROSS, BAND] == pytest.approx(6 * 2.7)       # BC goes by B; AB and CD wait
 
@@ -220,9 +220,9 @@ def test_no_wall_is_measured_beside_a_sloping_ceiling(by):       # the walls of 
 
 def test_a_stair_and_a_room_open_to_the_floor_above_have_no_wall_area_and_the_total_says_more_may_be_there():
     a = d.ground()
-    a["rooms"]["R2"]["ceiling"] = "none"
+    a["rooms"]["R2"] |= {"ceiling": "none", "names": ["Stairs"]}
     held = one(a, seen=[high(2.4)])
-    assert (li.ROOM_WALLS, "Utility") not in areas(held) and "more may be there" in get(li.lines(held), G, li.ROOM_WALLS, ALL).how
+    assert (li.ROOM_WALLS, "Stairs") not in areas(held) and "more may be there" in get(li.lines(held), G, li.ROOM_WALLS, ALL).how
     assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(24.24)      # the stair's walls stand under the same ceiling
     void = [eye.Hole("Bathroom", (2.9, 6.0), SECTION, (5.1, 0.0))]
     held = house(seen_g=[high(2.4)], seen_f=void)

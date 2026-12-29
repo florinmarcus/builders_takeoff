@@ -68,7 +68,7 @@ def test_every_kind_says_who_can_answer_it_and_every_kind_that_is_asked_has_its_
 @pytest.mark.parametrize(("kind", "need"), [("level", "Storey heights, and the area of the outside walls (brick, block, cladding)"), ("stair", "Stairs, balustrades, lift")])
 def test_what_is_ours_to_build_is_never_asked_and_stands_on_the_not_measured_page(kind, need):
     a = d.upper()
-    a["rooms"]["R1"]["ceiling"] = "none"
+    a["rooms"]["R1"] |= {"ceiling": "none", "names": ["Stairs"]}
     w = run(read(a))
     assert any(q.id == kind for q in w.questions) and not any(q.id == kind for q in w.open)
     assert any(x.name == need for x in needs.not_measured(w.lines, [G]))

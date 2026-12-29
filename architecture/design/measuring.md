@@ -97,7 +97,7 @@ This is ours: NRM measures floors, ceilings and finishes and does not say what a
 | closed, no name | held, with a question: a cupboard, a shaft, or a name we did not read? |
 | two names, and no wall between them | one room with both names, and a question |
 | open to the outside through a gap wider than 10 mm, with no line that may close it | not held: listed as found, not closed |
-| a stair or a void | no room of the list: no floor, no ceiling |
+| a stair or a void | no room of the list: no floor, no ceiling. With a room's name printed for the same space (a landing): [listed, and asked about](quantities.md#named-open) |
 | under 0.25 m2 | no room, only a question |
 
 ## Inside walls

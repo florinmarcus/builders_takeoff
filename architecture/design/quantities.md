@@ -40,11 +40,11 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
-| a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
+| a height nobody gave, a ceiling known to slope, a stair off the lists | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall left out, as the estimator said it is none (W1.319) | the rooms beside it were found again | nothing while they hold; it is said on their lines |
-| a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
+| a wall found, not held | refused by the BIM model. A room's side on it goes by no number, so never by another wall's | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides; the floor in the doorways |
 | sizes the door schedule itself leaves in doubt, for one cause on two doors of a storey or more (W1.316) | "TBC" printed beside each size | the count of each of those doors; skirting on both sides. One question about them all |
@@ -63,7 +63,7 @@ lines those are: the ones on the elements the doubt is about; and the total it w
 | is it all new, which finishes | asked [once, for the whole job](questions.md#the-order) |
 | something given that had no effect | it tells us, and asks nothing |
 | a stair's size, a storey's heights, while no height is given | no room wall area is there to doubt: both are needs on the "not measured" page |
-| a question of the reading about a space held as a stair | that space has no line. **A known gap** (P359): the words are seen by nobody |
+| a question of the reading about a space off the lists as a stair | that space has no line. **A known gap** (P359): the words are seen by nobody |
 
 **A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
 takes its storeys' too. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.
@@ -92,7 +92,24 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
-Only questions: a stair or void, a space under 0.25 m2.
+Only questions: a stair, a lift, a void or a shaft [with no room's name](#named-open), a space under 0.25 m2.
+
+<a id="named-open"></a>
+
+**A space the AI says has no floor** (W1.358, [ADR 0157](../../decisions/0157-a-space-with-a-rooms-name-stays-on-the-list-whatever-the-ai-calls-it.md)). One word of the AI took whole landings off. The sheet's own words decide now:
+
+```mermaid
+flowchart TD
+    w["the AI: a stair, a lift, a void<br/>or a shaft, so no floor"] --> n{"a room's name printed for it?<br/>landing, hall, store"}
+    n -- "no, or only stair, lift,<br/>void, shaft" --> off["off the floor and ceiling lists;<br/>their totals say how many, and the m2"]
+    n -- yes --> on["on both lists, always a question"]
+    on --> k{"a hole held in it?"}
+    k -- yes --> less["the outline less the hole:<br/>is the rest floor?"]
+    k -- no --> all["the whole outline: the stair<br/>or the void is still in it"]
+```
+
+The number is the same as when the AI calls it a landing. `held.has_floor` decides, by three short lists of words: `OPEN`, a name that is no room's; `STILL`, one that is a room's all the same ("stair hall", "store under stairs");
+`NEVER`, one that never is ("void over hall"). A word on no list is a room's name: listed, and asked about.
 
 **A stair we did not find** (W1.305). Of several storeys, one where no space labelled a stair is held as one (a riser, a lift or a void is none) still has one somewhere, counted as floor. Its doubt goes where the drawing says it can be:
 
@@ -208,7 +225,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_named.py`: a named space the AI says has no floor. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 

@@ -4,7 +4,7 @@ Every line names the elements it was read from, how, and the doubts that reach i
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis, BimModel, Edge, Opening, Room, Source, Value
@@ -13,7 +13,7 @@ from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
 from bim.joblist import places as pl
 from bim.joblist.doubts import AREAS, DOORS, DOORWAY, KINDS, ROOM, WALLS, Doubt
-from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
+from bim.joblist.held import FLAT, SCRAP_M2, Held, is_aside, is_listed
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
@@ -45,6 +45,7 @@ class Line:
     doubt: bool = False                   # doors: the ones in doubt, a line of their own beside the clear ones of that size
     doubts: tuple[Doubt, ...] = ()        # all that reach it, and the questions that only name it
     own: tuple[Doubt, ...] = ()           # a total's own, beyond its lines'
+    left: tuple[int, float] = (0, 0.0)    # a floor or ceiling total: how many spaces with no floor are not in it, and their m2
 
     @property
     def basis(self) -> Basis:
@@ -88,7 +89,7 @@ def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple
 
 def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     """Every line, storey by storey, then the house's totals, each with the doubts that reach it. No `rule`: every hole comes off."""
-    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_doorways(h, st), *_walls(h, st))])
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_doorways(h, st), *_walls(h, st))], _aside(h))
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
@@ -127,17 +128,28 @@ def doubted(lines: Sequence[Line], found: Callable[[Line], Iterable[Doubt]]) -> 
     return with_totals(out)
 
 
-def with_totals(lines: Sequence[Line]) -> list[Line]:
-    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end."""
+def _aside(h: Held) -> dict[tuple[str, str], tuple[int, float]]:
+    """What the floor and ceiling totals of each storey, and of the house, leave out as a stair, a lift, a void or a shaft."""
+    out = {}
+    for st in (*h.model.storeys, HOUSE):
+        of = [r.outline_area for r in h.model.rooms.values() if is_aside(r) and st in (r.storey, HOUSE)]
+        out |= dict.fromkeys(((st, FLOOR), (st, CEILING)), (len(of), sum(of)))
+    return out
+
+
+def with_totals(lines: Sequence[Line], left: Mapping[tuple[str, str], tuple[int, float]] | None = None) -> list[Line]:
+    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end. `left`: what they leave out;
+    none given: as the totals had it."""
     own, had = [x for x in lines if x.what != TOTAL], {(x.storey, x.item): x.own for x in lines if x.what == TOTAL}
+    left = {(x.storey, x.item): x.left for x in lines if x.what == TOTAL} if left is None else left
     out, storeys = [], list(dict.fromkeys(x.storey for x in own))
     for st in storeys:
         here = [x for x in own if x.storey == st]
-        out += [*(x for x in here if x.room), *_totals(st, [x for x in here if x.room], had, ()), *(x for x in here if not x.room)]
-    return out + (_totals(HOUSE, [x for x in own if x.room], had, [x for x in out if x.what == TOTAL]) if len(storeys) > 1 else [])
+        out += [*(x for x in here if x.room), *_totals(st, [x for x in here if x.room], had, (), left), *(x for x in here if not x.room)]
+    return out + (_totals(HOUSE, [x for x in own if x.room], had, [x for x in out if x.what == TOTAL], left) if len(storeys) > 1 else [])
 
 
-def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line]) -> list[Line]:
+def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], left: Mapping[tuple[str, str], tuple[int, float]]) -> list[Line]:
     """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer. A house takes its `storeys`' own doubts too."""
     out = []
     for item in ROOM:
@@ -154,10 +166,12 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line]) 
             some = [x for x in parts if n in x.waits]
             said.append(f"question {n}: " + ("all of it waits" if len(some) == len(parts) else f"{sum(x.quantity for x in some):.2f} {unit} of it waits" if some else "waits, listed apart"))
         said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
+        n, m2 = aside = left.get((st, item), (0, 0.0))
+        said += [f"not in it: {n} space{'s' * (n > 1)} called a stair, a lift, a void or a shaft, {m2:.2f} m2 by {'their outlines' if n > 1 else 'its outline'}"] if n else []
         said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
         out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
-                        _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own))
+                        _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own, left=aside))
     return out
 
 

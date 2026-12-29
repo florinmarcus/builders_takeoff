@@ -108,12 +108,12 @@ def test_a_ring_that_does_not_close_is_a_rough_length_and_the_outside_face_is_no
 
 def test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines():
     a = d.ground()
-    a["rooms"]["R2"]["ceiling"] = "none"
+    a["rooms"]["R2"] |= {"ceiling": "none", "names": ["Stairs"]}
     a["walls"]["X"] = {**d.wall(((3.0, 1.0), (3.0, 2.0)), ((3.02, 1.0), (3.02, 2.0))), "id": "X"}       # 20 mm thick: refused
     held = h.hold(readings(ground=a))
     got = li.lines(held)
     assert len(held.refused) == 1 and "thickness" in held.refused[0]
-    assert "Utility" not in {x.what for x in got}
+    assert "Stairs" not in {x.what for x in got}
     causes = [q.cause for q in held.model.questions.values()]
     assert text("stair") in causes and any("could not be held" in c for c in causes)
 
@@ -181,7 +181,7 @@ def test_the_stair_is_not_looked_for_in_a_house_of_one_storey():
 
 def test_a_space_open_to_the_stair_may_hold_some_of_it():
     a = d.ground()
-    a["rooms"]["R2"]["ceiling"] = "none"
+    a["rooms"]["R2"] |= {"ceiling": "none", "names": ["Stairs"]}
     a["questions"] = [{"id": "Q1", "cause": "G1, an open line: where does it stand?", "elements": ["RG1", "RG2"]}]
     x = get(lines(readings(ground=a))[1], G, li.FLOOR, "Kitchen + Dining Room (one open space)")
     assert not x.clear and {text("joined"), text("stair_beside")} <= set(x.questions)

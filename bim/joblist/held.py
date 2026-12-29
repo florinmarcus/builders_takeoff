@@ -44,10 +44,15 @@ TAG_M, NEAR_M = 1.2, 0.4                  # a door's tag stands this near its wa
 ASKED_M = 0.75                            # a lost door asked about this near a swing is asked about there
 WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstair(s|case|well)?\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
 HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
+OPEN = re.compile(r"\b(lift|elevator|stair(s|case|well)?|void|shaft|riser|duct|light ?well|open to)\b", re.IGNORECASE)             # a printed name that is no room's
+STILL = re.compile(r"\b(hall(way)?|landing|corridor|lobby|cupboard|store|under)\b", re.IGNORECASE)                                # unless it says this too,
+NEVER = re.compile(r"\b(void|shaft|riser|duct|light ?well|open to)\b", re.IGNORECASE)                                            # and none of these
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
+NAMED = ("The sheet prints a room's name here, and our reading takes the space for a stair, a lift, a void or a shaft. It is in the areas, less any hole we hold in it. "
+         "Is the rest floor and ceiling all over?")
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
 
 
@@ -112,8 +117,18 @@ class Held:
 
 
 def is_listed(r: Room) -> bool:
-    """A stair or void has no floor; a scrap under 0.25 m2 is no room. Both are questions."""
+    """A stair or void has no floor (`has_floor` says which); a scrap under 0.25 m2 is no room. Both are questions."""
     return r.ceiling != "none" and (r.outline_area or 0.0) >= SCRAP_M2
+
+
+def is_aside(r: Room) -> bool:
+    """A space off the lists because it has no floor, too large for a scrap: the totals say how much of it there is."""
+    return r.ceiling == "none" and (r.outline_area or 0.0) >= SCRAP_M2
+
+
+def has_floor(room: dict) -> bool:
+    """Whether a space of the reading is on the floor and ceiling lists. The AI's word alone takes none off that has a room's name printed for it (W1.358)."""
+    return room["ceiling"] != "none" or any(not OPEN.search(n) or (STILL.search(n) and not NEVER.search(n)) for n in room["names"])
 
 
 def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = ()) -> Held:
@@ -215,6 +230,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
         _hole(h, x, r, low)
     if low:
         _open_spaces(h, r, low, top)
+    _named_open(h, r)
     _printed(h, r, stacked)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
@@ -310,7 +326,7 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
     if not walls or not any(x.number for x in highs.values()):
         return dict.fromkeys(walls, (none, ())), ""
     rooms = [({e["id"] for loop in x["loops"] for e in loop if e["kind"] == "wall"}, highs.get(_region(x)) if _ceiling(r, h.asks, i)[0] in FLAT else None)
-             for i, x in r.answers["rooms"].items() if x["ceiling"] != "none" and x["outline_m2"] >= SCRAP_M2]
+             for i, x in r.answers["rooms"].items() if has_floor(x) and x["outline_m2"] >= SCRAP_M2]
     beside = {i: [x for sides, x in rooms if i in sides] or [x for _, x in rooms] for i in walls}
     one = {i: next(iter(n)) if len(n := {x and x.number for x in of}) == 1 else None for i, of in beside.items()}
     kind = "wall_head" if all(one.values()) else "wall_wait"
@@ -322,10 +338,12 @@ def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | 
     """What a room's ceiling is, and what says so: an answer, before a section."""
     def about(refs) -> bool:
         return any(i in _find(r, ref) for ref in refs)
-    if parts := r.answers["rooms"][i].get("parts"):           # found again without a wall: what is said of one part is not said of the whole
+    x = r.answers["rooms"][i]
+    named = x["ceiling"] == "none" and has_floor(x)
+    if parts := x.get("parts"):           # found again without a wall: what is said of one part is not said of the whole
         got = [_ceiling(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
-        return got[0] if all(x == got[0] for x in got) else ("not said", None)
-    word = r.answers["rooms"][i]["ceiling"]
+        return got[0] if all(y == got[0] for y in got) and not (named and got[0][0] == "none") else ("not said", None)
+    word = "not said" if named else x["ceiling"]
     if word == "none":
         return word, None
     if over := next((y for y in asks if y.kind == ak.CEILING and about(ref for s, ref in y.rooms if s == r.storey)), None):
@@ -346,7 +364,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         for ref in (ref for ref in c.rooms if not _find(r, ref)):
             h.note(st, "no_effect", said=f"A ceiling was read by eye on {c.source.drawing}, page {c.source.page}, and no room for it was found: {ref}.")
     for i, x in a["rooms"].items():
-        stair, scrap, by = x["ceiling"] == "none", x["outline_m2"] < SCRAP_M2, asks.get(x.get("asked"))
+        stair, scrap, by = not has_floor(x), x["outline_m2"] < SCRAP_M2, asks.get(x.get("asked"))
         split = next((y for y in h.asks if y.kind == ak.SPLIT and i in rooms_of[y.number][0]), None)
         inside = [t for t, p in _texts(r) if g.point_in(p, _shape(x))]
         what = ("stair", ()) if stair and not scrap else ("scrap", ()) if scrap else ("no_name", (f' The sheet prints "{", ".join(inside)}" there.' if inside else "",)) if not x["names"] else None if (
@@ -396,14 +414,15 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
     held = {**{i: h.ids.get((st, i)) for i in a["walls"]}, **{x["id"]: h.ids.get((st, i)) for i, x in a["walls"].items()}, }
     at_gap = {x["id"]: [i for i, w in h.model.walls.items() if w.storey == st and min(math.dist(x["start"], w.start), math.dist(x["start"], w.end)) <= w.thickness]
               for x in a["gaps"] if x.get("start")}                # by its place: the name it gives its wall is from before the last numbering
+    no_floor = {h.ids.get((st, i)) for i, x in a["rooms"].items() if x["ceiling"] == "none"}                # by the AI's word, on the lists or not
     for kind, said, on, at in mine:
         if kind == "open_end" and any(_corner(h, at_gap.get(e, ())) for e in on):
             continue                                          # the walls held meet there: nothing stands open, and nothing is asked
         if kind:
             about = [y for e in on for y in (held.get(e), *at_gap.get(e, ()), *(h.ids.get((st, i)) for i, was in region.items() if e in (i, was))) if y]
             h.note(st, kind, about=about, said=said, at=at)
-            if kind == "joined" and any(i in h.model.rooms and h.model.rooms[i].ceiling == "none" for i in about):
-                h.note(st, "stair_beside", about=[i for i in about if i in h.model.rooms and h.is_listed(i)])
+            if kind == "joined" and (by := no_floor & set(about)):
+                h.note(st, "stair_beside", about=[i for i in about if i in h.model.rooms and h.is_listed(i) and by - {i}])
 
 
 def _corner(h: Held, walls: Sequence[str]) -> bool:
@@ -433,6 +452,21 @@ def _asked(h: Held, r: Reading, x: ak.Ask) -> None:
         h.note(st, "ask parted" if x.kind == ak.SPLIT and x.choice == "two" else f"ask {x.kind}", about=(*rooms, *units), said=x.text, waits=x.number)
     if units and x.choice == ak.CHOICES[ak.SKIRTING][2]:
         h.note(st, "units", about=units)
+
+
+def _named_open(h: Held, r: Reading) -> None:
+    """A space the AI says has no floor, on the lists for its printed name: always a question. A hole held in it is off already, and the rest is asked about.
+    One found again without a wall has its parts' questions."""
+    for i, x in r.answers["rooms"].items():
+        got = h.ids.get((r.storey, i))
+        if x["ceiling"] != "none" or x.get("parts") or got is None or not h.is_listed(got):
+            continue
+        if qty.holes_in_floor(h.model, got):
+            h.note(r.storey, "reader", about=(got,), said=NAMED)
+            continue
+        kind = next((k for _, k in WORDS if k == f"{x['is']}_in"), "reader")
+        h.note(r.storey, kind, about=(got,), said=NAMED if kind == "reader" else None)
+        h.open_up.append((r.storey, got, None))
 
 
 def _printed(h: Held, r: Reading, stacked: bool) -> None:
@@ -597,8 +631,9 @@ def _named(cause: str, r: Reading) -> str:
 
 
 def _edge(e: dict, st: str, ids: dict) -> Edge:
-    held = e["kind"] in ("wall", "end")
-    return Edge(tuple(e["from"]), tuple(e["to"]), e["kind"], ids.get((st, e["id"]), e["id"]) if held else e["id"], e["face"])
+    """A side of a room, on the wall held. One that was refused goes by no number: the BIM model may have given it to another wall."""
+    of_wall = e["kind"] in ("wall", "end")
+    return Edge(tuple(e["from"]), tuple(e["to"]), e["kind"], ids.get((st, e["id"]), "that could not be held") if of_wall else e["id"], e["face"])
 
 
-__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "hold", "is_listed"]
+__all__ = ["FILL", "NAMED", "SCRAP_M2", "Held", "Reading", "has_floor", "hold", "is_aside", "is_listed"]

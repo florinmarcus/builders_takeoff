@@ -182,7 +182,7 @@ def test_a_room_labelled_a_stair_and_still_counted_as_floor_is_asked_before_the_
 def test_only_a_stair_is_the_stair(label):
     def with_one(what):
         a = d.upper()
-        a["rooms"]["R2"] |= {"is": what, "ceiling": "none"}
+        a["rooms"]["R2"] |= {"is": what, "ceiling": "none", "names": []}
         return a
     assert no_stair(with_one(label)) == ({"Landing", ALL}, set()) and no_stair(with_one("stair")) == (set(), set())
 
@@ -343,7 +343,7 @@ def test_a_void_or_lift_upstairs_doubts_the_ceiling_under_it_and_no_other(word):
 
 def stair_upstairs(found):
     u = d.upper()                                             # the landing is the stair's own space, or a corridor with the stair somewhere in it
-    u["rooms"]["R1"] |= {"ceiling": "none", "is": "stair"} if found else {"ceiling": "not said"}
+    u["rooms"]["R1"] |= {"ceiling": "none", "is": "stair", "names": ["Stairs"]} if found else {"ceiling": "not said"}
     return printed(u, ("Stair", 1.0, 1.0)) if found else u
 
 
@@ -358,7 +358,7 @@ def test_a_stair_upstairs_opens_the_ceiling_under_it_or_doubts_it_and_no_other(f
 
 def stair_below():
     a = d.ground()
-    a["rooms"]["R2"]["ceiling"] = "none"
+    a["rooms"]["R2"] |= {"ceiling": "none", "names": ["Stairs"]}
     return a
 
 
@@ -518,8 +518,8 @@ def test_the_order_of_the_questions_changes_nothing():
 @pytest.mark.parametrize("answer", [None, "in"])
 def test_a_question_on_a_stair_says_that_it_changes_nothing(answer):
     u = d.upper()
-    u["rooms"]["R1"]["ceiling"] = "none"
-    held = house(u=u, asks=(ask(3, ak.APART, "apart", answer, rooms=((F, "Landing"),)),))
+    u["rooms"]["R1"] |= {"ceiling": "none", "names": ["Stairs"]}
+    held = house(u=u, asks=(ask(3, ak.APART, "apart", answer, rooms=((F, "Stairs"),)),))
     assert any("Question 3" in x.text and "changes nothing" in x.text for x in held.doubts) and not any(x.waits for x in li.lines(held))
 
 
