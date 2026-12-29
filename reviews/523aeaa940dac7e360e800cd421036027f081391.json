@@ -1,0 +1,41 @@
+{
+  "tree": "523aeaa940dac7e360e800cd421036027f081391",
+  "head": "f8479b8cc9d8a86ec9a807ffb58b5a2b4ad7d91d",
+  "base": "1b71a5373cda8f7e7d71fa01272b3d5b75584ec1",
+  "branch": "claude/docs-measuring",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T07:37:04Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.311.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 134446,
+        "output": 2740
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 18.6,
+  "tokens": {
+    "input": 134446,
+    "output": 2740
+  }
+}

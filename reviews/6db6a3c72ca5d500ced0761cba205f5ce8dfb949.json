@@ -1,0 +1,51 @@
+{
+  "tree": "6db6a3c72ca5d500ced0761cba205f5ce8dfb949",
+  "head": "9bd23bcd673dc0fa409a59f2d05bfabeddee2258",
+  "base": "7af34de1d2aa05beb825108d3d52e80f0dcb05ff",
+  "branch": "claude/docs-measuring",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T07:22:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.311.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/review-file.md",
+        "context/README.md",
+        "decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md",
+        "requirements/briefs/W1.311.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.4,
+      "tokens": {
+        "input": 237560,
+        "output": 4658
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 30.4,
+  "tokens": {
+    "input": 237560,
+    "output": 4658
+  }
+}
