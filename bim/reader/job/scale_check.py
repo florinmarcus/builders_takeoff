@@ -189,7 +189,8 @@ def _not_proved(voices, printed, papers, proof, told, whole) -> tuple[float | No
         else:
             if all(proof.denies(s) for s in here):
                 return told, f"given by the settings, not checked by any dimension; {said}, but {proof.denies(next(iter(here)))}", "given"
-            return None, f"The settings say 1:{told:g}, the sheet has {said}. Which one is it?", "none"
+            why = "".join(f" ({v.other}; that makes it 1:{s:g})" for s, v in here.items() if v.other)
+            return None, f"The settings say 1:{told:g}, the sheet has {said}{why}. Which one is it?", "none"
     if not voices:
         return None, "no scale printed, and no dimension or scale bar to measure one by. Give it as \"scale\" in the settings", "none"
     if len(here) > 1:                                         # a weak witness never picks

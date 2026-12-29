@@ -326,7 +326,9 @@ def test_a_scale_for_a1_on_an_a3_page_is_a_question_until_the_lines_or_the_setti
         return Sheet().house(60, 70, 100, **dims).words(360, 280, "1:50 @ A1")
     got = scale_on(sheet(), tmp_path)
     assert got.scale is None and all(x in got.how for x in ("1:50 @ A1", "A3", "1:100"))
-    assert scale_on(sheet(), tmp_path, told=100).scale == 100 and scale_on(sheet(), tmp_path, told=50).scale is None
+    assert scale_on(sheet(), tmp_path, told=100).scale == 100
+    got = scale_on(sheet(), tmp_path, told=50)                                                 # the sheet's own words, true on A1 only
+    assert got.scale is None and all(x in got.how for x in ("1:50 @ A1", "A3", "1:100")), got.how
     got = scale_on(sheet(dims=100), tmp_path)
     assert (got.scale, got.known) == (100, "checked") and "A1" in got.how
 
