@@ -12,6 +12,7 @@ from bim.bimmodel import Basis, Source
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
+from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs, nrm
 from bim.joblist import questions as qs
@@ -283,6 +284,70 @@ def test_a_wall_with_a_door_taller_than_the_one_ceiling_read_waits_and_the_door_
     assert areas(held)[li.ROOM_WALLS, "Garage"] == pytest.approx((17.8 - 0.9) * ceiling, abs=0.01)      # the door comes off up to the ceiling
 
 
+# ---- a printed door taller than an assumed wall (W1.380) ------------------------------------------------------
+
+def by_door(*doors):
+    return text("wall_door", "; ".join(f"door {mark}, {tall:.3f} m, by a ceiling of {ceiling:.3f} m" for mark, tall, ceiling in doors))
+
+
+def leaf_only(n, wall, place):
+    """Only the leaf is printed, 2.040 m: the hole is taken 50 mm higher, assumed."""
+    return d.door(n, wall, place, hole_h=[2.09, "assumed"])
+
+
+@pytest.mark.parametrize(("doors", "ceiling", "named"), [
+    (DOOR, 2.08, ("D1", 2.1, 2.08)), (DOOR, 2.09, None),                                             # 10 mm is within what fits
+    (d.doors(leaf_only(1, "P", (5.05, 3.0))), 2.02, ("D1", 2.04, 2.02)),                             # the printed leaf alone is taller
+    (d.doors(d.door(1, "P", (5.05, 3.0), mark=None)), 2.08, ("with no tag", 2.1, 2.08))])
+def test_a_wall_known_on_both_sides_waits_where_a_printed_door_is_taller_and_the_door_keeps_its_size(doors, ceiling, named):
+    # P, 6.0 m, holds the door; U and V, 2.05 + 2.05 m, hold none and keep the ceiling's height
+    held = one(doors=doors, seen=[high(ceiling)])
+    got, m = li.lines(held), held.model
+    assert [o.height.number for o in m.openings.values()] == [doors["doors"][0]["hole_h"][0]]        # as read, not lost
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx((4.1 if named else 10.1) * ceiling, abs=0.01)
+    assert areas(held)[li.ROOM_WALLS, "Garage"] == pytest.approx((17.8 - 0.9) * ceiling, abs=0.01)   # the door comes off the lining, up to the ceiling
+    assert not any("taller than the height" in x for y in got for x in y.questions)
+    p = held.ids[G, "P"]
+    assert [(x.about, x.text) for x in whole(held, "wall_door")] == ([((p,), by_door(named))] if named else [])
+    if named:
+        assert m.walls[p].height.number is None and m.questions[m.walls[p].height.question].cause == by_door(named)
+        assert "6.000 m of this group waits for a height" in get(got, G, li.WALL_GROSS).how and by_door(named) in get(got, G, li.INSIDE_WALL).questions and p in whole(held, "wall_wait")[0].about
+        assert any("or a door is taller" in x.why for x in needs.left_out(held))
+
+
+def test_a_door_that_only_our_frame_makes_taller_moves_nothing():
+    # leaf 2.040 m printed, 2.090 m with the 50 mm we add; the ceiling is 2.070 m: nothing printed speaks against the wall. As before: the door is asked about
+    held = one(doors=d.doors(leaf_only(1, "P", (5.05, 3.0))), seen=[high(2.07)])
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(10.1 * 2.07, abs=0.01) and not whole(held, "wall_door")
+    assert any("taller than the height" in x for x in get(li.lines(held), G, li.INSIDE_DOOR).questions)
+
+
+def test_two_such_doors_are_one_question_that_names_both_and_a_door_taken_out_holds_nothing_up():
+    doors = d.doors(d.door(1, "AB", (1.95, 3.0)), d.door(2, "CD", (5.95, 3.0)), d.door(3, "CD", (5.95, 1.0), hole_h=[2.0, "schedule"], leaf_h=[1.95, "schedule"]))
+    held = one(row(), doors=doors, seen=[high(2.05)])
+    asked, = whole(held, "wall_door")
+    assert asked.text == by_door(("D1", 2.1, 2.05), ("D2", 2.1, 2.05)) and set(asked.about) == {held.ids[G, "AB"], held.ids[G, "CD"]}
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(6 * 2.05) and {o.height.number for o in held.model.openings.values()} == {2.1, 2.0}
+    without = h.hold([h.Reading(G, row(), doors, 50, "P-1", seen=(high(2.05),))], without=[(G, "D1")])
+    assert areas(without)[li.WALL_GROSS, BAND] == pytest.approx(12 * 2.05) and whole(without, "wall_door")[0].text == by_door(("D2", 2.1, 2.05))
+
+
+def test_a_wall_known_on_one_side_that_waits_for_a_door_names_it_too():
+    held = one(doors=DOOR, seen=[high(2.08, "Garage")])
+    assert [x.text for x in whole(held, "wall_door")] == [by_door(("D1", 2.1, 2.08))]
+    assert not whole(one(doors=DOOR, seen=[high(2.08, "Garage"), high(2.7, "Kitchen")]), "wall_door")      # two heights: it waits for those, whatever the door
+
+
+@pytest.mark.parametrize("said", [{}, {"wall_door": "wall"}, {"wall_door": "door"}, {"wall_door": "ceiling"}])
+def test_no_answer_on_the_door_gives_the_wall_a_height(said):
+    seen = [high(2.08)]
+    first = run(read(doors=DOOR, seen=seen))
+    place = {q.id: q.spots[0].place for q in first.open}
+    now = run(read(doors=DOOR, seen=seen), said={place[k]: v for k, v in said.items()})
+    x = get(now.lines, G, li.WALL_GROSS)
+    assert (x.quantity, x.basis) == (pytest.approx(4.1 * 2.08, abs=0.01), Basis.ASSUMED) and text("wall_wait") in x.questions
+
+
 def test_a_wall_beside_a_shaft_goes_by_its_one_room_and_with_no_height_there_it_waits():
     a = row()
     a["rooms"]["R2"]["ceiling"] = "none"                  # B is a shaft: it says nothing, so A alone speaks for AB and C for BC
@@ -355,8 +420,8 @@ def test_an_outside_door_in_doubt_touches_no_inside_wall():
     assert get(got, G, li.WALL_NET).basis is Basis.BY_EYE and get(got, G, li.ROOM_WALLS, "Garage").quantity == pytest.approx(42.72 - 2.1)
 
 
-def test_a_door_taller_than_the_height_given_stays_in_the_count_as_a_question():
-    held = one(doors=DOOR, seen=[high(2.0)])
+def test_a_door_taller_than_the_height_a_sheet_prints_for_the_walls_stays_in_the_count_as_a_question():
+    held = one(doors=DOOR, seen=[high(2.0, walls=True)])      # both are read on a sheet: neither gives way by itself
     got = li.lines(held)
     assert held.refused == [] and get(got, G, li.INSIDE_DOOR).quantity == 1 and any("taller than the height" in q for q in get(got, G, li.INSIDE_DOOR).questions)
     assert get(got, G, li.WALL_NET).quantity == pytest.approx(20.2) and "unknown size" in get(got, G, li.WALL_NET).how

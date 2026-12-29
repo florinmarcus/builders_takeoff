@@ -75,6 +75,7 @@ KINDS = {
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those between rooms of one height with a flat ceiling are taken to it. The others wait, with no area: their rooms differ in height, have none, or slope, as far as we know, or a door is taller than the one ceiling read.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "wall_side": K("We read a height on one side of these inside walls only, and take them up to that ceiling: {}. Do they stop there?", AREAS, who=ESTIMATOR),
+    "wall_door": K("These inside walls have no area yet, for a door in them is taller than the ceiling beside it: {}. How high do the walls go?", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
     "reader": K(changes=(*ROOM, *ANY_WALL, DOORWAY)),                     # a question of the reading we have no words of our own for: it may change all it is about
