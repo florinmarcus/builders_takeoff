@@ -386,3 +386,32 @@ def test_a_landing_closed_by_nothing_but_a_cupboard_is_in_doubt():
 
 def test_a_landing_closed_on_a_part_of_it_only_is_not_closed():
     assert len(back_and_up([(((-0.1, 1.9), (0.5, 1.9)), NOT)])) == 2
+
+
+def test_a_tread_in_two_pieces_with_the_cut_line_in_the_wide_gap_between_them_is_one():
+    whole = [t for t in flight(8, rails=False) if t[0][1] != 0.75]
+    r = looked([*whole, ((0.0, 0.75), (0.25, 0.75)), ((0.6, 0.75), (0.9, 0.75))], [(((0.3, 0.6), (0.55, 0.9)), CUT)])
+    assert r.doubts == () and r.stair.area == pytest.approx(7 * 0.25 * 0.9)
+
+
+def test_the_treads_of_two_flights_beside_each_other_stay_two_with_the_cut_line_between_them():
+    up, down = flight(8, rails=False), flight(8, at=(1.0, 0.0), rails=False)
+    cut = (((0.7, 0.6), (1.2, 1.15)), CUT)
+    short = [((0.0, 0.75), (0.8, 0.75)), ((1.0, 0.75), (1.9, 0.75)), ((0.0, 1.0), (0.9, 1.0)), ((1.1, 1.0), (1.9, 1.0))]
+    whole = [t for t in up + down if t[0][1] not in (0.75, 1.0)]
+    for between in ([], [(((0.95, 0.0), (0.95, 1.75)), SIDE)]):
+        r = every([*whole, *short], [cut, *between])
+        assert len(r) == 2 and [x.stair.area for x in r] == pytest.approx([7 * 0.25 * 0.9] * 2, rel=0.02)
+
+
+def test_a_tread_drawn_in_one_line_with_the_side_of_the_flight_beside_it():
+    down = [((x, 0.0), (x, 0.9)) for x in (0.0, -0.25, -0.5, -0.75, -1.0)]               # it goes to the left, its upper side runs on as a tread of the next
+    up = [((0.05, y), (0.95, y)) for y in (1.15, 1.4, 1.65, 1.9)]
+    long = ((-1.0, 0.9), (0.95, 0.9))
+    r, *more = every([*down, *up, long])
+    assert LEFT not in r.doubts and any(math.dist(*t) == pytest.approx(0.95, abs=0.06) and t[0][1] == pytest.approx(0.9) for x in (r, *more) for t in x.stair.treads)
+
+
+def test_a_line_that_is_the_side_all_along_and_is_called_a_tread_is_no_doubt():
+    r = looked([*flight(8, rails=False), ((0.9, 0.0), (0.9, 1.75))])
+    assert r.doubts == () and r.stair.area == pytest.approx(7 * 0.25 * 0.9)

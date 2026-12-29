@@ -134,8 +134,9 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
     """The stairs one look gives: the lines called tread, put in rows, the longest row first, and an outline through the ends of each."""
     named = {w: [o for o in place.lines if said.get(o.id) == w] for w in LABELS}
     sides, cuts = ([s for w in ws for o in named[w] for s in pairwise(o.points)] for ws in ((SIDE, RAIL), (CUT,)))
-    parts = [[p for s in _straight(o) for p in _parts(s, sides)] for o in named[TREAD]]
-    groups = _nosings(_pieces([s for some in parts for s in some], sides))
+    whole = [[p for s in _straight(o) for p in _parts(s, sides)] for o in named[TREAD]]
+    parts = [[p for s in some for p in _ended(s, [t for other in whole if other is not some for t in other])] for some in whole]
+    groups = _nosings(_pieces([s for some in parts for s in some], sides, cuts))
     if len(groups) <= GOINGS:
         return [Reading(None, (FEW,), place.box)]
     near = stairs._Sheet([*_near(drawn, place), *(o.line for o in place.lines if o.line)])       # as drawn, and the pieces of one line as one
@@ -199,6 +200,17 @@ def _parts(s: Line, sides: Sequence[Line]) -> list[Line]:
     return [t for t in out if math.dist(*t) >= stairs.WIDE_M[0]] or [max(out, key=lambda t: math.dist(*t))]
 
 
+def _ended(s: Line, treads: Sequence[Line]) -> list[Line]:
+    """A line that treads end on, two or more, is the side of their flight there: what is left of it, past them, may be a tread of the next flight. Drawn in one line, and one word for both."""
+    n = math.dist(*s)
+    v = (s[1][0] - s[0][0]) / n, (s[1][1] - s[0][1]) / n
+    at = sorted(g.dot(g.sub(p, s[0]), v) for t in treads if g.angle_between_deg(s, t) >= 45 for p in t if g.distance_to_segment(p, s) <= stairs.TOUCH_M)
+    if len(at) < 2 or at[-1] - at[0] < GOING_M[0]:
+        return [s]
+    out = [((s[0][0] + v[0] * a, s[0][1] + v[1] * a), (s[0][0] + v[0] * b, s[0][1] + v[1] * b)) for a, b in ((0.0, at[0]), (at[-1], n))]
+    return [t for t in out if math.dist(*t) >= stairs.WIDE_M[0]]
+
+
 def _longer(s: Line) -> Line:
     """A side on past its two ends, to the middle of a post."""
     n = max(math.dist(*s), 1e-9)
@@ -226,9 +238,11 @@ def _rounded(o: Offered, used: Sequence[Line]) -> bool:
     return len(o.points) > 2 and any(math.dist(e, p) <= ROUND_M for e in (o.points[0], o.points[-1]) for s in used for p in s)
 
 
-def _pieces(lines: Sequence[Line], sides: Sequence[Line]) -> list[Line]:
-    """Two pieces on one line, near each other, are one tread, unless a side runs between them."""
+def _pieces(lines: Sequence[Line], sides: Sequence[Line], cuts: Sequence[Line] = ()) -> list[Line]:
+    """Two pieces on one line, near each other, are one tread, unless a side runs between them; further apart too where the cut line runs through the gap. The two make no more than a
+    whole tread, as long as the longest that is drawn in one: else they are the treads of two flights beside each other."""
     out = sorted(lines, key=lambda s: -math.dist(*s))
+    whole = max((math.dist(*s) for s in lines), default=0.0) + STUB_M
     i = 0
     while i < len(out):
         for j in range(i + 1, len(out)):
@@ -239,10 +253,11 @@ def _pieces(lines: Sequence[Line], sides: Sequence[Line]) -> list[Line]:
             u = g.sub(a[1], a[0])
             at = sorted(g.dot(g.sub(x, a[0]), u) / g.dot(u, u) for x in b)
             tip = ON_M / math.dist(*a)
-            apart = at[0] > 1 - tip or at[1] < tip
-            if apart and (math.dist(p, q) > 2 * GAP_M or _between(p, q, a, sides)):
-                continue
             ends = sorted([0.0, 1.0, *at])
+            if at[0] > 1 - tip or at[1] < tip:                # end to end, or a gap between them
+                gap, cut = math.dist(p, q), any(g.crossing_point((p, q), c) for c in cuts)
+                if gap > 2 * GAP_M and not cut or gap > SHUT_M and (ends[-1] - ends[0]) * math.dist(*a) > whole or _between(p, q, a, sides):
+                    continue
             out[i] = tuple((a[0][0] + u[0] * k, a[0][1] + u[1] * k) for k in (ends[0], ends[-1]))
             del out[j]
             i = -1
