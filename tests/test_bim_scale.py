@@ -179,6 +179,13 @@ def test_a_pasted_picture_is_a_question_whatever_its_sheet_says(tmp_path):      
     assert (got.scale, got.known) == (52.6, "given") and "; a pasted picture, not checked" in got.how
 
 
+def test_a_stray_line_on_a_pasted_picture_is_not_its_size(tmp_path):
+    sheet = Sheet().pasted(60, 70, 100, 1.9).words(360, 280, "1:100 @ A3")
+    sheet.line((70, 235), (100, 235))                                                          # under its title: 1.6 m at 1:52.6
+    got = scale_on(sheet, tmp_path, (60, 70, 320, 240), told=52.6)
+    assert (got.scale, got.known) == (52.6, "given"), got.how
+
+
 def test_a_page_read_whole_whose_walls_are_a_picture_is_read_and_says_not_checked(tmp_path):      # the pixel finder's pages (principle 6)
     got = scale_on(Sheet().pasted(20, 20, 40, 1).words(330, 280, "1:40"), tmp_path, box=None)
     assert got.scale is None                                                                   # 1:40 is no usual scale: nothing is printed

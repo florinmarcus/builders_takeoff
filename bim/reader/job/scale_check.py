@@ -88,7 +88,7 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
     printed = printed_scales(_lines(sheet.texts))
     proof = proof_of(sheet, box, len({p.scale for p in printed}) > 1, _leaves(pdf, page, box) if kind == FLOOR else None, kind)
     if (proof.scale is None or not proof.sure) and not proof.against and _pasted(pdf, page, box or sheet.box):
-        proof = replace(proof, scale=None, by="", pasted=True)
+        proof = Proof(pasted=True)                            # its few lines are not the drawing: neither its size nor its doors
     return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof, box, told, pick)
 
 
@@ -115,7 +115,7 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
             return answer(told, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
         return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale? Give it as \"scale\" in the settings", "none")
     if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
-        return answer(*_pasted_in(voices, proof, told))
+        return answer(*_pasted_in(voices, told))
     if proof.scale is not None:
         return answer(*_proved(voices, bool(own), printed, proof, told))
     return answer(*_not_proved(voices, printed, papers, proof, told, box is None))
@@ -134,13 +134,11 @@ class _Voice:
         return {float(self.raw)} | ({float(self.here)} if self.here else set())
 
 
-def _pasted_in(voices, proof, told) -> tuple[float | None, str, str]:
+def _pasted_in(voices, told) -> tuple[float | None, str, str]:
     """A picture may stand at any scale on its sheet: only somebody who measured it can say."""
     said = _said(voices) if voices else "no scale printed"
     if not told:
         return None, f"The drawing is a pasted picture, and may stand at another scale than its sheet's: {said}. What is its scale? Give it as \"scale\" in the settings", "none"
-    if why := proof.denies(told):
-        return None, f"The settings say 1:{told:g}, but {why}. What is its scale?", "none"
     return told, f"given by the settings; a pasted picture, not checked by any dimension; {said}", "given"
 
 
