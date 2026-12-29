@@ -1060,6 +1060,8 @@ Scorer and count: `proto/w1268/`; tests: `tests/test_score_walls.py`.
 <a id="result-of-the-stairs"></a>
 ## Result of the stairs (W1.320 and W1.326)
 
+> **Do not read this alone.** It holds only for the five houses the code was mended on. On five others it failed: [the next section](#result-of-the-stairs-on-new-houses) (W1.340).
+
 29 Dec 2026. [Design](../design/bim-reader-job.md#stairs); briefs [W1.320](../../requirements/briefs/W1.320.md), [W1.326](../../requirements/briefs/W1.326.md).
 
 **Truth:** 18 outlines and 23 flights on 14 floors of five new houses, drawn by a blind look (an AI look, not a human one) and sealed before W1.320's code was run on them. The same for both pieces.
@@ -1111,3 +1113,45 @@ So 5 of 18 stairs are better by the new way, and 3 are worse. The new way also m
 One place is no stair (steps beside a pool on F-012, four lines): no sign on the sheet, so a question both times.
 After the two readings the review found two faults. Places could be dropped with no question: mended, no score changed. And a thin dark bar drawn at a slant was taken for a painted area: mended, and the lines offered changed at 2 of the 20 places, on the ground floors of F-011 and F-012. Both floors got new blind looks in both readings, and their old answers were put aside. Before that 15 outlines were sure; the one lost is the F-011 stair. The other 18 places are the same to the byte.
 **The opening** was offered to the validator on drawn storeys only; not on these houses.
+
+<a id="result-of-the-stairs-on-new-houses"></a>
+## Result of the stairs on houses not used for them (W1.340)
+
+29 Dec 2026. **Verdict: the stairs code is fitted to the five houses it was mended on. It is joined to no reading.** Brief [W1.340](../../requirements/briefs/W1.340.md); code `proto/w1232/stairs.py` at commit 99c635b, unchanged; [design](../design/bim-reader-job.md#stairs).
+
+| Mark | Needed | Mended on: F-005, F-007, F-009, F-011, F-012 (W1.326) | Not used before, reading 1 | Reading 2 | |
+|---|---|---|---|---|---|
+| a) flights found | 85% | 23 of 23 | 20 of 33 (61%) | 20 of 33 | missed |
+| b) sure outlines within 10% | all | 14 of 14 | 3 of 4 | 3 of 3 | **missed**: stop |
+| c) outlines sure, of all stairs | 70% | 14 of 18 (78%) | 4 of 22 (18%) | 3 of 22 (14%) | missed |
+| d) held as a stair and is none | 0 | 0 | 0 | 0 | holds |
+| e) not sure, and no question at its place | 0 | not scored | 0 | 0 | holds, weakly: below |
+
+By house, 11 floors, reading 1:
+
+| House | a) flights | b) sure and right | c) sure, of all |
+|---|---|---|---|
+| P-003 | 8 of 16 | none sure | 0 of 8 |
+| P-009 | 2 of 2 | 1 of 2 (reading 2: 1 of 1) | 2 of 2 (reading 2: 1 of 2) |
+| P-011 | 3 of 4 | 1 of 1 | 1 of 2 |
+| P-012 | 2 of 3 | none sure | 0 of 2 |
+| F-008 | 5 of 8 | 1 of 1 | 1 of 8 |
+
+**The silent one:** P-009, ground floor: 1.56 m2 and sure, against 1.75 (12.1% out by outline, 10.9% by area). Reading 2 gave the same outline, but one word that differed made it a question: luck.
+
+**The causes.** The AI's two looks agree on nearly every line; the faults seen are in our code.
+
+| Cause | Stairs | Row |
+|---|---|---|
+| One place gives one stair. Two within 1.5 m or so: one is measured, the other's treads are "a line that fits no step", so the first is not sure either | 7 of 22 have no outline of their own (4 on P-003, 3 on F-008) | P550 |
+| Winders at the foot lose their corners | 1 (P-009, ground) | P551 |
+| The row of treads breaks off early; why is not traced | 2 (P-011 first, 66% out; P-012 first, 54% out) | P552 |
+
+Of the 11 outlines measured and not sure, 7 are within 10% and 4 are not.
+
+**Mark e holds by its words only.** For those 7 stairs the question at the place is about the stair beside them; nothing says that there is a second. And on the lowest storey `stair_offer.offer` asks nothing where a stair is sure and its outline is not (P553).
+
+**The truth is an AI look, not a person's.** Two blind looks at the plain plans, a fresh session a house, sealed before the code ran (sha256 of the outlines: `ae5dd980ae0fb17f34a1730694ffe0b6c5555d9f124d4607d3128da1680ea5ed`). They agree within 0.5% on 17 stairs.
+On two floors of F-008 they divided the stairs otherwise; a third look settled those, told that two runs with a storey's floor between them are two stairs. That rule was added before the code ran, and it touches no sure outline that is wrong.
+
+**After the run** one fault of the scorer was mended: it showed one false stair on F-008, where a true stair stands and code had measured its neighbour. **Not run:** the opening against the validator, the rooms, the nine-house score. The five houses are known for stairs now: a next blind test needs others.
