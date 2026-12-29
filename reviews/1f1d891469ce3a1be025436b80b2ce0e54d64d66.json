@@ -1,0 +1,135 @@
+{
+  "tree": "1f1d891469ce3a1be025436b80b2ce0e54d64d66",
+  "head": "eabddb8bb99c26d39f09f36a85cd778eb23f9e4e",
+  "base": "99d782c6ae6bf388ca3d6812fca7ea3fbf2a67f4",
+  "branch": "claude/bim-w1.349",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T22:18:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.349.md",
+    "requirements/briefs/W1.351.md",
+    "requirements/briefs/W1.354.md",
+    "requirements/briefs/W1.350.md",
+    "requirements/briefs/W1.346.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/reader/job/grid_step.py",
+        "bim/reader/job/heights/floor_levels.py",
+        "bim/reader/job/heights/hand_on.py",
+        "bim/reader/job/heights/own_words.py",
+        "bim/reader/job/heights/settle.py",
+        "bim/reader/job/heights/sums.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/scale_check.py",
+        "bim/reader/scale.py",
+        "tests/test_bim_model.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_bim_scale.py",
+        "tests/test_grid_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 54.3,
+      "tokens": {
+        "input": 454415,
+        "output": 7036
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_heights.py",
+        "tests/test_joblist.py",
+        "tests/test_open_lines.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 37322,
+        "output": 621
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/heights.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/blind-test.md",
+        "architecture/results/heights.md",
+        "architecture/results/inside.md",
+        "decisions/0155-a-slightly-uneven-wall-is-held-assumed.md",
+        "decisions/0157-a-persons-answer-on-the-scale-wins-over-a-weak-witness.md",
+        "decisions/0159-a-thickness-inside-the-drawings-own-noise-breaks-no-limit.md",
+        "decisions/0161-a-level-is-a-ceilings-only-where-words-say-so.md",
+        "proto/w1228/measure.py",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/find.py",
+        "proto/w1236/score.py",
+        "proto/w1330/README.md",
+        "proto/w1330/roof.py",
+        "proto/w1332/heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.7,
+      "tokens": {
+        "input": 181402,
+        "output": 4995
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.346.md",
+        "requirements/briefs/W1.350.md",
+        "requirements/briefs/W1.351.md",
+        "requirements/briefs/W1.354.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.7,
+      "tokens": {
+        "input": 232028,
+        "output": 4757
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 132.3,
+  "tokens": {
+    "input": 905167,
+    "output": 17409
+  }
+}
