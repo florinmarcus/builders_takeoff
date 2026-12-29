@@ -126,7 +126,7 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
         return _weigh(printed, papers, page_mm, proof, box, told, pick)
     proof = replace(proof, person=person)
     got = _weigh(printed, papers, page_mm, proof, box, told, pick)
-    doubt = "; but ".join(d for d in ("" if proof.scale and proof.sure else proof.doubts(person), proof.far_says(person)) if d)
+    doubt = "; but ".join(d for d in ("" if proof.scale and proof.sure and _same(proof.scale, person) else proof.doubts(person), proof.far_says(person)) if d)
     if got.scale is not None:
         by = "" if got.known != "stated" else f"{pick} picked in the settings, " if pick else "given by the settings, " if doubt else ""
         return replace(got, how=by + got.how + (f"; but {doubt}" if doubt else ""), known="given" if by else got.known)

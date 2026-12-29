@@ -268,6 +268,11 @@ def test_a_picked_scale_is_the_words_and_a_witness_says_on_which_paper(tmp_path,
     assert scale_on(sheet(), tmp_path, pick="S1", sure=True).scale == 50
 
 
+def test_dimensions_against_a_person_do_not_hide_what_the_size_and_the_doors_say(tmp_path):
+    by_a_person(scale_on(Sheet().house(60, 70, 50, dims=50), tmp_path, told=1250, sure=True), 1250, "4 printed dimensions say 1:50", "312.5 m long")
+    by_a_person(scale_on(Sheet().house(60, 70, 50, dims=50, doors=4), tmp_path, told=100, sure=True), 100, "doors would be")
+
+
 def test_a_person_who_says_the_one_printed_scale_again_is_named_beside_the_doubt(tmp_path):
     got = scale_on(Sheet().house(60, 70, 50, doors=4).words(360, 280, "1:100"), tmp_path, told=100)
     by_a_person(got, 100, "doors would be", "settings")
