@@ -371,7 +371,7 @@ def test_a_room_with_no_outline_has_the_printed_area():
     m = split()
     q = m.ask("no outline", "00", ("Store",)).id
     held(m, room(names=("Store",), label=((1, 3),), loops=(), basis=Basis.MISSING, outline_question=q, printed=5.0))
-    assert qty.floor_area(m, "R1").number == 5.0 and qty.floor_is_printed(m, "R1")
+    assert qty.floor_area(m, "R1") == Value(5.0, Basis.ASSUMED, q) and qty.floor_is_printed(m, "R1")
 
 
 def test_room_height_is_1_8_to_6_0_and_not_over_its_storey():
