@@ -40,11 +40,12 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, none is known whole, or one slopes | the same; the length stands, and carries the question |
-| a door taller than the ceiling beside its wall (W1.380) | the wall is not taken to that ceiling: it waits | both areas of the inside walls that hold such a door |
+| a door printed taller than the ceiling beside its wall (W1.380) | the wall goes up to the head of that door, for now | both areas of the inside walls that hold such a door |
 | a printed height, and a drop or slope seen (W1.366) | both blind looks of the heights step give one printed height for a room that the look at the rooms calls not flat | that room's ceiling and walls, and the inside walls beside it that go by it |
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
+| a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
 | a wall [a hair outside its range](bim-model.md#inside-the-drawings-own-noise), held as assumed (W1.354) | 49.7 mm where 50 is the least, on a grid of 0.5 mm. The same question as the uneven walls' | as for an uneven wall |
@@ -127,15 +128,14 @@ flowchart TD
     of -- "floor to ceiling:<br/>a storey, or rooms named" --> room["RoomIn.height<br/>a room's own wins"]
     of -- "the inside walls'<br/>own height" --> wall["WallIn.height"]
     room -- "no wall height given" --> each{"wall by wall: the rooms<br/>on its two sides?"}
-    each -- "all one height,<br/>all flat" --> tall2{"a door in it printed<br/>taller than that ceiling?"}
-    tall2 -- no --> wall2["WallIn.height, assumed"]
-    tall2 -- yes --> wait
-    each -- "one side has one, all flat;<br/>the other side has none" --> tall{"a door in it taller<br/>than that ceiling?"}
-    tall -- no --> wall3["WallIn.height, assumed"]
-    tall -- yes --> wait
-    tall2 -- yes --> ask4["one question a storey:<br/>names each such door"]
-    tall -- yes --> ask4
-    wall3 --> ask3["its own question: the group,<br/>both sides, the height"]
+    each -- "all one height,<br/>all flat" --> tall{"a door printed in it<br/>taller than that ceiling?"}
+    each -- "one side has one, all flat;<br/>the other side has none" --> tall
+    tall -- no --> wall2["WallIn.height, the ceiling's,<br/>assumed"]
+    tall -- yes --> storey{"taller than<br/>the storey too?"}
+    storey -- no --> wall3["WallIn.height, up to the<br/>head of the tallest door,<br/>assumed"]
+    storey -- yes --> wait
+    storey --> ask4["one question a storey:<br/>names each such door"]
+    wall2 -- "one side only" --> ask3["its own question: the group,<br/>both sides, the height"]
     each -- "they differ, one slopes,<br/>or no side is known" --> wait["this wall waits: no area,<br/>named on 'not measured'"]
     wall2 --> ask["one question a storey: do<br/>the walls stop at the ceiling?"]
     wait --> ask
@@ -150,19 +150,20 @@ flowchart TD
   the rooms of its storey. The area line holds the walls with a height, and says how many metres of its group wait: the two add up to the length line.
 - **One side known** (W1.364, [ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed): the rooms along one side all have one flat height, and a room on the other has none (a hall open above, a
   garage, a cupboard, a space with no name). The wall takes that height, assumed, with a question that names its group, both sides and the height. The room with none keeps no lining. A side known only in part is not known.
-- **A printed door is a better witness than an assumed wall** (W1.380, [ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed): a door more than 10 mm taller than the ceiling its wall would take shows that the wall goes higher. The wall
-  waits with no area, the door keeps its size and comes off the linings on both sides, and one question a storey names each such door. The hole's printed height counts, or else the printed leaf's, also of a door with a question on it. A hole's height we worked out (leaf and 50 mm) counts
-  only in a wall known on one side; in a wall known on both, that door loses its height, as before: neither number is printed. A wall whose own height is read on a sheet never waits for a door.
   A space found again [without a false wall](questions.md#a-wall-that-is-none) speaks with each of its parts: one that slopes or has another height makes the wall wait.
+- **A wall is at least as high as the tallest door printed in it** (W1.380, [ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Where that is over the ceiling the wall would take, on both sides or on one, the wall
+  goes up to the door's head, assumed, and one question a storey names each such door with both heights. The door keeps its size. The rooms' linings stay at their own ceiling. Printed is the hole's height, or else the leaf's, also of a door with a question
+  on it. A hole's height we worked out (leaf and 50 mm) is no print: where only that is over the ceiling, the wall stays and the door is asked about. The wall waits only where the door is higher than the storey: from floor to floor where a sheet
+  prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall, where the wall does not wait for it, is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind
   looks of the [heights step](heights.md#5-handed-on) picked one printed number for that room. The height stands and the ceiling is held as flat, both assumed, with one question a room that says both signs (`held._drops`).
-  A sum, one look, or a height given only for the storey does not do this; an answer or a section that says the room slopes always wins. A bulkhead's own sides are not measured.
-  A space found again [without a false wall](questions.md#a-wall-that-is-none) goes so only where each of its parts has that one height; else the slope seen stands.
+  A sum, one look, or a height given only for the storey does not do this; a section that draws the slope, or a ceiling question written by hand for the job (`asks.py`), wins. A "no" to the question this rule asks is written down, and the lines stay as they are, a question. A bulkhead's own sides are not measured.
+  A space found again [without a false wall](questions.md#a-wall-that-is-none) whose parts were all seen to slope goes so only where each has that one height; else the slope stands. Where one part is flat and the heights differ, the space has no height, and the ordinary question asks if it is flat.
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
 - **Known limits**: windows and outside doors are read ([W1.318](bim-reader-job.md#outside-openings), `proto/w1232/openings.py`) but not yet taken off here (P412), so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling, and those of a cupboard under a stair, go to the ceiling (P344);

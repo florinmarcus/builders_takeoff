@@ -276,18 +276,10 @@ def test_a_side_that_slopes_or_has_another_height_keeps_the_wall_waiting(seen):
     assert held.model.walls[held.ids[G, "AB"]].height.number is None and not any("AB" in i for i, _ in sided(held)) and whole(held, "wall_wait")
 
 
-@pytest.mark.parametrize(("ceiling", "m2"), [(2.09, 6 * 2.09), (2.08, None)])
-def test_a_wall_with_a_door_taller_than_the_one_ceiling_read_waits_and_the_door_keeps_its_size(ceiling, m2):
-    # the door is 2.1 m high, in the wall between the kitchen (none) and the garage; 10 mm is within what fits
-    held = one(doors=DOOR, seen=[high(ceiling, "Garage")])
-    assert areas(held).get((li.WALL_GROSS, BAND)) == (m2 and pytest.approx(m2)) and [o.height.number for o in held.model.openings.values()] == [2.1]
-    assert areas(held)[li.ROOM_WALLS, "Garage"] == pytest.approx((17.8 - 0.9) * ceiling, abs=0.01)      # the door comes off up to the ceiling
-
-
 # ---- a printed door taller than an assumed wall (W1.380) ------------------------------------------------------
 
-def by_door(*doors):
-    return text("wall_door", "; ".join(f"door {mark}, {tall:.3f} m, by a ceiling of {ceiling:.3f} m" for mark, tall, ceiling in doors))
+def by_door(*doors, more=""):
+    return text("wall_door", "; ".join(f"door {mark}, {tall:.3f} m, under a ceiling of {ceiling:.3f} m{more}" for mark, tall, ceiling in doors))
 
 
 def leaf_only(n, wall, place):
@@ -301,57 +293,79 @@ def doubted(n, wall, place):
 
 
 @pytest.mark.parametrize(("doors", "ceiling", "named"), [
-    (DOOR, 2.08, ("D1", 2.1, 2.08)), (DOOR, 2.09, None),                                             # 10 mm is within what fits
-    (d.doors(leaf_only(1, "P", (5.05, 3.0))), 2.02, ("D1", 2.04, 2.02)),                             # the printed leaf alone is taller
-    (d.doors(doubted(1, "P", (5.05, 3.0))), 2.0, ("D1", 2.1, 2.0)), (d.doors(doubted(1, "P", (5.05, 3.0))), 2.09, None),       # printed, with a question on it: printed still
+    (DOOR, 2.08, ("D1", 2.1, 2.08)), (DOOR, 2.09, ("D1", 2.1, 2.09)), (DOOR, 2.1, None), (DOOR, 2.4, None),      # no limit in it: the greater of the two
+    (d.doors(leaf_only(1, "P", (5.05, 3.0))), 2.02, ("D1", 2.09, 2.02)),                             # the printed leaf alone is taller: up to the door's head, its frame with it
+    (d.doors(doubted(1, "P", (5.05, 3.0))), 2.0, ("D1", 2.1, 2.0)),                                  # printed, with a question on it: printed still
     (d.doors(d.door(1, "P", (5.05, 3.0), mark=None)), 2.08, ("with no tag", 2.1, 2.08))])
-def test_a_wall_known_on_both_sides_waits_where_a_printed_door_is_taller_and_the_door_keeps_its_size(doors, ceiling, named):
+def test_a_wall_is_at_least_as_high_as_the_tallest_door_printed_in_it(doors, ceiling, named):
     # P, 6.0 m, holds the door; U and V, 2.05 + 2.05 m, hold none and keep the ceiling's height
     held = one(doors=doors, seen=[high(ceiling)])
-    got, m = li.lines(held), held.model
+    got, m, p = li.lines(held), held.model, held.ids[G, "P"]
+    tall = named[1] if named else ceiling
     assert [o.height.number for o in m.openings.values()] == [doors["doors"][0]["hole_h"][0]]        # as read, not lost
-    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx((4.1 if named else 10.1) * ceiling, abs=0.01)
-    assert areas(held)[li.ROOM_WALLS, "Garage"] == pytest.approx((17.8 - 0.9) * ceiling, abs=0.01)   # the door comes off the lining, up to the ceiling
-    assert not any("taller than the height" in x for y in got for x in y.questions)
-    p = held.ids[G, "P"]
+    assert (m.walls[p].height.number, m.walls[p].height.basis) == (tall, Basis.ASSUMED)
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(6 * tall + 4.1 * ceiling, abs=0.01)
+    assert areas(held)[li.ROOM_WALLS, "Garage"] == pytest.approx((17.8 - 0.9) * ceiling if named else 17.8 * ceiling - 1.89, abs=0.03)      # the room's own ceiling still
+    assert not any("taller than the height" in x for y in got for x in y.questions) and not whole(held, "wall_wait")
     assert [(x.about, x.text) for x in whole(held, "wall_door")] == ([((p,), by_door(named))] if named else [])
+    gross = get(got, G, li.WALL_GROSS)
+    assert not gross.clear and ("or up to the head of a taller door" in gross.how) == bool(named)
     if named:
-        assert m.walls[p].height.number is None and m.questions[m.walls[p].height.question].cause == by_door(named)
-        assert "6.000 m of this group waits for a height" in get(got, G, li.WALL_GROSS).how and by_door(named) in get(got, G, li.INSIDE_WALL).questions and p in whole(held, "wall_wait")[0].about
-        assert any("or a door is taller" in x.why for x in needs.left_out(held))
+        assert m.questions[m.walls[p].height.question].cause == by_door(named) and by_door(named) in gross.questions
 
 
 def test_a_door_that_only_our_frame_makes_taller_moves_nothing():
     # leaf 2.040 m printed, 2.090 m with the 50 mm we add; the ceiling is 2.070 m: nothing printed speaks against the wall. As before: the door is asked about
-    held = one(doors=d.doors(leaf_only(1, "P", (5.05, 3.0))), seen=[high(2.07)])
-    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(10.1 * 2.07, abs=0.01) and not whole(held, "wall_door")
-    assert any("taller than the height" in x for x in get(li.lines(held), G, li.INSIDE_DOOR).questions)
+    for seen in ([high(2.07)], [high(2.07, "Garage")]):       # both sides known, or one
+        held = one(doors=d.doors(leaf_only(1, "P", (5.05, 3.0))), seen=seen)
+        assert held.model.walls[held.ids[G, "P"]].height.number == 2.07 and not whole(held, "wall_door")
+        assert any("taller than the height" in x for x in get(li.lines(held), G, li.INSIDE_DOOR).questions)
 
 
-def test_two_such_doors_are_one_question_that_names_both_and_a_door_taken_out_holds_nothing_up():
-    doors = d.doors(d.door(1, "AB", (1.95, 3.0)), d.door(2, "CD", (5.95, 3.0)), d.door(3, "CD", (5.95, 1.0), hole_h=[2.0, "schedule"], leaf_h=[1.95, "schedule"]))
+def test_two_such_doors_are_one_question_that_names_both_and_a_door_taken_out_lifts_nothing():
+    doors = d.doors(d.door(1, "AB", (1.95, 3.0)), d.door(2, "CD", (5.95, 3.0)), d.door(3, "CD", (5.95, 1.0), hole_h=[2.07, "schedule"], leaf_h=[2.02, "schedule"]))
     held = one(row(), doors=doors, seen=[high(2.05)])
-    asked, = whole(held, "wall_door")
+    asked, = whole(held, "wall_door")                         # of two in one wall, the tallest says how high
     assert asked.text == by_door(("D1", 2.1, 2.05), ("D2", 2.1, 2.05)) and set(asked.about) == {held.ids[G, "AB"], held.ids[G, "CD"]}
-    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(6 * 2.05) and {o.height.number for o in held.model.openings.values()} == {2.1, 2.0}
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(12 * 2.1 + 6 * 2.05) and {o.height.number for o in held.model.openings.values()} == {2.1, 2.07}
     without = h.hold([h.Reading(G, row(), doors, 50, "P-1", seen=(high(2.05),))], without=[(G, "D1")])
-    assert areas(without)[li.WALL_GROSS, BAND] == pytest.approx(12 * 2.05) and whole(without, "wall_door")[0].text == by_door(("D2", 2.1, 2.05))
+    assert areas(without)[li.WALL_GROSS, BAND] == pytest.approx(6 * 2.1 + 12 * 2.05) and whole(without, "wall_door")[0].text == by_door(("D2", 2.1, 2.05))
 
 
-def test_a_wall_known_on_one_side_that_waits_for_a_door_names_it_too():
+def test_a_wall_known_on_one_side_goes_up_to_its_door_too_and_says_the_other_side_is_not_known():
     held = one(doors=DOOR, seen=[high(2.08, "Garage")])
-    assert [x.text for x in whole(held, "wall_door")] == [by_door(("D1", 2.1, 2.08))]
-    assert not whole(one(doors=DOOR, seen=[high(2.08, "Garage"), high(2.7, "Kitchen")]), "wall_door")      # two heights: it waits for those, whatever the door
+    assert [x.text for x in whole(held, "wall_door")] == [by_door(("D1", 2.1, 2.08), more=" read on one side only")] and not whole(held, "wall_side")
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(6 * 2.1, abs=0.01) and [o.height.number for o in held.model.openings.values()] == [2.1]
+    assert areas(held)[li.ROOM_WALLS, "Garage"] == pytest.approx((17.8 - 0.9) * 2.08, abs=0.01)                                       # the door comes off up to the ceiling
+    two = one(doors=DOOR, seen=[high(2.08, "Garage"), high(2.7, "Kitchen")])                         # two heights: it waits for those, whatever the door
+    assert two.model.walls[two.ids[G, "P"]].height.number is None and not whole(two, "wall_door")
 
 
-@pytest.mark.parametrize("said", [{}, {"wall_door": "wall"}, {"wall_door": "door"}, {"wall_door": "ceiling"}])
-def test_no_answer_on_the_door_gives_the_wall_a_height(said):
+def test_a_wall_waits_only_where_its_door_is_higher_than_the_storey():
+    # the floors are 2.700 m apart, and a door of 2.900 m is printed: one of the two is misread. With no level of the floor above: a door over 6.0 m, more than any storey
+    tall = lambda m: d.doors(d.door(1, "P", (5.05, 3.0), hole_h=[m, "schedule"], leaf_h=[m - 0.05, "schedule"]))
+    level = lambda m: eye.Level(m, SECTION)
+    for door, levels, storey in ((2.9, (0.0, 2.7), 2.7), (2.9, (0.0, None), None), (6.4, (0.0, None), 6.0), (2.9, (0.0, 0.3), None)):   # two levels that give no storey say nothing
+        up = [level(levels[1])] if levels[1] is not None else []
+        held = house(doors=tall(door), seen_g=[high(2.4), level(levels[0])], seen_f=up)
+        wall, got = held.model.walls[held.ids[G, "P"]], li.lines(held)
+        asked, = (x for x in whole(held, "wall_door") if x.storey == G)
+        if storey is None:
+            assert wall.height.number == door
+            continue
+        assert wall.height.number is None and asked.text == by_door(("D1", door, 2.4), more=f", and higher than the storey, {storey:.3f} m: no area yet")
+        assert "6.000 m of this group waits for a height" in get(got, G, li.WALL_GROSS).how and asked.text in get(got, G, li.INSIDE_WALL).questions
+        assert held.ids[G, "P"] in whole(held, "wall_wait")[0].about and any("higher than the storey" in x.why for x in needs.left_out(held))
+
+
+@pytest.mark.parametrize("said", [{}, {"wall_door": "wall"}, {"wall_door": "door"}, {"wall_door": "ceiling"}, {"wall_head": "yes"}])
+def test_no_answer_on_the_door_makes_the_wall_sure(said):
     seen = [high(2.08)]
     first = run(read(doors=DOOR, seen=seen))
     place = {q.id: q.spots[0].place for q in first.open}
     now = run(read(doors=DOOR, seen=seen), said={place[k]: v for k, v in said.items()})
     x = get(now.lines, G, li.WALL_GROSS)
-    assert (x.quantity, x.basis) == (pytest.approx(4.1 * 2.08, abs=0.01), Basis.ASSUMED) and text("wall_wait") in x.questions
+    assert (x.quantity, x.basis) == (pytest.approx(6 * 2.1 + 4.1 * 2.08, abs=0.01), Basis.ASSUMED) and by_door(("D1", 2.1, 2.08)) in x.questions
 
 
 def test_a_wall_beside_a_shaft_goes_by_its_one_room_and_with_no_height_there_it_waits():

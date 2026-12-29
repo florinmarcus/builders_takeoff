@@ -148,6 +148,6 @@ becomes a question.
 | W1.361 | Do the heights read become wall areas on the list? | developer | looked at (29 Dec): yes, but 39% of the inside wall metres get one; W1.363 to W1.366 come from it |
 | W1.362 | An AI answer the code cannot read is asked for once more, never a crash | developer | not started; after W1.351 |
 | W1.363 | The area of the outside walls on the list, before and after openings | developer | started (29 Dec) |
-| W1.364 | An inside wall with a height on one side only takes it, assumed and asked ([brief](briefs/W1.364.md), ADR 0164) | developer | this change (29 Dec): 403 to 568 of 949 m have a height on 17 known readings, [the numbers](../architecture/results/outside-and-openings.md#a-wall-with-one-known-side) |
+| W1.364 | An inside wall with one side's height known takes it, assumed and asked | developer | started (29 Dec) |
 | W1.365 | Why the outside walls close less often on fresh readings than on the saved ones | developer | a look first; after W1.364 |
 | W1.366 | A room called sloping with one printed height: which one stands | developer | a look first; after W1.362 |
