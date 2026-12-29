@@ -90,7 +90,8 @@ def job(tmp_path: Path):
     return saved("house.json", {"job": "drawn", "sheet": "P-1", "page": 1, "storeys": [
         {"name": n, "plan": str(tmp_path / "plan.pdf"), "box_mm": [0, 0, 200, 200], "scale": 50, "readings": [
             [str(saved(f"{n[0]}{k}.json", a)), str(saved(f"{n[0]}d.json", doors[n]))] for k, a in enumerate(pair)]} for n, pair in ((G, (first, second)), (F, (upper, upper)))],
-        "asks": [{"number": 1, "kind": "scaling", "text": "May we?", "says": {"yes": "Yes", "no": "No"}, "meanwhile": "yes"}]}), saved
+        "asks": [{"number": 1, "kind": "skirting", "text": "Is there skirting in the garage?", "says": {"all": "Yes", "not wet": "No", "not wet, not behind units": "Not behind units"}, "meanwhile": "all",
+                  "rooms": [[G, "Garage"]]}]}), saved
 
 
 def made(path: Path, out: Path, answers: Path | None = None) -> tuple[str, dict]:
@@ -193,7 +194,7 @@ def test_a_page_closed_half_way_goes_on_where_it_stopped(job, tmp_path: Path):
     assert got["at"] == order[0] and in_file(got) == {order[0]: pick[order[0]]}
     got = pressed(text, pick, f'press("Start"); on(); {again} press("Go on where I stopped"); out.done = !asking();')
     assert got["done"] and in_file(got) == pick
-    other = made(job[0], tmp_path / "next", job[1]("one.json", {"answers": [{"question": "ask 1", "spots": {"ask 1": "yes"}, "seconds": 2, "date": "2026-01-05"}]}))[0]
+    other = made(job[0], tmp_path / "next", job[1]("one.json", {"answers": [{"question": "ask 1", "spots": {"ask 1": "all"}, "seconds": 2, "date": "2026-01-05"}]}))[0]
     assert re.search(r"const KEY = .*", text)[0] == re.search(r"const KEY = .*", other)[0]
     keys = [pressed(x, pick, 'press("Start"); on(1); all.stop.onclick(); out.key = KEY;')["key"] for x in (text, other)]
     assert keys[0] != keys[1]                                 # answers begun on one page never come up on another

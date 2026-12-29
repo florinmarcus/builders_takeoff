@@ -82,7 +82,7 @@ CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - wo
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh not_new fcshwergn wall_head gn wall_wait gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er reader fcshwergn door iosnh schedule iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
-    scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
+    ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergn second fcshiowergn only_second fcshiowergn looked fcshiowergn"""
 
 
@@ -849,7 +849,7 @@ def test_what_always_holds_on_a_house_drawn_at_random(seed):
         a["not_held"] = [{"id": "X", "what": "room", "rule": "x", "message": "It lies over another."}] * (by.random() < 0.2)
         drawn.append((st, a, d.doors(*doors, outside=out), info, off, unsure, inside))
     pick = [(st, x[1]) for st, _, _, info, *_ in drawn for x in info]
-    asks = [x for x in (ask(1, ak.SCALING, "yes"), ask(2, ak.SKIRTING, "all", rooms=(by.choice(pick),)), ask(3, ak.APART, "apart", rooms=(by.choice(pick),)), ask(5, ak.CEILING, "flat", rooms=(by.choice(pick),)))
+    asks = [x for x in (ask(2, ak.SKIRTING, "all", rooms=(by.choice(pick),)), ask(3, ak.APART, "apart", rooms=(by.choice(pick),)), ask(5, ak.CEILING, "flat", rooms=(by.choice(pick),)))
             if by.random() < 0.5]
     asks = ak.answered(asks, {str(x.number): by.choice(ak.CHOICES[x.kind]) for x in asks if by.random() < 0.6})
     held, turned = (h.hold([h.Reading(st, a, doors, 50, "P-1") for st, a, doors, *_ in drawn], x) for x in (asks, asks[::-1]))

@@ -58,7 +58,6 @@ class Reading:
     scale: float
     sheet: str
     page: int = 1
-    no_scaling: bool = False                                  # the sheet says not to scale from it
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
@@ -166,17 +165,10 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
     r = replace(r, answers=a)
     none = Value(None, Basis.MISSING, h.question(text("level"), st))
     for x in h.asks:                                          # held on the storey first, so that an answer can stand on it
-        if x.kind == ak.SCALING or any(s == st for s, _ in (*x.rooms, *x.units)):
+        if any(s == st for s, _ in (*x.rooms, *x.units)):
             q = h.question(x.text, st)
             if x.said:
                 m.answer(q, x.said)
-        if x.kind == ak.SCALING:
-            if x.waits:
-                h.note(st, "ask scaling", about=(st,), said=x.text, waits=x.number)
-            if x.choice == "no":
-                h.note(st, "not_scaled", about=(st,))
-    if r.no_scaling and not any(x.kind == ak.SCALING for x in h.asks):
-        h.note(st, "scale", about=(st,))
     level = next((x for x in r.seen if isinstance(x, eye.Level)), None)
     at = (Value(level.number, Basis.BY_EYE), level.source) if level else (none, Source(r.sheet, r.page, "the plan's title"))
     held = m.add_storey(StoreyIn(st, at[0], none, at[1]))

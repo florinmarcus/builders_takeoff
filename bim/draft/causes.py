@@ -1,0 +1,179 @@
+"""What is in doubt, each cause once, and what hangs on it (design: architecture/design/draft.md, "Questions"). It reads the list's doubts and adds none.
+The amounts say how much of the list a question can change. They are no quantities of the take-off."""
+from __future__ import annotations
+
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+
+from bim.joblist import lines as li
+from bim.joblist.doubts import KINDS, Doubt
+from bim.joblist.questions import ASKED
+
+SECOND = KINDS["second"].text.format("")  # what stands before the words of a doubt that only the second reading has
+LIKE = re.compile(r" \(Number (\d+) like this\.\)$")          # `held.Held.lost`: the same thing found again
+SHORT = {                                 # each kind in few words, as a line says it. {0}, {1}: what the case adds, see `EACH`
+    "level": "no storey height, so walls are missing", "status": "all new work or not", "finish": "which finishes", "type": "which wall type", "stair": "the stair is not measured",
+    "open_plan": "more than one name in one open space", "no_name": "a room with no name read.{0}", "words": "printed here and not used: {0}", "screen": "a glass screen, not measured",
+    "no_effect": "something given that we could not use",
+    "scrap": "a very small space, left out", "side": "one side of the room is a line our code drew", "joined": "no wall is drawn between two spaces", "stair_beside": "the stair may run on into it",
+    "stair_in": "a stair is not taken off", "no_stair": "no stair was found, so none is taken off", "lift_in": "a lift is not taken off", "void_in": "a void is not taken off",
+    "hole_lost": "the sheet prints {0} where we hold no room", "floor_hole": "a hole in the floor is not taken off", "open_above": "the floor above may be open", "ceiling_hole": "a hole in the ceiling is not taken off",
+    "all_hole": "its floor is all hole", "all_open": "the floor above is all open", "ceiling": "the ceiling is taken as flat", "slopes": "the ceiling slopes",
+    "two_parts": "the sheet prints {0} m2 for this open space, and its two parts measure {1} m2 together", "at_hole": "about {0} m of it is beside a hole in the floor",
+    "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
+    "space": "about {0} m2 between walls is in no room", "unfilled": "rooms and walls are not shown to fill the storey",
+    "no_ring": "the outside walls do not all meet", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
+    "wall_wait": "some inside walls wait for a height", "inside_wall_lost": "a wall was found and could not be held", "outside_wall_lost": "an outside wall was found and could not be held",
+    "reader": "our reading was not sure here",
+    "door": "a door to check: {0}", "schedule": "sizes the door schedule leaves in doubt", "way": "an open way to check: {0}", "no_width": "the width of a door was not read",
+    "inside_door_lost": "there may be an inside door we do not count", "outside_door_lost": "there may be an outside door we do not count", "door_lost": "there may be a door we do not count",
+    "door_out": "a door left out by your answer", "lift_door": "a lift's door is not counted",
+    "ask skirting": "which rooms have skirting", "ask apart": "whether this room counts", "ask split": "one room or two", "ask parted": "where one room ends and the next starts", "ask ceiling": "whether the ceiling is flat",
+    "differ": "our two readings are apart", "second": "a point the first reading does not have", "only_second": "only the second reading found something here", "looked": "seen by a look at the marked plans",
+}
+EACH = {k for k, words in SHORT.items() if "{" in words}      # one question a kind, whose lines each say their own case, in full
+LISTED = {k for k, kind in KINDS.items() if "{}" in kind.text and k not in EACH and not k.startswith("ask ")}      # one question a kind, whose cases stand at the question, each with a number the lines name
+HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used."}
+
+
+@dataclass(frozen=True)
+class Cause:
+    """One question: its words in full, once."""
+    number: int                           # from 1, the one with most hanging on it first
+    text: str
+    short: str
+    who: tuple[str, ...]                  # `doubts.KINDS`: who can answer it
+    storeys: tuple[str, ...]
+    refs: tuple[str, ...]                 # the lines whose number it can change
+    alone: int                            # those with no other question that can change them
+    amount: Mapping[str, float]           # of those lines, by unit; what a total holds is not counted again
+    named: tuple[str, ...]                # the lines that only name it, and the entries of "not measured"
+    cases: Mapping[Doubt, int]            # `LISTED`, with more than one: the number of each doubt's case at the question
+
+    @property
+    def name(self) -> str:
+        return f"Q{self.number}"
+
+
+def parts(d: Doubt) -> tuple[str, bool, int]:
+    """The words of a doubt without what our code put round them; whether only the second reading has it; and its count among its like."""
+    words = d.text.removeprefix(SECOND) if d.kind == "second" else d.text
+    n = LIKE.search(words)
+    return LIKE.sub("", words), d.kind == "second" and d.text.startswith(SECOND), int(n[1]) if n else 1
+
+
+def _fits(d: Doubt) -> tuple[str, ...] | None:
+    """What stands where its kind's words leave room. None: it has other words."""
+    m = re.fullmatch("(.*)".join(map(re.escape, KINDS[d.asks].text.split("{}"))), parts(d)[0], re.DOTALL)
+    return m.groups() if m else None
+
+
+def _case(d: Doubt) -> tuple[str, ...] | None:
+    """The same, for a kind whose lines each say their own case."""
+    return _fits(d) if d.asks in EACH else None
+
+
+def key(d: Doubt) -> str:
+    """What makes two doubts one question."""
+    return f"kind {d.asks}" if d.waits is None and (d.asks in LISTED or _case(d) is not None) else parts(d)[0]
+
+
+def short(d: Doubt) -> str:
+    """The doubt as its line says it, beside the question's number."""
+    case, (_, second, n) = _case(d), parts(d)
+    words = SHORT[d.asks].format(*case) if case is not None else "see the question" if d.asks in EACH else SHORT.get(d.asks, "see the question")
+    return ("our second reading only: " if second and d.asks not in LISTED else "") + words.rstrip(".") + (f" (number {n} like this)" if n > 1 and d.asks not in LISTED else "")
+
+
+def moving(x: li.Line) -> tuple[Doubt, ...]:
+    """The open doubts that can change its number. A total has its lines' too."""
+    return tuple(d for d in (*x.doubts, *x.own) if d.moves(x.item))
+
+
+def naming(x: li.Line) -> tuple[Doubt, ...]:
+    """Those that stand on it and cannot change it. On a total: only its own."""
+    return tuple(d for d in (x.own if x.what == li.TOTAL else x.doubts) if not d.settled and not d.moves(x.item))
+
+
+def causes(lines: Sequence[tuple[str, li.Line]], entries: Sequence[tuple[str, Sequence[Doubt]]], nowhere: Iterable[Doubt]) -> dict[str, Cause]:
+    """Every question by its key, numbered. `lines` and `entries`: what stands in the draft, and what is not measured, by ref; `nowhere`: the doubts on neither."""
+    nowhere, on, named, of = list(dict.fromkeys(nowhere)), {}, {}, {}
+    for ref, x in lines:
+        moves = {key(d) for d in moving(x)}
+        for k in moves:
+            on.setdefault(k, []).append((ref, x, len(moves) == 1))
+        for k in {key(d) for d in naming(x)} - moves:
+            named.setdefault(k, []).append(ref)
+    for ref, doubts in entries:
+        for k in {key(d) for d in doubts}:
+            named.setdefault(k, []).append(ref)
+    for d in (*(d for _, x in lines for d in (*moving(x), *naming(x))), *(d for _, doubts in entries for d in doubts), *nowhere):
+        of.setdefault(key(d), {})[d] = None
+    whole: dict[str, float] = {}
+    for _, x in lines:
+        if x.what != li.TOTAL:
+            whole[x.item] = whole.get(x.item, 0.0) + x.quantity
+    held = {k: _amounts(k, [x for _, x, _ in on.get(k, ())]) for k in of}
+    share = {k: sum(much / whole[item] for item, (_, much) in by.items() if whole.get(item)) for k, by in held.items()}
+    order = sorted(of, key=lambda k: (-round(share[k], 6), -len(on.get(k, ())), -len(named.get(k, ()))))         # a stable sort: else as the list has them
+    out = {}
+    for n, k in enumerate(order, 1):
+        amount: dict[str, float] = {}
+        for unit, much in held[k].values():
+            amount[unit] = amount.get(unit, 0.0) + much
+        cases = _cases(of[k]) if next(iter(of[k])).asks in LISTED else {}
+        out[k] = Cause(n, _words(n, tuple(of[k]), cases, [d for d in nowhere if key(d) == k]), _name(next(iter(of[k]))),
+                       tuple(dict.fromkeys(KINDS[d.asks].who for d in of[k])), tuple(dict.fromkeys(d.storey for d in of[k])), tuple(ref for ref, *_ in on.get(k, ())),
+                       sum(only for *_, only in on.get(k, ())), amount, tuple(named.get(k, ())), cases)
+    return out
+
+
+def _name(d: Doubt) -> str:
+    """Its few words, with no case in them."""
+    return re.sub(r"\{\d\}", "…", SHORT.get(d.asks, "see the question")).rstrip(" :.…")
+
+
+def _cases(of: Iterable[Doubt]) -> dict[Doubt, int]:
+    """The number of each doubt's case. The same words on one storey are one case. None are numbered when all are one."""
+    at: dict[tuple, int] = {}
+    out = {d: at.setdefault((d.storey, *parts(d)[:2]), len(at) + 1) for d in of}
+    return out if len(at) > 1 else {}
+
+
+def _words(n: int, of: Sequence[Doubt], cases: Mapping[Doubt, int], nowhere: Sequence[Doubt]) -> str:
+    """The question in full, with its cases, or with those of them that no line says."""
+    if cases:
+        by: dict[int, list[Doubt]] = {}
+        for d, case in cases.items():
+            by.setdefault(case, []).append(d)
+        return "\n".join((HEAD.get(of[0].asks) or ASKED[of[0].asks][0], *(f"Q{n}.{case} {same[0].storey}{', our second reading only' if parts(same[0])[1] else ''}: {_like(same, _own(same[0]))}" for case, same in by.items())))
+    if _case(of[0]) is not None and of[0].asks in EACH:
+        return " ".join((ASKED[of[0].asks][0], "Each line says its own case.", *(f"On no line: {d.storey}, {short(d)}." for d in nowhere)))
+    return (SECOND if all(parts(d)[1] for d in of) else "") + _like(of, parts(of[0])[0])
+
+
+def _own(d: Doubt) -> str:
+    """What the case adds, where the kind's words are said before it."""
+    case = _fits(d)
+    return case[0] if case and len(case) == 1 and case[0] else parts(d)[0]
+
+
+def _like(of: Sequence[Doubt], words: str) -> str:
+    most = max(parts(d)[2] for d in of)
+    return words + (f" ({most} like this.)" if most > 1 else "")
+
+
+def _amounts(k: str, lines: Sequence[li.Line]) -> dict[str, tuple[str, float]]:
+    """Of each item, its unit and how much of it the question can change. A total that has the question as its own stands for all its lines; any other total holds only what its lines say."""
+    out = {}
+    for item in dict.fromkeys(x.item for x in lines):
+        here = [x for x in lines if x.item == item]
+        whole = {x.storey: x for x in here if x.what == li.TOTAL and k in {key(d) for d in x.own if d.moves(item)}}
+        house = whole.get(li.HOUSE)
+        parts_ = [x for x in here if x.what != li.TOTAL and (x.apart or not (house or x.storey in whole))]
+        out[item] = here[0].unit, sum(x.quantity for x in (*([house] if house else whole.values()), *parts_))
+    return out
+
+
+__all__ = ["EACH", "LISTED", "SHORT", "Cause", "causes", "key", "moving", "naming", "parts", "short"]

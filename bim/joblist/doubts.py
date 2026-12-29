@@ -86,10 +86,7 @@ KINDS = {
     "door_lost": K("{}", BESIDE, DOORS),
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
-    # the sheet, and what the estimator is asked
-    "scale": K("The sheet says not to scale from it, and most sizes here are scaled. May we use them, or will you check them against the printed sizes?", (*ROOM, *ANY_WALL), who=ESTIMATOR),
-    "not_scaled": K("This was scaled, and the sheet is not to be scaled from. Please check this against the printed sizes.", (*ROOM, *ANY_WALL), who=US),
-    "ask scaling": K(changes=(*ROOM, *ANY_WALL), guess=False, who=ESTIMATOR),
+    # what the estimator is asked
     "ask skirting": K(changes=(PERIMETER,), guess=False, who=ESTIMATOR),
     "ask apart": K(changes=ROOM, guess=False, who=ESTIMATOR),
     "ask split": K(changes=ROOM, guess=False, who=ESTIMATOR),

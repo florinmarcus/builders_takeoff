@@ -84,7 +84,6 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "outside_door_lost": ("Is there an outside door here that we do not list?", LOST_DOOR),
     "door_lost": ("Is there a door that we do not list?", LOST_DOOR),
     "lift_door": ("Is the lift, with its doors, in your price?", (C("no", "No", SETTLES), C("yes", "Yes, it is"))),
-    "scale": ("The sheet says not to scale from it. May we still measure off it, for a draft?", (C("yes", "Yes, for a draft", SETTLES), C("no", "No, only printed sizes count"))),
     "differ": ("Our two readings are a little apart here. Which one follows the plan?", (C("first", "The first, in blue", SETTLES), C("second", "The second, in red", OTHER), C("neither", "Neither"))),
     "second": ("Only our second reading doubts this. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
     "only_second": ("Only our second reading found this. Is it there?", (C("no", "No", SETTLES), C("yes", "Yes, it is there"))),
@@ -124,7 +123,7 @@ def bare(words: str) -> str:
     return re.sub(r"\d+\.\d+|\b[WROH]\d+\b| \(Number \d+ like this\.\)", "", words)
 
 
-ONCE = ("status", "finish", "type", "scale")                  # asked of the whole house
+ONCE = ("status", "finish", "type")                  # asked of the whole house
 WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait")                        # or of a storey
 
 

@@ -102,7 +102,8 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 | "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](bim-reader-job.md#2-the-scale-of-every-drawing) |
 
 On a drawing with a scale, a printed size wins over a measured one. The list goes by it today for a door's size, and for a floor with a side in doubt; elsewhere it measures. The scale must still [hold for its paper](bim-reader-job.md#page-scale).
-**Not built:** the code still asks about the note, and the review file still refuses such a line (P375).
+The note makes no question and no doubt, in the list or in the review file (W1.334). A scale that nothing checked is another thing: it is said once for each sheet, on [the first page](draft.md#the-workbook).
+Where nobody knows the scale, no list is made (`proto/w1272/house.py`).
 
 ## Where we differ from NRM 2
 
