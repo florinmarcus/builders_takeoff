@@ -366,6 +366,7 @@ def test_a_page_of_another_shape_only_the_settings_or_the_lines_can_say(tmp_path
 # ---- a page read whole, by the first reader ---------------------------------------------------------------------------------------------------
 
 def test_the_first_reader_measures_nothing_at_a_scale_the_drawing_denies(tmp_path):
+    pytest.importorskip("pymupdf")
     from bim.reader.expert import prepare_sheet
     from bim.reader.offer import NO_SCALE, read_storey
     from bim.reader.walls import read_walls
