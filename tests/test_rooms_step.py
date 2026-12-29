@@ -268,7 +268,7 @@ def test_a_labelled_gap_becomes_a_stretch_of_wall_that_is_assumed(tmp_path):
     assert len(before["walls"]) == 5 and len(before["rooms"]) == 1
     (i, new), = [(i, w) for i, w in got["walls"].items() if w["id"] == "H5/on1"]
     assert (new["length_m"], new["basis"], new["external"]) == (pytest.approx(0.9, abs=0.01), "assumed", False)
-    assert "through an opening" in new["source"] and new["question"] in {q["cause"] for q in got["questions"]}
+    assert "through an opening" in new["source"] and ["taken to run on" in q["cause"] for q in got["questions"] if q["id"] == new["question"]] == [True]
     assert [w["basis"] for n, w in got["walls"].items() if n != i] == ["scaled"] * 5                    # the measured walls stay measured
     assert [x["closed_as"] for x in got["gaps"]] == ["wall run on through an opening"]
 

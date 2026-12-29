@@ -40,6 +40,9 @@ JOIN_M = 0.010               # ends this close meet (rules 1 and 4)
 MIN_FACE_M = 0.010
 PARALLEL_DEG = 0.5           # rules 4 and 6
 STEADY_M = 0.005             # rule 6: thickness at the two ends
+UNEVEN_PCT = 10.0            # rule 6: over STEADY_M, up to this share of the average thickness ...
+UNEVEN_M = 0.025             # ... and never more than this: held, but only as assumed (W1.346)
+UNEVEN = "Slightly uneven walls, held at their average thickness: is each one wall, as thick as that all along?"
 THICK_M = (0.100, 0.600)     # rule 2: a new outside wall, or one whose status nobody has said or asked about
 THICK_INSIDE_M = (0.050, 0.600)     # rule 2: a new inside wall, or one of that kind (W1.228)
 THICK_EXISTING_M = (0.050, 1.000)   # rule 2: an existing wall, inside or outside (W1.228); its upper limit also where the status is asked about (W1.299)
@@ -352,18 +355,30 @@ def storey_closed(storey: str, closed: frozenset[str] | set[str]) -> Refused | N
 
 
 def faces_parallel(face_a: Line, face_b: Line, near: Near) -> Refused | None:
-    """(6) Faces parallel within 0.5 degrees; thickness at the two ends within 5 mm."""
+    """(6) Faces parallel within 0.5 degrees; thickness at the two ends within 5 mm, or slightly uneven (`uneven`)."""
     angle = g.angle_between_deg(face_a, face_b)
-    t0, t1 = g.distance_to_line(face_b[0], face_a), g.distance_to_line(face_b[1], face_a)
+    t0, t1 = _ends(face_a, face_b)
+    most = max(STEADY_M, min(UNEVEN_M, (t0 + t1) / 2 * UNEVEN_PCT / 100))
     numbers = {"angle_deg": angle, "thickness_start": t0, "thickness_end": t1}
     if angle > PARALLEL_DEG + EPS:
         return Refused("faces-parallel", f"The wall's faces are {angle:.2f} degrees apart (most 0.5).", numbers,
                        near(face_a), "Check both faces belong to one wall; a splay or a lining is another element.")
-    if abs(t0 - t1) > STEADY_M + EPS:
+    if abs(t0 - t1) > most + EPS:
         return Refused("faces-parallel", f"The wall's thickness runs from {t0 * 1000:.0f} to {t1 * 1000:.0f} mm "
-                       "(most 5 mm apart).", numbers, near(face_a),
+                       f"(most {most * 1000:.0f} mm apart).", numbers, near(face_a),
                        "Check the faces' ends: a thickening or a pier is another element.")
     return None
+
+
+def uneven(face_a: Line, face_b: Line) -> bool:
+    """(6) The ends differ by more than 5 mm: a wall `faces_parallel` lets by is then held at its average thickness, assumed, with a question."""
+    t0, t1 = _ends(face_a, face_b)
+    return abs(t0 - t1) > STEADY_M + EPS
+
+
+def _ends(face_a: Line, face_b: Line) -> tuple[float, float]:
+    """The wall's thickness at the two ends of face b."""
+    return g.distance_to_line(face_b[0], face_a), g.distance_to_line(face_b[1], face_a)
 
 
 def new_range(external: bool) -> tuple[float, float]:

@@ -876,7 +876,7 @@ def test_what_always_holds_on_a_house_drawn_at_random(seed):
 def test_a_wall_taken_to_run_on_through_an_opening_is_held_as_assumed_and_asked_about():
     """W1.356: the reading saved it as assumed, with its question. The list holds it so, never as measured."""
     cause, a = "a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", d.ground()
-    a["walls"]["V"] |= {"basis": "assumed", "question": cause}
+    a["walls"]["V"] |= {"basis": "assumed", "question": "Q1"}
     held = one(changed(walls=a["walls"], questions=asked(cause, "V")))
     wall = held.model.walls[held.ids[G, "V"]]
     assert wall.basis is Basis.ASSUMED and held.model.questions[wall.question].cause.lower() == cause.lower()

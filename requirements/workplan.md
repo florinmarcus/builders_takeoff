@@ -135,7 +135,7 @@ becomes a question.
 | W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | done (29 Dec): PR #258 |
 | W1.348 | A missed mark goes to Florin as pictures before the piece stops (ADR 0156) | manager | done (29 Dec): PR #259 |
 | W1.349 | W1.336's rooms brought to main: a line on the floor never splits an open room | developer | started (29 Dec) |
-| W1.350 | A scale given by a person wins over a weak sign on the sheet, with the doubt said | developer | started (29 Dec); after W1.335 |
+| W1.350 | A fall is no scale; a scale given by a person wins over a weak sign on the sheet, with the doubt said ([brief](briefs/W1.350.md), ADR 0157) | developer | this change (29 Dec) |
 | W1.351 | A height worked out from two levels needs a word for the ceiling | developer | not started; after W1.343 |
 | W1.352 | One staircase for each floor climbed, all its runs together, counted once though two plans draw it (Florin, 29 Dec) | developer | not started; after W1.353 |
 | W1.353 | Where an upper plan stands on the plan below (P430) | developer | designing (29 Dec) |

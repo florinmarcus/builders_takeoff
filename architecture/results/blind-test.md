@@ -134,6 +134,24 @@ session that ran the blind test, which did not write the code. The rule was fixe
 
 - The 8 spaces mended held about 666 m2 of floor that is not there, all on one house. The 12 left are about 9 m2 in all, and are now marked as assumed.
 
+<a id="after-w1346"></a>
+
+## After the uneven wall piece (W1.346, 29 Dec 2026): two rooms back on one house; not scored
+
+Known houses only. Run by the author on saved readings of ten houses, not by the scorer, and no rule for "better" was fixed on these: it is what changes. The rule: [a slightly uneven wall](../design/bim-model.md#a-slightly-uneven-wall).
+
+| Where | The wall as measured | Held now | Do the rooms come back |
+|---|---|---|---|
+| P-011 first, side wall | 294 to 305 mm | yes, at 299 mm | **yes: Master Bedroom and Family Bathroom**, both readings. No claim on their areas |
+| P-011 first, rear wall | 352 to 375 mm | yes, **at 364 mm, and it is drawn 300 mm** | no room needed it |
+| P-014, two bay fronts | 335 to 343 mm | yes, at 339 mm | **no: neither bedroom** |
+| F-005 first, two places | 184 to 191, 320 to 330 mm | yes, at 188 and 325 mm | one door comes back; two rooms that ran together are likely apart, not proven |
+
+- **One wall is held wrong.** P-011's rear wall has its outer face on the site boundary line, drawn slantwise just outside it. The check refused it before. Now it is held as assumed and asked about (P590).
+- **P-014 needs more than this.** The slanted sides of its bays are what stands open: some are refused at 0.53 degrees or have no drawn line found along a face, and the ends of others miss the walls beside them. In one of two readings
+  the old code held both fronts already, and the bedrooms were missing there too (P591). It was run on top of W1.335, which reads its scale.
+- On the other houses nothing changes: F-007, F-009, F-011, F-012, P-003, P-009, P-012.
+
 ## What it cannot show
 
 - **No person has checked the true areas.** They are printed areas, or an AI measurer's.

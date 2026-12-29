@@ -501,8 +501,8 @@ def main(config: Path, run: Path) -> None:
 
     out = {"walls": {i: {**held[i], "external": w.external, "status": w.status,
                          "type": model.wall_types[w.type].mark if w.type else None, "length_m": w.length,
-                         "thickness_m": w.thickness, "axis": [w.start, w.end], "face_a": w.face_a, "face_b": w.face_b,
-                         "source": w.source.how, "basis": w.basis.value, "question": model.questions[w.question].cause if w.question else None} for i, w in model.walls.items()},
+                         "thickness_m": w.thickness, "basis": w.basis.value, "question": w.question, "axis": [w.start, w.end], "face_a": w.face_a, "face_b": w.face_b,
+                         "source": w.source.how} for i, w in model.walls.items()},
            "piers": [{"id": p.id, "corners": p.corners, "how_found": "a thicker stretch of an outside wall" if "/more" in p.id else "traced"} for p in piers],
            "rooms": {i: {"region": rooms[i], "is": words["RG"].get(rooms[i], {}).get("is"), "names": r.names, "outline_m2": r.outline_area,
                          "outline_basis": r.outline_basis.value,

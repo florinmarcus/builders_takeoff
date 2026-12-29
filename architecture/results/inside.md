@@ -1230,6 +1230,8 @@ On two floors of F-008 they divided the stairs otherwise; a third look settled t
 
 **After the run** one fault of the scorer was mended: it showed one false stair on F-008, where a true stair stands and code had measured its neighbour. **Not run:** the opening against the validator, the rooms, the nine-house score. The five houses are known for stairs now: a next blind test needs others.
 
+<a id="result-of-a-wall-through-its-opening"></a>
+
 ## Result of a wall through its opening (W1.356)
 
 29 Dec 2026. **Verdict: better, on one floor of one house in one of its two readings. Nothing found before is lost.** Brief [W1.356](../../requirements/briefs/W1.356.md); [design](../design/bim-reader-job.md#on-through-an-opening).
@@ -1262,7 +1264,7 @@ Mark e, inside doors by house, reading 1 / reading 2. Net is too many less too f
 | P-017 | 3 | 0 / 0 | 0 / 0 | 0 / 0 | 0% | same | 0% | same |
 | **Planning** | 73 | 1 / 2 | 6 / 15 | 6 / **5** | -7 / -18% | -7 / **-4%** | 10 / 23% | 10 / **10%** |
 
-The two too many on P-003 were there before. P-012 also holds seven doors of the house next door in each reading, kept out of the count (P590).
+The two too many on P-003 were there before. P-012 also holds seven doors of the house next door in each reading, kept out of the count.
 
 **Where the rule acted: 12 stretches on 3 of 46 readings.** Ten on P-003, 0.79 to 0.90 m, each a sliding door. One on F-012's first floor, 1.59 m, a lift's door. One on P-011's ground floor, 1.22 m, where the AI then said "not a door" (P663).
 Four more readings have a labelled gap that is not run on, five gaps, each a question. All other walls, rooms and doors are the same to the last figure.

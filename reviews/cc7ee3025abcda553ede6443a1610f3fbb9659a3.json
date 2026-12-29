@@ -1,0 +1,145 @@
+{
+  "tree": "cc7ee3025abcda553ede6443a1610f3fbb9659a3",
+  "head": "2ee3e0dbf4b63dbe36f19c51eb01ce3f0b8e57f9",
+  "base": "aeb369dfbe4ad3b687e1df532a433d36c4b06d6a",
+  "branch": "claude/bim-w1.337",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T19:17:04Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.346.md",
+    "requirements/briefs/W1.347.md",
+    "requirements/briefs/W1.335.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.347.md",
+      "problem": "Done means 1 contradicts the changed mark. The manager's 29 Dec change says the person is now told each refused part once, also when nothing is left out. Done means 1 still says the nothing-left-out case is a guard that passes before and after. It cannot: `test_a_refused_part_with_nothing_left_out_says_no_more` expects '<part> is not held in the roof: ... m2 on plan.' in the person's question, which the old code did not say. A fresh session cannot tell what done is.",
+      "fix": "In Marks, replace 'nothing more is said than today (changed ...)' with one statement: nothing more is said to the AI than today, and the person is told each refused part once (changed by the manager, 29 Dec). In Done means 1, say that only the AI side of the nothing-left-out case is a guard that passes before and after, and that its person-side line fails on today's code."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/reader/expert.py",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/roof_offer.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/job/scale_check.py",
+        "bim/reader/offer.py",
+        "bim/reader/scale.py",
+        "bim/reader/sheet_vectors.py",
+        "bim/reader/wall_faces.py",
+        "bim/reader/walls.py",
+        "tests/test_bim_model.py",
+        "tests/test_bim_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 54.7,
+      "tokens": {
+        "input": 259208,
+        "output": 7042
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_scale.py",
+        "tests/test_finders.py",
+        "tests/test_habit_isolation.py",
+        "tests/test_joblist.py",
+        "tests/test_reader_causes.py",
+        "tests/test_reader_offer.py",
+        "tests/test_reader_variants.py",
+        "tests/test_roof_reader.py",
+        "tests/test_stage_hashes.py",
+        "tools/real_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.3,
+      "tokens": {
+        "input": 181633,
+        "output": 1799
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-roof.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/blind-test.md",
+        "architecture/results/night-28-dec.md",
+        "architecture/results/roofs.md",
+        "decisions/0150-a-drawings-own-lines-prove-its-scale.md",
+        "decisions/0155-a-slightly-uneven-wall-is-held-assumed.md",
+        "proto/w1228/measure.py",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/find.py",
+        "proto/w1330/README.md",
+        "proto/w1330/roof.py",
+        "requirements/briefs/W1.335.md",
+        "requirements/briefs/W1.346.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 52.2,
+      "tokens": {
+        "input": 350813,
+        "output": 7003
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.347.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.347.md",
+          "problem": "Done means 1 contradicts the changed mark. The manager's 29 Dec change says the person is now told each refused part once, also when nothing is left out. Done means 1 still says the nothing-left-out case is a guard that passes before and after. It cannot: `test_a_refused_part_with_nothing_left_out_says_no_more` expects '<part> is not held in the roof: ... m2 on plan.' in the person's question, which the old code did not say. A fresh session cannot tell what done is.",
+          "fix": "In Marks, replace 'nothing more is said than today (changed ...)' with one statement: nothing more is said to the AI than today, and the person is told each refused part once (changed by the manager, 29 Dec). In Done means 1, say that only the AI side of the nothing-left-out case is a guard that passes before and after, and that its person-side line fails on today's code."
+        }
+      ],
+      "seconds": 20.0,
+      "tokens": {
+        "input": 96845,
+        "output": 2590
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 143.4,
+  "tokens": {
+    "input": 888499,
+    "output": 18434
+  }
+}

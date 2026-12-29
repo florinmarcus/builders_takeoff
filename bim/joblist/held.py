@@ -179,10 +179,12 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
     if not held.accepted:
         raise ValueError(held.message)
     status, gone, (high, head) = h.note(st, "status"), [], _wall_heights(h, r, highs, own, none)
+    causes = {x["id"]: x["cause"] for x in a["questions"]}
     for i, w in a["walls"].items():
-        basis = Basis.BY_EYE if w.get("by_eye") else Basis(w.get("basis", "scaled"))            # assumed: a wall run on through an opening (W1.356)
-        got = m.add_wall(WallIn(st, *(tuple(map(tuple, w[f])) for f in ("face_a", "face_b")), w["external"], w.get("by_eye") or Source(r.sheet, r.page, w["source"]),
-                                basis, question=h.question(of_reader(_named(w["question"], r))[1], st) if basis is Basis.ASSUMED else None, height=none if w["external"] else high[i][0], status_question=status,
+        both = [tuple(map(tuple, w[f])) for f in ("face_a", "face_b")]
+        taken = None if w.get("by_eye") or rules.uneven(*both) else causes.get(w.get("question"))       # W1.356: a wall taken to run on; an uneven one the BIM model marks itself
+        got = m.add_wall(WallIn(st, *both, w["external"], w.get("by_eye") or Source(r.sheet, r.page, w["source"]),
+                                Basis.BY_EYE if w.get("by_eye") else Basis.ASSUMED if taken else Basis.SCALED, question=h.question(of_reader(_named(taken, r))[1], st) if taken else None, height=none if w["external"] else high[i][0], status_question=status,
                                 type_question=None if w["external"] else h.question(text("type"), st), own_wall=True))
         if (now := h.answer(got, st, i)) is None:
             gone.append((w, got.message))
@@ -196,6 +198,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
         if head:
             h.note(st, head, about=inside)
     _rooms(h, r, highs, none)
+    if uneven := [w.id for w in m.walls.values() if w.storey == st and rules.uneven(w.face_a, w.face_b)]:         # W1.346: assumed, and so is each room beside one
+        beside = [x.id for x in m.rooms.values() if x.storey == st and any(e.id in uneven for loop in x.loops for e in loop)]
+        h.note(st, "reader", about=(*uneven, *beside), said=rules.UNEVEN)
     h.into |= {(st, w): tuple(got for (s, k), got in h.ids.items() if s == st and any(k == i or k.startswith(f"{i}/") for i in on)) for w, on in into.items()}       # parted since or not
     rooms = [x for x in m.rooms.values() if x.storey == st and is_listed(x)]
     if (unknown := [x.id for x in rooms if x.height.number is None]) or not rooms:
