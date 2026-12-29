@@ -33,10 +33,15 @@ def small(asks=()):
     return h.hold([h.Reading(G, d.ground(), d.doors(d.door(1, "P", (5.05, 3.0)), outside=out), 50, "P-1", seen=(HIGH,)), h.Reading(F, d.upper(), d.doors(), 50, "P-2")], asks)
 
 
-def all_door(a, n=9):
-    """A stub of wall put into the storey, 1.0 m long, 150 mm thick and outside every room, with a door as wide and as high as itself: less its opening its area is 0."""
-    a["walls"]["Z"] = {**d.wall(((3.0, -3.0), (4.0, -3.0)), ((3.0, -2.85), (4.0, -2.85))), "id": "Z"}
-    return d.door(n, "Z", (3.5, -2.925), 1.0, hole_h=[2.4, "schedule"], doubts=["its tag is not read"])
+def all_door(a, n=9, long=1.0):
+    """A stub of wall put into the storey, 150 mm thick and outside every room, with a door as wide and as high as itself: less its opening its area is 0, or for some lengths a speck."""
+    a["walls"]["Z"] = {**d.wall(((3.0, -3.0), (3.0 + long, -3.0)), ((3.0, -2.85), (3.0 + long, -2.85))), "id": "Z"}
+    return d.door(n, "Z", (3.0 + long / 2, -2.925), long, hole_h=[2.4, "schedule"], doubts=["its tag is not read"])
+
+
+def nothing(x):
+    """A line whose number would be printed as 0.00, or as less than nothing."""
+    return not round(x.quantity, 2) > 0
 
 
 def open_doubts(held, got):
@@ -67,7 +72,7 @@ def drawn_at_random(seed):
         a["not_held"] = [{"id": "X", "what": "room", "rule": "x", "message": "It lies over another."}] * (by.random() < 0.2)
         stub = seed % 3 == 0 and not readings
         if stub:
-            doors.append(all_door(a, len(doors) + 1))
+            doors.append(all_door(a, len(doors) + 1, 1.0 if seed % 2 else 0.7))
         readings.append(h.Reading(st, a, d.doors(*doors), 50, "P-1", seen=(HIGH,) * (stub or by.random() < 0.5)))
         names += [(st, x[1]) for x in info]
     asks = [x for x in (ask(1, ak.SCALING, "yes"), ask(3, ak.APART, "apart", rooms=(by.choice(names),)), ask(5, ak.CEILING, "flat", rooms=(by.choice(names),))) if by.random() < 0.5]
@@ -76,9 +81,9 @@ def drawn_at_random(seed):
 
 def the_same_numbers(got, draft):
     """The mark: each line of the list with a quantity once, with its number and unit; so each item's sum. One that comes to nothing is once under "not measured"."""
-    empty = [x for x in got if not x.quantity > 0]
+    empty = [x for x in got if nothing(x)]
     assert [n.storey for n in draft.not_measured if "which is no quantity" in n.why] == [x.storey for x in empty]
-    got = [x for x in got if x.quantity > 0]
+    got = [x for x in got if not nothing(x)]
     assert Counter((x.key, x.quantity, x.unit) for x in got) == Counter((x.line.key, x.line.quantity, x.line.unit) for x in draft.lines)
     for item in {x.item for x in got}:
         assert math.fsum(x.quantity for x in got if x.item == item) == math.fsum(x.line.quantity for x in draft.lines if x.line.item == item)
@@ -93,7 +98,7 @@ def test_every_line_is_once_in_the_draft_and_no_doubt_is_lost_on_a_house_drawn_a
     assert got
     the_same_numbers(got, draft)
     assert len({x.ref for x in draft.lines}) == len(draft.lines)
-    assert any(not x.quantity > 0 for x in got) == (seed % 3 == 0)      # some of the houses hold a line that comes to nothing
+    assert any(nothing(x) for x in got) == (seed % 3 == 0)      # some of the houses hold a line that comes to nothing
     assert lost(held, got, draft) == set()
     for x in draft.lines:
         assert (x.state in (dr.IN_DOUBT, dr.WAITS)) == bool(x.doubts), x.description
@@ -149,6 +154,24 @@ def test_a_line_that_comes_to_nothing_is_not_measured_and_no_zero(number):
     assert "no quantity" in one.why and got[0].what in one.name and one.storey == got[0].storey and "P-1, page 1" in one.where
 
 
+@pytest.mark.parametrize("long", [0.7, 0.83, 1.06])
+def test_a_wall_all_door_is_no_line_of_0_also_when_the_sum_leaves_a_speck(long):
+    a = d.ground()
+    held = h.hold([h.Reading(G, a, d.doors(all_door(a, long=long)), 50, "P-1", seen=(HIGH,))])
+    got, draft = drafted(held)
+    line, = [x for x in got if x.item == li.WALL_NET and nothing(x)]
+    assert 0 < line.quantity < 1e-12                          # what is left of 2.4 x its length less the same
+    the_same_numbers(got, draft)
+    assert lost(held, got, draft) == set()
+
+
+@pytest.mark.parametrize(("number", "kept"), [(0.004, False), (0.006, True)])
+def test_a_number_too_small_to_print_is_not_measured(number, kept):
+    got, _ = drafted(small())
+    draft = dr.draft([replace(got[0], quantity=number), *got[1:]], ())
+    assert (number in [x.line.quantity for x in draft.lines]) == kept == (not draft.not_measured)
+
+
 # ---- the sections -----------------------------------------------------------------------------------------------
 
 def test_the_groups_stand_in_the_order_of_the_sections_and_the_unsettled_last():
@@ -182,7 +205,7 @@ def test_a_line_says_how_where_and_what_is_in_doubt():
     assert garage.state == dr.WAITS and garage.doubts == ("Question 3?",) and garage.description.endswith("Garage (listed apart, in no total)")
     walls = of[G, li.ROOM_WALLS, li.TOTAL]
     assert walls.sheets == ("P-1, page 1", "S-1, page 1 (read by eye: ceiling height 2400)") and walls.description.endswith("total of the storey")
-    assert walls.state == dr.IN_DOUBT and walls.doubts == ("The doubts on the lines it adds up reach it too.",)
+    assert walls.state == dr.IN_DOUBT and walls.doubts == ("The doubts on the lines of its rooms or storeys reach it too.",)
     assert of[li.HOUSE, li.FLOOR, li.TOTAL].description.endswith("total of the whole house")
 
 
@@ -222,6 +245,16 @@ def test_the_workbook_holds_every_line_every_gap_and_every_question(tmp_path):
     heads = [r[0] for r in book["Draft take-off"].iter_rows(min_row=4, values_only=True) if r[1] is None]
     assert [x for x in heads if x.startswith(("NRM 2", "Section"))] == [g.title for g in draft.groups]
     assert "NOBODY HAS CHECKED" in book["Draft take-off"]["A2"].value
+
+
+def test_no_row_is_higher_than_a_workbook_can_hold(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft.workbook import write
+    got, draft = drafted(small())
+    many = "\n".join(f"Doubt {n}" for n in range(60))
+    long = replace(draft, not_measured=(needs.NotMeasured("Roof", None, many, "The plan."),), whole_job=(db.Doubt("reader", G, many),))
+    book = openpyxl.load_workbook(write(long, "Drawn", tmp_path / "x.xlsx", [many]))
+    assert max(r.height or 0 for s in book for r in s.row_dimensions.values()) == 409
 
 
 def test_a_name_off_a_drawing_is_never_a_formula(tmp_path):

@@ -10,7 +10,7 @@ flowchart LR
     n["needs.py:<br/>not measured"] --> d
     q[("the job's doubts")] --> d
     c -- "no" --> stop["refused: no draft"]
-    c -- "comes to 0 or less" --> d
+    c -- "would print as<br/>0.00 or less" --> d
     c -- yes --> s{"sections.py: does the<br/>item have one section?"}
     s -- yes --> d["draft: sections in order,<br/>then 'section not settled',<br/>then 'not measured'"]
     s -- "no, or we do<br/>not know it" --> d
@@ -24,10 +24,10 @@ Principles 2, 4, 7 and 9. Decided in [ADR 0140](../../decisions/0140-the-draft-i
 | Rule | How it is kept |
 |---|---|
 | No number of its own | a draft line holds the list's own `Line`; the draft works nothing out, totals included |
-| Every line of the list once | in a section, under "section not settled", or, if it comes to 0 or less, under "not measured" with its number and its doubts in the words |
+| Every line of the list once | in a section, under "section not settled", or, if it would print as 0.00 or less, under "not measured" with its number and its doubts in the words |
 | Every line has a source | no drawing and page, no measure in words, or no basis: `NoSource`, and there is no draft |
 | No doubt is lost | every open doubt, of the job or of a line, is on a line of the draft; or beside the "not measured" entry its line became; or, when it stands on neither, on "Asked of the job" (W1.322) |
-| Never a 0 | what has no number is under "not measured", with why and where to look |
+| Never a 0 | what has no number is under "not measured", with why and where to look; so is one under half a hundredth, such as the speck a sum of floats leaves of a wall that is all door (W1.322) |
 
 ## Which section
 
@@ -79,7 +79,7 @@ flowchart LR
 
 ## The workbook
 
-Four sheets: read me first; the draft take-off; not measured; asked of the job. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first. Words off a drawing are written as words: a room called "=1+1" is no formula.
+Four sheets: read me first; the draft take-off; not measured; asked of the job. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first. Words off a drawing are written as words: a room called "=1+1" is no formula. A row is never higher than the 409 points a workbook allows: longer words are all in the cell, and not all on paper.
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
 ## Not built
@@ -89,7 +89,7 @@ It holds the firm's job, so it is written outside git. `proto/w1272/house.py` wr
 
 ## Tests
 
-`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums, doubts lost 0), a third of them with a wall that is all door, whose area less its opening is 0; a line refused; no zero; the table against the list's items; the order; the workbook read back.
+`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums, doubts lost 0), a third of them with a wall that is all door, whose area less its opening is 0 or a speck; a line refused; no zero; the table against the list's items; the order; the workbook read back.
 
 ## Code map
 

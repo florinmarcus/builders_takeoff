@@ -62,7 +62,7 @@ class DraftLine:
     def doubts(self) -> tuple[str, ...]:
         """What may change its number. A total says its own, and that its rooms have theirs: those stand on their lines."""
         moving = {d for d in self.line.doubts if d.moves(self.line.item)}
-        rest = "The doubts on the lines it adds up reach it too.",
+        rest = "The doubts on the lines of its rooms or storeys reach it too.",
         return (*_words(d for d in self.shown if d.moves(self.line.item)), *(rest if moving - set(self.shown) else ()))
 
     @property
@@ -103,14 +103,19 @@ def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts:
     that came to nothing became, or, when it stands on neither, with the whole job: none is lost."""
     for x in lines:
         _check(x)
-    empty = [DraftLine('', x, _description(x)) for x in lines if not x.quantity > 0]          # also a number that is no number
+    empty = [DraftLine('', x, _description(x)) for x in lines if _nothing(x)]
     order = list(ITEMS)
-    kept = sorted((x for x in lines if x.quantity > 0), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
+    kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
     numbers = sorted({place_of(x.item).section for x in kept}, key=lambda n: (n is None, n))
     groups = tuple(Group(n, tuple(DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate((x for x in kept if place_of(x.item).section == n), 1))) for n in numbers)
     told = {d for x in (*(x for g in groups for x in g.lines), *empty) for d in x.shown}
     every = dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own))))
     return Draft(groups, tuple(sorted((*map(_no_quantity, empty), *not_measured), key=_money)), tuple(d for d in every if d not in told and not d.settled))
+
+
+def _nothing(x: li.Line) -> bool:
+    """Its number would be printed as 0.00 or less: also what a sum of floats leaves of a wall that is all door, and a number that is no number."""
+    return not round(x.quantity, 2) > 0
 
 
 def _check(x: li.Line) -> None:

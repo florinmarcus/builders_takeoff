@@ -14,7 +14,7 @@ from openpyxl.worksheet.worksheet import Worksheet
 from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, who
 from bim.joblist.doubts import ESTIMATOR, PLAN, US
 
-FONT, POINTS = "Arial", 13.5             # the height of one line of text
+FONT, POINTS, HIGHEST = "Arial", 13.5, 409.0      # the height of one line of text, and the most a row can be
 HEAD, SECTION, ITEM, TOTAL = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "C9D6E8", "F4F6F9", "E8ECF2"))
 STATE = {NO_DOUBT: "DDF0E0", BY_EYE: "D9ECF7", IN_DOUBT: "FBE5CC", WAITS: "FFF6D6", SAID: "E3DDF3"}
 MEANS = {NO_DOUBT: "our code measured or counted it and nothing we read speaks against it. Nobody has checked it.", BY_EYE: "a size was looked up on a sheet by eye, not measured by code. The sheet is named. Please check it.",
@@ -58,8 +58,8 @@ def _put(ws: Worksheet, row: int, column: int, value: object, *, bold: bool = Fa
 
 
 def _high(texts: Iterable[tuple[object, float]]) -> float:
-    """How high a row must be for these texts, each in a column this wide."""
-    return POINTS * max(sum(-(-len(part) // max(1, int(wide * 1.1))) or 1 for part in str(text).split("\n")) for text, wide in texts) + 3
+    """How high a row must be for these texts, each in a column this wide; no higher than a workbook can hold."""
+    return min(HIGHEST, POINTS * max(sum(-(-len(part) // max(1, int(wide * 1.1))) or 1 for part in str(text).split("\n")) for text, wide in texts) + 3)
 
 
 def _page(ws: Worksheet, title: str, note: str, columns: Sequence[tuple[str, int]]) -> None:
@@ -119,7 +119,7 @@ def _line(ws: Worksheet, row: int, x: DraftLine) -> None:
     ws.cell(row, 4).number_format = "0" if x.line.unit == "nr" else "0.00"
     ws.cell(row, 4).alignment = Alignment(horizontal="right", vertical="top", indent=1)
     ws.cell(row, TRUST).fill = PatternFill("solid", fgColor=STATE[x.state])
-    ws.row_dimensions[row].height = min(409.0, _high((v, wide) for v, (head, wide) in zip(values, COLUMNS, strict=True) if head != "Quantity"))      # 409: the most a row can be
+    ws.row_dimensions[row].height = _high((v, wide) for v, (head, wide) in zip(values, COLUMNS, strict=True) if head != "Quantity")
 
 
 def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
