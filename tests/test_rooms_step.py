@@ -41,14 +41,14 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=None):
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=None, at=(2, 0.6)):
     """`words`: more text on the plan, with its place; `said`: what the AI calls each text, None when it was not asked; `broken`: strips whose faces `drawn` draws, in pieces."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
     ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
     for a, b in (*ends, *drawn):
         page.draw_line([v * pt for v in paper(a)], [v * pt for v in paper(b)], width=0.3)
-    for text, at in ((name, (2, 0.6)), *words):
+    for text, at in ((name, at), *words):
         page.insert_text([v * pt for v in paper(at)], text, fontsize=8)
     pdf.save(tmp_path / "plan.pdf")
     run = tmp_path / "run"
@@ -92,6 +92,17 @@ def test_a_text_that_may_be_a_second_name_is_never_silent(tmp_path, text, word):
     assert (room["names"], room["outline_basis"]) == (["Bedroom"], "assumed")
     asked, = [q for q in got["questions"] if "may name a second room" in q["cause"]]
     assert asked["elements"] == [room["region"]] and text in asked["cause"]
+
+
+@pytest.mark.parametrize(("texts", "words", "cause"), [
+    ([("ZORBERY", (2, 3)), ("Snug", (2, 1))], ("cannot tell", "cannot tell"), "is this text its space's name"),
+    ([("ZORBERY", (2, 3)), ("91.5 m2", (2, 2.82)), ("Snug", (2, 1)), ("91.5 m2", (2, 0.82))], ("room", "room"), "not this space's own")])
+def test_two_rooms_with_one_cause_are_one_question(tmp_path, texts, words, cause):
+    walls = SIDES | WHOLE | {"H5": level(1.9, 2.1, 0, 5)}
+    got = read(tmp_path, walls, name=texts[-1][0], words=texts[:-1], said=dict(zip(("ZORBERY", "Snug"), words, strict=True)), at=texts[-1][1])
+    assert len(got["rooms"]) == 2 and sorted(r["names"] for r in got["rooms"].values()) == [["Snug"], ["ZORBERY"]]
+    asked, = [q for q in got["questions"] if cause in q["cause"]]
+    assert sorted(asked["elements"]) == sorted(r["region"] for r in got["rooms"].values())
 
 
 def test_a_thing_no_one_takes_for_a_name_raises_no_doubt(tmp_path):

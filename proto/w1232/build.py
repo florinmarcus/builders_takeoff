@@ -410,6 +410,19 @@ def main(config: Path, run: Path) -> None:
             f"RG{i + 1} {', '.join(also)}" for i, also in beside.items()), *(f"RG{i + 1}" for i in beside))
         for i in beside:
             unproven.setdefault(i, q)
+    # one question a storey for each of these causes, whatever the number of rooms
+    def ask_of(cause: str, each: dict[int, str]) -> dict[int, str]:
+        q = ask(f"{cause} " + "; ".join(f"RG{i + 1} {what}" for i, what in each.items()), *(f"RG{i + 1}" for i in each)) if each else None
+        return dict.fromkeys(each, q)
+    code_drew = [any(e.kind == "assumed" for loop in loops for e in loop) for loops in outlines]
+    not_sure = ask_of("is this text its space's name? The AI cannot tell:", {
+        i: mine[0].name for i, r in enumerate(regions) if (mine := read_in(r)[0]) and mine[0].at in doubtful and len(read_in(r)[1]) == 1})
+    not_its = ask_of("the sheet prints an area here that is not this space's own: whose is it, or is a wall here none?", {
+        i: f"prints {' and '.join(f'{n.name} {n.area:g} m2' for n in ns)}, the space is {regions[i].area:.2f} m2" for i, ns in too_large.items()})
+    larger = ask_of("the sheet gives more area than the space has: which is right?", {
+        i: f"{own[0]:g} m2 ({own[1]}), the space is {r.area:.2f} m2" for i, r in enumerate(regions)
+        if i not in too_large and (code_drew[i] or i in unproven) and (own := area_to_check(read_in(r)[1])) and own[0] > r.area * (1 + AREA_PCT / 100)})
+    print_asked = larger | not_its
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -423,19 +436,15 @@ def main(config: Path, run: Path) -> None:
                    "points": r.points})
         ceiling = word.get("ceiling", "not said")
         v = words.get("heights_mm", {}).get(word.get("height"))
-        qn = None if len(labels) == 1 and mine[0].at not in doubtful else ask(
-            f"{' / '.join(labels)}: is it this space's name? The AI cannot tell", rid) if any(n.at in doubtful for n in mine) else ask("room with no name, or with two: cupboard, shaft, open plan, or a wall "
+        qn = not_sure.get(i) if len(labels) == 1 else ask("room with no name, or with two: cupboard, shaft, open plan, or a wall "
                                                "missed?", rid)
         loops = outlines[i]
-        assumed = any(e.kind == "assumed" for loop in loops for e in loop)
+        assumed = code_drew[i]
         qo = ask("a side of the outline is a line code drew: what stands there?", rid) if assumed else None
         if not assumed and i in unproven:
             assumed, qo = True, unproven[i]
-        larger = [f"{n.name} {n.area:g} m2" for n in too_large.get(i, ())]
-        if larger or (assumed and area and area.number > r.area * (1 + AREA_PCT / 100)):
-            also = f" Also: {model.questions[qo].cause}" if qo else ""
-            assumed, qo = True, ask((f"the sheet prints {' and '.join(larger)} here and the space is {r.area:.2f} m2, so the print is not this space's own: whose area is it, or is a "
-                                     "wall here none?" if larger else f"the sheet gives {area.number:g} m2 ({area_from[rid]}), larger than the space, {r.area:.2f} m2: which is right?") + also, rid)
+        if i in print_asked:                                  # its other questions name it too, and stand
+            assumed, qo = True, print_asked[i]
         room = dict(  # noqa: C408
                     storey=st, loops=loops, names=tuple(labels), label_at=tuple(up(n.at) for n in mine),
                     names_question=qn, ceiling=ceiling if ceiling != "cannot tell" else "not said",
