@@ -431,7 +431,7 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     is_ = {h.ids.get((st, y)): x["is"] for y, x in r.answers["rooms"].items()}
     if stacked and not any(is_.get(x.id) == "stair" and x.ceiling == "none" and x.outline_area >= SCRAP_M2 for x in rooms):
         known, listed = {i for d in h.doubts if d.kind == "stair_in" and d.storey == st for i in d.about}, [x for x in rooms if is_listed(x)]
-        where = [x.id for x in listed if x.id in known or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
+        where = [x.id for x in listed if x.id in known or is_.get(x.id) == "stair" or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
         if listed and not where:
             h.note(st, "no_stair")
             h.open_up.append((st, None, None))

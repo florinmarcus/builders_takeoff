@@ -135,6 +135,17 @@ def test_the_room_whose_words_name_the_stair_comes_before_the_hall():
     assert no_stair(a) == ({"Bathroom", ALL}, set())
 
 
+@pytest.mark.parametrize(("name", "want"), [("Hall", "Hall"), ("LANDING", "LANDING"), ("Stairs", "Stairs")])
+def test_a_room_whose_printed_name_says_hall_or_stair_is_asked_whatever_its_label(name, want):
+    assert no_stair(nameless(d.upper(), names=[name])) == ({want, ALL}, set())
+
+
+def test_a_room_labelled_a_stair_and_still_counted_as_floor_is_asked_before_the_hall():
+    a = d.upper()
+    a["rooms"]["R2"]["is"] = "stair"
+    assert no_stair(a) == ({"Bathroom", ALL}, set()) and no_stair(nameless(a)) == ({"Bathroom", ALL}, set())
+
+
 @pytest.mark.parametrize("label", ["shaft", "lift", "void"])
 def test_only_a_stair_is_the_stair(label):
     def with_one(what):
@@ -145,7 +156,7 @@ def test_only_a_stair_is_the_stair(label):
 
 
 def test_with_no_hall_and_no_word_only_the_total_is_in_doubt_and_the_ceiling_total_below():
-    """A stair in a living room with no word is this case too: the room's own line says nothing, a known limit."""
+    """A stair in a living room with no word, on a storey with no hall: the room's own line says nothing, a known limit."""
     assert no_stair(nameless(d.upper())) == (set(), {ALL})
     below = {x.what for x in li.lines(house(u=nameless(d.upper()))) if (x.storey, x.item) == (G, li.CEILING) and text("open_above") in x.questions}
     assert below == {ALL}
