@@ -257,7 +257,8 @@ flowchart TD
 
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
   any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
-  A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing.
+  A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
+  where three so measured prove nothing, the lines are measured as they are drawn, as before.
   The level finders do neither (W1.360).
 - **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
   length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).

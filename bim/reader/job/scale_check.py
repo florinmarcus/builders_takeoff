@@ -320,8 +320,13 @@ def _pasted(pdf: Path | str, page: int, box: Box) -> bool:
 
 
 def by_dimensions(sheet: LevelSheet, box: Box | None = None) -> tuple[float, str] | None:
-    """The scale at which most printed dimensions fit the lines they lie along, and how many. `box`: only those that run beside it."""
-    marks = [m for _, m in _lengths(sheet, box)]
+    """The scale at which most printed dimensions fit the lines they lie along, and how many. `box`: only those that run beside it.
+    Measured between arrow heads first; where that proves nothing, along the lines as they are drawn."""
+    return _most(_lengths(sheet, box)) or _most(_lengths(sheet, box, by_heads=False))
+
+
+def _most(found: Sequence[tuple[int, DimensionMark]]) -> tuple[float, str] | None:
+    marks = [m for _, m in found]
     read, rough = [(m.metres * 1000, m.hi - m.lo) for m in marks], [rounding(m.text.text) * 1000 for m in marks]
     votes = {r: [(v, n) for (v, n), off in zip(read, rough, strict=True) if abs(v / r - n) <= max(AGREE * n, AGREE_MM, off / r)]
              for r in {standard(v / n, SAME) or v / n for v, n in read}}
@@ -366,9 +371,9 @@ def _long(m: DimensionMark) -> bool:
     return m.metres >= PAIR_M and m.hi - m.lo >= PAIR_MM
 
 
-def _lengths(sheet: LevelSheet, box: Box | None = None) -> list[tuple[int, DimensionMark]]:
+def _lengths(sheet: LevelSheet, box: Box | None = None, by_heads: bool = True) -> list[tuple[int, DimensionMark]]:
     """Every printed dimension with the way it runs. `box`: only those that run beside it. A length to 0.1 m counts from `PAIR_M` on: a shorter one is too rough."""
-    return [(axis, m) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis, length_in, by_heads=True)
+    return [(axis, m) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis, length_in, by_heads=by_heads)
             if m.metres > 0 and (size_in(m.text.text) is not None or m.metres >= PAIR_M)
             and (box is None or min(m.hi, box[axis + 2]) - max(m.lo, box[axis]) >= (m.hi - m.lo) / 2)]
 

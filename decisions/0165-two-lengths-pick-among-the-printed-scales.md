@@ -14,6 +14,7 @@ which code did not read. All its floors were asked about.
 1. To find a scale out of nothing still takes three dimensions. To pick one of several scales the sheet itself prints takes two long lengths that agree on it, with none for another. One length never picks.
 2. "10.5m" is a length, true to 5 cm. Only the scale check reads it.
 3. The scale check measures a dimension line that has an arrow head at both ends between the heads alone. A gate's swing across such a line had cut two lengths short.
+   Where three lengths so measured prove nothing, the lines are measured as they are drawn: the heads only add a proof, they never take one away.
 
 ## Consequences
 

@@ -687,6 +687,22 @@ def test_a_chain_of_arrows_is_still_one_length_between_each_two_tips(tmp_path):
     assert "3 printed dimensions" in scale_on(sheet, tmp_path).how
 
 
+def test_heads_never_take_away_what_the_lines_between_them_prove(tmp_path):
+    """Four lengths short by their heads agree; between the tips three fit, one line has no head at its ends, and two small numbers speak against."""
+    sheet = Sheet().words(360, 260, "1:50").words(360, 280, "1:100").house(60, 80, 100)
+    for x, n, number in ((60, 20.0, "2000"), (80, 60.0, "6000"), (140, 17.0, "1700")):
+        arrows(sheet, x, 74, n, number, head=1.25)
+        for back in (x + 1.25, x + n - 1.25):
+            sheet.line((back - 0.4, 74.4), (back + 0.4, 73.6))                                # where the line meets the head's back
+    sheet.line((52, 70), (52, 150))
+    for y in (91.25, 133.75):                                                                  # 45 mm less its two heads
+        sheet.line((51, y + 1), (53, y - 1))
+    sheet.words(53, 112, "4500", 6)
+    sheet.chain(62, 178, [(22.0, "1900"), (22.0, "1900")])
+    got = scale_on(sheet, tmp_path, (58, 79, 170, 170))
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
 def test_arrows_that_are_not_at_both_ends_of_the_line_do_not_take_its_ticks_away(tmp_path):
     sheet = Sheet().words(360, 280, "1:100").house(60, 80, 100).chain(60, 74, [(23.5, "2350"), (28.0, "2800"), (37.5, "3750")])
     for tip in (60.0, 88.0):                                                                   # two heads of leaders that end on the line, one at its end
