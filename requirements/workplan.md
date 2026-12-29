@@ -129,7 +129,14 @@ becomes a question.
 | W1.342 | The pages say where we are after the stairs | manager | done (29 Dec): PR #248 |
 | W1.343 | W1.332's ceiling heights and storey levels brought to main | developer | started (29 Dec) |
 | W1.344 | W1.328's inside doors brought to main: a leaf drawn twice is one leaf, and the wall's own ends as jambs are tested ([brief](briefs/W1.344.md)) | developer | done (29 Dec): PR #252 |
-| W1.345 | Stairs tried again on the known houses, after W1.340 stopped | developer | started (29 Dec); not merged before Florin has looked at the ten worst stairs (W1.348) |
+| W1.345 | Stairs tried again on the known houses, after W1.340 stopped | developer | started (29 Dec); Florin has looked at the ten worst stairs (W1.348) |
 | W1.346 | A wall whose faces are slightly uneven is held at its average, marked assumed, with one question a storey | developer | started (29 Dec) |
-| W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | started (29 Dec) |
+| W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | done (29 Dec): PR #258 |
 | W1.348 | A missed mark goes to Florin as pictures before the piece stops (ADR 0156) | manager | this change (29 Dec) |
+| W1.349 | W1.336's rooms brought to main: a line on the floor never splits an open room | developer | started (29 Dec) |
+| W1.350 | A scale given by a person wins over a weak sign on the sheet, with the doubt said | developer | started (29 Dec); after W1.335 |
+| W1.351 | A height worked out from two levels needs a word for the ceiling | developer | not started; after W1.343 |
+| W1.352 | One staircase for each floor climbed, all its runs together, counted once though two plans draw it (Florin, 29 Dec) | developer | not started; after W1.353 |
+| W1.353 | Where an upper plan stands on the plan below (P430) | developer | designing (29 Dec) |
+| W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | not started; counted first |
+| W1.355 | A printed area that leaves low floor out is a note, never our number: the floor counts wall to wall (Florin, 29 Dec) | developer | not started; after W1.349 |

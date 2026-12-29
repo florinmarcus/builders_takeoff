@@ -1,15 +1,23 @@
 """Room names, areas and sizes as sheets print them (W1.240), each case drawn by code: text lines with their places in paper mm."""
 from __future__ import annotations
 
+import pytest
+
 from bim.reader.job.room_names import (
+    HOME,
+    NONE,
+    UNSURE,
     RoomName,
     Text,
     area_to_check,
+    asked,
+    fits_no_room,
     room_list,
     room_names,
     rooms_among,
 )
 
+A_ROOM = "room"                                # the word the AI says; ROOM below is a style of print
 PLAN = (0.0, 0.0, 300.0, 200.0)
 ROOM, SMALL, TAG = ("Sans-Bold", 8.0, 0), ("Sans", 5.0, 0), ("Sans", 7.0, 0)
 
@@ -266,3 +274,150 @@ def test_one_room_named_twice_and_two_rooms_of_one_name():
     assert len(rooms_among([name("Pool", 1, area=40.0), name("Pool", 2)])) == 1
     assert len(rooms_among([name("Bathroom", 1, "1.P", 4.3), name("Bathroom", 2, "1.R", 4.3)])) == 2
     assert len(rooms_among([name("Cupboard", 1), name("Cupboard", 2)])) == 2
+
+
+# ---- the AI says by id which text names a room (W1.337) ------------------------------------------------------
+
+def said(texts, words):
+    """The reading when the AI calls each text by `words`, what is not in it being no name."""
+    return room_names(texts, PLAN, {t: words.get(t.text, NONE) for _, t in asked(texts, PLAN)})
+
+
+def test_every_text_that_is_words_is_asked_about_whatever_its_words_are():
+    words = ["ZORBERY", "BDRM 3", "Kitchin", "AC", "M&E PLANT", "BDRM 6 / CINEMA", "Window seat", "Double socket", "House Q 91.5m2"]
+    assert [t.text for _, t in asked([line(w, 50, 10 * k) for k, w in enumerate(words, 1)], PLAN)] == words
+
+
+def test_a_size_a_tag_a_level_a_load_a_scale_and_a_long_note_are_not_asked_about():
+    left_out = ["3.2 x 4.1 m", "14.6 m²", "2450", "D14", "FD30", "W-07", "FFL +12.450", "5.0 kN/m²", "100mm board", "Plan 1:50", "K",
+                "all of the joinery here by others please"]
+    assert asked([line(w, 50, 10 * k) for k, w in enumerate(left_out, 1)], PLAN) == ()
+    assert asked([line("Kitchen", 400, 50)], PLAN) == ()                                   # off the plan
+
+
+def test_a_name_no_word_list_knows_is_a_room_when_the_ai_says_so_and_stays_as_printed():
+    texts = [line("Hall", 50, 50), line("ZORBERY", 120, 50), line("Kitchin", 200, 50, TAG), line("12.5 m²", 200, 53.4, SMALL)]
+    got = said(texts, {"Hall": A_ROOM, "ZORBERY": A_ROOM, "Kitchin": A_ROOM})
+    assert [(n.name, n.area) for n in got.names] == [("Hall", None), ("ZORBERY", None), ("Kitchin", 12.5)]
+    assert not got.unsure and not got.denied and not got.lone_areas
+
+
+def test_a_name_on_two_lines_and_an_area_on_the_names_own_line():
+    got = said([line("BDRM 6 /", 50, 50), line("CINEMA", 50, 53), line("PLYRM 31.5 m²", 150, 50)], dict.fromkeys(["BDRM 6 /", "CINEMA", "PLYRM 31.5 m²"], A_ROOM))
+    assert [(n.name, n.area) for n in got.names] == [("BDRM 6 / CINEMA", None), ("PLYRM", 31.5)]
+
+
+def test_a_thing_in_a_room_is_no_part_of_its_name():
+    got = said([line("Kitchen", 50, 50), line("Kitchen sink", 50, 53)], {"Kitchen": A_ROOM})
+    assert [n.name for n in got.names] == ["Kitchen"]
+
+
+def test_what_the_ai_cannot_tell_is_a_question_and_names_no_room():
+    got = said([line("Hall", 50, 50), line("ZORBERY", 120, 50)], {"Hall": A_ROOM, "ZORBERY": UNSURE})
+    assert [n.name for n in got.names] == ["Hall"] and got.unsure[0][0] == "T2" and [n.name for n in got.maybe] == ["ZORBERY"]
+
+
+def test_a_doubtful_text_joins_no_sure_name():
+    got = said([line("Hall", 50, 50), line("ZORBERY", 50, 53)], {"Hall": A_ROOM, "ZORBERY": UNSURE})
+    assert [n.name for n in got.names] == ["Hall"] and [n.name for n in got.maybe] == ["ZORBERY"]
+
+
+def test_a_name_code_reads_and_the_ai_denies_is_not_silent():
+    got = said([line("Hall", 50, 50), line("Study", 120, 50)], {"Hall": A_ROOM})
+    assert [n.name for n in got.names] == ["Hall"] and [n.name for n in got.denied] == ["Study"]
+
+
+@pytest.mark.parametrize("texts", [[line("House Q", 50, 50), line("91.5m2", 50, 53)], [line("House Q 91.5m2", 50, 50)]])
+def test_the_label_of_a_home_names_no_room_and_its_area_is_kept_apart(texts):
+    got = said([*texts, line("Hall", 50, 56), line("6.5 m²", 50, 59)], {texts[0].text: HOME, "Hall": A_ROOM})
+    assert [(n.name, n.area) for n in got.names] == [("Hall", 6.5)]
+    assert [(n.name, n.area) for n in got.homes] == [("House Q", 91.5)]
+    assert not got.lone_areas and not got.denied
+
+
+def test_the_names_of_a_home_and_of_a_room_under_each_other_are_two_labels():
+    got = said([line("House Q", 50, 50), line("Hall", 50, 53)], {"House Q": HOME, "Hall": A_ROOM})
+    assert [n.name for n in got.names] == ["Hall"] and [n.name for n in got.homes] == ["House Q"]
+
+
+HOMES_AREA = ["GIA 91.5 m²", "GIA: 91.5 m²", "NIA 91.5m2", "Gross internal area 91.5 m²", "Net internal area: 91.5 m²", "Gross internal floor area 91.5 m²", "Floor area 91.5 m²"]
+
+
+@pytest.mark.parametrize("text", HOMES_AREA)
+def test_a_line_that_only_labels_a_homes_area_never_gives_it_to_the_room_above_or_below(text):
+    for texts, area in ([line("Hall", 50, 50), line(text, 50, 53)], None), ([line(text, 50, 50), line("Hall", 50, 53), line("6.5 m²", 50, 56)], 6.5):
+        got = said(texts, {text: HOME, "Hall": A_ROOM})
+        assert [(n.name, n.area) for n in got.names] == [("Hall", area)]
+        assert [n.area for n in got.homes] == [91.5] and not got.lone_areas
+
+
+@pytest.mark.parametrize("word", [A_ROOM, None])
+def test_an_internal_area_on_the_rooms_own_line_is_its_area_and_no_part_of_its_name(word):
+    texts = [line("Hall 6.5 m² NIA", 50, 50)]
+    got = said(texts, {texts[0].text: word}) if word else room_names(texts, PLAN)
+    assert [(n.name, n.area) for n in got.names] == [("Hall", 6.5)]
+
+
+@pytest.mark.parametrize("word", [HOME, NONE])
+def test_a_homes_area_on_two_lines_under_a_room_is_not_the_rooms(word):
+    texts = [line("Hall", 50, 50), line("GIA", 50, 53), line("91.5 m²", 50, 56)]
+    got = said(texts, {"Hall": A_ROOM, "GIA": word})
+    assert [(n.name, n.area) for n in got.names] == [("Hall", None)]
+
+
+def test_a_homes_area_with_no_room_beside_it_is_still_a_homes():
+    got = said([line("GIA 91.5 m²", 50, 50)], {"GIA 91.5 m²": HOME})
+    assert [(n.name, n.area) for n in got.homes] == [("GIA", 91.5)] and not got.names and not got.lone_areas
+
+
+@pytest.mark.parametrize("text", HOMES_AREA[:-1])
+@pytest.mark.parametrize("word", [A_ROOM, UNSURE, NONE, None])
+def test_an_internal_area_is_no_rooms_whatever_the_ai_calls_it_or_when_it_is_not_asked(text, word):
+    texts = [line("Hall", 50, 50), line(text, 50, 53)]
+    got = said(texts, {"Hall": A_ROOM, text: word}) if word else room_names(texts, PLAN)
+    assert [(n.name, n.area) for n in got.names] == [("Hall", None)] and [t.text for _, t in got.lone_areas] == [text]
+
+
+@pytest.mark.parametrize("text", ["Area: 4.04 m²", "Area 4.04 m2", "Floor area: 4.04 m²", "approx. 4.04 m²"])
+@pytest.mark.parametrize("word", [NONE, None])
+def test_a_plain_area_under_a_name_is_still_that_rooms(text, word):
+    texts = [line("Hall", 50, 50), line(text, 50, 53)]
+    got = said(texts, {"Hall": A_ROOM}) if word else room_names(texts, PLAN)
+    assert [(n.name, n.area) for n in got.names] == [("Hall", 4.04)] and not got.lone_areas
+
+
+def test_a_name_the_ai_was_not_asked_about_is_a_doubt_and_not_lost():
+    texts = [line("Bedroom 1+2", 50, 50), line("Hall", 120, 50)]
+    assert [t.text for _, t in asked(texts, PLAN)] == ["Hall"]
+    got = said(texts, {"Hall": A_ROOM})
+    assert [n.name for n in got.names] == ["Hall"] and [n.name for n in got.maybe] == ["Bedroom 1+2"] and not got.denied
+    assert [(i, t.text) for i, t in got.unsure] == [("T2", "Bedroom 1+2")]
+
+
+@pytest.mark.parametrize("text", ["Kitchen 12,5 m2", "Kitchen 12,5 m²", "Kitchen 12.5 m2 14.0 m2"])
+def test_an_area_code_cannot_read_is_no_part_of_the_name(text):
+    got = said([line(text, 50, 50)], {text: A_ROOM})
+    assert [(n.name, n.area) for n in got.names] == [("Kitchen", None)] and [t.text for _, t in got.lone_areas] == [text]
+
+
+@pytest.mark.parametrize("answer", [{}, {"Hall": "a fence"}])
+def test_an_answer_missing_or_outside_the_four_words_is_refused(answer):
+    hall = line("Hall", 50, 50)
+    with pytest.raises(ValueError, match="T1"):
+        room_names([hall], PLAN, {hall: w for w in answer.values()})
+
+
+def test_with_no_answer_code_decides_alone_as_before():
+    got = room_names([line("Hall", 50, 50), line("ZORBERY", 120, 50)], PLAN)
+    assert [n.name for n in got.names] == ["Hall"] and [t.text for _, t in got.unsure] == ["ZORBERY"] and got.homes == got.denied == ()
+
+
+@pytest.mark.parametrize(("printed", "space", "floor", "alone", "no_room"), [
+    (91.5, 14.0, 150.0, False, True),            # a home's area in one of its rooms
+    (20.0, 10.5, 150.0, False, False),           # a false wall may cut a room in two
+    (21.1, 10.5, 150.0, False, True),            # over twice
+    (60.0, 40.0, 61.0, False, True),             # fits the whole floor, not the space
+    (60.0, 59.0, 61.0, False, False),            # fits its space: nearly the whole floor is one room
+    (60.0, 40.0, 40.0, True, False)])
+def test_a_print_that_cannot_be_its_spaces_own(printed, space, floor, alone, no_room):
+    assert fits_no_room(printed, space, floor, alone) is no_room

@@ -796,7 +796,7 @@ flowchart TD
 - **Limits.** A curved screen, one that turns a corner, and one that ends on nothing are not found. Glass between a room and the open outside is not looked for: that space is no room yet. A screen's length and area are in no quantity (P272).
 
 <a id="room-names"></a>
-### Room names, areas and sizes (built, W1.240, W1.241)
+### Room names, areas and sizes (built, W1.240, W1.241, W1.337)
 
 The sheet's own numbers are the only second opinion on a room. Before W1.240 code read a name only straight above a bare area, so on most sheets
 nothing checked a room. Used today by the rough [rooms reading](../results/inside.md#result-of-room-names).
@@ -805,26 +805,41 @@ This shows how a line of text becomes a room's name, and where its number comes 
 
 ```mermaid
 flowchart TD
-    lines["the page's text lines: words, place,<br/>font, height, colour"] --> say{"what does the line say?"}
-    say -- "a tag, a level, a dimension,<br/>a load, a note" --> out["not taken"]
-    say -- "a name, a room number,<br/>an area, a width x length" --> label["lines printed under each other<br/>are one label"]
-    label --> anch{"does a number, an area or<br/>a size stand with the name?"}
-    anch -- "yes" --> name["a room's name; its style is<br/>the sheet's style for names"]
-    anch -- "no" --> style{"a room word, written in<br/>the sheet's style for names?"}
-    style -- "yes" --> name
-    style -- "one of the two" --> unsure["unsure: listed with an id, asked about"]
-    unsure -.-> ai["not built: the AI says<br/>which id is a room's name"]
+    lines["the page's text lines: words, place,<br/>font, height, colour"] --> say{"code: what is its shape?"}
+    say -- "a tag, a level, a dimension,<br/>a load, a long note" --> out["not taken"]
+    say -- "a number, an area,<br/>a width x length" --> label["code: lines printed under each other<br/>are one label"]
+    say -- "words: T1, T2 ..." --> ai{"the AI, by id:<br/>what is it the name of?"}
+    ai -- "room" --> label
+    ai -- "home or storey" --> label
+    ai -- "no room name" --> out
+    ai -- "cannot tell" --> q["a question; the name of a space<br/>that prints no other, with that question"]
+    label -- "of a room" --> name["a room's name, as printed"]
+    label -- "of a home or a storey" --> home["names no room: its area is<br/>checked against the floor's sum"]
     table["the sheet's room list:<br/>rows that end in an area"] -- "by number, or by a name printed<br/>once in both" --> name
     label -- "an area, tied to no name" --> lone["area read, no name:<br/>listed with an id and its place"]
-    name --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
-    classDef todo stroke-dasharray: 5 5
-    class ai todo
+    name --> can{"can the print be this space's?"}
+    can -- "over twice the space, or it fits<br/>the whole floor instead" --> no["not used: the space as measured,<br/>assumed, a question with both"]
+    can -- "yes" --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
 ```
 
 - **Every number is the page's own text, and carries its source:** printed at the name; from the sheet's room list; calculated from printed sizes
   (width x length, multiplied by code); or summed, naming each part.
-- **The style does the work.** A sheet writes its room names in one font, height and colour. The same words on an outside dimension
+- **The AI says which text is a room's name; no list of words does (W1.337, [ADR 0152](../../decisions/0152-the-ai-says-by-id-which-text-names-a-room.md)).** `asked` gives every line on the plan that is words an id. Only its shape
+  leaves a line out: a tag (letters stuck to a number), a level, a measure, a load, a scale, or more than six words. `label.py names` asks once a reading, before
+  the first build; the looks again use the same answer (`names.json`). The words are kept as printed, a slip of spelling too.
+- **Doubt is a question.** A text the AI cannot tell is asked about: where its space prints no other name it is that room's name with the question on it, else it names nothing. A text code alone reads as a name and the AI says is none is asked about too; it names no room.
+- **A second text in a named space.** Such a text, doubted or denied, inside a space that has its name may be a second room behind a missed wall. The space keeps its name and is not sure: one question a storey, as for [a second space](#second-space). A printed area that fits does not clear it.
+- **One question a storey for each cause:** names in doubt, second texts, prints that are not the space's own, prints larger than the space. Each names its rooms.
+- **A home's area is never a room's.** A line the AI calls a home's or a storey's keeps its words, so it stays apart from the room's name printed above it ("Floor area 91.5 m2"). A line that is only GIA or NIA (or in full, gross or net
+  internal area) and a number is no room's whatever the AI says: a home's when the AI says so, else an area with no name. "Area: 4.04 m2" under a name is still that room's.
+- **With no answer file** (a reading made before W1.337) code decides alone, as it did: by the sheet's style and the word list, and reads the same names as before. One hole is left there: "GIA" on a line of its own, its number under it, below a room's name.
+- **The style** (code alone, and told to the AI as S1, S2 ...): a sheet writes its room names in one font, height and colour. The same words on an outside dimension
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
+- **A printed area that cannot be the space's (W1.337)** is not used as its area: one over **twice** the space (`PRINT_MOST`), since then more than half of what it
+  measures lies somewhere else; or one that does not fit its space (5%) and fits all the floor's spaces together. The space is held as measured, assumed, with a question that gives both.
+- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. It is the floor's number, but only as assumed, with a question that says it is larger than the space
+  ([floor area](bim-model-inside.md#the-quantities)).
+- **The label of a home or a storey** names no room. The homes' areas are added up and compared with all the floor's spaces; more than 5% apart is one question, since a home may have more than one floor.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
 - **Every line that holds an area is in one of three places:** tied to a name, a row of the room list, or listed as "area read, no name" (`A1` ...) with
   its text and place. That goes for the whole sheet, and also for totals, windows, a line with two areas, and an area code sees but cannot read ("12,5 m2").
@@ -836,9 +851,9 @@ flowchart TD
 - **A drawing's title is no room:** it stands off the plan, or its last word is "plan" beside a storey word or a scale. "Open plan" is a way to lay out a room.
 - **The name and the list disagree:** the number at the name stands, and the difference is a question.
 - **Two rooms open into each other** are checked against both areas added up; with one of them not given, the space is not checked.
-- **The words are data** (`room_words.json`): a new word is a new entry, no code.
+- **The words are data** (`room_words.json`). Where the AI was asked, no word makes a text a room's name; the words still read the rows of the sheet's room list, say which names take no printed size (a lift, a shower, a stair), and find the names code reads that the AI denies or was not asked about, which are questions. No word is added for a new sheet.
 - **Limits.** A row of the room list that no name on the plan matches is kept in the output, not asked about; one number with two areas in the list
-  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. An odd word or a short form with no area and no number stays unsure or unread (P284). Width x length is
+  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. Width x length is
   proved on cases drawn by code only: no counted plan prints one for a room.
 
 ## 4. Parts of a building
@@ -1434,12 +1449,14 @@ flowchart TD
 | **One side, one line** | the longest piece leads; others join when both their ends lie on its line and the gap is no more than a dash. Pieces that meet end to end and hardly turn are one line too: a wavy tile edge. A line in an even row is a tile course, unless another way's line ends on its end: the last course is often the eaves | `roof_lines.py` |
 | **What the AI may say** | ids, part kinds and side kinds from [the closed sets](bim-model-roof.md#what-it-holds). `L3+L4` is one side: two pieces that run on, or the two edges of a band, whose middle line counts | `roof_sides.py` |
 | **Corners** | where two sides in a row cross as whole lines. A line may run on at most 1.5 m past its end to get there; further, or two sides that run the same way: a side is missing, and it is said which. What a chimney or a dormer hides of the way does not count: a hip runs on under it | `roof_sides.py` |
-| **A side with no line** | the AI says `missing`, with its kind. Code closes the shape straight across between the free ends beside it; the part is `assumed`, with the question on the shape. Two in a row are said back, never closed. **A missing side hides nothing else** (W1.341): a roof with one is always closed with a question, and such a close runs no check of the cover or the shared sides; so the reader asks both itself, each apart, and says back what they refuse. A gap in the cover, its size and place, is also put into the question on the shape, for the person | `roof_sides.py`, `roof_offer.py` |
+| **A side with no line** | the AI says `missing`, with its kind. Code closes the shape straight across between the free ends beside it; the part is `assumed`, with the question on the shape. Two in a row are said back, never closed. **A missing side hides nothing else** (W1.341): a roof with one is always closed with a question, and such a close runs no check of the cover or the shared sides; so the reader asks both itself, each apart, and says back what they refuse | `roof_sides.py`, `roof_offer.py` |
+| **A part that is not held** | it hides nothing else either (W1.347): the reader asks both checks of the whole roof, each apart, also when a part was refused or has no outline. What such a part does to them is [below](#roof-part-not-held) | `roof_offer.py` (`_gap`, `_alone`) |
+| **Where the roof is short** | a gap in the cover, its size and place, is said back to the AI and put into the one question on the shape, for the person, on every roof. A trial on a copy finds it first | `roof_offer.py` (`offer_roof`) |
 | **Knitting** | hips and a ridge as drawn seldom cross in exactly one point. Corners of different parts within 0.15 m are one, nearest first; a corner that near another part's side is laid on it. Never two corners of one part, and never onto a line the part itself has: what one part shows apart is apart | `roof_sides.py` |
 | **Ridge or top** | one drawn line can be a ridge and then the edge of a flat. Code cuts it where another part has a corner on it; a flat across makes the piece `top`, a slope `ridge` | `roof_offer.py` |
 | **Pitch** | printed words first (`dimensioned`), else the line measured on a section or an elevation (`scaled`). An angle needs no scale. Two that differ by over 1 degree: `assumed`, one question with both. Neither: worked out over a hip or a valley ([below](#roof-pitch-over-a-hip)); else `missing`, a question. Never a usual pitch. Each slope's source says which, with the sheet | `pitches.py`, `roof_offer.py` |
 | **Slopes that do not meet** | two sure pitches that cannot both be right along a shared hip or valley (over 2 degrees): every slope in such a clash is `assumed`, one question. Code cannot tell which is wrong. A pitch worked out from one of them is as doubtful | `roof_offer.py` |
-| **What stays in doubt** | one question on the shape, for the whole roof: "Is this the roof?" for the AI's picks, always, naming the parts to look at first; for a person's picks only where a side is missing or a check fails. One on dormers whose own roof is not read, or is refused: such a dormer is `assumed`, and so is the slope it takes area off. Then the pitches. Every total that rests on a doubt says `assumed` or `missing` | `roof_offer.py` |
+| **What stays in doubt** | one question on the shape, for the whole roof: "Is this the roof?" for the AI's picks, always, naming the parts to look at first; for a person's picks only where a side is missing or a check fails. Where the slopes do not cover the outline it says so, with size and place, and it names every part that is not held. One on dormers whose own roof is not read, or is refused: such a dormer is `assumed`, and so is the slope it takes area off. Then the pitches. Every total that rests on a doubt says `assumed` or `missing` | `roof_offer.py` |
 | **What was left out, listed** | every tile course set aside, by id; every line inside a slope that no part uses (`loose_lines`). `check` shows the loose lines to the AI; the courses are in the pictures of `look` (`plan-courses`) and in what `read` writes. They raise no question of their own | `roof_sides.py`, `proto/w1330/roof.py` |
 
 <a id="roof-pitch-over-a-hip"></a>
@@ -1447,16 +1464,38 @@ flowchart TD
 ([the sum](bim-model-roof.md#roof-checks)). The eaves need not be at one level for that. What it needs is that the drawn line is where the two slopes truly meet. Code takes that as sure (`calculated`)
 only where the line starts at the corner of both slopes' eaves, which also puts both eaves at one level there. Anywhere else the pitch is `assumed`, with a question. Worked out from a guess, it is the same guess, also when the doubt is found later.
 
+<a id="roof-part-not-held"></a>
+**A part that is not held, and the checks of the whole roof** (W1.347). One fault is said once, and it hides no other.
+
+```mermaid
+flowchart LR
+    n["a part the AI named<br/>that is not held"] --> o{"has it an outline?"}
+    o -- "yes: the BIM model<br/>refused it" --> c["it counts as if it lay there:<br/>its own gap is not said again"]
+    o -- "no, or it is said to be on<br/>a dormer it is not on" --> m["the gap is said once:<br/>all or part of this may be S1"]
+    c --> k["cover, and shared sides:<br/>what is still wrong is another fault"]
+    m --> k
+    k --> ai["said back to the AI"]
+    k -- "a gap in the cover" --> q["in the person's question"]
+    n -- "which part, and its size" --> q
+```
+
+- **The person is told of each part that is not held, once**, after any gap: which part, its area on plan if it has an outline, and that it is not held in the roof. A part the gap may be is named there already. The roof held is short by these parts too, and after
+  the third round nobody else would say so. To the AI nothing is added: the refusal is said back at the part. Only where a gap counts a refused part do the AI's words say so. A roof where every part is held has neither.
+- **Two slopes that do not agree on a side** (`sides-shared`): a side is not said when it is alone only because the slope across it is not held. A wrong side kind, a wrong pitch or a lost line of that slope is said already, at the slope itself, and "give both the same kind" could send the AI to mend its neighbour instead.
+  The side is asked about again once the slope is held. A side between two held slopes is always said; so is one beside a slope left out, unless a part with no outline may be that slope. Code stands in, for that one check, a neighbour that agrees; nothing of it enters the BIM model.
+- **A part with no outline may not be the whole gap.** Code cannot tell it from a slope left out beside it, so it says "all or part".
+- **A loop of the outline that cannot be made:** slopes that then lie outside the outline are said once, with "this may be a loop of the outline that could not be made".
+- **Not seen:** a slope left out where a refused part, with a side picked too far, already lies. It shows once that part is right.
+
 - **Known gaps:** a slope whose only level side is a foot on a flat roof is refused, and asked about (P450). An outline and its slopes that are drawn short alike pass every check: nothing sets the outline beside the walls or another sheet yet, so only the person who is asked can see it (P451).
-- **A refused part still hides a slope left out** (P562): the reader says the part back and does not check the rest of the roof till it is picked again.
 - **The person's yes is not wired:** `roof.py show` draws the picks on the plan, but nothing yet takes the answer or lets a person pick (P457).
 - **A curved roof is not measured as curved.** The AI may give it as a flat (a barrel dormer): it is then held with its area on plan, so its area is short. No question of its own says so: the person asked "Is this the roof?" must look for them (P456).
 - **An elevation shows a pitch only end on.** Seen from any other side the same slope looks steeper or is not seen as a line at all. Code cannot tell; the AI picks, and `slopes-meet` and the second sheet check it.
 - **No digit of the AI's enters.** Its answer is ids and words; the pictures and the check are in `proto/w1330/` (`roof.py`, `prompts/roof.v2.md`, `score.py`).
 - **Not read:** picture pages, a roof drawn on an elevation as a shaded picture (its pitch is then a question), altered houses. Dots shorter than 1 mm with no longer piece among them make no line.
-- **What the draft needs next** (not built): the slope area, and the lengths by kind, from `roof_totals`; each carries its basis and its question (P455). **No reading, list or draft may call the roof before P562 is mended.**
+- **What the draft needs next** (not built): the slope area, and the lengths by kind, from `roof_totals`; each carries its basis and its question (P455).
 
-Tests: `tests/test_roof_reader.py`, a hipped house drawn by code: sides in 1, 3, 12 and 17 pieces, a wave, a band, tile courses, lines that stop short, hips that miss each other, a hip under a chimney, a missing side alone and with each slope left out, two in a row, the AI's picks beside a person's, a dormer with and without its own slopes, a thin strip beside a ridge, a ridge that becomes a flat's edge, each wrong pick, each way to a pitch.
+Tests: `tests/test_roof_reader.py`, a hipped house drawn by code: sides in 1, 3, 12 and 17 pieces, a wave, a band, tile courses, lines that stop short, hips that miss each other, a hip under a chimney, a missing side alone and with each slope left out, two in a row, the AI's picks beside a person's, a dormer with and without its own slopes, a thin strip beside a ridge, a ridge that becomes a flat's edge, each wrong pick, each way to a pitch; each slope refused in three ways, alone and with each other slope left out; each slope with no outline; a part on a dormer it is not on; a loop of the outline that cannot be made.
 
 ## The run report
 

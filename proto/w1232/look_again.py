@@ -124,6 +124,8 @@ def main(config: Path, run: Path, model: str) -> None:
     new.mkdir()
     (new / "open.json").write_text(json.dumps(places, indent=1))
     shutil.copy(run / "found.json", new)
+    if (run / "names.json").exists():                         # W1.337: the texts have not moved
+        shutil.copy(run / "names.json", new)
     shutil.copytree(run / "pictures", new / "pictures")
     pictures(cfg, run, new / "pictures3", places, answers, trace, found)
     listed = "\n".join(f"- {p['id']} at ({p['at'][0] / k * 10:.0f}, {-p['at'][1] / k * 10:.0f}): {'; '.join(p['says'])}"

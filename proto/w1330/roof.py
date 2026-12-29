@@ -134,9 +134,9 @@ def check(job: Job, answer: dict) -> None:
     got = held(job, answer)
     for p in got["problems"]:
         print("PICK AGAIN:", p)
-    asked = [(cause, ids) for cause, ids in got["questions"].values() if cause != IS_THIS or len(ids) > 1]      # a person is always asked: no fault of the picks
+    asked = [(cause, ids) for cause, ids in got["questions"].values() if not cause.startswith(IS_THIS) or len(ids) > 1]      # a person is always asked, and what it says of gaps and refused parts is said above
     for cause, ids in asked:
-        print("QUESTION:", cause, ", ".join(ids))
+        print("QUESTION:", IS_THIS if cause.startswith(IS_THIS) else cause, ", ".join(ids))
     for name, ids in got["loose"].items():
         print(f"LOOK: inside {name}, in no part: {', '.join(ids)}")
     if not got["problems"] and not asked:
