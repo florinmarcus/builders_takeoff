@@ -2,18 +2,18 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for thirteen pieces: the level finders
+openings. **Designed, not built, but for fourteen pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
-their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as built](#the-ring-shut), W1.331), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 **a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](#second-space), W1.265), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
 **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240) and **inside doors** ([as built](#inside-doors), W1.254, prototype step). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -568,7 +568,41 @@ flowchart TD
 - **The BIM model's own rule says when an inside wall is in the way** (`no-crossing`, asked as it is). Seen on F-009: an outside wall that carries on as an inside one of the same thickness.
 - **The 30 degrees** is the number of [ends run on](#ends-run-on): nearer than that in direction, where two lines cross moves far for a small error in either.
 - **A scrap** is any outside wall that is not new, found or traced: a strip found inside a wall, or a short jamb traced where a longer trace covers it. "In the thickness" is within 10 mm of it (`JOIN_M`) and within the BIM model's 5 degrees for walls that run beside each other. A short wall in line with a longer one that nothing covers stays.
-- **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read, and the BIM model refuses to close the storey.
+- **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read. [The next step](#the-ring-shut) looks at an open ring once more; else the BIM model refuses to close the storey.
+
+<a id="the-ring-shut"></a>
+### The ring shut (built, W1.331)
+
+After [outside corners](#outside-corners) the ring still stood open on 7 of 10 known floors, for two causes most of all: a wall inside the house takes the corner, and a wall gets thicker on a stretch.
+In both the drawing is shut and only our way of cutting it into walls is open. This step cuts it another way, and lets the BIM model's own `walls-close` say whether that is a ring
+([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`proto/w1232/build.py`).
+
+```mermaid
+flowchart TD
+    open{"does the ring close with<br/>the corners made as above?"} -- "yes" --> as["as above, nothing more"]
+    open -- "no" --> thick["a short stretch thicker than the wall in line with it, one face straight on:<br/>the wall runs on at the thinner thickness;<br/>what is more is a pier beside it"]
+    thick --> joint{"each end, with the one<br/>other end at its corner"}
+    joint -- "the other wall runs on<br/>past the corner" --> cut["cut there; what runs on<br/>is an inside wall"]
+    joint -- "an inside wall<br/>stands in the corner" --> back["the inside wall is cut back<br/>to the outside walls' inner side"]
+    joint -- "in line but set apart,<br/>an inside wall runs into the joint" --> ret["a short outside wall between them,<br/>on that wall's own two faces"]
+    joint -- "no other end, or two" --> no
+    cut --> judge
+    back --> judge
+    ret --> judge{"one ring by walls-close, and<br/>every piece cut off lies inside it?"}
+    judge -- "yes" --> keep["kept; every change is listed"]
+    judge -- "no" --> no["all of it is dropped: every wall stays<br/>as after the step before, and the<br/>open ends are named as before"]
+```
+
+- **All or nothing.** The new cuts stand only when the whole ring then closes. A floor that stays open has the walls, the rooms and the open ends it had before.
+- **`walls-close` and its 10 mm do not change,** and nothing is closed over a hole: each corner is still made of two ends that touch, or of one end that touches a wall that runs on.
+- **The corner belongs to the outside walls.** The walls cover the same ground as before; only whose it is changes. A stretch cut off keeps the name of its wall with `/in`, a short return that of the inside wall with `/out`.
+- **Only what goes on inside the ring is cut off.** A nib or a garden wall that runs on outside looks the same at the corner, so this is asked once the ring is known: is the piece inside it? If not, the ring stays open.
+- **A thicker stretch is a wall and a pier** when it is shorter than the wall in line with it (a projection: a chimney breast's back, a boxing, a bay's plinth). Its straight face stays on its drawn line; the face that steps is laid on the line of the wall beside it, and the strip between is held
+  as a [pier](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds), so the rooms keep their shape. An outside wall that was read up to that face runs on through the pier. It is the one place where a face leaves its own drawn line, for the line of the next wall. **What it costs:** the wall's thickness there is the thinner one, and a projection on the
+  *outside* is in neither the outer length nor the outline. Each is listed with its length, its depth and its side, so a person can put the outer length right: two depths more, or one at a corner.
+- **A step of both faces with no inside wall at it** has no drawn return: it stays open. So does a wall held new, with its type: it is never cut.
+- **Limits.** A pocket that outside walls shut beside the ring (a porch's parapet, a chimney breast with a wall read across it) gives two ways round: not chosen here, the ring stays open (P460). A corner where a wall stops more than 10 mm short of the
+  other: open. Where the longer of two walls in line is the thicker one, the thickness really changes: open too (P461).
 
 <a id="open-lines"></a>
 ### Open lines and edges along a wall (built, W1.244, W1.245)
@@ -1319,7 +1353,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
+## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
 
 | Planned | What |
 |---|---|
@@ -1330,6 +1364,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
+| `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); tests in `tests/test_ring_shut.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
