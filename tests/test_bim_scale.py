@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from bim.reader.scale import paper_sizes, printed_scales, scale_of
+from bim.reader.scale import paper_sizes, printed_scales
 
 A1, A3 = (841, 594), (420, 297)
 STEP = Path(__file__).resolve().parents[1] / "proto" / "w1232" / "find.py"
@@ -39,12 +39,6 @@ def test_what_is_no_scale(words):
 def test_a_bare_1_over_100_is_a_scale_beside_the_title_blocks_word_only():
     assert printed("Scale:", "1/100") == ["1:100"]
     assert printed("Sheet:", "1/100") == []
-
-
-def test_words_alone_give_the_one_scale_or_none():
-    assert scale_of(["GA First Floor Plan", "Scale 1:50 @ A1"]) == (50, "printed 1:50")
-    assert scale_of(["GA First Floor Plan"])[0] is None
-    assert scale_of(["Location plan, scale 1:1250", "Floor plan", "1:50"])[0] is None         # it took the first one it met
 
 
 def test_the_paper_a_sheet_prints():
@@ -296,6 +290,36 @@ def test_a_page_of_another_shape_only_the_settings_or_the_lines_can_say(tmp_path
     got = scale_on(Sheet((700, 300)).house(60, 70, 75).words(360, 280, "1:50 @ A1"), tmp_path)
     assert got.scale is None and "cannot be worked out" in got.how
     assert scale_on(Sheet((700, 300)).house(60, 70, 75).words(360, 280, "1:50 @ A1"), tmp_path, told=75).scale == 75
+
+
+# ---- a page read whole, by the first reader ---------------------------------------------------------------------------------------------------
+
+def test_the_first_reader_measures_nothing_at_a_scale_the_drawing_denies(tmp_path):
+    from bim.reader.expert import prepare_sheet
+    from bim.reader.offer import NO_SCALE, read_storey
+    from bim.reader.walls import read_walls
+    pdf = Sheet().house(60, 70, 50, dims=50).words(300, 240, "GROUND FLOOR PLAN", 14).words(300, 280, "1:100").save(tmp_path / "s.pdf")
+    got = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    assert got.scale is None and got.outcomes == [] and [q.cause for q in got.model.questions.values()] == [NO_SCALE]
+    assert prepare_sheet(pdf, "00", tmp_path / "out").problem == NO_SCALE
+    with pytest.raises(ValueError, match="1:100.*1:50"):
+        read_walls(pdf, "00")
+
+
+def test_no_wall_is_measured_on_a_page_whose_scale_nobody_proved(tmp_path):
+    from bim.reader.job.scale_check import proved
+    from bim.reader.sheet_vectors import read_vectors
+    from bim.reader.wall_faces import candidates_of
+    pdf = Sheet().house(60, 70, 50, dims=50).words(300, 240, "GROUND FLOOR PLAN", 14).words(300, 280, "1:50").save(tmp_path / "s.pdf")
+    with pytest.raises(ValueError, match="never proved"):
+        candidates_of(read_vectors(pdf), "00")
+    assert candidates_of(proved(read_vectors(pdf), pdf), "00").scale == 50
+
+
+def test_a_page_read_whole_says_that_not_even_its_size_was_checked(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:50 @ A3"), tmp_path, box=None)
+    assert (got.scale, got.known) == (50, "stated") and "nor by the size of a house" in got.how
+    assert "size of a house" not in scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:50 @ A3"), tmp_path).how
 
 
 # ---- the rooms route's first step --------------------------------------------------------------------------------------------------------------

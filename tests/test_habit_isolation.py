@@ -12,7 +12,6 @@ import pytest
 
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.habits import REGISTRY, SEAMS
-from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import BLANK
 from bim.reader.wall_faces import candidates_of
 from tests.test_bim_plans import duplex  # noqa: F401  (the pinned public Duplex model)
@@ -84,7 +83,7 @@ TINY = {   # name: (the flavours it draws, the sheet in a style)
 
 
 def drawing_of(vec, pixels=BLANK) -> Drawing:
-    scale = scale_of(vec.texts)[0]
+    scale = vec.scale[0]
     return Drawing(vec, scale, style_profile(vec, scale), pixels)
 
 
@@ -127,12 +126,13 @@ def _duplex_sheet(model, style, flavours, medium, tmp_path_factory):
     if key not in _SHEETS:
         from bim.firm_sheet import firm_sheet
         from bim.printer import print_pdf
+        from bim.reader.job.scale_check import proved
         from bim.reader.sheet_pixels import read_pixels
         from bim.reader.sheet_vectors import read_vectors
         pdf = tmp_path_factory.mktemp("bench") / "page.pdf"
         pdf.write_bytes(print_pdf(firm_sheet(model, "Level 1", style=style, flavours=flavours).svg, medium))
-        vec = read_vectors(pdf)
-        _SHEETS[key] = (vec, read_pixels(pdf, scale=scale_of(vec.texts)[0]))
+        vec = proved(read_vectors(pdf), pdf)
+        _SHEETS[key] = (vec, read_pixels(pdf, scale=vec.scale[0]))
     return _SHEETS[key]
 
 

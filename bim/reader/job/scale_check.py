@@ -115,7 +115,7 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
         return answer(*_pasted_in(voices, proof, told))
     if proof.scale is not None:
         return answer(*_proved(voices, bool(own), printed, proof, told))
-    return answer(*_not_proved(voices, printed, papers, proof, told))
+    return answer(*_not_proved(voices, printed, papers, proof, told, box is None))
 
 
 class _Voice:
@@ -164,7 +164,7 @@ def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     return None, f"No scale is printed, and {proof.by} {say} 1:{s:g}, which is no usual scale. Is it? Then give \"scale\": {s:g} in the settings", "none"
 
 
-def _not_proved(voices, printed, papers, proof, told) -> tuple[float | None, str, str]:
+def _not_proved(voices, printed, papers, proof, told, whole) -> tuple[float | None, str, str]:
     here = {}                                                 # each scale it could be: the voice
     for v in sorted(voices, key=lambda v: v.other != ""):     # the one printed for this paper first
         here.setdefault(v.here, v)
@@ -192,7 +192,8 @@ def _not_proved(voices, printed, papers, proof, told) -> tuple[float | None, str
         ask = f"That makes it 1:{scale:g}. Is it? Then give \"scale\": {scale:g} in the settings" if scale else "The page's own scale cannot be worked out. Give it as \"scale\" in the settings"
         return None, f"{said}: {v.other}. {ask}, or give the {v.paper} sheet.", "none"
     paper = "" if v.sized else f"; paper size not checked: {' and '.join(papers) or 'none'} printed"
-    return scale, f"printed 1:{scale:g}{paper}; not checked by any dimension or scale bar", "stated"
+    size = ", nor by the size of a house: the page is read whole" if whole else ""
+    return scale, f"printed 1:{scale:g}{paper}; not checked by any dimension or scale bar{size}", "stated"
 
 
 def _own(printed: Sequence[Printed], box: Box | None) -> list[Printed]:

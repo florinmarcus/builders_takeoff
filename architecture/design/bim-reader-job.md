@@ -204,13 +204,13 @@ flowchart LR
 **Purpose:** never measure on a drawing whose scale is only what the sheet says. Seen: elevation sheets that state
 one scale and are drawn at twice that size.
 
-Built for one drawing in its box (W1.335); two of its marks were missed: [how, and what is still asked about](#page-scale).
+Built for one drawing in its box (W1.335); three of its marks were missed, (a), (b) and (e): [how, and what is still asked about](#page-scale).
 
 How a drawing's scale is known is one of six words, kept in its row (built: `checked`, `by the bar only`, `given`, `stated`, `none`):
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | dimension marks agree with a scale source within 1% (plans: horizontal marks; elevations and sections: vertical marks, or two printed levels against the distance between their lines). Where the stated scale fails this, the scale is the one the marks give and the row keeps both | `scaled` | only where the stated scale was wrong |
+| `checked` | 3 or more printed dimensions on either axis, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | a scale is printed, and no check is possible yet (the check is not built) or no mark can be read on this drawing | `scaled` | one: "scale stated, not checked" |
@@ -261,10 +261,12 @@ flowchart TD
   else it is a question. No paper size printed: "paper size not checked", unless a witness proves the scale.
 - **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
 - **Where a person sees it:** what is not `checked` stands after "; " in `scale_how`; `proto/w1272/house.py` puts it on the first page of the list and of the draft, storey by storey.
+- **A page read whole** (no box) has no size to check, as its frame and title block are in it: only its doors speak, and a scale used says so (P505). `candidates_of` measures nothing on a page whose scale
+  nobody proved.
 - **Who calls it:** `proto/w1232/find.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
 - **Slow** on sheets thick with hatch: up to a minute and a half, in the door finder, which the weak check runs at three scales (P502).
 
-**Result, 29 Dec 2026**, 255 drawings of 14 jobs, all known now, so it proves nothing on a new house. Scales measured by fresh sub-agents and sealed before the code ran. "Right": within 1.5%.
+**Result, 29 Dec 2026** (the brief allows one mend, and the work stopped after it; the manager then allowed mend 2, for the wrong scale only; Florin decides the merge), 255 drawings of 14 jobs, all known now, so it proves nothing on a new house. Scales measured by fresh sub-agents and sealed before the code ran. "Right": within 1.5%.
 
 | Mark | Needed | First try | After mend 1 | After mend 2 |
 |---|---|---|---|---|

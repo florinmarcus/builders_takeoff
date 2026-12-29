@@ -76,14 +76,6 @@ def _number(m: re.Match) -> int:
     return int(m.group(1).replace(",", ""))
 
 
-def scale_of(texts: Sequence[str]) -> tuple[int | None, str]:
-    """The one scale the words print, or None and why. For words alone, with no page to prove it on: `scale_check.drawing_scale` where there is one."""
-    found = sorted({p.scale for p in printed_scales([(t, (0.0, 0.0)) for t in texts])})
-    if len(found) == 1:
-        return found[0], f"printed 1:{found[0]}"
-    return None, f"several scales printed: {found}" if found else "no scale printed"
-
-
 def paper_sizes(texts: Sequence[str]) -> list[str]:
     """The paper sizes the sheet prints: beside a scale or a size word, or alone on a line where the sheet has a "size:" box."""
     boxed = any(re.fullmatch(SIZE_BOX, t.strip(), re.IGNORECASE) for t in texts)
