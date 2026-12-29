@@ -69,7 +69,7 @@ write down). The list was then made again with `proto/w1272/house.py`. **One hou
 - Skirting, worked the other way: none in wet rooms 170.9 m (+17%); none in the garage either 158.3 m (+9%). "Every room" was his answer, given because skirting is little money.
 - Lines that no longer wait for anything: 9 of 92 before, 45 after. The last two answers of the twelve changed no number.
 - Two answers are written down only: the lift's hole (1.3 m2) and the stair in the hall. 13 questions are still open; three are big (finishes, wall types, is it all new).
-- **Two questions need not have been asked**: the lift (P341) and the wide door (P342). Two of his answers came after the manager had said what the standard or the schedule says.
+- **Two questions need not have been asked**: the lift (P341, settled by W1.313) and the wide door (P342). Two of his answers came after the manager had said what the standard or the schedule says.
 
 ## Whole houses beside our calibrated take-offs (W1.294, 28 Dec 2026)
 

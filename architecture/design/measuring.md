@@ -2,8 +2,8 @@
 
 **Purpose:** one page that says what we measure, where it starts and stops, what comes off, and which section of NRM 2 it stands on. The pages it links to stay the source of each rule.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. No code of its own: `bim/joblist/lines.py` and
-> `bim/bimmodel/quantities.py` do the measuring.
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. `bim/joblist/lines.py` and
+> `bim/bimmodel/quantities.py` do the measuring; the rule on [holes](#holes) is in `bim/joblist/nrm.py`.
 
 ```mermaid
 flowchart TD
@@ -13,7 +13,7 @@ flowchart TD
     p -- no --> me["measured off the lines"]
     pr --> net["net, as really fixed:<br/>from face to face, floor to<br/>where the thing stops"]
     me --> net
-    net --> off["less the holes in it"]
+    net --> off["less the holes in it,<br/>by size and place"]
     off --> say{"did the drawing<br/>say it all?"}
     say -- yes --> line["a line"]
     say -- "no" --> q["a line with a question,<br/>or 'not measured'"]
@@ -28,12 +28,12 @@ flowchart TD
 | What | Starts and stops | Comes off | NRM 2 | When the drawing does not say |
 |---|---|---|---|---|
 | Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
-| Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | the holes in it | 28 | a side in doubt: the printed area, with a question |
-| Ceiling | the same, where it is flat | the holes in the floor above | 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
+| Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: the printed area, with a question |
+| Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
 | Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
-| Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 28 the floor | a lift printed inside a room: does the floor run on under it? |
+| Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |
 | Void | no floor; no ceiling in the room under it | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
-| Hole in a floor | [its outline](bim-model-inside.md#a-hole-in-a-floor) | - | 3.2.1, 28 | nothing comes off, and a question |
+| Hole in a floor | [its outline](bim-model-inside.md#a-hole-in-a-floor) | - | 3.2.1, 28: [by size and place](#holes) | nothing comes off, and a question |
 | Skirting | the sides of the room along walls and boxings | doors and open ways; none on glass screens and open sides | 22 if timber, else 28 | a door of no known width: no line, the room is named |
 | Inside wall, length | along its middle | nothing | 14, 20 | an open end: a question |
 | Inside wall, area | the length, by the height [to where it really stops](#inside-walls) | two lines: nothing; and openings of known size | 14 masonry, 20 framed | the ceiling's height, assumed, with a question |
@@ -43,6 +43,28 @@ flowchart TD
 | Window | not on the list yet | - | 23: counted | "not measured" |
 
 Every height is one that is printed on a sheet and read with its page ([wall areas](quantities.md#wall-areas)). None printed: no area.
+
+<a id="holes"></a>
+## Holes in floors and ceilings (W1.313)
+
+One rule for a stair, a lift and a void, from 3.2.1 and section 28 ([ADR 0137](../../decisions/0137-holes-in-floors-and-ceilings-by-nrm-2.md)):
+
+```mermaid
+flowchart TD
+    w["a stair, a lift or a void"] --> k{"is its outline, or its<br/>printed size, known?"}
+    k -- no --> d["nothing comes off; the line keeps<br/>its doubt and says why"]
+    k -- yes --> e{"at a side<br/>of the room?"}
+    e -- yes --> off["comes off, and the line says<br/>how much and by which section"]
+    e -- no --> s{"over 1 m2?"}
+    s -- yes --> off
+    s -- no --> on["stays in, and the line says so"]
+```
+
+- **Our readings**, where the standard's words leave it open: a hole within 10 mm of a side of the room is at its edge (two walls that near each other meet, too); a hole that lies in two rooms
+  is judged by its whole size, never by each room's share, and is at the edge of both.
+- **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes. Never from the word "Lift" alone.
+- **The ceiling under a space with no floor** comes off where the space surely opens downwards: [which ones](bim-model-inside.md#a-hole-in-a-floor).
+- **Where:** `nrm.HOLES`, handed to `lines.lines`. The BIM model and the plain quantities take every hole off and know no limit.
 
 ## When a room is a room
 
@@ -87,7 +109,7 @@ Listed, not settled. Not in order of size: nobody has measured what each is wort
 
 | | NRM 2 | We, today |
 |---|---|---|
-| Small holes | one of 1 m2 or less inside the area stays in, for framed walls (20) and for finishes (28); for masonry the limit is half a square metre (14). One at the edge always comes off (3.2.1) | every hole and opening we know the size of comes off, however small (P341, P248) |
+| Small holes in walls | one of 1 m2 or less inside the area stays in, for framed walls (20) and for wall finishes (28); for masonry the limit is half a square metre (14). One at the edge always comes off (3.2.1) | every hole and opening we know the size of comes off, however small (P248) |
 | Windows in room walls | those over 1 m2 come off (28) | not read, so they all stay in; the line says so (P344) |
 | Openings of no known size | the rule is by size | stay in; the line says how many |
 | Reveals round openings | the area the finish touches (28), so they count | not measured |

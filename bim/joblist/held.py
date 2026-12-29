@@ -121,7 +121,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
         h.asked[x.number] = set(), set()
     done: list[Reading] = []                                  # as held, bays and splits put in
     for r in readings:
-        done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1))
+        done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1]))
     _open_above(h, done)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
@@ -156,7 +156,7 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
                 h.note(low.storey, "open_above", about=below)
 
 
-def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
+def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) -> Reading:
     st, m = r.storey, h.model
     _one_room_a_name(r, h.asks)
     highs, own = _heights(h, r)
@@ -211,6 +211,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
     _doors(h, r, none, status)
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(h, x, r, low)
+    if low:
+        _open_spaces(h, r, low, top)
     _printed(h, r, stacked)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
@@ -460,6 +462,18 @@ def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
     if low and not (held and shift):
         h.note(low.storey, "ceiling_hole", f"{size}above this space, read by eye. The part under it has no ceiling.",
                about=[h.ids[low.storey, i] for ref in x.below for i in _find(low, ref) if (low.storey, i) in h.ids])
+
+
+def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
+    """A space with no floor is a hole over the storey below, by its own outline. Only where the storey below surely opens into it: a lift, a void, or a stair on the top
+    storey. A stair with a storey above may only go up, and a shaft may start here: those, and one with no known place below, stay a question."""
+    m, shift = h.model, pl.shift_down(h.model, r.storey, low.storey)
+    for i, x in r.answers["rooms"].items():
+        room = m.rooms.get(h.ids.get((r.storey, i), ""))
+        if shift is None or room is None or room.ceiling != "none" or not (x["is"] in ("lift", "void") or (x["is"] == "stair" and top)):
+            continue
+        if m.add_hole(HoleIn(r.storey, tuple(room.points[0]), room.source, room.outline_basis, room.outline_question, Under(low.storey, shift, Basis.CALCULATED))).accepted:
+            h.open_up.remove((r.storey, room.id, None))
 
 
 def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
