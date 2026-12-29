@@ -1,0 +1,80 @@
+{
+  "tree": "5434bf02962b7ee634d0c3277bf0caf1399af745",
+  "head": "4f2b537dabf74d3151a4cad0634a967722fa50f2",
+  "base": "1fb72ed92c8a0cb60d7ea2f707b26f62541e3786",
+  "branch": "claude/bim-w1.336",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:18:35Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.336.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "Under \"Signs of a second space\", the bullet \"The word is asked about once\" says that in the list \"the room's outline is not in doubt, for its walls are as measured\". The code does not always do that. `_void_apart` in bim/joblist/held.py sets the outline back to calculated only when the void was the one reason it was assumed (`alone`) and no printed area differs from the outline by more than AREA_PCT. Otherwise the room stays assumed. A builder following the design page would not know about either exception and could remove it.",
+      "fix": "Replace that sentence with the real rule, for example: \"There the outline counts as measured, when the void was the only reason to assume it and any printed area agrees within 5%. Otherwise it stays assumed: the sheet may print the floor without the void.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/reader/job/second_space.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_no_wall.py",
+        "tests/test_rooms_step.py",
+        "tests/test_second_space.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 46.1,
+      "tokens": {
+        "input": 176449,
+        "output": 6500
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md",
+        "proto/w1232/build.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "Under \"Signs of a second space\", the bullet \"The word is asked about once\" says that in the list \"the room's outline is not in doubt, for its walls are as measured\". The code does not always do that. `_void_apart` in bim/joblist/held.py sets the outline back to calculated only when the void was the one reason it was assumed (`alone`) and no printed area differs from the outline by more than AREA_PCT. Otherwise the room stays assumed. A builder following the design page would not know about either exception and could remove it.",
+          "fix": "Replace that sentence with the real rule, for example: \"There the outline counts as measured, when the void was the only reason to assume it and any printed area agrees within 5%. Otherwise it stays assumed: the sheet may print the floor without the void.\""
+        }
+      ],
+      "seconds": 37.1,
+      "tokens": {
+        "input": 214401,
+        "output": 5344
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 83.3,
+  "tokens": {
+    "input": 390850,
+    "output": 11844
+  }
+}
