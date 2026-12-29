@@ -7,14 +7,15 @@ against it written beside it; where that is strong, only after they were asked o
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
 from itertools import pairwise
 from pathlib import Path
 from statistics import median
 
-from bim.reader.job.level_finders.dimensions import dimension_marks
+from bim.reader.job.level_finders.dimensions import DimensionMark, dimension_marks
+from bim.reader.job.level_finders.numbers import length_in, rounding, size_in
 from bim.reader.job.level_finders.runs import ACROSS, UP
 from bim.reader.job.level_sheet import Box, LevelSheet, TextItem, read_level_sheet
 from bim.reader.scale import (
@@ -30,6 +31,8 @@ from bim.reader.sheet_vectors import SheetVectors
 
 SAME = 0.015                            # two scales this near are one; the usual ones lie 20% apart or more
 AGREE, AGREE_MM = 0.01, 0.15            # a dimension fits a scale by this share of its line, or this much paper
+PAIR, PAIR_M, PAIR_MM = 2, 2.0, 20.0     # so many lengths pick among the printed scales alone, each this long in the building and on paper,
+BESIDE_MM = 15.0                         # and in the drawing's box or this near it
 MARKS, AHEAD = 3, 2.0                   # so many dimensions of two lengths or more, and so many times the next scale's
 HEAD_MM = 5.0                           # an arrow head may hide this much of a dimension's line, the same on every one
 ROUND_MM = 30.0                         # a drawing's dimensions and title stand this near its box
@@ -103,10 +106,12 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
     `sure`: a person has seen what speaks against the scale they gave, and stays with it."""
     sheet = read_level_sheet(Path(pdf), page, None, None, "")
     printed = printed_scales(_lines(sheet.texts))
-    proof = proof_of(sheet, box, len({p.scale for p in printed}) > 1, _leaves(pdf, page, box) if kind == FLOOR else None, kind)
+    papers = paper_sizes([t.text for t in sheet.texts])
+    may_be = {at for p in printed for at in _Voice(p, papers, sheet.box[2:]).may_be()}
+    proof = proof_of(sheet, box, len({p.scale for p in printed}) > 1, _leaves(pdf, page, box) if kind == FLOOR else None, kind, may_be)
     if (proof.scale is None or not proof.sure) and not proof.against and _pasted(pdf, page, box or sheet.box):
         proof = Proof(pasted=True)                            # its few lines are not the drawing: neither its size nor its doors
-    return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof, box, told, pick, sure)
+    return decide(printed, papers, sheet.box[2:], proof, box, told, pick, sure)
 
 
 def proved(vec: SheetVectors, pdf: Path | str, page: int = 0) -> SheetVectors:
@@ -272,12 +277,14 @@ def _same(a: float, b: float) -> bool:
 
 # ---- the witnesses ---------------------------------------------------------------------------------------------------------------------------
 
-def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable[[float], int] | None = None, kind: str = FLOOR) -> Proof:
-    """What the drawing in `box` proves. `several`: the sheet prints more than one scale, so a bar away from the drawing says nothing of it."""
+def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable[[float], int] | None = None, kind: str = FLOOR,
+             may_be: Collection[float] = ()) -> Proof:
+    """What the drawing in `box` proves. `several`: the sheet prints more than one scale, so a bar away from the drawing says nothing of it.
+    `may_be`: what the printed scales are on this page; two lengths may pick among them."""
     near = _cut_to(sheet, box) if box else sheet
-    dims = by_dimensions(near)
+    dims = by_dimensions(near) or (by_two(near, may_be) if several else None)         # its own first: those round it may be the next drawing's
     if dims is None and box:
-        dims = by_dimensions(_cut_to(sheet, (box[0] - ROUND_MM, box[1] - ROUND_MM, box[2] + ROUND_MM, box[3] + ROUND_MM)), box)
+        dims = by_dimensions(_round(sheet, box, ROUND_MM), box) or (by_two(_round(sheet, box, BESIDE_MM), may_be, box) if several else None)
     under = _cut_to(sheet, (*box[:3], box[3] + ROUND_MM)) if box else None
     bar = _one(scale_bars(under)) if under else None
     away = None if bar or dims else _one(scale_bars(sheet))
@@ -314,9 +321,9 @@ def _pasted(pdf: Path | str, page: int, box: Box) -> bool:
 
 def by_dimensions(sheet: LevelSheet, box: Box | None = None) -> tuple[float, str] | None:
     """The scale at which most printed dimensions fit the lines they lie along, and how many. `box`: only those that run beside it."""
-    read = [(m.metres * 1000, m.hi - m.lo) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis)
-            if m.metres > 0 and (box is None or min(m.hi, box[axis + 2]) - max(m.lo, box[axis]) >= (m.hi - m.lo) / 2)]
-    votes = {r: [(v, n) for v, n in read if abs(v / r - n) <= max(AGREE * n, AGREE_MM)] for r in {standard(v / n, SAME) or v / n for v, n in read}}
+    marks = [m for _, m in _lengths(sheet, box)]
+    read, rough = [(m.metres * 1000, m.hi - m.lo) for m in marks], {m.metres * 1000: rounding(m.text.text) * 1000 for m in marks}
+    votes = {r: [(v, n) for v, n in read if abs(v / r - n) <= max(AGREE * n, AGREE_MM, rough[v] / r)] for r in {standard(v / n, SAME) or v / n for v, n in read}}
     if not votes:
         return None
     best = max(votes, key=lambda r: (len(votes[r]), standard(r, SAME) is not None, -r))
@@ -327,6 +334,42 @@ def by_dimensions(sheet: LevelSheet, box: Box | None = None) -> tuple[float, str
     if len(votes[best]) < MARKS or len({v for v, _ in votes[best]}) < 2 or len(votes[best]) < AHEAD * rest:
         return None
     return standard(best, SAME) or round(median(v / n for v, n in votes[best]), 1), f"{len(votes[best])} printed dimensions"
+
+
+def by_two(sheet: LevelSheet, may_be: Collection[float], box: Box | None = None) -> tuple[float, str] | None:
+    """The one printed scale that two long lengths agree on, where none speaks for another. `box`: only those that run beside it, and one must run
+    each way, as they may be the next drawing's."""
+    found = _lengths(sheet, box)
+    if box and {axis for axis, m in found if _long(m)} != {ACROSS, UP}:
+        return None
+    got = _pair(found, may_be)
+    return (got[0], f"{got[1]} printed dimensions alone") if got else None
+
+
+def _round(sheet: LevelSheet, box: Box, by: float) -> LevelSheet:
+    return _cut_to(sheet, (box[0] - by, box[1] - by, box[2] + by, box[3] + by))
+
+
+def _pair(found: Sequence[tuple[int, DimensionMark]], may_be: Collection[float]) -> tuple[float, int] | None:
+    says: dict[float, set[float]] = {}                        # a printed scale: the lengths that fit it
+    for _, m in found:
+        v, n = m.metres * 1000, m.hi - m.lo
+        fit = [s for s in may_be if abs(v / s - n) <= max(AGREE * n, AGREE_MM, rounding(m.text.text) * 1000 / s)]
+        if _long(m) and len(fit) == 1:
+            says.setdefault(fit[0], set()).add(v)
+    (s, agree), = says.items() if len(says) == 1 else [(None, ())]
+    return (s, len(agree)) if len(agree) >= PAIR else None
+
+
+def _long(m: DimensionMark) -> bool:
+    return m.metres >= PAIR_M and m.hi - m.lo >= PAIR_MM
+
+
+def _lengths(sheet: LevelSheet, box: Box | None = None) -> list[tuple[int, DimensionMark]]:
+    """Every printed dimension with the way it runs. `box`: only those that run beside it. A length to 0.1 m counts from `PAIR_M` on: a shorter one is too rough."""
+    return [(axis, m) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis, length_in)
+            if m.metres > 0 and (size_in(m.text.text) is not None or m.metres >= PAIR_M)
+            and (box is None or min(m.hi, box[axis + 2]) - max(m.lo, box[axis]) >= (m.hi - m.lo) / 2)]
 
 
 def _with_heads(read: Sequence[tuple[float, float]]) -> tuple[int, list[tuple[float, float]]]:

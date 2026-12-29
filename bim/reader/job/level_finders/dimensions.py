@@ -3,6 +3,7 @@ end, and a number beside its middle (design: architecture/design/bim-reader-job.
 from __future__ import annotations
 
 from bisect import bisect_left
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from bim.bimmodel import Basis, Source, Value
@@ -40,11 +41,11 @@ def _ends(sheet: LevelSheet, axis: int) -> list[tuple[float, float, float]]:
     return sorted(out)
 
 
-def dimension_marks(sheet: LevelSheet, axis: int) -> list[DimensionMark]:
+def dimension_marks(sheet: LevelSheet, axis: int, size: Callable[[str], float | None] = size_in) -> list[DimensionMark]:
     """Every dimension mark along `axis` (UP: heights; ACROSS: widths). One number a part, the nearest its middle;
-    a number belongs to one mark, the nearest line."""
+    a number belongs to one mark, the nearest line. `size`: what a text says as a length, in metres."""
     numbers = [(t, m) for t in sheet.texts
-               if not t.sloping and (m := size_in(t.text)) is not None]
+               if not t.sloping and (m := size(t.text)) is not None]
     if not numbers:
         return []
     other, slack = 1 - axis, TOL["dim_end_mm"]

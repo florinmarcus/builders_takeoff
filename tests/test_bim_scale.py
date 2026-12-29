@@ -559,3 +559,65 @@ def test_the_roof_step_reads_the_roof_plans_own_scale_and_else_stops_with_the_qu
     assert look("1:50", scale_id="S1").stdout.strip() == "50"
     assert "scale_sure" in look("Roof plan 1:50", scale=100).stderr
     assert look("Roof plan 1:50", scale=100, scale_sure=True).stdout.strip() == "100"
+
+
+# ---- two lengths, and lengths written with an m (W1.360) ---------------------------------------------------------------------------------------
+
+def upright(sheet, x, y, long, number):
+    """A dimension up the drawing, `long` in paper mm, its number beside it."""
+    sheet.line((x, y), (x, y + long))
+    for e in (y, y + long):
+        sheet.line((x - 1, e + 1), (x + 1, e - 1))
+    return sheet.words(x + 1, y + long / 2, number, 6)
+
+
+def plan(across="8301", up="10.5m", scale=100, box=BOX):
+    """A plan on a sheet that prints 1:50, 1:100 and 1:1250: one length along it and one up it."""
+    sheet = Sheet().words(360, 260, "1:50").words(360, 270, "1:100").words(360, 280, "1:1250").house(60, 80, 100)
+    if across:
+        sheet.chain(70, 74, [(8301 / scale, across)])
+    return upright(sheet, 52, 80, 10486 / scale, up) if up else sheet
+
+
+def test_two_lengths_that_agree_pick_among_the_printed_scales_and_the_words_say_two(tmp_path):
+    got = scale_on(plan(), tmp_path)
+    assert (got.scale, got.known) == (100, "checked") and "2 printed dimensions alone" in got.how, got.how
+
+
+@pytest.mark.parametrize("sheet", [
+    lambda: plan(up=None), lambda: plan(across=None),                                     # one never picks
+    lambda: plan(across=None).chain(70, 74, [(104.86, "10.5m")]),                         # the same length twice is one
+    lambda: plan(scale=75), lambda: plan(scale=200),                                      # they agree on a scale nobody prints
+    lambda: plan(up=None).chain(70, 68, [(100, "5000")]),                                 # one says 1:100, the other 1:50
+    lambda: plan(across=None, up=None).chain(70, 74, [(4, "0.4m"), (6, "0.6m"), (8, "0.8m")]),          # so short that the rounding fits more than one scale
+    lambda: plan(across=None).words(100, 74, "8301"), lambda: plan(up=None).words(45, 130, "10.5m"),    # a number on no line: a note, a level
+    lambda: plan(up=None).words(90, 100, "min 10.5m to the boundary")])
+def test_what_two_lengths_do_not_settle_is_still_asked(tmp_path, sheet):
+    got = scale_on(sheet(), tmp_path)
+    assert got.scale is None and "scale_id" in got.how, got.how
+
+
+def test_a_level_written_10_5m_is_no_length(tmp_path):
+    sheet = plan(up=None)
+    sheet.line((45, 120), (56, 120))
+    sheet.line((50, 120), (48, 117), (52, 117), (50, 120))
+    assert scale_on(sheet.words(46, 116, "10.5m"), tmp_path).scale is None
+
+
+def test_a_neighbours_two_lengths_do_not_pick_this_drawings_scale(tmp_path):
+    box = (55, 75, 200, 175)
+    beside = upright(upright(plan(across=None, up=None), 206, 80, 60, "3000"), 212, 80, 84, "4200")               # the next plan's, at 1:50, up both
+    assert scale_on(beside, tmp_path, box).scale is None
+    ours = upright(plan(up=None), 52, 80, 104.86, "10.5m")
+    assert scale_on(ours, tmp_path, box).scale == 100                                                              # just outside the box, one each way
+
+
+def test_the_next_plans_length_is_not_counted_with_this_drawings_two(tmp_path):
+    sheet = upright(plan(), 215, 80, 104.86, "10.5m")                                          # 15 mm outside the box
+    assert "2 printed dimensions alone" in scale_on(sheet, tmp_path, (45, 60, 200, 190)).how
+
+
+def test_lengths_with_an_m_count_among_three(tmp_path):
+    sheet = upright(Sheet().house(60, 80, 100).chain(70, 74, [(83, "8.3m"), (30, "3.0m")]), 52, 80, 104.86, "10.5m").words(360, 280, "1:100")
+    got = scale_on(sheet, tmp_path)
+    assert got.known == "checked" and "3 printed dimensions" in got.how, got.how
