@@ -161,7 +161,7 @@ def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
             *([(10, f"{unsettled} lines stand under 'Section not settled': the drawings, as read, do not say which section they belong to. Each item says what decides.")] if unsettled else []),
             (10, f"{len(d.not_measured)} things are not measured. They have a sheet of their own, and none of them is a zero."),
             (10, f"{len(d.causes)} questions are open. Each stands once, in full, on the sheet 'Questions': who can answer it, and every line that hangs on it. A line names its questions by number, Q1, Q2 and on."),
-            *([(12, "What most hangs on"), *((10, f"{x.name}, {x.short}: it can change {len(x.refs)} line{"" if len(x.refs) == 1 else "s"}; {x.alone} with nothing else in doubt.") for x in top)] if top else []),
+            *([(12, "What most hangs on"), *((10, f"{x.name}, {x.short}: it can change {len(x.refs)} line{'' if len(x.refs) == 1 else 's'}; {x.alone} with nothing else in doubt.") for x in top)] if top else []),
             (12, "How to read a line"), (10, "Lengths in m, areas in m2, nr is a count. Areas and lengths are shown to two decimals; the cell holds the number unrounded."),
             (10, "Totals are in bold and add up the lines above them. Do not add a total to its lines."),
             (12, "How far to trust it"), *((10, f"{s}: {MEANS[s]}") for s in STATE)]
