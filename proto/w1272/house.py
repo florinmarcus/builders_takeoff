@@ -208,7 +208,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
             z = y or x
             changes.append({"by": name, "storey": z.storey, "item": z.item, "what": z.what, "before": said(x), "after": said(y), "number": None if not x or not y else [x.quantity, y.quantity]})
     storeys = [s["name"] for s in house["storeys"]]
-    missing = needs.not_measured(lines, storeys) + needs.left_out(both[0])
+    missing = needs.not_measured(lines, storeys) + needs.left_out(*both)
     fault = []
 
     def check(name: str, ok: bool, said: str = "") -> None:

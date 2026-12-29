@@ -74,6 +74,18 @@ def test_what_is_ours_to_build_is_never_asked_and_stands_on_the_not_measured_pag
     assert any(x.name == need for x in needs.not_measured(w.lines, [G]))
 
 
+def test_a_room_or_wall_lost_with_no_place_is_ours_not_asked_and_named_on_the_not_measured_page():
+    lost = [{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x", "message": "It lies over another."}]
+    wall = [{"id": "L1", "what": "wall", "rule": "x", "message": "No line.", "where": "left of the hall"}]
+    w = an.work((read(d.ground() | {"not_held": lost}), read(d.ground() | {"not_held": lost + wall})))
+    assert not {"room_lost", "wall_lost"} & {q.id for q in w.open}
+    page = [(x.name, x.storey, x.why) for x in needs.left_out(*w.both)]
+    assert [(n, s) for n, s, _ in page] == [("A room found and not held", G), ("A wall found and not held", G)]          # what both readings lost is there once
+    assert "Store" in page[0][2] and page[1][2].startswith("Our second reading only") and "left of the hall" in page[1][2]
+    total = get(w.lines, G, li.FLOOR, li.TOTAL)
+    assert not total.clear and all(any(name in q for q in total.questions) for name in ("Store", "left of the hall"))
+
+
 def test_what_an_answer_leaves_to_us_stands_on_the_not_measured_page_too():
     w = run(asks=[ask(1, ak.SCALING, "yes")], said={"ask 1": "no"})
     assert any(x.name == "Sizes checked against the printed ones" for x in needs.left_out(w.both[0])) and "not_scaled" not in {q.id for q in w.open}
@@ -586,4 +598,4 @@ def test_when_every_answer_settles_no_line_is_left_in_question(seed):
         said |= {s.place: next((c.key for c in s.choices if c.does not in (qs.KEPT, qs.DROPS)), s.choices[0].key) for s in now.open[0].spots}
         now = an.work(pair, asks, (), said)
     left = {q.id for q in now.questions if q.who == US}
-    assert all(x.clear for x in now.lines) or left & {"units", "not_scaled", "slopes"}, [(x.key, x.questions) for x in now.lines if not x.clear]
+    assert all(x.clear for x in now.lines) or left & {"units", "not_scaled", "slopes", "room_lost"}, [(x.key, x.questions) for x in now.lines if not x.clear]

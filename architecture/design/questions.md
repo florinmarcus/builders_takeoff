@@ -9,7 +9,7 @@ Run on one known house, with [one person's twelve answers](../results/first-list
 flowchart LR
     d[("doubts of both readings<br/>+ where they differ")] --> q["one question a kind,<br/>showing every place it is in"]
     q --> who{"who can<br/>answer it?"}
-    who -- "we have not<br/>built it yet" --> nm["never asked:<br/>'not measured'"]
+    who -- "we have not built it,<br/>or we failed" --> nm["never asked:<br/>'not measured'"]
     who -- "the estimator, or<br/>a look at the plan" --> o["the one that can change<br/>most lines comes first"]
     o --> a["an answer,<br/>place by place"]
     a --> run["the whole list again,<br/>by the same code"]
@@ -29,7 +29,7 @@ One column of the table of doubts, `doubts.KINDS`:
 |---|---|---|
 | `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, skirting beside a hole |
 | `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a space in no room, two readings apart |
-| `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
+| `us` | we have not built it, or we failed | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units; a room or wall we lost with no place on the plan |
 
 What is ours is never asked. It stands on the "not measured" page. Which kinds of work are in the job is asked before the list, once, and saved (not built): [discovery](discovery.md).
 
