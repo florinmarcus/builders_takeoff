@@ -36,6 +36,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 |---|---|---|
 | what a thing is | finish, wall type, a name, more names in one space, what a screen is made of | nothing: its number stands beside the line |
 | where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
+| a hole taken off, as assumed (W1.372) | [the stair's opening](#stair-opening) in the floor above | floor |
 | a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
@@ -109,6 +110,31 @@ flowchart LR
 
 **Known limits.** A stair in a living room with no word: that room's own line is too big by the stair and says nothing. The doubt stands on a corridor, hall or landing if there is one, else only on
 the totals. A note about a stair, or the name of a cupboard under one, printed in another room than the stair: the doubt stands there, not on the hall. Treads and arrows are not looked at.
+
+<a id="stair-opening"></a>
+
+## The stair's opening (W1.372)
+
+An upper hall or landing held the stair's opening as floor. The stairs step finds the stair on each plan, and its outline comes off **the floor above the one it starts from**, through `add_hole`. A room under a stair, or one a stair stands in at its foot, keeps its floor (Florin). [ADR 0169](../../decisions/0169-the-stairs-opening-comes-off-the-floor-above-assumed-and-asked.md).
+
+```mermaid
+flowchart TD
+    s["a stair found on this plan<br/>stairs.json, by the stairs step"] --> low{"is this the lowest<br/>floor read?"}
+    low -- yes --> keep["nothing comes off"]
+    low -- no --> room{"does it stand in<br/>a room of the list?"}
+    room -- "no: in its own walls" --> keep
+    room -- yes --> sure{"sure of it and of its outline;<br/>the only one found on this floor;<br/>a sure stair on the floor below?"}
+    sure -- "no" --> ask["nothing comes off;<br/>a question names the room:<br/>it may hold a stair, and why"]
+    sure -- "yes" --> val{"validator:<br/>add_hole"}
+    val -- "refused" --> ask
+    val -- "held" --> hole["a hole, ASSUMED;<br/>a question with its area,<br/>every time"]
+```
+
+- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `held._stairs` offers the hole. `Reading.stairs` is None where the stairs step did not run on this floor or the one below: then nothing changes.
+- **No place between the floors is used.** Each opening is read on its own floor's plan. So it opens no ceiling below: that one keeps the question it had.
+- **More than one found on a floor: a question, however many stand below.** Runs are not joined into a staircase yet (P555). On F-008's top floor two runs would come off as two holes and leave the landing in; or one of the two may go up from here.
+- **What comes off** is the stair as drawn on that plan, all its steps, landing and well. The real opening may be larger: a plan may draw only the last steps (P722).
+- Small holes stay in by [the standard](measuring.md#holes), as any other. The skirting beside the hole is asked about, as before.
 
 <a id="wall-areas"></a>
 
@@ -210,13 +236,14 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_stairs.py`: the stair's opening. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/stairs.py` | [the stair's opening](#stair-opening) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |

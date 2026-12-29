@@ -2,7 +2,7 @@
 
     python proto/w1232/stairs.py CONFIG.json RUN_DIR find
     python proto/w1232/stairs.py CONFIG.json RUN_DIR ask [--model opus]      two blind looks at each place
-    python proto/w1232/stairs.py CONFIG.json RUN_DIR measure
+    python proto/w1232/stairs.py CONFIG.json RUN_DIR measure                 also writes RUN_DIR/stairs.json, which the list reads (W1.372)
 
 CONFIG: {"pdf": ..., "page": 0, "scale": 100, "box": [left, top, right, bottom] of the plan as parts of the page}. It and the run stay outside git.
 Design: architecture/design/bim-reader-job.md, "Stairs and their openings".
@@ -23,6 +23,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).par
 from bim.reader.job import stair_lines
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.stair_labels import LABELS, Found, once, settle
+from bim.reader.job.stair_offer import opening
 from bim.reader.job.stairs import Word
 from trace_walls import PROMPTS, ask, wrong
 
@@ -151,6 +152,17 @@ def measure(config: dict, run: Path) -> list[Found]:
     for i, f in enumerate(out):
         size = f"{f.stair.area:.2f} m2, {len(f.stair.flights)} flights, {len(f.stair.treads)} treads" if f.stair else "nothing measured"
         print(f"stair {i + 1}: {size}; a stair: {'sure' if f.is_stair else 'a question'}; its outline: {'sure' if f.outline_sure else 'a question'}; {'; '.join(f.doubts)}")
+    (run / "stairs.json").write_text(json.dumps(saved(out), indent=1))
+    return out
+
+
+def saved(found: list[Found]) -> list[dict]:
+    """What the list reads (`bim/joblist/stairs.py`), metres, y up: each stair with the well between its flights as one outline; none where it could not be measured."""
+    out = []
+    for f in found:
+        ring = opening(f.stair) if f.stair else None
+        doubts = [*f.doubts, *(["the space between its flights could not be measured"] if f.stair and ring is None else [])]
+        out.append({"outline": ring or [], "box": f.box, "is_stair": f.is_stair, "outline_sure": f.outline_sure, "doubts": doubts})
     return out
 
 

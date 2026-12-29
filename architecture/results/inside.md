@@ -1294,3 +1294,18 @@ A new house may hold a cause not seen here.
 
 **The words.** The prompt and the lines offered did not change. The 11 floors of W1.340 ran on its saved words. W1.326's words were lost, so its 14 floors got 80 new blind looks (20 places, two looks, two readings), made once, none refused. No place needed a look for this change.
 **Not run:** the opening against the validator on these houses, the rooms, the nine-house score. No score of a take-off can change: nothing calls this code.
+
+<a id="result-of-the-stairs-opening"></a>
+
+## Result of the stair's opening (W1.372)
+
+29 Dec 2026. **Not proven: the floor areas are not scored yet** (mark b, the tester's). [Design](../design/quantities.md#stair-opening). Below, what the rule does with the saved looks of W1.345 on the 15 upper floors of ten known houses, the same in both readings. No rooms were at hand, so whether the BIM model holds each opening is not known either.
+
+| Upper floors | |
+|---|---|
+| an opening comes off | 7 of 15: F-005 2nd 4.73 m2, F-009 2nd 3.99, F-011 2nd 3.35, F-012 2nd 3.42, P-009 1st 1.73, P-011 1st 5.81, P-012 1st 1.91 |
+| a question, more than one stair found | 7: F-005, F-008, F-009, F-011, F-012 and P-003 1st, F-008 2nd |
+| a question, no sure stair below | 1: F-007 1st |
+
+- **Before the rule "one alone"** F-008's 2nd floor lost two holes, 1.50 and 1.00 m2: two runs of one staircase, its landing left in. That rule was added on seeing it.
+- **The seven outlines** are within 2.1% of the sealed ones, as the steps are drawn ([W1.345](#result-of-the-stairs-mended)). That is not the size of the real opening: P-012's plan draws only steps 11 to 16.

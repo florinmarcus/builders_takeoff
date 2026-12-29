@@ -606,6 +606,7 @@ flowchart TD
 
 **Do not join it to a reading yet.** On five houses it was not mended on, W1.326's code found 20 of 33 flights and was sure of 4 of 22 outlines, one of them wrong with no question (W1.340, [the test](../results/inside.md#result-of-the-stairs-on-new-houses)). W1.345 mended the causes, on those same houses,
 so its marks ([the numbers](../results/inside.md#result-of-the-stairs-mended)) are of known houses only. A second blind test, on houses not used, comes first (P430).
+**No quantity reads the stairs before a new blind test, with one exception (W1.372): the stair's opening in the floor above, as it is always assumed and always asked about.** [How](quantities.md#stair-opening).
 
 Every house of two storeys has a stair, and the floor above it has a hole. Code finds the place, the AI says by id what each line there is, code checks its words against the way a stair repeats, measures the outline, and offers the opening to the BIM model
 ([ADR 0143](../../decisions/0143-the-ai-names-the-lines-of-a-stair.md); as many stairs as rows, each proved by what is drawn: [ADR 0154](../../decisions/0154-every-row-of-treads-is-its-own-stair.md)).
@@ -689,7 +690,7 @@ flowchart TD
 
 **Against it**, any one: the same lines run on past one side (boards, tiles, a rack); two lines or more, 205 mm or more apart, run the other way across the whole flight (tiles); more than 36 risers without a turn (Approved Document K, paragraph 1.17, asks for a turn).
 
-**4. The opening** (`stair_offer.py`, tested on drawn storeys only: no reading runs it).
+**4. The opening.** What the list does today is simpler, and needs no place between the floors: [the stair's opening](quantities.md#stair-opening), from `stairs.json`, which `proto/w1232/stairs.py` writes. The full way below (`stair_offer.py`) is tested on drawn storeys only: no reading runs it, but for `opening`, which joins the stair and its well into one ring.
 
 - **Which floor the hole is in.** A stair is drawn on the storey it leaves and on the one it reaches. So a stair here whose place covers half of one on the storey below (of the smaller of the two, as the lower plan stops at the cut line) came up through this floor. On the lowest storey no stair makes a hole; one that is not sure to be a stair, or whose outline is not sure, is asked about all the same.
 - **Offered only where** it is a stair, its outline is sure and a stair stands under it. On a storey above the lowest everything else is a question with its place: not sure to be a stair, an outline in doubt, none found below, one below with none here, how the two storeys stand not known, a hole the validator refuses.
