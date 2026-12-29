@@ -211,8 +211,9 @@ def own_ids(h: Held) -> dict[str, Name]:
 
 
 def _held(names: Mapping[str, Name], storey: str, of: Iterable[str]) -> tuple[str, ...]:
-    want = {(storey, x) for x in of}
-    return tuple(i for i, k in names.items() if k in want)
+    """The ids held of these names. A space found again without a wall answers for each of its parts."""
+    want = set(of)
+    return tuple(i for i, (st, x) in names.items() if st == storey and (x in want or want & set(x.split("+"))))
 
 
 def _raw(k: Name) -> Name:
@@ -225,8 +226,11 @@ def _second(k: Name) -> Name:
 
 def _called(both: Sequence[Held], names: Sequence[Mapping[Name, Name]]) -> tuple[dict[str, Name], dict[str, Name]]:
     """Each id held in this run to its lasting name. The one way from an element in a doubt or an answer to the same element in another run."""
-    one, two = map(own_ids, both)
-    return {i: names[0].get(k, k) for i, k in one.items()}, {i: names[1].get(k, _second(k)) for i, k in two.items()}
+    (one, two), (a, b) = map(own_ids, both), (h.model for h in both)
+    first, second = {i: names[0].get(k, k) for i, k in one.items()}, {i: names[1].get(k, _second(k)) for i, k in two.items()}
+    if any(h.into for h in both):                             # a room found again without a wall: named by the first reading's in the same place, too
+        second |= {i: first[of] for i, of in pair_rooms(a, b, listed=False).items() if i in b.rooms and (two[i] not in names[1] or one[of] not in names[0])}
+    return first, second
 
 
 def _pair_walls(a: Held, b: Held) -> dict[str, str]:
@@ -283,16 +287,34 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
         h.doubts = [next((told(d, c.words, True) for c, rooms in more if d.asks in c.settles and rooms & {n.get(i) for i in d.about} and not d.answer), d) for d in out]
 
 
-def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[list[tuple[tuple[str, str], Doubt]]]:
-    """The doors an answer took out, in each reading, whichever of them had the doubt: each by its id there, and what the rooms beside it then say."""
-    gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does == qs.DROPS
-            for i in d.about if i in h.model.openings}
+@dataclass(frozen=True)
+class Gone:
+    """A door or a wall an answer took out of a reading."""
+    key: Name                             # the reading's own id
+    does: str
+    text: str
+    words: str                            # the answer
+    place: str = ""                       # a wall: under one name in both readings, so that a line says it once
+    rooms: tuple[Name, ...] = ()          # a door: the rooms beside it, by their lasting names
+
+    def said(self, h: Held, names: Mapping[str, Name]) -> Doubt:
+        """What the rooms beside it say, once the reading is held again without it."""
+        about = h.into.get(self.key, ()) if self.does == qs.NO_WALL else tuple(i for st, x in self.rooms for i in _held(names, st, (x,)))
+        return told(Doubt("wall_out" if self.does == qs.NO_WALL else "door_out", self.key[0], self.text, tuple(dict.fromkeys(about)), place=self.place), self.words, True)
+
+
+def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[list[Gone]]:
+    """The doors and the walls an answer took out, in each reading, whichever of them had the doubt."""
+    gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does in (qs.DROPS, qs.NO_WALL)
+            for i in d.about if i in (h.model.openings if c.does == qs.DROPS else h.model.walls)}
     out = []
     for h, n in zip(both, names, strict=True):
         ids, mine = {i: k for k, i in h.ids.items()}, []
         for o in (o for o in h.model.openings.values() if n.get(o.id) in gone):
             mark = f"door {o.mark}" if o.mark else "a door with no tag" if o.kind == "door" else "the open way"
-            mine.append((ids[o.id], told(Doubt("door_out", o.storey, text("door_out", mark), tuple(pl.doorway(h.model, o))), gone[n[o.id]].words, True)))
+            mine.append(Gone(ids[o.id], qs.DROPS, text("door_out", mark), gone[n[o.id]].words, rooms=tuple(n[r] for r in pl.doorway(h.model, o))))
+        for w in (w for w in h.model.walls.values() if n.get(w.id) in gone):
+            mine.append(Gone(ids[w.id], qs.NO_WALL, text("wall_out", f"what we read as a wall {w.thickness:.3f} m thick"), gone[n[w.id]].words, "|".join(("wall_out", *n[w.id]))))
         out.append(mine)
     return out
 
@@ -317,9 +339,10 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         both, names = run()
     chosen = _chosen(both, said)
     if any(gone := _taken_out(both, names, chosen)):
-        both, names = run([[i for i, _ in x] for x in gone])
-        for h, x in zip(both, gone, strict=True):
-            h.doubts += dict.fromkeys(d for _, d in x)
+        both, names = run([[x.key for x in of] for of in gone])
+        for h, n, of in zip(both, names, gone, strict=True):
+            h.doubts += dict.fromkeys(x.said(h, n) for x in of)
+        chosen = _chosen(both, said) | chosen                 # a space found again has questions of its own, and they may be answered already
     _settle(both, names, chosen)
 
     def put(d: Doubt) -> tuple[Doubt, bool]:

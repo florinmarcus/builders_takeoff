@@ -40,7 +40,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
-| a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
+| a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
+| a wall left out, as the estimator said it is none (W1.319) | the rooms beside it were found again | nothing while they hold; it is said on their lines |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
@@ -196,6 +197,6 @@ doors in, so the line says how much came off. `nrm.HOLES` is NRM 2's rule on [ho
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
-| `bim/joblist/questions.py`, `answers.py` | [questions.md](questions.md) |
+| `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
 | `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |

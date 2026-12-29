@@ -85,6 +85,7 @@ KINDS = {
     "outside_door_lost": K("{}", BESIDE, (OUTSIDE_DOOR,)),
     "door_lost": K("{}", BESIDE, DOORS),
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
+    "wall_out": K("You said that this is no wall, so {} is in no length and no area, and the rooms beside it were found again without it.", ROOM, who=US),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
     # the sheet, and what the estimator is asked
     "scale": K("The sheet says not to scale from it, and most sizes here are scaled. May we use them, or will you check them against the printed sizes?", (*ROOM, *ANY_WALL), who=ESTIMATOR),

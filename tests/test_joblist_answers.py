@@ -506,11 +506,11 @@ def test_a_wall_too_thick_to_be_new_is_asked_about_at_its_place_and_yes_settles_
     assert {k: v[0] for k, v in state(yes).items()} == {k: v[0] for k, v in state(before).items()}
 
 
-@pytest.mark.parametrize("key", ["no", "unknown"])
-def test_no_or_i_dont_know_leaves_the_walls_lines_a_question(key):
-    thick = read(d.thick_east(0.7))                           # no effect takes a wall out of the numbers today: so they never stand clear
+def test_i_dont_know_leaves_the_walls_lines_a_question():
+    """"No" takes the wall out: `test_joblist_no_wall.py`."""
+    thick = read(d.thick_east(0.7))
     before = run(thick)
-    after = run(thick, said={place_of(before, "not_new"): key})
+    after = run(thick, said={place_of(before, "not_new"): "unknown"})
     assert in_doubt_by(after, "not_new") == in_doubt_by(before, "not_new") != set() and "not_new" not in {q.id for q in after.open}
     assert any(w.thickness == pytest.approx(0.7) for w in after.both[0].model.walls.values())
 
