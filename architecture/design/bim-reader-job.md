@@ -280,6 +280,7 @@ flowchart TD
 | printed dimensions | asked once more, whatever else backs it |
 | dimensions and a bar that disagree, one of them for it | used, the disagreement beside it |
 | a bar away from the drawing, on a sheet of several scales | used, the doubt beside it: such a bar is no proof, and may be another drawing's |
+| a lone scale bar that the drawing's size or doors deny, and nothing doubts the person's | used, with why the bar is denied beside it |
 | any other scale bar only | used where the sheet prints the person's scale, or prints none and the bar stands away from the drawing; else asked once more |
 | the printed scale only | asked once more, but used where the drawing denies the printed one and nothing doubts the person's |
 
