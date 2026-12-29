@@ -1,0 +1,69 @@
+{
+  "tree": "31fcc01fee6609bd93258c5850932d4ea9da0df6",
+  "head": "17339461592e037394f5b9e6961df9a2c659dfda",
+  "base": "c5583634af324f258bf8fbc7c2efbf793a2c1288",
+  "branch": "claude/bim-w1.299",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T05:08:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.299.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.9,
+      "tokens": {
+        "input": 75575,
+        "output": 1877
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0133-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md",
+        "requirements/briefs/W1.299.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.2,
+      "tokens": {
+        "input": 155964,
+        "output": 3911
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 41.3,
+  "tokens": {
+    "input": 231539,
+    "output": 5788
+  }
+}

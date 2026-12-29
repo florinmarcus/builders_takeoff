@@ -28,9 +28,9 @@ Rooms and inside doors are under their marks. The NRM mapping is not built.
 
 **The readings of W1.276 and W1.274 exist only in the manager's container.** If it goes, they are lost.
 
-**The night of 28 to 29 Dec**, what was tried and where each stands: [night-28-dec.md](../architecture/results/night-28-dec.md). W1.299 waits for Florin's yes, W1.304 for a
-new review; W1.305, W1.307, W1.308 and W1.310 are on `main`. [What we may claim today](../architecture/results/night-28-dec.md#what-we-may-claim-today). The trial of picking drawn lines (R43) stopped and is dropped; four more unseen floors (R44) all missed their mark; W1.309 (PR #232) works but missed its mark on size, 43 lines for 25, and waits for Florin.
-PR #228 (W1.299) and #231 (W1.310) both took ADR 0133: #231 keeps it, #228 takes the next free number before its merge. Whether a slightly uneven wall may be held
+**The night of 28 to 29 Dec**, what was tried and where each stands: [night-28-dec.md](../architecture/results/night-28-dec.md). W1.299 (PR #228) is accepted by Florin (29 Dec), W1.304 waits for a
+new review; W1.305, W1.307, W1.308, W1.309 and W1.310 are on `main`. [What we may claim today](../architecture/results/night-28-dec.md#what-we-may-claim-today). The trial of picking drawn lines (R43) stopped and is dropped; four more unseen floors (R44) all missed their mark; W1.309 (PR #232) works; it missed its mark on size, 43 lines for 25, and Florin accepted that (29 Dec).
+PR #228 (W1.299) and #231 (W1.310) both took ADR 0133: #231 keeps it, #228 has 0135. Whether a slightly uneven wall may be held
 (ADR 0094 D17, P370) is parked, see Next. P351 is half answered: studs and boards go to their own top, finishes to the ceiling
 ([how we measure](../architecture/design/measuring.md#inside-walls)). Still open: heights not yet read, and for Florin: does a wall between rooms of two heights go up to the higher ceiling?
 

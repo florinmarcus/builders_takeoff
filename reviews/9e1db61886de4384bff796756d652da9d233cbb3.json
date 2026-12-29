@@ -1,0 +1,80 @@
+{
+  "tree": "9e1db61886de4384bff796756d652da9d233cbb3",
+  "head": "1afcfe114259c8665335e37dac6868c6b977af41",
+  "base": "c5583634af324f258bf8fbc7c2efbf793a2c1288",
+  "branch": "claude/bim-w1.299",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T04:37:28Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.299.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/outside-and-openings.md",
+      "problem": "The section \"One wall limit\" is what Florin is pointed to for the open yes or no, and it still describes the code from before the lower limit was put back. It gives F-005 as 1 to 6 of 11 lines within 10%, and 11 questions with both false walls among them. It asks Florin to \"take it as it is\". The new brief section and ADR 0133 say F-005 is 1 to 5 of 11, with 10 questions, 9 on real walls. They also record a cost this page leaves out: F-005's ground floor area goes from 6% to 11% short.",
+      "fix": "Update the section to the current code. A wall whose status is asked about keeps the new wall's lower limit. Give F-005 as 1 to 5 of 11 and F-009 as 1 to 4 of 5, and 10 questions with 9 on real walls (the attic still 4, limit 3). State the F-005 ground floor cost (6% to 11% short; 14.9 m2 of hall not held, and asked about). Keep the first and second tries marked as history. Make the P347 row in requirements/parking-lot.md agree: it still says \"2 of 11 places newly held are no walls\" and \"from 1 to 6 of 11\" as the gain of the code that is ready."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/rules.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.1,
+      "tokens": {
+        "input": 121580,
+        "output": 2396
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0133-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md",
+        "requirements/briefs/W1.299.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/results/outside-and-openings.md",
+          "problem": "The section \"One wall limit\" is what Florin is pointed to for the open yes or no, and it still describes the code from before the lower limit was put back. It gives F-005 as 1 to 6 of 11 lines within 10%, and 11 questions with both false walls among them. It asks Florin to \"take it as it is\". The new brief section and ADR 0133 say F-005 is 1 to 5 of 11, with 10 questions, 9 on real walls. They also record a cost this page leaves out: F-005's ground floor area goes from 6% to 11% short.",
+          "fix": "Update the section to the current code. A wall whose status is asked about keeps the new wall's lower limit. Give F-005 as 1 to 5 of 11 and F-009 as 1 to 4 of 5, and 10 questions with 9 on real walls (the attic still 4, limit 3). State the F-005 ground floor cost (6% to 11% short; 14.9 m2 of hall not held, and asked about). Keep the first and second tries marked as history. Make the P347 row in requirements/parking-lot.md agree: it still says \"2 of 11 places newly held are no walls\" and \"from 1 to 6 of 11\" as the gain of the code that is ready."
+        }
+      ],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 269208,
+        "output": 4869
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 50.0,
+  "tokens": {
+    "input": 390788,
+    "output": 7265
+  }
+}

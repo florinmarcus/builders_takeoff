@@ -492,6 +492,45 @@ def test_stopping_sooner_is_measured_against_the_list_with_every_answer():
     assert (x.item, then, all_) == (li.INSIDE_DOOR, 2, 1) and none.bands == (3, 0, 0, 1) and none.missing == 0 and none.same == none.lines - 4
 
 
+def in_doubt_by(work, kind):
+    return {(x.item, x.what) for x in work.lines if any(y.asks == kind and y.moves(x.item) for y in (*x.doubts, *x.own))}
+
+
+def test_a_wall_too_thick_to_be_new_is_asked_about_at_its_place_and_yes_settles_it():
+    thick = read(d.thick_east(0.7))
+    before = run(thick)
+    place = place_of(before, "not_new")
+    assert place == f"not_new|{G}|E" and {(li.OUTSIDE_WALL, "all"), (SKIRT, "Garage"), (SKIRT, ALL)} <= in_doubt_by(before, "not_new")
+    yes = run(thick, said={place: "yes"})
+    assert in_doubt_by(yes, "not_new") == set() and "not_new" not in {q.id for q in yes.open}
+    assert {k: v[0] for k, v in state(yes).items()} == {k: v[0] for k, v in state(before).items()}
+
+
+@pytest.mark.parametrize("key", ["no", "unknown"])
+def test_no_or_i_dont_know_leaves_the_walls_lines_a_question(key):
+    thick = read(d.thick_east(0.7))                           # no effect takes a wall out of the numbers today: so they never stand clear
+    before = run(thick)
+    after = run(thick, said={place_of(before, "not_new"): key})
+    assert in_doubt_by(after, "not_new") == in_doubt_by(before, "not_new") != set() and "not_new" not in {q.id for q in after.open}
+    assert any(w.thickness == pytest.approx(0.7) for w in after.both[0].model.walls.values())
+
+
+def test_a_wall_read_a_millimetre_apart_is_one_place_and_one_yes_settles_both():
+    apart = read(d.thick_east(0.7)), read(d.thick_east(0.701))
+    before = run(*apart)
+    asked = [q for q in before.open if q.id == "not_new"]
+    assert len(asked) == 1 and len(asked[0].spots) == 1
+    yes = run(*apart, said={place_of(before, "not_new"): "yes"})
+    assert in_doubt_by(yes, "not_new") == set() and "not_new" not in {q.id for q in yes.open}
+
+
+def test_all_new_does_not_answer_for_a_wall_too_thick_to_be_new():
+    thick = read(d.thick_east(0.7))
+    before, after = run(thick), run(thick, said={"status||": "new"})
+    assert "status" not in {q.id for q in after.open} and "not_new" in {q.id for q in after.open}
+    assert state(after) == state(before) and after.both[0].refused == []
+
+
 # ---- what always holds, on houses drawn at random ---------------------------------------------------------------
 
 def random_house(by):

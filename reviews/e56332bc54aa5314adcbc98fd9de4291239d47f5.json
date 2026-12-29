@@ -1,0 +1,72 @@
+{
+  "tree": "e56332bc54aa5314adcbc98fd9de4291239d47f5",
+  "head": "bb210c9bfc99f1cad141ac64172408fe887ee9f1",
+  "base": "0f2145343fa9863bec4f36936f56b5b8043cf403",
+  "branch": "claude/bim-w1.299",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T01:29:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.299.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "tests/joblist_house.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.9,
+      "tokens": {
+        "input": 135812,
+        "output": 2745
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0133-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md",
+        "requirements/briefs/W1.299.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.9,
+      "tokens": {
+        "input": 253868,
+        "output": 5325
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 54.9,
+  "tokens": {
+    "input": 389680,
+    "output": 8070
+  }
+}

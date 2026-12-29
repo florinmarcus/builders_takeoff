@@ -1,0 +1,84 @@
+{
+  "tree": "2847dd93127d38bd5b5b827a4bac8137cb3ebd77",
+  "head": "8f012600488a993b9937d13743d34da0a7ee0989",
+  "base": "0f2145343fa9863bec4f36936f56b5b8043cf403",
+  "branch": "claude/bim-w1.299",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T01:05:56Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.299.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/held.py",
+      "problem": "The `not_new` doubt puts the thickness in its words as whole millimetres (`f\"{thick * 1000:.0f}\"`). `questions.bare()` strips only decimal numbers and ids, so this number stays in. If the two readings measure the same wall 1 mm apart (700 and 701), `answers._placed` sees other words and gives the second reading's doubt a place of its own. `compare._weaker` then also adds it as \"Our second reading only: ...\". The person is asked twice about one wall, and \"yes\" to one leaves the other open. The brief counts the same wall in both readings as one question. The tests only use two identical readings, so they miss this.",
+      "fix": "Write the size so that `bare()` strips it, for example `f\"{thick * 1000:.1f}\"` (or metres with decimals), and update the expected words in tests/test_joblist.py. Add a test in tests/test_joblist_answers.py where the two readings have the wall at 0.700 and 0.701 m. It should show one `not_new` place, and \"yes\" should settle it in both readings."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/rules.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "tests/joblist_house.py",
+        "tests/test_bim_model.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/held.py",
+          "problem": "The `not_new` doubt puts the thickness in its words as whole millimetres (`f\"{thick * 1000:.0f}\"`). `questions.bare()` strips only decimal numbers and ids, so this number stays in. If the two readings measure the same wall 1 mm apart (700 and 701), `answers._placed` sees other words and gives the second reading's doubt a place of its own. `compare._weaker` then also adds it as \"Our second reading only: ...\". The person is asked twice about one wall, and \"yes\" to one leaves the other open. The brief counts the same wall in both readings as one question. The tests only use two identical readings, so they miss this.",
+          "fix": "Write the size so that `bare()` strips it, for example `f\"{thick * 1000:.1f}\"` (or metres with decimals), and update the expected words in tests/test_joblist.py. Add a test in tests/test_joblist_answers.py where the two readings have the wall at 0.700 and 0.701 m. It should show one `not_new` place, and \"yes\" should settle it in both readings."
+        }
+      ],
+      "seconds": 29.1,
+      "tokens": {
+        "input": 191237,
+        "output": 4163
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0133-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md",
+        "requirements/briefs/W1.299.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.4,
+      "tokens": {
+        "input": 148393,
+        "output": 4519
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 58.5,
+  "tokens": {
+    "input": 339630,
+    "output": 8682
+  }
+}

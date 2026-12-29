@@ -17,9 +17,9 @@ def wall(face_a, face_b, external=False):
     return {"id": "", "external": external, "face_a": [list(p) for p in face_a], "face_b": [list(p) for p in face_b], "source": "drawn by the test"}
 
 
-def ring():
-    """Face b is the inside. South, east, north, west."""
-    o, i = [(-T, -T), (IN_X + T, -T), (IN_X + T, IN_Y + T), (-T, IN_Y + T)], [(0, 0), (IN_X, 0), (IN_X, IN_Y), (0, IN_Y)]
+def ring(east=T):
+    """Face b is the inside. South, east, north, west. `east`: how thick the east wall is."""
+    o, i = [(-T, -T), (IN_X + east, -T), (IN_X + east, IN_Y + T), (-T, IN_Y + T)], [(0, 0), (IN_X, 0), (IN_X, IN_Y), (0, IN_Y)]
     return {n: wall((o[k], o[(k + 1) % 4]), (i[k], i[(k + 1) % 4]), True) for k, n in enumerate(("S", "E", "N", "W"))}
 
 
@@ -57,6 +57,13 @@ def ground():
                                                        ((2.1, 3.9), "wall", "V", "a"), ((0, 3.9), "wall", "W", "b")), 25.59)
     small = room("RG2", ["Utility"], loop(((0, 4.0), "wall", "V", "b"), ((2.0, 4.0), "wall", "U", "b"), ((2.0, IN_Y), "wall", "N", "b"), ((0, IN_Y), "wall", "W", "b")), 4.0, "corridor")
     return storey(walls, {"R1": big, "R2": small, "R3": east("RG3", "Garage")}, [("Kitchen", (1.0, 2.0)), ("Dining Room", (4.0, 2.0)), ("Utility", (1.0, 5.0)), ("Garage", (6.5, 3.0))])
+
+
+def thick_east(thick):
+    """The ground floor, its outside wall by the garage `thick` metres thick."""
+    a = ground()
+    a["walls"].update({i: {**w, "id": i} for i, w in ring(east=thick).items()})
+    return a
 
 
 def upper():

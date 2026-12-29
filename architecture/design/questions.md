@@ -28,7 +28,7 @@ One column of the table of doubts, `doubts.KINDS`:
 | `who` | What it is | Examples |
 |---|---|---|
 | `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, skirting beside a hole |
-| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a space in no room, two readings apart |
+| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
 A "do not scale" note is no question: [we always measure](measuring.md#do-not-scale). The code still asks it (P375).
@@ -99,6 +99,9 @@ reads it in the same words (`THEN`):
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
+
+**A wall that is none** (W1.299). "Is it a wall?" has a "no", but no effect takes a wall out of the numbers, so "no" is `kept`: its lines stay a question. "All new" does not answer it: that question
+is on the house, this one on the wall.
 
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
 which; one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
