@@ -155,14 +155,16 @@ def _turned(angle: float) -> float:
 
 
 def _pairs(c: Pt, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[_Pair]:
+    """Each pair of arcs a trace runs along, the inner first: which face the trace calls a says nothing."""
     found: dict[tuple[float, float], list[tuple[str, float]]] = {}
     for i, faces in traces.items():
         near = [arcs.radii(sum(math.dist(c, p) for p in f) / 2) for f in faces]
         if not any(_wall(ra, rb, mm) for ra in near[0] for rb in near[1]):
             continue
         a, b = (_beside(f, arcs) for f in faces)
-        for ra, off_a in a:
-            for rb, off_b in b:
+        for r_a, off_a in a:
+            for r_b, off_b in b:
+                ra, rb = sorted((r_a, r_b))
                 if _wall(ra, rb, mm):
                     key = next((k for k in found if abs(k[0] - ra) <= arcs.join and abs(k[1] - rb) <= arcs.join), (ra, rb))
                     if i not in (x for x, _ in found.get(key, ())):

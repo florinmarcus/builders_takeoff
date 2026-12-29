@@ -43,6 +43,13 @@ def test_traces_along_two_arcs_are_one_wall_from_end_to_end_of_them():
     assert math.dist(*ends) == pytest.approx(math.dist(on(2.5, 0), on(2.5, 90)), abs=0.05)
 
 
+def test_stretches_that_name_the_faces_the_other_way_round_are_one_wall():
+    one, two, three = (trace(2.5, 0.2, a, a + 26) for a in (2, 32, 62))
+    got, = curved({"T1": one, "T2": two[::-1], "T3": three}, WALL, SCALE)
+    assert set(got.traces) == {"T1", "T2", "T3"}
+    assert curved({"T1": one[::-1]}, WALL, SCALE)[0].walls == curved({"T1": one}, WALL, SCALE)[0].walls
+
+
 def test_each_piece_is_one_the_bim_model_takes_and_leaves_its_arc_by_no_more_than_half_a_join():
     got, = curved({"T1": trace(2.5, 0.2, 5, 40)}, WALL, SCALE)
     k = SCALE / 1000
