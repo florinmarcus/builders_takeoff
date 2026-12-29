@@ -99,8 +99,29 @@ reads it in the same words (`THEN`):
 | `shorter` | the length beside the hole comes off the skirting |
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
+| `height` | the number typed is the height of those rooms, or of the storey, and all that hangs on it is worked out again: [below](#an-answered-height) |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
+
+<a id="an-answered-height"></a>
+
+**An answered height** (W1.382, [ADR 0179](../../decisions/0179-an-answered-height-is-the-rooms-height.md)). A choice of a height question can carry a number, in metres: `"other=2.550"` in the answers file. Without a number it is only `kept`, as before.
+
+```mermaid
+flowchart TD
+    a["a height question<br/>answered with a number"] --> r{"can it be<br/>a height?"}
+    r -- "no: 24 m" --> stop["refused, with the reason"]
+    r -- yes --> h["the height of those rooms, or of the<br/>storey from floor to floor, in both readings"]
+    h --> b["the BIM model again, through the validator:<br/>said by the estimator, tied to its question"]
+    b --> l["the whole list again"]
+    l --> q["that question is settled;<br/>no other one is"]
+```
+
+- **Which questions**: `height_unsure`, `height_two`, `height_none` and `height_parts` give rooms their height, 1.8 to 6.0 m; `level_unsure` gives the storey its height from floor to floor, 2.0 to 6.0 m. On the top storey that height goes into no number, so the question says so and takes none.
+- **What moves**: the room's walls, the inside and outside walls that go by its ceiling, and what doors take off them. Nothing else.
+- **State**: a line whose heights are all the person's is "said by the estimator". One that also rests on a height off a sheet, or on a wall read by eye, stays "read by eye".
+- **Not settled by it**: whether the ceiling is flat, whether the walls stop there, where the outside walls stop.
+- **It wins over** the step's number for that room. The question and the answer stand on each line.
 
 <a id="a-wall-that-is-none"></a>
 
@@ -152,11 +173,13 @@ never published. No server, no outside link (the page's own rule forbids any), n
   between are blue and red. The choices are big buttons, each with what the code does with it, and always "I don't know".
 - It works nothing out. Which choice makes which other place needless is worked out before, by a run for each choice alone, and the page only skips. A question
   that comes up because of an answer is on the next page made, with `ANSWERS.json` given.
+- A choice that can carry a height has a box for it, in metres. A number that can be no height is not taken, and the page says why.
 - It keeps the seconds of each question while it is on screen, and no name. What is begun is kept in the browser, for that very page only.
 - At the end, or at any stop: a file to save, or the same text to copy. The answers given to an earlier page are in it, first, so one file always holds all.
 
 ## Tests
 
+`tests/test_joblist_said_heights.py`: an answered height, each sum by hand.
 `tests/test_joblist_page.py`: a house drawn by code; every open question and place is on the page, nothing is loaded from outside, and the page's own script,
 run without a browser, gives a file that `house.py` reads. How it looks was checked by eye at phone and PC width.
 `tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none

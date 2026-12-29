@@ -260,7 +260,7 @@ flowchart TD
 - **What it reaches**: the walls of that room, and the inside and outside walls that go by its height. The next room keeps its own state. Where no wall area is listed at all, it stands on the room's floor line, so that it is still asked.
 - **An assumed height is never better than assumed** until its question is answered; then the line is "read by eye", never clear. A space with a sure and an assumed name of one height is assumed.
 - **Refused**: an assumed height the step asks nothing about, and a file from before W1.378, which does not say what it asks. `proto/w1332/heights.py --only settle` writes it again, without the AI.
-- An answer that gives another height is written down; the number does not follow it by itself (`kept`, [effects](questions.md#what-an-answer-does)): give the height by hand.
+- An answer with a number is the height, and all that hangs on it is worked out again ([an answered height](questions.md#an-answered-height), W1.382).
 
 <a id="questions-put-to-the-estimator"></a>
 

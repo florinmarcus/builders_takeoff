@@ -11,6 +11,7 @@ from itertools import pairwise
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.regions import body_of
 from bim.joblist import asks as ak
+from bim.joblist import by_eye as eye
 from bim.joblist import lines as li
 from bim.joblist import nrm
 from bim.joblist import places as pl
@@ -312,6 +313,37 @@ class Gone:
         return told(Doubt("wall_out" if self.does == qs.NO_WALL else "door_out", self.key[0], self.text, tuple(dict.fromkeys(about)), place=self.place), self.words, True)
 
 
+@dataclass(frozen=True)
+class High:
+    """A question on a height, answered with a number."""
+    doubt: Doubt
+    said: eye.Said
+    rooms: frozenset[Name]                # by their lasting names; none: it is the storey's, from floor to floor
+    keys: tuple[tuple[Name, ...], tuple[Name, ...]]           # the same by each reading's own ids
+
+    def again(self, h: Held, names: Mapping[str, Name]) -> Doubt:
+        """The question on what stands on its answer, now that the reading is held with it and asks no more."""
+        rooms = tuple(i for i in h.model.rooms if names.get(i) in self.rooms)
+        how = {s for i in rooms for s in h.high.get(i, ())}
+        walls = tuple(i for i, w in h.model.walls.items() if KINDS[self.doubt.kind].by_room and w.storey == self.doubt.storey and how & set(h.high.get(i, ())))
+        return replace(self.doubt, about=(*rooms, *walls) if self.rooms else (self.doubt.storey,))
+
+
+def _high(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[High]:
+    """The heights answers gave, whichever reading had the doubt."""
+    found: dict[str, tuple[Doubt, set[Name]]] = {}
+    for h, n in zip(both, names, strict=True):
+        for d in h.doubts:
+            if d.waits is None and (c := chosen.get(d.place)) and c.does == qs.HEIGHT:
+                found.setdefault(d.place, (d, set()))[1].update(n[i] for i in d.about if i in h.model.rooms)
+    out = []
+    for place, (d, rooms) in found.items():
+        keys = tuple(tuple((d.storey, x) for i, k in own_ids(h).items() if i in h.model.rooms and n[i] in rooms for x in k[1].split("+")) if rooms else ((d.storey, ""),)
+                     for h, n in zip(both, names, strict=True))
+        out.append(High(d, eye.Said(chosen[place].metres, d.text, chosen[place].words), frozenset(rooms), keys))
+    return out
+
+
 def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[list[Gone]]:
     """The doors and the walls an answer took out, in each reading, whichever of them had the doubt. A wall of another shape at the same place, as a thin one
     where the other reading has a thick one, is not what was asked about: it stays, and the two readings differ there."""
@@ -339,8 +371,8 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     _place_all(base, names, ({}, {}), says)
     spots = [_spots(h) for h in base]
 
-    def run(without: Sequence[Iterable[Name]] = ((), ())) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
-        both = tuple(hold(r, asks, x) for r, x in zip(pair, without, strict=True))
+    def run(without: Sequence[Iterable[Name]] = ((), ()), told: Sequence[Mapping[Name, eye.Said]] = ({}, {})) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
+        both = tuple(hold(r, asks, x, y) for r, x, y in zip(pair, without, told, strict=True))
         names = _called(both, lasting)
         _place_all(both, names, spots, says)
         return both, names
@@ -350,7 +382,16 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         both, names = run()
     chosen = _chosen(both, said)
     if any(gone := _taken_out(both, names, chosen)):
-        both, names = run([[x.key for x in of] for of in gone])
+        both, names = run(out := [[x.key for x in of] for of in gone])
+        chosen = _chosen(both, said) | chosen
+    else:
+        out = ((), ())
+    if high := _high(both, names, chosen):                    # last: a space found again may have been asked about, and answered
+        both, names = run(out, [{k: x.said for x in high for k in x.keys[n]} for n in range(2)])
+        for h, n in zip(both, names, strict=True):
+            h.doubts += [x.again(h, n) for x in high]
+        chosen = _chosen(both, said) | chosen
+    if any(gone):
         for h, n, of in zip(both, names, gone, strict=True):
             h.doubts += dict.fromkeys(x.said(h, n) for x in of)
         chosen = _chosen(both, said) | chosen                 # a space found again has questions of its own, and they may be answered already

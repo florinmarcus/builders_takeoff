@@ -29,6 +29,9 @@ button:focus-visible { outline: 3px solid #6fa3dc; outline-offset: 2px; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 .note { background: #fff6dc; border: 1px solid #ecd9a0; border-radius: 8px; padding: 9px 12px; font-size: 15px; }
 .all { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; margin: 0 0 12px; min-height: 46px; cursor: pointer; }
+.high { display: block; font-size: 15px; margin: 0 0 6px; }
+.high input { font: inherit; width: 110px; margin-left: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.wrong { color: #a3180f; font-size: 15px; }
 .all input { width: 21px; height: 21px; flex: none; }
 figure { margin: 0 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
 figure > img { display: block; width: 100%; max-height: 66vh; object-fit: contain; cursor: zoom-in; }
@@ -79,12 +82,15 @@ function el(tag, props = {}, ...kids) {
 function keep() { try { localStorage.setItem(KEY, JSON.stringify({ said, seconds, order })); } catch (e) { /* nowhere to keep it: the page still works */ } }
 function kept() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
 
+const picked = (p, key) => p.choices.find(c => c.key === key || (c.takes && key.startsWith(c.key + "=")));          // a choice may carry a height: "other=2.550"
+const typed = (p, key) => picked(p, key).key === key ? "" : key.slice(picked(p, key).key.length + 1);
+
 // What the answers so far leave with nothing to ask: worked out beforehand, one answer at a time.
 function gone() {
   let out = new Set();
   for (let n = 0; n < 9; n++) {                              // an answer that is itself needless makes nothing needless
     const was = out;
-    out = new Set(steps.filter(({ p }) => p.place in said && !was.has(p.place)).flatMap(({ p }) => p.choices.find(c => c.key === said[p.place]).gone));
+    out = new Set(steps.filter(({ p }) => p.place in said && !was.has(p.place)).flatMap(({ p }) => picked(p, said[p.place]).gone));
     if (out.size === was.size && [...out].every(x => was.has(x))) break;
   }
   return out;
@@ -145,15 +151,25 @@ function go(i) {
   const rest = of.slice(nth), same = rest.length && rest.every(x => x.choices.map(c => c.key + c.words).join() === p.choices.map(c => c.key + c.words).join());
   const all = el("input", { type: "checkbox" });
   const came = performance.now();
-  const answer = c => {
+  const answer = (c, box, note) => {
     if (performance.now() - came < 350) return;               // the second press of a double press is no answer to the next question
-    for (const x of [p, ...(all.checked ? rest : [])]) said[x.place] = c.key;
+    const high = box ? (box.value || "").trim().replace(",", ".") : "";
+    if (high && !(/^\d+(\.\d+)?$/.test(high) && Number(high) >= c.takes.low && Number(high) <= c.takes.high)) {
+      note.textContent = "That can be no height " + c.takes.way + ": " + c.takes.of + " is " + c.takes.low + " to " + c.takes.high + " m high. Give it in metres, such as 2.4.";
+      return;
+    }
+    for (const x of [p, ...(all.checked ? rest : [])]) said[x.place] = c.key + (high ? "=" + high : "");
     if (!order.includes(q.id)) order.push(q.id);
     clock();
     keep();
     go(live().find(j => j > i && !(all.checked && steps[j].n === steps[i].n)));
   };
-  const choices = el("div", {}, ...p.choices.map(c => el("button", { className: "choice" + (said[p.place] === c.key ? " on" : ""), onclick: () => answer(c) }, el("b", { textContent: c.words }), el("span", { textContent: c.then }))));
+  const choices = el("div", {}, ...p.choices.flatMap(c => {
+    const on = p.place in said && picked(p, said[p.place]) === c;
+    const box = c.takes ? el("input", { type: "text", inputMode: "decimal", value: on ? typed(p, said[p.place]) : "" }) : null, note = c.takes ? el("p", { className: "wrong" }) : null;
+    const button = el("button", { className: "choice" + (on ? " on" : ""), onclick: () => answer(c, box, note) }, el("b", { textContent: c.words }), el("span", { textContent: c.then }));
+    return box ? [el("label", { className: "high" }, "Height " + c.takes.way + ", metres, then press \"" + c.words + "\":", box), note, button] : [button];
+  }));
   const words = el("div", {}, el("h1", { textContent: q.text }), ...p.why.map(t => el("p", { className: "soft", textContent: t })),
     p.moves ? el("p", { className: "soft", textContent: "It bears on " + p.moves + (p.moves > 1 ? " lines" : " line") + " of the list." }) : el("p", { className: "note", textContent: "Your answer changes no number in the list yet. We keep it." }),
     same ? el("label", { className: "all" }, all, "Same answer here and in the next " + (rest.length > 1 ? rest.length + " places" : "place")) : null, choices);
@@ -177,7 +193,7 @@ function end() {
   const got = result(), text = JSON.stringify(got, null, 1), mine = got.answers.slice(DATA.before.length), left = new Set(live().filter(i => !(steps[i].p.place in said)).map(i => steps[i].n)).size;
   const total = mine.reduce((n, a) => n + a.seconds, 0), done = el("p", { className: "soft" });
   const area = el("textarea", { readOnly: true, value: text });
-  const word = (q, spots) => [...new Set(q.places.filter(p => p.place in spots).map(p => p.choices.find(c => c.key === spots[p.place]).words))].join("; ");
+  const word = (q, spots) => [...new Set(q.places.filter(p => p.place in spots).map(p => picked(p, spots[p.place]).words + (typed(p, spots[p.place]) ? ": " + typed(p, spots[p.place]) + " m" : "")))].join("; ");
   head(mine.length + " answered" + (left ? ", " + left + " left" : ""), left ? mine.length / (mine.length + left) : 1);
   screen(null, el("h1", { textContent: left ? "Stopped: " + mine.length + " answered, " + left + " left" : "Done: " + mine.length + " answered" }),
     el("p", { textContent: "It took " + Math.floor(total / 60) + " min " + Math.round(total % 60) + " s. Now save the answers as a file, or copy them and paste them into the chat." }),

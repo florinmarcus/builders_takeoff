@@ -120,6 +120,9 @@ READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading 
     ("area read, no name", "no_effect"), ("", "reader")))
 
 
+NONE_OVER = "No storey stands over it, so its height from floor to floor goes into no number."          # of a storey whose levels are not sure
+
+
 @dataclass(frozen=True)
 class Doubt:
     kind: str
@@ -163,4 +166,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "OUTSIDE_AREAS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "NONE_OVER", "OUTSIDE_AREAS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "Doubt", "of_reader", "text", "told"]

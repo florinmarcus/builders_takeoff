@@ -215,7 +215,7 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
                 how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
             line(item, v, "m2", (r.id, *holes), (*(m.holes[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
-            line(ROOM_WALLS, Value(walls.gross - walls.off, Basis.BY_EYE), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
+            line(ROOM_WALLS, Value(walls.gross - walls.off, _by(walls.high, not eyed)), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
                  f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, {eye.by_whom(h.high[r.id])}, {_less(walls)}"
                  + ("; windows are not read, so none is taken off" if any(m.walls[i].external for i in _along(r)) else ""))
         none = no_skirting(h, r.id)
@@ -256,6 +256,7 @@ class Walls:
     off: float
     doors: tuple[str, ...]
     left_in: tuple[str, ...]
+    high: tuple[Source, ...] = ()         # what says how high they are
 
 
 def room_walls(h: Held, room: str) -> Walls | None:
@@ -268,7 +269,8 @@ def room_walls(h: Held, room: str) -> Walls | None:
     left = _unsized(m, off)
     tops = [min(high, (e.kind in ("wall", "end") and m.walls[e.id].height.number) or high) for e in drawn]
     return Walls(sum(g.length((e.start, e.end)) * top for e, top in zip(drawn, tops, strict=True)),
-                 sum(long * min(high, m.openings[i].height.number) for i, long in off.items() if i not in left), tuple(off), left)
+                 sum(long * min(high, m.openings[i].height.number) for i, long in off.items() if i not in left), tuple(off), left,
+                 _once((*h.high[room], *(s for e, top in zip(drawn, tops, strict=True) if top < high for s in h.high[e.id]))))
 
 
 def inside_walls(m: BimModel, ids: Iterable[str]) -> Walls:
@@ -342,7 +344,7 @@ def _walls(h: Held, st: str) -> list[Line]:
                        f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}, {eye.by_whom(s for i in ids for s in h.high[i])}; one side; "
                        + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
                 for item, number, said, doors in ((WALL_GROSS, area.gross, "openings not taken off", ()), (WALL_NET, area.gross - area.off, _less(area), area.doors)):
-                    out.append(Line(st, item, out[-1].what, number, "m2", Basis.BY_EYE, (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said))
+                    out.append(Line(st, item, out[-1].what, number, "m2", _by((s for i in ids for s in h.high[i]), all(w.basis is not Basis.BY_EYE for w in high)), (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said))
     outside = [w for w in walls if w.external]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
@@ -403,19 +405,25 @@ def _outside(h: Held, st: str) -> list[Line]:
     how = (("each wall on its outer face, corner to corner: " if closed else "each outside wall read, along its middle, added up, as they do not all meet: ")
            + " and ".join(f"{metres:.2f} m x {tall:.3f} m high{f', {says}, {by}' if says else ''}" for (tall, says, by), metres in sorted(high.items(), key=lambda y: -y[1]))
            + "; no gable above that height is in it" + "".join(f"; not in it: {len(of)} wall{'s' * (len(of) > 1)}, {sum(of):.2f} m, {said}" for said, of in why.items()))
-    held, sources = tuple(o.id for o in m.openings.values() if o.wall in in_), (*(m.walls[i].source for i in in_), *(s for i in in_ for s in h.high.get(i, ())))
-    out = [Line(st, OUTSIDE_GROSS, "all", x.gross.total.number, "m2", _seen(x.gross.total.basis), in_, _once(sources),
+    held, tall = tuple(o.id for o in m.openings.values() if o.wall in in_), tuple(s for i in in_ for s in h.high.get(i, ()))
+    sources = (*(m.walls[i].source for i in in_), *tall)
+    out = [Line(st, OUTSIDE_GROSS, "all", x.gross.total.number, "m2", _seen(x.gross.total.basis, tall), in_, _once(sources),
                 f"{how}; openings not taken off" + (f"; the area less them waits for the size of {unsized_names(h, x.unsized)}" if x.unsized else ""))]
     if not x.unsized:
         off = x.gross.total.number - x.net.total.number
-        out.append(Line(st, OUTSIDE_NET, "all", x.net.total.number, "m2", _seen(x.net.total.basis), (*in_, *held), _once((*sources, *(m.openings[i].source for i in held))), f"{how}; " + (f"less {off:.2f} m2 for {len(held)} opening(s) held" if held else "no opening is held in it")))
+        out.append(Line(st, OUTSIDE_NET, "all", x.net.total.number, "m2", _seen(x.net.total.basis, tall), (*in_, *held), _once((*sources, *(m.openings[i].source for i in held))), f"{how}; " + (f"less {off:.2f} m2 for {len(held)} opening(s) held" if held else "no opening is held in it")))
     return out
 
 
-def _seen(basis: Basis) -> Basis:
+def _by(sources: Iterable[Source], measured: bool) -> Basis:
+    """An area by its heights: a person's word where all of them are, and no wall was read by eye. Else read by eye."""
+    return Basis.SAID if measured and eye.all_said(sources) else Basis.BY_EYE
+
+
+def _seen(basis: Basis, sources: Iterable[Source]) -> Basis:
     """A height was read by eye, or picked by the AI among the printed ones, which no fresh house has proved yet: so its line is never clear, and no answer to where the
     wall stops makes it better."""
-    return Basis.BY_EYE if basis in (Basis.ASSUMED, Basis.CALCULATED) else basis
+    return _by(sources, True) if basis in (Basis.ASSUMED, Basis.CALCULATED, Basis.SAID) else basis
 
 
 def _once(x: Iterable) -> tuple:

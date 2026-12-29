@@ -222,3 +222,33 @@ def test_stopping_early_gives_what_there_is_and_the_next_page_holds_it_too(job, 
     setting = json.loads(job[0].read_text())
     given = house.given(job[1]("whole.json", {"answers": answers}))[0]
     assert not an.play(house.pair(setting), house.questions(setting, {}), (), given)[1][-1].work.open
+
+
+def test_a_height_is_typed_beside_its_choice_and_a_wrong_one_is_not_taken(job, tmp_path: Path):
+    """W1.382."""
+    from bim.bimmodel import Basis
+    from tests.test_joblist_printed import PLACES, file, guess
+    setting = json.loads(job[0].read_text())
+    setting["heights"] = str(job[1]("heights.json", file((G, PLACES[G], guess(2.4, "Garage"))) | {"job": "drawn"}))
+    path = job[1]("house.json", setting)
+    text, data = made(path, tmp_path / "out")
+    (q,) = (q for q in data["questions"] if q["id"] == "height_none")
+    (p,) = q["places"]
+    assert [("takes" in c, c["key"]) for c in p["choices"]] == [(False, "so"), (True, "other"), (False, qs.UNKNOWN)] and "metres" in p["choices"][1]["then"]
+    moves = """
+press("Start");
+while (place() !== %s) answer();
+const type = v => { find(all.main, e => e.tag === "input" && e.inputMode === "decimal")[0].value = v; choose("other"); };
+const here = place();
+type("24"); out.wrong = [place() === here, words(find(all.main, e => e.className === "wrong")[0]), here in said];
+type("2550"); out.long = place() === here;
+type("2,55"); out.on = place() !== here;
+$("back").onclick(); out.back = find(all.main, e => e.tag === "input" && e.inputMode === "decimal")[0].value;
+type("2.55"); on(); out.table = words(all.main);
+""" % json.dumps(p["place"])
+    got = pressed(text, firsts(data) | {"ask 1": qs.UNKNOWN}, moves)
+    assert got["wrong"][0] and not got["wrong"][2] and "a room is 1.8 to 6 m high" in got["wrong"][1] and got["long"] and got["on"] and got["back"] == "2.55"
+    assert in_file(got)[p["place"]] == "other=2.55" and "Another height: 2.55 m" in got["table"]
+    house.main(path, tmp_path / "list", job[1]("answers.json", got["file"]))
+    out = json.loads((tmp_path / "list" / "list.json").read_text())
+    assert out["missed_marks"] == [] and Basis.SAID.value in next(x["how"] for x in out["lines"] if x["what"] == "Garage" and x["item"] == "Room wall area, less its doors")

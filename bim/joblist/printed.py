@@ -4,7 +4,7 @@ The AI picked each number by its id in two blind looks, and code read it. One th
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from bim.bimmodel import Basis, Source
@@ -117,14 +117,14 @@ def _rooms(i: Mapping) -> tuple[At, ...]:
     return tuple(At(x) if isinstance(x, str) else At(name, tuple(x)) for x, name in zip(refs, i.get("called") or [""] * len(refs), strict=True))
 
 
-def join(s: Storey, given: Sequence, find: Callable[[eye.Ref], list[str]], names: Mapping[str, Sequence[str]], plan: Source) -> Joined:
+def join(s: Storey, given: Sequence, find: Callable[[eye.Ref], list[str]], names: Mapping[str, Sequence[str]], plan: Source, said: Collection[str] = ()) -> Joined:
     """`given`: what a person gave by hand, which wins; `find`: the reading's rooms a name or a place means; `names`: those printed in each room.
-    `plan`: the storey's own sheet, for a ceiling whose sheet the looks do not name."""
+    `plan`: the storey's own sheet, for a ceiling whose sheet the looks do not name. `said`: the rooms whose height an answer gave: nothing here is about it."""
     whole, own = None, {}
     for x in (x for x in given if isinstance(x, eye.Height) and not x.of_walls and ROOM_H_M[0] <= x.number <= ROOM_H_M[1]):
         whole = whole if x.rooms else x
         own |= {i: x for ref in x.rooms for i in find(ref)}
-    out = _Rooms(s, find, names, set(names) if whole else set(own))
+    out = _Rooms(s, find, names, set(names) if whole else {*own, *said})
     heights = out.heights()
     twice: dict[tuple[eye.Height, eye.Height], list[str]] = {}
     for i in list(heights):

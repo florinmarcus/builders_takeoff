@@ -6,12 +6,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
-from bim.joblist.doubts import KINDS, US, Doubt
+from bim.bimmodel.room_rules import ROOM_H_M
+from bim.bimmodel.rules import STOREY_H_M
+from bim.joblist.doubts import KINDS, NONE_OVER, US, Doubt
 
 UNKNOWN = "unknown"
-SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall"
+SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL, HEIGHT = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall", "height"
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
     KEPT: "We write it down. We cannot work it into the numbers yet, so what was open stays open.",
@@ -20,8 +22,21 @@ THEN = {                                  # what the code does with an answer, a
     SHORTER: "That length comes off the skirting.",
     OTHER: "The list takes the second number.",
     LESS: "The other one comes off the length.",
+    HEIGHT: "Type the height in metres, and every wall that goes by it is worked out again. With no number we only write your answer down.",
     NO_WALL: "The wall comes out of every number, and the rooms beside it are found again without it.",
 }
+
+
+@dataclass(frozen=True)
+class Takes:
+    """A choice that can carry a height, metres: "key=2.550"."""
+    low: float
+    high: float
+    of: str                               # what is so high
+    way: str                              # from where to where
+
+
+ROOM, STOREY = Takes(*ROOM_H_M, "a room", "from floor to ceiling"), Takes(*STOREY_H_M, "a storey", "from floor to floor")
 
 
 @dataclass(frozen=True)
@@ -31,6 +46,8 @@ class Choice:
     does: str = KEPT
     name: str = ""                        # NAMES: what the room is called
     less: tuple[str, ...] = ()            # LESS: the walls that come off
+    takes: Takes | None = None            # the height it can carry
+    metres: float | None = None           # HEIGHT: the one it carries
     settles: tuple[str, ...] = ()         # other kinds of question that this answers too, for the same rooms
 
 
@@ -48,11 +65,11 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "words": ("We did not use these words on the plan. Is one of them a room's name?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, one is"))),
     "screen": ("What is this glass screen made of?", (C("frame", "Glass in a frame"), C("plain", "Glass with no frame"), C("out", "It is not in our price"))),
     "height_lost": ("The sheets print a height for a room or a storey we could not find by its name. Is it one of those we list?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, it is one of them"))),
-    "height_parts": ("The sheets give the parts of this open space different heights, or a height for one part only. Is it one height all over?", (C("one", "Yes, one height"), C("more", "No, it changes"))),
-    "height_unsure": ("We could not tell which printed number is the ceiling height of these rooms. Is it one of those we name?", (C("one", "Yes, one of them"), C("other", "No, another height"))),
-    "height_two": ("The sheets print two ceiling heights for these rooms. Which is right?", (C("first", "The first we name"), C("second", "The second"), C("other", "Another height"))),
-    "height_none": ("No ceiling height is printed for these rooms. How high are they?", (C("rest", "As high as the rest of the storey"), C("other", "Another height"))),
-    "level_unsure": ("We could not tell which printed levels are this storey's. Does a sheet print its floor level, or its height from floor to floor?", (C("yes", "Yes, a sheet does"), C("no", "No, none does"))),
+    "height_parts": ("The sheets give the parts of this open space different heights, or a height for one part only. Is it one height all over?", (C("one", "Yes, one height", takes=ROOM), C("more", "No, it changes"))),
+    "height_unsure": ("We could not tell which printed number is the ceiling height of these rooms. Is it one of those we name?", (C("one", "Yes, one of them", takes=ROOM), C("other", "No, another height", takes=ROOM))),
+    "height_two": ("The sheets print two ceiling heights for these rooms. Which is right?", (C("first", "The first we name", takes=ROOM), C("second", "The second", takes=ROOM), C("other", "Another height", takes=ROOM))),
+    "height_none": ("No ceiling height is printed for these rooms. How high are they?", (C("rest", "As high as the rest of the storey", takes=ROOM), C("other", "Another height", takes=ROOM))),
+    "level_unsure": ("We could not tell which printed levels are this storey's. Does a sheet print its floor level, or its height from floor to floor?", (C("yes", "Yes, a sheet does", takes=STOREY), C("no", "No, none does"))),
     "scrap": ("What is this small space?", (C("boxing", "A boxing, or nothing: leave it out", SETTLES), C("room", "A cupboard, or part of a room"))),
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
     "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (
@@ -97,7 +114,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "only_second": ("Only our second reading found this. Is it there?", (C("no", "No", SETTLES), C("yes", "Yes, it is there"))),
     "looked": ("Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
 }
-TAKEN = (C("so", "As high as we took them", SETTLES), C("other", "Another height"))
+TAKEN = (C("so", "As high as we took them", SETTLES), C("other", "Another height", takes=ROOM))
 ASSUMED = re.compile(r": [\d.]+ m is assumed, ")            # the heights step's own words
 PRINTED = re.compile(r'The sheet prints "(.*)" there\.$')
 
@@ -107,6 +124,8 @@ def choices(d: Doubt) -> tuple[Choice, ...]:
     out = ASKED[d.asks][1]
     if d.asks == "no_name" and (m := PRINTED.search(d.text)):
         return (C("printed", f'"{m[1]}", as printed there', NAMES, m[1]), *out[2:])
+    if d.asks == "level_unsure" and NONE_OVER in d.text:
+        return tuple(replace(c, takes=None) for c in out)
     return TAKEN if d.asks == "height_none" and ASSUMED.search(d.text) else out
 
 
@@ -138,11 +157,24 @@ WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top", 
 
 
 def pick(options: Sequence[Choice], key: str) -> Choice:
-    """The choice an answer names. An answer that is no choice is an error."""
+    """The choice an answer names, with the height it carries. An answer that is no choice, or whose number can be no height, is an error."""
+    key, carries, number = key.partition("=")
+    if carries:
+        return _high(next((c for c in options if c.key == key and c.takes), None), key, number)
     for c in (*options, DONT_KNOW):
         if c.key == key:
             return c
     raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
-__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "bare", "choices", "is_asked", "pick", "place", "reached"]
+def _high(c: Choice | None, key: str, number: str) -> Choice:
+    if c is None:
+        raise ValueError(f"{key + '=' + number!r} is no answer: {key!r} takes no height here")
+    if not re.fullmatch(r"\d+(\.\d+)?", number):
+        raise ValueError(f"{number!r} is no height: give it in metres, such as 2.4")
+    if not c.takes.low <= (metres := float(number)) <= c.takes.high:
+        raise ValueError(f"{metres:.3f} m can be no height {c.takes.way}: {c.takes.of} is {c.takes.low} to {c.takes.high} m high. Give it in metres, such as 2.4")
+    return replace(c, key=f"{key}={number}", words=f"{c.words}: {metres:.3f} m {c.takes.way}", does=HEIGHT, metres=metres)
+
+
+__all__ = ["ASKED", "DROPS", "HEIGHT", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "bare", "choices", "is_asked", "pick", "place", "reached"]

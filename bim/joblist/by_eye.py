@@ -13,7 +13,7 @@ from bim.bimmodel import Basis, Source
 from bim.bimmodel import geometry as g
 
 SQUARE = 0.02                             # two sides within about one degree of square
-EYE, CODE = "read by eye", "read by code"   # how the source of a height starts: by whom it was read
+EYE, CODE, SAID = "read by eye", "read by code", "said by the estimator"              # how the source of a height starts: by whom we know it
 Ref = str | tuple[float, float]           # a room: its name as printed, or a place in it, metres on the storey's plan
 
 
@@ -30,7 +30,19 @@ class Rise:
     """The storey's height from its floor to the floor above, as a sheet prints it, metres."""
     number: float
     source: Source
-    basis: Basis = Basis.BY_EYE           # or how code knows it, from the heights step
+    basis: Basis = Basis.BY_EYE           # or how code knows it, from the heights step; or said by the estimator
+    asked: str = ""                       # the question it answers
+
+
+@dataclass(frozen=True)
+class Said:
+    """A height a person gave in answer to a question of the list, metres: the question and the answer, in words."""
+    number: float
+    asked: str
+    words: str
+
+    def source(self, sheet: str, page: int) -> Source:
+        return Source(sheet, page, f"{SAID}: {self.words}")
 
 
 @dataclass(frozen=True)
@@ -57,7 +69,7 @@ class Height:
     rooms: tuple[Ref, ...] = ()
     of_walls: bool = False
     basis: Basis = Basis.BY_EYE           # or how code knows it, from the heights step
-    asked: str = ""                       # the question about an assumed one
+    asked: str = ""                       # the question about an assumed one, or the one it answers
 
 
 @dataclass(frozen=True)
@@ -85,9 +97,15 @@ class Bay:
 
 
 def by_whom(sources: Iterable[Source]) -> str:
-    """Who read a height with these sources, in words."""
-    code = {s.how.startswith(CODE) for s in sources}
-    return f"{EYE} or by code" if len(code) > 1 else CODE if code == {True} else EYE
+    """Who read a height with these sources, or said it, in words."""
+    who = {next((x for x in (CODE, SAID) if s.how.startswith(x)), EYE) for s in sources} or {EYE}
+    read = f"{EYE} or by code" if {EYE, CODE} <= who else next((x for x in (EYE, CODE) if x in who), "")
+    return " or ".join(x for x in (read, SAID if SAID in who else "") if x)
+
+
+def all_said(sources: Iterable[Source]) -> bool:
+    """Whether a person gave every height with these sources."""
+    return by_whom(sources) == SAID
 
 
 def is_room(ref: Ref, names: Sequence[str], loops: Sequence[Sequence[tuple[float, float]]]) -> bool:
@@ -184,4 +202,4 @@ def _five(w: dict, e: dict, b: Bay) -> tuple[dict, list]:
     return walls, path
 
 
-__all__ = ["CODE", "EYE", "Bay", "Ceiling", "Height", "Hole", "Level", "Ref", "Rise", "Top", "by_whom", "is_room", "outline", "wall_at", "with_bay"]
+__all__ = ["CODE", "EYE", "SAID", "Bay", "Ceiling", "Height", "Hole", "Level", "Ref", "Rise", "Said", "Top", "all_said", "by_whom", "is_room", "outline", "wall_at", "with_bay"]
