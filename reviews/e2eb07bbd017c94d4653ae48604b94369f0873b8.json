@@ -1,0 +1,53 @@
+{
+  "tree": "e2eb07bbd017c94d4653ae48604b94369f0873b8",
+  "head": "bcd39d6d139f54205a8b1a92c4d76081c1f74719",
+  "base": "1b71a5373cda8f7e7d71fa01272b3d5b75584ec1",
+  "branch": "claude/docs-measuring",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T07:28:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.311.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "problem": "The new line \"How high an inside wall is measured is answered (P351)\" overstates what is settled. Only one half of P351 is answered: studs and boards go to the wall's own top, finishes to the ceiling. P351 is still open in the parking lot, including Florin's question whether a wall between rooms of two heights goes up to the higher ceiling. measuring.md also says that wall \"still waits\". A new manager session would read P351 as closed and not put the question to Florin.",
+      "fix": "Say which half is answered and what is still open, for example: \"P351, half answered: studs and boards go to their own top, finishes to the ceiling ([how we measure](../architecture/design/measuring.md#inside-walls)). Still open: heights not yet read, and Florin's question on a wall between rooms of two heights.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "problem": "The new line \"How high an inside wall is measured is answered (P351)\" overstates what is settled. Only one half of P351 is answered: studs and boards go to the wall's own top, finishes to the ceiling. P351 is still open in the parking lot, including Florin's question whether a wall between rooms of two heights goes up to the higher ceiling. measuring.md also says that wall \"still waits\". A new manager session would read P351 as closed and not put the question to Florin.",
+          "fix": "Say which half is answered and what is still open, for example: \"P351, half answered: studs and boards go to their own top, finishes to the ceiling ([how we measure](../architecture/design/measuring.md#inside-walls)). Still open: heights not yet read, and Florin's question on a wall between rooms of two heights.\""
+        }
+      ],
+      "seconds": 20.9,
+      "tokens": {
+        "input": 146703,
+        "output": 3145
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 20.9,
+  "tokens": {
+    "input": 146703,
+    "output": 3145
+  }
+}
