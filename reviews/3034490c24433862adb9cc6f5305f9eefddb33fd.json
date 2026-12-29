@@ -1,0 +1,92 @@
+{
+  "tree": "3034490c24433862adb9cc6f5305f9eefddb33fd",
+  "head": "509a93644af83dfb67f944120ddfc096f3f2e999",
+  "base": "dfbbd99ac0f5b0ea99480ecb16ab934174c11537",
+  "branch": "claude/bim-w1.322",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T13:10:28Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.322.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_draft.py",
+      "problem": "No test checks that DraftLine.state gives 'Read by eye' or 'By your answer' (bim/draft/takeoff.py, `state`). The random-house test only asserts that In doubt or Waits matches having doubts. The workbook test compares the sheet with x.state itself. If the BY_EYE mapping broke, a size read by eye would be labelled 'No doubt found' (\"our code measured or counted it\") with every test still passing.",
+      "fix": "Add a drawn-case test on a line with no open doubt and no waiting question. With known=Basis.BY_EYE, assert state == dr.BY_EYE. With known=Basis.SAID, or with a settled doubt about its item, assert state == dr.SAID. For example, use dataclasses.replace on a list line and pass it through dr.draft."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/__init__.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/nrm.py",
+        "tests/test_draft.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_draft.py",
+          "problem": "No test checks that DraftLine.state gives 'Read by eye' or 'By your answer' (bim/draft/takeoff.py, `state`). The random-house test only asserts that In doubt or Waits matches having doubts. The workbook test compares the sheet with x.state itself. If the BY_EYE mapping broke, a size read by eye would be labelled 'No doubt found' (\"our code measured or counted it\") with every test still passing.",
+          "fix": "Add a drawn-case test on a line with no open doubt and no waiting question. With known=Basis.BY_EYE, assert state == dr.BY_EYE. With known=Basis.SAID, or with a settled doubt about its item, assert state == dr.SAID. For example, use dataclasses.replace on a list line and pass it through dr.draft."
+        }
+      ],
+      "seconds": 43.2,
+      "tokens": {
+        "input": 237153,
+        "output": 6466
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/review-file.md",
+        "architecture/flows.md",
+        "decisions/0140-the-draft-is-the-list-by-nrm-2-section.md",
+        "production/README.md",
+        "proto/w1272/house.py",
+        "proto/w1317/drawn.py",
+        "pyproject.toml",
+        "requirements/briefs/W1.317.md",
+        "requirements/briefs/W1.322.md",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.9,
+      "tokens": {
+        "input": 200527,
+        "output": 3866
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 69.2,
+  "tokens": {
+    "input": 437680,
+    "output": 10332
+  }
+}
