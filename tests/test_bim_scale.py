@@ -617,6 +617,17 @@ def test_the_next_plans_length_is_not_counted_with_this_drawings_two(tmp_path):
     assert "2 printed dimensions alone" in scale_on(sheet, tmp_path, (45, 60, 200, 190)).how
 
 
+def test_an_unfitting_length_up_the_side_does_not_vouch_for_two_of_the_next_drawings(tmp_path):
+    sheet = plan(across=None, up=None).chain(70, 66, [(60, "3000"), (84, "4200")])                                 # the plan above, at 1:50
+    assert scale_on(upright(sheet, 52, 80, 104.86, "7777"), tmp_path, (55, 75, 200, 175)).scale is None
+
+
+@pytest.mark.parametrize("numbers", [("3.5m", "3500"), ("3500", "3.5m")])
+def test_the_same_length_written_both_ways_keeps_each_its_own_rounding(tmp_path, numbers):
+    sheet = Sheet().house(60, 80, 100).words(360, 280, "1:100").chain(60, 74, [(35.4, numbers[0]), (35.4, numbers[1]), (23.0, "2300")])
+    assert "not checked" in scale_on(sheet, tmp_path).how                                      # "3500" on 35.4 mm is none of three: 1.1% off, and it has no 5 cm
+
+
 def test_lengths_with_an_m_count_among_three(tmp_path):
     sheet = upright(Sheet().house(60, 80, 100).chain(70, 74, [(83, "8.3m"), (30, "3.0m")]), 52, 80, 104.86, "10.5m").words(360, 280, "1:100")
     got = scale_on(sheet, tmp_path)

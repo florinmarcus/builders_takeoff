@@ -322,8 +322,9 @@ def _pasted(pdf: Path | str, page: int, box: Box) -> bool:
 def by_dimensions(sheet: LevelSheet, box: Box | None = None) -> tuple[float, str] | None:
     """The scale at which most printed dimensions fit the lines they lie along, and how many. `box`: only those that run beside it."""
     marks = [m for _, m in _lengths(sheet, box)]
-    read, rough = [(m.metres * 1000, m.hi - m.lo) for m in marks], {m.metres * 1000: rounding(m.text.text) * 1000 for m in marks}
-    votes = {r: [(v, n) for v, n in read if abs(v / r - n) <= max(AGREE * n, AGREE_MM, rough[v] / r)] for r in {standard(v / n, SAME) or v / n for v, n in read}}
+    read, rough = [(m.metres * 1000, m.hi - m.lo) for m in marks], [rounding(m.text.text) * 1000 for m in marks]
+    votes = {r: [(v, n) for (v, n), off in zip(read, rough, strict=True) if abs(v / r - n) <= max(AGREE * n, AGREE_MM, off / r)]
+             for r in {standard(v / n, SAME) or v / n for v, n in read}}
     if not votes:
         return None
     best = max(votes, key=lambda r: (len(votes[r]), standard(r, SAME) is not None, -r))
@@ -339,10 +340,7 @@ def by_dimensions(sheet: LevelSheet, box: Box | None = None) -> tuple[float, str
 def by_two(sheet: LevelSheet, may_be: Collection[float], box: Box | None = None) -> tuple[float, str] | None:
     """The one printed scale that two long lengths agree on, where none speaks for another. `box`: only those that run beside it, and one must run
     each way, as they may be the next drawing's."""
-    found = _lengths(sheet, box)
-    if box and {axis for axis, m in found if _long(m)} != {ACROSS, UP}:
-        return None
-    got = _pair(found, may_be)
+    got = _pair(_lengths(sheet, box), may_be, each_way=box is not None)
     return (got[0], f"{got[1]} printed dimensions alone") if got else None
 
 
@@ -350,15 +348,15 @@ def _round(sheet: LevelSheet, box: Box, by: float) -> LevelSheet:
     return _cut_to(sheet, (box[0] - by, box[1] - by, box[2] + by, box[3] + by))
 
 
-def _pair(found: Sequence[tuple[int, DimensionMark]], may_be: Collection[float]) -> tuple[float, int] | None:
-    says: dict[float, set[float]] = {}                        # a printed scale: the lengths that fit it
-    for _, m in found:
+def _pair(found: Sequence[tuple[int, DimensionMark]], may_be: Collection[float], each_way: bool) -> tuple[float, int] | None:
+    says: dict[float, dict[float, int]] = {}                  # a printed scale: the lengths that fit it, and the way each runs
+    for axis, m in found:
         v, n = m.metres * 1000, m.hi - m.lo
         fit = [s for s in may_be if abs(v / s - n) <= max(AGREE * n, AGREE_MM, rounding(m.text.text) * 1000 / s)]
         if _long(m) and len(fit) == 1:
-            says.setdefault(fit[0], set()).add(v)
-    (s, agree), = says.items() if len(says) == 1 else [(None, ())]
-    return (s, len(agree)) if len(agree) >= PAIR else None
+            says.setdefault(fit[0], {})[v] = axis
+    (s, agree), = says.items() if len(says) == 1 else [(None, {})]
+    return (s, len(agree)) if len(agree) >= PAIR and (not each_way or len(set(agree.values())) == 2) else None
 
 
 def _long(m: DimensionMark) -> bool:
