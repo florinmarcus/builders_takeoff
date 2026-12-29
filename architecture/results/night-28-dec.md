@@ -365,3 +365,20 @@ is off by 0 to 5% on five known houses and 9% on F-007. Then the AI picked the l
 30 boxes on public pages of 16 applications, 8 of them scans. Asked about on 8 of 15 plans (mark: 6) and 4 boxes missed, cut or shared (mark: 1): **both missed**. The other two, nothing wrong left unasked
 in the names or the scales, **wait for Florin's 30 answers**, about 10 minutes. The picks stay sealed, so these counts are from the night's log.
 [The marks and what it cannot show](outside-and-openings.md#the-ai-names-drawings-on-30-fresh-public-pages).
+
+## Are we fitted to the houses we know? A red team, 29 Dec
+
+Two checkers, one on the results and one on the code. No holdout job was opened. No person checked; the truth in the table is an AI's.
+
+| Rooms within 5% | Right |
+|---|---|
+| known houses | 112 of 149, 75% |
+| unseen buildings, all | 34 of 69, 49% |
+| of them new houses | 11 of 14, and 0 of 5 on a sheet read at half size |
+| of them altered buildings | 23 of 50 |
+
+- **How we built:** of 29 pieces of work, 10 came from one house, 7 from two and 11 from three or more. None was accepted on a house wholly unseen.
+- **The limits are not tuned:** each moved by 20% either way changes about 1% of the floor area on six floors, and 2 of 83 doors at most.
+- **The drawing styles and words are:** walls filled solid, doors drawn part open, schedule headings, room names with a size (P386 to P388), every wall "existing" (P363).
+- **Verdict: partly fitted.** A new house will mostly give questions; some doors are missed in silence.
+- **Cannot show:** how a new architect's drawings come out. That is what [the blind test](../design/evals.md#which-jobs-may-we-tune-on) is for.
