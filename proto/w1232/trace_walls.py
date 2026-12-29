@@ -14,18 +14,59 @@ from pathlib import Path
 
 PROMPTS = Path(__file__).parent / "prompts"          # a prompt changed is a new version, never an edit
 NOW = "v2"                                           # v1: W1.232 to W1.241; v2: W1.242
+TIME_S = 1700                                        # how long one call may take
 LABELS = {"outside wall", "inside wall", "not a wall"}
 
 
+class NotRead(Exception):
+    """The call gave no answer that is one JSON object."""
+
+
 def once(run: Path, prompt: str, model: str, name: str) -> dict:
+    """One call, for `ask` alone: any other caller would stop with a traceback where the answer cannot be read."""
     cmd = ["claude", "-p", "--settings", '{"disableAllHooks": true}', "--setting-sources", "", "--tools", "Read",
            "--model", model, "--output-format", "json", prompt]
-    r = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1700,
-                       check=False)
-    (run / f"{name}_raw.json").write_text(r.stdout)
-    text = json.loads(r.stdout)["result"]
-    got = json.loads(text[text.index("{"):text.rindex("}") + 1])
-    (run / f"{name}.json").write_text(json.dumps(got, indent=1))
+    saved, raw = run / f"{name}.json", run / f"{name}_raw.json"
+    for old in (saved, raw):                                    # an answer of an earlier run never stands in for this one
+        old.unlink(missing_ok=True)
+    try:
+        r = subprocess.run(cmd, cwd=run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=TIME_S, check=False)
+    except subprocess.TimeoutExpired:
+        raw.write_text("")
+        raise NotRead(f"the call failed: no answer in {TIME_S} seconds") from None
+    except OSError as x:
+        raw.write_text("")
+        raise NotRead(f"the call failed: it did not start ({type(x).__name__})") from None
+    raw.write_text(r.stdout)
+    got = one_object(said(r.stdout, r.returncode))
+    saved.write_text(json.dumps(got, indent=1))
+    return got
+
+
+def said(printed: str, ended: int) -> str:
+    """The text of the answer, out of what the call printed."""
+    try:
+        whole = json.loads(printed)
+    except ValueError:
+        whole = None
+    if ended or (isinstance(whole, dict) and whole.get("is_error")):
+        raise NotRead(f"the call failed (it ended with {ended})")
+    if not isinstance(whole, dict) or not isinstance(whole.get("result"), str):
+        raise NotRead("the call gave nothing that holds an answer")
+    return whole["result"]
+
+
+def one_object(text: str) -> dict:
+    """The one JSON object of an answer; words round it with no brace are let be. Of two, code never takes one: which is meant is for the AI to say."""
+    start = text.find("{")
+    if start < 0:
+        raise NotRead("no JSON object in the answer")
+    try:
+        got, end = json.JSONDecoder().raw_decode(text, start)
+    except ValueError as x:
+        raise NotRead(f"no JSON object that can be read in the answer ({x})") from None
+    if set("{}") & set(text[end:]):
+        raise NotRead("more than one JSON object in the answer, or a brace after it: give one object, with nothing after it")
     return got
 
 
@@ -36,20 +77,40 @@ def wrong(said: Mapping[str, str | None], ids: Iterable[str], words: set[str] | 
     return "; ".join(f"{k}: {', '.join(sorted(v))}" for k, v in faults.items() if v) or None
 
 
+def lacks(*parts: str) -> Callable[[dict], str | None]:
+    """For `ask`, where the answer has no ids to check: which of its parts are not there."""
+    return lambda got: ", ".join(f"no {p!r}" for p in parts if p not in got) or None
+
+
 def ask(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None]) -> dict:
-    """An answer that is refused is asked for once more, with why; refused again, the step stops. The first stays as NAME_refused."""
+    """An answer that is refused, or cannot be read, is asked for once more, with why; a second fault stops the step. The first stays as NAME_refused."""
     kept = {run / f"{name}{end}.json": run / f"{name}_refused{end}.json" for end in ("", "_raw")}
     for old in kept.values():
         old.unlink(missing_ok=True)
-    got = once(run, prompt, model, name)
-    if why := refused(got):
+    got, why = _tried(run, prompt, model, name, refused)
+    if why:
         print(f"{name}: asked twice, the first answer is refused: {why}")
         for now, old in kept.items():
-            now.rename(old)
-        got = once(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name)
-        if why := refused(got):
+            if now.exists():
+                now.rename(old)
+        if got is None:                                         # nothing to keep but why; doors.py and openings.py count the calls by this file
+            (run / f"{name}_refused.json").write_text(json.dumps({"not_read": why}, indent=1))
+        got, why = _tried(run, f"{prompt}\n\nAn earlier answer to this was refused: {why}. Answer all of it again.", model, name, refused)
+        if why:
             raise SystemExit(f"{name}: the answer is refused twice: {why}")
     return got
+
+
+def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None]) -> tuple[dict | None, str | None]:
+    """One call: the answer, where it could be read, and why it is refused."""
+    try:
+        got = once(run, prompt, model, name)
+    except NotRead as x:
+        return None, str(x)
+    try:
+        return got, refused(got)
+    except (KeyError, TypeError, AttributeError, ValueError) as x:      # the check itself stumbles over it
+        return got, f"not in the shape asked for ({type(x).__name__}: {x})"
 
 
 if __name__ == "__main__":
@@ -59,7 +120,7 @@ if __name__ == "__main__":
     ap.add_argument("--prompt", default=NOW)
     a = ap.parse_args()
     strips = [s["id"] for s in json.loads((a.run / "found.json").read_text())["strips"]]
-    got = ask(a.run, (PROMPTS / f"trace_walls.{a.prompt}.md").read_text(), a.model, "trace", lambda x: wrong(x["H"], strips, LABELS, every=False))
+    got = ask(a.run, (PROMPTS / f"trace_walls.{a.prompt}.md").read_text(), a.model, "trace", lambda x: lacks("walls", "piers", "doubts")(x) or wrong(x["H"], strips, LABELS, every=False))
     unsaid = [i for i in strips if i not in got["H"]]     # on a dense sheet ids hide under one another: no wall until said
     (a.run / "strips_not_labelled.json").write_text(json.dumps(unsaid))
     print(f"{len(unsaid)} of {len(strips)} strips not labelled, so not offered: {unsaid}")

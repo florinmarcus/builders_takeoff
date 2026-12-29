@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "w1232"))
+from trace_walls import ask, wrong
 
 PROMPT = """You label a building plan for an estimator. In ./pictures: plan_r*_c*.png are overlapping tiles of one plan
 sheet; legend.png its wall types legend; context.png the same floor's general plan; sections.png sections through it.
@@ -53,16 +56,7 @@ def main() -> None:
     measured = json.loads((a.run / "measured.json").read_text())
     chains = "\nPrinted height chains on sections.png (parts top down; place in % of the sheet from its top left):\n" + \
         "\n".join(f"- {v['id']}: {v['parts_mm_top_down']} at {v['at_percent_of_sheet']}" for v in measured["heights"])
-    cmd = ["claude", "-p", "--settings", '{"disableAllHooks": true}', "--setting-sources", "", "--tools", "Read",
-           "--model", a.model, "--output-format", "json", PROMPT + chains]
-    r = subprocess.run(cmd, cwd=a.run, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=1500)
-    (a.run / "labels_raw.json").write_text(r.stdout)
-    text = json.loads(r.stdout)["result"]
-    got = json.loads(text[text.index("{"):text.rindex("}") + 1])
-    want = {c["id"] for c in measured["candidates"]}
-    if set(got["C"]) != want:
-        raise SystemExit(f"labels for {sorted(set(got['C']) ^ want)} missing or unknown")
-    (a.run / "labels.json").write_text(json.dumps(got, indent=1))
+    got = ask(a.run, PROMPT + chains, a.model, "labels", lambda x: wrong(x["C"], (c["id"] for c in measured["candidates"])))
     print(f"{len(got['C'])} candidates, {len(got['G'])} gaps labelled; {len(got['missed'])} missed, "
           f"{len(got['beside'])} beside")
 
