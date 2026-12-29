@@ -138,6 +138,9 @@ The rules: [a ceiling's level](../design/heights.md#a-ceilings-level) and one st
 
 - By that question F-005's first floor loses its floor to floor (2.8 m): it ends on one of the two levels.
 - **So the way "a level less a level" gives no sure height on any known house**, and what makes one sure stands on drawn cases alone. No look ever used it.
+- F-005 has two questions in all, one before: the other is about ground floor rooms. None of the 54 saved heights with layers taken off starts from a level, so that rule stands on drawn cases too.
+- The replay ran on the code before the last mend (every word with the ceiling's has to be one we know). It was not run again: that mend only looks at levels that name a ceiling, or have layers taken off, and mark b) and
+  the line above say no saved answer has one.
 
 ## Not done
 

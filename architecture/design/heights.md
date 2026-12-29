@@ -5,7 +5,7 @@ wall finishes wait for them ([the list, wall areas](quantities.md#wall-areas)).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader, a whole job](bim-reader-job.md#5-heights) → **this page**. Code:
 > `bim/reader/job/heights/`; run by a Claude session: `proto/w1332/`. Built on [the level finders](bim-reader-job.md#level-finders-as-built-w1230).
-> Why: [ADR 0147](../../decisions/0147-ceiling-heights-are-picked-by-id-in-two-blind-looks.md), [ADR 0157](../../decisions/0157-a-level-is-a-ceilings-only-where-words-say-so.md).
+> Why: [ADR 0147](../../decisions/0147-ceiling-heights-are-picked-by-id-in-two-blind-looks.md), [ADR 0161](../../decisions/0161-a-level-is-a-ceilings-only-where-words-say-so.md).
 
 ## The picture
 
