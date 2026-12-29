@@ -84,6 +84,21 @@ def test_a_stair_below_with_none_here_is_a_question_too_where_the_two_plans_cann
     assert holes == [] and len(asked) == 1 and "on that plan" in asks(m, asked)[0]
 
 
+def test_something_that_is_no_stair_does_not_answer_for_the_stair_below():
+    m = house()
+    here = [replace(stair(), stair=None, is_stair=False, outline_sure=False, doubts=(ROW,))]
+    holes, asked = offer(m, "01", here, EYE, Below("00", [stair()], None))
+    assert holes == [] and [w for w in ("Is this a stair?", "on that plan") if any(w in c for c in asks(m, asked))] == ["Is this a stair?", "on that plan"]
+
+
+def test_a_well_that_does_not_lie_on_the_outline_is_a_question_and_no_hole():
+    m = house()
+    f = stair(DX + 0.5)
+    off = replace(f, stair=replace(f.stair, well=((DX + 1.6, 1.0), (DX + 1.8, 1.0), (DX + 1.8, 2.0), (DX + 1.6, 2.0))))
+    holes, asked = offer(m, "01", [off], EYE, LOW)
+    assert holes == [] and "space between its flights could not be measured" in asks(m, asked)[0]
+
+
 def test_on_the_lowest_storey_no_stair_makes_a_hole_and_one_not_sure_is_asked_about():
     m = house()
     assert offer(m, "00", [stair()], EYE, None) == ([], [])

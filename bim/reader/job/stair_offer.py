@@ -52,7 +52,7 @@ def offer(model: BimModel, storey: str, here: Sequence[Found], source: Source, b
                 holes.append(got.id)
             else:
                 ask(f"A stair: its opening in this floor was refused: {got.message}", at)
-    if below and below.shift is None and not here:
+    if below and below.shift is None and not any(f.is_stair for f in here):
         for u in below.found:
             if u.is_stair and u.stair:
                 x, y = u.stair.middle
