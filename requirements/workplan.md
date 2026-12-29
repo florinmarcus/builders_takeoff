@@ -112,7 +112,7 @@ becomes a question.
 | W1.325 | W1.318's openings, its open review points mended: 148 of 156 held on five known houses, the mark is 95% | developer | running (29 Dec) |
 | W1.326 | The stair, second way: code offers the lines, the AI says by id which are treads, code measures | developer | running (29 Dec) |
 | W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |
-| W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
+| W1.328 | Inside doors drawn without a usual swing: two jambs and a sign ([brief](briefs/W1.328.md), ADR 0144). Known houses: 105 / 107 of 114 held, before 94 / 96; of those missed before 55% / 61% found, the mark is 70% ([result](../architecture/results/inside.md#result-of-openings-between-two-jambs)) | developer | this change (29 Dec) |
 | W1.329 | The six steps say where we are | manager | done (29 Dec): PR #241 |
 | W1.330 | The roof, third way: join the pieces of a side, an id for every line, the pitch off any sheet (P354, P355) | developer | started (29 Dec) |
 | W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
