@@ -111,12 +111,15 @@ def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
 def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     """The lines a doubt reaches: those on its elements; and where it finds none, or more may be there, the storey's total, or every line of an item with none."""
     out, k = [], KINDS[d.kind]
+    walls_only = k.by_room and d.about and all(i in h.model.walls for i in d.about) and any(r.storey == d.storey for r in h.model.rooms.values())
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         on = {i for i in d.about if i in h.model.rooms} if k.by_room and item in ROOM else set(d.about)
         hit = [x for x in here if d.storey in d.about or on & set(x.elements)]
-        if k.by_room and (item in k.named_on and out or item not in ROOM and not hit):
-            continue                                          # on the floor only where no wall area is listed at all; and no wall goes by it
+        if k.by_room and (item == FLOOR and out or item not in ROOM and not hit):
+            continue                                          # on the floor only where it stands on nothing else; and no wall goes by it
+        if walls_only and item in ROOM:
+            continue                                          # every room there has its height: no wall area of a room is missing
         family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS), (*OUTSIDE_AREAS, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
         rooms = [i for i in d.about if i in h.model.rooms]
         settled = (rooms and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms)) or (item in OUTSIDE_AREAS and any(i in h.model.openings for i in d.about)) or any(

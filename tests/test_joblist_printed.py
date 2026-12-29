@@ -319,8 +319,8 @@ def test_a_house_has_one_question_a_cause_and_each_room_one():
     of = pr.storeys(got, [G, F])
     w = run([hd.Reading(st, a, d.doors(), 50, "P-1", printed=of[st]) for st, a in ((G, d.ground()), (F, d.upper()))])
     ids = [q.id for q in w.questions if q.id in STEP]
-    assert sorted(ids) == ["height_none", "height_two", "height_unsure"] and len(asks(w, "height_none").spots) == 2
-    about = [i for x in w.both[0].doubts if x.kind in STEP for i in x.about]
+    assert sorted(ids) == ["height_two", "height_unsure"] and len(asks(w, "level").spots) == 2      # no height on either storey: what is not printed is in its one question
+    about = [i for x in w.both[0].doubts if x.kind in (*STEP, "level") for i in x.about if i in w.both[0].model.rooms]
     assert len(about) == len(set(about)) == 5                 # the open space, asked of twice by the step, once
     both = next(t for k, t in said(w.both[0], *STEP) if k == "height_unsure")
     assert "of Kitchen: 2.4 or 2.5" in both and "printed for Dining Room" in both
@@ -347,7 +347,7 @@ def test_a_room_not_found_that_the_step_assumes_or_asks_about_has_one_question()
     held = one(file((G, at, guess(2.4, "Study"))))
     assert [k for k, _ in said(held, *STEP)] == ["height_lost"] and "assumed, for Study" in said(held, *STEP)[0][1]
     held = one(file((G, at, {"asked": [Asked(NOT_PRINTED, ("Study", "Garage"), ""), Asked(NOT_SURE, ("Den",), "")]})))
-    assert sorted(k for k, _ in said(held, *STEP)) == ["height_lost", "height_none"] and "for Study, Den" in said(held, "height_lost")[0][1]
+    assert sorted(k for k, _ in said(held, *STEP)) == ["height_lost"] and len(said(held, "level")) == 1 and "for Study, Den" in said(held, "height_lost")[0][1]
 
 
 def test_a_doubt_about_the_levels_is_one_question_with_the_one_on_where_the_walls_stop():
@@ -403,11 +403,12 @@ def test_whatever_the_step_says_each_assumed_height_has_one_question_and_no_line
     before, w = run(read()), run(reading(ground(**s)))
     held = w.both[0]
     for r in held.model.rooms.values():
-        about = [x for x in held.doubts if x.kind in STEP and r.id in x.about]
+        about = [x for x in held.doubts if x.kind in (*STEP, "level") and r.id in x.about]
         assert len(about) == (1 if r.height.basis in (Basis.ASSUMED, Basis.MISSING) else 0)
     was = {x.key: x.clear for x in before.lines}
     assert not [x.key for x in w.lines if x.clear and not was.get(x.key, False)]
-    assert not said(held, "level")
+    some = any(r.height.number for r in held.model.rooms.values())
+    assert len(said(held, "level")) <= (not some)             # the storey's one question only where it has no height at all
 
 
 # ---- the command ---------------------------------------------------------------------------------------------
@@ -447,5 +448,5 @@ def test_the_counts_of_a_known_house_are_numbers_and_name_no_room(tmp_path: Path
     low, up = json.loads(out.removeprefix("drawn "))["storeys"]
     assert low["height"] == {"dimensioned": 2, "assumed": 1} and low["asked"] == {"height_none": 1}      # the height by hand is left out
     assert low["items"]["room walls"]["lines"] == 3 and low["items"]["room walls"]["question"] >= 1
-    assert up["height"] == {"missing": 2} and up["asked"] == {"height_unsure": 1, "level": 1} and up["items"]["room walls"]["lines"] == 0
+    assert up["height"] == {"missing": 2} and up["asked"] == {"height_unsure": 1, "level": 1} and up["no height"]["walls"] and not up["no height"]["rooms in no question"] + up["no height"]["walls in no question"] and up["items"]["room walls"]["lines"] == 0
     assert not any(word in out for word in ("Kitchen", "Garage", "Landing", "S-1", G))

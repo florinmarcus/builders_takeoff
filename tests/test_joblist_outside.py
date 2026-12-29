@@ -18,6 +18,7 @@ from tests import joblist_house as d
 from tests import test_outer_face as face
 from tests.test_joblist_answers import read, run
 from tests.test_joblist_doubts import F, G, house, one, random_storey
+from tests.test_joblist_heights import without
 
 SECTION, OTHER = Source("S-1", 3, "read by eye: levels"), Source("S-2", 1, "read by eye: levels")
 OUTSIDE = (li.OUTSIDE_GROSS, li.OUTSIDE_NET)
@@ -203,7 +204,7 @@ def test_on_floors_drawn_at_random_levels_add_the_two_lines_and_move_no_other(se
     a, *_ = random_storey(random.Random(seed))
     was, held = li.lines(house(a, a)), house(a, a, seen_g=[level(0.0)], seen_f=[level(3.0)])
     now = li.lines(held)
-    assert [x for x in now if x.item not in OUTSIDE] == was
+    assert [without(x) for x in now if x.item not in OUTSIDE] == [without(x) for x in was]
     assert area(held)[li.OUTSIDE_GROSS].quantity == pytest.approx(next(x.quantity for x in was if (x.storey, x.item) == (G, li.ROUND)) * 3.0)
 
 

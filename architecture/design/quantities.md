@@ -256,11 +256,29 @@ flowchart TD
 | levels not sure (no room) | `level_unsure` | does a sheet print them? Where the outside walls are asked about already, that question says it instead |
 
 - **One question a cause** for the house; its places are the rooms, those with the same words together. A room the step asks about twice, as an open space of two names, has one.
-- **It is not asked under "what heights does this storey have?" as well.** That stays for rooms nobody said anything of.
+- **It is not asked under the storey's one question as well** ([below](#no-height-one-question)). That is for what no other question names.
 - **What it reaches**: the walls of that room, and the inside and outside walls that go by its height. The next room keeps its own state. Where no wall area is listed at all, it stands on the room's floor line, so that it is still asked.
 - **An assumed height is never better than assumed** until its question is answered; then the line is "read by eye", never clear. A space with a sure and an assumed name of one height is assumed.
 - **Refused**: an assumed height the step asks nothing about, and a file from before W1.378, which does not say what it asks. `proto/w1332/heights.py --only settle` writes it again, without the AI.
 - An answer with a number is the height, and all that hangs on it is worked out again ([an answered height](questions.md#an-answered-height), W1.382).
+
+<a id="no-height-one-question"></a>
+
+### One question for what has no height (W1.390, [ADR 0184](../../decisions/0184-one-question-a-storey-for-what-has-no-height.md))
+
+```mermaid
+flowchart TD
+    a["a room or a wall<br/>with no height"] --> o{"does another question<br/>of a height name it?"}
+    o -- yes --> t["that one asks"]
+    o -- no --> s["the storey's one question, level:<br/>one height for all we mark?"]
+    s -- "a number" --> r["the height of its rooms;<br/>the walls go by them"]
+    s -- "no number" --> w["it waits, and the lines say so"]
+```
+
+- **Every room and wall that waits is named**: the rooms, the inside walls, and the outside walls where the storey has no height at all. Where it has some, `wall_wait` asks about the inside walls. `outside_wait` only says which outside walls wait, and asks nothing (P900).
+- **A storey with no height at all asks once.** What the heights step calls "not printed" goes into this question. One with numbers to pick from (`height_unsure`, `height_two`, `height_parts`) stays its own; if such questions hold every room, the first of them names the walls too.
+- **It stands on** the length lines of the walls, which stay as sure as they were, and on every area that has a number there. "Not measured" says beside which rooms the inside walls stand, in metres.
+- **A storey with no room held** is asked too, but takes no number: there is no room to give it to. The same where every room has its height and only outside walls wait, as under a sloping ceiling.
 
 <a id="questions-put-to-the-estimator"></a>
 

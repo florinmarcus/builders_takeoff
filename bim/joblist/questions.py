@@ -69,6 +69,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "height_unsure": ("We could not tell which printed number is the ceiling height of these rooms. Is it one of those we name?", (C("one", "Yes, one of them", takes=ROOM), C("other", "No, another height", takes=ROOM))),
     "height_two": ("The sheets print two ceiling heights for these rooms. Which is right?", (C("first", "The first we name", takes=ROOM), C("second", "The second", takes=ROOM), C("other", "Another height", takes=ROOM))),
     "height_none": ("No ceiling height is printed for these rooms. How high are they?", (C("rest", "As high as the rest of the storey", takes=ROOM), C("other", "Another height", takes=ROOM))),
+    "level": ("We read no ceiling height here, so the walls have no area yet. Is it one height for all we mark?", (C("one", "Yes, one height", takes=ROOM), C("more", "No, they differ"))),
     "level_unsure": ("We could not tell which printed levels are this storey's. Does a sheet print its floor level, or its height from floor to floor?", (C("yes", "Yes, a sheet does", takes=STOREY), C("no", "No, none does"))),
     "scrap": ("What is this small space?", (C("boxing", "A boxing, or nothing: leave it out", SETTLES), C("room", "A cupboard, or part of a room"))),
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
@@ -124,7 +125,7 @@ def choices(d: Doubt) -> tuple[Choice, ...]:
     out = ASKED[d.asks][1]
     if d.asks == "no_name" and (m := PRINTED.search(d.text)):
         return (C("printed", f'"{m[1]}", as printed there', NAMES, m[1]), *out[2:])
-    if d.asks == "level_unsure" and NONE_OVER in d.text:
+    if (d.asks == "level_unsure" and NONE_OVER in d.text) or (d.asks == "level" and not any(i.startswith("R") for i in d.about)):      # no room to give it to
         return tuple(replace(c, takes=None) for c in out)
     return TAKEN if d.asks == "height_none" and ASSUMED.search(d.text) else out
 
@@ -153,7 +154,7 @@ def bare(words: str) -> str:
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top", "level_unsure")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top", "level", "level_unsure")                        # or of a storey
 
 
 def pick(options: Sequence[Choice], key: str) -> Choice:

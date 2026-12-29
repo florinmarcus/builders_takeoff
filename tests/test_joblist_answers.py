@@ -65,7 +65,7 @@ def test_every_kind_says_who_can_answer_it_and_every_kind_that_is_asked_has_its_
         assert {c.does for c in choices} <= set(qs.THEN)
 
 
-@pytest.mark.parametrize(("kind", "need"), [("level", "Outside walls, area (brick, block, cladding)"), ("stair", "Stairs, balustrades, lift")])
+@pytest.mark.parametrize(("kind", "need"), [("stair", "Stairs, balustrades, lift")])
 def test_what_is_ours_to_build_is_never_asked_and_stands_on_the_not_measured_page(kind, need):
     a = d.upper()
     a["rooms"]["R1"]["ceiling"] = "none"
@@ -215,7 +215,7 @@ def test_the_question_that_can_change_most_lines_comes_first_and_one_that_change
     a = printed(d.ground(), ("Lift", 6.5, 3.0))
     a["rooms"]["R2"]["names"], a["names_read"] = [], a["names_read"][:2] + a["names_read"][3:]
     w = run(read(a, d.doors(CHECK)), asks=[ask(1, ak.APART, "in", rooms=((G, "Garage"),))])
-    assert [q.id for q in w.open] == ["ask 1", "lift_in", "door", "ceiling", "no_name", "open_plan", "type", "finish", "status"]
+    assert [q.id for q in w.open] == ["ask 1", "lift_in", "door", "ceiling", "no_name", "open_plan", "level", "type", "finish", "status"]
     assert {q.id for q in w.open[-2:]} == {"finish", "status"} and all(not q.lines for q in w.open[-2:])
 
 

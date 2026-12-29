@@ -22,6 +22,7 @@ from tests import joblist_house as d
 
 SEEN = Source("S-1", 1, "read by eye: a section")
 G, F = "Ground floor", "First floor"
+NO_HEIGHT = [("Inside walls that wait for a height, area", st) for st in (G, F)]
 DIFFER = text("differ")
 HELD: list[h.Held] = []                                       # the last run's, for what is asked of more than its lines
 
@@ -282,7 +283,7 @@ def test_a_door_with_no_width_is_counted_and_the_skirting_beside_it_is_named():
     x = get(got, G, li.INSIDE_DOOR)
     assert (x.quantity, x.what, x.basis) == (1, "single leaf width not read, 2040 mm high", Basis.ASSUMED) and text("no_width") in x.questions
     assert [y.what for y in got if y.item == li.PERIMETER and y.storey == G] == ["Utility", li.TOTAL]
-    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Kitchen + Dining Room (one open space)", G), ("Skirting: Garage", G), (li.DOORWAY, G)]
+    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Kitchen + Dining Room (one open space)", G), ("Skirting: Garage", G), (li.DOORWAY, G), *NO_HEIGHT]
 
 
 def test_a_ceiling_only_the_plan_calls_flat_is_a_question_too():
@@ -520,7 +521,7 @@ def test_a_hole_read_by_eye_comes_off_the_floor_and_the_ceiling_below():
 def test_a_room_all_open_above_has_no_ceiling_line_and_is_named():
     m, got = lines(readings(seen_f=[eye.Hole("Landing", (2.0, 2.0), SEEN, (0.0, 6.0))]))
     assert not [x for x in got if x.item == li.CEILING and x.what == "Utility"] and get(got, G, li.FLOOR, "Utility").quantity == pytest.approx(4.0)
-    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Ceiling: Utility", G)]
+    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Ceiling: Utility", G), *NO_HEIGHT]
     assert next(q.elements for q in m.questions.values() if q.cause == text("all_open")) == ("R2",)
     assert all("R2" not in q.elements for q in m.questions.values() if q.cause == text("ceiling"))
 
@@ -651,7 +652,7 @@ def test_no_skirting_in_a_wet_room_is_left_out_by_name():
     _, got = answers(q2="not wet")
     assert not [x for x in got if x.item == li.PERIMETER and x.what == "Bathroom"]
     assert get(got, F, li.PERIMETER, li.TOTAL).quantity == pytest.approx(22.0)
-    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Bathroom", F)]
+    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Bathroom", F), *NO_HEIGHT]
     behind = get(answers(q2="not wet, not behind units")[1], G, li.PERIMETER, OPEN)
     assert text("units") in behind.questions and behind.basis is Basis.ASSUMED
 
@@ -712,7 +713,7 @@ def test_skirting_left_out_by_a_guess_is_listed_apart_and_the_total_waits():
     x, total = get(got, F, li.PERIMETER, "Bathroom"), get(got, F, li.PERIMETER, li.TOTAL)
     assert x.apart and x.waits == (2,) and x.quantity == pytest.approx(17.8)
     assert total.quantity == pytest.approx(22.0) and total.waits == (2,) and "Bathroom, 17.80 m" in total.how
-    assert needs.left_out(HELD[-1]) == []
+    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == NO_HEIGHT
 
 
 def test_a_ceiling_the_estimator_called_flat_is_said_not_drawn():

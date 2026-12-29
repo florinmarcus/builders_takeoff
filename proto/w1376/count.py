@@ -16,6 +16,8 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.bimmodel import Basis
 from bim.joblist import answers as an
 from bim.joblist import lines as li
+from bim.joblist.held import OF_HEIGHT
+from bim.joblist.questions import is_asked
 from proto.w1272 import house as command
 
 ITEMS = {"room walls": li.ROOM_WALLS, "inside walls, gross": li.WALL_GROSS, "outside walls, gross": li.OUTSIDE_GROSS, "ceilings": li.CEILING}
@@ -41,7 +43,21 @@ def count(house: dict) -> dict:
             here = [x for x in w.lines if x.storey == s["name"] and x.item == item and x.what != li.TOTAL]
             items[name] = {"lines": len(here), "question": sum(x.basis is Basis.ASSUMED for x in here), "sum": round(sum(x.quantity for x in here), 2)}
         out["storeys"].append({"rooms": len(rooms), "height": {b.value: n for b in Basis if (n := sum(r.height.basis is b for r in rooms))}, "items": items,
-                               "asked": {k: n for k in STEP if (n := sum(d.kind == k for d in doubts))}})
+                               "asked": {k: n for k in STEP if (n := sum(d.kind == k for d in doubts))}, "no height": waiting(w, s["name"])})
+    return out
+
+
+def waiting(w: an.Work, storey: str) -> dict[str, int]:
+    """What has no height in either reading, and what of it no question to a person names (W1.390). Outside walls we only say of that they wait (`outside_wait`) are counted apart."""
+    out = {"rooms": 0, "walls": 0, "rooms in no question": 0, "walls in no question": 0, "outside walls said to wait, not asked": 0}
+    for held in w.both:
+        named = {i for d in held.doubts if d.storey == storey and d.kind in (*OF_HEIGHT, "wall_wait") and is_asked(d) for i in d.about}
+        ours = {i for d in held.doubts if d.storey == storey and d.kind == "outside_wait" for i in d.about}
+        for what, late in (("rooms", [r.id for r in held.model.rooms.values() if r.storey == storey and li.is_listed(r) and r.height.number is None]),
+                           ("walls", [x.id for x in held.model.walls.values() if x.storey == storey and x.height.number is None])):
+            out[what] += len(late)
+            out[f"{what} in no question"] += len(set(late) - named - ours)
+            out["outside walls said to wait, not asked"] += len(set(late) & ours - named)
     return out
 
 

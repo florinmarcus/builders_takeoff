@@ -49,6 +49,8 @@ FLAT = ("flat", "not said")               # not said: taken as flat, with a ques
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
+NO_LEVEL = "What heights does this storey have? What is named here has none, so its walls have no area. The section drawings may print them."      # why the BIM model's storey has no level or height
+OF_HEIGHT = ("height_unsure", "height_two", "height_none", "height_parts", "level")      # the questions that name what has no height
 FROM_CEILING, FROM_FLOOR, FROM_TOP = "from floor to ceiling", "from floor to floor", "up to their own top"
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
 
@@ -186,8 +188,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
     st, m = r.storey, h.model
     _one_room_a_name(r, h.asks)
     said = {i: eye.Height(x.number, x.source(r.sheet, r.page), basis=Basis.SAID, asked=x.asked) for (s, i), x in h.told.items() if s == st and i}
-    code = pr.join(r.printed, r.seen, lambda ref: _find(r, ref), {i: x["names"] for i, x in r.answers["rooms"].items()}, Source(r.sheet, r.page, ""), said)
+    code, plain = (pr.join(r.printed, r.seen, lambda ref: _find(r, ref), {i: x["names"] for i, x in r.answers["rooms"].items()}, Source(r.sheet, r.page, ""), of) for of in (said, ()))
     highs, own = _heights(h, r)
+    read = bool(plain.heights) or any(x.number for x in highs.values())         # whether anything but an answer gives this storey a height
     highs |= {k: x for i, x in code.heights.items() if (k := r.answers["rooms"][i]["region"]) not in highs or highs[k].number is None}       # by hand before the step's
     highs |= {r.answers["rooms"][i]["region"]: x for i, x in said.items()}      # an answer before both
     if up_to := h.told.get((st, "")):
@@ -196,7 +199,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
     a, lost, into = _changed(r, h)
     highs |= _heights_again(a, highs)
     r = replace(r, answers=a)
-    none = Value(None, Basis.MISSING, h.question(text("level"), st))
+    none = Value(None, Basis.MISSING, h.question(NO_LEVEL, st))
     for x in h.asks:                                          # held on the storey first, so that an answer can stand on it
         if any(s == st for s, _ in (*x.rooms, *x.units)):
             q = h.question(x.text, st)
@@ -236,7 +239,10 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
             h.note(st, "outside_top", f"About {long:.1f} m of them are taken to stop at the ceiling. {low_why}.", about=short)
     _rooms(h, r, highs, none)
     asked = set()                                             # the rooms whose height the heights step asks about
+    late = [w.id for w in m.walls.values() if w.storey == st and w.height.number is None and not (some if w.external else head)]      # no other question names them
     for x in code.said:
+        if x.kind == "height_none" and not read:
+            continue                                          # the storey has none at all: one question for all of it, below
         on = [got for (s, k), got in h.ids.items() if s == st and got in m.rooms and set(x.rooms) & set(k.split("/")[0].split("+"))]
         if KINDS[x.kind].by_room or x.kind == "height_parts":
             asked |= set(on)
@@ -254,8 +260,11 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
         h.note(st, "reader", about=(*uneven, *beside), said=rules.UNEVEN)
     h.into |= {(st, w): tuple(got for (s, k), got in h.ids.items() if s == st and any(k == i or k.startswith(f"{i}/") for i in on)) for w, on in into.items()}       # parted since or not
     rooms = [x for x in m.rooms.values() if x.storey == st and is_listed(x)]
-    if (unknown := [x.id for x in rooms if x.height.number is None and x.id not in asked]) or not rooms:
-        h.note(st, "level", about=unknown)
+    ask = next((n for n, x in enumerate(h.doubts) if x.storey == st and x.kind in OF_HEIGHT and asked & set(x.about)), None)
+    if (unknown := [x.id for x in rooms if x.height.number is None and x.id not in asked]) or not rooms or (late and ask is None):
+        h.note(st, "level", about=(*unknown, *late))
+    elif late:                                                # every room that waits is in a question of the step: so are its walls
+        h.doubts[ask] = replace(h.doubts[ask], about=tuple(dict.fromkeys((*h.doubts[ask].about, *late))))
     for w, why in gone:
         middle = g.midpoint(g.midpoint(*map(tuple, w["face_a"])), g.midpoint(*map(tuple, w["face_b"])))
         h.lost(st, "outside_wall_lost" if w["external"] else "inside_wall_lost", why, about=pl.rooms_near(m, st, middle, NEAR_M), at=middle)

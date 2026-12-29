@@ -80,7 +80,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways,
 # x and y the outside walls' area with and less their openings.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
-CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect - height_lost +h height_parts +h height_unsure hgnxy height_two hgnxy height_none hgnxy level_unsure xy two_heights - two_levels -
+CHANGES = """level gnxy+h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect - height_lost +h height_parts +h height_unsure hgnxy height_two hgnxy height_none hgnxy level_unsure xy two_heights - two_levels -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergnxy+fcsh unfilled +fc no_ring erxy open_end wegnshxy not_new fcshwergndxy wall_head gn wall_wait gn outside_top xy outside_wait xy outside_windows y inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+erxy wall_out fcsh reader fcshwergndxy door iosnhdy schedule iosnhdy way snhy no_width iosnhdy inside_door_lost snh+id outside_door_lost snh+oy door_lost snh+iody door_out snh lift_door snh
@@ -462,12 +462,13 @@ def test_a_room_with_no_length_left_has_no_skirting_line_and_is_named(monkeypatc
     held, real = one(), li.skirting
     monkeypatch.setattr(li, "skirting", lambda h_, i: (Value(0.0, Basis.CALCULATED), ()) if h_.model.rooms[i].names == ("Utility",) else real(h_, i))
     assert (SKIRT, "Utility") not in {(x.item, x.what) for x in li.lines(held)}
-    assert [(n.name, n.why) for n in needs.left_out(held)] == [("Skirting: Utility", "No wall is left on any side of it.")]
+    assert [(n.name, n.why) for n in needs.left_out(held)] == [("Skirting: Utility", "No wall is left on any side of it."), ("Inside walls that wait for a height, area", needs.left_out(held)[-1].why)]
 
 
 def test_open_ways_are_counted_by_storey_on_the_not_measured_page():
     ways = [d.door(n, "P", (5.05, y), kind="opening", leaf="not said", leaf_w=None, leaf_h=None) for n, y in ((1, 1.0), (2, 4.0))]
-    assert [(n.name, n.storey) for n in needs.left_out(house(doors=d.doors(*ways, d.door(3, "U", (2.05, 5.0), 0.8))))] == [("Open ways with no door in them: 2", G)]
+    assert [(n.name, n.storey) for n in needs.left_out(house(doors=d.doors(*ways, d.door(3, "U", (2.05, 5.0), 0.8))))] == [
+        ("Open ways with no door in them: 2", G), *(("Inside walls that wait for a height, area", st) for st in (G, F))]
 
 
 @pytest.mark.parametrize("order", [1, -1])

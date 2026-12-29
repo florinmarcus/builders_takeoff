@@ -117,7 +117,7 @@ flowchart TD
     l --> q["that question is settled;<br/>no other one is"]
 ```
 
-- **Which questions**: `height_unsure`, `height_two`, `height_none` and `height_parts` give rooms their height, 1.8 to 6.0 m; `level_unsure` gives the storey its height from floor to floor, 2.0 to 6.0 m. On the top storey that height goes into no number, so the question says so and takes none.
+- **Which questions**: `height_unsure`, `height_two`, `height_none`, `height_parts` and `level` (one for a storey that has none, [W1.390](quantities.md#no-height-one-question)) give rooms their height, 1.8 to 6.0 m; `level_unsure` gives the storey its height from floor to floor, 2.0 to 6.0 m. On the top storey that height goes into no number, so the question says so and takes none.
 - **What moves**: the room's walls, the inside and outside walls that go by its ceiling, and what doors take off them. Nothing else.
 - **State**: a line whose heights are all the person's is "said by the estimator". One that also rests on a height off a sheet, or on a wall read by eye, stays "read by eye".
 - **Not settled by it**: whether the ceiling is flat, whether the walls stop there, where the outside walls stop.

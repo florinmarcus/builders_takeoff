@@ -34,7 +34,8 @@ class Kind:
 K = Kind
 KINDS = {
     # what a thing is, not how much of it there is
-    "level": K("What heights does this storey have? What is named here has none, so its walls have no area. The section drawings may print them.", adds=(ROOM_WALLS,), who=US),
+    "level": K("No height from floor to ceiling was read for what is named here, so those walls have no area. How high is it? The section drawings may print it.",
+               (*AREAS, *OUTSIDE_AREAS), adds=(ROOM_WALLS,), named_on=(INSIDE_WALL, OUTSIDE_WALL, FLOOR), by_room=True),
     "status": K("Is all of this new work? The plan does not say of each wall and door.", who=ESTIMATOR),
     "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room.", who=ESTIMATOR),
     "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL, *AREAS), who=ESTIMATOR),

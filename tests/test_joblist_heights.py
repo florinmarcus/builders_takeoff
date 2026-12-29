@@ -52,6 +52,11 @@ def row():
     return d.storey(walls, rooms, [(name, ((x0 + x1) / 2, 3.0)) for name, (x0, x1) in zip("ABCD", ends, strict=True)])
 
 
+def without(x, kind="level"):
+    """The line without the one question for what has no height, which goes where a height comes."""
+    return replace(x, doubts=tuple(y for y in x.doubts if y.kind != kind), own=tuple(y for y in x.own if y.kind != kind))
+
+
 def whole(w, kind):
     return [x for x in w.doubts if x.kind == kind]
 
@@ -94,7 +99,7 @@ def test_with_no_height_there_is_no_area_and_one_question_a_storey():
 
 def test_a_height_for_one_storey_moves_no_line_of_another_and_none_of_another_kind():
     before, now = (li.lines(house(doors=DOOR, seen_g=seen)) for seen in ((), [high(2.4)]))
-    assert [x for x in now if x.item not in (*AREAS, *OUTSIDE)] == before
+    assert [without(x) for x in now if x.item not in (*AREAS, *OUTSIDE)] == [without(x) for x in before]
     assert {x.storey for x in now if x.item in AREAS} == {G, li.HOUSE}
     total = get(now, li.HOUSE, li.ROOM_WALLS)
     assert total.quantity == pytest.approx(110.94) and total.basis is Basis.ASSUMED and text("level") in total.questions      # the first floor has none yet

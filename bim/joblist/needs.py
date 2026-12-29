@@ -92,16 +92,17 @@ def left_out(h: Held) -> list[NotMeasured]:
     inside = [o for o in m.openings.values() if o.kind == "door" and not m.walls[o.wall].external]
     bare = [st for st in dict.fromkeys(o.storey for o in inside) if all(o.width.number is None for o in inside if o.storey == st)]
     ways = Counter(o.storey for o in m.openings.values() if o.kind == "opening")
-    wait: dict[str, Counter] = {}                             # by storey: the rooms beside its walls with no height, and how many metres
-    for w in (m.walls[i] for d in h.doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
+    wait: dict[tuple[str, bool], Counter] = {}                             # by storey: the rooms beside its walls with no height, and how many metres
+    some = {d.storey for d in h.doubts if d.kind == "wall_wait"}
+    for w in (w for w in m.walls.values() if not w.external and w.height.number is None):
         sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
-        wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
+        wait.setdefault((w.storey, w.storey in some), Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
     late = {st: names for st in m.storeys if (got := li.outside_areas(h, st)) and (names := li.unsized_names(h, got.unsized))}
     return [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [
         NotMeasured(li.DOORWAY, st, "The width of no door on this storey was read.", "The door schedule and the plan.") for st in bare] + [
-        NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": these rooms do not give one height and a flat ceiling.", SECTIONS) for st, of in wait.items()] + [
+        NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": " + ("these rooms do not give one height and a flat ceiling." if part else "no height was read for these rooms."), SECTIONS) for (st, part), of in wait.items()] + [
         NotMeasured("Outside walls, area less their openings", st, f"It waits for the size of {names}.", "The door and window schedules.") for st, names in late.items()]
 
 
