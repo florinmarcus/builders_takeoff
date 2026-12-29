@@ -95,7 +95,16 @@ becomes a question.
 | W1.309 | A refused answer of the AI is asked for once more ([brief](briefs/W1.309.md)) | developer | done (29 Dec): PR #232, accepted by Florin with 43 lines for a mark of 25 |
 | W1.310 | A printed scale holds for the paper it is printed for ([brief](briefs/W1.310.md)) | developer | done (29 Dec): PR #231 |
 | W1.311 | How we measure, on one page beside NRM 2; a "do not scale" sheet is measured (ADR 0134) ([brief](briefs/W1.311.md)) | developer | this change (29 Dec) |
-| W1.316 | The door schedule's printed sizes are read with words beside them, or under a heading we do not know ([brief](briefs/W1.316.md)) | developer | written (29 Dec): waits for the manager's run on the real schedules |
-| W1.319 | "No, that is no wall" takes the wall out (ADR 0142); the floor in a doorway is a line of its own ([brief](briefs/W1.319.md)) | developer | this change (29 Dec) |
+| W1.316 | The door schedule's printed sizes are read with words beside them, or under a heading we do not know ([brief](briefs/W1.316.md)) | developer | done (29 Dec): PR #239 |
 | W1.313 | Holes in floors and ceilings by NRM 2: a stair, a lift, a void (ADR 0137) ([brief](briefs/W1.313.md)) | developer | done (29 Dec): PR #236 |
 | W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | done (29 Dec): PR #235 |
+| W1.315 | A door the schedule names and the plan shows no swing for, offered at its tag (after W1.314) | developer | stopped by its own mark (29 Dec): 4 of 7 marked places offered, 5 were needed; PR #237 closed, not merged |
+| W1.317 | The draft take-off, laid out for an estimator | developer | stopped (29 Dec) at two "fix first"; W1.322 in its place |
+| W1.318 | Windows and outside doors, found in the outside walls and not by counting tags | developer | running (29 Dec) |
+| W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) ([brief](briefs/W1.319.md)) | developer | stopped (29 Dec) at two "fix first"; W1.327 carries it on |
+| W1.320 | The stair and its opening, found on the plan (P321) | developer | running (29 Dec) |
+| W1.321 | [Blind test](../architecture/design/evals.md#which-jobs-may-we-tune-on) of the drawing reader on eight unseen new houses, beside the five known ones, code frozen | reviewer | running (29 Dec): the rehearsal is done, the marks are locked |
+| W1.322 | W1.317's step with no doubt lost | developer | running (29 Dec) |
+| W1.323 | Each planning job delivered is checked before the blind test: is it the kind we asked for? | reviewer | running (29 Dec) |
+| W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | this change (29 Dec) |
+| W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |

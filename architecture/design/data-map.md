@@ -21,6 +21,7 @@ flowchart LR
         drw[("drawings/{job}/<br/>the firms' drawings")]
         firm[("the firms' own take-offs<br/>(answer-key builder only)")]
         ideal[("bt-cloud/ideal-tagged-v2/<br/>the ideal set (builder only)")]
+        plan[("planning-sets/P-0xx/<br/>public planning drawings,<br/>for blind tests only")]
         cards[("bt-cloud/job-cards/")]
         drawn[("bt-cloud/drawn-set-v2/<br/>drawings-only lists")]
         cal[("bt-cloud/calibrated/{job}/<br/>+ expected-set.json, HISTORY.md<br/>the one place, the latest")]
@@ -40,6 +41,7 @@ flowchart LR
     drw --> rd["tools/real_run.py,<br/>tools/expert_run.py"] --> rr
     drw & cards & out --> pr["prototype sessions<br/>(scratch branch)"] --> proto
     pr -- "the manager,<br/>with Florin's yes" --> lists
+    dir["the Planning-harvest Director<br/>(another project)"] --> plan --> blind["checker, then<br/>blind test sessions"]
     drw --> est["estimator sessions,<br/>blind, printed numbers only"] -- "the manager,<br/>with Florin's yes" --> wt[("bt-cloud/wall-tables/{job}/")]
 ```
 
@@ -57,6 +59,7 @@ flowchart LR
 | `bt-cloud/wall-tables/<job>/` | wall tables of the outside of a building, made blind by an estimator session from printed numbers only (F-007 two, F-012 one): each wall's length and height with its source, each opening's size. A second opinion, not a reference | the manager, with Florin's yes (26 Dec 2026) | the manager, against our BIM model | none in product code |
 | `bt-cloud/real-run-*` | drawing reader runs on real plans: traces and summaries | `tools/real_run.py --upload`, `tools/expert_run.py` | the manager | `tools/real_run.py` (`s3paths.uri("real_run")`) |
 | `bt-cloud/old/` | older versions of the take-offs, copied there; history that nothing reads, **never scored**. No new copy goes here: the bucket's object versions are the history now | the manager, with Florin's yes | nobody, unless tracing history | none |
+| `planning-sets/P-0xx/` | drawings of new houses from public planning applications, one folder a job, with `index.csv` (council, reference, file, title, size, hash), written last. **Not the golden set and not a firm's**: no take-off beside it, its own ids. For blind tests of the drawing reader only ([the sets](evals.md#which-jobs-may-we-tune-on)). They hold names and addresses: never repeated in git, a report or a file name (Florin, 29 Dec 2026) | the Planning-harvest Director, another project of Florin's, and nobody else | the checker (does it fit?), then the blind test; no developer. Read with the cloud environment's own AWS user, `builders-claude` (tried 29 Dec: it reads this folder, and the Director writes it with the same user). The everyday login `bt-session` is not let in: `tools/aws/everyday-policy.json` does not list this folder (P389) | none in product code |
 | `drawings/<job>/` | the firms' drawings (PDF) | the firm, through its upload | the drawing reader runs, the estimator team, the prototype | `tools/real_run.py` (a job list names the files) |
 | `bt-cloud/ideal-tagged-v2/` | the ideal set: the firm's take-off cleaned by fixed rules | by hand from Florin's own terminal with the `bt-answer-key` profile (cleaning by fixed rules) | the answer-key builder only | `evals/drawn.py`, `evals/drawn_set.py` (`--golden`) |
 | `answer-key/` | the place for the firms' own take-offs (where they sit today is not recorded in git) | the firm, Florin | the answer-key builder only (a scope check against the firm's rows, ADR 0111; the ideal set's cleaning) | none (read by hand) |
