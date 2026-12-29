@@ -151,7 +151,7 @@ def rooms_agree(printed: Sequence[str], sides: tuple[Named, Named]) -> str:
 def printed_size(row: Row, leaves: int, drawn: float | None, gap: float | None = None) -> Size:
     """The row's size for a door drawn with this many leaves and this shut width (both leaves together), metres. `gap`: with no leaf drawn, the break in
     the wall: the hole, to compare with the printed one, or with the leaf where no hole is printed."""
-    doubts = [row.unread] if row.unread else []
+    doubts = [*([row.unread] if row.unread else []), *row.notes]
     w = h = None
     how = ""
     if row.leaves:

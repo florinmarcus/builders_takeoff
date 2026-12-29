@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
@@ -499,8 +500,10 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
 
     def printed(d: dict, wall: str, **more) -> dict:
         """An outside door, in the shape of an inside one: the schedule prints its hole, and nothing says its leaf."""
-        return {"id": f"tag {d['mark']}", "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], "schedule"], "hole_h": [d["hole"][1], "schedule"], "leaf": "not said", "leaf_w": None,
-                "mark": d["mark"], "doubts": [], "source": "place from the plan; size of the hole from the door schedule by its tag", **more}
+        why = d.get("by_schedule", [])
+        basis = "assumed" if why else "schedule"
+        return {"id": f"tag {d['mark']}", "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
+                "mark": d["mark"], "source": "place from the plan; size of the hole from the door schedule by its tag", **more, "by_schedule": why, "doubts": [*more.get("doubts", []), *why]}
     found = [*doors["doors"], *(printed(d, d["wall"], outside=True) for d in doors["outside"] if d.get("mark"))]
     for d in doors.get("loose_tags", ()):                     # tagged, and at no one place: held by the outside wall it stands at, as a question
         near = min(((i, w) for (s, i), k in h.ids.items() if s == st and (w := m.walls.get(k))), key=lambda x: g.distance_to_segment(tuple(d["at"]), (x[1].start, x[1].end)), default=None)
@@ -508,6 +511,8 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             found.append(printed(d, near[0], doubts=[LOOSE]))
         else:
             lost("door_lost", f"The plan prints a tag for door {d['mark']} and no door was found by it. Where is it?", d, TAG_M)
+    times = Counter(x for d in found for x in dict.fromkeys(d.get("by_schedule", ())))
+    shared: dict[str, list[str]] = {x: [] for x, n in times.items() if n > 1}          # one cause on many doors is one question, also when an answer takes a door out
     for d in found:
         if (st, d["id"]) in h.without:
             continue                                          # said by whoever took it out: `answers.work`
@@ -518,8 +523,11 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             continue
         sizes = [x for x in (d["hole_w"], d["leaf_w"]) if x]
         kind = "door" if d["kind"] == "door" else "way"
-        why = [text(kind, CHECKS.get(x, x)) for x in d["doubts"]] or [text(kind, "its size is our guess")] * any(x[0] is not None and x[1] == "assumed" for x in sizes)
-        asked = [h.question(x, st) for x in why]
+        cause = [x for x in d["doubts"] if x in shared and x in d.get("by_schedule", ())]
+        why = [text(kind, CHECKS.get(x, x)) for x in d["doubts"] if x not in cause]
+        if not d["doubts"] and any(x[0] is not None and x[1] == "assumed" for x in sizes):
+            why = [text(kind, "its size is our guess")]
+        asked = [h.question(x, st) for x in (*why, *(text("schedule", x) for x in cause))]
 
         def value(pair, q=asked[0] if asked else none.question) -> Value:
             return none if pair is None or pair[0] is None else Value(pair[0], Basis(pair[1]), q if pair[1] == "assumed" else None)
@@ -539,8 +547,13 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             continue
         for x in why:
             h.note(st, kind, about=(held, *pl.doorway(m, m.openings[held])), said=x)
+        for x in cause:
+            shared[x] += held, *pl.doorway(m, m.openings[held])
         if d["hole_w"] is None or any(x[0] is None for x in sizes):
             h.note(st, "no_width", about=(held, *pl.doorway(m, m.openings[held])))
+    for x, about in shared.items():
+        if about:
+            h.note(st, "schedule", x, about=about)
     for d in doors.get("not_held", ()):
         lost("inside_door_lost", f"Door {d['mark'] or 'with no tag'} was found and could not be held, so it is not counted: {d.get('message') or d.get('rule')}", d)
     for d in doors["outside"]:                                # a break with no tag and no swing is a window: "not measured" says windows are not read

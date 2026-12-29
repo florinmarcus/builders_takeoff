@@ -993,7 +993,7 @@ flowchart LR
 <a id="inside-doors"></a>
 ### Inside doors (built, W1.254)
 
-This shows how a door gets its wall, its kind and its size. Code does every step but one: the AI says, by id, what stands at each place.
+This shows how a door gets its wall, its kind and its size. Code does every step but two: the AI says, by id, what stands at each place, and what a schedule's heading code does not know holds.
 
 ```mermaid
 flowchart LR
@@ -1003,6 +1003,8 @@ flowchart LR
     ink["the page as seen:<br/>is the face drawn here?"] --> k
     k --> ai["the AI, by id: single, pair, sliding,<br/>no door, outside, lift, not a door,<br/>cannot tell"]
     sch["door schedule:<br/>headings name the numbers"] --> size["size, with every doubt"]
+    sch -- "a heading that names a leaf or<br/>a hole, and words we do not know" --> col["the AI, by id: that size,<br/>neither, cannot tell"]
+    col -- "code reads the number;<br/>always a doubt" --> size
     tags["tags on the plan"] --> near["the one door<br/>clearly nearest"]
     two["another plan of the floor<br/>that prints the tags"] --> fit{{"do the sheets fit?"}}
     fit -- yes --> near
@@ -1011,7 +1013,7 @@ flowchart LR
     ai --> add["opening add:<br/>BIM model validator"]
     ai -- "not a door, but a swing<br/>is drawn, and no place stands<br/>where else it may shut" --> q
     size --> add
-    size -- "any doubt" --> q
+    size -- "any doubt;<br/>one from the schedule on<br/>many doors: asked once" --> q
 ```
 
 - **The curve** (`doors.py`). Short lines joined end to end, all turning one way, on one circle 0.35 to 1.4 m in radius and open 50 to 200 degrees. A true curve is cut into short pieces first
@@ -1033,6 +1035,9 @@ flowchart LR
 - **An outside wall** with a room held on one side only is not asked about: that is an outside door. The saved run lists it with its tag and the hole its schedule row prints, and each tag at no door saved, with its place, also one given to a place the AI then calls a lift's door: [the list](quantities.md) reads both (W1.272).
 - **The schedule** (`door_schedule.py`). Two rules, one for a column and one for a table (W1.256):
   - **A column counts only for what its own heading says.** Hole, frame, clear way, leaf, fire, room or mark: it counts only when every word of the heading is known for that kind (words in `door_words.json`). A count (number of leaves, quantity) or a thickness is no size, no mark, and no word about a width. A heading that names a leaf or a hole and more than we know is a question.
+  - **A heading with words we do not know goes to the AI, once a schedule (W1.316, [ADR 0139](../../decisions/0139-the-ai-says-what-an-unknown-heading-holds.md)).** Only one that names a leaf or a hole, not both nor another sized thing, a size, no number, and stands once in its table.
+    The AI sees the headings and four cells, and says by id: structural opening, door leaf, neither, cannot tell. Code refuses an answer the heading does not name, and reads the numbers by the same rules. "As per survey" and "incl. lintel" have one form and two meanings: no rule of code tells them apart.
+    A size let through this way is never sure: the heading is its doubt, one question for all its doors. The answer is saved (`columns.json`) and stands for that heading in that file; a run with `--saved` and no answer reads nothing there, as before.
   - **A table is a door schedule only if** its headings give a mark and at least one size of a door, its leaf or its hole, or its own title says door schedule. Else it gives no rows, so no tags. A title line that speaks of doors, windows or a schedule is read like a heading: a word we do not know makes the rows questions, and so does a table where nothing says door. A bare "No" may be a row's number: a question. A schedule for windows too counts only with a leaf column.
   - **A door's size is sure only when every cell of its schedule row is accounted for (W1.259).** Each cell is one of three: empty or a "nothing" word ("n/a", "-"); fully read as what its own heading says; or free text with no number in it. Anything else, in any column, makes the door a question that names the column. A heading is a cell too: a number in it makes its rows questions.
     - No list of the ways a number may be written decides this. The forms that count as read are few, matched whole, and only under a heading understood for that kind:
@@ -1047,10 +1052,15 @@ flowchart LR
       | thickness | one number under 300, whole or ending in .5, with or without mm |
       | count | one number of one or two digits |
 
+    - **One size with words beside it (W1.316)** is read, and the words are its doubt: "820 x 2100 TBC" gives the size and the note "TBC", as printed. Any word is a doubt; there is no list of them. Not read: two sizes, any number left over, a word that names another
+      thing (frame, clear, leaf in a hole's column), a single number with words. Such a size only fills a gap: where the row prints one with no words, or two of these differ, it stays unread. It is held as `assumed` with its question, an outside door's too.
     - A line with a number and no mark of its own may belong to the row above it or below it: both are questions.
     - The price is known: a column we do not understand that prints any number makes every door in it a question. Teaching the column its word is the way out, never a softer rule.
+  - **A heading in two storeys (W1.316).** "DOOR LEAF" over "WIDTH" and "HEIGHT" belongs to both when the table's own rules show it: a level rule in the heading row, no upright above it between those columns, and one under it. Its words then go before each lower heading.
+    Rules that do not show it, or a rule between the storeys that runs over half the table or more (it then parts two rows): a question, as before. A column understood without this keeps its reading.
   - **Every page of a file is read, in order (W1.258).** A page's first table goes on from the last table of the page before only when its columns stand at the same places and no other line is printed above it; then those headings hold. Overleaf, a mark written in another form than those before makes it and the rows after it questions.
   - A line between the rows with a word we do not know may be another table's title: the rows after it are questions. A floor's name is not, nor a row with only its mark filled.
+  - **One cause, one question (W1.316).** The saved run lists apart what the schedule itself puts in doubt on each door (`by_schedule`). The same words on two doors of a storey or more are one question on the list, about all of them; each door still carries the doubt. Older doubts of an outside door's row do not reach the list yet (P381).
   - Not trusted: a second heading row that speaks of sizes, a mark with two different rows (over all schedules of the job), two columns that differ, a size wider than high.
   - **A pair** is held as both leaves together. Where the heading does not say one leaf or both, the printed hole and the drawn pair settle it when both are known and both agree within 15%; the door's source says so. Else it is a question.
   - Leaves wider than the hole, a hole more than 0.2 m wider than its leaves, or a width more than 15% off the drawn leaf: a question. With no leaf drawn, the break in the wall is the measure (W1.289): the printed hole, or the leaf where no hole is printed, more than 15% off it is a question. So is one leaf printed over 1.4 m.

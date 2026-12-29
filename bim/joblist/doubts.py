@@ -78,6 +78,7 @@ KINDS = {
     "reader": K(changes=(*ROOM, *ANY_WALL)),                     # a question of the reading we have no words of our own for: it may change all it is about
     # the doors
     "door": K("Please check this door: {}.", (*DOORS, *BESIDE)),
+    "schedule": K("Please check these doors' sizes: {}.", (*DOORS, *BESIDE), who=ESTIMATOR),       # one cause on many doors
     "way": K("Please check this open way: {}.", BESIDE),
     "no_width": K("The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured.", (*DOORS, *BESIDE)),
     "inside_door_lost": K("{}", BESIDE, (INSIDE_DOOR,)),
