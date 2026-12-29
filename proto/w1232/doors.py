@@ -62,7 +62,7 @@ from bim.reader.job.door_tags import (
     tags_on,
 )
 from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
-from bim.reader.job.lone_doors import COUNTED, lone
+from bim.reader.job.lone_doors import COUNTED, in_front, lone
 from bim.reader.job.lone_doors import inside as on_plan
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.job.sheet_fit import fit
@@ -155,12 +155,14 @@ def noted(rows: dict, mark: str | None, all_: bool = False) -> dict:
 NO_WALL = "a door is drawn here and we hold no wall: is there a wall?"
 
 
-def with_no_wall(m: BimModel, st: str, src: Source, drawn: dict, said: dict[str, str], tags: dict[str, str]) -> list[dict]:
-    """Each door drawn with no wall held: an inside door goes into the BIM model by itself, under its question; the rest is only told."""
+def with_no_wall(m: BimModel, st: str, src: Source, drawn: dict, said: dict[str, str], tags: dict[str, str], front: dict[str, tuple[str, float]]) -> list[dict]:
+    """Each door drawn with no wall held: an inside door goes into the BIM model by itself, under its question, unless it hangs in front of an opening held (`front`); the rest is only told."""
     out = []
     for i, d in drawn.items():
         row = {"id": i, "at": d.middle, "shut": d.shut, "width_m": d.width, "leaf": "pair" if d.leaves == 2 else "single", "what": said.get(i, "not asked"), "mark": tags.get(i), "held": None}
-        if row["what"] in COUNTED:
+        if row["what"] in COUNTED and i in front:
+            row["faces"] = dict(zip(("id", "far_m"), front[i], strict=True))
+        elif row["what"] in COUNTED:
             r = m.add_lone_door(LoneDoorIn(st, d.shut, Value(d.width, Basis.ASSUMED, m.ask(NO_WALL, st, (i,)).id), replace(src, how="place and width from its leaf as drawn; no wall held"), row["leaf"], row["mark"]))
             row |= {"held": r.id} if r.accepted else {"rule": r.rule, "message": r.message}
         out.append(row)
@@ -296,9 +298,11 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     alone = {f"S{n}": d for n, d in enumerate((d for d in lone(curves, drawn, list(hosts.values()), there, [s for c in stood for s in c.curves]) if on_plan(d, cfg["plan_box_mm"], k)), 1)}
     near, near_calls = look(new, Path(cfg["plan"]), k, alone, model, saved, keep)
     calls += near_calls
-    counted = {i: d for i, d in alone.items() if near.get(i) in COUNTED}
+    openings = {d["id"]: (d["wall"], (point_on(hosts[d["wall"]], places[d["id"]].start), point_on(hosts[d["wall"]], places[d["id"]].end))) for d in doors}
+    front = {i: x for i, d in alone.items() if (x := in_front(d, openings, list(hosts.values()), drawn))}
+    counted = {i: d for i, d in alone.items() if near.get(i) in COUNTED and i not in front}
     left = at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *given.given.values()})
-    by_itself = with_no_wall(m, st, src, alone, near, give_tags(left, {i: d.middle for i, d in counted.items()}, {i: d.floor for i, d in counted.items()}).given)
+    by_itself = with_no_wall(m, st, src, alone, near, give_tags(left, {i: d.middle for i, d in counted.items()}, {i: d.floor for i, d in counted.items()}).given, front)
     took = {d["mark"] for d in by_itself if d["held"]}
     swung = [x for x in swung if not any(d["held"] and g.distance_to_segment(x["at"], d["shut"]) <= BESIDE_M[0] for d in by_itself)]       # its question is asked at the door now
     net = {}

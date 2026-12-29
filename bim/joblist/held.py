@@ -609,6 +609,9 @@ def _lone_doors(h: Held, r: Reading) -> None:
             if held:
                 h.note(st, "lone_door", about=(held,))
                 continue
+        if d.get("faces") and (behind := h.model.openings.get(h.ids.get((st, d["faces"]["id"]), ""))):
+            h.note(st, "door_in_front" if behind.kind == "door" else "door_before_way", "A pair of doors" if d["leaf"] == "pair" else "A door", f"{d['faces']['far_m']:.2f}", about=(behind.id,))
+            continue
         said = {"outside door": ("outside_door_lost", "What looks like an outside door is drawn here, and we hold no wall. It is not counted."),
                 "screen or shower door": ("screen_door", None), "not a door": None}.get(
                     d["what"], ("inside_door_lost", "What may be a door is drawn here, and we hold no wall it can stand in. Is there a door here? It is not counted."))

@@ -86,6 +86,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "door_lost": ("Is there a door that we do not list?", LOST_DOOR),
     "lone_door": ("A door is drawn here and we hold no wall. What is there?", (
         C("yes", "A door, in a screen or a thin partition", SETTLES), C("wall", "A door, in a wall you do not list"), C("no", "No door there", DROPS))),
+    "door_in_front": ("A door is drawn in front of one we list. Is it the same door?", (C("same", "Yes, it is one door", SETTLES), C("second", "No, there are two doors"))),
+    "door_before_way": ("A door is drawn in front of an opening we list with no door. Is there a door?", (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))),
     "lift_door": ("Is the lift, with its doors, in your price?", (C("no", "No", SETTLES), C("yes", "Yes, it is"))),
     "differ": ("Our two readings are a little apart here. Which one follows the plan?", (C("first", "The first, in blue", SETTLES), C("second", "The second, in red", OTHER), C("neither", "Neither"))),
     "second": ("Only our second reading doubts this. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),

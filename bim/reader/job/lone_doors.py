@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 
 from bim.bimmodel import geometry as g
@@ -50,6 +50,46 @@ def lone(found: Sequence[Swing], drawn: Sequence[Line], walls: Sequence[Host], s
     return out
 
 
+def in_front(d: Drawn, held: Mapping[str, tuple[str, Line]], walls: Sequence[Host], drawn: Sequence[Line]) -> tuple[str, float] | None:
+    """The opening we hold that this door hangs in front of, the passage between them closed at both sides, and how far off its wall's middle line.
+    `held`: the id of each opening's wall, and the opening along it. Of two, the nearer."""
+    by, got = {w.id: w for w in walls}, []
+    for i, (wall, hole) in held.items():
+        w = by[wall]
+        a, b = w.axis
+        u = g.sub(b, a)
+        along = (u[0] / g.length(w.axis), u[1] / g.length(w.axis))
+        off = (-along[1], along[0])
+        far = g.dot(g.sub(d.middle, a), off)
+        half = abs(g.dot(g.sub(w.face_a[0], w.face_b[0]), off)) / 2
+        if g.angle_between_deg(d.shut, w.axis) > IN_LINE_DEG or abs(far) <= half + BESIDE_M:
+            continue
+        leaf, gap = [sorted(g.dot(g.sub(p, a), along) for p in x) for x in (d.shut, hole)]
+        lo, hi, wide = max(leaf[0], gap[0]), min(leaf[1], gap[1]), [leaf[1] - leaf[0], gap[1] - gap[0]]
+        if hi - lo < min(wide) / 2:
+            continue
+        at = (a[0] + along[0] * (lo + hi) / 2, a[1] + along[1] * (lo + hi) / 2)
+        if any(o.id != wall and g.crossing_point((at, (at[0] + off[0] * far, at[1] + off[1] * far)), o.axis) for o in walls):
+            continue
+        lines = [((g.dot(g.sub(p, a), along), g.dot(g.sub(p, a), off)), (g.dot(g.sub(q, a), along), g.dot(g.sub(q, a), off))) for p, q in drawn if g.length((p, q)) > 0
+                 and abs(g.angle_between_deg((p, q), w.axis) - 90) <= IN_LINE_DEG]
+        way = math.copysign(1, far)
+        if all(_closed([sorted((p[1] * way, q[1] * way)) for p, q in lines if x0 <= (p[0] + q[0]) / 2 <= x1], half, abs(far))
+               for x0, x1 in ((min(leaf[0], gap[0]) - max(wide) / 2, lo + BESIDE_M), (hi - BESIDE_M, max(leaf[1], gap[1]) + max(wide) / 2))):
+            got.append((i, abs(far)))
+    return min(got, key=lambda x: x[1], default=None)
+
+
+def _closed(pieces: Sequence[Sequence[float]], near: float, far: float) -> bool:
+    """Whether the pieces reach from the wall's face to the leaf, with no gap wider than a line's end may be off."""
+    reached = near
+    for a, b in sorted(pieces):
+        if a > reached + BESIDE_M:
+            break
+        reached = max(reached, b)
+    return reached >= far - BESIDE_M
+
+
 def _shuts_at(s: Swing, drawn: Sequence[Line], walls: Sequence[Host]) -> Pt | None:
     """The end of its curve where the leaf shuts: the one it is not drawn open to. Drawn to both, the one whose line is nearer a held wall. None: no leaf."""
     opened = [e for e in s.ends if any(_is_leaf(x, s, e) for x in drawn)]
@@ -89,4 +129,4 @@ def inside(d: Drawn, box: Collection[float], k: float) -> bool:
     return x0 <= d.middle[0] / k <= x1 and y0 <= -d.middle[1] / k <= y1
 
 
-__all__ = ["CANNOT", "COUNTED", "CUPBOARD", "DOOR", "NOT", "OUTSIDE", "SCREEN", "WORDS", "Drawn", "inside", "lone"]
+__all__ = ["CANNOT", "COUNTED", "CUPBOARD", "DOOR", "NOT", "OUTSIDE", "SCREEN", "WORDS", "Drawn", "in_front", "inside", "lone"]

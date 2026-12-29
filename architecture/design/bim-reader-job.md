@@ -1399,7 +1399,9 @@ flowchart LR
     p -- yes --> no["nothing"]
     p -- "no place, or its place<br/>is 'not a door'" --> pic["one picture of 3 m,<br/>a red line where it shuts"]
     pic --> ai["the AI, by id"]
-    ai -- "inside door,<br/>cupboard door" --> add["add_lone_door:<br/>place, width; assumed;<br/>one question"]
+    ai -- "inside door,<br/>cupboard door" --> f{"does it hang in front of<br/>an opening we hold, the<br/>sides between them closed?"}
+    f -- no --> add["add_lone_door:<br/>place, width; assumed;<br/>one question"]
+    f -- yes --> one["not held: one question<br/>on that opening"]
     ai -- "outside door,<br/>cannot tell" --> q["a question"]
     ai -- "screen or<br/>shower door" --> name["said by name"]
     ai -- "not a door" --> none["as before"]
@@ -1409,6 +1411,11 @@ flowchart LR
 - **The sign** (`lone_doors.py`). A swing whose leaf is drawn: a line as long as its radius, from its hinge to one end of its curve. The leaf shuts at the other end. With a line at both ends, it shuts at the one nearer a held wall. A curve with no leaf is no sign: most are furniture.
 - **A pair**: two such swings that shut against each other in line, within 0.15 m. One door, from hinge to hinge.
 - **A door stands there** when the swing is that of one of our places, one that is not "not a door" and not an opening with no door; a file may draw the leaf shut, and then its line says nothing. Or when such a place runs the same way (within 45 degrees) no more than 0.5 m from the middle of the shut leaf. Some files draw a leaf's curve twice, or hang a pair clear of its wall.
+- **In front of an opening** (`in_front`). A pair may hang at the front line of deep units, with the opening in the wall behind it. Whether that is the opening's door or a second one, as at the two ends of a small lobby, the drawing does not tell code. So the door is not held, nothing we hold changes, and one question stands on the opening: "the same door, or a second one?". All of these must hold, and none is a distance from the wall:
+  1. the shut leaf runs as the opening's wall does, within 10 degrees, and lies clear of its face;
+  2. along the wall it covers at least half of the narrower of the two;
+  3. no other held wall crosses between them;
+  4. at both sides drawn lines square to the wall close the passage, all the way from the leaf to the wall's face, and no further out than half a door's width beyond the two. A corridor is open there: its two doors are two. Its own open leaves can be such lines (P762).
 - **The words**: `inside door`, `outside door`, `screen or shower door`, `cupboard door`, `not a door`, `cannot tell`. A cupboard's door counts, as it does in a wall: a cupboard, a store or a riser built into the house. A wardrobe and a kitchen unit are no door.
 - **What is held**: the shut leaf as drawn, `assumed`, with the question "a door is drawn here and we hold no wall: is there a wall?". No wall is made up.
 - **Its tag**: a tag no other door took, by the same rule of the nearest. Its size is the drawn one still (P760).

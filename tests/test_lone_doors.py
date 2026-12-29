@@ -21,7 +21,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.reader.job.doors import Host, swings
-from bim.reader.job.lone_doors import lone
+from bim.reader.job.lone_doors import in_front, lone
 from tests import joblist_house as d
 from tests.test_joblist_answers import place_of, read, run
 from tests.test_joblist_doubts import G
@@ -76,6 +76,58 @@ def test_a_leaf_drawn_to_both_ends_shuts_by_the_wall():
     wall = Host("W1", ((0.95, 0.0), (0.95, 3.0)), ((0.85, 0.0), (0.85, 3.0)))
     one, = found([*swing(1, 1), ((1, 1), (1.8, 1))], walls=[wall])
     assert one.middle == pytest.approx((1.0, 1.4), abs=0.01)
+
+
+# ---- in front of an opening we hold --------------------------------------------------------------------------
+
+BEHIND = Host("W1", ((-2.0, 0.0), (6.0, 0.0)), ((-2.0, -0.1), (6.0, -0.1)))            # the wall, and in it the opening
+HOLE = ((1.0, -0.05), (2.6, -0.05))
+PAIR = [*swing(1, 0.7), *swing(2.6, 0.7, way=-1)]                                      # its leaves open away from the wall
+
+
+def sides(x0, x1, y0=0.0, y1=0.7):
+    return [((x0, y0), (x0, y1)), ((x1, y0), (x1, y1))]
+
+
+def faces(lines, hole=HOLE, walls=(BEHIND,), y=0.7):
+    one, = [x for x in found(lines) if x.middle[1] == pytest.approx(y, abs=0.05)]
+    return in_front(one, {"K1": ("W1", hole)}, walls, lines)
+
+
+@pytest.mark.parametrize("y", [0.3, 0.7, 2.0])
+def test_a_pair_hung_before_an_opening_with_closed_sides_is_in_front_of_it_however_far(y):
+    assert faces([*swing(1, y), *swing(2.6, y, way=-1), *sides(0.95, 2.65, 0.0, y)], y=y) == ("K1", pytest.approx(y + 0.05, abs=0.01))
+
+
+def test_a_side_drawn_in_pieces_closes_too():
+    left = [((0.95, 0.0), (0.95, 0.4)), ((0.9, 0.38), (0.9, 0.7))]
+    assert faces([*PAIR, *left, ((2.65, 0.0), (2.65, 0.7))])
+
+
+def test_across_a_corridor_with_open_sides_it_is_another_door():
+    assert faces(PAIR) is None
+    assert faces([*PAIR, *sides(-1.5, 5.5)]) is None                                    # the ends of the corridor
+    assert faces([*PAIR, ((0.95, 0.0), (0.95, 0.7))]) is None                           # one side only
+    assert faces([*PAIR, *sides(0.95, 2.65, 0.0, 0.4)]) is None                         # half the way
+
+
+def test_in_a_small_lobby_a_door_at_each_end_is_asked_about():
+    assert faces([*swing(1.4, 1.2), *sides(0.95, 2.45, 0.0, 1.2)], ((1.3, -0.05), (2.1, -0.05)), y=1.2)[0] == "K1"
+
+
+def test_two_doors_side_by_side_are_two():
+    """In one line of wall, 0.65 m from middle to middle; and one before the wall that covers next to nothing of the opening."""
+    assert faces([*swing(1, -0.05, r=0.6), *sides(0.95, 1.65, -0.5, 0.5)], ((1.65, -0.05), (2.25, -0.05)), y=-0.05) is None
+    assert faces([*swing(0.1, 0.7), *sides(0.05, 2.65)], y=0.7) is None
+
+
+def test_with_a_wall_between_or_square_to_it_it_is_another_door():
+    """Doors at the two sides of one wall, and a leaf that shuts square to the wall."""
+    between = Host("W2", ((0.0, 0.4), (4.0, 0.4)), ((0.0, 0.3), (4.0, 0.3)))
+    assert faces([*PAIR, *sides(0.95, 2.65)], walls=(BEHIND, between)) is None
+    turned = [((-y + 2.5, x), (-v + 2.5, u)) for (x, y), (u, v) in swing(0.3, 0.7)]
+    one, = found(turned)
+    assert in_front(one, {"K1": ("W1", HOLE)}, (BEHIND,), [*turned, *sides(0.95, 2.65)]) is None
 
 
 # ---- held by itself -----------------------------------------------------------------------------------------
@@ -171,6 +223,24 @@ def test_the_other_words_count_nothing():
 
 def test_a_screens_door_is_said_by_name():
     assert "A screen's or a shower's door" in {x.name for x in needs.left_out(run(with_alone(alone("screen or shower door"))).both[0])}
+
+
+FACED = {"id": "D1", "far_m": 0.65}
+
+
+@pytest.mark.parametrize(("inside", "kind"), [(IN_WALL, "door_in_front"), ({**IN_WALL, "kind": "opening", "leaf": "not said", "leaf_w": None}, "door_before_way")])
+def test_a_door_in_front_of_an_opening_is_one_question_on_it_and_no_number_moves(inside, kind):
+    was, now = run(with_alone(inside=(inside,))), run(with_alone(alone(held=None, faces=FACED), inside=(inside,)))
+    h = now.both[0]
+    asked = [x for x in h.doubts if x.at == (6.5, 3.0) or x.kind.startswith("door_") and "in front" in x.text]
+    assert [x.kind for x in asked] == [kind] and "0.65 m in front" in asked[0].text and asked[0].about[0] in h.model.openings
+    numbers = [sorted((k[:3], v[0]) for k, v in told(x).items()) for x in (now, was)]      # a door in question has a line of its own: the same number, no longer clear
+    assert not h.model.lone_doors and numbers[0] == numbers[1]
+
+
+def test_with_its_opening_taken_out_the_door_in_front_is_still_asked_about():
+    got = h.hold(read(doors={**d.doors(IN_WALL), "alone": [alone(held=None, faces={"id": "K9", "far_m": 0.65})]}))
+    assert "inside_door_lost" in {x.kind for x in got.doubts}
 
 
 def test_one_the_bim_model_refuses_is_asked_about():

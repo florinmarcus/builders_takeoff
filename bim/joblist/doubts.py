@@ -90,6 +90,8 @@ KINDS = {
     "lone_door": K("A door is drawn here and we hold no wall. Is there a wall? The door is counted, and nothing comes off a wall or a skirting for it.", (INSIDE_DOOR,)),
     "lone_door_out": K("You said that there is no door here, so {} is not counted.", named_on=(INSIDE_DOOR, FLOOR), who=US),
     "screen_door": K("A screen's or a shower's door is drawn here. It is not counted with the inside doors.", named_on=(INSIDE_DOOR, FLOOR), who=US),
+    "door_in_front": K("{} is drawn {} m in front of this door. Is it the same door, or a second one? It is counted once.", adds=(INSIDE_DOOR,)),
+    "door_before_way": K("{} is drawn {} m in front of this opening, which we hold with no door in it. Is it a door of the house? It is not counted.", adds=(INSIDE_DOOR,)),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
     # what the estimator is asked
     "ask skirting": K(changes=(PERIMETER,), guess=False, who=ESTIMATOR),
