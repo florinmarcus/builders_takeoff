@@ -1,6 +1,7 @@
-# 0133. A wall whose status is asked about may be as thick as an old one, and is asked about by itself
+# 0135. A wall whose status is asked about may be as thick as an old one, and is asked about by itself
 
-Date: 2026-12-29. Status: **proposed, waits for Florin**. It was stopped by its own limit: it puts 4 new questions on one floor, and 3 were allowed.
+Date: 2026-12-29. Status: **accepted** (Florin, 29 Dec 2026): a wall up to 1,000 mm thick is held, and over 600 mm the list asks "Is it a wall?".
+It had stopped at its own limit: it puts 4 new questions on one floor, and 3 were allowed. Florin took it with those questions.
 Brief: [W1.299](../requirements/briefs/W1.299.md). Design: [check 2](../architecture/design/bim-model.md), [doubts](../architecture/design/quantities.md#doubts).
 
 ```mermaid

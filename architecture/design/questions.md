@@ -31,6 +31,8 @@ One column of the table of doubts, `doubts.KINDS`:
 | `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
+A "do not scale" note is no question: [we always measure](measuring.md#do-not-scale). The code still asks it (P375).
+
 What is ours is never asked. It stands on the "not measured" page. Which kinds of work are in the job is asked before the list, once, and saved (not built): [discovery](discovery.md).
 
 ## One cause, one question

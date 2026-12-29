@@ -1,0 +1,66 @@
+{
+  "tree": "3fe94d9c6b186f571b03229b1055008ebcf1aa69",
+  "head": "cc966faa413004c199e4e1bd15495b0144af5545",
+  "base": "ef8f22911d51eca086a930164d90b6db914722cd",
+  "branch": "claude/bim-w1.309",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T06:31:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.309.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_ask_once_more.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.4,
+      "tokens": {
+        "input": 108764,
+        "output": 2149
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/model-calls.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1268/count.py",
+        "requirements/briefs/W1.309.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.4,
+      "tokens": {
+        "input": 147974,
+        "output": 3822
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 42.8,
+  "tokens": {
+    "input": 256738,
+    "output": 5971
+  }
+}

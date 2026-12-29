@@ -1,0 +1,97 @@
+{
+  "tree": "8dea37d515828762dafddcd7b8582ca168a668f6",
+  "head": "2dd57b6ea4d45d3c3169947f14e3f2d31b36a380",
+  "base": "ef8f22911d51eca086a930164d90b6db914722cd",
+  "branch": "claude/bim-w1.309",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T06:05:36Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.309.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_ask_once_more.py",
+      "problem": "The brief applies the ask-once-more rule to six steps: first look, gaps, spaces, look again, glass screens and doors. Only first look, gaps and spaces are run through `ask` by a test. The look-again test calls `checked` alone, and no test reaches the calls at `look_again.py:138`, `glass.py:71` or `doors.py:139`. If any of those three went back to a single call, or passed a wrong check (for example the wrong `S` or `K` key), no test would fail. The doors call count after a second ask (`doors.py:141`) is also untested.",
+      "fix": "Add look again, glass screens and doors to the made-up-answer cases, each on a small drawn plan with the stand-in `claude`. For each, test that a wrong answer then a right one gives two calls and goes on, and that two wrong answers stop the step with the ids named. For doors, also assert that the call count is 2 after the second ask."
+    },
+    {
+      "file": "proto/w1268/count.py",
+      "problem": "`trace_walls.ask` now requires a fifth argument, `refused`. This script still calls it with four (line 35), so the blind wall count now fails with a TypeError before any AI call.",
+      "fix": "Call `trace_walls.once(out, ..., \"opus\", \"count\")` on line 35, which keeps the old behaviour of one call with no check. Alternatively give `refused` a default that accepts every answer."
+    },
+    {
+      "file": "architecture/design/model-calls.md",
+      "problem": "Line 46 still says of the `proto/w1232/` scripts that \"a refused answer stops the step\". This is now false: it is asked for once more, and the step stops only if refused again. It contradicts bim-reader-job.md and the README changed here.",
+      "fix": "Change it to say that a refused answer is asked for once more, and refused again stops the step. Link to bim-reader-job.md#two-looks for the rule."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_ask_once_more.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_ask_once_more.py",
+          "problem": "The brief applies the ask-once-more rule to six steps: first look, gaps, spaces, look again, glass screens and doors. Only first look, gaps and spaces are run through `ask` by a test. The look-again test calls `checked` alone, and no test reaches the calls at `look_again.py:138`, `glass.py:71` or `doors.py:139`. If any of those three went back to a single call, or passed a wrong check (for example the wrong `S` or `K` key), no test would fail. The doors call count after a second ask (`doors.py:141`) is also untested.",
+          "fix": "Add look again, glass screens and doors to the made-up-answer cases, each on a small drawn plan with the stand-in `claude`. For each, test that a wrong answer then a right one gives two calls and goes on, and that two wrong answers stop the step with the ids named. For doors, also assert that the call count is 2 after the second ask."
+        }
+      ],
+      "seconds": 20.9,
+      "tokens": {
+        "input": 113907,
+        "output": 2878
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/trace_walls.py",
+        "requirements/briefs/W1.309.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1268/count.py",
+          "problem": "`trace_walls.ask` now requires a fifth argument, `refused`. This script still calls it with four (line 35), so the blind wall count now fails with a TypeError before any AI call.",
+          "fix": "Call `trace_walls.once(out, ..., \"opus\", \"count\")` on line 35, which keeps the old behaviour of one call with no check. Alternatively give `refused` a default that accepts every answer."
+        },
+        {
+          "file": "architecture/design/model-calls.md",
+          "problem": "Line 46 still says of the `proto/w1232/` scripts that \"a refused answer stops the step\". This is now false: it is asked for once more, and the step stops only if refused again. It contradicts bim-reader-job.md and the README changed here.",
+          "fix": "Change it to say that a refused answer is asked for once more, and refused again stops the step. Link to bim-reader-job.md#two-looks for the rule."
+        }
+      ],
+      "seconds": 22.7,
+      "tokens": {
+        "input": 146580,
+        "output": 3263
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 43.7,
+  "tokens": {
+    "input": 260487,
+    "output": 6141
+  }
+}

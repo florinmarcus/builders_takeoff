@@ -16,7 +16,7 @@ import shutil
 from pathlib import Path
 
 from find import around, tiles
-from trace_walls import LABELS, PROMPTS, ask
+from trace_walls import LABELS, PROMPTS, ask, wrong
 
 PROMPT = PROMPTS / "look_again.v1.md"
 SAYS = {"leak": "a name is printed here and its space runs out between the walls",
@@ -62,15 +62,10 @@ def still_open(answers: dict, regions: list[dict], words: dict) -> list[dict]:
 
 def checked(got: dict, ids: set[str], strips: set[str], traces: set[str]) -> str | None:
     """Why the answer is refused, or None. Every id once, words from the closed sets, no id it was not given."""
-    if set(got["open"]) != ids:
-        return "ids missing or unknown"
     new = [w["id"] for w in got["walls"]]
-    if any(x["what"] not in WHAT for x in got["open"].values()):
-        return "a word outside the set"
-    if not set(got["H"]) <= strips or not set(got["H"].values()) <= LABELS:
-        return "a strip or a label unknown"
-    if not set(got["drop"]) | {w["replaces"] for w in got["walls"] if w.get("replaces")} <= traces | strips:
-        return "a trace to drop or replace is unknown"
+    gone = dict.fromkeys([*got["drop"], *(w["replaces"] for w in got["walls"] if w.get("replaces"))])
+    if why := wrong({i: x["what"] for i, x in got["open"].items()}, ids, WHAT) or wrong(got["H"], strips, LABELS, every=False) or wrong(gone, traces | strips, every=False):
+        return why
     if len(set(new)) != len(new) or set(new) & traces or not all(re.fullmatch(r"L\d+", i) for i in new):
         return "new walls are L1, L2 ..., each once"
     if not all(re.fullmatch(r"M\d+", p["id"]) for p in got["piers"]):
@@ -140,10 +135,7 @@ def main(config: Path, run: Path, model: str) -> None:
         got = {"open": {}, "H": {}, "drop": [], "walls": [], "piers": [], "doubts": []}
         (new / "look.json").write_text(json.dumps(got))
     else:
-        got = ask(new, prompt, model, "look")
-    why = checked(got, {p["id"] for p in places}, set(trace["H"]), {w["id"] for w in trace["walls"]})
-    if why:
-        raise SystemExit(f"the answer is refused: {why}")
+        got = ask(new, prompt, model, "look", lambda y: checked(y, {p["id"] for p in places}, set(trace["H"]), {w["id"] for w in trace["walls"]}))
     (new / "trace.json").write_text(json.dumps(second(trace, got), indent=1))
     said = [x["what"] for x in got["open"].values()]
     print(f"{len(places)} places open, {len(lost)} walls not held; answers { {w: said.count(w) for w in sorted(set(said))} }; "

@@ -102,7 +102,7 @@ every number, plus the ids left out and why. It is printed as "at least", never 
 | skirting by room | the same edges' length less the width of every opening that reaches the floor | `floor_finish.*_skirting_m`; 3.2.1; section 22 |
 
 - **Gross and net are both always given.** Our NRM 1 cards for 2.7.1 and 3.1.1 leave door openings in; our finish items
-  say net. The mapping picks one per item. What NRM 2 section 20 deducts is to be read in the private NRM copy.
+  say net. The mapping picks one per item. What NRM 2 takes off, and where we differ: [how we measure](measuring.md#where-we-differ-from-nrm-2).
 - **The map has gaps.** `method/nrm2-map.v1.json` holds no block wall, so a block partition in a trade package is refused
   there (ADR 0107) until its section is added.
 - **A wall with no type** is in a group "type not given", never spread over the other types.
@@ -275,7 +275,7 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `type-unknown` | wall, lining | the T id is held, and its `use` fits: partition for a wall, lining for a lining | a partition given a lining's type |
 | `type-unanswered` | a new inside wall, a lining | no type carries a question | a new partition, no type, no question |
 | `status-unanswered` | inside wall; an opening in one | no status carries a question | an inside wall offered with neither |
-| `thickness` (changed) | wall | new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000. Status not said: as new, but up to 1000 when a question held asks it (W1.299, waits for Florin); an inside wall with no status always has that question | a new 40 mm partition; a new outside wall 75 mm thick |
+| `thickness` (changed) | wall | new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000. Status not said: as new, but up to 1000 when a question held asks it (W1.299); an inside wall with no status always has that question | a new 40 mm partition; a new outside wall 75 mm thick |
 | `type-thickness` | wall, lining, when both numbers are there | measured and type thickness within 25 mm (one drawn line at 1:100). A lining's `depth` may be more (a gap), not less | a 200 mm wall tagged as a 100 mm type |
 | `inside-height` | inside wall | it gives its own height, or `missing` with a question; never the storey's. The ceiling's, `assumed`, only as [said above](#the-objects-and-their-fields) | an inside wall with no height field |
 | `wall-taller` (built) | wall | as today | a 3.4 m partition in a 3.0 m storey |
@@ -427,7 +427,7 @@ and 1 picture. So these are open, not guessed. **To check on the real drawings o
 9. In our calibrated take-offs, which partition, lining and door lines exist, and are they gross or net? Read it after
    step 1's count is frozen.
 
-And in the private NRM copy: what section 20 deducts, and its height bands.
+What NRM 2 section 20 deducts, and its steps of height: read (W1.311), [how we measure](measuring.md#where-we-differ-from-nrm-2).
 
 ## Tests
 
