@@ -1,8 +1,10 @@
 """The draft take-off as one workbook a person opens (design: architecture/design/draft.md, "The workbook"). It works nothing out. No price anywhere."""
 from __future__ import annotations
 
+import textwrap
 from collections import Counter
 from collections.abc import Iterable, Sequence
+from itertools import zip_longest
 from pathlib import Path
 
 from openpyxl import Workbook
@@ -11,20 +13,28 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.worksheet import Worksheet
 
-from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, who
+from bim.draft.causes import Cause
+from bim.draft.takeoff import BY_EYE, IN_DOUBT, NO_DOUBT, SAID, WAITS, Draft, DraftLine, runs
 from bim.joblist.doubts import ESTIMATOR, PLAN, US
 
-FONT, POINTS, HIGHEST = "Arial", 13.5, 409.0      # the height of one line of text, and the most a row can be
+FONT, POINTS, MOST = "Arial", 13.5, 29      # the height of one line of text, and the most of them in a row: a workbook allows 409 points
 HEAD, SECTION, ITEM, TOTAL = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "C9D6E8", "F4F6F9", "E8ECF2"))
 STATE = {NO_DOUBT: "DDF0E0", BY_EYE: "D9ECF7", IN_DOUBT: "FBE5CC", WAITS: "FFF6D6", SAID: "E3DDF3"}
 MEANS = {NO_DOUBT: "our code measured or counted it and nothing we read speaks against it. Nobody has checked it.", BY_EYE: "a size was looked up on a sheet by eye, not measured by code. The sheet is named. Please check it.",
-         IN_DOUBT: "the number is our best reading, and something may change it. The last column says what.", WAITS: "it stands on a guess until you answer the question in the last column.",
+         IN_DOUBT: "the number is our best reading, and at least one open question may change it. Look at those questions before you use it. The last column names them.", WAITS: "it stands on a guess until you answer the question named in the last column.",
          SAID: "it stands on an answer you gave."}
 WHO = {ESTIMATOR: "You", PLAN: "Anyone who looks at the plan", US: "Nobody: we do not measure it yet"}
 RULE = Border(bottom=Side(style="thin", color="D0D5DD"))
 COLUMNS = (("Ref", 8), ("Storey", 14), ("Description", 44), ("Quantity", 11), ("Unit", 6), ("How it was measured", 58), ("Sheet and page", 30), ("How far to trust it", 17), ("What is in doubt", 64))
+FIRST_WIDE = 120
+TOP = 5                                   # questions named on the first sheet
 TRUST = 8                                 # the column that takes the colour
 NOT_CHECKED = "NOBODY HAS CHECKED THESE NUMBERS. It is a draft for an estimator to check. No prices. Do not order or quote from it."
+
+
+QUESTIONS = (("No.", 7), ("Question", 70), ("Who can answer", 20), ("Storey", 16), ("Lines it can change", 11), ("Of them, with nothing else in doubt", 14), ("How much those lines hold", 20),
+             ("Which lines", 42), ("Also named on, and changes no number there", 34))
+HOW_MUCH = ("Each question stands here once, the one with most hanging on it first. The amounts only show how much hangs on it: they add floors, ceilings and walls together. Do not price from them.")
 
 
 def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
@@ -32,17 +42,16 @@ def write(d: Draft, job: str, path: Path, notes: Sequence[str] = ()) -> Path:
     book = Workbook()
     _first(book.active, d, job, notes)
     _takeoff(book.create_sheet("Draft take-off"), d, job)
+    _table(book.create_sheet("Questions"), "Questions", HOW_MUCH, QUESTIONS, [_question(x) for x in d.causes])
     _table(book.create_sheet("Not measured"), "Not measured", "What a house needs and this draft does not hold, the kinds of work that cost most first. Nothing here is a zero: it is not known.",
-           (("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.name, x.storey or "Whole house", x.why, x.where) for x in d.not_measured])
-    _table(book.create_sheet("Asked of the job"), "Asked of the job", "What is open and stands on no line above.", (("Storey", 16), ("Question", 100), ("Who can answer", 32)),
-           [(", ".join(dict.fromkeys(y.storey for y in d.whole_job if y.text == t)), t, "; ".join(dict.fromkeys(WHO[who(y)] for y in d.whole_job if y.text == t))) for t in _asked(d)])
+           (("Ref", 8), ("What", 58), ("Storey", 16), ("Why not", 64), ("Where to look", 60)), [(x.ref, x.name, x.storey or "Whole house", "\n".join((*([x.why] if x.why else []), *x.words)), x.where) for x in d.not_measured])
     book.save(path)
     return path
 
 
-def _asked(d: Draft) -> list[str]:
-    """What is asked of the job, each question once, however many storeys it is asked of."""
-    return list(dict.fromkeys(x.text for x in d.whole_job))
+def _question(x: Cause) -> tuple[str | int, ...]:
+    much = "\n".join(f"{n:.0f} nr" if unit == "nr" else f"{n:.2f} {unit}" for unit, n in x.amount.items())
+    return x.name, x.text, "; ".join(WHO[w] for w in x.who), ", ".join(x.storeys), len(x.refs), x.alone, much, runs(x.refs) or "None", runs(x.named)
 
 
 def _put(ws: Worksheet, row: int, column: int, value: object, *, bold: bool = False, size: int = 10, colour: str = "000000") -> Cell:
@@ -57,9 +66,23 @@ def _put(ws: Worksheet, row: int, column: int, value: object, *, bold: bool = Fa
     return cell
 
 
+def _wrapped(text: object, wide: float) -> list[str]:
+    """The lines a text takes in a column this wide."""
+    return [x for part in str(text).split("\n") for x in textwrap.wrap(part, max(1, int(wide)), replace_whitespace=False) or [""]]
+
+
 def _high(texts: Iterable[tuple[object, float]]) -> float:
-    """How high a row must be for these texts, each in a column this wide; no higher than a workbook can hold."""
-    return min(HIGHEST, POINTS * max(sum(-(-len(part) // max(1, int(wide * 1.1))) or 1 for part in str(text).split("\n")) for text, wide in texts) + 3)
+    """How high a row must be for these texts, each in a column this wide."""
+    return POINTS * max(len(_wrapped(text, wide)) for text, wide in texts) + 3
+
+
+def _fitted(values: Sequence[object], wides: Sequence[float]) -> list[list[object]]:
+    """The row, or as many rows as its words need: none is cut off, and none is higher than a workbook allows. Only the first has its numbers."""
+    lines = [_wrapped(v, w) if isinstance(v, str) else [] for v, w in zip(values, wides, strict=True)]
+    if max(map(len, lines), default=0) <= MOST:
+        return [list(values)]
+    cut = [["\n".join(x[n:n + MOST]) for n in range(0, len(x), MOST)] if len(x) > MOST else [v] for x, v in zip(lines, values, strict=True)]
+    return [list(row) for row in zip_longest(*cut)]
 
 
 def _page(ws: Worksheet, title: str, note: str, columns: Sequence[tuple[str, int]]) -> None:
@@ -76,12 +99,25 @@ def _page(ws: Worksheet, title: str, note: str, columns: Sequence[tuple[str, int
     ws.print_title_rows = "3:3"
 
 
-def _table(ws: Worksheet, title: str, note: str, columns: Sequence[tuple[str, int]], rows: Sequence[Sequence[str]]) -> None:
+def _table(ws: Worksheet, title: str, note: str, columns: Sequence[tuple[str, int]], rows: Sequence[Sequence[object]]) -> None:
     _page(ws, title, note, columns)
-    for n, row in enumerate(rows, 4):
-        for c, text in enumerate(row, 1):
-            _put(ws, n, c, text).border = RULE
-        ws.row_dimensions[n].height = _high(zip(row, (wide for _, wide in columns), strict=True))
+    n = 4
+    for row in rows:
+        n = _row(ws, n, row, columns)
+
+
+def _row(ws: Worksheet, n: int, values: Sequence[object], columns: Sequence[tuple[str, int]]) -> int:
+    """One row of a table, its ref first, and the rows it goes on in. Returns the number of the next."""
+    wides = [wide for _, wide in columns]
+    for k, part in enumerate(_fitted(values, wides)):
+        for c, value in enumerate([f"{values[0]} goes on", *part[1:]] if k else part, 1):
+            cell = _put(ws, n, c, value)
+            cell.border = RULE
+            if isinstance(value, int | float):
+                cell.alignment = Alignment(horizontal="right", vertical="top", indent=1)
+        ws.row_dimensions[n].height = _high((v, w) for v, w in zip(part, wides, strict=True) if isinstance(v, str))
+        n += 1
+    return n
 
 
 def _takeoff(ws: Worksheet, d: Draft, job: str) -> None:
@@ -95,8 +131,7 @@ def _takeoff(ws: Worksheet, d: Draft, job: str) -> None:
             _band(ws, n, f"{place.title}. {place.note}".strip(), ITEM, 10)
             n += 1
             for x in lines:
-                _line(ws, n, x)
-                n += 1
+                n = _line(ws, n, x)
 
 
 def _band(ws: Worksheet, row: int, text: str, fill: PatternFill, size: int) -> None:
@@ -108,38 +143,35 @@ def _band(ws: Worksheet, row: int, text: str, fill: PatternFill, size: int) -> N
     ws.row_dimensions[row].height = _high([(text, sum(w for _, w in COLUMNS))]) + size - 8
 
 
-def _line(ws: Worksheet, row: int, x: DraftLine) -> None:
-    doubt = "\n".join((*x.doubts, *(f"Also asked, and changes no number here: {t}" for t in x.asked)))
-    values = x.ref, x.line.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, doubt
-    for c, value in enumerate(values, 1):
-        cell = _put(ws, row, c, value, bold=x.is_total and c < 6)
-        cell.border = RULE
-        if x.is_total:
-            cell.fill = TOTAL
+def _line(ws: Worksheet, row: int, x: DraftLine) -> int:
+    after = _row(ws, row, (x.ref, x.line.storey, x.description, x.line.quantity, x.line.unit, x.how, "\n".join(x.sheets), x.state, "\n".join(x.words)), COLUMNS)
+    for cell in (ws.cell(n, c) for n in range(row, after) for c in range(1, len(COLUMNS) + 1) if x.is_total):
+        cell.fill, cell.font = TOTAL, Font(name=FONT, size=10, bold=cell.column < 6)
     ws.cell(row, 4).number_format = "0" if x.line.unit == "nr" else "0.00"
-    ws.cell(row, 4).alignment = Alignment(horizontal="right", vertical="top", indent=1)
     ws.cell(row, TRUST).fill = PatternFill("solid", fgColor=STATE[x.state])
-    ws.row_dimensions[row].height = _high((v, wide) for v, (head, wide) in zip(values, COLUMNS, strict=True) if head != "Quantity")
+    return after
 
 
 def _first(ws: Worksheet, d: Draft, job: str, notes: Sequence[str]) -> None:
     ws.title = "Read me first"
+    top = [x for x in d.causes if x.refs][:TOP]
     count, unsettled = Counter(x.state for x in d.lines), sum(len(g.lines) for g in d.groups if g.section is None)
     text = [(16, f"{job}: draft take-off from the drawings"), (11, NOT_CHECKED), *([(12, "Read this before you use a number"), *((10, x) for x in notes)] if notes else []), (12, "What is in it"),
             (10, f"{len(d.lines)} lines, by NRM 2 work section. {'; '.join(f'{s}: {count[s]}' for s in STATE if count[s])}."),
             *([(10, f"{unsettled} lines stand under 'Section not settled': the drawings, as read, do not say which section they belong to. Each item says what decides.")] if unsettled else []),
             (10, f"{len(d.not_measured)} things are not measured. They have a sheet of their own, and none of them is a zero."),
-            (10, f"{len(_asked(d))} questions stand on no line. They are on the sheet 'Asked of the job'."),
+            (10, f"{len(d.causes)} questions are open. Each stands once, in full, on the sheet 'Questions': who can answer it, and every line that hangs on it. A line names its questions by number, Q1, Q2 and on."),
+            *([(12, "What most hangs on"), *((10, f"{x.name}, {x.short}: it can change {len(x.refs)} line{'' if len(x.refs) == 1 else 's'}; {x.alone} with nothing else in doubt.") for x in top)] if top else []),
             (12, "How to read a line"), (10, "Lengths in m, areas in m2, nr is a count. Areas and lengths are shown to two decimals; the cell holds the number unrounded."),
             (10, "Totals are in bold and add up the lines above them. Do not add a total to its lines."),
             (12, "How far to trust it"), *((10, f"{s}: {MEANS[s]}") for s in STATE)]
     ws.sheet_view.showGridLines = False
-    ws.column_dimensions["A"].width = 120
+    ws.column_dimensions["A"].width = FIRST_WIDE
     ws.page_setup.orientation, ws.page_setup.fitToHeight = "landscape", 0
     ws.sheet_properties.pageSetUpPr.fitToPage = True
-    for n, (size, words) in enumerate(text, 1):
+    for n, (size, words) in enumerate(((size, part) for size, words in text for part, in _fitted([words], [FIRST_WIDE - 5])), 1):
         _put(ws, n, 1, words, size=size, bold=size > 10)
-        ws.row_dimensions[n].height = _high([(words, 115)]) + (size - 10) * 2
+        ws.row_dimensions[n].height = _high([(words, (FIRST_WIDE - 5) * 10 / size)]) * size / 10
 
 
 __all__ = ["write"]

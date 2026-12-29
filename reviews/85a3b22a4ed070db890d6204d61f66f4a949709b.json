@@ -1,0 +1,98 @@
+{
+  "tree": "85a3b22a4ed070db890d6204d61f66f4a949709b",
+  "head": "04a10333d197c9344aa3a4a700eac16d1adbfe7f",
+  "base": "ebb74fe23323e6450d944813c6f33aa4b5841ce9",
+  "branch": "claude/bim-w1.334",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T13:57:49Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.334.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/asks.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "takeoff/review.py",
+        "tests/test_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 84.9,
+      "tokens": {
+        "input": 669747,
+        "output": 12157
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_page.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.4,
+      "tokens": {
+        "input": 113285,
+        "output": 1462
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/review-file.md",
+        "decisions/0149-a-doubt-is-said-once-in-the-draft.md",
+        "production/README.md",
+        "proto/w1272/house.py",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.334.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 39.7,
+      "tokens": {
+        "input": 260715,
+        "output": 6018
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 136.1,
+  "tokens": {
+    "input": 1043747,
+    "output": 19637
+  }
+}

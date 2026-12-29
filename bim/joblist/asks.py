@@ -13,9 +13,8 @@ from bim.bimmodel import geometry as g
 from bim.joblist.by_eye import Ref, is_room
 
 UNKNOWN = "unknown"                       # "I don't know": the question stays open
-SCALING, SKIRTING, APART, SPLIT, CEILING = "scaling", "skirting", "apart", "split", "ceiling"
+SKIRTING, APART, SPLIT, CEILING = "skirting", "apart", "split", "ceiling"
 CHOICES = {                               # what each kind can be answered with, and what the code does with it
-    SCALING: ("yes", "no"),               # may sizes be measured off the plan? no: every length and area is a question
     SKIRTING: ("all", "not wet", "not wet, not behind units"),
     APART: ("in", "apart", "in, no skirting"),        # is this room in the totals?
     SPLIT: ("one", "two"),                # one open space, or two rooms at a line
@@ -123,4 +122,4 @@ def _side(loop: Sequence[dict], axis: int, line: float, way: int) -> list[dict]:
     return out
 
 
-__all__ = ["APART", "CEILING", "CHOICES", "SCALING", "SKIRTING", "SPLIT", "UNKNOWN", "Ask", "answered", "split"]
+__all__ = ["APART", "CEILING", "CHOICES", "SKIRTING", "SPLIT", "UNKNOWN", "Ask", "answered", "split"]
