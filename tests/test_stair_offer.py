@@ -23,7 +23,8 @@ def stair(x=0.5, y=0.5, n=9, **said):
     """A straight flight with its arrow, as both looks give it."""
     treads = flight(n, GOING, WIDE, (x, y), rails=False)
     place, words = place_of(treads)
-    return replace(settle(place, [words, words], treads + arrow(n, GOING, x + WIDE / 2, y)), **said)
+    found, = settle(place, [words, words], treads + arrow(n, GOING, x + WIDE / 2, y))
+    return replace(found, **said)
 
 
 def asks(m, ids):
@@ -115,6 +116,19 @@ def test_on_the_lowest_storey_no_stair_makes_a_hole_and_one_not_sure_is_asked_ab
     assert len(offer(m, "00", [stair(is_stair=False, outline_sure=False)], EYE, None)[1]) == 1
 
 
+def test_on_the_lowest_storey_a_stair_whose_outline_is_not_sure_is_asked_about():
+    m = house()
+    holes, asked = offer(m, "00", [stair(outline_sure=False, doubts=(LOOKS,))], EYE, None)
+    assert holes == [] and len(asked) == 1 and LOOKS in asks(m, asked)[0]
+
+
+def test_a_stair_with_no_outline_is_asked_about_beside_one_that_is_sure():
+    m = house()
+    lost = replace(stair(2.0), stair=None, box=(2.0, 0.5, 2.9, 2.5), is_stair=False, outline_sure=False, doubts=(ROW,))
+    _, asked = offer(m, "00", [stair(), lost], EYE, None)
+    assert len(asked) == 1 and "near 2.5, 1.5" in asks(m, asked)[0]
+
+
 def test_a_place_with_no_outline_at_all_is_asked_about_on_the_lowest_storey_too():
     m = house()
     holes, asked = offer(m, "00", [replace(stair(), stair=None, is_stair=False, outline_sure=False, doubts=(ROW,))], EYE, None)
@@ -124,7 +138,7 @@ def test_a_place_with_no_outline_at_all_is_asked_about_on_the_lowest_storey_too(
 def test_the_opening_of_a_stair_that_turns_back_takes_its_well_in():
     up, down = flight(5, rails=False), flight(5, at=(1.2, 0.0), rails=False)
     place, said = place_of(up + down, [(((0.92, 0.0), (0.92, 1.0)), SIDE), (((1.18, 0.0), (1.18, 1.0)), SIDE), (((0, 1.9), (2.1, 1.9)), SIDE)])
-    s = settle(place, [said, said], [o.line for o in place.lines]).stair
+    s = settle(place, [said, said], [o.line for o in place.lines])[0].stair
     assert s.well and s.area == pytest.approx(1.9 * 2.1 - 1.0 * 0.3)
     ring = opening(s)
     assert len(ring) == 4 and {(round(x, 3), round(y, 3)) for x, y in ring} == {(0, 0), (0, 1.9), (2.1, 1.9), (2.1, 0)}

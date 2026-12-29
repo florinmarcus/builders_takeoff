@@ -1,6 +1,6 @@
 # 0144. An inside opening is two jambs and one sign that the wall is not whole
 
-Date: 2026-12-29. Status: **proposed** (the manager accepts it with the pull request).
+Date: 2026-12-29. Status: **accepted** (the manager, with PR #252).
 Brief: [W1.328](../requirements/briefs/W1.328.md). Design: [an opening between two jambs](../architecture/design/bim-reader-job.md#between-two-jambs).
 
 ## Context
