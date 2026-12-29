@@ -61,6 +61,17 @@ def test_an_opening_in_the_curved_wall_is_no_end_of_it():
     assert math.dist(got.walls[0][0][0], got.walls[-1][0][1]) == pytest.approx(math.dist(on(2.5, 0), on(2.5, 90)), abs=0.1)
 
 
+@pytest.mark.parametrize("turned", [0, 100, 190, 280])
+def test_two_walls_on_one_circle_with_a_way_through_between_them_are_two(turned):
+    """A round landing: its left and its right wall have one centre, and nothing is drawn over the ways in."""
+    sides = ((0, 100), (180, 280))
+    drawn = [s for r in (2.5, 2.7) for a, b in sides for s in arc(r, turned + a, turned + b)]
+    got = curved({f"T{n}": trace(2.5, 0.2, turned + a, turned + a + 30) for n, a in enumerate((2, 60, 185, 240), 1)}, drawn, SCALE)
+    assert sorted(c.traces for c in got) == [("T1", "T2"), ("T3", "T4")]
+    for c in got:
+        assert sum(g.length(a) for a, _ in c.walls) * SCALE / 1000 == pytest.approx(2.5 * math.radians(100), rel=0.01)
+
+
 @pytest.mark.parametrize("a0", [5, 230])
 def test_a_wall_round_three_quarters_of_a_circle_stops_where_its_arcs_do(a0):
     """Past the far side of the circle from the trace the angles wrap round: no wall is held over the open quarter."""

@@ -12,6 +12,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
 from bim.bimmodel.rules import JOIN_M, THICK_INSIDE_M
 from bim.reader.job.faces import END_MM, FACE_MM, MOST
+from bim.reader.job.open_lines import DOORS_M
 
 ROUND_MM = 0.05               # every joint of an arc lies this close to one circle
 TOUCH_MM = 0.005              # pieces of one arc meet this close
@@ -43,7 +44,7 @@ class _Pair:
 
 def curved(traces: Mapping[str, tuple[Line, Line]], drawn: Sequence[Line], scale: float) -> list[Curved]:
     """`traces`: the two rough faces of each wall that no straight line gives. A trace names a pair of arcs, if there is one; the traces of one
-    pair are one wall, and the pair that most of them name is taken first. `drawn`: the page's lines, its curves cut into short pieces."""
+    pair are one wall, or two with a way through between them (`_walls`), and the pair that most of them name is taken first. `drawn`: the page's lines, its curves cut into short pieces."""
     if not traces:
         return []
     mm, left, out = 1000 / scale, dict(traces), []
@@ -51,9 +52,7 @@ def curved(traces: Mapping[str, tuple[Line, Line]], drawn: Sequence[Line], scale
     while pairs := [p for c, arcs in rounds for p in _pairs(c, arcs, left, mm)]:
         best = min(pairs, key=lambda p: (-len(p.traces), p.off, p.centre, p.radii))
         arcs = next(a for c, a in rounds if c == best.centre)
-        walls = _pieces(best, arcs, left, mm)
-        if walls:
-            out.append(Curved(best.traces, walls, best.radii))
+        out += [Curved(ids, walls, best.radii) for ids, walls in _walls(best, arcs, left, mm)]
         for i in best.traces:
             del left[i]
     return out
@@ -187,21 +186,35 @@ def _beside(face: Line, arcs: _Arcs) -> list[tuple[float, float]]:
             if sum(max(0.0, min(b, s1) - max(a, s0)) for a, b in arcs.cover(r, at)) > MOST * (s1 - s0)]
 
 
-def _pieces(pair: _Pair, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> tuple[tuple[Line, Line], ...]:
-    """The wall from end to end of what both arcs draw beside the traces, over the openings between them, cut into equal straight pieces."""
+def _walls(pair: _Pair, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[tuple[tuple[str, ...], tuple[tuple[Line, Line], ...]]]:
+    """The walls on this pair of arcs, each from end to end of what both draw beside its traces, with those traces. An opening no wider
+    than two door leaves is in the wall; a wider one is a way through between two walls."""
     at = arcs.angle(g.midpoint(*traces[pair.traces[0]][0]))  # angles are counted from the first trace
-    ra, rb = pair.radii
     x, y = (arcs.cover(r, at, END_MM) for r in pair.radii)
     both = [(max(a, c), min(b, d)) for a, b in x for c, d in y if min(b, d) > max(a, c)]
-    mine = [arcs.span(traces[i][0], at) for i in pair.traces]
-    on = [s for s in both if any(min(s[1], t[1]) > max(s[0], t[0]) for t in mine)]
-    if not on:
-        return ()
-    s0, s1 = min(s[0] for s in on), max(s[1] for s in on)
-    if s1 - s0 >= 2 * math.pi - 1e-6:                         # all the way round: once
-        s0, s1 = -math.pi, math.pi
+    turns = (-2 * math.pi, 0.0, 2 * math.pi)                  # as in `cover`: everything there again a whole turn before and after
+    mine = [(i, (a + t, b + t)) for i in pair.traces for a, b in [arcs.span(traces[i][0], at)] for t in turns]
+    on = [s for s in both if any(_meet(s, t) for _, t in mine)]
+    whole = _union(on, DOORS_M * mm / min(pair.radii))
+    out, seen = [], set()
+    for s0, s1 in sorted(whole, key=lambda s: abs(s[0] + s[1])):       # the outermost turns may be cut off: the middle one first
+        ids = tuple(i for i in pair.traces if i not in seen and any(j == i and _meet(t, s) for j, t in mine for s in on if _meet(s, (s0, s1))))
+        if ids:
+            seen |= set(ids)
+            out.append((ids, _pieces(pair.radii, arcs, at + s0, at + s1, mm)))
+    return out
+
+
+def _meet(s: Span, t: Span) -> bool:
+    return min(s[1], t[1]) > max(s[0], t[0])
+
+
+def _pieces(radii: tuple[float, float], arcs: _Arcs, s0: float, s1: float, mm: float) -> tuple[tuple[Line, Line], ...]:
+    """The wall from one angle to the other, cut into equal straight pieces; no more than once round."""
+    ra, rb = radii
+    s1 = min(s1, s0 + 2 * math.pi)
     n = max(1, math.ceil((s1 - s0) / (2 * math.acos(1 - SAG_M * mm / max(ra, rb)))))
-    cuts = [at + s0 + (s1 - s0) * k / n for k in range(n + 1)]
+    cuts = [s0 + (s1 - s0) * k / n for k in range(n + 1)]
     return tuple(((arcs.point(ra, p), arcs.point(ra, q)), (arcs.point(rb, p), arcs.point(rb, q))) for p, q in pairwise(cuts))
 
 
