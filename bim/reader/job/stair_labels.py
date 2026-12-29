@@ -56,16 +56,18 @@ class Reading:
     stair: Stair | None
     doubts: tuple[str, ...]
     box: tuple[float, float, float, float]
+    lines: tuple[Line, ...] = ()         # with no stair: the treads that gave no outline
 
 
 @dataclass(frozen=True)
 class Found:
-    """One stair after both looks; `box`: its treads. The two words are apart: `is_stair`, that it is one; `outline_sure`, that its outline is right."""
+    """One stair after both looks; `box`: its treads; `lines`: with no stair, the treads that gave no outline. The two words are apart: `is_stair`, that it is one; `outline_sure`, that its outline is right."""
     box: tuple[float, float, float, float]
     stair: Stair | None
     is_stair: bool
     outline_sure: bool
     doubts: tuple[str, ...]
+    lines: tuple[Line, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -95,13 +97,14 @@ def settle(place: Place, looks: Sequence[Mapping[str, str]], drawn: Sequence[Lin
     out = [_found(h, id(h) in odd) for h in sorted(held, key=lambda h: -len(_most(h).stair.treads))]
     lost = [r for some in got for r in some if r.stair is None and {ROW, CROSS} & set(r.doubts)]
     for r in lost:
-        if not any(_overlap(r.box, f.box) for f in out):
-            out.append(Found(r.box, None, False, False, r.doubts))
+        if not any(_told(r.lines, f) for f in out):
+            out.append(Found(r.box, None, False, False, r.doubts, r.lines))
     few = tuple(dict.fromkeys(d for some in got for r in some for d in r.doubts)) if not held else (FEW,)
     alone = sorted((s for s in stairs.find(_near(drawn, place), words) if s.sure and _in(place.box, s)), key=lambda s: -len(s.treads))
     for s in alone:                                            # code is sure of a stair that neither look has
         if not any(f.stair and _share(s, f.stair) > 0 for f in out):
-            out = [f for f in out if f.stair or not _in(f.box, s)] + [Found(_box(s.treads), s, False, False, few or (FEW,))]
+            new = Found(_box(s.treads), s, False, False, few or (FEW,))
+            out = [f for f in out if f.stair or not _told(f.lines, new)] + [new]
     return out
 
 
@@ -118,9 +121,14 @@ def once(found: Sequence[tuple[Place, Sequence[Found]]]) -> list[Found]:
 
 
 def _same_place(f: Found, o: Found) -> bool:
-    if f.stair and o.stair:
-        return _share(f.stair, o.stair) >= SHARE
-    return _overlap(f.box, o.box)
+    return _share(f.stair, o.stair) >= SHARE if f.stair and o.stair else _told(f.lines or f.stair.treads, o)
+
+
+def _told(lines: Sequence[Line], f: Found) -> bool:
+    """Treads with no outline are spoken for where most of them stand in the stair, or among the treads of the other question. A box that overlaps does not say so."""
+    def there(p: Pt) -> bool:
+        return g.point_in(p, [list(f.stair.outline)]) if f.stair else f.box[0] <= p[0] <= f.box[2] and f.box[1] <= p[1] <= f.box[3]
+    return 2 * sum(there(g.midpoint(*s)) for s in lines) > len(lines)
 
 
 def _most(looks: Sequence[Reading | None]) -> Reading:
@@ -162,7 +170,7 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
     out = [Reading(r.stair, (*r.doubts, TWO), r.box) if r.stair and any(o is not r and o.stair and _may_go_on(r.stair, o.stair, near) for o in out) else r for r in out]
     out = [Reading(r.stair, (*r.doubts, HIDDEN), r.box) if r.stair and _hidden(r.stair, [o.stair for o in out if o.stair and o is not r], cuts, stairs._Sheet([s for o in named[SIDE] for s in pairwise(o.points)])) else r for r in out]
     if len(left) > GOINGS:
-        out.append(Reading(None, (ROW,), _box([groups[i][0] for i in left])))
+        out.append(Reading(None, (ROW,), _box(rest), tuple(rest)))
     return out
 
 
@@ -187,7 +195,7 @@ def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._S
         treads, steps = stairs._turned(treads), [Step(s.kind, 1 - s.inner, s.deep) for s in reversed(steps)]
     outline, well = stairs._outline(treads, steps, near)
     if stairs._crosses(outline):
-        return Reading(None, (CROSS,), _box([c[0] for c in groups]))
+        return Reading(None, (CROSS,), _box([c[0] for c in groups]), tuple(c[0] for c in groups))
     if not stairs._corners_drawn(treads, steps, near):
         more.append(CORNER)
     plain = Stair(tuple(treads), tuple(steps), tuple(outline), tuple(well))
@@ -617,10 +625,6 @@ def _share(s: Stair, t: Stair) -> float:
 def _box(lines: Sequence[Line]) -> tuple[float, float, float, float]:
     xs, ys = [p[0] for s in lines for p in s], [p[1] for s in lines for p in s]
     return min(xs), min(ys), max(xs), max(ys)
-
-
-def _overlap(a: tuple[float, float, float, float], b: tuple[float, float, float, float]) -> bool:
-    return min(a[2], b[2]) > max(a[0], b[0]) and min(a[3], b[3]) > max(a[1], b[1])
 
 
 __all__ = ["LABELS", "Found", "Reading", "once", "read", "settle"]

@@ -354,6 +354,29 @@ def test_four_lines_left_that_make_no_row_are_a_question_of_their_own():
     assert a.outline_sure and b.stair is None and b.doubts == (ROW,) and b.box == (3.0, 0.0, 3.9, 4.5)
 
 
+AROUND = [((x, y), (x + 0.9, y)) for x, y in ((-1.4, 0.2), (1.4, 0.7), (-1.4, 1.7), (1.4, 2.2))]      # on both sides of the flight, none within 0.3 m of it
+
+
+def test_treads_that_make_no_row_round_a_sure_stair_are_a_question_too():
+    a, b = all_of(flight(rails=False) + AROUND, more=arrow())
+    assert a.outline_sure and b.stair is None and b.doubts == (ROW,)
+
+
+def test_the_same_from_the_place_beside_it():
+    treads, drawn = flight(rails=False), flight(rails=False) + AROUND + arrow()
+    (home, said), (away, others) = at(treads), at(AROUND)
+    mine, theirs = settle(home, [said, said], drawn), settle(away, [others, others], drawn)
+    lost, = (f for f in theirs if f.stair is None)
+    assert once([(home, mine), (away, theirs)]) == [*mine, lost]
+
+
+def test_treads_of_a_stair_held_that_make_no_row_from_the_place_beside_it_are_no_second_question():
+    treads = flight(rails=False)
+    (home, said), (away, some) = at(treads), at([treads[k] for k in (0, 5, 9)] + [((0.0, 0.62), (0.9, 0.62))])
+    mine, theirs = settle(home, [said, said], treads + arrow()), settle(away, [some, some], treads)
+    assert once([(home, mine), (away, theirs)]) == mine
+
+
 def test_a_stair_seen_from_the_place_beside_it_is_held_once():
     treads = flight(rails=False)
     home, said = at(treads)

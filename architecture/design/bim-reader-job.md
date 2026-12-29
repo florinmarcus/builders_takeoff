@@ -589,6 +589,7 @@ flowchart TD
 
 - **As many stairs as rows.** The longest row of treads is one stair. The treads left are tried again, until fewer than four are left or they make no row. Each stair has its own outline, sign, doubts and question. Two rows whose ends stand within 1.6 m (a landing) with nothing drawn between them: one stair or two? A doubt on both.
   The two looks are matched stair by stair (30% shared); one that a single look sees is a question. A stair that code alone is sure of, where neither look has one, is a question too. A place sees 1.5 m round it, so a stair may be found from two places: the one found at its own place stays (`once`).
+  Treads that give no outline are a question of their own, unless most of them stand in a stair that is held or asked about.
 - **A tread is cut where a side or a handrail crosses it,** or would, 150 mm further on (a post stands there): one line drawn is often the treads of two flights, or runs on past the stair as a wall's face or a dimension line.
   **It is cut too where two other treads or more end on it**: there it is the side of their flight, and what is left past them may be a tread of the next one (two things drawn in one line).
 - **Two pieces on one line are one tread** with 300 mm between them at most, or more where the cut line runs through the gap; never with a side between them, and never longer together than the longest tread drawn in one: those are two flights beside each other.
