@@ -433,3 +433,19 @@ def test_the_command_takes_the_file_and_refuses_another_houses(tmp_path: Path):
     at.write_text(json.dumps({k: v for k, v in got.items() if k != "job"}))
     at.with_name("config.json").write_text(json.dumps({"job": "drawn"}))          # a file saved before it named its house: the settings beside it do
     house.main(Path(saved("house.json", setting)), tmp_path / "out")
+
+
+def test_the_counts_of_a_known_house_are_numbers_and_name_no_room(tmp_path: Path, capsys, monkeypatch):
+    _, setting, saved = drawn_house(tmp_path)
+    from proto.w1376 import count
+    got = file((G, PLACES[G], {"heights": [h(2.4, "Kitchen", "Dining Room", "Utility")], **guess(2.4, "Garage")}), (F, PLACES[F], {"asked": [Asked(NOT_SURE, ("Landing",), "2.4 or 2.5")]}))
+    setting["storeys"][0]["by_eye"] = [{"kind": "height", "of": "ceiling", "number": 2.7, "sheet": "S-9", "page": 1, "how": "a height by hand"}]
+    path = saved("house.json", setting)
+    monkeypatch.setattr("sys.argv", ["count.py", path, "--heights", saved("heights.json", got | {"job": "drawn"})])
+    count.main()
+    out = capsys.readouterr().out
+    low, up = json.loads(out.removeprefix("drawn "))["storeys"]
+    assert low["height"] == {"dimensioned": 2, "assumed": 1} and low["asked"] == {"height_none": 1}      # the height by hand is left out
+    assert low["items"]["room walls"]["lines"] == 3 and low["items"]["room walls"]["question"] >= 1
+    assert up["height"] == {"missing": 2} and up["asked"] == {"height_unsure": 1, "level": 1} and up["items"]["room walls"]["lines"] == 0
+    assert not any(word in out for word in ("Kitchen", "Garage", "Landing", "S-1", G))
