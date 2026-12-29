@@ -1,0 +1,91 @@
+{
+  "tree": "b4bc4f305d0ba3afe5535c2da6a56e567c904e8d",
+  "head": "1da97cff1a1876a713a1d5078dcbb47869e20ce0",
+  "base": "637cc5d894156fc15537b9a3d993cfca397d9f59",
+  "branch": "claude/bim-w1.340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T21:52:55Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.353.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/storeys_laid.py",
+      "problem": "An upper wall or line drawn or offered twice is counted twice. `_along` makes one `_Strip` per input item and merges by line only in `at`, which `_on` reads for the lower plan. `_moves` divides the sum of `_on` over upper strips by the sum of upper strip lengths, and `_total` removes overlap only within one strip. So duplicates change the share that row 1 (60% / 25%) and row 3 (10 points) decide on. Example: 5 m of upper wall lies on the plan below and 5 m does not, which is 50% and a question. List the matching 5 m twice and it becomes 10 of 15 m, 67%, which passes row 1. Finder walls and drawing lines can repeat or overlap. This contradicts the `SAME_LINE_M` comment (\"a wall drawn twice counts once\") and the design page (\"each stretch of a wall counted once\"). No test covers it.",
+      "fix": "Count each stretch of an upper face line once, in both the numerator and the denominator of the share: merge upper stretches by (side, place across within SAME_LINE_M) across all strips before measuring, including when two wall candidates share only one face. Add drawn cases to tests/test_storeys_laid.py, for walls and for lines, where repeating a matching upper wall or line leaves the share and the answer unchanged. Then rerun the 15 pairs and update the figures in architecture/results/inside.md."
+    },
+    {
+      "file": "proto/w1232/README.md",
+      "problem": "Step 9 says of `stairs.py`: \"no other step reads its result, and none may before a new blind test\". The new step 10 says `storeys.py` uses \"the stairs of step 9\", and `proto/w1232/storeys.py` (`treads`) does read the `stairs.py` run. The two steps contradict each other, so a fresh session cannot tell whether using those stairs is allowed.",
+      "fix": "Make steps 9 and 10 agree. If this use is intended, narrow step 9, for example: \"no reading reads its result, and none may before a new blind test; the one exception is the scratch step 10, which uses the treads only to choose between close moves\". If it is not intended, take the stairs out of `storeys.py` and step 10, and restate the 13 of 15 result, which depends on them."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/storeys_laid.py",
+        "bim/joblist/places.py",
+        "tests/test_storeys_laid.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/storeys_laid.py",
+          "problem": "An upper wall or line drawn or offered twice is counted twice. `_along` makes one `_Strip` per input item and merges by line only in `at`, which `_on` reads for the lower plan. `_moves` divides the sum of `_on` over upper strips by the sum of upper strip lengths, and `_total` removes overlap only within one strip. So duplicates change the share that row 1 (60% / 25%) and row 3 (10 points) decide on. Example: 5 m of upper wall lies on the plan below and 5 m does not, which is 50% and a question. List the matching 5 m twice and it becomes 10 of 15 m, 67%, which passes row 1. Finder walls and drawing lines can repeat or overlap. This contradicts the `SAME_LINE_M` comment (\"a wall drawn twice counts once\") and the design page (\"each stretch of a wall counted once\"). No test covers it.",
+          "fix": "Count each stretch of an upper face line once, in both the numerator and the denominator of the share: merge upper stretches by (side, place across within SAME_LINE_M) across all strips before measuring, including when two wall candidates share only one face. Add drawn cases to tests/test_storeys_laid.py, for walls and for lines, where repeating a matching upper wall or line leaves the share and the answer unchanged. Then rerun the 15 pairs and update the figures in architecture/results/inside.md."
+        }
+      ],
+      "seconds": 47.9,
+      "tokens": {
+        "input": 208585,
+        "output": 6580
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/inside.md",
+        "decisions/0166-one-finder-says-how-an-upper-plan-stands-on-the-one-below.md",
+        "proto/w1232/README.md",
+        "proto/w1232/storeys.py",
+        "requirements/briefs/W1.352.md",
+        "requirements/briefs/W1.353.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/README.md",
+          "problem": "Step 9 says of `stairs.py`: \"no other step reads its result, and none may before a new blind test\". The new step 10 says `storeys.py` uses \"the stairs of step 9\", and `proto/w1232/storeys.py` (`treads`) does read the `stairs.py` run. The two steps contradict each other, so a fresh session cannot tell whether using those stairs is allowed.",
+          "fix": "Make steps 9 and 10 agree. If this use is intended, narrow step 9, for example: \"no reading reads its result, and none may before a new blind test; the one exception is the scratch step 10, which uses the treads only to choose between close moves\". If it is not intended, take the stairs out of `storeys.py` and step 10, and restate the 13 of 15 result, which depends on them."
+        }
+      ],
+      "seconds": 28.9,
+      "tokens": {
+        "input": 131948,
+        "output": 4131
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 76.9,
+  "tokens": {
+    "input": 340533,
+    "output": 10711
+  }
+}
