@@ -725,6 +725,21 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
     assert any(x["what"] == "Garage" and x["before"].endswith("listed apart") for x in after["changes"]) and before["changes"] == []
 
 
+def test_the_houses_scale_must_be_the_one_the_reading_was_measured_at(tmp_path: Path):
+    """W1.310. The reader keeps its scale in found.json beside the reading; words after "; " are what a person must know of it."""
+    house, setting, saved = drawn_house(tmp_path)
+    path = saved("house.json", setting)
+
+    def notes(scale, how):
+        saved("found.json", {"scale": scale, "scale_how": how})
+        house.main(Path(path), tmp_path / "out")
+        return json.loads((tmp_path / "out" / "list.json").read_text())["notes"]
+    assert notes(50, "printed 1:50") == []
+    assert notes(50, "printed 1:50; paper size not checked: none printed") == [f"{s}, scale printed 1:50; paper size not checked: none printed" for s in (G, F)]
+    with pytest.raises(SystemExit, match="1:50.*1:100"):
+        notes(100, "printed 1:100")
+
+
 def test_each_storey_may_have_its_own_sheet_and_page(tmp_path: Path):
     """Two storeys on two pages, only the second says not to scale. Ground on its own sheet; first floor on the house's, which stays the rule."""
     house, setting, saved = drawn_house(tmp_path)
