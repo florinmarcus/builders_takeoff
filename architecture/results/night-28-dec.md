@@ -1,6 +1,6 @@
-# Results: doubts, the floor check, windows by tag, and roofs (W1.306, night of 28 to 29 Dec 2026)
+# Results: doubts, the floor check, heights, printed areas, windows by tag, and roofs (W1.306, night of 28 to 29 Dec 2026)
 
-**Nobody has to read this page.** It keeps what was found, as measured that night; no rule lives only here. Nothing on this page is in the product code on `main`. No mark was moved
+**Nobody has to read this page.** It keeps what was found, as measured that night; no rule lives only here. One piece on this page is in the product code on `main`: the stairs rule, W1.305. Nothing else is. No mark was moved
 after a run. The night's earlier results: [fresh-measure.md](fresh-measure.md) and [outside-and-openings.md](outside-and-openings.md). What is open: the [parking lot](../../requirements/parking-lot.md).
 
 **Known** jobs are F-005 to F-012, six houses: the reader was built and tuned on them. **Unseen** jobs are public drawings nobody had opened, named j1, r1 and so on; each set is now
@@ -10,8 +10,11 @@ spent. "a / b" is a first and a second reading. The truth is an AI's in every pa
 flowchart LR
     d["doubts and questions"] --> d1["by money, W1.298:<br/>STOPPED"]
     d --> d2["needless doubts, W1.302:<br/>STOPPED"] --> d3["the same without step C,<br/>W1.304: waits for a new review"]
-    d --> d4["the stairs rule,<br/>W1.305: being built"]
+    d --> d4["the stairs rule,<br/>W1.305: BUILT,<br/>on main"]
     d --> d5["the floor check:<br/>cause found"] --> d6["wall limit, W1.299:<br/>waits for Florin"]
+    h["heights for the inside walls"] --> h1["leave out rooms with<br/>no height: NO GO"]
+    h --> h2["read them off the sheets, twice:<br/>1 of 4 marks missed"]
+    p["printed room areas"] --> p1["NO GO, no code:<br/>19 of 20 lines are one building"]
     w["windows and outside doors"] --> w1["count by schedule tag,<br/>two sets of new jobs:<br/>STOPPED twice, closed"]
     r["roofs"] --> r1["by hand: GO"] --> r2["closed outlines:<br/>STOPPED"] --> r3["simple way, known:<br/>STOPPED"] --> r4["simple way, unseen:<br/>STOPPED, closed"]
     n["naming drawings"] --> n1["2 of 4 marks missed;<br/>2 wait for Florin"]
@@ -51,11 +54,22 @@ floor; room floor area marked sure from 41% to 47%; no new silent error. Not eno
 - **W1.304 is A and B alone, and gives the same numbers.** Its review asked for one missing test. The test is written, on a local commit; **it waits for a new review, and is not merged.**
 - **Cannot show:** a new job. No storey total turned sure.
 
-## The stairs rule (R20, W1.305): being built
+## The stairs rule (R20, W1.305): built, on main
 
-- **What was found, on paper.** Where a storey has no stair held, today's rule doubts every corridor, or every room: it is the only doubt left on 358 m2 of F-011 and F-012 once the needless ones are off.
-- **Expected** if the doubt goes only where the stair can be: room floor area sure from 41% to 49%; 57% together with W1.304. Six known houses, worked out from saved lists, not run.
-- W1.305 is being built. There is no result yet.
+- **What was found, on paper.** Where a storey has no stair held, the old rule doubted every corridor, or every room: it was the only doubt left on 358 m2 of F-011 and F-012 once the needless ones are off.
+- **Built (W1.305):** the doubt goes on the rooms whose label or printed words say stair; else on the corridors, halls and landings; else on the storey's totals alone. A riser, a lift or a void no longer
+  passes for the stair. **PR #227, merged 29 Dec.** Now: [the design](../design/quantities.md#what-each-line-is), "A stair we did not find", and `_printed` in `bim/joblist/held.py`.
+- Six known houses, 17 floors, both readings, no new job; the scale note is put aside.
+
+| Mark, fixed before the work | Result, by the PR |
+|---|---|
+| (a) every quantity unchanged | holds |
+| (b) 0 m2 of new silent error | 0: holds. 22 room areas turned sure: 20 within 5% of the fresh measure, 2 (one room) have no measure and were looked at |
+| (c) room floor area sure from 41% to at least 47% | 49%: holds. Storey totals stay at 0% |
+| (d) places to answer the same or fewer on every house | 73.5 to 71.5 a floor: holds |
+| (e) a drawn case first for each branch; at most 15 lines added | 12 lines: holds |
+
+- **Cannot show:** a stair in a living room with no word for it. That room's own line stays too big, and silent.
 
 ## Why the floor check runs on so few floors (R21)
 
@@ -73,6 +87,59 @@ The check: rooms and walls together must fill the space inside the outside walls
 - **The first cause is the wall limit of [W1.299](outside-and-openings.md#one-wall-limit-a-wall-whose-status-nobody-has-said-may-be-up-to-1000-mm-thick-p347), stopped twice by its own marks. It waits for Florin.**
   On the four ground and first floors of F-005 and F-009 the refused walls cost 146 m2 of rooms, a void not counted. All of them agree with the fresh measure.
 - **Cannot show:** that a pass means the rooms are right. Two rooms read as one still fill the space.
+
+## Heights for the inside walls (R22, R23, R24)
+
+A wall gets an area only when the rooms beside it have one height. Why so many wait: [the earlier page](outside-and-openings.md#inside-wall-areas-on-five-more-houses-from-heights-read-by-eye).
+
+**Leaving out rooms with no height (R22, on paper): no go.** Mark: at least 60% of the 251 m of wall freed, on four known houses. **Result: 0 m.** Risers and stairs are left out already. What blocks is
+halls, landings and garages that nobody gave a height. Leaving those out too would be right on 49% of the length that can be checked; on F-008 78 m would be wrong.
+
+**Reading them off the sheets, twice (R23).** A second reader, blind, read the ceiling heights of the six known houses. Mark: agree within 25 mm on 90% of the rooms both found. **Result: 42 of 42.** It found 31
+rooms more. Both readers are the same AI on the same sheets, so this is no proof. A second look kept 27 of the 31; the four landings were not kept. 24 of the 27 are worked out from other sizes, not printed.
+
+**The lists run again with the 69 heights (R24),** code unchanged, six known houses:
+
+| | Before, first / second reading | After |
+|---|---|---|
+| Inside wall with an area, m | 773 / 741 | 1,010 / 995 |
+| The same, m2 | 1,993 / 1,913 | 2,598 / 2,563 |
+| Waits for a height, m | 478 / 512 | 241 / 258 |
+
+| Mark, fixed before the run | Result |
+|---|---|
+| (a) only wall areas, and what hangs on them, change | holds |
+| (b) no height kept without sheet and page, none agreed by one reading only | holds, **with two weak spots**: the reader had seen an older height table; and one corridor of F-008 was missing from the blind sheet, and kept on two older readings |
+| (c) at least half of the metres that waited get an area | **49.6%: missed** (second reading 49.6%) |
+| (d) comparable lines: none leaves the 10%, at least as many within it | 1 of 4 before and after: holds |
+
+- **The earlier mark is still missed:** 5 of 10 ground and first floors are within 10% of the fresh wall area; the mark was 8. Before it was 2 / 3.
+- **What still waits, 241 m, and why:** a room beside the wall has no height, 153 m; two rooms of different heights, 41; a sloping ceiling, 27; no listed room on either side, 20.
+- **Cannot show:** a new job. Every wall area is still a question.
+
+**The wall above the ceiling.** On some houses the wall goes on past the ceiling. Measured to its top, the areas are larger. First reading; how far it goes on is read off the sections by eye:
+
+| House | How far past the ceiling | To the ceiling, m2 | To the wall's top, m2 |
+|---|---|---|---|
+| F-005 | ground about 355 to 415 mm, else 0 to 30 | 229 | 237, +3% |
+| F-007 | 15 mm | 188 | 189, +1% |
+| F-008 | about 310 mm | 1,108 | 1,245, +12% |
+| F-009 | the section cannot say | 488 | not known |
+| F-011 | ground 325 mm, else about 13 | 303 | 321, +6% |
+| F-012 | block walls about 235 mm, stud 18 | 282 | 301, +7% |
+
+Five houses together: 183 m2 more, 137 of it on F-008. Which of the two a wall line means is a basis, and Florin's to say (P351).
+
+## Printed room areas against ours (R25): no go, no code
+
+On 319 m2 of the known houses (the night's log) a printed room area disagrees with ours. Mark: a rule that frees half of it and hides 0 m2 of wrong area. **Result: 73 m2 freed, 0 hidden: no go.** The best rule
+was "the print includes the cupboard". No steady basis, such as plaster against block, explains the rest.
+
+- **Found on the way:** where a side of a room is in doubt and an area is printed, the list uses the printed one, with a question and both areas on the line. That is by design:
+  [the list](../design/quantities.md#what-each-line-is), `_area_less` in `bim/bimmodel/quantities.py`.
+- **On F-008 the print is too much:** about 46 m2 on the ground and first floors. The biggest part, 29 m2, is a studio on the first floor given its whole flat's area. The second floor has the same studio
+  again, and no fresh measure. Every such line is asked about; none is silent.
+- 19 of the 20 lines are one building, by the night's log. **So no code:** a rule made for one building is an exception, not a rule. It waits for a second building (P357).
 
 ## Windows and outside doors, counted by schedule tag (W1.300, R16b, R19b): stopped twice, closed
 
