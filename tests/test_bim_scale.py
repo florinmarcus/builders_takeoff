@@ -631,6 +631,14 @@ def test_the_two_must_be_long_on_paper_too(tmp_path):
     assert scale_on(upright(sheet, 52, 80, 14, "2800"), tmp_path).scale is None
 
 
+def test_a_length_with_an_m_fits_within_its_rounding(tmp_path):                                # 3.54 m printed "3.5m": 0.4 mm off, over 1% and under 5 cm
+    two = Sheet().words(360, 260, "1:50").words(360, 280, "1:100").house(60, 80, 100).chain(70, 74, [(35.4, "3.5m")])
+    got = scale_on(upright(two, 52, 80, 25.4, "2.5m"), tmp_path)
+    assert got.scale == 100 and "2 printed dimensions alone" in got.how, got.how
+    three = Sheet().words(360, 280, "1:100").house(60, 80, 100).chain(70, 74, [(35.4, "3.5m"), (25.4, "2.5m"), (45.0, "4.5m")])
+    assert "3 printed dimensions" in scale_on(three, tmp_path).how
+
+
 def test_an_unfitting_length_up_the_side_does_not_vouch_for_two_of_the_next_drawings(tmp_path):
     sheet = plan(across=None, up=None).chain(70, 66, [(60, "3000"), (84, "4200")])                                 # the plan above, at 1:50
     assert scale_on(upright(sheet, 52, 80, 104.86, "7777"), tmp_path, (55, 75, 200, 175)).scale is None
