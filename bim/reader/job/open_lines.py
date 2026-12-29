@@ -23,6 +23,7 @@ from bim.reader.job.doors import ALONG_DEG, Swing
 from bim.reader.job.doors import BESIDE_M as DOOR_OFF_M
 
 DOORS_M = 2.0                 # an opening in a wall is no wider than this: two door leaves of 1 m, open
+NARROW_M = 0.6                # a leaf under this is narrower than a door one walks through: hung on no wall, its curve is a bath's end, or a basin's
 GAPS = ("open", "other", "assumed")      # the edges a line across a gap makes
 LOOKS = 20                    # a wall seen twice is looked at in as many places along it
 BESIDE_M = 0.01              # this far across an open edge is the space on its other side
@@ -85,6 +86,7 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
     First what the sheet proves: the room alone does not fit its printed area, it and a nameless piece together do, and neither has
     another it would fit with. Then what no print settles (W1.336, W1.349): `_loose`."""
     lines, standing, gone, joined, seen = list(lines), list(standing), [], [], seen or Seen()
+    seen = replace(seen, doors=[d for d in seen.doors if _is_door(d, [*((w.face_a, w.face_b) for w in walls), *seen.walls.values()])])
     while True:
         regions = empty_regions(walls, [*lines, *standing], piers)
         said = [printed(r) for r in regions]
@@ -160,6 +162,12 @@ def _sign(pair: tuple[int, int], stretch: Line, regions: Sequence[Region], seen:
            for d in seen.doors for shut in d.ends):
         return "a door is drawn that shuts there"
     return None
+
+
+def _is_door(d: Swing, walls: Sequence[tuple[Line, Line]]) -> bool:
+    """Whether a curve of a door's size may tell of a wall we missed: its leaf is as wide as a door's, or it hangs on a wall, held or seen. Whether the
+    leaf itself is drawn tells nothing: a bath's end passes that as well as dashed doors do."""
+    return d.radius >= NARROW_M or any(_off(d.hinge, (*a, *b[::-1])) <= DOOR_OFF_M for a, b in walls)
 
 
 def _parts(pair: tuple[int, int], regions: Sequence[Region], body: tuple[Pt, ...], near: float, without: Callable[[Sequence[Pier]], list[Region]]) -> bool:

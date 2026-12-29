@@ -199,6 +199,18 @@ def test_a_wall_or_a_door_that_parts_nothing_there_is_no_sign(signs):
     assert areas(done) == [8.91] and done.kept == ()
 
 
+@pytest.mark.parametrize(("hinge", "leaf", "walls", "stays"), [
+    ((2, 1.5), 0.45, {}, False),                                                     # a bath's end: narrow, and hung on nothing
+    ((2, 1.5), 0.8, {}, True),                                                       # a door in the middle of a wall nobody read
+    ((1, 1.5), 0.45, {}, True),                                                      # a narrow leaf hung on the held wall's end
+    ((2, 1.5), 0.45, {"L1": faces(1.9, 2.0, 1.5, 1.9)}, True)])                      # or on one that was seen and is not held
+def test_a_curve_is_a_door_when_it_is_as_wide_as_one_or_hangs_on_a_wall(hinge, leaf, walls, stays):
+    model, _ = held(*ring(3, 3), (0, 0.9, 1.5, 1.6))
+    signs = Seen(walls, (shuts(hinge, (hinge[0] + leaf, 1.5), leaf),), 0.01)
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 4.61), (2, 2.5, 4.3)), seen=signs)
+    assert len(done.regions) == 1 + stays and [k.why for k in done.kept] == ["a door is drawn that shuts there"] * stays
+
+
 @pytest.mark.parametrize("seen", [True, False])
 def test_two_rooms_and_the_hall_below_them_whose_wall_was_refused_do_not_become_one(seen):
     """P-011's ground floor: the wall between the rooms and the hall was seen and refused, so the ends of the wall between the rooms and of a stub look on

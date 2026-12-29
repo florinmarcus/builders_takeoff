@@ -173,6 +173,15 @@ def test_a_strip_cut_at_a_side_it_runs_along_is_no_sign_far_from_where_it_was_dr
     assert got["open_kept_by_a_sign"] == [] and len(got["joined_not_proven"]) == 1
 
 
+def test_the_round_end_of_a_bath_is_no_door(tmp_path):
+    """W1.349: F-005's ensuite, parted by the round end of a bath. Its two halves are curves of a door's size, and one end of each lies on the open stretch."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    bath = [(3 + 0.4 * math.cos(t * math.pi / 24), 2.05 + 0.4 * math.sin(t * math.pi / 24)) for t in range(25)]
+    sides = [((x, 2.05), (x, 0.8)) for x in (2.6, 3.4)] + [((2.6, 0.8), (3.4, 0.8))]
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *pairwise(bath), *sides], traces=[nib])
+    assert got["open_kept_by_a_sign"] == [] and len(got["rooms"]) == 1
+
+
 def test_two_rooms_with_a_missed_wall_between_them_stay_two_by_its_door_and_without_one_are_asked_about(tmp_path):
     """W1.336, W1.349: the reader took the first metre of a wall and missed the rest. Its door says that something parts them; with no door drawn the two are
     one, which is wrong, and never silent."""
