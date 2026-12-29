@@ -35,6 +35,7 @@ from bim.bimmodel.regions import Pier
 from bim.bimmodel.room_rules import AREA_PCT, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
+from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
@@ -63,6 +64,7 @@ class Reading:
     sheet: str
     page: int = 1
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
+    openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -82,28 +84,33 @@ class Held:
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
+    windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
+    printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
+    looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
+    roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
+    other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
 
-    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
+    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
         """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
         Over several things that an answer to it may take off or change, it is one doubt a thing: such an answer is for one (W1.388)."""
         about = tuple(dict.fromkeys(about))
         held = getattr(self.model, t) if (t := qs.touches(kind)) and waits is None else {}
         if len(things := [i for i in about if i in held]) > 1:
             others = [i for i in about if i not in held]
-            return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at) for i in things][0]
-        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at)
+            return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at, who=who) for i in things][0]
+        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at, who=who)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
-    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None) -> None:
+    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "") -> None:
         """Something found and not held. Two lost in the same words are two."""
         first = said = text(kind, *words)
         n = 1
         while any((d.storey, d.text) == (st, said) for d in self.doubts):
             n += 1
             said = f"{first} (Number {n} like this.)"
-        self.note(st, kind, about=about, said=said, at=at)
+        self.note(st, kind, about=about, said=said, at=at, who=who)
 
     def question(self, words: str, st: str, *on: str) -> str:
         return self.model.ask(words, st, on or (st,)).id
@@ -237,6 +244,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         h.screens.add((st, x["id"]))
         h.lost(st, "screen")
     _doors(h, r, none, status)
+    if r.openings is not None:
+        op.hold(h, r, none, status)
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(h, x, r, low)
     if low:
