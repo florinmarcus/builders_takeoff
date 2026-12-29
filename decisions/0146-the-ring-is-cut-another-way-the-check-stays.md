@@ -1,6 +1,6 @@
 # 0146. An open ring is cut another way; the check that it closes stays as it is
 
-Date: 2026-12-29. Status: **proposed**, by the manager's brief.
+Date: 2026-12-29. Status: **accepted** (the manager, with PR #255).
 Brief: [W1.331](../requirements/briefs/W1.331.md). Design: [the ring shut](../architecture/design/bim-reader-job.md#the-ring-shut),
 [the outer face](../architecture/design/bim-model.md#the-outer-face-w1331).
 
