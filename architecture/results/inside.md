@@ -1229,3 +1229,42 @@ Of the 11 outlines measured and not sure, 7 are within 10% and 4 are not.
 On two floors of F-008 they divided the stairs otherwise; a third look settled those, told that two runs with a storey's floor between them are two stairs. That rule was added before the code ran, and it touches no sure outline that is wrong.
 
 **After the run** one fault of the scorer was mended: it showed one false stair on F-008, where a true stair stands and code had measured its neighbour. **Not run:** the opening against the validator, the rooms, the nine-house score. The five houses are known for stairs now: a next blind test needs others.
+
+## Result of a wall through its opening (W1.356)
+
+29 Dec 2026. **Verdict: better, on one floor of one house in one of its two readings. Nothing found before is lost.** Brief [W1.356](../../requirements/briefs/W1.356.md); [design](../design/bim-reader-job.md#on-through-an-opening).
+The last wall, room and door steps ran again on 46 saved readings (ten known floors, thirteen planning floors, two each), with the old code and the new. The reference is our own sealed count of inside doors.
+
+| Mark | Needed | Got | |
+|---|---|---|---|
+| a) P-003 ground, reading 2: the ten doors | 9 of 10 | 10 of 10, each a question | holds |
+| b) a new false inside door held as sure | 0 | 0 | holds, **not tried on a real arch**: drawn case only |
+| c) a door found before and lost | 0 | 0 | holds |
+| d) a room moved over 0.1 m2 with no question | 0 | 0; five rooms moved 0.10 to 0.15 m2, all in question before and after | holds |
+
+Mark e, inside doors by house, reading 1 / reading 2. Net is too many less too few; gross adds them.
+
+| House | Doors | Too many | Missed before | Missed after | Net before | Net after | Gross before | Gross after |
+|---|---|---|---|---|---|---|---|---|
+| F-005 | 21 | 0 / 0 | 5 / 3 | 5 / 3 | -24 / -14% | same | 24 / 14% | same |
+| F-007 | 19 | 0 / 0 | 0 / 0 | 0 / 0 | 0% | same | 0% | same |
+| F-009 | 33 | 0 / 0 | 2 / 2 | 2 / 2 | -6 / -6% | same | 6 / 6% | same |
+| F-011 | 21 | 0 / 0 | 0 / 0 | 0 / 0 | 0% | same | 0% | same |
+| F-012 | 19 | 0 / 0 | 1 / 1 | 1 / 1 | -5 / -5% | same | 5 / 5% | same |
+| **Known** | 113 | 0 / 0 | 8 / 6 | 8 / 6 | -7 / -5% | same | 7 / 5% | same |
+| P-003 | 11 | 0 / 2 | 0 / 10 | 0 / **0** | 0 / -73% | 0 / **+18%** | 0 / 109% | 0 / **18%** |
+| P-009 | 8 | 0 / 0 | 0 / 0 | 0 / 0 | 0% | same | 0% | same |
+| P-010 | 16 | 0 / 0 | 3 / 3 | 3 / 3 | -19 / -19% | same | 19 / 19% | same |
+| P-011 | 14 | 1 / 0 | 1 / 1 | 1 / 1 | 0 / -7% | same | 14 / 7% | same |
+| P-012 | 7 | 0 / 0 | 1 / 0 | 1 / 0 | -14 / 0% | same | 14 / 0% | same |
+| P-014 | 5 | 0 / 0 | 0 / 0 | 0 / 0 | 0% | same | 0% | same |
+| P-015 | 9 | 0 / 0 | 1 / 1 | 1 / 1 | -11 / -11% | same | 11 / 11% | same |
+| P-017 | 3 | 0 / 0 | 0 / 0 | 0 / 0 | 0% | same | 0% | same |
+| **Planning** | 73 | 1 / 2 | 6 / 15 | 6 / **5** | -7 / -18% | -7 / **-4%** | 10 / 23% | 10 / **10%** |
+
+The two too many on P-003 were there before. P-012 also holds seven doors of the house next door in each reading, kept out of the count (P590).
+
+**Where the rule acted: 12 stretches on 3 of 46 readings.** Ten on P-003, 0.79 to 0.90 m, each a sliding door. One on F-012's first floor, 1.59 m, a lift's door. One on P-011's ground floor, 1.22 m, where the AI then said "not a door" (P663).
+Four more readings have a labelled gap that is not run on, five gaps, each a question. All other walls, rooms and doors are the same to the last figure.
+
+**What it does not show.** Fresh houses: none, all these floors are known. A stretch in line with another: no inside case among them. The ten doors were found in reading 1 without the rule: what it mends is a trace that stops short.

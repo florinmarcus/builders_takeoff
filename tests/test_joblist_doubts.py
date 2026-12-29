@@ -871,3 +871,14 @@ def test_what_always_holds_on_a_house_drawn_at_random(seed):
         assert not any(rooms[k].clear for k, bad in unsure.items() if bad and k in rooms)
         if a["not_held"]:
             assert not any(rooms[ALL, item].clear for item in (FLOORS, li.CEILING, SKIRT) if (ALL, item) in rooms)
+
+
+def test_a_wall_taken_to_run_on_through_an_opening_is_held_as_assumed_and_asked_about():
+    """W1.356: the reading saved it as assumed, with its question. The list holds it so, never as measured."""
+    cause, a = "a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", d.ground()
+    a["walls"]["V"] |= {"basis": "assumed", "question": cause}
+    held = one(changed(walls=a["walls"], questions=asked(cause, "V")))
+    wall = held.model.walls[held.ids[G, "V"]]
+    assert wall.basis is Basis.ASSUMED and held.model.questions[wall.question].cause.lower() == cause.lower()
+    assert [x.about for x in held.doubts if x.text.lower() == cause.lower()] == [(wall.id,)]
+    assert {w.basis for w in held.model.walls.values() if w.id != wall.id} == {Basis.SCALED}

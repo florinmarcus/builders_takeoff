@@ -42,6 +42,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
+| a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall left out, as the estimator said it is none (W1.319) | the rooms beside it were found again | nothing while they hold; it is said on their lines |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |

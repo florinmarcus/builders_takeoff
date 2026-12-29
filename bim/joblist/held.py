@@ -180,8 +180,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
         raise ValueError(held.message)
     status, gone, (high, head) = h.note(st, "status"), [], _wall_heights(h, r, highs, own, none)
     for i, w in a["walls"].items():
+        basis = Basis.BY_EYE if w.get("by_eye") else Basis(w.get("basis", "scaled"))            # assumed: a wall run on through an opening (W1.356)
         got = m.add_wall(WallIn(st, *(tuple(map(tuple, w[f])) for f in ("face_a", "face_b")), w["external"], w.get("by_eye") or Source(r.sheet, r.page, w["source"]),
-                                Basis.BY_EYE if w.get("by_eye") else Basis.SCALED, height=none if w["external"] else high[i][0], status_question=status,
+                                basis, question=h.question(of_reader(_named(w["question"], r))[1], st) if basis is Basis.ASSUMED else None, height=none if w["external"] else high[i][0], status_question=status,
                                 type_question=None if w["external"] else h.question(text("type"), st), own_wall=True))
         if (now := h.answer(got, st, i)) is None:
             gone.append((w, got.message))
