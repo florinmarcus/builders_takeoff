@@ -19,7 +19,7 @@ Such a door lost its printed height, because the BIM model holds no door taller 
 ## Decision
 
 1. A wall is at least as high as the tallest door printed in it. Its assumed height is the greater of the ceiling's and that door's head: no limit of so many millimetres. The door keeps its size.
-2. One question a storey names each such door with both heights.
+2. One question a storey names the tallest such door of each wall, with both heights.
 3. The linings of the rooms stay at the rooms' own ceiling.
 4. The wall waits, with no area, only where the door is higher than the storey: from floor to floor where a sheet prints both levels, else over 6.0 m, the most that any storey is.
 5. Printed is the hole's height, or else the leaf's, also where the door has a question on it (its size is then held as `assumed`). A hole's height we worked out from a leaf (50 mm more) is no print: alone it moves no wall.

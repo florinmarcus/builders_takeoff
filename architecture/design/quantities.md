@@ -134,7 +134,7 @@ flowchart TD
     tall -- yes --> storey{"taller than<br/>the storey too?"}
     storey -- no --> wall3["WallIn.height, up to the<br/>head of the tallest door,<br/>assumed"]
     storey -- yes --> wait
-    storey --> ask4["one question a storey:<br/>names each such door"]
+    storey --> ask4["one question a storey:<br/>the tallest such door<br/>of each wall"]
     wall2 -- "one side only" --> ask3["its own question: the group,<br/>both sides, the height"]
     each -- "they differ, one slopes,<br/>or no side is known" --> wait["this wall waits: no area,<br/>named on 'not measured'"]
     wall2 --> ask["one question a storey: do<br/>the walls stop at the ceiling?"]
@@ -152,7 +152,7 @@ flowchart TD
   garage, a cupboard, a space with no name). The wall takes that height, assumed, with a question that names its group, both sides and the height. The room with none keeps no lining. A side known only in part is not known.
   A space found again [without a false wall](questions.md#a-wall-that-is-none) speaks with each of its parts: one that slopes or has another height makes the wall wait.
 - **A wall is at least as high as the tallest door printed in it** (W1.380, [ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Where that is over the ceiling the wall would take, on both sides or on one, the wall
-  goes up to the door's head, assumed, and one question a storey names each such door with both heights. The door keeps its size. The rooms' linings stay at their own ceiling. Printed is the hole's height, or else the leaf's, also of a door with a question
+  goes up to the door's head, assumed, and one question a storey names the tallest such door of each wall, with both heights. The door keeps its size. The rooms' linings stay at their own ceiling. Printed is the hole's height, or else the leaf's, also of a door with a question
   on it. A hole's height we worked out (leaf and 50 mm) is no print: where only that is over the ceiling, the wall stays and the door is asked about. The wall waits only where the door is higher than the storey: from floor to floor where a sheet
   prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
