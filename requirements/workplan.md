@@ -130,19 +130,24 @@ becomes a question.
 | W1.342 | The pages say where we are after the stairs | manager | done (29 Dec): PR #248 |
 | W1.343 | W1.332's ceiling heights and storey levels brought to main | developer | done (29 Dec): PR #257 |
 | W1.344 | W1.328's inside doors brought to main: a leaf drawn twice is one leaf, and the wall's own ends as jambs are tested ([brief](briefs/W1.344.md)) | developer | done (29 Dec): PR #252 |
-| W1.346 | A wall whose faces are slightly uneven is held at its average, marked assumed, with one question a storey | developer | started (29 Dec) |
+| W1.346 | A wall whose faces are slightly uneven is held at its average, marked assumed, with one question a storey | developer | done (29 Dec): PR #262 |
 | W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | done (29 Dec): PR #258 |
 | W1.348 | A missed mark goes to Florin as pictures before the piece stops (ADR 0156) | manager | done (29 Dec): PR #259 |
 | W1.349 | W1.336's rooms brought to main: a line on the floor never splits an open room | developer | started (29 Dec) |
-| W1.350 | A scale given by a person wins over a weak sign on the sheet, with the doubt said | developer | started (29 Dec); after W1.335 |
+| W1.350 | A fall is no scale; a scale given by a person wins over a weak sign on the sheet, with the doubt said ([brief](briefs/W1.350.md), ADR 0157) | developer | done (29 Dec): PR #263 |
 | W1.351 | A height worked out from two levels needs a word for the ceiling | developer | started (29 Dec) |
 | W1.352 | One staircase for each floor climbed, all its runs together, counted once though two plans draw it (Florin, 29 Dec) | developer | not started; after W1.353 |
 | W1.353 | Where an upper plan stands on the plan below (P430) | developer | started (29 Dec) |
-| W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | not started; counted first |
-| W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | not started; after W1.349 |
+| W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | started (29 Dec) |
+| W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | started (29 Dec); after W1.349 |
 | W1.356 | An inside wall that ends at a labelled opening runs on through it, so the door in it is found | developer | started (29 Dec) |
 | W1.357 | What we compare with: our own independent measure, not the printed number (ADR 0160) | manager | done (29 Dec): PR #260 |
 | W1.358 | What the reading holds, the list keeps: a named landing or hall stays on the floor and ceiling lists, assumed and asked; the totals say what is set aside | developer | started (29 Dec) |
 | W1.359 | A sign of a door with no held wall under it: a wall that was missed | developer | a look first; after W1.356 |
-| W1.360 | A drawing that stops for its scale: what on the sheet could settle it | developer | a look first; after W1.350 |
-| W1.361 | Do the heights read become wall areas on the list? | developer | a look first (29 Dec) |
+| W1.360 | A drawing that stops for its scale: what on the sheet could settle it | developer | a look first (29 Dec) |
+| W1.361 | Do the heights read become wall areas on the list? | developer | looked at (29 Dec): yes, but 39% of the inside wall metres get one; W1.363 to W1.366 come from it |
+| W1.362 | An AI answer the code cannot read is asked for once more, never a crash | developer | not started; after W1.351 |
+| W1.363 | The area of the outside walls on the list, before and after openings | developer | started (29 Dec) |
+| W1.364 | An inside wall with one side's height known takes it, assumed and asked | developer | started (29 Dec) |
+| W1.365 | Why the outside walls close less often on fresh readings than on the saved ones | developer | a look first; after W1.364 |
+| W1.366 | A room called sloping with one printed height: which one stands | developer | a look first; after W1.362 |

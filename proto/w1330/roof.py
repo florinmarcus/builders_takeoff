@@ -5,7 +5,7 @@
     python proto/w1330/roof.py read  JOB.json ANSWER.json OUT    # what the BIM model then holds, as JSON
     python proto/w1330/roof.py show  JOB.json ANSWER.json OUT_DIR  # the picks on the plan, for the person asked "is this the roof?"
 
-JOB.json: {"plan": {"pdf", "page", "box": [x0, y0, x1, y1] paper mm, "name", and where the sheet does not say "scale" or "scale_id"}, "sheets": [{"pdf", "page", "box" or null, "name"}]}. It, the pictures,
+JOB.json: {"plan": {"pdf", "page", "box": [x0, y0, x1, y1] paper mm, "name", and where the sheet does not say "scale" or "scale_id", and "scale_sure": true to stay with it}, "sheets": [{"pdf", "page", "box" or null, "name"}]}. It, the pictures,
 the answers and the numbers are a job's: outside git. Design: architecture/design/bim-reader-job.md, "Roofs". Scored by score.py.
 """
 from __future__ import annotations
@@ -33,7 +33,7 @@ class Job:
         said = json.loads(path.read_text())
         self.said, plan = said, said["plan"]
         sheet = read_level_sheet(Path(plan["pdf"]), plan["page"], None, None, plan["name"])
-        known = drawing_scale(plan["pdf"], plan["page"], tuple(plan["box"]), plan.get("scale"), plan.get("scale_id"), ROOF)
+        known = drawing_scale(plan["pdf"], plan["page"], tuple(plan["box"]), plan.get("scale"), plan.get("scale_id"), ROOF, plan.get("scale_sure") is True)
         self.scale, self.scale_how = known.scale, known.how
         self.plan = read_level_sheet(Path(plan["pdf"]), plan["page"], tuple(plan["box"]), None, plan["name"])
         self.lines: list[RoofLine] = roof_lines(self.plan.segments)
