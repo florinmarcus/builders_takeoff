@@ -40,9 +40,14 @@ JOIN_M = 0.010               # ends this close meet (rules 1 and 4)
 MIN_FACE_M = 0.010
 PARALLEL_DEG = 0.5           # rules 4 and 6
 STEADY_M = 0.005             # rule 6: thickness at the two ends
+UNEVEN_PCT = 10.0            # rule 6: over STEADY_M, up to this share of the average thickness ...
+UNEVEN_M = 0.025             # ... and never more than this: held, but only as assumed (W1.346)
+UNEVEN = ("Slightly uneven walls, held at their average thickness, and walls a hair thinner or thicker than a wall may be: is each one wall, as thick as "
+          "that all along?")
 THICK_M = (0.100, 0.600)     # rule 2: a new outside wall, or one whose status nobody has said or asked about
 THICK_INSIDE_M = (0.050, 0.600)     # rule 2: a new inside wall, or one of that kind (W1.228)
 THICK_EXISTING_M = (0.050, 1.000)   # rule 2: an existing wall, inside or outside (W1.228); its upper limit also where the status is asked about (W1.299)
+GRID_MOST_M = 0.005          # rule 2: a measured thickness outside its range by one step of its sheet's grid, never more than this, is held as assumed (W1.354)
 TYPE_THICK_M = 0.025         # type-thickness: one drawn line at 1:100
 BESIDE_GAP_M = 0.150         # lining-is-wall: body to body
 OWN_WALL_GAP_M = 0.010       # lining-is-wall: up to this gap `own_wall` does not help
@@ -122,6 +127,10 @@ def bad_wall_geometry(w: WallIn) -> Refused | None:
         return bad_geometry(f"The wall spans '{w.spans}' needs a height and is 'storeys' or 'gable'.", {},
                     "Say spans only for a wall taller than its storey, and give the wall's height.")
     values = [c for line in (w.face_a, w.face_b) for p in line for c in p]
+    if w.grid_step is not None:
+        if not w.grid_step > 0:
+            return bad_geometry("The step of the sheet's grid is not above zero.", {"grid_step": w.grid_step}, "Say none where no step was measured.")
+        values.append(w.grid_step)
     bad = [v for v in values if not math.isfinite(v)]
     if bad:
         return bad_geometry("A wall number is not finite.", {"value": bad[0]}, "Measure the faces again.")
@@ -352,18 +361,30 @@ def storey_closed(storey: str, closed: frozenset[str] | set[str]) -> Refused | N
 
 
 def faces_parallel(face_a: Line, face_b: Line, near: Near) -> Refused | None:
-    """(6) Faces parallel within 0.5 degrees; thickness at the two ends within 5 mm."""
+    """(6) Faces parallel within 0.5 degrees; thickness at the two ends within 5 mm, or slightly uneven (`uneven`)."""
     angle = g.angle_between_deg(face_a, face_b)
-    t0, t1 = g.distance_to_line(face_b[0], face_a), g.distance_to_line(face_b[1], face_a)
+    t0, t1 = _ends(face_a, face_b)
+    most = max(STEADY_M, min(UNEVEN_M, (t0 + t1) / 2 * UNEVEN_PCT / 100))
     numbers = {"angle_deg": angle, "thickness_start": t0, "thickness_end": t1}
     if angle > PARALLEL_DEG + EPS:
         return Refused("faces-parallel", f"The wall's faces are {angle:.2f} degrees apart (most 0.5).", numbers,
                        near(face_a), "Check both faces belong to one wall; a splay or a lining is another element.")
-    if abs(t0 - t1) > STEADY_M + EPS:
+    if abs(t0 - t1) > most + EPS:
         return Refused("faces-parallel", f"The wall's thickness runs from {t0 * 1000:.0f} to {t1 * 1000:.0f} mm "
-                       "(most 5 mm apart).", numbers, near(face_a),
+                       f"(most {most * 1000:.0f} mm apart).", numbers, near(face_a),
                        "Check the faces' ends: a thickening or a pier is another element.")
     return None
+
+
+def uneven(face_a: Line, face_b: Line) -> bool:
+    """(6) The ends differ by more than 5 mm: a wall `faces_parallel` lets by is then held at its average thickness, assumed, with a question."""
+    t0, t1 = _ends(face_a, face_b)
+    return abs(t0 - t1) > STEADY_M + EPS
+
+
+def _ends(face_a: Line, face_b: Line) -> tuple[float, float]:
+    """The wall's thickness at the two ends of face b."""
+    return g.distance_to_line(face_b[0], face_a), g.distance_to_line(face_b[1], face_a)
 
 
 def new_range(external: bool) -> tuple[float, float]:
@@ -378,6 +399,13 @@ def thickness_range(w: WallIn, questions: Collection[str]) -> tuple[float, float
         return THICK_EXISTING_M
     lo, hi = new_range(w.external)
     return lo, THICK_EXISTING_M[1] if w.status is None and w.status_question in questions else hi
+
+
+def in_noise(t: float, limits: tuple[float, float], step: float | None) -> bool:
+    """(2) A measured thickness outside its range, but by no more than one step of its own sheet's grid: the drawing cannot say on
+    which side of the limit it lies. No step measured: never. The limits do not move, and the cap is not the caller's (W1.354)."""
+    out = max(limits[0] - t, t - limits[1])
+    return step is not None and EPS < out <= min(step, GRID_MOST_M) + EPS
 
 
 def thickness(t: float, limits: tuple[float, float], axis: Line, near: Near) -> Refused | None:

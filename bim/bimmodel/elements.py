@@ -127,6 +127,7 @@ class WallIn:
     status: str | None = None             # "new" or "existing"; None: not said
     status_question: str | None = None    # the question an inside wall with no status raises
     own_wall: bool = False                # it runs close beside another wall, was looked at twice and is no lining
+    grid_step: float | None = None        # the step of the grid its sheet's lines are drawn on, metres; None: not measured (W1.354)
 
 
 OPENING_KINDS = ("window", "door", "opening")   # opening: a hole with no door and no window in it
@@ -242,6 +243,7 @@ class Wall:
     status: str | None = None
     status_question: str | None = None
     own_wall: bool = False
+    grid_step: float | None = None
 
     @property
     def length(self) -> float:

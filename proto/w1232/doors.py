@@ -70,7 +70,7 @@ def held_again(a: dict, st: str) -> tuple[BimModel, dict[str, str]]:
     for i, w in a["walls"].items():
         r = m.add_wall(WallIn(storey=st, face_a=tuple(map(tuple, w["face_a"])), face_b=tuple(map(tuple, w["face_b"])), external=w["external"], source=src,
                               basis=Basis.SCALED, status=w["status"] or "existing", height=Value(None, Basis.MISSING, ask_["wall"]), own_wall=True,
-                              type_question=ask_["wall"]))
+                              type_question=ask_["wall"], grid_step=w.get("grid_step_m")))
         if not r.accepted or r.id != i:
             raise SystemExit(f"wall {i} is not held as it was: {r}")
     return m, ask_

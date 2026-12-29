@@ -105,7 +105,7 @@ KINDS = {
     "looked": K(changes=(*ROOM, *A_DOOR, *ANY_WALL)),
 }
 READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
-    ("^(ceiling height|storey height|existing wall's height)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names", None),
+    ("^(ceiling height|storey height|existing wall's height|Slightly uneven walls)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names", None),
     ("an open line: where", "joined"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
     ("area read, no name", "no_effect"), ("", "reader")))
 

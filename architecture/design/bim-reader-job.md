@@ -249,6 +249,10 @@ flowchart TD
     n -- "several" --> id["one question: which id?<br/>scale_id in the settings"]
     n -- "one, and a house's size" --> st["used: not checked, said so"]
     n -- "one, no house's size,<br/>or no person's doors" --> q
+    q & qp & id --> a["a person answers:<br/>scale or scale_id"]
+    a -- "nothing against it,<br/>or only its doors" --> g["used: given,<br/>the doubt beside it"]
+    a -- "more against it:<br/>the table below" --> o["asked once more"]
+    o -- "scale_sure" --> g2["used: given, with all<br/>that speaks against it"]
 ```
 
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
@@ -259,11 +263,27 @@ flowchart TD
   say nothing of its size. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
-- **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one; "Pitched roof plan 1:100" is a title.
+- **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one, and so is "1:100FALLS" with no space, a gradient, a slope, a crossfall or a ramp: never offered, never counted
+  as one of several scales (W1.350). "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
   else it is a question. No paper size printed: "paper size not checked", unless a witness proves the scale.
-- **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture. They answer every other question: which of two witnesses is right, what is printed against a bar,
-  or the scale where the drawing's size denies what is printed. Such a scale is `given`, and says it is not checked. One the drawing denies, or its dimensions, is asked about again. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+- **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture, or where a person was asked and is sure (`scale_sure`, W1.350). They answer every other question: which of two witnesses is right, what is printed against a bar,
+  or the scale where the drawing's size denies what is printed. Such a scale is `given`, and says it is not checked. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+- **A person's answer wins** (`scale` or `scale_id`, W1.350) over the doors: it is used, `given`, with their doubt beside it ("but at 1:100 its 7 doors would be half as wide as a door"). Where something
+  stronger speaks against it, it is asked about once more, and the question says how to end it: `"scale_sure": true`. Then it is used too, with everything that speaks against it. Dimensions or a bar that agree
+  with it make it `checked` or `by the bar only`, as they do a printed scale.
+
+| Against the person's scale | What happens |
+|---|---|
+| its doors only | used, the doubt beside it |
+| a size no house has, on a floor, a roof, a section or an elevation | asked once more |
+| printed dimensions | asked once more, whatever else backs it |
+| dimensions and a bar that disagree, one of them for it | used, the disagreement beside it |
+| a bar away from the drawing, on a sheet of several scales | used, the doubt beside it: such a bar is no proof, and may be another drawing's |
+| a lone scale bar that the drawing's size or doors deny, and nothing doubts the person's | used, with why the bar is denied beside it |
+| any other scale bar only | used where the sheet prints the person's scale, or prints none and the bar stands away from the drawing; else asked once more |
+| the printed scale only | asked once more, but used where the drawing denies the printed one and nothing doubts the person's |
+
 - **Where a person sees it:** what is not `checked` stands after "; " in `scale_how`; `proto/w1272/house.py` puts it on the first page of the list and of the draft, storey by storey.
 - **A page read whole** (no box) has no size to check, as its frame and title block are in it: only its doors speak, and a scale used says so (P505). `candidates_of` measures nothing on a page whose scale
   nobody proved.
@@ -379,7 +399,7 @@ flowchart TD
     cut --> settle
 ```
 
-- **No check moved.** `faces-parallel` and every tolerance of the BIM model are as they were. A wall drawn tapering is still refused.
+- **No check moved** in W1.239. Since W1.346 the BIM model holds a [slightly uneven wall](bim-model.md#a-slightly-uneven-wall) as assumed, with a question; one that really tapers is still refused.
 - **A window or a door is no step.** The line that stops goes on past it, so the wall stays one.
 - **A step over 25 mm** (`TYPE_THICK_M`) is a pier, a lining or another wall, not a step of this one: no cut.
 - **A short line takes the direction of the longest line of the same face**, when that moves its own ends by no more than 0.02 mm on paper. Run
@@ -393,6 +413,22 @@ flowchart TD
   still lies on one drawn line, never on an average.
 - **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
   scratch reading. The BIM model holds no curved wall.
+
+<a id="the-step-of-a-sheets-grid"></a>
+### The step of a sheet's grid (built, W1.354)
+
+Code: `bim/reader/job/grid_step.py` (`grid_step`). A PDF printer rounds the ends of all lines to one fixed grid. That grid is the noise in everything measured on the sheet.
+
+```mermaid
+flowchart LR
+    ends["the ends of the drawing's lines,<br/>across and up"] --> gaps["the gaps between<br/>neighbouring values"] --> common["the commonest gap"]
+    common --> ok{"0.005 mm on paper or more,<br/>and 80% of the gaps<br/>whole numbers of it?"}
+    ok -- yes --> step["the step: it goes with each wall<br/>to the BIM model"]
+    ok -- no --> none["none: nobody may lean on it"]
+```
+
+- **Seen** on 23 floors of ten houses: 1/300 to 1/2400 of an inch on paper, 0.5 to 4.2 mm on the building; 87 to 100% of the gaps fit, across and up alike. One house (P-011) has none that can be told from our own rounding.
+- **Used for** one thing: a wall [just outside its range](bim-model.md#inside-the-drawings-own-noise). A picture page has no lines, so no step.
 
 <a id="one-wall-of-layers"></a>
 ### One wall of several layers (built, W1.266, W1.267)
@@ -1694,6 +1730,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/scale.py`, `bim/reader/job/scale_check.py` | step 2: a drawing's printed scales, and their proof, **built** (W1.335); `from the plan` is not |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
+| `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
