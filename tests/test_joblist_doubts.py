@@ -81,7 +81,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn inside_wall_lost fcsh+wgn
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd door iosnhd schedule iosnhd way snh no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergnd second fcshiowergnd only_second fcshiowergnd looked fcshiowergnd"""
@@ -871,3 +871,14 @@ def test_what_always_holds_on_a_house_drawn_at_random(seed):
         assert not any(rooms[k].clear for k, bad in unsure.items() if bad and k in rooms)
         if a["not_held"]:
             assert not any(rooms[ALL, item].clear for item in (FLOORS, li.CEILING, SKIRT) if (ALL, item) in rooms)
+
+
+def test_a_wall_taken_to_run_on_through_an_opening_is_held_as_assumed_and_asked_about():
+    """W1.356: the reading saved it as assumed, with its question. The list holds it so, never as measured."""
+    cause, a = "a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", d.ground()
+    a["walls"]["V"] |= {"basis": "assumed", "question": "Q1"}
+    held = one(changed(walls=a["walls"], questions=asked(cause, "V")))
+    wall = held.model.walls[held.ids[G, "V"]]
+    assert wall.basis is Basis.ASSUMED and held.model.questions[wall.question].cause.lower() == cause.lower()
+    assert [x.about for x in held.doubts if x.text.lower() == cause.lower()] == [(wall.id,)]
+    assert {w.basis for w in held.model.walls.values() if w.id != wall.id} == {Basis.SCALED}

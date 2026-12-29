@@ -17,7 +17,6 @@ from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
-BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
 NO_LENGTH = 0.005                         # m: less than this is no skirting at all
 WEAKEST = (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID)
 
@@ -319,9 +318,9 @@ def _walls(h: Held, st: str) -> list[Line]:
         t = sorted(round(w.thickness * 1000) for w in of)
         out.append(Line(st, item, what, number, "m", next((b for b in WEAKEST if any(w.basis is b for w in of)), Basis.CALCULATED), tuple(w.id for w in of), _once(w.source for w in of),
                         f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")))
-    for lo, hi in zip(BANDS_MM, (*BANDS_MM[1:], 1e9), strict=True):
-        if band := [w for w in walls if not w.external and lo <= round(w.thickness * 1000, 6) < hi]:
-            line(INSIDE_WALL, f"{lo} mm thick and over" if hi == 1e9 else f"{lo} to {hi} mm thick" if lo else f"under {hi} mm thick", band, sum(w.length for w in band), "each wall along its middle, added up")
+    for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
+        if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
+            line(INSIDE_WALL, what, band, sum(w.length for w in band), "each wall along its middle, added up")
             if high := [w for w in band if w.height.number is not None]:
                 area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
                 how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high"

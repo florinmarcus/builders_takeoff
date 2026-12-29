@@ -110,7 +110,7 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 | plaster, paint, tiles | the finished ceiling, or the height given past a hung ceiling | section 28 |
 
 - **The sheet does not say where the studs stop:** the ceiling's height, assumed, with one question a storey ([ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)).
-  A wall between rooms of two heights still waits ([ADR 0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md), P351).
+  A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). A wall between rooms of two heights still waits ([ADR 0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md), P351).
 - **Holes:** in a framed partition, one of 1 m2 or less stays in (section 20). A door stands at the wall's foot, so at the edge of the area: it always comes off (3.2.1, our reading).
 
 <a id="do-not-scale"></a>

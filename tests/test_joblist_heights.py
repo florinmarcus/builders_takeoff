@@ -127,9 +127,10 @@ def test_on_floors_drawn_at_random_what_has_an_area_and_what_waits_add_up_to_the
     of = {name: by.choice((2.385, 2.385, 2.7, None)) for _, name, *_ in rooms}
     held = one(a, seen=[high(m, name) for name, m in of.items() if m])
     got, m = li.lines(held), held.model
-    tall = {i: {of[r.names[0]] for r in m.rooms.values() if any(e.id == i for loop in r.loops for e in loop)} for i, w in m.walls.items() if not w.external}
+    beside = {i: {(e.face, of[r.names[0]]) for r in m.rooms.values() for loop in r.loops for e in loop if (e.kind, e.id) == ("wall", i)} for i, w in m.walls.items() if not w.external}
+    tall = {i: {x for _, x in on if x} for i, on in beside.items() if any((face, None) not in on for face, _ in on)}       # a side where every room has a height
     for x in (x for x in got if x.item == li.INSIDE_WALL):
-        sure = {i: next(iter(tall[i])) for i in x.elements if len(tall[i]) == 1 and None not in tall[i]}
+        sure = {i: next(iter(tall[i])) for i in x.elements if len(tall.get(i, ())) == 1}
         area = next((y for y in got if (y.item, y.what) == (li.WALL_GROSS, x.what)), None)
         assert (area is None) == (not sure or not any(of.values()))
         if area:
@@ -165,8 +166,7 @@ def test_a_wall_with_no_listed_room_on_either_side_goes_by_all_the_rooms_of_its_
 
 def test_a_storey_with_a_height_for_one_room_only_says_the_others_are_missing():
     held = one(seen=[high(2.4, "Garage")])
-    assert areas(held) == pytest.approx({(li.ROOM_WALLS, "Garage"): 42.72, (li.ROOM_WALLS, ALL): 42.72})
-    assert ("Inside walls, area", None) in {(x.name, x.storey) for x in needs.not_measured(li.lines(held), (G,))}
+    assert areas(held) == pytest.approx({(li.ROOM_WALLS, "Garage"): 42.72, (li.ROOM_WALLS, ALL): 42.72, (li.WALL_GROSS, BAND): 14.4, (li.WALL_NET, BAND): 14.4})      # its own wall, 6.0 x 2.4
     left, = whole(held, "level")
     assert len(left.about) == 2 and "more may be there" in get(li.lines(held), G, li.ROOM_WALLS, ALL).how
 
@@ -194,7 +194,7 @@ def test_walls_taken_to_the_ceiling_are_a_question_until_answered():
         assert (x.quantity, x.basis) == (pytest.approx(24.24), basis)
 
 
-@pytest.mark.parametrize(("seen", "m2"), [([high(2.4), high(2.7, "Garage")], 9.84), ([high(2.4, "Garage")], None), ([high(2.4), eye.Ceiling(("Garage",), "sloping or stepped", SECTION)], 9.84)])
+@pytest.mark.parametrize(("seen", "m2"), [([high(2.4), high(2.7, "Garage")], 9.84), ([high(2.4), eye.Ceiling(("Garage",), "sloping or stepped", SECTION)], 9.84)])
 def test_walls_that_wait_are_asked_about_once_and_an_answer_leaves_them_a_question(seen, m2):
     before, w = run(read(doors=DOOR)), run(read(doors=DOOR, seen=seen))
     asked, = (q for q in w.open if q.id in ("wall_wait", "wall_head"))
@@ -206,6 +206,109 @@ def test_walls_that_wait_are_asked_about_once_and_an_answer_leaves_them_a_questi
         got = [y for y in now.lines if y.item in (li.WALL_GROSS, li.WALL_NET)]
         assert "wall_wait" not in {q.id for q in now.open} and [(round(y.quantity, 2), y.basis) for y in got] == [(m2, Basis.ASSUMED)] * (2 if m2 else 0)
         assert any(y.name == "Inside walls that wait for a height, area" and "6.000 m" in y.why for y in needs.left_out(now.both[0]))
+
+
+# ---- one side known (W1.364) --------------------------------------------------------------------------------
+
+def tee():
+    """A wall 6.0 m long, P, with two rooms on its west side, South and North, and one on its east, East. V, 5.0 m, parts the two."""
+    walls = {**d.ring(), "P": d.parting(), "V": d.wall(((0, 2.9), (d.P, 2.9)), ((0, 3.0), (d.P, 3.0)))}
+    south = d.room("RG1", ["South"], d.loop(((0, 0), "wall", "S", "b"), ((d.P, 0), "wall", "P", "a"), ((d.P, 2.9), "wall", "V", "a"), ((0, 2.9), "wall", "W", "b")), d.P * 2.9)
+    north = d.room("RG2", ["North"], d.loop(((0, 3.0), "wall", "V", "b"), ((d.P, 3.0), "wall", "P", "a"), ((d.P, d.IN_Y), "wall", "N", "b"), ((0, d.IN_Y), "wall", "W", "b")), d.P * 3.0)
+    return d.storey(walls, {"R1": south, "R2": north, "R3": d.east("RG3", "East")}, [("South", (2.0, 1.0)), ("North", (2.0, 4.5)), ("East", (6.5, 3.0))])
+
+
+def by_side(unread, known):
+    return text("wall_side", f"{BAND}, between {unread} with no height, and {known}, 2.400 m")
+
+
+def sided(held):
+    """The walls held that go by one side, by the reading's id, and what is asked of them."""
+    name = {now: i for (_, i), now in held.ids.items()}
+    return {(tuple(name[i] for i in x.about), x.text) for x in whole(held, "wall_side")}
+
+
+def test_a_wall_with_no_height_on_one_side_takes_the_other_sides_and_asks():
+    # A 2.4 m, B none: the wall between them, 6.0 x 2.4 = 14.40. C and D none: the walls beside them wait
+    held = one(row(), seen=[high(2.4, "A")])
+    gross, = (x for x in li.lines(held) if x.item == li.WALL_GROSS)
+    assert (gross.quantity, gross.basis, gross.clear) == (pytest.approx(14.4), Basis.ASSUMED, False)
+    assert "taken from the ceiling" in gross.how and "12.000 m of this group waits for a height" in gross.how and SECTION in gross.sources
+    assert sided(held) == {(("AB",), by_side("B", "A"))} and all(x.text in gross.questions for x in whole(held, "wall_side"))
+    wall = held.model.walls[held.ids[G, "AB"]]
+    assert wall.height.basis is Basis.ASSUMED and held.model.questions[wall.height.question].cause == by_side("B", "A")
+    # the room with no height keeps no lining, and its question
+    assert (li.ROOM_WALLS, "B") not in areas(held) and held.ids[G, "R2"] in whole(held, "level")[0].about
+
+
+def test_a_hall_open_to_the_floor_above_does_not_keep_its_wall_waiting():
+    # the hall is open above and has no height; its wall, 6.0 m, stops at the kitchen's 2.4 m as the plan has it. 24.24 in all, less the door's 1.89
+    void = [eye.Hole("Bathroom", (2.9, 6.0), SECTION, (5.1, 0.0))]
+    held = house(doors=DOOR, seen_g=[high(2.4, "Kitchen", "Utility")], seen_f=void)
+    got = areas(held)
+    assert (got[li.WALL_GROSS, BAND], got[li.WALL_NET, BAND]) == (pytest.approx(24.24), pytest.approx(22.35))
+    assert {i for i, _ in sided(held)} == {("P",)} and (li.ROOM_WALLS, "Garage") not in got
+    assert whole(held, "wall_head") and not whole(held, "wall_wait")
+
+
+def test_a_garage_with_no_height_is_named_with_each_room_on_the_other_side():
+    # the garage's wall runs past two rooms of 2.4 m; the one between those two has both its sides
+    held = one(tee(), seen=[high(2.4, "South", "North")])
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx((6.0 + 5.0) * 2.4) and sided(held) == {(("P",), by_side("East", "South and North"))}
+
+
+def test_the_low_wall_of_a_cupboard_under_a_stair_is_taken_to_the_ceiling_too_and_asked():
+    # known limit (P344): the utility stands for the cupboard. Its two walls, 2.05 + 2.05 m, are really lower; 4.10 x 2.4 = 9.84 is on the list, assumed
+    held = one(seen=[high(2.4, "Kitchen", "Garage")])
+    asked, = whole(held, "wall_side")
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(24.24) and asked.text == by_side("Utility", "Kitchen + Dining Room")
+    assert set(asked.about) == {held.ids[G, "U"], held.ids[G, "V"]} and (li.ROOM_WALLS, "Utility") not in areas(held)
+
+
+@pytest.mark.parametrize("seen", [
+    [high(2.4, "A"), eye.Ceiling(("B",), "sloping or stepped", SECTION)],                            # the other side slopes
+    [high(2.4, "A", "B"), eye.Ceiling(("B",), "sloping or stepped", SECTION)],                       # and has a number too
+    [high(2.4, "A"), high(2.7, "B")],                                                                # both known, and they differ
+])
+def test_a_side_that_slopes_or_has_another_height_keeps_the_wall_waiting(seen):
+    held = one(row(), seen=seen)
+    assert held.model.walls[held.ids[G, "AB"]].height.number is None and not any("AB" in i for i, _ in sided(held)) and whole(held, "wall_wait")
+
+
+@pytest.mark.parametrize(("ceiling", "m2"), [(2.09, 6 * 2.09), (2.08, None)])
+def test_a_wall_with_a_door_taller_than_the_one_ceiling_read_waits_and_the_door_keeps_its_size(ceiling, m2):
+    # the door is 2.1 m high, in the wall between the kitchen (none) and the garage; 10 mm is within what fits
+    held = one(doors=DOOR, seen=[high(ceiling, "Garage")])
+    assert areas(held).get((li.WALL_GROSS, BAND)) == (m2 and pytest.approx(m2)) and [o.height.number for o in held.model.openings.values()] == [2.1]
+    assert areas(held)[li.ROOM_WALLS, "Garage"] == pytest.approx((17.8 - 0.9) * ceiling, abs=0.01)      # the door comes off up to the ceiling
+
+
+def test_a_wall_beside_a_shaft_goes_by_its_one_room_and_with_no_height_there_it_waits():
+    a = row()
+    a["rooms"]["R2"]["ceiling"] = "none"                  # B is a shaft: it says nothing, so A alone speaks for AB and C for BC
+    held = one(a, seen=[high(2.4, "A")])
+    # AB: its one listed side is known, as before. BC: neither side is; CD: neither
+    assert areas(held)[li.WALL_GROSS, BAND] == pytest.approx(14.4) and sided(held) == set() and whole(held, "wall_wait")
+
+
+@pytest.mark.parametrize(("seen", "m2"), [
+    ([high(2.4, "South")], 5 * 2.4),                                       # P: its west side is known in part, its east not at all: it waits. V: South is one whole side
+    ([high(2.4, "South", "East")], 11 * 2.4),                              # P: the east side is known whole, and nothing on the west differs
+    ([high(2.4, "South"), high(2.7, "East")], 5 * 2.4),                    # P: two heights
+    ([high(2.4, "South"), high(2.7, "North")], None),                      # P: one side has two heights; V stands between them
+    ([high(2.4, "East"), eye.Ceiling(("North",), "sloping or stepped", SECTION)], None),             # one of the two rooms on the other side slopes
+])
+def test_a_side_is_known_when_every_room_along_it_has_the_one_height(seen, m2):
+    assert areas(one(tee(), seen=seen)).get((li.WALL_GROSS, BAND)) == (m2 and pytest.approx(m2))
+
+
+def test_the_question_on_one_side_is_settled_by_yes_only_when_no_other_is_open():
+    seen = [high(2.4, "Kitchen", "Utility")]
+    first = run(read(doors=DOOR, seen=seen))
+    head, side = (next(q for q in first.open if q.id == i).spots[0].place for i in ("wall_head", "wall_side"))
+    for said, basis in (({side: "yes"}, Basis.ASSUMED), ({head: "yes"}, Basis.ASSUMED), ({head: "yes", side: "no"}, Basis.ASSUMED), ({head: "yes", side: "yes"}, Basis.BY_EYE)):
+        x = get(run(read(doors=DOOR, seen=seen), said=said).lines, G, li.WALL_GROSS)
+        assert (x.quantity, x.basis) == (pytest.approx(24.24), basis)
 
 
 @pytest.mark.parametrize("by", ["section", "answer"])
