@@ -594,9 +594,20 @@ flowchart TD
   names listed are the ones code read. It is shown no count and no number of rooms to expect.
 - **A trace is a position to look near**, not a measurement: code finds the drawn lines
   ([faces](#faces-on-one-drawn-line); an end with no line there stays as traced: [the known exception](#known-exception)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
-- **An answer is refused** when it names an unknown id or a word outside the set, or leaves out an open place: the script stops with the reason. No code in the
-  repo asks again. In W1.242's runs the tester's own driver, not in git, ran a refused step once more, unchanged. A found strip the first
-  look does not label is not offered, and the run lists it (P285).
+- **An answer is refused whole** when it names an unknown id or a word outside the set, or leaves out an id asked about. **It is asked for once more** (W1.309), one rule for every step that asks the AI here: the first look, gaps, spaces, look
+  again, [glass screens](#glass-screens), [doors](#inside-doors) (`trace_walls.py`, `ask`). The same prompt goes again, with the reason and the ids under it. Refused again, the step stops and names them; there is never a third
+  call. Nothing is guessed and no wrong id is dropped. The first answer stays in the run's files as `NAME_refused.json` and `NAME_refused_raw.json`, and the run prints "asked twice".
+  A found strip the first look does not label is not offered, and the run lists it (P285). An answer that is no JSON stops the step at once. This shows the rule:
+
+```mermaid
+flowchart LR
+    q["the prompt,<br/>and the ids"] --> one["answer 1"] --> c1{"every id once, none unknown,<br/>words from the set?"}
+    c1 -- yes --> on["the step goes on"]
+    c1 -- "no: kept as<br/>NAME_refused" --> two["the same prompt, and why<br/>it was refused: answer 2"] --> c2{"the same check"}
+    c2 -- yes --> on
+    c2 -- no --> stop["the step stops,<br/>and names the ids"]
+```
+
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
 - **The prompts** are files with a version: `proto/w1232/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
 

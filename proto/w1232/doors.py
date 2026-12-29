@@ -23,7 +23,7 @@ from label import units
 
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from find import around, tiles
-from trace_walls import PROMPTS, ask
+from trace_walls import PROMPTS, ask, wrong
 
 from bim.bimmodel import Basis, BimModel, OpeningIn, Source, StoreyIn, Value, WallIn
 from bim.bimmodel import geometry as g
@@ -136,13 +136,13 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             spots.append((((x0 + x1) / 2 - (y1 - y0) / n * off - 1.5, (y0 + y1) / 2 + (x1 - x0) / n * off + 1), i))
             listed.append(f"- {i}: from {units(p, k)} to {units(q, k)}")
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures5", "plan", lines, places=spots)
-        got = ask(new, (PROMPTS / "doors.v1.md").read_text() + "\n".join(listed), model, "words")["K"]
-        if set(got) != set(fresh):
-            raise SystemExit("the answer is refused: not the ids asked")
+        got = ask(new, (PROMPTS / "doors.v1.md").read_text() + "\n".join(listed), model, "words",
+                  lambda y: wrong({i: x["what"] for i, x in y.get("K", {}).items()}, fresh, WHAT))["K"]
+        calls += (new / "words_refused.json").exists()
         (new / "words.json").write_text(json.dumps({"K": {**kept, **got}}, indent=1))
     said = json.loads((new / "words.json").read_text())["K"]
-    if set(said) != set(asked) or any(x["what"] not in WHAT for x in said.values()):
-        raise SystemExit("the answer is refused: ids missing or unknown, or a word outside the set")
+    if why := wrong({i: x["what"] for i, x in said.items()}, asked, WHAT):        # saved, or kept from an earlier run
+        raise SystemExit(f"the answer is refused: {why}")
 
     # the tags: on this sheet first, then on the others that line up with it
     rows = together(r for f in more["schedules"] for r in read_pages((s.words, s.rules) for s in read_door_sheets(Path(f))).values())

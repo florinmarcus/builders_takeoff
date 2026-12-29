@@ -19,4 +19,4 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
 
 `cases.py`: one small made-up case for each slip met on the real plan.
 
-A step that asks the AI stops when the answer is refused. Run that step once more, unchanged; refused again, stop and report the reading as not made.
+A step that asks the AI asks once more when the answer is refused (W1.309), and says "asked twice"; the first answer stays as `NAME_refused.json`. Refused again, the step stops: do not run it a third time, report the reading as not made.

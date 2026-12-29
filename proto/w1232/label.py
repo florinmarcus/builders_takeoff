@@ -19,7 +19,7 @@ import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "w1228"), str(Path(__file__).resolve().parents[2])]
 from measure import text_lines
-from trace_walls import PROMPTS, ask
+from trace_walls import PROMPTS, ask, wrong
 
 GAPS = (PROMPTS / "gaps.v2.md").read_text()             # v1: up to W1.246, worded for one plan of B-002; v2: W1.249
 
@@ -92,9 +92,7 @@ def main() -> None:
         new = [x for x in left["gaps"] if x["id"] not in had]
         listed = "\n".join(f"- {x['id']}: from {units(x['start'], k)} to " + (
             units(x["end"], k) if x["end"] else "nothing ahead") for x in new)
-        got = ask(a.run, GAPS + "\n" + listed, a.model, "gap_words")["G"] if new else {}
-        if set(got) != {x["id"] for x in new}:
-            raise SystemExit("gap ids missing or unknown")
+        got = ask(a.run, GAPS + "\n" + listed, a.model, "gap_words", lambda y: wrong(y.get("G", {}), (x["id"] for x in new)))["G"] if new else {}
         got |= had
         words["G"] = {x["id"]: {**got[x["id"]], "at": x["start"]} for x in left["gaps"]}
     else:
@@ -103,9 +101,7 @@ def main() -> None:
         listed = "Spaces: " + ", ".join(f"{x['id']} at {units(x['at'], k)}" for x in new) + \
             "\nHeights on ceilings.png (place in % of the sheet from its top left): " + ", ".join(
                 f"{v['id']} +{v['mm']} at {v['at_percent']}" for v in vs)
-        got = ask(a.run, ROOMS + listed, a.model, "room_words")["RG"] if new else {}
-        if set(got) != {x["id"] for x in new}:
-            raise SystemExit("space ids missing or unknown")
+        got = ask(a.run, ROOMS + listed, a.model, "room_words", lambda y: wrong(y.get("RG", {}), (x["id"] for x in new)))["RG"] if new else {}
         got |= had
         words["RG"] = {x["id"]: {**got[x["id"]], "at": x["at"]} for x in left["regions"]}
         words["heights_mm"] = {v["id"]: v["mm"] for v in vs}
