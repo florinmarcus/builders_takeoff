@@ -108,7 +108,7 @@ session that ran the blind test, which did not write the code. The rule was fixe
 - **Names: 171 > 186 of 206** (the mark was 185). On the same traces, with only the last build step run by both codes, the areas are identical and names go 168 > 186. So the gain in names is the code's.
 - **Worse: the floor that is off, 270.7 > 293.0 m2,** nearly all on F-011. The scorer settled it from the saved runs: the AI's answer about one gap, not this change.
 - **Worse: F-012 lost two names** in the worse reading. On the author's own two saved readings of that house, old and new code give the same names. So most likely the traces as well: not proven.
-- Questions: 268 > 247. Cost of the 44 readings: $72.4 > $80.7.
+- Questions: 268 > 247. Cost of the 44 readings: $72.4 > $80.7, of which $8.6 is the new names step.
 
 **The same traces and gap answers through both codes** (the scorer, after the verdict, which it does not change; the nine known houses, both readings):
 
