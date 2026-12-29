@@ -5,6 +5,7 @@ wall right through, clipped or painted over.
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,6 +52,27 @@ class DoorSheet:
         return seen
 
 
+def _shapes(sides: list[Line]) -> list[list[Line]]:
+    """The shapes of one path: a new one starts where a side does not start at the end of the one before, or where that one came back to its start."""
+    out: list[list[Line]] = []
+    for s in sides:
+        if out and math.dist(out[-1][-1][1], s[0]) < 1e-6 and math.dist(out[-1][-1][1], out[-1][0][0]) >= 1e-6:
+            out[-1].append(s)
+        else:
+            out.append([s])
+    return out
+
+
+def _thick(shape: list[Line]) -> float:
+    """How thick a shape is across its longest side: a bar drawn at a slant is as thin as one drawn level."""
+    a, b = max(shape, key=lambda s: math.dist(*s))
+    n = math.dist(a, b)
+    if n == 0:
+        return 0.0
+    off = [((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / n for s in shape for p in s]
+    return max(off) - min(off)
+
+
 def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
     """Needs PyMuPDF (`uv sync --group bim`)."""
     import pymupdf
@@ -80,8 +102,8 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
                 drawn += sides
                 rules += _middle(ps) or sides
         fill = path.get("fill")
-        if fill is not None and path.get("color") in (None, fill) and (min(path["rect"].width, path["rect"].height) * MM > THIN_MM or min(fill) > PALE):
-            areas += drawn[before:]
+        if fill is not None and path.get("color") in (None, fill):
+            areas += [s for shape in _shapes(drawn[before:]) if min(fill) > PALE or _thick(shape) > THIN_MM for s in shape]
     words = []
     for w in pg.get_text("words"):
         (x0, y0), (x1, y1) = show(w[:2]), show(w[2:4])
