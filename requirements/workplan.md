@@ -112,19 +112,21 @@ becomes a question.
 | W1.325 | W1.318's openings, its open review points mended: 148 of 156 held on five known houses, the mark is 95% | developer | stopped (29 Dec) at two "fix first", on one design page: 151 of 156 held on the five known houses; W1.339 brings it in |
 | W1.326 | Stairs, second way: code finds the stair, the AI says by id what its lines are, code measures (ADR 0143) ([brief](briefs/W1.326.md)) | developer | done (29 Dec): PR #246: all four marks hold in two readings on five known houses, [the numbers](../architecture/results/inside.md#result-of-the-stairs); on five new houses it failed: W1.340 |
 | W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | done (29 Dec): PR #243 |
-| W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
+| W1.328 | Inside doors drawn without a usual swing: two jambs and a sign (P386, P292, P298) ([brief](briefs/W1.328.md), ADR 0144) | developer | stopped (29 Dec) at two "fix first", one real bug and one missing test; one mark missed: of the doors missed before 55% / 61% found, 70% needed; W1.344 brings it in |
 | W1.329 | The six steps say where we are | manager | done (29 Dec): PR #241 |
 | W1.330 | The roof: slopes, their true area and their edges, sides picked by line id (ADR 0145) ([brief](briefs/W1.330.md)) | developer | stopped (29 Dec) at two "fix first", both on docs in the last one; W1.341 brings it in. Two of four marks hold on six known roofs ([the numbers](../architecture/results/roofs.md)), so the AI's picks are a guess until a person says yes or picks the sides (P457) |
-| W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
+| W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) ([brief](briefs/W1.331.md)) | developer | this change (29 Dec) |
 | W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
 | W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | stopped by its own mark (29 Dec): 10 of 17 floors read whole, 85% needed; 113 of 124 layers right |
 | W1.334 | The draft take-off says each question once; no doubt from a "do not scale" note (P375) | developer | done (29 Dec): PR #245 |
-| W1.335 | Each drawing on a sheet has its own scale, proved before it is used | developer | started (29 Dec), first of all |
+| W1.335 | The scale of each drawing on a sheet, proved on its own lines ([brief](briefs/W1.335.md)) | developer | written (29 Dec); marks (a), (b) and (e) missed, [the numbers](../architecture/design/bim-reader-job.md#page-scale); Florin said yes to the merge, PR #254 |
 | W1.336 | Rooms joined, split or cut at an open line | developer | started (29 Dec) |
 | W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
 | W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | done (29 Dec): PR #244 |
 | W1.339 | W1.325's windows and outside doors brought to main, and every page that still called them not built put right ([brief](briefs/W1.339.md)) | developer | PR #249 (29 Dec): 151 of 156 held on five known houses, 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); on no list yet (P412); nothing proven on a new house |
 | W1.340 | Stairs tried on houses not used for them, then joined to the rooms reading ([brief](briefs/W1.340.md)) | developer | stopped by its own mark (29 Dec): 20 of 33 flights, 4 of 22 outlines sure, one of them wrong with no question, [the numbers](../architecture/results/inside.md#result-of-the-stairs-on-new-houses); not joined |
 | W1.345 | Every stair in a place, its corners and its whole row; no silent stair (ADR 0154) ([brief](briefs/W1.345.md)) | developer | in review: all six marks hold on the 25 known floors, 33 of 40 outlines sure and right as drawn, runs and not staircases (the count is W1.352), [the numbers](../architecture/results/inside.md#result-of-the-stairs-mended); a blind test on new houses comes next |
-| W1.341 | W1.330's roof brought to main, its design page put right against the code, and a missing side no longer hides a slope left out ([brief](briefs/W1.341.md)) | developer | this change (29 Dec) |
-| W1.342 | The pages say where we are after the stairs | manager | this change (29 Dec) |
+| W1.341 | W1.330's roof brought to main, its design page put right against the code, and a missing side no longer hides a slope left out ([brief](briefs/W1.341.md)) | developer | done (29 Dec): PR #250 |
+| W1.342 | The pages say where we are after the stairs | manager | done (29 Dec): PR #248 |
+| W1.344 | W1.328's inside doors brought to main: a leaf drawn twice is one leaf, and the wall's own ends as jambs are tested ([brief](briefs/W1.344.md)) | developer | this change (29 Dec) |
+| W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | this change (29 Dec) |

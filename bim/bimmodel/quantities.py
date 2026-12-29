@@ -13,7 +13,16 @@ from dataclasses import dataclass
 from bim.bimmodel import geometry as g
 from bim.bimmodel import rules
 from bim.bimmodel.bimmodel import BimModel
-from bim.bimmodel.elements import OPENING_KINDS, UNANSWERED, Basis, Pt, Source, Value
+from bim.bimmodel.elements import (
+    OPENING_KINDS,
+    UNANSWERED,
+    Basis,
+    Line,
+    Pt,
+    Source,
+    Value,
+)
+from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -59,7 +68,7 @@ def outer_girth(model: BimModel, storey: str) -> Value:
     loop = model.loop(storey)
     walls = model.walls
     inputs = _walls_basis(model, loop) + [walls[i].thickness_value for _, i in loop]
-    return _of(inputs, lambda: _perimeter(_outer(loop, {i: walls[i].thickness_value.number for _, i in loop})))
+    return _of(inputs, lambda: _perimeter([p for pair in _outer(loop, _thick(walls, loop)) for p in dict.fromkeys(pair)]))
 
 
 # ---- openings and net wall areas (W1.216) ------------------------------------------------------------------
@@ -134,7 +143,7 @@ def wall_areas(model: BimModel, wid: str, left_in: Collection[str] = ()) -> Wall
 
 def total_wall_areas(model: BimModel, wall_ids: Iterable[str] | None = None, left_in: Collection[str] = ()) -> AreaTotals:
     """Gross, openings, deducted and net over the walls named (all walls when none are), each wall on its mean
-    face. Which face of a wall is the outside one is not held yet, so there is no outer-face total (bim-model.md).
+    face. The outer face of a closed floor: `outer_wall_areas`.
     A wall id not held raises KeyError."""
     ids = _held_walls(model, wall_ids)
     each = [wall_areas(model, i, left_in) for i in ids]
@@ -156,6 +165,62 @@ def opening_totals(model: BimModel, wall_ids: Iterable[str] | None = None) -> Op
     area = {k: _sum([opening_area(model, o.id) for o in held if o.kind == k]) for k in kinds}
     perimeter = _sum([opening_perimeter(model, o.id) for o in held])
     return OpeningTotals(count, area, perimeter, _unique([o.source for o in held]))
+
+
+# ---- the outer face of the outside walls (W1.331) -----------------------------------------------------------
+
+@dataclass(frozen=True)
+class OuterWall:
+    """One wall of a closed floor, on its outer face. `height`: foot to where the wall stops."""
+    id: str
+    face: Line                          # the outer face as held
+    length: Value                       # of the outside, with the small return where the wall beside it is thinner
+    height: Value
+    gross: Value                        # missing for a gable: no rectangle
+    deducted: Value                     # openings held, as far as they lie on this face
+    net: Value
+
+
+@dataclass(frozen=True)
+class OuterTotals:
+    """The outside walls of one closed floor, in the order of its loop. `length` is the floor's `outer_girth`."""
+    storey: str
+    walls: tuple[OuterWall, ...]
+    length: Value
+    gross: Covered
+    net: Covered                        # less the openings held; whether every opening was looked for is not known here
+    sources: tuple[Source, ...]
+
+
+def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
+    """Each outside wall's outer face: length along the outside x foot to where the wall stops, less its openings. A top or a foot
+    nobody read, and a gable, leave the wall out by name. An open storey raises KeyError."""
+    loop, walls = model.loop(storey), model.walls
+    # a thickness given but not read: the measured one finds the other corners only, and every length it touches is missing
+    ids, thick = [i for _, i in loop], {i: walls[i].thickness if t is None else t for i, t in _thick(walls, loop).items()}
+    corners = _outer(loop, thick)
+    n, out, gross, net = len(ids), [], [], []
+    for i, wid in enumerate(ids):
+        (before, start), (end, after) = corners[i], corners[(i + 1) % n]
+        prev, nxt = ids[i - 1], ids[(i + 1) % n]
+        long = math.dist(start, end) + sum(math.dist(a, b) for a, b, other in ((before, start, prev), (end, after, nxt)) if thick[wid] > thick[other])          # a step is the thicker one's side
+        length = _of([v for x in (wid, prev, nxt) for v in (*_faces(walls[x]), walls[x].thickness_value)], lambda long=long: long)
+        w, height, middle = walls[wid], face_height(model, wid), g.midpoint(start, end)
+        side = min((0, 1), key=lambda k, w=w, middle=middle: math.dist(middle, g.midpoint(*(w.face_a, w.face_b)[k])))
+        if w.spans == "gable":
+            area = off = left = Value(None, Basis.MISSING)
+            why = lack = "a gable: no rectangle; " + ("its length is not known" if length.number is None else f"{long:.2f} m of wall under it")
+        else:
+            area = _of([length, height], lambda length=length, height=height: length.number * height.number)
+            off = wall_areas(model, wid).deducted[side]
+            left = _of([area, off], lambda area=area, off=off: max(0.0, area.number - off.number))
+            why = "its top or its foot is not read" if length.number is not None else "its thickness, or that of a wall beside it, is not read"
+            lack = why if area.number is None else "an opening with no size"
+        out.append(OuterWall(wid, (w.face_a, w.face_b)[side], length, height, area, off, left))
+        gross.append((wid, area, why))
+        net.append((wid, left, lack))
+    return OuterTotals(storey, tuple(out), outer_girth(model, storey), _cover(gross), _cover(net),
+                       _unique([s for i in ids for s in (walls[i].source, *(o.source for o in model.openings.values() if o.wall == i))]))
 
 
 # ---- partitions by type (W1.228) ----------------------------------------------------------------------------
@@ -266,8 +331,14 @@ class RoomTotals:
 def floor_area(model: BimModel, rid: str) -> Value:
     """The room's floor, m2: the area inside its outline less the holes cut in it; the printed area where the outline is missing, or
     assumed with no hole in it (a print does not say whether the hole is counted). Assumed, with the question, when the outline or
-    a wall it runs along is assumed and nothing is printed."""
+    a wall it runs along is assumed and nothing is printed. A print larger than the outline by more than 5% is assumed too, with the outline's question;
+    one over twice the outline is not the room's: the outline stands (bim-model-inside.md, "A print larger than its space")."""
     return _area_less(model, rid, holes_in_floor(model, rid))
+
+
+def floor_is_printed(model: BimModel, rid: str) -> bool:
+    """Whether `floor_area` gives the area the sheet prints, not the one inside the outline: the source to name beside the number."""
+    return _print_stands(model, rid, holes_in_floor(model, rid))
 
 
 def ceiling_area(model: BimModel, rid: str) -> Value:
@@ -296,13 +367,23 @@ def _shared(r, outlines: dict[str, Iterable[Pt]]) -> dict[str, float]:
     return {i: a for i, a in each.items() if a > 1e-4}
 
 
-def _area_less(model: BimModel, rid: str, off: dict[str, float]) -> Value:
+def _outline(model: BimModel, rid: str) -> Value:
     r = model.rooms[rid]
-    walls, holes = model.walls, [model.holes[i] for i in off]
     along = dict.fromkeys(e.id for loop in r.loops for e in loop if e.kind in ("wall", "end"))
-    outline = _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(walls[i]))], lambda: r.outline_area)
-    if outline.basis in UNANSWERED and not off and r.printed_area is not None and r.printed_area.number is not None:
-        return r.printed_area
+    return _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(model.walls[i]))], lambda: r.outline_area)
+
+
+def _print_stands(model: BimModel, rid: str, off: dict[str, float]) -> bool:
+    r = model.rooms[rid]
+    return (_outline(model, rid).basis in UNANSWERED and not off and r.printed_area is not None and r.printed_area.number is not None
+            and (not r.loops or r.printed_area.number <= r.outline_area * PRINT_MOST))
+
+
+def _area_less(model: BimModel, rid: str, off: dict[str, float]) -> Value:
+    r, outline, holes = model.rooms[rid], _outline(model, rid), [model.holes[i] for i in off]
+    if _print_stands(model, rid, off):
+        larger = r.loops and r.printed_area.number > r.outline_area * (1 + AREA_PCT / 100)
+        return Value(r.printed_area.number, Basis.ASSUMED, outline.question) if larger else r.printed_area
     cut = [Value(0.0, h.basis, h.question) for h in holes]
     if any(h.storey not in r.storeys for h in holes):         # over a ceiling: the place on this plan counts too
         cut += [Value(0.0, h.under.basis, h.under.question) for h in holes]
@@ -430,8 +511,13 @@ def _perimeter(poly: list[Pt]) -> float:
     return sum(math.dist(a, poly[(i + 1) % len(poly)]) for i, a in enumerate(poly))
 
 
-def _outer(loop, thick: dict[str, float]) -> list[Pt]:
-    """The loop's corners moved out: edge i (corner i to i + 1) moves out by its wall's half thickness."""
+def _thick(walls, loop) -> dict[str, float]:
+    return {i: walls[i].thickness_value.number for _, i in loop}
+
+
+def _outer(loop, thick: dict[str, float]) -> list[tuple[Pt, Pt]]:
+    """The loop's corners moved out: edge i (corner i to i + 1) moves out by its wall's half thickness. For each corner, where the
+    edge before it ends and where the next one starts: one point, but at a step."""
     corners = [c for c, _ in loop]
     n = len(corners)
     s = sum(g.cross(corners[i], corners[(i + 1) % n]) for i in range(n))
@@ -443,19 +529,20 @@ def _outer(loop, thick: dict[str, float]) -> list[Pt]:
         out = (dy / length, -dx / length) if s > 0 else (-dy / length, dx / length)
         h = thick[wid] / 2
         edges.append(((p[0] + out[0] * h, p[1] + out[1] * h), (dx, dy), out, h))
-    pts: list[Pt] = []
+    pts: list[tuple[Pt, Pt]] = []
     for i in range(n):
         (a, da, oa, ha), (b, db, ob, hb) = edges[i - 1], edges[i]
         c = corners[i]
         # a straight run (parallel within rule 4's 0.5 degrees): a step if the thicknesses differ, never a far corner
         if g.angle_between_deg(((0.0, 0.0), da), ((0.0, 0.0), db)) <= rules.PARALLEL_DEG + rules.EPS:
-            pts += [(c[0] + oa[0] * ha, c[1] + oa[1] * ha), (c[0] + ob[0] * hb, c[1] + ob[1] * hb)]
+            pts.append(((c[0] + oa[0] * ha, c[1] + oa[1] * ha), (c[0] + ob[0] * hb, c[1] + ob[1] * hb)))
             continue
         t = g.cross(g.sub(b, a), db) / g.cross(da, db)
-        pts.append((a[0] + da[0] * t, a[1] + da[1] * t))
+        at = (a[0] + da[0] * t, a[1] + da[1] * t)
+        pts.append((at, at))
     return pts
 
 
-__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
-           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
+           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
            "wall_height"]

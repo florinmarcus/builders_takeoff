@@ -38,6 +38,7 @@ from bim.reader.job.door_offer import (
     offset,
     sizes,
 )
+from bim.reader.job.door_openings import with_openings
 from bim.reader.job.door_schedule import NAMES, read_pages, together
 from bim.reader.job.door_sheet import read_door_sheet, read_door_sheets
 from bim.reader.job.door_tags import (
@@ -50,9 +51,8 @@ from bim.reader.job.door_tags import (
     tags_on,
 )
 from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
+from bim.reader.job.scale_check import drawing_scale
 from bim.reader.job.sheet_fit import fit
-from bim.reader.scale import scale_of
-from bim.reader.sheet_vectors import read_vectors
 
 SAME_M = 0.005                       # a place this near an earlier one is that place
 BESIDE_M = (0.15, 0.3, 0.5)          # how far past the wall's face to look for the room there
@@ -144,7 +144,9 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     k = scale / 1000
     page = read_door_sheet(Path(cfg["plan"]))
     hosts = {i: Host(i, *(tuple(map(tuple, w[f])) for f in ("face_a", "face_b"))) for i, w in a["walls"].items()}
-    places = {f"K{n}": c for n, c in enumerate(candidates(list(hosts.values()), swings(page.lines(scale)), page.ink(scale)), 1)}
+    drawn, ink, inside = page.lines(scale), page.ink(scale), {i for i, w in a["walls"].items() if not w["external"]}
+    curves = swings(drawn)
+    places = {f"K{n}": c for n, c in enumerate(with_openings(list(hosts.values()), inside, candidates(list(hosts.values()), curves, ink), curves, drawn, ink), 1)}
     beside = {i: sides(a, hosts[c.wall], c.middle) for i, c in places.items()}
     outside = [i for i, c in places.items() if a["walls"][c.wall]["external"] and None in beside[i]]      # nothing held on one side: not an inside door
     asked = [i for i in places if i not in outside]
@@ -196,10 +198,11 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     def labels(words, by):
         return [(t, ((b[0] + b[2]) / 2 * by, -(b[1] + b[3]) / 2 * by)) for t, b in words]
     for f in more["plans"]:
-        s, by = read_door_sheet(Path(f)), scale_of(read_vectors(Path(f), 0).texts)[0]
+        s, known = read_door_sheet(Path(f)), drawing_scale(f)
+        by = known.scale
         on = [t for t in tags_on(s.words, rows) if t.mark not in here]
         if by is None:
-            fits.append({"ok": False, "why": "its scale is not printed", "tags": len(on)})
+            fits.append({"ok": False, "why": f"no scale: {known.how}", "tags": len(on)})
             not_carried += [t.mark for t in on]
             continue
         got = fit(labels(page.words, k), [x for h in hosts.values() for x in (h.face_a, h.face_b)], labels(s.words, by / 1000), s.lines(by))

@@ -1,7 +1,7 @@
 """Walls of one storey, read from its plan sheet (design: bim-reader.md, increment 1). Plain code, no model.
 
 Method (architecture/design/bim-reader.md, fixed before the first run):
-1. Scale from the sheet's own text (`bim.reader.scale.scale_of`).
+1. Scale from the sheet's own text (`bim.reader.job.scale_check.drawing_scale`).
 2. Every black-filled path (poche: architects fill cut walls only), split into its closed shapes.
 3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and it is 60 to
    600 mm thick.
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pymupdf
 
-from bim.reader.scale import scale_of
+from bim.reader.job.scale_check import drawing_scale
 
 MM_PER_PT = 25.4 / 72
 BLACK = 0.05               # every colour channel under this: black
@@ -215,9 +215,9 @@ def building(walls: list[Wall]) -> list[Wall]:
 def read_walls(pdf: Path, storey: str, page: int = 0) -> list[Wall]:
     """The cut walls of one storey's plan sheet. Refuses a sheet with no printed scale (rule 4: never guess)."""
     pg = pymupdf.open(str(pdf))[page]
-    scale, how = scale_of([ln for ln in pg.get_text().splitlines() if ln.strip()])
+    scale = (got := drawing_scale(pdf, page)).scale
     if not scale:
-        raise ValueError(f"no printed scale on the sheet ({how})")
+        raise ValueError(f"no scale for the sheet ({got.how})")
     m_per_unit = MM_PER_PT * scale / 1000.0
     paths = []
     for d in pg.get_drawings():

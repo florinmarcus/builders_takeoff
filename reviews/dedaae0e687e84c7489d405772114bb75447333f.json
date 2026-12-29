@@ -1,0 +1,63 @@
+{
+  "tree": "dedaae0e687e84c7489d405772114bb75447333f",
+  "head": "e60f312f2d00c1af6368b0fc86b7276b18f0c4c7",
+  "base": "725edc63ad2bc5e436851fec9cc980c39ca41851",
+  "branch": "claude/bim-w1.347",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:22:14Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.347.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/roof_offer.py",
+        "bim/reader/job/roof_sides.py",
+        "tests/test_roof_reader.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.8,
+      "tokens": {
+        "input": 98354,
+        "output": 5049
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-roof.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/results/roofs.md",
+        "proto/w1330/roof.py",
+        "requirements/briefs/W1.347.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.1,
+      "tokens": {
+        "input": 103950,
+        "output": 3752
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 62.0,
+  "tokens": {
+    "input": 202304,
+    "output": 8801
+  }
+}

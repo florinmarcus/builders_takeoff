@@ -48,8 +48,9 @@ def main(config: Path, run: Path, model: str) -> None:
     new = run / "glass"
     shutil.rmtree(new, ignore_errors=True)
     new.mkdir()
-    for n in ("found", "trace"):
-        shutil.copy(run / f"{n}.json", new)
+    for n in ("found", "trace", "names"):
+        if n != "names" or (run / "names.json").exists():
+            shutil.copy(run / f"{n}.json", new)
     shutil.copytree(run / "pictures", new / "pictures")
     (new / "words.json").write_text(json.dumps({"G": words["G"], "RG": {}}, indent=1))
     got = {}
