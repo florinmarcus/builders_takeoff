@@ -1,0 +1,41 @@
+{
+  "tree": "1fa28a54a206595d4566b08c070741d6bc295c3d",
+  "head": "27d278e68a583d8017fd8203db651041745ec819",
+  "base": "1e0cb0999105ea52d5eda8e28f2917f874248722",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:09:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.347.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.347.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.0,
+      "tokens": {
+        "input": 130530,
+        "output": 2952
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 20.1,
+  "tokens": {
+    "input": 130530,
+    "output": 2952
+  }
+}

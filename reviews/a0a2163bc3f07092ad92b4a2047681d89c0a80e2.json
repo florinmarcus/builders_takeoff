@@ -1,0 +1,53 @@
+{
+  "tree": "a0a2163bc3f07092ad92b4a2047681d89c0a80e2",
+  "head": "73e9cb32d3fcf838a5dd4257f9e798b5c34f2c91",
+  "base": "1e0cb0999105ea52d5eda8e28f2917f874248722",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T16:45:03Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.347.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.347.md",
+      "problem": "\"Done means\" 1 says the cases above pass and each fails on today's code. One of the \"Red first\" cases is \"a part refused and nothing left out: nothing more is said than today\". That is a guard against noise, and it passes on today's code by definition. The developer cannot meet the done means as written.",
+      "fix": "Reword done means 1, for example: \"All the cases above pass. The left-out-slope cases and the no-outline case fail on today's code; the nothing-left-out case passes both before and after.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.347.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.347.md",
+          "problem": "\"Done means\" 1 says the cases above pass and each fails on today's code. One of the \"Red first\" cases is \"a part refused and nothing left out: nothing more is said than today\". That is a guard against noise, and it passes on today's code by definition. The developer cannot meet the done means as written.",
+          "fix": "Reword done means 1, for example: \"All the cases above pass. The left-out-slope cases and the no-outline case fail on today's code; the nothing-left-out case passes both before and after.\""
+        }
+      ],
+      "seconds": 19.0,
+      "tokens": {
+        "input": 79896,
+        "output": 2770
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 19.1,
+  "tokens": {
+    "input": 79896,
+    "output": 2770
+  }
+}
