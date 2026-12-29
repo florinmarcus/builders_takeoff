@@ -37,7 +37,6 @@ from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
-from bim.reader.job.second_space import CROSS
 
 SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
@@ -442,8 +441,10 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     """The texts with no place in a room's name, and the stair that must be somewhere. A word inside a hole held is taken off already."""
     st, m, words = r.storey, h.model, {}
     rooms = [x for x in m.rooms.values() if x.storey == st]
-    boxes = [("void", tuple(v["at"])) for v in r.answers.get("voids", ()) if v["what"] == CROSS]
-    for t, p in (*_texts(r), *boxes):
+    texts = _texts(r)                                         # and each void the reading asks about: its word may stand in a name, or it is a crossed box
+    voids = [tuple(v["at"]) for v in r.answers.get("voids", ())]
+    texts += [("void", p) for p in voids if not any(math.dist(p, q) < 0.01 for _, q in texts)]
+    for t, p in texts:
         room = next((x for x in rooms if g.point_in(p, x.points)), None)
         kind = next((k for find, k in WORDS if find.search(t)), None)
         if kind is None and not (room and not room.names):

@@ -175,19 +175,21 @@ def test_a_void_printed_in_a_room_is_asked_about():
     assert not x.clear and text("void_in") in x.questions
 
 
-@pytest.mark.parametrize("word", [True, False])
-def test_a_void_the_reading_asks_about_is_asked_once_on_the_list(word):
-    """W1.336: the reading holds the room as assumed for the void alone; the list has its own question for it, and the walls are not in doubt."""
+@pytest.mark.parametrize(("what", "unsure", "name"), [(WORD, True, "Bathroom"), (WORD, False, "Bathroom"), (WORD, False, "Bathroom Void"), (CROSS, False, "Bathroom")])
+def test_a_void_the_reading_asks_about_is_asked_once_on_the_list(what, unsure, name):
+    """W1.336: the reading holds the room as assumed for the void alone; the list has its own question for it, and the walls are not in doubt.
+    `unsure`: whether its word is among the texts with no room; it may be part of a name, or in a style of its own."""
     a = d.upper()
-    if word:
+    a["rooms"]["R2"]["names"] = [name]
+    if unsure:
         a["unsure_texts"] = [{"text": "Void", "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
     a["rooms"]["R2"]["outline_basis"] = "assumed"
-    a["voids"] = [{"space": a["rooms"]["R2"]["region"], "what": WORD if word else CROSS, "at": [6.5, 3.0], "alone": True}]
+    a["voids"] = [{"space": a["rooms"]["R2"]["region"], "what": what, "at": [6.5, 3.0], "alone": True}]
     a["questions"].append({"id": "Q99", "cause": "RG2 (Bathroom), 17.40 m2: a void. Part of this space looks like a void: is there floor there?", "elements": [a["rooms"]["R2"]["region"]]})
     m, got = lines(readings(upper=a))
-    x = get(got, F, li.FLOOR, "Bathroom")
+    x = get(got, F, li.FLOOR, name)
     assert not x.clear and [q for q in x.questions if "void" in q] == [text("void_in")] and text("side") not in x.questions
-    assert next(r for r in m.rooms.values() if r.names == ("Bathroom",)).outline_basis.value == "calculated"
+    assert next(r for r in m.rooms.values() if r.names == (name,)).outline_basis.value == "calculated"
 
 
 def test_the_stair_is_not_looked_for_in_a_house_of_one_storey():
