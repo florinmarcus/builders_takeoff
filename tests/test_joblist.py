@@ -237,7 +237,7 @@ def test_a_ceiling_only_the_plan_calls_flat_is_a_question_too():
 def test_a_storey_with_its_stair_drawn_does_not_look_for_it_in_the_corridor():
     a = d.upper()
     assert text("stair_in") in get(lines(readings())[1], F, li.FLOOR, "Landing").questions
-    a["rooms"]["R2"]["ceiling"] = "none"
+    a["rooms"]["R2"] |= {"ceiling": "none", "is": "stair"}
     assert get(lines(readings(upper=a))[1], F, li.FLOOR, "Landing").clear
 
 

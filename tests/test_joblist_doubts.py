@@ -79,7 +79,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # h the walls of a room, g and n one side of the inside walls with and less their openings.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
-    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
+    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
     scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
@@ -110,6 +110,50 @@ def test_only_the_table_says_what_a_kind_changes(kind):
     ("ceiling height not printed or not told for this room", None), ("what nobody foresaw", "reader")])
 def test_a_question_of_the_reading_is_turned_into_a_kind(cause, kind):
     assert of_reader(cause)[0] == kind
+
+
+def no_stair(a=None):
+    """The floor lines of a storey over another, with no stair held on it: which of them ask for the stair."""
+    got = {x.what: x.questions for x in li.lines(house(u=a or d.upper())) if (x.storey, x.item) == (F, FLOORS)}
+    return {what for what, said in got.items() if text("stair_in") in said}, {what for what, said in got.items() if text("no_stair") in said}
+
+
+def nameless(a, **more):
+    """The landing, with nothing that says what it is."""
+    a["rooms"]["R1"] |= {"is": "room", "names": ["Living Room"], **more}
+    return a
+
+
+def test_a_stair_not_held_is_asked_of_the_hall_alone():
+    assert no_stair() == ({"Landing", ALL}, set())
+    assert no_stair(nameless(d.upper(), **{"is": "corridor"})) == ({"Living Room", ALL}, set())
+
+
+def test_the_room_whose_words_name_the_stair_comes_before_the_hall():
+    a = d.upper()
+    a["unsure_texts"] = [{"text": "Stair", "box": [*d.at(6.0, 3.1), *d.at(6.2, 3.0)]}]
+    assert no_stair(a) == ({"Bathroom", ALL}, set())
+
+
+@pytest.mark.parametrize("label", ["shaft", "lift", "void"])
+def test_only_a_stair_is_the_stair(label):
+    def with_one(what):
+        a = d.upper()
+        a["rooms"]["R2"] |= {"is": what, "ceiling": "none"}
+        return a
+    assert no_stair(with_one(label)) == ({"Landing", ALL}, set()) and no_stair(with_one("stair")) == (set(), set())
+
+
+def test_with_no_hall_and_no_word_only_the_total_is_in_doubt_and_the_ceiling_total_below():
+    """A stair in a living room with no word is this case too: the room's own line says nothing, a known limit."""
+    assert no_stair(nameless(d.upper())) == (set(), {ALL})
+    below = {x.what for x in li.lines(house(u=nameless(d.upper()))) if (x.storey, x.item) == (G, li.CEILING) and text("open_above") in x.questions}
+    assert below == {ALL}
+
+
+def test_a_storey_with_no_room_is_asked_for_its_rooms_and_not_for_its_stair():
+    held = house(u={**d.upper(), "rooms": {}, "names_read": [], "questions": []})
+    assert "no_rooms" in {x.kind for x in held.doubts} and "no_stair" not in {x.kind for x in held.doubts}
 
 
 def test_a_question_of_the_reading_we_do_not_know_may_change_the_room_and_the_walls():
@@ -233,7 +277,7 @@ def test_a_void_or_lift_upstairs_doubts_the_ceiling_under_it_and_no_other(word):
 
 def stair_upstairs(found):
     u = d.upper()                                             # the landing is the stair's own space, or a corridor with the stair somewhere in it
-    u["rooms"]["R1"]["ceiling"] = "none" if found else "not said"
+    u["rooms"]["R1"] |= {"ceiling": "none", "is": "stair"} if found else {"ceiling": "not said"}
     return u
 
 
