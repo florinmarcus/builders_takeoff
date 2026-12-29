@@ -110,7 +110,7 @@ becomes a question.
 | W1.323 | Each planning job delivered is checked before the blind test: is it the kind we asked for? | reviewer | eight of twelve new houses fitted (29 Dec); the next set waits |
 | W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | done (29 Dec): PR #240 |
 | W1.325 | Windows and outside doors, second half: W1.318's open points ([brief](briefs/W1.325.md)) | developer | written (29 Dec): 151 of 156 held on the same five known houses (the gain is one house's three windows), 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); stopped at two "fix first", the last on one page; W1.339 brings it to main. The check on fresh houses waits |
-| W1.326 | The stair, second way: code offers the lines, the AI says by id which are treads, code measures | developer | running (29 Dec) |
+| W1.326 | Stairs, second way: code finds the stair, the AI says by id what its lines are, code measures (ADR 0143) ([brief](briefs/W1.326.md)) | developer | written (29 Dec): all four marks hold in two readings on five known houses, [the numbers](../architecture/results/inside.md#result-of-the-stairs); waits for the manager, then a test on new houses (P430) |
 | W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |
 | W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
 | W1.329 | The six steps say where we are | manager | done (29 Dec): PR #241 |
