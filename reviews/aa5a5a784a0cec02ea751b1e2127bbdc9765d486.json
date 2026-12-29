@@ -1,0 +1,90 @@
+{
+  "tree": "aa5a5a784a0cec02ea751b1e2127bbdc9765d486",
+  "head": "e153217a52323628641e4a23b54b33cfb03cb40b",
+  "base": "dfbbd99ac0f5b0ea99480ecb16ab934174c11537",
+  "branch": "claude/bim-w1.327",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T13:25:01Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.327.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/no_wall.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doorway.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 62.1,
+      "tokens": {
+        "input": 229502,
+        "output": 8877
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_no_wall.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.1,
+      "tokens": {
+        "input": 79618,
+        "output": 2585
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/flows.md",
+        "decisions/0142-a-wall-said-to-be-none-is-left-out-and-the-storey-built-again.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.319.md",
+        "requirements/briefs/W1.327.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.3,
+      "tokens": {
+        "input": 181693,
+        "output": 3841
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 105.6,
+  "tokens": {
+    "input": 490813,
+    "output": 15303
+  }
+}
