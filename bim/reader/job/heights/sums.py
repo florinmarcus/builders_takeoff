@@ -8,7 +8,12 @@ from dataclasses import dataclass, replace
 from bim.bimmodel import Basis
 from bim.bimmodel.room_rules import ROOM_H_M
 from bim.reader.job.heights.labels import LAYERS, LEVELS, ONE, WAYS
-from bim.reader.job.heights.own_words import denied, limited, names_ceiling
+from bim.reader.job.heights.own_words import (
+    denied,
+    limited,
+    names_ceiling,
+    names_what_layers_hang_from,
+)
 from bim.reader.job.heights.printed import CEILING_WORD, PrintedNumber
 
 FLOOR_TO_FLOOR_M = (2.0, 6.0)                         # storey-height: bim-model.md
@@ -31,12 +36,20 @@ def work_out(k: Mapping, numbers: Mapping[str, PrintedNumber]) -> Sum:
     """The floor to ceiling height a pick gives."""
     first, less = numbers[k["id"]], [numbers[i] for i in k.get("less", [])]
     got = _sum(first, less, _refused(k["is"], first, less), ROOM_H_M)
-    if got.metres is not None and k["is"] == LEVELS and not names_ceiling(first):
-        return replace(got, doubt=f"{got.metres:.3f} m is assumed: it is {first.text!r} less {less[0].text!r} ({first.sheet}, page {first.page}), and no word says the first is a ceiling's level")
+    if got.metres is not None and first.kind == "L" and (wanting := _no_word_for(k["is"], first)):
+        low = next(x for x in less if x.kind == "L")
+        return replace(got, doubt=f"{got.metres:.3f} m is assumed: it is {first.text!r} less {low.text!r} ({first.sheet}, page {first.page}){wanting}")
     if got.metres is not None or not (k["is"] == LAYERS or any(CEILING_WORD.search(w) for w in (first.text, *first.beside))):
         return got
     by_words = got.refused in (denied(first, level=k["is"] == LEVELS), *map(limited, (first, *less)))
     return replace(got, rival=_sum(first, less, "", ROOM_H_M).metres if by_words else None)
+
+
+def _no_word_for(way: str, top: PrintedNumber) -> str:
+    """What the words of the upper level do not say, or "": they have to say it is the top of the room."""
+    if way == LEVELS:
+        return "" if names_ceiling(top) else ", and no word says the first is a ceiling's level"
+    return "" if names_what_layers_hang_from(top) else " and the layers under it, and no word says the first is a floor, a slab or a roof they hang from"
 
 
 def floor_to_floor(k: Mapping, numbers: Mapping[str, PrintedNumber]) -> Sum:

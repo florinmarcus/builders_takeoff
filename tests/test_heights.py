@@ -656,6 +656,29 @@ def test_a_floors_level_or_another_things_is_refused_whatever_underside_it_names
     assert not got.heights and not got.assumed and "cannot be it" in got.asked[0].says
 
 
+def less_a_lining(words, beside=()):
+    """The same sum with a printed layer taken off: the upper level is what the lining hangs from."""
+    numbers = {**NUMBERS, "S1.L9": replace(num("S1.L9", 2.4, words, beside), room="Kitchen")}
+    said = both({"K1": pick("S1.L9", "S1.L1", "S1.N3", says=LESS_BOARD)}, {"RM1": ("flat", "K1"), "RM2": ("none", "")})
+    return settle("Ground floor", ROOMS, said, numbers)
+
+
+@pytest.mark.parametrize("words, beside", [
+    ("SSL 2.400", ()), ("FFL 2.400", ()), ("First floor 2.400", ()), ("Finished first floor level 2.400", ()), ("top of concrete slab 2.400", ()), ("T.O.S. +2.400", ()), ("u/s of joists 2.400", ()), ("underside of roof 2.400", ()), ("U/S rafters 2.400", ()),
+    ("Soffit of slab 2.400", ()), ("FCL 2.400", ()), ("+2.400", ("SSL",)), ("Level 2.400", ("First floor",))])
+def test_a_level_less_its_layers_is_sure_where_words_say_what_the_layers_come_off(words, beside):
+    got = less_a_lining(words, beside)
+    assert [h.metres for h in got.heights] == [2.385] and got.asked == []
+
+
+@pytest.mark.parametrize("words, beside", [
+    ("+2.400", ()), ("toe 2.400", ()), ("top of upstand 2.400", ()), ("T.O.W. 2.400", ()), ("toe of floor 2.400", ()), ("slab upstand 2.400", ()), ("top of upstand 2.400", ("SSL",)), ("+2.400", ("SSL 2.650",)), ("+2.400", ("toe",)), ("eaves 2.400", ()), ("top 2.400", ())])
+def test_a_level_less_its_layers_is_asked_about_where_no_word_says_what_they_come_off(words, beside):
+    got = less_a_lining(words, beside)
+    assert got.heights == [] and [(h.metres, h.basis) for h in got.assumed] == [(2.385, Basis.ASSUMED)]
+    assert all(w in got.asked[0].says for w in (repr(words), "'FFL 0.000'", "assumed", "layers"))
+
+
 def test_one_look_from_a_level_with_no_ceiling_word_is_enough_to_ask():
     numbers = {**NUMBERS, "S1.L9": num("S1.L9", 2.45, "+2.450", ("Ground",))}
     looks = [look({"K1": k}, {"RM1": ("flat", "K1"), "RM2": ("none", "")}) for k in (pick("S1.V1"), pick("S1.L9", "S1.L1", says=LEVEL_LESS_LEVEL))]

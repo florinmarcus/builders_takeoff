@@ -89,7 +89,7 @@ One answer a storey, closed sets ([prompt](../../proto/w1332/prompts/heights.v3.
 |---|---|
 | both looks give a height, within 10 mm | the first look's: `dimensioned` when it is one printed number, `calculated` when it is a sum |
 | the same, but in either look the height is a sum whose first number stands in another room, or in none we can name | `assumed`: the number, marked so and never sure, and a question that names both rooms |
-| the same, but in either look it is a level less a level, and no word says the upper one is a ceiling's ([below](#a-ceilings-level)) | `assumed`, and a question that names both levels as printed |
+| the same, but in either look it starts from a level, and no word says that one is the top of a room ([below](#a-ceilings-level)) | `assumed`, and a question that names both levels as printed |
 | both say sloping or stepped | said by name, with no number |
 | both say "none": a stair, a lift, a void | nothing, and no height for the whole storey either |
 | both find nothing printed | no number; the cause "not printed" |
@@ -138,7 +138,8 @@ or the underside of a floor or a roof. What is not said to be one is not one: th
 | its own name something we do not know ("top of upstand 2.400", a room's name), or no word says anything | `assumed`, and asked |
 | another thing's, a floor's or a storey's: a floor's level less a floor's level is floor to floor | refused, as above |
 
-- Where the layers under it are taken off (`height less thicknesses`), the upper level is a slab's or a floor's by right, so this rule is not for it.
+- **Where the layers under it are taken off** (`height less thicknesses`), the upper level is what they hang from. So the same holds with other words: it is sure where they say a floor, a slab, a joist, a rafter, a truss, a purlin, a roof, or a ceiling, and
+  nothing we do not know: "SSL 2.650" is, "toe of floor 2.400" and "+2.400" are assumed and asked.
 - **Limit:** "soffit" alone may be the eaves' soffit outside; "CL" may be a cover's level. Both count as a ceiling's.
 
 An answer with a word outside the closed sets stops the run, also when it is settled later from disk.

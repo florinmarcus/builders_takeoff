@@ -24,6 +24,8 @@ UNDER = (r"(?<![a-z])(?:under\s?side|u\s?/\s?s|u\.s\.)\s*(?:of\s+)?(?:(?:the|new
          r"(?:floors?|roof|storey)(?![a-z])(?!\s*-?\s*(?:lights?|windows?|hatch(?:es)?)(?![a-z]))")
 CEILINGS_LEVEL = re.compile(rf"{CEILING_WORD.pattern}|(?<![a-z])soffits?(?![a-z])|{UNDER}", re.IGNORECASE)      # what the top of a room is called, where a level is asked for
 NAMES_NOTHING = re.compile(r"(?<![a-z])(?:levels?|lvl|aod|a\.o\.d|datum|height|ht|mm|m|at|approx)(?![a-z])\.?", re.IGNORECASE)      # in "Level +2.400m AOD" no word says of what
+LAYERS_HANG_FROM = re.compile(rf"{CEILINGS_LEVEL.pattern}|\bs?\.?{FLOOR}|\bs\.?s\.?l\b\.?|\bt\.?o\.?s\b\.?|\b(?:slabs?|joists?|rafters?|truss(?:es)?|purlins?|roof|screed)\b", re.IGNORECASE)      # what a lining, a board or a joist zone is taken off
+JOINING = re.compile(r"\b(?:top|under\s?side|u/s|u\.s\.|of|the|to|structural|concrete|timber|finished|new|proposed|ground|first|second|third|1st|2nd|3rd|upper|flat)\b\.?|(?<![a-z])u\s?/\s?s(?![a-z])", re.IGNORECASE)
 HERE = "#"                                                   # where the number itself stands among its own words
 BEFORE_NUMBER = rf"(?=\s*[\d{HERE}])"
 LIMIT = (r"(?:(?<![a-z])(?:min(?:imum)?|max(?:imum)?|at\s+(?:least|most)|(?:less|more|lower|higher|greater|smaller)\s+than|(?:not|no)\s+(?:under|over|below|above)|exceed(?:s|ing)?"
@@ -89,7 +91,19 @@ def names_ceiling(x: PrintedNumber) -> bool:
     """Do words say this level is a ceiling's? Its own; or, where they name nothing, those beside it. For one that is not `denied`."""
     if _said(x.text, x.metres, CEILINGS_LEVEL) == "ceiling":
         return True
-    return not re.search(r"[a-z]", NAMES_NOTHING.sub(" ", x.text), re.IGNORECASE) and _said_beside(x, CEILINGS_LEVEL)
+    return not _letters(x.text) and _said_beside(x, CEILINGS_LEVEL)
+
+
+def names_what_layers_hang_from(x: PrintedNumber) -> bool:
+    """The same where printed layers are taken off the level: a floor, a slab, a roof or its timbers, and no word we do not know with it."""
+    def says(text: str) -> bool:
+        own = [n.own.replace(HERE, " ") for n in _named(text, x.metres, A_LIMIT)]
+        return any(LAYERS_HANG_FROM.search(w) and not _letters(JOINING.sub(" ", LAYERS_HANG_FROM.sub(" ", w))) for w in own)
+    return says(x.text) or (not _letters(x.text) and any(_is_about(b, x.metres) and says(b) for b in x.beside))
+
+
+def _letters(words: str) -> bool:
+    return bool(re.search(r"[a-z]", NAMES_NOTHING.sub(" ", words), re.IGNORECASE))
 
 
 def _said_beside(x: PrintedNumber, ceiling: re.Pattern) -> bool:
