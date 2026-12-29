@@ -37,7 +37,6 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
 from bim.reader.job import second_space
-from bim.reader.job.corners import corners
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, swings
 from bim.reader.job.ends import CLOSED, run_on, strips_of
@@ -51,6 +50,7 @@ from bim.reader.job.open_lines import (
     open_lines,
     splits,
 )
+from bim.reader.job.ring import shut as shut_ring
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.screens import one_side_unnamed
 from bim.reader.job.settle import Strip, settle
@@ -279,15 +279,22 @@ def main(config: Path, run: Path) -> None:
         said_of[own[w], at] = word_at(words["G"], i, gap["start"]).get("what")
         leads[own[w], at] = own.get(gap["to"] if gap["from"] == w else gap["from"])
     ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)), lambda w, at: leads.get((w, at)))
-    # W1.247: outside walls run to where their middle lines cross; a scrap a longer one covers is not offered
+    # W1.247: outside walls run to where their middle lines cross; a scrap a longer one covers is not offered. W1.331: where the ring is still open,
+    # it is cut another way at its corners and thicker stretches, if that closes it
     outer = {s.id for s in ends.walls if not s.kept and how[stem(s.id)][2]}
-    ring = corners([s for s in ends.walls if s.id in outer], [s for s in ends.walls if s.id not in outer])
+    cut = shut_ring([s for s in ends.walls if s.id in outer], [s for s in ends.walls if s.id not in outer])
+    ring = cut.outside
     scraps = dict(ring.covered)
     longer = {s.id: s for s in (*(s for s in ends.walls if s.id in {r.wall for r in ends.ran}), *(
-        s for s in ring.walls if s.id in {i for c in ring.corners for i, _ in c.ends}))}
-    for s in (s for s in settled if s.id not in scraps):
+        s for s in ring.walls if s.id in {i for c in ring.corners for i, _ in c.ends} | {c.wall for c in cut.changes}), *(
+        s for s in cut.others if s.id in {c.wall for c in cut.changes}))}
+    gone = {c.wall for c in cut.changes} - {s.id for s in (*ring.walls, *cut.others)}         # an inside wall that was all corner
+    returns = [s for s in ring.walls if s.id not in outer]
+    for s in (*(s for s in settled if s.id not in scraps and s.id not in gone), *returns, *cut.inside):
         s = longer.get(s.id, s)
         kind, said, outside, note = how[stem(s.id)]
+        outside = True if s in returns else outside and s not in cut.inside
+        said += "".join(f"; {c.what} ({c.to}, {c.length * 1000:.0f} mm)" for c in cut.changes if c.wall == s.id)
         moved = sum(r.by for r in ends.ran if r.wall == s.id)
         said += f"; an end run on {moved * 1000:.0f} mm to the wall it meets" if moved else ""
         at_corner = [by for c in ring.corners for (i, _), by in zip(c.ends, c.by, strict=True) if i == s.id]
@@ -300,7 +307,8 @@ def main(config: Path, run: Path) -> None:
 
     walls = model.walls
     bodies = [list(map(down, body_of(w))) for w in walls.values()]
-    piers = [Pier(p["id"], tuple(map(up, boxed([v / 10 for v in p["box"]], lines, bodies)))) for p in trace["piers"]]
+    piers = [Pier(p["id"], tuple(map(up, boxed([v / 10 for v in p["box"]], lines, bodies)))) for p in trace["piers"]] + [
+        Pier(f"{p.wall}/more{n}", p.corners) for n, p in enumerate(cut.piers, 1)]
     for x in ends.left:
         ask(f"a wall's end stops {x.gap * 1000:.0f} mm short of the next wall ({x.why}): do they meet?", x.wall, x.to)
     ran = {(r.wall, r.at) for r in ends.ran}
@@ -432,7 +440,7 @@ def main(config: Path, run: Path) -> None:
                          "type": model.wall_types[w.type].mark if w.type else None, "length_m": w.length,
                          "thickness_m": w.thickness, "axis": [w.start, w.end], "face_a": w.face_a, "face_b": w.face_b,
                          "source": w.source.how} for i, w in model.walls.items()},
-           "piers": [{"id": p.id, "corners": p.corners, "how_found": "traced"} for p in piers],
+           "piers": [{"id": p.id, "corners": p.corners, "how_found": "a thicker stretch of an outside wall" if "/more" in p.id else "traced"} for p in piers],
            "rooms": {i: {"region": rooms[i], "is": words["RG"].get(rooms[i], {}).get("is"), "names": r.names, "outline_m2": r.outline_area,
                          "outline_basis": r.outline_basis.value,
                          "printed_m2": r.printed_area.number if r.printed_area else None,
@@ -453,7 +461,8 @@ def main(config: Path, run: Path) -> None:
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),
-                       "corners": [vars(c) for c in ring.corners], "covered": ring.covered, "loose": [vars(x) for x in ring.loose]},
+                       "corners": [vars(c) for c in ring.corners], "covered": ring.covered, "loose": [vars(x) for x in ring.loose],
+                       "cut_another_way": [vars(c) for c in cut.changes], "projections": [vars(p) for p in cut.piers]},
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "layers": {"walls": {w.id: ids for w, ids in layers.walls}, "unclear": [vars(u) for u in layers.unclear]}, "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
