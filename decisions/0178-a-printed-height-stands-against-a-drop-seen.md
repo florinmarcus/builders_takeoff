@@ -5,7 +5,7 @@ Date: 2026-12-29. Status: **proposed** (the manager's ruling, Florin to be told)
 
 ```mermaid
 flowchart LR
-    r["the look at the rooms:<br/>sloping or stepped"] --> s{"does an answer or a<br/>section say so too?"}
+    r["the look at the rooms:<br/>sloping or stepped"] --> s{"does a section, or a<br/>ceiling answer written by<br/>hand, say so too?"}
     s -- yes --> slope["it slopes: no lining"]
     s -- no --> h{"both blind looks of the heights<br/>step: one printed height<br/>for this very room?"}
     h -- "no: a sum, one look,<br/>none, or it slopes there" --> slope
@@ -21,12 +21,13 @@ the rooms look said "sloping or stepped", and a blind judge found the printed he
 
 1. Where both blind looks of the heights step pick one printed number, no sum, for a room that the look at the rooms calls not flat, the height stands. Height and flat ceiling are `assumed`.
 2. One question a room says both: the height printed, and the drop or slope seen. The inside walls beside it that go by that height carry it too.
-3. Where the heights step says sloping or stepped, or has no sure height, the word stands as before. So does an answer, or a section that draws the slope.
-4. A space that an answer made of two (ADR 0142) goes by its parts: flat only where each has that one printed height. A drop joined to a slope, or to another height, is held as seen.
+3. Where the heights step says sloping or stepped, or has no sure height, the word stands as before. So does a section that draws the slope, or the answer to a ceiling question written by hand for the job (`asks.py`).
+4. A space that an answer made of two (ADR 0142) goes by its parts. All seen to slope: flat only where each has that one printed height, else held as seen. One flat, and two heights: no height, and the ordinary question asks if the space is flat.
 5. No list of bulkheads or pockets is kept.
 
 ## Consequences
 
 - A room with a real slope and only its low height printed, which both looks take for the whole room, gets too little wall and ceiling. The question says so.
+- A "no" to the new question is only written down, as for any flat ceiling: the lining and the flat ceiling stay, assumed, and their lines stay a question.
 - The sides of the bulkhead itself are in no area.
 - Seen on known houses before the rule was written, so no proof for new ones.
