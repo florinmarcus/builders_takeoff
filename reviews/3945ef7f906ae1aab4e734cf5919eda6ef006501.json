@@ -1,0 +1,67 @@
+{
+  "tree": "3945ef7f906ae1aab4e734cf5919eda6ef006501",
+  "head": "746529e520e814d6884ae4c0465419ba07022375",
+  "base": "3963c6a89bbd9495827c1d90a6c9757862aa1b4a",
+  "branch": "claude/bim-w1.335",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T20:00:49Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.350.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "bim/reader/scale.py",
+        "tests/test_bim_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 53.8,
+      "tokens": {
+        "input": 124705,
+        "output": 6755
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "decisions/0157-a-persons-answer-on-the-scale-wins-over-a-weak-witness.md",
+        "proto/w1228/measure.py",
+        "proto/w1232/README.md",
+        "proto/w1232/find.py",
+        "proto/w1330/README.md",
+        "proto/w1330/roof.py",
+        "requirements/briefs/W1.350.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.5,
+      "tokens": {
+        "input": 108684,
+        "output": 4899
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 90.4,
+  "tokens": {
+    "input": 233389,
+    "output": 11654
+  }
+}
