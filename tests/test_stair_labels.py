@@ -348,6 +348,17 @@ def test_a_stair_one_look_alone_sees_is_a_question_and_the_other_stays_sure():
     assert a.outline_sure and not b.is_stair and LOOKS in b.doubts and b.stair.area == pytest.approx(5 * 0.25 * 0.9)
 
 
+def test_a_second_row_one_look_sees_on_a_stair_of_both_is_that_stairs_doubt(monkeypatch):
+    treads = flight(rails=False)
+    place, said = at(treads)
+    whole, = read(place, said, treads + arrow())
+    part, = read(*at(treads[:6]), treads)
+    looks = iter([[whole], [whole, part]])
+    monkeypatch.setattr("bim.reader.job.stair_labels.read", lambda *a: next(looks))
+    f, = settle(place, [said, said], treads + arrow())
+    assert f.is_stair and f.doubts == (LOOKS,) and not f.outline_sure
+
+
 def test_four_lines_left_that_make_no_row_are_a_question_of_their_own():
     far = [((3.0, y), (3.9, y)) for y in (0.0, 1.5, 3.0, 4.5)]
     a, b = all_of(flight(rails=False) + far, more=arrow())
@@ -509,6 +520,15 @@ def test_the_outer_side_takes_the_square_corner_the_walls_draw_when_the_winders_
     assert r.doubts == () and r.stair.area == pytest.approx(0.95 * 2.0 + 0.95 * 0.95, rel=0.02)
     r, = every(lines)
     assert CORNER in r.doubts
+
+
+def test_winders_that_end_on_an_arc_need_a_curve_drawn_there():
+    def on(deg, r):
+        return r * math.cos(math.radians(deg)), 1.0 + r * math.sin(math.radians(deg))
+    fan = [(on(k, 0.05), on(k, 0.9)) for k in (22.5, 45, 67.5)]
+    lines = flight(5, rails=False) + fan + side_flight(5, 0.25, 0.9, (0.0, 1.0))
+    curve = [((on(k, 0.9), on(k + 7.5, 0.9)), NOT) for k in range(0, 90, 15)] + [((on(k + 7.5, 0.9), on(k + 15, 0.9)), NOT) for k in range(0, 90, 15)]
+    assert [CORNER in every(lines, c)[0].doubts for c in ([], curve)] == [True, False]
 
 
 def test_a_landing_whose_corner_is_not_drawn_is_in_doubt():

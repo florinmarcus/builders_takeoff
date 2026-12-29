@@ -523,19 +523,20 @@ def _corners_drawn(treads: Sequence[Line], steps: Sequence[Step], sheet: _Sheet)
         path = [group[0][o], *_outer([t[o] for t in group], group[0], group[-1], steps[k].deep, sheet)]
         between = [t[o] for t in group[1:-1]]
         on = between and len(path) <= 4 and all(min(g.distance_to_segment(p, s) for s in pairwise(path)) <= CORNER_M for p in between)
-        if not on and not steps[k].deep and not all(_drawn(s, sheet) for s in pairwise(path)):
+        arc = len(path) > 4                                    # its pieces are short, and each must be drawn: a short side of a square corner need not
+        if not on and not steps[k].deep and not all(_drawn(s, sheet, short=not arc) for s in pairwise(path)):
             return False
         k = end
     return True
 
 
-def _drawn(s: Line, sheet: _Sheet, off_m: float = CORNER_M) -> bool:
-    """Lines run along this side for most of it."""
+def _drawn(s: Line, sheet: _Sheet, short: bool = True) -> bool:
+    """Lines run along this side for most of it. `short`: a side of 120 mm or less counts as drawn."""
     n = math.dist(*s)
-    if n <= CORNER_M * 2:
+    if n <= CORNER_M * 2 and short or n < 1e-6:
         return True
     _, lo, hi, off = sheet.along(s, 12 if n < 0.5 else OFF_DEG)
-    on = sorted((max(float(a), 0.0), min(float(b), n)) for a, b, o in zip(lo, hi, off, strict=True) if abs(o) <= off_m and b > 0 and a < n)
+    on = sorted((max(float(a), 0.0), min(float(b), n)) for a, b, o in zip(lo, hi, off, strict=True) if abs(o) <= CORNER_M and b > 0 and a < n)
     return _covered(on) >= 0.8 * n
 
 
