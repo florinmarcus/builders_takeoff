@@ -40,6 +40,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 
 | Item | NRM 2 section | If not settled: what decides |
 |---|---|---|
+| Window | 23 | |
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |

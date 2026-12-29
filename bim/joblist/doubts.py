@@ -9,6 +9,7 @@ FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less d
 INSIDE_DOOR, OUTSIDE_DOOR, DOORWAY = "Inside door", "Outside door", "Floor in the doorways"
 INSIDE_WALL, OUTSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length along the middle", "Outside wall, length round the outside"
 ROOM_WALLS, WALL_GROSS, WALL_NET = "Room wall area, less its doors", "Inside wall, area of one side, openings left in", "Inside wall, area of one side, less its openings"
+WINDOW = "Window"
 ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND)      # rooms have totals; doors and walls have none
 AREAS = (WALL_GROSS, WALL_NET)
 ANY_WALL, BESIDE = (*WALLS, *AREAS), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
@@ -88,6 +89,12 @@ KINDS = {
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
     "wall_out": K("You said that this is no wall, so {} is in no length and no area, and the rooms beside it were found again without it.", ROOM, who=US),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
+    # the windows, and what the openings' step could not name in the outside walls
+    "window": K("Please check this window: {}.", (WINDOW, ROOM_WALLS)),
+    "no_height": K("No height was read for {}, so nothing comes off the wall area for them. How high are they?", (WINDOW, ROOM_WALLS)),
+    "window_lost": K("{}", (ROOM_WALLS,), (WINDOW,), named_on=(OUTSIDE_WALL,)),
+    "opening_lost": K("{}", (PERIMETER, ROOM_WALLS), (WINDOW, OUTSIDE_DOOR), named_on=(OUTSIDE_WALL,)),
+    "openings_asked": K("{}", adds=(WINDOW, OUTSIDE_DOOR), named_on=(OUTSIDE_WALL,)),
     # what the estimator is asked
     "ask skirting": K(changes=(PERIMETER,), guess=False, who=ESTIMATOR),
     "ask apart": K(changes=ROOM, guess=False, who=ESTIMATOR),
@@ -95,10 +102,10 @@ KINDS = {
     "ask parted": K(changes=ROOM, who=ESTIMATOR),
     "ask ceiling": K(changes=(CEILING, ROOM_WALLS), who=ESTIMATOR),
     # the two readings, and a look at the marked plans
-    "differ": K("Our two readings of the sheet are more than 2% apart here. Which is right? Both numbers are on the line.", (*ROOM, *A_DOOR, *ANY_WALL)),
-    "second": K("Our second reading only: {}", (*ROOM, *A_DOOR, *ANY_WALL)),
-    "only_second": K("The second reading found this and the first did not: {}. Is it there?", (*ROOM, *A_DOOR, *ANY_WALL)),
-    "looked": K(changes=(*ROOM, *A_DOOR, *ANY_WALL)),
+    "differ": K("Our two readings of the sheet are more than 2% apart here. Which is right? Both numbers are on the line.", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
+    "second": K("Our second reading only: {}", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
+    "only_second": K("The second reading found this and the first did not: {}. Is it there?", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
+    "looked": K(changes=(*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
 }
 READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
     ("^(ceiling height|storey height|existing wall's height|Slightly uneven walls)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names|looks like a void", None),
@@ -119,6 +126,7 @@ class Doubt:
     answer: str = ""                      # what was said of it, in words
     at: tuple[float, float] | None = None            # where it is, when it is about no element held
     settled: bool = False                 # the answer leaves nothing to doubt
+    who: str = ""                         # something not held, or its printed tags: who it is, where its words alone could be another's
 
     @property
     def asks(self) -> str:
@@ -149,4 +157,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]

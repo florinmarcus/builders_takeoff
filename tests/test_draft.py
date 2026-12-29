@@ -328,7 +328,7 @@ def test_the_groups_stand_in_the_order_of_the_sections_and_the_unsettled_last():
 
 
 def test_the_table_knows_every_item_of_the_list_and_says_why_one_is_not_settled():
-    assert set(se.ITEMS) == {*db.ROOM, *db.A_DOOR, *db.WALLS, *db.AREAS}
+    assert set(se.ITEMS) == {*db.ROOM, *db.A_DOOR, db.WINDOW, *db.WALLS, *db.AREAS}
     assert all(x.section in se.NAMES if x.section else x.note for x in se.ITEMS.values())
 
 

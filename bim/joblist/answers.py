@@ -273,7 +273,7 @@ def _placed(h: Held, names: Mapping[str, Name], before: Mapping[tuple, str], say
     `says`: the words asked at each place. A doubt there in other words has a place of its own: no answer settles what its question did not say."""
     for n, d in enumerate(h.doubts):
         if d.waits is None and not d.place:
-            place, words = before.get((d.asks, d.storey, d.at)) or qs.place(d, lambda i: names[i][1] if i in names else i), qs.bare(d.text)
+            place, words = before.get((d.asks, d.storey, d.at)) or qs.place(d, lambda i: names[i][1] if i in names else i), qs.bare(d)
             if says.setdefault(place, words) != words:
                 place = f"{place}|{words}"
             h.doubts[n] = replace(d, place=place)
