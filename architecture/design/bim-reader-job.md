@@ -190,7 +190,8 @@ flowchart LR
 - **Boxes on a picture page.** Code cannot find boxes in a picture today. The whole page is one box. The expert may
   label it `more than one drawing here`: then the page is a question and is not read, never split by the AI.
 - **A sketch, not to scale.** A hand sketch or a drawing marked "not to scale" is kind `sketch not to scale`. It
-  never competes with a floor plan for a storey and nothing on it is measured; it is listed.
+  never competes with a floor plan for a storey and nothing on it is measured; it is listed. A "do not scale" note on a
+  drawing that has a scale is not this: [it is measured](measuring.md#do-not-scale).
 - **Revisions and copies.** Of two rows with the same sheet number, the later revision is kept; the other is listed
   as superseded and not read. A combined set and its single sheets are one set, not two.
 - **Checks (code).** At most one floor plan per storey and building: two is a question, and neither is read until it

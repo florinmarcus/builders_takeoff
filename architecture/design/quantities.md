@@ -4,7 +4,7 @@
 [how far off, house by house](../results/first-lists.md#whole-houses-beside-our-calibrated-take-offs-w1294-28-dec-2026).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/joblist/`. Reads:
-> [bim-model.md](bim-model.md), [rooms and inside doors](bim-model-inside.md).
+> [bim-model.md](bim-model.md), [rooms and inside doors](bim-model-inside.md). Where each thing starts and stops, beside NRM 2: [how we measure](measuring.md).
 
 ## The picture
 
@@ -156,7 +156,7 @@ Which questions, in what order, and what an answer does: [questions.md](question
 
 | Kind | Choices, and what the code does |
 |---|---|
-| `scaling` | yes; no: every length and area is a question |
+| `scaling` | yes; no: every length and area is a question. **To go** (P375): a "do not scale" note is [no longer asked about](measuring.md#do-not-scale), but the code still does |
 | `skirting` | every room; not the wet rooms (left out by name); nor behind units (the line stays a question) |
 | `apart` | the room is in the totals; listed apart; or in, without skirting |
 | `split` | one line; or two rooms, parted by a straight line from a corner; an area printed for the whole is checked against their sum |
