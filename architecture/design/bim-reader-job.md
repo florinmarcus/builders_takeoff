@@ -586,8 +586,8 @@ flowchart TD
   only the word was the sign: **the crossed box rests on drawn cases alone.** A crossed shower tray or bed over 1 m2 would ask.
 - **It asks for a printed area that fits too,** and it says nothing of how large the void is: nothing comes off. That is [the stairs' and the holes' work](#stairs) (P431).
 - **The word is asked about once by the reading:** it no longer stands among the texts that may be a room's name. The [list](quantities.md#doubts) puts it in its own words (`void_in`), for every void the reading asks about.
-- **The void's question stands in for no other doubt (W1.349).** On the list the room stays assumed, as here, and keeps every doubt it has: "No, the floor runs on here" settles the void alone. Where the void is the only reason, the list
-  still asks about a side of the room too, which is one question too many (P610).
+- **The void's question stands in for no other doubt (W1.349).** On the list the room stays assumed, as here, and keeps every doubt it has: "No, the floor runs on here" settles the void alone. Where nothing else on
+  the list says why the room is not sure, it asks in neutral words whether the room's size looks right (`held.NOT_SURE`), never about a line of ours that is not there. With the void as the only reason that is one question too many (P610).
 - **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces. "Void over" on the floor below asks too, though the floor is there.
 
 <a id="stairs"></a>

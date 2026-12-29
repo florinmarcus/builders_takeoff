@@ -421,4 +421,4 @@ def test_a_void_in_a_room_joined_with_the_next_is_asked_about_once_and_the_space
     room, = (r for r in held.model.rooms.values() if "Landing" in r.names)
     assert set(room.names) == {"Store", "Landing"}
     on = [x.kind for x in held.doubts if room.id in x.about]
-    assert on.count("void_in") == 1 and "side" in on and room.outline_basis is Basis.ASSUMED
+    assert on.count("void_in") == 1 and "reader" in on and "side" not in on and room.outline_basis is Basis.ASSUMED

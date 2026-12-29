@@ -189,7 +189,7 @@ def test_a_void_the_reading_asks_about_is_asked_about_on_the_list_and_the_room_s
     a["questions"].append({"id": "Q99", "cause": "RG2 (Bathroom), 17.40 m2: a void. Part of this space looks like a void: is there floor there?", "elements": [a["rooms"]["R2"]["region"]]})
     m, got = lines(readings(upper=a))
     x = get(got, F, li.FLOOR, name)
-    assert not x.clear and [q for q in x.questions if "void" in q] == [text("void_in")] and text("side") in x.questions
+    assert not x.clear and [q for q in x.questions if "void" in q] == [text("void_in")] and h.NOT_SURE in x.questions and text("side") not in x.questions      # no line of ours is there
     assert next(r for r in m.rooms.values() if r.names == (name,)).outline_basis is Basis.ASSUMED
 
 

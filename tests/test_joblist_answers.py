@@ -107,22 +107,22 @@ def with_void(*more):
 
 
 @pytest.mark.parametrize(("why", "left"), [
-    ("G1, a wall's end that stands open, said to be closed: what stands there?", "side"),
-    ("a side of the outline is a line code drew: what stands there?", "side"),
-    ("G1, an open line: where does it stand?", "joined"),
-    ("A flight of stairs is drawn across it: is it one room?", "reader")])
+    ("G1, a wall's end that stands open, said to be closed: what stands there?", h.NOT_SURE),
+    ("a side of the outline is a line code drew: what stands there?", text("side")),
+    ("G1, an open line: where does it stand?", text("joined")),
+    ("A flight of stairs is drawn across it: is it one room?", "A flight of stairs is drawn across it: is it one room?")])
 def test_a_no_to_the_void_leaves_the_rooms_other_doubt_open_and_asked(why, left):
     """W1.349: a gap said closed that is open, a line of ours, a flight of stairs: each is a doubt of its own beside the void's."""
     r = with_void(why)
     w = run(r, said={place_of(run(r), "void_in"): "nothing"})
     x = get(w.lines, G, li.FLOOR, "Garage")
-    assert "void_in" not in {q.id for q in w.open} and left in {q.id for q in w.open}
-    assert not x.clear and x.basis is not Basis.SAID and (why if left == "reader" else text(left)) in x.questions
+    assert "void_in" not in {q.id for q in w.open} and any(left in s.text for q in w.open for s in q.spots)
+    assert not x.clear and x.basis is not Basis.SAID and left in x.questions
 
 
 def test_a_yes_to_every_doubt_of_a_room_with_a_void_settles_its_floor():
     r = with_void()
-    w = run(r, said={place_of(run(r), "void_in"): "nothing", place_of(run(r), "side"): "yes"})
+    w = run(r, said={place_of(run(r), "void_in"): "nothing", place_of(run(r), "reader"): "yes"})
     assert get(w.lines, G, li.FLOOR, "Garage").basis is Basis.SAID
 
 
