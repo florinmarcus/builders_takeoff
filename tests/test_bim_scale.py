@@ -543,3 +543,5 @@ def test_the_roof_step_reads_the_roof_plans_own_scale_and_else_stops_with_the_qu
     assert look("Roof plan 1:50").stdout.strip() == "50"
     assert "the roof plan has no scale" in look("1:50").stderr and "scale_id" in look("1:50").stderr
     assert look("1:50", scale_id="S1").stdout.strip() == "50"
+    assert "scale_sure" in look("Roof plan 1:50", scale=100).stderr
+    assert look("Roof plan 1:50", scale=100, scale_sure=True).stdout.strip() == "100"
