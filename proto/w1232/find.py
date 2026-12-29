@@ -22,6 +22,7 @@ from measure import MM, displayed, text_lines
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
 from bim.reader.habits import REGISTRY, run_seam
+from bim.reader.job.room_names import Text
 from bim.reader.not_supported import NotSupported, check
 from bim.reader.scale import page_scale
 from bim.reader.sheet_pixels import read_pixels
@@ -80,6 +81,24 @@ def main(config: Path, out: Path) -> None:
                                                        for i, s in enumerate(strips)])
     pymupdf.open(cfg["ceilings"])[0].get_pixmap(dpi=200).save(pics / "ceilings.png")
     print(f"scale {how}; {len(found)} candidates; strips {[s['id'] for s in strips]}; {len(lines)} texts")
+
+
+def page_texts(plan: str) -> list[Text]:
+    """The page's text lines with their places, and the font, height and colour each is written in."""
+    page = pymupdf.open(plan)[0]
+    m = page.rotation_matrix
+    out = []
+    for block in page.get_text("dict")["blocks"]:
+        for ln in block.get("lines", []):
+            text = "".join(s["text"] for s in ln["spans"]).strip()
+            if text:
+                r = pymupdf.Rect(ln["bbox"]) * m
+                r.normalize()
+                most = max(ln["spans"], key=lambda s: len(s["text"].strip()))
+                way = pymupdf.Point(ln["dir"]) * pymupdf.Matrix(m.a, m.b, m.c, m.d, 0, 0)
+                out.append(Text(text, (r.x0 * MM, r.y0 * MM, r.x1 * MM, r.y1 * MM), (
+                    most["font"], round(most["size"] * 2) / 2, most["color"]), abs(way.y) > abs(way.x)))
+    return out
 
 
 def around(a, b) -> list:

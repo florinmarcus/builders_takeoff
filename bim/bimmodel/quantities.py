@@ -22,6 +22,7 @@ from bim.bimmodel.elements import (
     Source,
     Value,
 )
+from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -330,8 +331,14 @@ class RoomTotals:
 def floor_area(model: BimModel, rid: str) -> Value:
     """The room's floor, m2: the area inside its outline less the holes cut in it; the printed area where the outline is missing, or
     assumed with no hole in it (a print does not say whether the hole is counted). Assumed, with the question, when the outline or
-    a wall it runs along is assumed and nothing is printed."""
+    a wall it runs along is assumed and nothing is printed. A print larger than the outline by more than 5% is assumed too, with the outline's question;
+    one over twice the outline is not the room's: the outline stands (bim-model-inside.md, "A print larger than its space")."""
     return _area_less(model, rid, holes_in_floor(model, rid))
+
+
+def floor_is_printed(model: BimModel, rid: str) -> bool:
+    """Whether `floor_area` gives the area the sheet prints, not the one inside the outline: the source to name beside the number."""
+    return _print_stands(model, rid, holes_in_floor(model, rid))
 
 
 def ceiling_area(model: BimModel, rid: str) -> Value:
@@ -360,13 +367,23 @@ def _shared(r, outlines: dict[str, Iterable[Pt]]) -> dict[str, float]:
     return {i: a for i, a in each.items() if a > 1e-4}
 
 
-def _area_less(model: BimModel, rid: str, off: dict[str, float]) -> Value:
+def _outline(model: BimModel, rid: str) -> Value:
     r = model.rooms[rid]
-    walls, holes = model.walls, [model.holes[i] for i in off]
     along = dict.fromkeys(e.id for loop in r.loops for e in loop if e.kind in ("wall", "end"))
-    outline = _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(walls[i]))], lambda: r.outline_area)
-    if outline.basis in UNANSWERED and not off and r.printed_area is not None and r.printed_area.number is not None:
-        return r.printed_area
+    return _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(model.walls[i]))], lambda: r.outline_area)
+
+
+def _print_stands(model: BimModel, rid: str, off: dict[str, float]) -> bool:
+    r = model.rooms[rid]
+    return (_outline(model, rid).basis in UNANSWERED and not off and r.printed_area is not None and r.printed_area.number is not None
+            and (not r.loops or r.printed_area.number <= r.outline_area * PRINT_MOST))
+
+
+def _area_less(model: BimModel, rid: str, off: dict[str, float]) -> Value:
+    r, outline, holes = model.rooms[rid], _outline(model, rid), [model.holes[i] for i in off]
+    if _print_stands(model, rid, off):
+        larger = r.loops and r.printed_area.number > r.outline_area * (1 + AREA_PCT / 100)
+        return Value(r.printed_area.number, Basis.ASSUMED, outline.question) if larger else r.printed_area
     cut = [Value(0.0, h.basis, h.question) for h in holes]
     if any(h.storey not in r.storeys for h in holes):         # over a ceiling: the place on this plan counts too
         cut += [Value(0.0, h.under.basis, h.under.question) for h in holes]

@@ -84,6 +84,56 @@ Added after the results, to [the way we score now](../design/evals-standard.md#w
 
 One main cause a room, by the scorer from the outlines and the notes, not from a look at each room.
 
+<a id="after-w1337"></a>
+
+## After the names piece (W1.337, 29 Dec 2026): not proven on area; names better on nine known houses
+
+The nine houses that can be read, all known by now: nothing here is a blind result. Main's code of the day against commit 822ca0b, fresh readings for both, two each; the worse one counts. Scored by the
+session that ran the blind test, which did not write the code. The rule was fixed before: rooms with an area within 5%. What changed: [room names](../design/bim-reader-job.md#room-names).
+
+| Before > after | Rooms | Area within 5% | Within 10% | Net | Gross | Wrong, silent | Named right | Name and area right |
+|---|---|---|---|---|---|---|---|---|
+| F-005 | 30 | 17 > 17 | 20 > 20 | -7% > -7% | 18% > 18% | 1 > 1 | 19 > 26 | 12 > 17 |
+| F-007 | 21 | 18 > 18 | 18 > 18 | +6% > +6% | 6% > 6% | 1 > 1 | 19 > 21 | 16 > 18 |
+| F-009 | 36 | 27 > 27 | 29 > 29 | -1% > -2% | 4% > 4% | 1 > 1 | 32 > 32 | 27 > 27 |
+| **F-011** | 27 | 19 > 19 | 19 > 19 | +4% > -2% | **6% > 11%** | 3 > 2 | 22 > 23 | 18 > 19 |
+| **F-012** | 25 | 21 > 21 | 24 > 23 | -5% > -4% | 6% > 6% | 1 > 0 | **23 > 21** | **21 > 20** |
+| P-003 | 35 | 27 > 27 | 28 > 28 | -1% > -1% | 6% > 6% | 0 > 0 | 27 > 34 | 23 > 27 |
+| P-009 | 10 | 5 > 5 | 7 > 7 | -2% > -2% | 9% > 9% | 1 > 1 | 9 > 9 | 5 > 5 |
+| P-011 | 13 | 6 > 6 | 10 > 10 | -16% > -16% | 18% > 18% | 1 > 0 | 11 > 11 | 6 > 6 |
+| P-012 | 9 | 5 > 5 | 6 > 6 | +7% > +7% | 11% > 11% | 0 > 0 | 9 > 9 | 5 > 5 |
+| **All nine** | **206** | **145 > 145** | 161 > 160 | -2% > -3% | 8% > 9% | 9 > 6 | **171 > 186** | **133 > 144** |
+
+- **Scored at 822ca0b; two later commits of code, output identical on all 44.** They keep a home's area ("GIA 91.5 m2") off the room printed above it. None of these sheets prints one. Shown by the author, on the author's own
+  44 saved readings, not the scorer's.
+  With W1.331 (outside walls) merged in after that: 41 of the 44 hold the same rooms and names, and every floor to within 0.001 m2; the other 3 cannot be built again on main's own code either, as a space the AI had labelled has moved.
+- **Verdict, by the rule: not proven.** As many rooms are within 5% as before; no more were expected, as the change is about names.
+- **Names: 171 > 186 of 206** (the mark was 185). On the same traces, with only the last build step run by both codes, the areas are identical and names go 168 > 186. So the gain in names is the code's.
+- **Worse: the floor that is off, 270.7 > 293.0 m2,** nearly all on F-011. The scorer settled it from the saved runs: the AI's answer about one gap, not this change.
+- **Worse: F-012 lost two names** in the worse reading. On the author's own two saved readings of that house, old and new code give the same names. So most likely the traces as well: not proven.
+- Questions: 268 > 247. Cost of the 44 readings: $72.4 > $80.7, of which $8.6 is the new names step.
+
+**The same traces and gap answers through both codes** (the scorer, after the verdict, which it does not change; the nine known houses, both readings):
+
+| | Before | After |
+|---|---|---|
+| Wrong names with no question | 0 | **0** |
+| Spaces held at more than their floor because of a print | 20 | **12** |
+| Rooms right before and not after, reading 1 / 2 | | **0 / 1**, and the one asks |
+| Rooms that become right, reading 1 / 2 | | 12 / 12 |
+
+**The brief's marks, each by itself** ([W1.337](../../requirements/briefs/W1.337.md)):
+
+| Mark | Result |
+|---|---|
+| a) at least 185 of 206 named right | **met**: 186 |
+| b) no wrong name without a question | **met**: 0 |
+| c) no room larger than its space without a question | **met, by the letter**: the 12 left are assumed, and the BIM model takes no assumed number without a question. In the author's own readings a few such rooms (under 2 m2 each) keep a sure number, and their question is about the room's edge or its names, not always its area |
+| c) no storey's named floor over 5% above its spaces | **met in the author's own 44 readings**: 4.8% at most. The scorer did not report it |
+| e) no room right today is lost | **missed**: one room in one reading, and it asks. In the fresh readings F-012 also has one room fewer right by name and area |
+
+- The 8 spaces mended held about 666 m2 of floor that is not there, all on one house. The 12 left are about 9 m2 in all, and are now marked as assumed.
+
 ## What it cannot show
 
 - **No person has checked the true areas.** They are printed areas, or an AI measurer's.
