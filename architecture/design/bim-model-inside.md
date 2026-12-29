@@ -254,7 +254,8 @@ flowchart TD
 - **An open space is asked about, named or not (W1.235).** Where the ring does not close, code pulls a line tight round
   everything held, as a string round pegs. What it closes off and no room holds is asked about: its rough size, its
   place, its gaps, and any refused wall beside it. The size is measured to the shortest straight line that leaves most of the
-  space inside. It is in the question only, never in a total.
+  space inside. It is in the question only, never in a total. That line runs between two different corners: an open space that goes
+  right round a room can pass one corner twice, and from there to there is no line (W1.375).
   - Not asked: a space that meets outside walls only, each with the inside of the building on its other face. That is a
     yard, or a step in the outside face.
   - With no outside wall held, inside and outside cannot be told apart: "not run", said in the result.

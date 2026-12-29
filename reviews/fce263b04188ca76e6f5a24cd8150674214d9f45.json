@@ -1,0 +1,42 @@
+{
+  "tree": "fce263b04188ca76e6f5a24cd8150674214d9f45",
+  "head": "10a9d699d26c1a389dffe9be6b902a4e41686f4c",
+  "base": "d4b8328a1388187fb7f30f581146376f98dd25b5",
+  "branch": "claude/bim-w1.356",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T22:00:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.356.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "decisions/0171-a-wall-runs-on-through-an-opening-by-its-label.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.1,
+      "tokens": {
+        "input": 41588,
+        "output": 700
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 7.2,
+  "tokens": {
+    "input": 41588,
+    "output": 700
+  }
+}

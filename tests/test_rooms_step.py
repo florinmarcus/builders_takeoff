@@ -12,6 +12,12 @@ from pathlib import Path
 
 import pytest
 
+from bim.bimmodel import Source
+from bim.joblist import doubts
+from bim.joblist import lines as li
+from bim.joblist.by_eye import Height
+from bim.joblist.held import Reading, hold
+
 pymupdf = pytest.importorskip("pymupdf")
 
 BUILD = Path(__file__).resolve().parents[1] / "proto" / "w1232" / "build.py"
@@ -41,7 +47,7 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=None, at=(2, 0.6)):
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=None, at=(2, 0.6), inside=(), gaps=None):
     """`words`: more text on the plan, with its place; `said`: what the AI calls each text, None when it was not asked; `broken`: strips whose faces `drawn` draws, in pieces."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
@@ -61,7 +67,9 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=N
                                    "storey": "Ground", "job": "none", "date": "", "plan_box_mm": [50, 50, 300, 260], "not_covered": []})
     put(run / "found.json", {"scale": SCALE, "scale_how": "", "candidates": 0, "texts": [], "new_walls": [], "strips": [
         {"id": i, "finder": "test", "finder_id": i, "face_a": [paper(p) for p in a], "face_b": [paper(p) for p in b]} for i, (a, b) in strips.items()]})
-    put(run / "trace.json", {"H": dict.fromkeys(strips, "outside wall"), "walls": [], "piers": [], "doubts": []})
+    put(run / "trace.json", {"H": {i: "inside wall" if i in inside else "outside wall" for i in strips}, "walls": [], "piers": [], "doubts": []})
+    if gaps is not None:
+        put(run / "words.json", {"G": gaps, "RG": {}})
     if said is not None:
         ids = "import json, sys; from find import page_texts; from bim.reader.job.room_names import asked; print(json.dumps([(i, t.text, t.box) for i, t in asked(page_texts(sys.argv[1]), (50, 50, 300, 260))]))"
         got = subprocess.run([sys.executable, "-c", ids, str(tmp_path / "plan.pdf")], capture_output=True, text=True, check=True, cwd=BUILD.parent, env={**os.environ, "PYTHONPATH": str(BUILD.parents[2])})
@@ -243,3 +251,108 @@ def test_an_open_ring_is_cut_another_way_and_the_answers_say_so(tmp_path):
     assert not more["outside"] and [p["how_found"] for p in got["piers"]] == ["a thicker stretch of an outside wall"]
     assert room["outline_m2"] == pytest.approx(5 * 4 - 1 * 0.2) and room["outline_basis"] == "calculated"
     assert next(w for w in got["walls"].values() if w["id"] == "H5")["source"].count("the rest is a pier") == 1
+
+
+# ---- a wall runs on through its opening (W1.356) ----
+
+ACROSS = {"H5": level(1.95, 2.05, 0, 4.1)}                             # an inside wall across the room, found up to the door only: 0.9 m short of H3
+
+
+def read_twice(tmp_path, strips, what, **more):
+    """The step without words, then with the AI's word for every gap that has a wall ahead: the answers before and after."""
+    first = tmp_path / "first"
+    first.mkdir()
+    before = read(first, strips, inside=("H5", "H6"), **more)
+    second = tmp_path / "second"
+    second.mkdir()
+    said = {x["id"]: {"what": what, "at": x["start"]} for x in before["gaps"] if x["end"]}
+    return before, read(second, strips, inside=("H5", "H6"), gaps=said, **more)
+
+
+def test_a_labelled_gap_becomes_a_stretch_of_wall_that_is_assumed(tmp_path):
+    before, got = read_twice(tmp_path, SIDES | WHOLE | ACROSS, "wall line through an opening")
+    assert len(before["walls"]) == 5 and len(before["rooms"]) == 1
+    (i, new), = [(i, w) for i, w in got["walls"].items() if w["id"] == "H5/on1"]
+    assert (new["length_m"], new["basis"], new["external"]) == (pytest.approx(0.9, abs=0.01), "assumed", False)
+    assert "through an opening" in new["source"] and ["taken to run on" in q["cause"] for q in got["questions"] if q["id"] == new["question"]] == [True]
+    assert [w["basis"] for n, w in got["walls"].items() if n != i] == ["scaled"] * 5                    # the measured walls stay measured
+    assert [x["closed_as"] for x in got["gaps"]] == ["wall run on through an opening"]
+
+
+def test_the_two_rooms_it_parts_are_both_asked_about(tmp_path):
+    _, got = read_twice(tmp_path, SIDES | WHOLE | ACROSS, "wall line through an opening")
+    assert [r["outline_m2"] for r in got["rooms"].values()] == [pytest.approx(9.75, abs=0.02)] * 2
+    assert {r["outline_basis"] for r in got["rooms"].values()} == {"assumed"} == {r["floor_basis"] for r in got["rooms"].values()}
+    asked, = [q for q in got["questions"] if "line code drew" in q["cause"]]
+    assert sorted(asked["elements"]) == sorted(r["region"] for r in got["rooms"].values())
+
+
+def test_a_labelled_gap_wider_than_an_opening_is_one_question_and_no_wall(tmp_path):
+    _, got = read_twice(tmp_path, SIDES | WHOLE | {"H5": level(1.95, 2.05, 0, 1.5)}, "wall line through an opening")
+    assert not [w for w in got["walls"].values() if "/on" in w["id"]]
+    assert len([q for q in got["questions"] if "the wall is not run on there (wider than an opening)" in q["cause"]]) == 1
+
+
+def test_two_stretches_not_in_line_are_one_question_and_no_wall(tmp_path):
+    walls = SIDES | WHOLE | {"H5": level(1.95, 2.05, 0, 2), "H6": level(1.98, 2.08, 2.9, 5)}
+    _, got = read_twice(tmp_path, walls, "wall line through an opening")
+    assert not [w for w in got["walls"].values() if "/on" in w["id"]]
+    assert [q for q in got["questions"] if "not in line" in q["cause"]]
+
+
+def test_a_gap_with_another_word_is_as_before(tmp_path):
+    _, got = read_twice(tmp_path, SIDES | WHOLE | ACROSS, "open between rooms")
+    assert len(got["walls"]) == 5 and [x["closed_as"] for x in got["gaps"]] == ["open between rooms"]
+
+
+@pytest.mark.parametrize("word", ["opening with no door", "sliding door"])
+def test_an_opening_in_the_stretch_is_held_as_the_ai_says(tmp_path, word):
+    """An inside arch and a sliding door: the wall runs on over both, and only the door is a door, and in doubt. The arch has no
+    doubt of its own: the wall it stands in is asked about."""
+    read_twice(tmp_path, SIDES | WHOLE | ACROSS, "wall line through an opening")
+    home, out = tmp_path / "second", tmp_path / "doors"
+    (home / "sheets.json").write_text('{"schedules": [], "plans": []}')
+    out.mkdir()
+
+    (out / "words.json").write_text(json.dumps({"K": {"K1": {"what": word}}}))
+    done = subprocess.run([sys.executable, str(BUILD.parent / "doors.py"), *map(str, (home / "config.json", home / "run", home / "sheets.json", out)), "--saved"],
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    got = json.loads((out / "doors.json").read_text())
+    walls = json.loads((home / "run" / "answers.json").read_text())["walls"]
+    held, = got["doors"]
+    assert (walls[held["wall"]]["id"], walls[held["wall"]]["basis"], held["what"], got["not_held"]) == ("H5/on1", "assumed", word, [])
+    assert (held["kind"] == "door") is bool(held["doubts"]) is (word == "sliding door")
+
+
+def _listed(home):
+    """The list's lines on a floor read here, by item and room or kind. Its one door slides, 0.9 x 2.1 m by a made-up schedule; every room is 2.4 m high."""
+    out = home / "doors"
+    out.mkdir()
+    (home / "sheets.json").write_text('{"schedules": [], "plans": []}')
+    (out / "words.json").write_text(json.dumps({"K": {"K1": {"what": "sliding door"}}}))
+    done = subprocess.run([sys.executable, str(BUILD.parent / "doors.py"), *map(str, (home / "config.json", home / "run", home / "sheets.json", out)), "--saved"],
+                          capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    answers, doors = json.loads((home / "run" / "answers.json").read_text()), json.loads((out / "doors.json").read_text())
+    doors["doors"][0] |= {"hole_w": [0.9, "schedule"], "hole_h": [2.1, "schedule"]}
+    held = hold([Reading("Ground", answers, doors, SCALE, "P-1", seen=(Height(2.4, Source("S-1", 1, "read by eye: a section")),))], ())
+    return {(x.item, x.what): x.quantity for x in li.lines(held)}, held.model
+
+
+@pytest.mark.parametrize("left", [{"H5": level(1.95, 2.05, 0, 2), "H6": level(1.95, 2.05, 2.9, 5)}, {"H5": level(1.95, 2.05, 0.9, 5)}])
+def test_the_list_counts_a_wall_in_pieces_as_it_counts_it_whole(tmp_path, left):
+    """W1.356: a wall across the room with a door in it, read whole; then left open at the door, in two stretches in line, or short of the wall it meets.
+    The length, the areas, the opening taken off and the skirting are the same: 5 m, 12 m2, 10.11 m2, and 13 m a room."""
+    a, b = (2, 2.9) if len(left) == 2 else (0, 0.9)
+    drawn = [((p, y), (q, y)) for y in (1.95, 2.05) for p, q in ((0, a), (b, 5)) if p < q] + [((x, 1.95), (x, 2.05)) for x in (a, b)]
+    more = {"words": [("Study", (2, 3))], "drawn": drawn, "broken": ("H5", "H6")}
+    (home := tmp_path / "whole").mkdir()
+    read(home, SIDES | WHOLE | {"H5": level(1.95, 2.05, 0, 5)}, inside=("H5",), **more)
+    whole, _ = _listed(home)
+    read_twice(tmp_path, SIDES | WHOLE | left, "wall line through an opening", **more)
+    pieces, model = _listed(tmp_path / "second")
+    assert sum(not w.external for w in model.walls.values()) == len(left) + 1
+    assert pieces == {k: pytest.approx(v, abs=0.001) for k, v in whole.items()}
+    by = {i: v for (i, what), v in pieces.items() if what in ("60 to 120 mm thick", "Study")}
+    assert (by[doubts.INSIDE_WALL], by[doubts.WALL_GROSS], by[doubts.WALL_NET], by[doubts.PERIMETER]) == tuple(pytest.approx(v, abs=0.02) for v in (5, 12, 12 - 0.9 * 2.1, 2 * (5 + 1.95) - 0.9))
