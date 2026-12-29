@@ -1079,7 +1079,7 @@ flowchart LR
 | d) held as a stair and is none | 0 | 0 | 0 | 0 |
 
 All four hold in both readings: **keep**. The first run missed mark c, by faults of our code and not of the words; the mend was made on these floors.
-W1.320's own mark was 16 of 18 outlines within 10%; it missed it twice and stopped.
+W1.320's own mark was every outline found within 10%; it missed it twice and stopped.
 
 **Per house**, the two readings alike (sizes are code's, and the few words that differed changed none):
 

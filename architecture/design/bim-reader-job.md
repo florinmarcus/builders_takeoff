@@ -557,10 +557,11 @@ flowchart TD
     order -- yes --> outline["the outline through their ends"]
     outline --> is{"is it a stair?<br/>a sign on the sheet, nothing against it,<br/>both looks see one"}
     is -- no --> ask["a question, with the place"]
-    is -- yes --> sure{"is its outline right?<br/>no doubt in either look,<br/>and both give the same"}
+    is -- yes --> low{"is this the lowest storey?"}
+    low -- yes --> kept["no hole in this floor,<br/>and no question"]
+    low -- no --> sure{"is its outline right?<br/>no doubt in either look,<br/>and both give the same"}
     sure -- no --> ask
     sure -- yes --> up{"a stair in the same place<br/>on the storey below?"}
-    up -- "this is the lowest storey" --> kept["no hole in this floor"]
     up -- "none found, or not known<br/>how the two stand" --> ask
     up -- yes --> hole["the opening: HoleIn,<br/>under the storey below"] --> gate{"validator:<br/>add_hole"}
     gate -- Refused --> ask
@@ -608,8 +609,8 @@ flowchart TD
 
 **4. The opening** (`stair_offer.py`, tested on drawn storeys only: no reading runs it).
 
-- **Which floor the hole is in.** A stair is drawn on the storey it leaves and on the one it reaches. So a stair here whose place covers half of one on the storey below (of the smaller of the two, as the lower plan stops at the cut line) came up through this floor. On the lowest storey no stair makes a hole.
-- **Offered only where** it is a stair, its outline is sure and a stair stands under it. Everything else is a question with its place: none found below, one below with none here, how the two storeys stand not known, a hole the validator refuses.
+- **Which floor the hole is in.** A stair is drawn on the storey it leaves and on the one it reaches. So a stair here whose place covers half of one on the storey below (of the smaller of the two, as the lower plan stops at the cut line) came up through this floor. On the lowest storey no stair makes a hole: there only a place that is not sure to be a stair is asked about.
+- **Offered only where** it is a stair, its outline is sure and a stair stands under it. On a storey above the lowest everything else is a question with its place: not sure to be a stair, an outline in doubt, none found below, one below with none here, how the two storeys stand not known, a hole the validator refuses.
 
 **Code alone** (`stairs.find`, W1.320) also follows a stair round its corners. It is used for one thing now: where neither look sees a stair and code is sure of one, that is a question. Its rules round a corner: from a flight's last tread, a line that starts near its inner end (350 mm, room for a post) and is turned 10 to 100 degrees on about it is a winder,
 or the first riser after a quarter landing. After a landing (turned more than 60 degrees in one step) there are two goings or more, or one riser: a line drawn in one piece, where the landing is closed on its two other sides and nothing is drawn along behind the riser as a wall or a handrail would be. A landing does not follow a winder.
