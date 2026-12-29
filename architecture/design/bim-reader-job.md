@@ -552,6 +552,35 @@ flowchart TD
 - **No check and no tolerance changed.** Every wall is still offered and may be refused.
 - **Limits.** A corner where each wall misses the other's line, by a slit both ways, is met by neither end and stays open. A pier no wall holds is not run on to.
 
+<a id="on-through-an-opening"></a>
+#### A wall runs on through its opening (built, W1.356)
+
+**Why.** A trace may stop at a door. Then no wall is held there, and a door needs a wall to stand in: such a door was lost every time (14 of 14). The AI has often said already, of the gap at that end, "wall line through an opening". Code then runs the wall on.
+It is the rule above with one difference: the label, and only the label, allows a wider gap.
+
+```mermaid
+flowchart TD
+    end1["an inside wall's end that touches nothing;<br/>its gap is labelled 'wall line through an opening'"] --> wide{"how far is the first thing<br/>straight ahead of its faces?"}
+    wide -- "under 0.45 m" --> as["as before: a line code draws,<br/>and a question"]
+    wide -- "over 3.1 m" --> ask["not run on: a question"]
+    wide -- "0.45 to 3.1 m" --> what{"what is it?"}
+    what -- "the end of a stretch in line,<br/>as thick within 10 mm" --> run["the stretch between: a wall of its own,<br/>each face on its own line,<br/>assumed, 'through an opening'"]
+    what -- "the side of a wall that crosses<br/>its whole end" --> run
+    what -- "a stretch beside its line, a third wall,<br/>a wall that stops part way" --> ask
+    run --> gate["BIM model validator"]
+    gate -- "refused" --> as
+    gate -- "held" --> place["a place for a door,<br/>like any other"]
+```
+
+- **A wall of its own.** A wall has one basis for all its points. The measured wall stays `scaled`; only the stretch between is `assumed`, with one question a storey. Its source names the opening and the gap.
+- **No room is parted in silence.** The gap's line parted the two rooms before, and its question made them assumed. The stretch takes the line's place, and both rooms stay assumed with the same question.
+- **0.45 to 3.1 m** is the width of [an opening between two jambs](#between-two-jambs) (`WIDE_M`), not a new number.
+- **What stands there is not decided here.** The stretch is empty from end to end, so the door step offers a place in it, and the AI says what it is. "Opening with no door" holds the opening without a door.
+- **Why so**: [ADR 0171](../../decisions/0171-a-wall-runs-on-through-an-opening-by-its-label.md).
+- **Inside walls only.** The outside ring has [its own rule](#the-ring-shut). So a porch's arches, in outside walls, are never run through.
+- **The gap back.** Where the end ahead stands free too and its gap leads back, its label must be the same; else it is a question.
+- **How far it is proven.** Form "a wall that crosses": one floor of one new house (ten sliding doors), in one of two readings. Form "a stretch in line": drawn cases only. [Results](../results/inside.md#result-of-a-wall-through-its-opening).
+
 <a id="gaps-left-open"></a>
 ### Gaps left open (built, W1.250)
 
@@ -1742,7 +1771,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
-| `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
+| `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246), or through an opening by its label (W1.356); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
 | `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); tests in `tests/test_ring_shut.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
