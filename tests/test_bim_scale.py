@@ -424,3 +424,16 @@ def test_the_first_step_goes_on_by_the_users_scale_and_keeps_the_words(tmp_path)
     assert done.returncode == 0, done.stderr
     got = json.loads(found.read_text())
     assert got["scale"] == 100 and "settings" in got["scale_how"]
+
+
+def test_the_roof_step_reads_the_roof_plans_own_scale_and_else_stops_with_the_question(tmp_path):
+    pytest.importorskip("numpy")
+
+    def look(title, **plan):
+        Sheet().house(60, 70, 50).words(80, 250, title).words(360, 280, "Section 1:20").save(tmp_path / "roof.pdf")
+        (tmp_path / "job.json").write_text(json.dumps({"plan": {"pdf": str(tmp_path / "roof.pdf"), "page": 0, "box": list(BOX), "name": "roof", **plan}, "sheets": []}))
+        code = "import sys, pathlib; sys.path.insert(0, 'proto/w1330'); import roof; print(roof.Job(pathlib.Path(sys.argv[1])).scale)"
+        return subprocess.run([sys.executable, "-c", code, str(tmp_path / "job.json")], capture_output=True, text=True, check=False, cwd=STEP.parents[2])
+    assert look("Roof plan 1:50").stdout.strip() == "50"
+    assert "the roof plan has no scale" in look("1:50").stderr and "scale_id" in look("1:50").stderr
+    assert look("1:50", scale_id="S1").stdout.strip() == "50"

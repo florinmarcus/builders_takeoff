@@ -38,6 +38,7 @@ from bim.reader.job.door_offer import (
     offset,
     sizes,
 )
+from bim.reader.job.door_openings import with_openings
 from bim.reader.job.door_schedule import NAMES, read_pages, together
 from bim.reader.job.door_sheet import read_door_sheet, read_door_sheets
 from bim.reader.job.door_tags import (
@@ -143,7 +144,9 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     k = scale / 1000
     page = read_door_sheet(Path(cfg["plan"]))
     hosts = {i: Host(i, *(tuple(map(tuple, w[f])) for f in ("face_a", "face_b"))) for i, w in a["walls"].items()}
-    places = {f"K{n}": c for n, c in enumerate(candidates(list(hosts.values()), swings(page.lines(scale)), page.ink(scale)), 1)}
+    drawn, ink, inside = page.lines(scale), page.ink(scale), {i for i, w in a["walls"].items() if not w["external"]}
+    curves = swings(drawn)
+    places = {f"K{n}": c for n, c in enumerate(with_openings(list(hosts.values()), inside, candidates(list(hosts.values()), curves, ink), curves, drawn, ink), 1)}
     beside = {i: sides(a, hosts[c.wall], c.middle) for i, c in places.items()}
     outside = [i for i, c in places.items() if a["walls"][c.wall]["external"] and None in beside[i]]      # nothing held on one side: not an inside door
     asked = [i for i in places if i not in outside]

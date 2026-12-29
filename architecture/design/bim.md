@@ -158,7 +158,7 @@ erDiagram
 
 | Kept in | What | Built |
 |---|---|---|
-| the BIM model (memory) | storeys, walls, openings (windows and doors), rooms (W1.232), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
+| the BIM model (memory) | storeys, walls, openings (windows and doors), rooms (W1.232), roofs (W1.330), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
 | IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | only the first reader writes one, on our test sheets (`bim/reader/write.py`); from the BIM model: no (P221) |
 | SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3); today each offer, answer and round is a line of the run's trace file (`bim/reader/offer.py`) |
 
@@ -166,14 +166,14 @@ erDiagram
 
 This shows the elements after walls and levels, a to f in the order builders price, each tied to the route step
 that reads it (dashed: not built, or built in part as said here); one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228); of a, inside doors (W1.254) and windows and outside doors (W1.318), both
-a prototype step. The rest of b and c, wall finish and skirting above all, is designed, not built: [inside the building](bim-model-inside.md) (W1.227).
+a prototype step; of d, slopes and their edges (W1.330, a prototype step, which missed two of its four marks: what the AI picked is `assumed` until a person says yes or picks the sides; [the BIM model](bim-model-roof.md), [the reader](bim-reader-job.md#roofs)). The rest of b and c, wall finish and skirting above all, is designed, not built: [inside the building](bim-model-inside.md) (W1.227).
 
 ```mermaid
 flowchart LR
     s3["3. Drawing"] -.-> open["a. openings: plan places, schedule<br/>sizes by mark; validator: mark in the<br/>schedule, width fits the gap;<br/>host wall, rooms either side"]
     s5["5. Quantities"] -.-> fin["b. room finishes: floor and ceiling<br/>area built (W1.232); then perimeter,<br/>wall faces gross and net, a shared<br/>opening deducted in both rooms"]
     s3 -.-> wt["c. wall type and status:<br/>external, loadbearing, partition;<br/>new, existing, demolish, not known<br/>(not known: one grouped question)"]
-    s3 -.-> roof["d. roofs: slopes with printed pitch,<br/>plan and true area; edges by type<br/>with true length; inferred edge:<br/>a question; rainwater goods later"]
+    s3 -.-> roof["d. roofs: slopes with their pitch,<br/>true area, edges by kind (built,<br/>W1.330, prototype); rainwater<br/>goods later"]
     s1["1. Job"] -.-> scope["e. drawing scope: one drawing per<br/>storey and kind (latest revision),<br/>the rest logged not in scope;<br/>no plan: the job fails early"]
     s3 -.-> fac["f. facade zones by material<br/>on elevations: later"]
     classDef todo stroke-dasharray: 5 5
@@ -277,7 +277,7 @@ What is built, by element. "Rough": run by the rooms prototype, `proto/w1232/`, 
 | Inside door | built ([as built](bim-reader-job.md#inside-doors)) | rough | built | rough (`proto/w1232/doors.py`) | as the next row, and `leaf-size`, `status-unanswered` | built | rough | rough |
 | Window, outside door | built on held outside walls (`bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`; W1.318) | built: a closed list, by id | built | built: `add_opening` (W1.216), offered by `proto/w1232/openings.py` | built: `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap` | built | not built | not built |
 | Room | built: the space between held walls (`bim/bimmodel/regions.py`) | built: names off the sheet's text; its ceiling, rough | built | rough (`proto/w1232/build.py`) | built: the room rules | built | rough | rough |
-| Roof | not built | not built | not built | not built | not built | not built | not built | not built |
+| Roof | built ([as built](bim-reader-job.md#roofs)); the reading [missed two of four marks](../results/roofs.md) | rough (`proto/w1330/`) | built | built: `bim/reader/job/roof_offer.py`; run by the prototype only | built: [the roof checks](bim-model-roof.md#roof-checks) | built | rough: 3 rounds, then a question | not built |
 
 ## Variation, stage by stage
 

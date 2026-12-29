@@ -1,0 +1,112 @@
+{
+  "tree": "cb4c7bd2dd8cdc5c47f19d7bfdf3c861f09dd3b4",
+  "head": "da8b41354b80ba2e685b113a27dca5ab40dd5a2e",
+  "base": "99c635bcf1a90c11ee47fd24351e900586cca019",
+  "branch": "claude/bim-w1.341",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T15:24:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.341.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/roof_adds.py",
+        "bim/bimmodel/roof_elements.py",
+        "bim/bimmodel/roof_quantities.py",
+        "bim/bimmodel/roof_rules.py",
+        "bim/reader/job/pitches.py",
+        "bim/reader/job/roof_lines.py",
+        "bim/reader/job/roof_offer.py",
+        "bim/reader/job/roof_sides.py",
+        "bim/reader/tolerances.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.2,
+      "tokens": {
+        "input": 120065,
+        "output": 4331
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_roof.py",
+        "tests/test_roof_reader.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.5,
+      "tokens": {
+        "input": 87451,
+        "output": 1347
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-roof.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/roofs.md",
+        "decisions/0145-a-roof-is-flat-slopes-picked-by-line-id.md",
+        "proto/w1330/README.md",
+        "proto/w1330/prompts/roof.v1.md",
+        "proto/w1330/prompts/roof.v2.md",
+        "proto/w1330/roof.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.9,
+      "tokens": {
+        "input": 199655,
+        "output": 4798
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1330/score.py",
+        "requirements/briefs/W1.330.md",
+        "requirements/briefs/W1.341.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.1,
+      "tokens": {
+        "input": 79362,
+        "output": 1721
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 85.8,
+  "tokens": {
+    "input": 486533,
+    "output": 12197
+  }
+}
