@@ -1,0 +1,68 @@
+{
+  "tree": "e3e4b92106a272b9a2c01dac00ad0856ecb4cc3b",
+  "head": "0934369baec3e1bf43433ad7d753b5ad9e22326a",
+  "base": "1e0cb0999105ea52d5eda8e28f2917f874248722",
+  "branch": "claude/bim-w1.340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:18:00Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.345.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/stair_labels.py",
+        "bim/reader/job/stair_offer.py",
+        "bim/reader/job/stairs.py",
+        "tests/test_stair_labels.py",
+        "tests/test_stair_offer.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 48.9,
+      "tokens": {
+        "input": 269257,
+        "output": 6933
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0154-every-row-of-treads-is-its-own-stair.md",
+        "proto/w1232/README.md",
+        "proto/w1232/stairs.py",
+        "requirements/briefs/W1.345.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.4,
+      "tokens": {
+        "input": 257058,
+        "output": 4170
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 77.5,
+  "tokens": {
+    "input": 526315,
+    "output": 11103
+  }
+}
