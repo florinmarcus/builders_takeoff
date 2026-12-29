@@ -119,6 +119,16 @@ session that ran the blind test, which did not write the code. The rule was fixe
 | Rooms right before and not after, reading 1 / 2 | | **0 / 1**, and the one asks |
 | Rooms that become right, reading 1 / 2 | | 12 / 12 |
 
+**The brief's marks, each by itself** ([W1.337](../../requirements/briefs/W1.337.md)):
+
+| Mark | Result |
+|---|---|
+| a) at least 185 of 206 named right | **met**: 186 |
+| b) no wrong name without a question | **met**: 0 |
+| c) no room larger than its space without a question | **met, by the letter**: the 12 left are assumed, and the BIM model takes no assumed number without a question. In the author's own readings a few such rooms (under 2 m2 each) keep a sure number, and their question is about the room's edge or its names, not always its area |
+| c) no storey's named floor over 5% above its spaces | **met in the author's own 44 readings**: 4.8% at most. The scorer did not report it |
+| e) no room right today is lost | **missed**: one room in one reading, and it asks. In the fresh readings F-012 also has one room fewer right by name and area |
+
 - The 8 spaces mended held about 666 m2 of floor that is not there, all on one house. The 12 left are about 9 m2 in all, and are now marked as assumed.
 
 ## What it cannot show
