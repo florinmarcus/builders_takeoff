@@ -675,7 +675,7 @@ flowchart TD
 - **Limits.** A curved screen, one that turns a corner, and one that ends on nothing are not found. Glass between a room and the open outside is not looked for: that space is no room yet. A screen's length and area are in no quantity (P272).
 
 <a id="room-names"></a>
-### Room names, areas and sizes (built, W1.240, W1.241)
+### Room names, areas and sizes (built, W1.240, W1.241, W1.337)
 
 The sheet's own numbers are the only second opinion on a room. Before W1.240 code read a name only straight above a bare area, so on most sheets
 nothing checked a room. Used today by the rough [rooms reading](../results/inside.md#result-of-room-names).
@@ -684,26 +684,37 @@ This shows how a line of text becomes a room's name, and where its number comes 
 
 ```mermaid
 flowchart TD
-    lines["the page's text lines: words, place,<br/>font, height, colour"] --> say{"what does the line say?"}
-    say -- "a tag, a level, a dimension,<br/>a load, a note" --> out["not taken"]
-    say -- "a name, a room number,<br/>an area, a width x length" --> label["lines printed under each other<br/>are one label"]
-    label --> anch{"does a number, an area or<br/>a size stand with the name?"}
-    anch -- "yes" --> name["a room's name; its style is<br/>the sheet's style for names"]
-    anch -- "no" --> style{"a room word, written in<br/>the sheet's style for names?"}
-    style -- "yes" --> name
-    style -- "one of the two" --> unsure["unsure: listed with an id, asked about"]
-    unsure -.-> ai["not built: the AI says<br/>which id is a room's name"]
+    lines["the page's text lines: words, place,<br/>font, height, colour"] --> say{"code: what is its shape?"}
+    say -- "a tag, a level, a dimension,<br/>a load, a long note" --> out["not taken"]
+    say -- "a number, an area,<br/>a width x length" --> label["code: lines printed under each other<br/>are one label"]
+    say -- "words: T1, T2 ..." --> ai{"the AI, by id:<br/>what is it the name of?"}
+    ai -- "room" --> label
+    ai -- "home or storey" --> label
+    ai -- "no room name" --> out
+    ai -- "cannot tell" --> q["a question; the name of a space<br/>that prints no other, with that question"]
+    label -- "of a room" --> name["a room's name, as printed"]
+    label -- "of a home or a storey" --> home["names no room: its area is<br/>checked against the floor's sum"]
     table["the sheet's room list:<br/>rows that end in an area"] -- "by number, or by a name printed<br/>once in both" --> name
     label -- "an area, tied to no name" --> lone["area read, no name:<br/>listed with an id and its place"]
-    name --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
-    classDef todo stroke-dasharray: 5 5
-    class ai todo
+    name --> can{"can the print be this space's?"}
+    can -- "over twice the space, or it fits<br/>the whole floor instead" --> no["not used: the space as measured,<br/>assumed, a question with both"]
+    can -- "yes" --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
 ```
 
 - **Every number is the page's own text, and carries its source:** printed at the name; from the sheet's room list; calculated from printed sizes
   (width x length, multiplied by code); or summed, naming each part.
-- **The style does the work.** A sheet writes its room names in one font, height and colour. The same words on an outside dimension
+- **The AI says which text is a room's name; no list of words does (W1.337, [ADR 0152](../../decisions/0152-the-ai-says-by-id-which-text-names-a-room.md)).** `asked` gives every line on the plan that is words an id. Only its shape
+  leaves a line out: a tag (letters stuck to a number), a level, a measure, a load, a scale, or more than six words. `label.py names` asks once a reading, before
+  the first build; the looks again use the same answer (`names.json`). The words are kept as printed, a slip of spelling too.
+- **Doubt is a question.** A text the AI cannot tell is asked about: where its space prints no other name it is that room's name with the question on it, else it names nothing. A text code alone reads as a name and the AI says is none is asked about too; it names no room.
+- **With no answer file** (a reading made before W1.337) code decides alone, as it did: by the sheet's style and the word list, and reads the same names as before.
+- **The style** (code alone, and told to the AI as S1, S2 ...): a sheet writes its room names in one font, height and colour. The same words on an outside dimension
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
+- **A printed area that cannot be the space's (W1.337)** is not used as its area: one over **twice** the space (`PRINT_MOST`), since then more than half of what it
+  measures lies somewhere else; or one that does not fit its space (5%) and fits all the floor's spaces together. The space is held as measured, assumed, with a question that gives both.
+- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. It is the floor's number, but only as assumed, with a question that says it is larger than the space
+  ([floor area](bim-model-inside.md#the-quantities)).
+- **The label of a home or a storey** names no room. The homes' areas are added up and compared with all the floor's spaces; more than 5% apart is one question, since a home may have more than one floor.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
 - **Every line that holds an area is in one of three places:** tied to a name, a row of the room list, or listed as "area read, no name" (`A1` ...) with
   its text and place. That goes for the whole sheet, and also for totals, windows, a line with two areas, and an area code sees but cannot read ("12,5 m2").
@@ -715,9 +726,9 @@ flowchart TD
 - **A drawing's title is no room:** it stands off the plan, or its last word is "plan" beside a storey word or a scale. "Open plan" is a way to lay out a room.
 - **The name and the list disagree:** the number at the name stands, and the difference is a question.
 - **Two rooms open into each other** are checked against both areas added up; with one of them not given, the space is not checked.
-- **The words are data** (`room_words.json`): a new word is a new entry, no code.
+- **The words are data** (`room_words.json`), used only where the AI was not asked. No word is added for a new sheet.
 - **Limits.** A row of the room list that no name on the plan matches is kept in the output, not asked about; one number with two areas in the list
-  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. An odd word or a short form with no area and no number stays unsure or unread (P284). Width x length is
+  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. Width x length is
   proved on cases drawn by code only: no counted plan prints one for a room.
 
 ## 4. Parts of a building
