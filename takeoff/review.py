@@ -38,7 +38,7 @@ UNITS = SCHEMA["$defs"]["unit"]["enum"]
 BASES = SCHEMA["$defs"]["line"]["properties"]["source"]["properties"]["basis"]["enum"]
 CHANGE_FIELDS = SCHEMA["$defs"]["change"]["properties"]["field"]["enum"]
 NO_DRAWING_BASES = {"provisional", "builder"}            # no drawing needed: a provisional sum, the builder's word
-NO_SCALE = {"no_scale", "do_not_scale"}                 # never measure by scale from these (ADR 0005, section 5)
+NO_SCALE = {"no_scale"}                                 # a sketch: never measure by scale from it. "do_not_scale" is no bar (ADR 0134)
 TOP_MAY_DIFFER = {"version", "saved_at", "made_by"}      # the only top-level values a new version may change
 
 

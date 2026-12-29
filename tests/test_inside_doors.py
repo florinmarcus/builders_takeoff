@@ -1635,6 +1635,63 @@ def test_a_doorway_painted_over_a_solid_wall_is_a_break(tmp_path):
     assert (c.how, c.start, c.end) == ("break", pytest.approx(2.0, abs=0.05), pytest.approx(2.9, abs=0.05))
 
 
+@pytest.mark.parametrize("fill, stroke, wide, seen", [
+    ((0.9, 0.9, 0.9), None, 0.1, False),             # a thin pale strip: part of a painted area
+    ((0.3, 0.3, 0.3), None, 9.0, False),             # a dark area
+    ((0.3, 0.3, 0.3), (0.3, 0.3, 0.3), 9.0, False),  # its edge in its own colour
+    ((0.3, 0.3, 0.3), (0, 0, 0), 9.0, True),         # an edge in another colour is a line
+    ((0, 0, 0), None, 0.1, True),                    # a thin dark bar is a thick line
+])
+def test_the_sides_of_a_painted_area_can_be_left_out_and_a_line_elsewhere_never(tmp_path, fill, stroke, wide, seen):
+    pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheet
+    page = (doc := pymupdf.open()).new_page(width=600, height=600)
+    pt = 72 / 25.4
+    page.draw_rect(pymupdf.Rect(20 * pt, 20 * pt, 60 * pt, (20 + wide) * pt), color=stroke, fill=fill, width=0.1)
+    page.draw_line((20 * pt, 80 * pt), (60 * pt, 80 * pt))
+    doc.save(tmp_path / "a.pdf")
+    sheet = read_door_sheet(tmp_path / "a.pdf")
+
+    def at_height(lines, lo, hi):
+        return [s for s in lines if all(lo <= -y * 1000 / 50 <= hi for _, y in s)]
+    for areas in (True, False):
+        lines = sheet.lines(50, areas=areas)
+        assert at_height(lines, 79, 81)
+        assert bool(at_height(lines, 19, 30)) == (areas or seen)
+
+
+def test_thin_dark_bars_are_lines_at_any_slant_and_when_many_are_painted_in_one_go(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheet
+    page = (doc := pymupdf.open()).new_page(width=600, height=600)
+    shape = page.new_shape()
+    shape.draw_polyline([(100, 100), (200, 200), (199.8, 200.2), (99.8, 100.2), (100, 100)])
+    shape.finish(color=None, fill=(0, 0, 0))
+    shape.draw_rect(pymupdf.Rect(300, 100, 400, 100.3))
+    shape.draw_rect(pymupdf.Rect(300, 160, 400, 160.3))
+    shape.finish(color=None, fill=(0, 0, 0))
+    shape.draw_polyline([(100, 300), (200, 400), (180, 420), (80, 320), (100, 300)])                # as slanted, and thick: painted
+    shape.finish(color=None, fill=(0, 0, 0))
+    shape.commit()
+    doc.save(tmp_path / "a.pdf")
+    left = {tuple(sorted(s)) for s in read_door_sheet(tmp_path / "a.pdf").lines(50, areas=False)}
+    k = 25.4 / 72 / 1000 * 50
+    low = [s for s in left if min(-y for _, y in s) > 290 * k]
+    assert not low and sum(math.dist(*s) > 90 * k for s in left) == 6
+
+
+def test_a_line_on_the_very_points_of_a_painted_side_goes_with_it_a_known_limit(tmp_path):
+    """P433: keeping it changes the lines offered on known floors, so it waits for new readings. Doors read all lines and lose nothing."""
+    pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheet
+    page = (doc := pymupdf.open()).new_page(width=600, height=600)
+    page.draw_rect(pymupdf.Rect(60, 60, 180, 100), color=None, fill=(0.9, 0.9, 0.9))
+    page.draw_line((60, 60), (180, 60))
+    doc.save(tmp_path / "a.pdf")
+    sheet = read_door_sheet(tmp_path / "a.pdf")
+    assert len(sheet.lines(50)) == 5 and sheet.lines(50, areas=False) == []
+
+
 # ---- what is sure -------------------------------------------------------------------------------------------------
 
 FITS = Size(0.800, 2.050, 0.890, 2.100, ())

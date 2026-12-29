@@ -1,13 +1,15 @@
 """The list of a job to a draft take-off (design: architecture/design/draft.md). Plain code, no files: it groups and words, and works out no number."""
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+import re
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis
+from bim.draft.causes import Cause, causes, key, moving, naming, short, together
 from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
-from bim.joblist.doubts import KINDS, Doubt
+from bim.joblist.doubts import Doubt
 from bim.joblist.needs import NotMeasured
 
 IN_DOUBT, WAITS, BY_EYE, SAID, NO_DOUBT = "In doubt", "Waits for an answer", "Read by eye", "By your answer", "No doubt found"
@@ -30,16 +32,12 @@ class DraftLine:
     ref: str
     line: li.Line
     description: str
+    how: str = ""                         # how it was measured, as one sentence
+    words: tuple[str, ...] = ()           # what is in doubt, in few words, each with the number of its question
 
     @property
     def is_total(self) -> bool:
         return self.line.what == li.TOTAL
-
-    @property
-    def how(self) -> str:
-        """How it was measured, as one sentence."""
-        x = self.line.how.strip().rstrip(".")
-        return x[0].upper() + x[1:] + "."
 
     @property
     def sheets(self) -> tuple[str, ...]:
@@ -53,22 +51,13 @@ class DraftLine:
             return IN_DOUBT
         return WAITS if x.waits else {Basis.BY_EYE: BY_EYE, Basis.SAID: SAID}.get(x.basis, NO_DOUBT)
 
-    @property
-    def shown(self) -> tuple[Doubt, ...]:
-        """The open doubts whose words stand on this line: all it carries, or a total's own."""
-        return tuple(d for d in (self.line.own if self.is_total else self.line.doubts) if not d.settled)
 
-    @property
-    def doubts(self) -> tuple[str, ...]:
-        """What may change its number. A total says its own, and that its rooms have theirs: those stand on their lines."""
-        moving = {d for d in self.line.doubts if d.moves(self.line.item)}
-        rest = "The doubts on the lines of its rooms or storeys reach it too.",
-        return (*_words(d for d in self.shown if d.moves(self.line.item)), *(rest if moving - set(self.shown) else ()))
-
-    @property
-    def asked(self) -> tuple[str, ...]:
-        """What is asked about it and cannot change its number. On a total: on its rooms' lines."""
-        return _words(d for d in self.shown if not d.moves(self.line.item))
+@dataclass(frozen=True)
+class Gap(NotMeasured):
+    """One entry of "not measured", with the open doubts that stand beside it."""
+    ref: str = ""
+    doubts: tuple[Doubt, ...] = ()
+    words: tuple[str, ...] = ()           # as a line's
 
 
 @dataclass(frozen=True)
@@ -90,8 +79,8 @@ class Group:
 @dataclass(frozen=True)
 class Draft:
     groups: tuple[Group, ...]
-    not_measured: tuple[NotMeasured, ...]
-    whole_job: tuple[Doubt, ...]          # what is open and stands nowhere above, such as which finishes there are
+    not_measured: tuple[Gap, ...]
+    causes: tuple[Cause, ...]             # every question once, the one with most hanging on it first
 
     @property
     def lines(self) -> tuple[DraftLine, ...]:
@@ -99,18 +88,70 @@ class Draft:
 
 
 def draft(lines: Sequence[li.Line], not_measured: Iterable[NotMeasured], doubts: Iterable[Doubt] = ()) -> Draft:
-    """The draft take-off of a list. `doubts`: all the job has. Each open doubt, of the job or of a line, stands on a line of the draft, beside the entry a line
-    that came to nothing became, or, when it stands on neither, with the whole job: none is lost."""
+    """The draft take-off of a list. `doubts`: all the job has. Each open doubt, of the job or of a line, has one question; and a line of the draft, or the entry a line that
+    came to nothing became, names it, or else the question says that it stands on none: no doubt is lost."""
     for x in lines:
         _check(x)
-    empty = [DraftLine('', x, _description(x)) for x in lines if _nothing(x)]
     order = list(ITEMS)
     kept = sorted((x for x in lines if not _nothing(x)), key=lambda x: order.index(x.item) if x.item in order else len(order))       # a stable sort: storeys stay in the list's order
     numbers = sorted({place_of(x.item).section for x in kept}, key=lambda n: (n is None, n))
-    groups = tuple(Group(n, tuple(DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate((x for x in kept if place_of(x.item).section == n), 1))) for n in numbers)
-    told = {d for x in (*(x for g in groups for x in g.lines), *empty) for d in x.shown}
-    every = dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own))))
-    return Draft(groups, tuple(sorted((*map(_no_quantity, empty), *not_measured), key=_money)), tuple(d for d in every if d not in told and not d.settled))
+    of = {n: [DraftLine(f"{n or 'X'}.{k}", x, _description(x)) for k, x in enumerate((x for x in kept if place_of(x.item).section == n), 1)] for n in numbers}
+    every = [d for d in dict.fromkeys((*doubts, *(d for x in lines for d in (*x.doubts, *x.own)))) if not d.settled]
+    entries = sorted((*(_no_quantity(x) for x in lines if _nothing(x)), *(_gap(x, every) for x in not_measured)), key=_money)
+    entries = [replace(x, ref=f"N.{n}") for n, x in enumerate(entries, 1)]
+    drawn = [(x.ref, x.line) for g in of.values() for x in g]
+    told = {d for _, x in drawn for d in (x.own if x.what == li.TOTAL else x.doubts)} | {d for x in entries for d in x.doubts}
+    found = causes(drawn, [(x.ref, x.doubts) for x in entries], [d for d in every if d not in told])
+    asks = {d.waits: found[key(d)].name for d in every if d.waits is not None}
+    by_hand = {key(d) for d in every if d.waits is not None}
+    found = {k: c if k in by_hand else replace(c, text=_by_name(c.text, asks)) for k, c in found.items()}
+    return Draft(tuple(Group(n, tuple(replace(x, how=_sentence(_by_name(x.line.how, asks)), words=_doubts(x.line, found)) for x in g)) for n, g in of.items()),
+                 tuple(replace(x, why=_by_name(x.why, asks), words=tuple(_named(x.doubts, found))) for x in entries), tuple(found.values()))
+
+
+def _sentence(words: str) -> str:
+    x = words.strip().rstrip(".")
+    return x[0].upper() + x[1:] + "."
+
+
+ASKED_AS = re.compile(r"\b([Qq])uestion (\d+)\b")
+
+
+def _by_name(words: str, asks: Mapping[int, str]) -> str:
+    """The list calls a question written for the job by its own number; the draft has one numbering. One already answered is no question of the draft."""
+    return ASKED_AS.sub(lambda m: asks.get(int(m[2])) or f"{'an' if m[1] == 'q' else 'An'} earlier question ({m[2]})", words)
+
+
+def _named(doubts: Iterable[Doubt], found: Mapping[str, Cause]) -> list[str]:
+    """Each question of these doubts, by its number and its cases', with what each of them says in few words."""
+    by: dict[str, dict[str, set[int]]] = {}
+    for d in doubts:
+        by.setdefault(key(d), {}).setdefault(short(d), set()).add(found[key(d)].cases.get(d, 0))
+    return [f"{runs([f'{found[k].name}.{n}' if n else found[k].name for n in sorted(set().union(*by[k].values()))])}: {together(by[k])}." for k in sorted(by, key=lambda k: found[k].number)]
+
+
+def _doubts(x: li.Line, found: Mapping[str, Cause]) -> tuple[str, ...]:
+    """What may change its number; then what is asked about it and cannot. A total says its own, and by number alone what reaches it from its lines."""
+    own = [d for d in moving(x) if x.what != li.TOTAL or d in x.own]
+    rest = sorted({found[key(d)].number for d in moving(x)} - {found[key(d)].number for d in own})
+    also = [d for d in naming(x) if key(d) not in {key(d) for d in moving(x)}]
+    return (*_named(own, found), *([f"By the lines of its rooms or storeys: {runs([f'Q{n}' for n in rest])}."] if rest else ()),
+            *(["Changes no number here: " + " ".join(_named(also, found))] if also else ()))
+
+
+def runs(refs: Sequence[str]) -> str:
+    """Refs in the order given, those that follow on from one another as one run: "28.1 to 28.4, 28.7"."""
+    out: list[list[str]] = []
+    for ref in refs:
+        if out and _next(out[-1][-1]) == ref:
+            out[-1].append(ref)
+        else:
+            out.append([ref])
+    return ", ".join(x[0] if len(x) == 1 else f"{x[0]}, {x[1]}" if len(x) == 2 else f"{x[0]} to {x[-1]}" for x in out)
+
+
+def _next(ref: str) -> str:
+    return re.sub(r"\d+$", lambda m: str(int(m[0]) + 1), ref)
 
 
 def _nothing(x: li.Line) -> bool:
@@ -136,9 +177,16 @@ def _description(x: li.Line) -> str:
     return f"{title}{'' if x.what == 'all' else f': {x.what}'}{' (listed apart, in no total)' if x.apart else ''}"
 
 
-def _no_quantity(x: DraftLine) -> NotMeasured:
-    """The entry a line that came to nothing becomes, with every doubt the line would have shown."""
-    return NotMeasured(x.description, x.line.storey, "\n".join((f"The list came to {x.line.quantity:.2f} {x.line.unit}, which is no quantity. {x.how}", *x.doubts, *x.asked)), "; ".join(x.sheets))
+def _no_quantity(x: li.Line) -> Gap:
+    """The entry a line that came to nothing becomes, with every doubt that stood on the line."""
+    return Gap(_description(x), x.storey, f"The list came to {x.quantity:.2f} {x.unit}, which is no quantity. {_sentence(x.how)}", "; ".join(DraftLine("", x, "").sheets),
+               doubts=tuple(d for d in dict.fromkeys((*x.doubts, *x.own)) if not d.settled))
+
+
+def _gap(x: NotMeasured, doubts: Iterable[Doubt]) -> Gap:
+    """What the list does not hold. Where the reason is an open doubt's own words, the doubt stands there and its question says them."""
+    said = tuple(d for d in doubts if d.text == x.why and x.storey in (None, d.storey))
+    return Gap(x.name, x.storey, "" if said else x.why, x.where, doubts=said)
 
 
 def _money(x: NotMeasured) -> int:
@@ -146,13 +194,4 @@ def _money(x: NotMeasured) -> int:
     return MONEY.index(x.name) if x.name in MONEY else len(MONEY)
 
 
-def _words(doubts: Iterable[Doubt]) -> tuple[str, ...]:
-    return tuple(dict.fromkeys(d.text for d in doubts))
-
-
-def who(d: Doubt) -> str:
-    """Who can settle a doubt."""
-    return KINDS[d.asks].who
-
-
-__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Group", "NoSource", "draft", "who"]
+__all__ = ["BY_EYE", "IN_DOUBT", "MONEY", "NO_DOUBT", "SAID", "WAITS", "Draft", "DraftLine", "Gap", "Group", "NoSource", "draft", "runs"]
