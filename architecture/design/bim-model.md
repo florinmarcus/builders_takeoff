@@ -194,7 +194,7 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 
 | Answer | Fields |
 |---|---|
-| `Accepted` | `id`: `T<n>` for a wall type, `W<n>` for a wall, `O<n>` for an opening, `R<n>` for a room, `H<n>` for a hole, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for an added or closed storey |
+| `Accepted` | `id`: `T<n>` for a wall type, `W<n>` for a wall, `O<n>` for an opening, `R<n>` for a room, `H<n>` for a hole, `S<n>` for a part of a roof, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for an added or closed storey, the roof's name for an added or closed roof |
 | `Refused` | `rule` (an id below), `message` (one plain sentence), `numbers` (name to value, metres or m2 or degrees), `nearby` (ids of elements within 1 m, nearest first, at most 5), `hint` (what to look at again) |
 
 - **Unchanged after a refusal.** A refused add leaves every element, id counter and storey state as before

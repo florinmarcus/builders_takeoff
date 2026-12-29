@@ -1,6 +1,6 @@
 # 0145. A roof is flat slopes, their sides picked by line id
 
-Date: 2026-12-29. Status: **proposed** (W1.330; the manager settles it).
+Date: 2026-12-29. Status: **accepted** by the manager, 29 Dec 2026 (W1.330, W1.341).
 Brief: [W1.330](../requirements/briefs/W1.330.md). Design: [roofs in the BIM model](../architecture/design/bim-model-roof.md), [the reader](../architecture/design/bim-reader-job.md#roofs).
 
 ## Context
