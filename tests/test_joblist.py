@@ -209,12 +209,6 @@ def test_the_wall_type_is_asked_of_each_inside_wall():
     assert asked >= {i for i, w in m.walls.items() if not w.external} and not asked & {i for i, w in m.walls.items() if w.external}
 
 
-def test_a_sheet_not_to_be_scaled_is_asked_about_once():
-    assert text("scale") in {q.cause for q in lines(readings(no_scaling=True))[0].questions.values()}
-    causes = {q.cause for q in lines(readings(no_scaling=True), (ask(1, ak.SCALING, "yes"),))[0].questions.values()}
-    assert "Question 1?" in causes and text("scale") not in causes
-
-
 def test_a_tag_too_far_from_any_wall_is_no_door():
     m, got = lines(readings(g_doors=d.doors(loose=[{"mark": "D9", "at": [6.5, -2.0], "hole": [1.0, 2.1]}])))
     assert not [x for x in got if x.unit == "nr"] and any("tag for door D9" in q.cause for q in m.questions.values())
@@ -244,7 +238,7 @@ def test_a_door_with_no_width_is_counted_and_the_skirting_beside_it_is_named():
     x = get(got, G, li.INSIDE_DOOR)
     assert (x.quantity, x.what, x.basis) == (1, "single leaf width not read, 2040 mm high", Basis.ASSUMED) and text("no_width") in x.questions
     assert [y.what for y in got if y.item == li.PERIMETER and y.storey == G] == ["Utility", li.TOTAL]
-    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Kitchen + Dining Room (one open space)", G), ("Skirting: Garage", G)]
+    assert [(n.name, n.storey) for n in needs.left_out(HELD[-1])] == [("Skirting: Kitchen + Dining Room (one open space)", G), ("Skirting: Garage", G), (li.DOORWAY, G)]
 
 
 def test_a_ceiling_only_the_plan_calls_flat_is_a_question_too():
@@ -544,7 +538,7 @@ def ask(n, kind, meanwhile, **more):
     return ak.Ask(n, kind, f"Question {n}?", {c: f"answer: {c}" for c in ak.CHOICES[kind]}, meanwhile, **more)
 
 
-ASKS = (ask(1, ak.SCALING, "yes"), ask(2, ak.SKIRTING, "all", rooms=((F, "Bathroom"),), units=((G, "Kitchen"),)), ask(3, ak.APART, "apart", rooms=((G, "Garage"),)),
+ASKS = (ask(2, ak.SKIRTING, "all", rooms=((F, "Bathroom"),), units=((G, "Kitchen"),)), ask(3, ak.APART, "apart", rooms=((G, "Garage"),)),
         ask(4, ak.SPLIT, "one", rooms=((G, "Kitchen"),), corner=(2.1, 3.9)), ask(5, ak.CEILING, "flat", rooms=((F, "Landing"),)))
 OPEN = "Kitchen + Dining Room (one open space)"
 
@@ -556,12 +550,11 @@ def answers(**said):
 
 def test_until_answered_each_line_stands_and_says_what_it_waits_for():
     _, got = answers()
-    assert get(got, G, li.FLOOR, OPEN).waits == (1, 4) and get(got, G, li.PERIMETER, OPEN).waits == (1, 2, 4)
-    assert get(got, F, li.CEILING, "Landing").waits == (1, 5) and not get(got, F, li.CEILING, "Landing").clear
+    assert get(got, G, li.FLOOR, OPEN).waits == (4,) and get(got, G, li.PERIMETER, OPEN).waits == (2, 4)
+    assert get(got, F, li.CEILING, "Landing").waits == (5,) and not get(got, F, li.CEILING, "Landing").clear
     garage, total = get(got, G, li.FLOOR, "Garage"), get(got, G, li.FLOOR, li.TOTAL)
     assert garage.apart and total.quantity == pytest.approx(29.59) and garage.what in total.how
-    assert "question 1: all of it waits" in total.how and "question 4: 25.59 m2 of it waits" in total.how
-    assert not any(x.clear for x in got if x.unit != "nr")
+    assert "question 4: 25.59 m2 of it waits" in total.how and not any(x.clear for x in got if x.waits)
 
 
 def nameless(*texts):
@@ -624,7 +617,7 @@ def test_one_space_parted_where_the_estimator_said():
     m, got = answers(q4="two")
     kitchen, dining = get(got, G, li.FLOOR, "Kitchen"), get(got, G, li.FLOOR, "Dining Room")
     assert (kitchen.quantity, dining.quantity) == (pytest.approx(8.19), pytest.approx(17.4))
-    assert kitchen.basis is Basis.SAID and kitchen.waits == (1,)
+    assert kitchen.basis is Basis.SAID and kitchen.waits == ()
     assert get(got, G, li.PERIMETER, "Kitchen").quantity == pytest.approx(8.1)
     assert get(got, G, li.FLOOR, li.TOTAL).quantity == pytest.approx(29.59)
     room = m.rooms[kitchen.room]
@@ -678,23 +671,11 @@ def test_skirting_left_out_by_a_guess_is_listed_apart_and_the_total_waits():
     assert needs.left_out(HELD[-1]) == []
 
 
-def test_a_guess_not_to_scale_is_a_question_until_answered():
-    _, got = lines(readings(), (ask(1, ak.SCALING, "no"),))
-    x = get(got, F, li.FLOOR, "Bathroom")
-    assert x.waits == (1,) and x.basis is Basis.ASSUMED
-
-
 def test_a_ceiling_the_estimator_called_flat_is_said_not_drawn():
     well = [eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))]      # the stairwell is known, so the ceiling is all that was asked
-    x = get(lines(readings(seen_f=well), ak.answered(ASKS, {"1": "yes", "5": "flat"}))[1], F, li.CEILING, "Landing")
+    x = get(lines(readings(seen_f=well), ak.answered(ASKS, {"5": "flat"}))[1], F, li.CEILING, "Landing")
     assert x.basis is Basis.SAID and x.clear and x.quantity == pytest.approx(30.0)
     assert text("slopes") in get(answers(q5="sloping")[1], F, li.CEILING, "Landing").questions
-
-
-def test_no_scaling_makes_every_length_and_area_a_question():
-    got = answers(q1="no")[1]
-    assert all(text("not_scaled") in x.questions and x.basis is Basis.ASSUMED for x in got if x.unit != "nr" and x.what != li.TOTAL)
-    assert get(answers(q1="yes")[1], F, li.FLOOR, "Landing").questions == (text("stair_in"),)
 
 
 def test_an_answer_that_is_no_choice_is_an_error():
@@ -725,8 +706,7 @@ def drawn_house(tmp_path: Path):
     setting = {"job": "drawn", "sheet": "P-1", "page": 1, "storeys": [
         {"name": n, "plan": str(tmp_path / "plan.pdf"), "box_mm": [0, 0, 200, 200], "scale": 50, "readings": [[saved(f"{k}.json", a), saved("doors.json", d.doors(d.door(1, "P", (5.05, 3.0), mark=None, hole_w=[None, "missing"], leaf_w=[None, "missing"])))]] * 2}
         for n, k, a in ((G, "g", d.ground()), (F, "f", d.upper()))],
-        "asks": [{"number": 1, "kind": "scaling", "text": "May we?", "says": {"yes": "Yes", "no": "No"}, "meanwhile": "yes"},
-                 {"number": 3, "kind": "apart", "text": "Does the garage count?", "says": {"in": "Yes", "apart": "Apart", "in, no skirting": "Floor only"}, "meanwhile": "apart", "rooms": [[G, "Garage"]]}]}
+        "asks": [{"number": 3, "kind": "apart", "text": "Does the garage count?", "says": {"in": "Yes", "apart": "Apart", "in, no skirting": "Floor only"}, "meanwhile": "apart", "rooms": [[G, "Garage"]]}]}
     return house, setting, saved
 
 
@@ -741,7 +721,7 @@ def test_one_command_makes_the_list_again_from_the_answers(tmp_path: Path):
         return got, next(x["quantity"] for x in got["lines"] if x["storey"] == li.HOUSE and x["item"] == li.FLOOR)
     (before, small), (after, whole) = run("one"), run("two", Path(said))
     assert (small, whole) == (pytest.approx(76.99), pytest.approx(94.39))
-    assert [(x["number"], x["said"], x["date"]) for x in after["asks"]] == [(1, None, None), (3, "Yes", "2026-01-05")]
+    assert [(x["number"], x["said"], x["date"]) for x in after["asks"]] == [(3, "Yes", "2026-01-05")]
     assert any(x["what"] == "Garage" and x["before"].endswith("listed apart") for x in after["changes"]) and before["changes"] == []
 
 
@@ -755,15 +735,50 @@ def test_the_houses_scale_must_be_the_one_the_reading_was_measured_at(tmp_path: 
             saved("found.json", {"scale": scale, "scale_how": how})
         house.main(Path(path), tmp_path / "out")
         return json.loads((tmp_path / "out" / "list.json").read_text())["notes"]
-    assert notes() == [f"{s}, scale from HOUSE.json; the reading keeps none to check it by" for s in (G, F)]      # no found.json: said, never silent
+    assert notes() == [f"P-1, page 1 ({G}, {F}), scale from HOUSE.json; the reading keeps none to check it by"]      # no found.json: said, never silent, and once a sheet
     assert notes(50, "printed 1:50") == []
-    assert notes(50, "printed 1:50; paper size not checked: none printed") == [f"{s}, scale printed 1:50; paper size not checked: none printed" for s in (G, F)]
+    assert notes(50, "printed 1:50; paper size not checked: none printed") == [f"P-1, page 1 ({G}, {F}), scale printed 1:50; paper size not checked: none printed"]
     with pytest.raises(SystemExit, match="1:50.*1:100"):
         notes(100, "printed 1:100")
 
 
+@pytest.mark.parametrize("where", ["reading", "house"])
+def test_a_sketch_whose_scale_nobody_knows_gives_no_list(tmp_path: Path, where):
+    house, setting, saved = drawn_house(tmp_path)
+    if where == "reading":
+        saved("found.json", {"scale": None, "scale_how": "no scale printed"})
+    else:
+        setting["storeys"][1]["scale"] = None
+    with pytest.raises(SystemExit, match="no list made.*nobody knows the scale"):
+        house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+OLD_ASK = {"number": 1, "kind": "scaling", "text": "May we scale?", "says": {"yes": "Yes", "no": "No"}, "meanwhile": "yes"}
+
+
+def test_a_do_not_scale_note_makes_no_question_and_no_doubt_and_an_old_answer_about_it_changes_nothing(tmp_path: Path, capsys):
+    """ADR 0134. The same house from a sheet with the note and from one with none, and from settings and answers that still hold the old question."""
+    house, setting, saved = drawn_house(tmp_path)
+    import pymupdf
+    assert "Do not scale" in pymupdf.open(tmp_path / "plan.pdf")[0].get_text()
+    doc = pymupdf.open()
+    doc.new_page().insert_text((50, 50), "Ground and first floor.")
+    doc.save(tmp_path / "bare.pdf")
+    bare = setting | {"storeys": [s | {"plan": str(tmp_path / "bare.pdf")} for s in setting["storeys"]]}
+    old = {"answers": [{"question": "scale", "spots": {"scale||": "no"}}, {"question": "ask 1", "spots": {"ask 1": "no"}}, {"question": "ask 3", "spots": {"ask 3": "in"}}]}
+
+    def run(name, setting, said):
+        draft = house.main(Path(saved(f"{name}.json", setting)), tmp_path / name, Path(saved(f"{name}-said.json", said)))
+        return json.loads((tmp_path / name / "list.json").read_text()), draft
+    (one, draft), (two, _) = run("note", setting | {"asks": [OLD_ASK, *setting["asks"]]}, old), run("bare", bare, {"answers": old["answers"][2:]})
+    assert one == two and "not needed any more: the answer to 'ask 1'" in capsys.readouterr().out
+    said = " ".join((*(q["cause"] for q in one["questions"]), *(t for x in one["lines"] for t in x["questions"]), *(x.text for x in draft.causes), *(t for x in draft.lines for t in x.words)))
+    assert "scale" not in said.lower()
+
+
 def test_each_storey_may_have_its_own_sheet_and_page(tmp_path: Path):
-    """Two storeys on two pages, only the second says not to scale. Ground on its own sheet; first floor on the house's, which stays the rule."""
+    """Two storeys on two pages. Ground on its own sheet; first floor on the house's, which stays the rule."""
     house, setting, saved = drawn_house(tmp_path)
     import pymupdf
 
@@ -779,7 +794,7 @@ def test_each_storey_may_have_its_own_sheet_and_page(tmp_path: Path):
         s["plan"] = str(tmp_path / "two.pdf")
     setting["storeys"][0] |= {"sheet": "P-1", "page": 1}
     first, second = house.reading(setting, 0)
-    assert [(x.sheet, x.page, x.no_scaling) for x in (first, second)] == [("P-1", 1, False), ("P-2", 2, True)]
+    assert [(x.sheet, x.page) for x in (first, second)] == [("P-1", 1), ("P-2", 2)]
     path = Path(saved("house.json", setting))
     house.main(path, tmp_path / "out")
     got = json.loads((tmp_path / "out" / "list.json").read_text())
@@ -862,7 +877,7 @@ def test_a_doubt_from_the_marked_plans_reaches_every_total_its_room_is_in(tmp_pa
     house, setting, saved = drawn_house(tmp_path)
     for x, room, size, at in zip(setting["storeys"], ("Utility", "Landing"), ([1.0, 1.0], [3.0, 2.0]), ([0.0, 4.0], [0.0, 0.0]), strict=True):      # a hole seen on each storey: no other floor is in doubt
         x["by_eye"] = [{"kind": "hole", "room": room, "sides": size, "corner": at, "below": [], "sheet": "S-1", "page": 1, "how": "a stair"}]
-    setting["asks"] = setting["asks"][:1]
+    setting["asks"] = []
 
     def run(out, seen):
         house.main(Path(saved("house.json", {**setting, "seen": seen})), tmp_path / out)
@@ -895,7 +910,7 @@ def test_no_total_of_any_list_is_better_than_a_line_in_it(seed):
     pair = {i: i for i in m.rooms}
 
     def any_list():
-        return li.with_totals([replace(x, known=by.choice([Basis.CALCULATED] * 5 + [Basis.SAID, Basis.BY_EYE, Basis.ASSUMED, Basis.MISSING]), doubts=by.choice([(), (), (Doubt("ask scaling", x.storey, "May we?", waits=2),)]),
+        return li.with_totals([replace(x, known=by.choice([Basis.CALCULATED] * 5 + [Basis.SAID, Basis.BY_EYE, Basis.ASSUMED, Basis.MISSING]), doubts=by.choice([(), (), (Doubt("ask apart", x.storey, "May we?", waits=2),)]),
                                        apart=x.room is not None and by.random() < 0.15, quantity=x.quantity * by.choice([1.0, 1.0, 1.0, 1.01, 1.3])) for x in base if x.what != li.TOTAL and by.random() < 0.9])
     one, two = any_list(), any_list()
     no_total_is_better(one)

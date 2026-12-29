@@ -156,7 +156,6 @@ CASES = [
     ("page beyond the drawing's pages", 1, _set(lambda d: (_line(d, "5.1")["source"], "page"), 2), False,
      "page 2 is not in D1"),
     ("scaled from a no-scale drawing", 1, _scaled_from("no_scale"), False, "marked no scale"),
-    ("scaled from a do-not-scale drawing", 1, _scaled_from("do_not_scale"), False, "marked do not scale"),
     ("sections out of order", 1, _swap_sections, False, "build order"),
     ("applies, no lines, no question", 1,
      _drop_questions(lambda q: q["section"] == "external_works"), False, "no lines"),
@@ -210,6 +209,12 @@ def test_jsonschema_agrees_when_installed(name, version, mutate, schema_rejects,
     jsonschema = pytest.importorskip("jsonschema")
     doc = _bad(version, mutate)
     assert bool(list(jsonschema.Draft202012Validator(SCHEMA).iter_errors(doc))) == schema_rejects
+
+
+def test_a_do_not_scale_note_is_no_bar():
+    """ADR 0134: such a sheet is measured like any other; a sketch with no scale stays a bar (the case above)."""
+    doc = _bad(1, _scaled_from("do_not_scale"))
+    assert schema_problems(doc, SCHEMA) == [] and validate(doc) == []
 
 
 def test_problem_names_the_place_in_plain_english():

@@ -62,6 +62,7 @@ def ask(n, kind, meanwhile, answer=None, **more):
 SKIRT, FLOORS = li.PERIMETER, li.FLOOR
 ALL = li.TOTAL
 BOTH_SIDES = {(SKIRT, OPEN), (SKIRT, "Garage"), (SKIRT, ALL)}
+DOORWAYS = (li.DOORWAY, "all")
 
 
 # ---- the table ----------------------------------------------------------------------------------------------
@@ -76,18 +77,18 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 
 
 # Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside;
-# h the walls of a room, g and n one side of the inside walls with and less their openings.
+# h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh not_new fcshwergn wall_head gn wall_wait gn inside_wall_lost fcsh+wgn
-    outside_wall_lost fcsh+er reader fcshwergn door iosnh schedule iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
-    scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
-    differ fcshiowergn second fcshiowergn only_second fcshiowergn looked fcshiowergn"""
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn inside_wall_lost fcsh+wgn
+    outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd door iosnhd schedule iosnhd way snh no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
+    ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
+    differ fcshiowergnd second fcshiowergnd only_second fcshiowergnd looked fcshiowergnd"""
 
 
 def test_the_table_is_as_said_by_hand():
-    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND, li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET), "fcsiowerhgn", strict=True))
+    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND, li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET, li.DOORWAY), "fcsiowerhgnd", strict=True))
     want = {k.replace("ask_", "ask "): v for k, v in zip(CHANGES.split()[::2], CHANGES.split()[1::2], strict=True)}
     assert set(want) == set(KINDS)
     for kind, said in want.items():
@@ -223,7 +224,7 @@ LOST = {"mark": "D9", "hole": [1.0, 2.1]}
     (d.doors(d.door(1, "Z", (5.05, 3.0))), set()),
     (d.doors(d.door(1, "P", (5.05, 3.0), 9.0)), set()),
     (d.doors(NO_WIDTH), {(li.INSIDE_DOOR, "single leaf width not read, 2040 mm high")}),
-    (d.doors(d.door(1, "P", (5.05, 3.0), doubts=["no swing is drawn"])), {(li.INSIDE_DOOR, "single leaf 826 x 2040 mm")}),
+    (d.doors(d.door(1, "P", (5.05, 3.0), doubts=["no swing is drawn"])), {(li.INSIDE_DOOR, "single leaf 826 x 2040 mm"), DOORWAYS}),
     (d.doors(d.door(1, "P", (5.05, 3.0), kind="opening", leaf="not said", leaf_w=None, leaf_h=None, doubts=["the wall is drawn right through"])), set())])
 def test_a_door_that_may_be_there_doubts_the_skirting_on_both_sides(doors, more):
     want = {x for x in BOTH_SIDES if NO_WIDTH not in doors["doors"] or x[1] == ALL}   # with no width the two rooms have no skirting line at all
@@ -262,7 +263,7 @@ def test_an_outside_door_with_no_size_doubts_the_room_behind_it(doors):
 
 def test_a_tag_with_no_place_doubts_every_door_and_the_skirting_of_the_storey():
     got = in_doubt(one(doors={**d.doors(IN_THE_WALL), "tags_with_no_door": ["D9"]}))
-    assert got == {(li.INSIDE_DOOR, "single leaf 826 x 2040 mm"), (SKIRT, ALL)}
+    assert got == {(li.INSIDE_DOOR, "single leaf 826 x 2040 mm"), DOORWAYS, (SKIRT, ALL)}
 
 
 @pytest.mark.parametrize(("a", "want"), [
@@ -606,7 +607,7 @@ def test_what_only_the_second_reading_doubts_is_on_the_line():
     a, b = one(doors=d.doors(IN_THE_WALL)), one(printed(d.ground(), ("Lift", 6.5, 3.0)), {**d.doors({**IN_THE_WALL, "doubts": ["two tags stand by it"]}), "tags_with_no_door": ["D9"]})
     assert in_doubt(a) == set()
     got = {(x.item, x.what): x.questions for x in both(a, b) if not x.clear and x.item != li.CEILING}
-    assert set(got) == {*BOTH_SIDES, (FLOORS, "Garage"), (FLOORS, ALL), (li.INSIDE_DOOR, "single leaf 826 x 2040 mm")}
+    assert set(got) == {*BOTH_SIDES, (FLOORS, "Garage"), (FLOORS, ALL), (li.INSIDE_DOOR, "single leaf 826 x 2040 mm"), DOORWAYS}
     assert text("second", text("lift_in")) in got[FLOORS, "Garage"] and any("two tags" in q for q in got[SKIRT, OPEN]) and any("D9" in q for q in got[SKIRT, ALL])
 
 
@@ -640,7 +641,7 @@ def test_a_room_only_the_second_reading_found_doubts_the_total_however_small():
 def test_a_door_only_the_second_reading_found_doubts_the_doors_and_both_rooms_however_small():
     small = d.door(2, "P", (5.05, 5.0), 0.3)                  # 0.3 m of 21.1 m: under 2%
     got = both(one(doors=d.doors(IN_THE_WALL)), one(doors=d.doors(IN_THE_WALL, small)))
-    assert {(x.item, x.what) for x in got if not x.clear and x.item != li.CEILING} == {*BOTH_SIDES, (li.INSIDE_DOOR, "single leaf 826 x 2040 mm")}
+    assert {(x.item, x.what) for x in got if not x.clear and x.item != li.CEILING} == {*BOTH_SIDES, (li.INSIDE_DOOR, "single leaf 826 x 2040 mm"), DOORWAYS}
 
 
 def test_a_door_read_with_two_sizes_doubts_no_other_door():
@@ -849,7 +850,7 @@ def test_what_always_holds_on_a_house_drawn_at_random(seed):
         a["not_held"] = [{"id": "X", "what": "room", "rule": "x", "message": "It lies over another."}] * (by.random() < 0.2)
         drawn.append((st, a, d.doors(*doors, outside=out), info, off, unsure, inside))
     pick = [(st, x[1]) for st, _, _, info, *_ in drawn for x in info]
-    asks = [x for x in (ask(1, ak.SCALING, "yes"), ask(2, ak.SKIRTING, "all", rooms=(by.choice(pick),)), ask(3, ak.APART, "apart", rooms=(by.choice(pick),)), ask(5, ak.CEILING, "flat", rooms=(by.choice(pick),)))
+    asks = [x for x in (ask(2, ak.SKIRTING, "all", rooms=(by.choice(pick),)), ask(3, ak.APART, "apart", rooms=(by.choice(pick),)), ask(5, ak.CEILING, "flat", rooms=(by.choice(pick),)))
             if by.random() < 0.5]
     asks = ak.answered(asks, {str(x.number): by.choice(ak.CHOICES[x.kind]) for x in asks if by.random() < 0.6})
     held, turned = (h.hold([h.Reading(st, a, doors, 50, "P-1") for st, a, doors, *_ in drawn], x) for x in (asks, asks[::-1]))

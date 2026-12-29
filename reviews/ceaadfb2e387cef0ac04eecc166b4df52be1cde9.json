@@ -1,0 +1,41 @@
+{
+  "tree": "ceaadfb2e387cef0ac04eecc166b4df52be1cde9",
+  "head": "0cf01ec5e7226a164343f19b11c889ed6fd538d7",
+  "base": "db23da07fb76698416163de58b6419e80dd32184",
+  "branch": "claude/bim-w1.339",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T15:17:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.339.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0141-an-outside-opening-is-a-place-in-a-wall.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.4,
+      "tokens": {
+        "input": 64208,
+        "output": 1867
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 13.4,
+  "tokens": {
+    "input": 64208,
+    "output": 1867
+  }
+}

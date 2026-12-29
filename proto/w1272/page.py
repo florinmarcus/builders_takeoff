@@ -34,7 +34,7 @@ NEAR_M, LEAST_M, SMALL_M = 1.3, 5.0, 0.6   # round what is marked; the least a p
 WIDE_PX, FLOOR_PX = 1100, 1100
 TEMPLATE = Path(__file__).with_name("page.html")
 NOT_KNOWN = "Nothing changes, and it stays open."
-NO_PICTURE = ("status", "finish", "type", "scale")
+NO_PICTURE = ("status", "finish", "type")
 
 
 @dataclass
@@ -201,7 +201,7 @@ def needless(path: Path, w: an.Work) -> dict[str, dict[str, list[str]]]:
 
 def data(path: Path, answers: Path | None) -> dict:
     house = json.loads(path.read_text())
-    given, dates = hs.given(answers)
+    given, dates = hs.given(answers, house)
     _, steps = an.play(hs.pair(house), hs.questions(house, {}), hs.looks(house), given)
     w, plans = steps[-1].work if steps else _, Plans(house)
     before = [{"question": a.question, "spots": dict(a.spots), "seconds": a.seconds, "date": dates.get(a.question)} for a in given]

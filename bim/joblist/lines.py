@@ -12,7 +12,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
 from bim.joblist import places as pl
-from bim.joblist.doubts import AREAS, DOORS, KINDS, ROOM, WALLS, Doubt
+from bim.joblist.doubts import AREAS, DOORS, DOORWAY, KINDS, ROOM, WALLS, Doubt
 from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
@@ -88,7 +88,7 @@ def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple
 
 def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     """Every line, storey by storey, then the house's totals, each with the doubts that reach it. No `rule`: every hole comes off."""
-    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_walls(h, st))])
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_doorways(h, st), *_walls(h, st))])
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
@@ -103,7 +103,7 @@ def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
-        family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS)) if item in f), (item,))
+        family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
         rooms = [i for i in d.about if i in h.model.rooms]
         settled = (rooms and all(not is_listed(h.model.rooms[i]) or (item == PERIMETER and no_skirting(h, i)) for i in rooms)) or any(
             x.storey == d.storey and x.item in family and x.what != TOTAL and set(d.about) & set(x.elements) for x in lines)      # no line of it, and none is missing: a stair, or a door of the other kind
@@ -282,6 +282,20 @@ def _doors(h: Held, st: str) -> list[Line]:
                  "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])]
 
 
+def _doorways(h: Held, st: str) -> list[Line]:
+    """The floor under the inside doors, face to face of their walls. It is in no room and no total: which room's finish runs through is on no sheet we read."""
+    m = h.model
+    doors = [o for o in m.openings.values() if o.storey == st and o.kind == "door" and not m.walls[o.wall].external]
+    wide = [o for o in doors if o.width.number is not None]
+    if not wide:
+        return []                                             # no inside door, or none with a width: said on the "not measured" page
+    walls, late = [m.walls[i] for i in dict.fromkeys(o.wall for o in wide)], len(doors) - len(wide)
+    return [Line(st, DOORWAY, "all", sum(o.width.number * m.walls[o.wall].thickness for o in wide), "m2", next((b for b in WEAKEST if any(b in (o.width.basis, m.walls[o.wall].basis) for o in wide)), Basis.CALCULATED),
+                 (*(o.id for o in doors), *(w.id for w in walls)), _once((*(o.source for o in wide), *(w.source for w in walls))),
+                 f"{len(wide)} inside door{'s' * (len(wide) > 1)}, each its hole's width by its wall's thickness as drawn; in no room's floor and in no total: which room's finish runs through is not known"
+                 + (f"; {late} more with no known width {'are' if late > 1 else 'is'} not in it" if late else ""))]
+
+
 def door_size(o: Opening) -> str:
     """What a door's line calls it: leaf, size and fire rating."""
     def mm(w: Value, x: Value) -> str:
@@ -329,5 +343,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]

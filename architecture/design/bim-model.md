@@ -13,7 +13,7 @@ is always valid (ADR 0094 decision 5). Stages 4 to 6 of [the life cycle of one e
 > [ADR 0096](../../decisions/0096-architecture-on-top-designs-hold-the-how.md). W1.228 adds wall types, and a type, a
 > status and an own height on inside walls: their fields, checks and quantities are on
 > [inside the building](bim-model-inside.md); this page names them where they join the add contract. W1.232 adds rooms and
-> their checks, on the same page.
+> their checks, on the same page. W1.330 adds roofs: [their own page](bim-model-roof.md).
 
 One validator for this state, owned by the BIM model ([ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md)).
 No AI, no file, no network: domain code only ([code guidelines](code-guidelines.md), layer "Domain").
@@ -95,6 +95,9 @@ classDiagram
         add_opening(OpeningIn) Result
         add_room(RoomIn) Result
         add_hole(HoleIn) Result
+        add_roof(RoofIn) Result
+        add_roof_part(RoofPartIn) Result
+        close_roof(name, question) Result
         add_dimensions(DimensionString) Result
         ask(cause, storey, ids) Result
         answer(question, words) Result
@@ -105,6 +108,8 @@ classDiagram
         rooms: dict id to Room
         openings: dict id to Opening
         holes: dict id to Hole
+        roofs: dict name to Roof
+        roof_parts: dict id to RoofPart
         dimensions: dict id to DimensionString
         questions: dict id to Question
         is_closed(storey) bool
@@ -189,7 +194,7 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 
 | Answer | Fields |
 |---|---|
-| `Accepted` | `id`: `T<n>` for a wall type, `W<n>` for a wall, `O<n>` for an opening, `R<n>` for a room, `H<n>` for a hole, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for an added or closed storey |
+| `Accepted` | `id`: `T<n>` for a wall type, `W<n>` for a wall, `O<n>` for an opening, `R<n>` for a room, `H<n>` for a hole, `S<n>` for a part of a roof, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for an added or closed storey, the roof's name for an added or closed roof |
 | `Refused` | `rule` (an id below), `message` (one plain sentence), `numbers` (name to value, metres or m2 or degrees), `nearby` (ids of elements within 1 m, nearest first, at most 5), `hint` (what to look at again) |
 
 - **Unchanged after a refusal.** A refused add leaves every element, id counter and storey state as before
@@ -406,8 +411,8 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 `footprint_area` does. For a floor closed across parts, each of its storeys answers the floor's one loop. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
 input's that carries one.
 
-Next steps, not built: leaves and build-ups (a cavity wall as two leaves and their layers), roofs (eaves, ridge,
-gables). Inside walls with a type and a status, and their length and gross area by type, are built (W1.228), and rooms with their floor and ceiling areas (W1.232), and
+Next steps, not built: leaves and build-ups (a cavity wall as two leaves and their layers), gable walls under
+a roof ([roofs](bim-model-roof.md) themselves are built, W1.330). Inside walls with a type and a status, and their length and gross area by type, are built (W1.228), and rooms with their floor and ceiling areas (W1.232), and
 inside doors with their size, tag and count (W1.254); linings are designed, not built: [inside the building](bim-model-inside.md) (W1.227). The IFC file does not carry storey or wall heights yet: only the first reader writes an IFC file, on our test sheets,
 from its own walls, not from the BIM model (P221, P246).
 
@@ -513,7 +518,7 @@ This shows one add going through the BIM model validator: contract checks, then 
 ```mermaid
 flowchart LR
     reader["a drawing reader<br/>(bim/reader/offer.py)"] -- "StoreyIn / WallIn / DimensionString<br/>geometry in metres + source" --> add["BimModel.add_storey<br/>BimModel.add_wall<br/>BimModel.add_opening<br/>BimModel.add_room<br/>BimModel.add_dimensions"]
-    finder["the rough rooms reading<br/>(proto/w1232): walls, rooms,<br/>inside doors. Windows, outside<br/>doors: no finder yet"] -- "WallIn, RoomIn,<br/>OpeningIn" --> add
+    finder["the rough rooms reading<br/>(proto/w1232): walls, rooms,<br/>inside doors, windows,<br/>outside doors (W1.318)"] -- "WallIn, RoomIn,<br/>OpeningIn" --> add
     add --> contract{"contract checks<br/>source, numbers,<br/>storey added and open<br/>(an opening: its wall held)"}
     contract -- "fails" --> refused["Refused<br/>rule id, numbers,<br/>nearby ids, hint"]
     contract --> rules{"element checks<br/>storey height, stack,<br/>feet of the walls above (storeys)<br/>6, 2, 3, 4, wall height (walls)<br/>fits its wall, no overlap (openings)<br/>7 (dimensions)"}
@@ -647,7 +652,7 @@ Order on `add_storey`: `source-missing`, `bad-geometry`, `storey-twice`, `basis-
 `storey-closed`, `bad-geometry` (kind, shape, leaf, status, mark, fire, each number's shape), `size-judged`, `basis-unanswered`, `arched-head`,
 `status-unanswered`, `opening-size`, `leaf-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`. Order on `add_room`: `source-missing`, `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `bad-geometry`, `room-assumed`, `basis-unanswered`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`,
-`rooms-overlap`, `room-area`, `room-height`. Order on `add_hole`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`, `basis-unanswered`, `hole-in-storey`, `holes-overlap`, `storey-unknown` and `hole-under` (the storey below). Order on `close_storey`: `storey-unknown` and `storey-closed` (each
+`rooms-overlap`, `room-area`, `room-height`. Order on `add_hole`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`, `basis-unanswered`, `hole-in-storey`, `holes-overlap`, `storey-unknown` and `hole-under` (the storey below). The three calls on a roof: [their own page](bim-model-roof.md#roof-checks). Order on `close_storey`: `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `no-crossing`, `lining-is-wall` and the room rules (across parts), `walls-close`, `footprint-area`.
 
 <a id="any-order-of-adds"></a>
@@ -746,6 +751,7 @@ every refusal, and stable ids.
 | inside doors (W1.254): `leaf-size`, `status-unanswered` on an opening, the new words and numbers, the hole from the leaf, doors by size | `tests/test_bim_doors.py` |
 | inside the building (W1.228): wall types, type, status, own height, `lining-is-wall`, length and gross area by type | `test_type_`, `test_status_`, `test_thickness_`, `test_inside_`, `test_lining_is_wall_`, `test_partitions_by_type_` |
 | holes in a floor (W1.272) | `tests/test_bim_holes.py` |
+| roofs (W1.330) | `tests/test_bim_roof.py` |
 | answers, what is read by eye (W1.272) | `tests/test_bim_answers.py` |
 | rooms (W1.232): the room checks, any order of adds, regions, floor and ceiling area, the floor check | `tests/test_bim_rooms.py` |
 
@@ -757,7 +763,9 @@ every refusal, and stable ids.
 | quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals; partitions by type, floor and ceiling area by room (`Covered`), whether a room's floor is the sheet's print ([its rule](bim-model-inside.md#a-print-larger-than-its-space), W1.337), inside doors by size | `bim/bimmodel/quantities.py` |
 | the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
-| the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py` |
+| the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py`; on roofs `bim/bimmodel/roof_rules.py` |
+| roofs: what is held, and the adds (`RoofAdds`, a part of `BimModel`) | `bim/bimmodel/roof_elements.py`, `bim/bimmodel/roof_adds.py` |
+| roofs: slope areas, side lengths, totals | `bim/bimmodel/roof_quantities.py` |
 | rooms: the empty regions between walls; the floor check | `bim/bimmodel/regions.py`, `bim/bimmodel/floor_check.py` |
 | plain geometry: distances, angles, crossings | `bim/bimmodel/geometry.py` |
 | the public names | `bim/bimmodel/__init__.py` |

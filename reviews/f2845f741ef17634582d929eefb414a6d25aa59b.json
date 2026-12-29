@@ -1,0 +1,65 @@
+{
+  "tree": "f2845f741ef17634582d929eefb414a6d25aa59b",
+  "head": "0cd689993b1e1e6e7086de2318290a3ad6cf4b78",
+  "base": "ba9fda3029c3b3cf9302976a91934acd31687b1a",
+  "branch": "claude/bim-w1.341",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T16:22:08Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.341.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/roof_offer.py",
+        "tests/test_roof_reader.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.2,
+      "tokens": {
+        "input": 170993,
+        "output": 3414
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-roof.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim.md",
+        "architecture/results/roofs.md",
+        "decisions/0145-a-roof-is-flat-slopes-picked-by-line-id.md",
+        "requirements/briefs/W1.341.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.2,
+      "tokens": {
+        "input": 124190,
+        "output": 3080
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 46.5,
+  "tokens": {
+    "input": 295183,
+    "output": 6494
+  }
+}

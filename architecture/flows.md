@@ -38,10 +38,14 @@ flowchart LR
 | `bim/bimmodel/` | `architecture/design/bim-model.md` |
 | `bim/bimmodel/room_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/hole_rules.py` | `architecture/design/bim-model-inside.md` |
+| `bim/bimmodel/roof_*.py` | `architecture/design/bim-model-roof.md` |
+| `proto/w1330/` | `architecture/design/bim-reader-job.md` |
 | `bim/bimmodel/regions.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |
 | `bim/joblist/` | `architecture/design/quantities.md` |
-| `bim/joblist/questions.py`, `bim/joblist/answers.py` | `architecture/design/questions.md` |
+| `bim/joblist/questions.py` | `architecture/design/questions.md` |
+| `bim/joblist/answers.py` | `architecture/design/questions.md` |
+| `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

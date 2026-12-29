@@ -1,6 +1,6 @@
-# The draft take-off: the list by work section, as one workbook (W1.317, W1.322)
+# The draft take-off: the list by work section, as one workbook (W1.317, W1.322, W1.327, W1.334)
 
-**Purpose:** the last step of the route. It takes [the list of a job](quantities.md) and gives an estimator lines grouped by NRM 2 work section, what is not measured, and what is still asked.
+**Purpose:** the last step of the route. It takes [the list of a job](quantities.md) and gives an estimator lines grouped by NRM 2 work section, what is still asked, each question once, and what is not measured.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. Code: `bim/draft/`. Which section, and why: [how we measure](measuring.md#what-we-measure).
 
@@ -8,25 +8,29 @@
 flowchart LR
     l["the list<br/>bim/joblist/lines.py"] --> c{"takeoff.py: source,<br/>measure and basis?"}
     n["needs.py:<br/>not measured"] --> d
-    q[("the job's doubts")] --> d
+    q[("the job's doubts")] --> k["causes.py: each question<br/>once, with a number,<br/>and what hangs on it"]
+    d -- "refs" --> k -- "Q1, Q2 .." --> d
     c -- "no" --> stop["refused: no draft"]
     c -- "would print as<br/>0.00 or less" --> d
     c -- yes --> s{"sections.py: does the<br/>item have one section?"}
     s -- yes --> d["draft: sections in order,<br/>then 'section not settled',<br/>then 'not measured'"]
     s -- "no, or we do<br/>not know it" --> d
     d --> w[("workbook.py:<br/>one xlsx")]
+    k --> w
 ```
 
-Principles 2, 4, 7 and 9. Decided in [ADR 0140](../../decisions/0140-the-draft-is-the-list-by-nrm-2-section.md).
+Principles 2, 4, 7 and 9. Decided in [ADR 0140](../../decisions/0140-the-draft-is-the-list-by-nrm-2-section.md) and [ADR 0149](../../decisions/0149-a-doubt-is-said-once-in-the-draft.md).
 
 ## What always holds
 
 | Rule | How it is kept |
 |---|---|
-| No number of its own | a draft line holds the list's own `Line`; the draft works nothing out, totals included |
+| No number of its own | a draft line holds the list's own `Line`; the draft works nothing out, totals included. What hangs on a question is added up, and is said to be no quantity |
 | Every line of the list once | in a section, under "section not settled", or, if it would print as 0.00 or less, under "not measured" with its number and its doubts in the words |
 | Every line has a source | no drawing and page, no measure in words, or no basis: `NoSource`, and there is no draft |
-| No doubt is lost | every open doubt, of the job or of a line, is on a line of the draft; or beside the "not measured" entry its line became; or, when it stands on neither, on "Asked of the job" (W1.322) |
+| No doubt is lost | every open doubt, of the job or of a line, has one question. A line, or the "not measured" entry it became, names it by number, and the question names the line by ref; one that stands on neither is still asked (W1.322, W1.334) |
+| A cause is said in full once | its words stand on the sheet "Questions" and nowhere else |
+| Nothing is cut off | a row never reaches the 409 points a workbook allows: longer words go on in a next row, "28.3 goes on", with no number in it |
 | Never a 0 | what has no number is under "not measured", with why and where to look; so is one under half a hundredth, such as the speck a sum of floats leaves of a wall that is all door (W1.322) |
 
 ## Which section
@@ -38,6 +42,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 |---|---|---|
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
+| Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
@@ -60,10 +65,10 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | Ref | the section and a count: 24.1; X.1 where no section is settled. It lasts for one draft only |
 | Description, storey | the item in our words, and the room, size or thickness |
 | Quantity, unit | the list's, unrounded in the cell, shown to two decimals |
-| How it was measured | the list's `how`, as one sentence |
+| How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
 | Sheet and page | each source once; one read by eye says what was seen |
 | How far to trust it | below |
-| What is in doubt | the questions that may change the number; then those that only name the line, marked so |
+| What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines |
 
 ```mermaid
 flowchart LR
@@ -77,9 +82,47 @@ flowchart LR
     e -- "measured or counted" --> n["No doubt found:<br/>not 'checked'"]
 ```
 
+### What "In doubt" means to a person
+
+**"The number is our best reading, and at least one open question may change it. Look at those questions before you use it."** It does not say that the number is wrong, nor by how much. A line whose number may be wrong
+never says "No doubt found".
+
+**Proposed, not built (P491): an assumption the whole house shares.** Two questions are of that kind: is each ceiling flat, and do the inside walls stop at the ceiling. Nothing on the plan speaks against the number; one yes from the estimator
+clears them all. Today such a line says "In doubt", like a door that may not be there.
+
+| Lines of 40 houses drawn at random | |
+|---|---|
+| all | 2,731 |
+| in doubt today | 1,640 |
+| of them, for the flat ceiling alone | 583 |
+| for the top of the inside walls alone | 79 |
+| would stay in doubt | 978 |
+
+The proposal: those 662 lines get a state of their own, "Rests on an assumption", in a colour of its own, and still name their question; the assumption stands at the top of the first page, with how many lines and how much rest on it.
+They never say "No doubt found", and one more doubt on such a line makes it "In doubt" as before. Against it: a sixth state to learn, and a sloping ceiling in a loft is a real mistake, so on a top storey it should stay "In doubt".
+Meanwhile the column "Of them, with nothing else in doubt" of the sheet "Questions" gives the same count for a real house. The manager and Florin decide.
+
+## Questions
+
+`causes.py`. One question is one kind of doubt, as in [questions.md](questions.md#one-cause-one-question). What the case adds (a door's fault, a wall we could not hold) has one place:
+
+```mermaid
+flowchart LR
+    d["an open doubt"] --> k{"does the case add<br/>words to its kind?"}
+    k -- no --> one["one question,<br/>in the doubt's own words"]
+    k -- "yes, short, and of the line:<br/>EACH" --> each["one question a kind;<br/>each line says its case in full:<br/>'Q2: a door to check: two tags.'"]
+    k -- "yes, and shared by lines:<br/>LISTED" --> many["one question a kind, its cases<br/>under it: Q6.1, Q6.2 ..;<br/>a line names them by number"]
+```
+
+- What only the second reading doubts goes with the first's question, and the line or the case says so. The two readings' numbers stay on their line, under "How it was measured".
+- **The order: what hangs on it.** Of each item, the share of the whole house's amount that the question can change, added up; then how many lines. Not yet by money, as [principle 9](questions.md#biggest-money-first) wants (P340).
+- A question says who can answer it, its storeys, how many lines it can change and which, how many of those have nothing else in doubt, how much they hold by unit, and where it is only named.
+- **The amount** counts a total only where the question is the total's own, and then not its lines too. It adds floors, ceilings and walls together, and a wall with two area lines twice. So it shows what hangs on a question and is nothing to price from; the sheet says so.
+- A number, Q4 or 28.3, lasts for one draft only.
+
 ## The workbook
 
-Four sheets: read me first; the draft take-off; not measured; asked of the job. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first. Words off a drawing are written as words: a room called "=1+1" is no formula. A row is never higher than the 409 points a workbook allows: longer words are all in the cell, and not all on paper.
+Four sheets: read me first; the draft take-off; questions; not measured. No price. What a person must know of this one job, such as a scale nobody could check, stands on the first, with the five questions that most hangs on. Words off a drawing are written as words: a room called "=1+1" is no formula.
 It holds the firm's job, so it is written outside git. `proto/w1272/house.py` writes it for a real job, beside the first list. `proto/w1317/drawn.py` writes one of a drawn house.
 
 ## Not built
@@ -89,12 +132,13 @@ It holds the firm's job, so it is written outside git. `proto/w1272/house.py` wr
 
 ## Tests
 
-`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums, doubts lost 0), a third of them with a wall that is all door, whose area less its opening is 0 or a speck; a line refused; no zero; the table against the list's items; the order; the workbook read back.
+`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums; in the workbook read back, doubts lost 0, from line to question and back, and no question in full twice), a third of them with a wall that is all door, whose area less its opening is 0 or a speck; the same marks on 20 more with [a wall said to be none](questions.md#a-wall-that-is-none), and on one drawn by hand; a line refused; no zero; the table against the list's items; the order; what hangs on a question, by hand; a house of 42 rooms with long names, read twice and apart: no row at the limit.
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/draft/sections.py` | the table: item to section, title and note |
+| `bim/draft/causes.py` | each question once: its few words, its cases, its lines, its amount, the order |
 | `bim/draft/takeoff.py` | the check, the groups, the words, the order of "not measured" |
 | `bim/draft/workbook.py` | the xlsx (openpyxl) |

@@ -16,7 +16,7 @@ flowchart LR
 ```
 
 Dashed: in flight, not on `main`. What ran on which job, and the marks: [the grid](workplan.md#the-grid-every-piece-on-every-practice-job).
-Rooms and inside doors are under their marks. The NRM mapping is not built.
+Rooms and inside doors are under their marks. The NRM mapping and the draft take-off are built, for what the list holds (`bim/draft/`); no more work on them until the BIM model is better (Florin, 29 Dec).
 
 ## In flight
 

@@ -32,11 +32,11 @@ from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
-from bim.joblist.doubts import DOORS, KINDS, Doubt
+from bim.joblist.doubts import A_DOOR, KINDS, Doubt
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 
-NO_SCALING = re.compile(r"(do not scale|not to be scaled|no dimensions (are|is) to be scaled)", re.IGNORECASE)
+SCALING = "scaling"                       # a question older HOUSE.json files hold about a "do not scale" note: no longer asked (ADR 0134)
 
 
 def shown(i: str) -> str:
@@ -58,9 +58,8 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     the sheets, boxes, storeys and scale itself (W1.274) can feed it."""
     out = []
     for s in house["storeys"]:
-        text = " ".join(plan_page(house, s).get_text().split())
         out.append(held.Reading(s["name"], *(json.loads(Path(f).read_text()) for f in s["readings"][n]), s["scale"], *sheet(house, s),
-                                no_scaling=bool(NO_SCALING.search(text)), seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
+                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
     return out
 
 
@@ -86,7 +85,7 @@ def questions(house: dict, answers: dict) -> tuple[ak.Ask, ...]:
     def refs(x, k):
         return tuple((st, _ref(r)) for st, r in x.get(k, ()))
     return ak.answered([ak.Ask(x["number"], x["kind"], x["text"], x["says"], x["meanwhile"], refs(x, "rooms"), refs(x, "units"),
-                               tuple(x["corner"]) if "corner" in x else None, x.get("along", "y")) for x in house.get("asks", ())], answers)
+                               tuple(x["corner"]) if "corner" in x else None, x.get("along", "y")) for x in house.get("asks", ()) if x["kind"] != SCALING], answers)
 
 
 def flood(walls, piers, bridge: float = 0.15, cell: float = 0.02) -> float:
@@ -164,10 +163,15 @@ def looks(house: dict) -> tuple[an.Seen, ...]:
         qs.Choice(k, words, qs.LESS if less else qs.KEPT, less=ref(x, less)) for k, words, less in x.get("choices", ()))) for x in house["seen"])
 
 
-def given(path: Path | None) -> tuple[list[an.Answer], dict[str, str]]:
-    """The answers in the order they came, and each one's date. The first shape, {"3": {"answer", "date"}}, still reads."""
+def given(path: Path | None, house: dict | None = None) -> tuple[list[an.Answer], dict[str, str]]:
+    """The answers in the order they came, and each one's date. The first shape, {"3": {"answer", "date"}}, still reads. One about a "do not scale" note is
+    said and left out: we always measure, whatever it was."""
     got = json.loads(path.read_text()) if path else {}
     rows = got["answers"] if "answers" in got else [{"question": an.ASK + k, "spots": {an.ASK + k: v["answer"]}, **v} for k, v in got.items()]
+    old = {"scale", *(f"{an.ASK}{x['number']}" for x in (house or {}).get("asks", ()) if x["kind"] == SCALING)}
+    for x in (x for x in rows if x["question"] in old):
+        print(f"not needed any more: the answer to {x['question']!r}, about a 'do not scale' note")
+    rows = [x for x in rows if x["question"] not in old]
     return [an.Answer(x["question"], x["spots"], x.get("seconds")) for x in rows], {x["question"]: x.get("date") for x in rows}
 
 
@@ -205,14 +209,16 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
             supported(s["plan"], sheet(house, s)[1] - 1, s["box_mm"])
     except NotSupported as e:
         raise SystemExit(f"Stopped, no list made. {e}") from e
-    scales = {}                                               # what a person must know of a storey's scale (W1.310)
+    scales: dict[tuple, dict[str, None]] = {}                 # what a person must know of a sheet's scale (W1.310): once, with its storeys
     for s, f in ((x, Path(r[0]).with_name("found.json")) for x in house["storeys"] for r in x["readings"]):
         got = json.loads(f.read_text()) if f.exists() else {"scale": s["scale"], "scale_how": "from HOUSE.json; the reading keeps none to check it by"}
+        if not (got["scale"] and s["scale"]):
+            raise SystemExit(f"Stopped, no list made. {s['name']}: nobody knows the scale of its drawing ({got['scale_how']}), so nothing on it can be measured.")
         if got["scale"] != s["scale"]:
             raise SystemExit(f"Stopped, no list made. {s['name']}: HOUSE.json says 1:{s['scale']:g}, the reading was measured at 1:{got['scale']:g} ({got['scale_how']}). Which one is it?")
         if "; " in got["scale_how"]:
-            scales[f"{s['name']}, scale {got['scale_how']}"] = s
-    told, dates = given(answers)
+            scales.setdefault((*sheet(house, s), got["scale_how"]), {})[s["name"]] = None
+    told, dates = given(answers, house)
     open_asks, read, looked = questions(house, {}), pair(house), looks(house)
     first, steps = an.play(read, open_asks, looked, told)
     now = steps[-1].work if steps else first
@@ -276,7 +282,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
                "warnings": [f"{KINDS[q.id].warns} {s.text}" for s in q.spots if KINDS[q.id].warns and not s.settled]} for q in now.questions if not q.id.startswith(an.ASK)]
     asked_on = {n: [q["id"] for q in causes if n in q["lines"]] for n in range(1, len(lines) + 1)}
     causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""], "warnings": []}
-               for x in extra if x.item not in DOORS and not any(only_second(x) in q["says"] for q in causes)]
+               for x in extra if x.item not in A_DOOR and not any(only_second(x) in q["says"] for q in causes)]
     check("every question on a line is on the questions page", all(asked_on[n] for n, x in enumerate(lines, 1) if x.questions))
     to = {v: k for k, v in pair_rooms(first.both[0].model, a).items()}
     waited = {k: x.waits for k, x in li.keyed(first.lines, lambda r: to.get(r, f"before {r}")).items()}
@@ -288,7 +294,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
     out.mkdir(parents=True, exist_ok=True)
     (out / "list.json").write_text(json.dumps({
-        "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *scales],
+        "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *(f"{x}, page {page} ({', '.join(on)}), scale {how}" for (x, page, how), on in scales.items())],
         "lines": [{"n": n, "storey": x.storey, "item": x.item, "what": x.what, "quantity": x.quantity, "unit": x.unit, "status": status(x), "waits": x.waits, "apart": x.apart, "basis": x.basis.value, "elements": x.elements,
                    "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
         "asks": [{"number": x.number, "text": x.text, "says": dict(x.says), "meanwhile": x.says[x.meanwhile], "answer": x.answer, "said": x.said,

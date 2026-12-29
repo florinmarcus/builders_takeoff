@@ -9,6 +9,7 @@ from functools import cached_property
 from itertools import pairwise
 
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.regions import body_of
 from bim.joblist import asks as ak
 from bim.joblist import lines as li
 from bim.joblist import nrm
@@ -20,7 +21,9 @@ from bim.joblist.compare import (
     compare,
     differ_place,
     doors_apart,
+    doorways_apart,
     pair_rooms,
+    same_shape,
 )
 from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
 from bim.joblist.held import Held, Reading, hold
@@ -68,6 +71,7 @@ class Question:
     text: str
     spots: tuple[Spot, ...]
     weight: float                         # of the lines it touches, each as a share of its item in the whole house
+    ranks: tuple[int, int]                # how many lines it can change, and how many it touches, as the order counts them
 
     @property
     def lines(self) -> tuple[int, ...]:
@@ -76,7 +80,7 @@ class Question:
     @property
     def order(self) -> tuple:
         """What sorts the questions: the lines it can change, what is in doubt on them, and the lines that only name it."""
-        return -len({n for s in self.spots for n in s.moves}), -round(self.weight, 6), -len(self.lines), self.id
+        return -self.ranks[0], -round(self.weight, 6), -self.ranks[1], self.id
 
 
 @dataclass
@@ -146,10 +150,15 @@ class Work:
         return _held(self.names[0], storey, names)
 
     def _question(self, i: str, who: str, words: str, spots: tuple[Spot, ...]) -> Question:
-        def much(s: Spot) -> float:
-            return sum(self._share(self.lines[n - 1]) for n in s.moves)
-        spots = tuple(sorted(spots, key=lambda s: (-round(much(s), 6), -len(s.moves))))          # the place with most in doubt first
-        return Question(i, who, words, spots, sum(self._share(self.lines[n - 1]) for n in {n for s in spots for n in s.moves}))
+        def ranked(of: Iterable[int]) -> set[int]:
+            """A door's floor goes with the door, so it moves no question up; it counts where it is all there is."""
+            return {n for n in of if self.lines[n - 1].item != li.DOORWAY} or set(of)
+
+        def much(of: Iterable[int]) -> float:
+            return sum(self._share(self.lines[n - 1]) for n in ranked(of))
+        spots = tuple(sorted(spots, key=lambda s: (-round(much(s.moves), 6), -len(ranked(s.moves)))))          # the place with most in doubt first
+        moves, touches = {n for s in spots for n in s.moves}, {n for s in spots for n in s.lines}
+        return Question(i, who, words, spots, much(moves), (len(ranked(moves)), len(ranked(touches))))
 
     def _key(self, d: Doubt) -> str:
         return ASK + str(d.waits) if d.waits else d.place or qs.place(d, self._last)
@@ -211,8 +220,9 @@ def own_ids(h: Held) -> dict[str, Name]:
 
 
 def _held(names: Mapping[str, Name], storey: str, of: Iterable[str]) -> tuple[str, ...]:
-    want = {(storey, x) for x in of}
-    return tuple(i for i, k in names.items() if k in want)
+    """The ids held of these names. A space found again without a wall answers for each of its parts."""
+    want = set(of)
+    return tuple(i for i, (st, x) in names.items() if st == storey and (x in want or want & set(x.split("+"))))
 
 
 def _raw(k: Name) -> Name:
@@ -225,8 +235,11 @@ def _second(k: Name) -> Name:
 
 def _called(both: Sequence[Held], names: Sequence[Mapping[Name, Name]]) -> tuple[dict[str, Name], dict[str, Name]]:
     """Each id held in this run to its lasting name. The one way from an element in a doubt or an answer to the same element in another run."""
-    one, two = map(own_ids, both)
-    return {i: names[0].get(k, k) for i, k in one.items()}, {i: names[1].get(k, _second(k)) for i, k in two.items()}
+    (one, two), (a, b) = map(own_ids, both), (h.model for h in both)
+    first, second = {i: names[0].get(k, k) for i, k in one.items()}, {i: names[1].get(k, _second(k)) for i, k in two.items()}
+    if any(h.into for h in both):                             # a room found again without a wall: named by the first reading's in the same place, too
+        second |= {i: first[of] for i, of in pair_rooms(a, b, listed=False).items() if i in b.rooms and (two[i] not in names[1] or one[of] not in names[0])}
+    return first, second
 
 
 def _pair_walls(a: Held, b: Held) -> dict[str, str]:
@@ -283,16 +296,36 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
         h.doubts = [next((told(d, c.words, True) for c, rooms in more if d.asks in c.settles and rooms & {n.get(i) for i in d.about} and not d.answer), d) for d in out]
 
 
-def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[list[tuple[tuple[str, str], Doubt]]]:
-    """The doors an answer took out, in each reading, whichever of them had the doubt: each by its id there, and what the rooms beside it then say."""
-    gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does == qs.DROPS
-            for i in d.about if i in h.model.openings}
+@dataclass(frozen=True)
+class Gone:
+    """A door or a wall an answer took out of a reading."""
+    key: Name                             # the reading's own id
+    does: str
+    text: str
+    words: str                            # the answer
+    place: str = ""                       # a wall: under one name in both readings, so that a line says it once
+    rooms: tuple[Name, ...] = ()          # a door: the rooms beside it, by their lasting names
+
+    def said(self, h: Held, names: Mapping[str, Name]) -> Doubt:
+        """What the rooms beside it say, once the reading is held again without it."""
+        about = h.into.get(self.key, ()) if self.does == qs.NO_WALL else tuple(i for st, x in self.rooms for i in _held(names, st, (x,)))
+        return told(Doubt("wall_out" if self.does == qs.NO_WALL else "door_out", self.key[0], self.text, tuple(dict.fromkeys(about)), place=self.place), self.words, True)
+
+
+def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[list[Gone]]:
+    """The doors and the walls an answer took out, in each reading, whichever of them had the doubt. A wall of another shape at the same place, as a thin one
+    where the other reading has a thick one, is not what was asked about: it stays, and the two readings differ there."""
+    gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does in (qs.DROPS, qs.NO_WALL)
+            for i in d.about if i in (h.model.openings if c.does == qs.DROPS else h.model.walls)}
+    shapes = [(n[i], body_of(h.model.walls[i])) for h, n in zip(both, names, strict=True) for d in h.doubts if d.kind == "not_new" for i in d.about]
     out = []
     for h, n in zip(both, names, strict=True):
         ids, mine = {i: k for k, i in h.ids.items()}, []
         for o in (o for o in h.model.openings.values() if n.get(o.id) in gone):
             mark = f"door {o.mark}" if o.mark else "a door with no tag" if o.kind == "door" else "the open way"
-            mine.append((ids[o.id], told(Doubt("door_out", o.storey, text("door_out", mark), tuple(pl.doorway(h.model, o))), gone[n[o.id]].words, True)))
+            mine.append(Gone(ids[o.id], qs.DROPS, text("door_out", mark), gone[n[o.id]].words, rooms=tuple(n[r] for r in pl.doorway(h.model, o))))
+        for w in (w for w in h.model.walls.values() if n.get(w.id) in gone and any(k == n[w.id] and same_shape(body_of(w), x) for k, x in shapes)):
+            mine.append(Gone(ids[w.id], qs.NO_WALL, text("wall_out", f"what we read as a wall {w.thickness:.3f} m thick"), gone[n[w.id]].words, "|".join(("wall_out", *n[w.id]))))
         out.append(mine)
     return out
 
@@ -317,15 +350,17 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         both, names = run()
     chosen = _chosen(both, said)
     if any(gone := _taken_out(both, names, chosen)):
-        both, names = run([[i for i, _ in x] for x in gone])
-        for h, x in zip(both, gone, strict=True):
-            h.doubts += dict.fromkeys(d for _, d in x)
+        both, names = run([[x.key for x in of] for of in gone])
+        for h, n, of in zip(both, names, gone, strict=True):
+            h.doubts += dict.fromkeys(x.said(h, n) for x in of)
+        chosen = _chosen(both, said) | chosen                 # a space found again has questions of its own, and they may be answered already
     _settle(both, names, chosen)
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)
         return d, c is not None and c.does == qs.OTHER
-    lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pair_rooms(both[0].model, both[1].model), put, lambda i: names[0][i][1] if i in names[0] else i)
+    lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pairs := pair_rooms(*(h.model for h in both)), put, lambda i: names[0][i][1] if i in names[0] else i,
+                                doorways_apart(*(h.model for h in both), pairs))
     for x in seen:
         lines = _looked(both[0], names[0], lines, x, said)
     return Work(both, asks, said, tuple(seen), names, lines, rows, extra)
@@ -335,11 +370,11 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
     on = _held(names, x.storey, x.elements)
     d = Doubt("looked", x.storey, x.cause, on, place=x.place)
     c = told_from(x.place, x.choices or qs.choices(d), said)
-    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()))                  # a wall's areas go with its length
+    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()), *((li.DOORWAY,) if li.INSIDE_DOOR in x.items else ()))      # a wall's areas go with its length, a door's floor with its count
     hit = {y.key for y in lines if y.storey == x.storey and y.what != li.TOTAL and y.item in items and set(on) & set(y.elements)}
     out, less = [], _held(names, x.storey, c.less) if c else ()
     for y in lines:
-        off = [i for i in less if i in y.elements] if c and y.key in hit else []
+        off = [i for i in less if i in y.elements] if c and y.key in hit and y.item != li.DOORWAY else []
         whole = y.item == li.OUTSIDE_WALL and h.model.is_closed(x.storey)      # measured round the ring: no wall can come off it alone
         out.append(y if not off or whole else replace(y, quantity=y.quantity - _much(h, y, off), elements=tuple(e for e in y.elements if e not in off)))
         if off and whole:
