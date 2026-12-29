@@ -1,6 +1,6 @@
 # 0141. A window or an outside door is a place in a wall, not a tag or a schedule row
 
-Date: 2026-12-29. Status: **proposed** (the developer of W1.318, points 4, 6 and 7 of W1.325; the manager accepts it with the merge).
+Date: 2026-12-29. Status: **accepted** (the manager, 29 Dec 2026, with the merge of W1.339). Proposed by the developer of W1.318, points 4, 6 and 7 by W1.325.
 Briefs: [W1.318](../requirements/briefs/W1.318.md), [W1.325](../requirements/briefs/W1.325.md). Design: [windows and outside doors](../architecture/design/bim-reader-job.md#outside-openings).
 
 ## Context
