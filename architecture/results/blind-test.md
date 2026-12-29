@@ -106,10 +106,20 @@ session that ran the blind test, which did not write the code. The rule was fixe
 
 - **Verdict, by the rule: not proven.** As many rooms are within 5% as before; no more were expected, as the change is about names.
 - **Names: 171 > 186 of 206** (the mark was 185). On the same traces, with only the last build step run by both codes, the areas are identical and names go 168 > 186. So the gain in names is the code's.
-- **Worse: the floor that is off, 270.7 > 293.0 m2,** nearly all on F-011. Most likely the AI's traces, which differ from run to run: not settled when this was written.
+- **Worse: the floor that is off, 270.7 > 293.0 m2,** nearly all on F-011. The scorer settled it from the saved runs: the AI's answer about one gap, not this change.
 - **Worse: F-012 lost two names** in the worse reading. On the author's own two saved readings of that house, old and new code give the same names. So most likely the traces as well: not proven.
 - Questions: 268 > 247. Cost of the 44 readings: $72.4 > $80.7.
-- **Not shown by this table:** whether a wrong name stands anywhere with no question, and which rooms make up the losses.
+
+**The same traces and gap answers through both codes** (the scorer, after the verdict, which it does not change; the nine known houses, both readings):
+
+| | Before | After |
+|---|---|---|
+| Wrong names with no question | 0 | **0** |
+| Spaces held at more than their floor because of a print | 20 | **12** |
+| Rooms right before and not after, reading 1 / 2 | | **0 / 1**, and the one asks |
+| Rooms that become right, reading 1 / 2 | | 12 / 12 |
+
+- The 8 spaces mended held about 666 m2 of floor that is not there, all on one house. The 12 left are about 9 m2 in all, and are now marked as assumed.
 
 ## What it cannot show
 
