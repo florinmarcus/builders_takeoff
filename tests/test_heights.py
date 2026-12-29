@@ -344,6 +344,21 @@ def test_every_range_counts_with_every_way_to_write_its_numbers(range_, low, hig
             assert "limit" in says(text, metres), (text, metres)
 
 
+@pytest.mark.parametrize("low, high", [("2400", "2700"), ("2.40", "2.70"), ("2.4", "2.7m"), ("2400mm", "2700mm"), ("2,400", "2,700")])
+@pytest.mark.parametrize("between", [
+    "to max", "- max", "min to", "min. to max.", "to approx", "to approx.", "to a maximum of", "up to a max of", "rising to", "rising up to", "sloping to", "at eaves to", "at eaves rising to", "(at eaves) to", ", rising to",
+    "to about", "to say", "to circa", "to c.", "to ~", "- approx", "or approx", "at the wall up to", "approx to approx", "down to", "min - max", "up to approx"])
+def test_a_range_stays_a_range_whatever_words_stand_inside_it(between, low, high):
+    for words in (f"ceiling {low} {between} {high}", f"{low} {between} {high} floor to ceiling"):
+        for metres in (2.4, 2.7):
+            assert says(words, metres), (words, metres)
+
+
+def test_a_limit_or_a_range_of_another_part_of_the_text_leaves_the_measured_height_alone():
+    for words in ("ceiling 2400, min 2000 headroom", "ceiling 2400, headroom up to 2000", "ceiling 2400 (max 2700)"):
+        assert says(words, 2.4) == "", words
+
+
 @pytest.mark.parametrize("words", ["ceiling type 1 - 2400", "ceiling type 2 / 2400", "room 1 and 2 ceiling 2400", "ceiling 2.4m = 2400", "ceiling 2400 x 1 layer", "RC1: ceiling 2400"])
 def test_a_small_number_that_counts_or_names_is_no_end_of_a_range(words):
     assert says(words, 2.4) == ""

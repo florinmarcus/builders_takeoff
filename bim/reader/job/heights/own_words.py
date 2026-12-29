@@ -29,8 +29,13 @@ A_LAYERS_LIMIT = re.compile(LIMIT + ")", re.IGNORECASE)      # "board over 200mm
 PLUS = re.compile(r"\s?\+(?!\s?\d)")                         # "2300+"
 MINUTES = re.compile(r"(?<![\w.,])(?:15|30|45|60|90|120|180|240)\s?-?\s?min(?:ute)?s?\b\.?", re.IGNORECASE)      # a fire rating is no limit
 APART = re.compile(r"[,;()\[\]\n|&]|\s/\s|\.\s|\b(?:and|with)\b", re.IGNORECASE)      # between two numbers: where the words of one end
-RANGE = re.compile(r"\s*(?:[-–/~]|\.{2,}|…|(?:up\s*)?to|or)\s*", re.IGNORECASE)
-LOW_END = re.compile(r"\d\.\d(?=\s*(?:[-–/~]|\.{2,}|…|to\b|or\b|and\b|up\s*to\b)\s*\d)|\d(?=\s*(?:to|or|and|up\s*to)\s+\d)", re.IGNORECASE)      # "2.4 to 2.7m": its unit stands at the other end
+SOFT = (r"(?:\s|[~≈±]|(?<=[a-z])\.|(?<![a-z])(?:min(?:imum)?|max(?:imum)?|at\s+(?:least|most)|approx(?:imate(?:ly)?)?|circa|ca?|about|around|roughly|nom(?:inal(?:ly)?)?|say|some|an?|the|of"
+        r"|ris(?:es?|ing)|fall(?:s|ing)|slop(?:es?|ing)|rak(?:es?|ing)|reduc(?:es?|ing)|increas(?:es?|ing)|var(?:y|ies|ying)|down|high)(?![a-z]))*")      # words that part nothing: "2400 to max 2700" is a range too
+RANGE = re.compile(rf"{SOFT}(?:[-–/~]|\.{{2,}}|…|(?:up\s*)?to|or){SOFT}", re.IGNORECASE)
+RISES = re.compile(rf"(?<![a-z])(?<!up)(?<!up\s)to(?![a-z]){SOFT}$", re.IGNORECASE)      # "2400 at eaves to 2700"
+RISES_UP = re.compile(rf"(?<![a-z])up\s*to(?![a-z]){SOFT}$", re.IGNORECASE)              # "2400 at eaves up to 2700", but not "ceiling 2400, headroom up to 2000"
+AND = re.compile(rf"(?<![a-z])and(?![a-z]){SOFT}$", re.IGNORECASE)
+LOW_END = re.compile(rf"\d\.\d(?={SOFT}(?:[-–/~]|\.{{2,}}|…|to\b|or\b|and\b|up\s*to\b){SOFT}\d|[^\d;\n]*\bto\b{SOFT}\d)|\d(?=\s*(?:to|or|and|up\s*to)\s+\d)", re.IGNORECASE)      # "2.4 to 2.7m": its unit stands at the other end
 LENGTH = re.compile(r"\d{3,5}(?:\.\d)?|\d{1,2},\d{3}|\d{1,3}\.\d{2,3}")
 SAME_NUMBER_M = 0.0006                                       # half a millimetre, printed as 2412.5
 
@@ -154,9 +159,10 @@ def _lengths(text: str) -> list[tuple[tuple[float, ...], int, int]]:
 
 
 def _divide(a: _Number, b: _Number, gap: str, limit: re.Pattern, lead: bool, tail: bool) -> None:
-    """Whose are the words between two numbers? A limit is the number's that it touches; then a comma or its like parts them; without one, a text that starts
+    """Whose are the words between two numbers? The two ends of a range are limits both. Else a limit is the number's that it touches; then a comma or its like parts them; without one, a text that starts
     with a number has its words after each number, and one that ends with a number before it. But what they deny there, they deny for both."""
-    joined = RANGE.fullmatch(gap) or (gap.strip().lower() == "and" and re.search(rf"\bbetween\s*{HERE}\s*$", a.own, re.IGNORECASE))
+    joined = (RANGE.fullmatch(gap) or RISES.search(gap) or (RISES_UP.search(gap) and not APART.search(gap))
+              or (AND.search(gap) and re.search(rf"\bbetween{SOFT}{HERE}", a.own, re.IGNORECASE)))
     if joined and not set(a.metres) & set(b.metres):
         a.limited = b.limited = True
         return
