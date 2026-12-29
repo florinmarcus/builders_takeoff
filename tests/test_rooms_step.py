@@ -118,9 +118,21 @@ def test_a_nib_cuts_no_room_and_the_one_space_is_asked_about(tmp_path):
     got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1))], traces=[nib])
     room, = got["rooms"].values()
     assert (room["names"], room["outline_basis"], round(room["outline_m2"], 1)) == (["Bedroom"], "assumed", 19.9)
-    assert len(got["joined_with_nothing_printed"]) == 1
+    assert len(got["joined_not_proven"]) == 1
     asked, = (q for q in got["questions"] if "is held as one space" in q["cause"])
     assert asked["elements"] == [room["region"]] and "(Bedroom), 19.90 m2" in asked["cause"]
+
+
+@pytest.mark.parametrize(("low", "high", "says"), [("10.0 m2", "9.5 m2", "come to 19.5 m2, which agrees"), ("10.0 m2", "7 m2", "come to 17 m2, which does not agree"), ("10.0 m2", None, "Not every name in it prints an area")])
+def test_an_open_space_with_two_names_is_one_and_is_held_against_the_sum_of_its_prints(tmp_path, low, high, says):
+    """W1.349: a nib, and 4 m of open floor. Each side fits its own print, and nothing parts them."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    prints = [(t, at) for t, at in ((low, (2, 0.42)), (high, (4, 2.82))) if t]
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1))], words=[("Kitchen", (4, 3)), *prints], traces=[nib])
+    room, = got["rooms"].values()
+    assert (sorted(room["names"]), room["outline_basis"], round(room["outline_m2"], 1)) == (["Bedroom", "Kitchen"], "assumed", 19.9)
+    asked, = (q for q in got["questions"] if "is held as one space" in q["cause"])
+    assert asked["elements"] == [room["region"]] and says in asked["cause"]
 
 
 def test_two_rooms_wrongly_joined_with_a_door_between_them_are_asked_about(tmp_path):
@@ -130,7 +142,7 @@ def test_two_rooms_wrongly_joined_with_a_door_between_them_are_asked_about(tmp_p
     leaf = [(1 + 0.8 * math.cos(t * math.pi / 24), 2.1 + 0.8 * math.sin(t * math.pi / 24)) for t in range(13)]
     got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *missed, *pairwise(leaf), ((1, 2.1), (1, 2.9))], traces=[nib])
     room, = got["rooms"].values()
-    assert (room["names"], room["outline_basis"]) == (["Bedroom"], "assumed") and len(got["joined_with_nothing_printed"]) == 1
+    assert (room["names"], room["outline_basis"]) == (["Bedroom"], "assumed") and len(got["joined_not_proven"]) == 1
     assert [q["elements"] for q in got["questions"] if "is held as one space" in q["cause"]] == [[room["region"]]]
 
 

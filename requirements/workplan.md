@@ -127,4 +127,4 @@ becomes a question.
 | W1.340 | Stairs tried on houses not used for them, then taken off the rooms' floors (P430) | developer | started (29 Dec) |
 | W1.341 | W1.330's roof brought to main | developer | started (29 Dec) |
 | W1.342 | The pages say where we are after the stairs | manager | this change (29 Dec) |
-| W1.349 | W1.336's rooms brought to main; a room with a void in it is never sure, and keeps every doubt it has (P512) ([brief](briefs/W1.349.md)) | developer | this change (29 Dec); not scored yet |
+| W1.349 | W1.336's rooms brought to main; a room with a void in it is never sure, and keeps every doubt it has (P512); an open line over 2 m parts no space, whatever is printed (P613) ([brief](briefs/W1.349.md)) | developer | this change (29 Dec); not scored yet |

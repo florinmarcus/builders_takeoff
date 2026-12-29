@@ -386,11 +386,15 @@ def main(config: Path, run: Path) -> None:
                     "No area is sure: another side is open or assumed too, or a printed area disagrees"), *(f"RG{i + 1}" for i in s.sides))
         for i in s.marked:
             unproven.setdefault(i, q)
-    for i, r in enumerate(regions):                           # W1.336: one space by its walls, where a line of ours stood
-        if i not in unproven and (stood := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]):
-            said = ", ".join(n.name for n in read_in(r)[1]) or "no name"
-            unproven[i] = ask(f"RG{i + 1} ({said}), {r.area:.2f} m2, is held as one space: no wall is read where a wall's end stands free in it "
-                              f"({len(stood)} place(s)). Is it one room?", f"RG{i + 1}")
+    for i, r in enumerate(regions):                           # W1.336, W1.349: one space by its walls, where a line of ours stood
+        if stood := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]:
+            given = says(r).area                              # the sum, where every name in it has an area or a size
+            q = ask(f"RG{i + 1} ({', '.join(n.name for n in read_in(r)[1]) or 'no name'}), {r.area:.2f} m2, is held as one space: no wall is read "
+                    f"where a line of ours stood ({len(stood)} place(s)). " + (
+                        "Not every name in it prints an area, so none is compared" if given is None else
+                        f"The areas printed in it come to {given:g} m2, which {'agrees' if fits(r.area, given) else 'does not agree'}")
+                    + ". Is it one room?", f"RG{i + 1}")
+            unproven.setdefault(i, q)
     named = [len(read_in(r)[1]) > 0 for r in regions]
     for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
         if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
@@ -504,7 +508,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "joined_with_nothing_printed": opened.joined, "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
+           "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

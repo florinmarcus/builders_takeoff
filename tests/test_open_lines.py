@@ -125,7 +125,44 @@ def test_two_named_rooms_with_nothing_between_them_are_one_space():
     assert areas(open_lines(walls, opened(model), (), names)) == [8.91]
     unsure = [ClosingLine(c.start, c.end, "assumed") for c in opened(model)]        # the AI does not say they are open to each other
     assert areas(open_lines(walls, unsure, (), names)) == [4.61, 4.3]
-    assert areas(open_lines(walls, opened(model), (), print_at((2, 0.5, 4.6), (2, 2.5, None)))) == [4.61, 4.3]
+
+
+@pytest.mark.parametrize(("low", "high"), [(4.61, 4.3), (6.0, 2.9), (4.61, None), (None, 4.3)])
+def test_a_printed_area_is_no_reason_to_part_an_open_space(low, high):
+    """W1.349, Florin's rule: a space is bounded by walls. Each side may fit its own print to the last digit."""
+    model, _ = held(*ring(3, 3), (0, 0.9, 1.5, 1.6))
+    walls, names = list(model.walls.values()), print_at((2, 0.5, low), (2, 2.5, high))
+    done = open_lines(walls, opened(model), (), names)
+    assert areas(done) == [8.91] and done.joined == done.gone and len(done.gone) == 1
+    for kind in ("other", "assumed"):                          # a screen, or the AI cannot tell: something may stand there
+        assert areas(open_lines(walls, [replace(c, kind=kind) for c in opened(model)], (), names)) == [4.61, 4.3]
+
+
+def test_a_named_space_and_a_nameless_one_open_to_each_other_are_one_whatever_is_printed():
+    model, _ = held(*ring(3, 3), (0, 0.9, 1.5, 1.6))
+    walls, lines = list(model.walls.values()), opened(model)
+    for area in (4.61, 6.0):
+        names = print_at((2, 0.5, area))
+        assert areas(open_lines(walls, lines, (), names)) == [8.91]
+        text = open_lines(walls, lines, (), lambda r, names=names: replace(names(r), other=g.point_in((2, 2.5), r.points)))
+        assert areas(text) == [8.91]                           # a text no name was made of stands on the other side
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_an_open_line_across_two_spaces_parts_each_by_the_opening_it_has_there(order):
+    """A line 5 m long past the end of a wall that comes down to it: 3 m open on one side of that wall, 1.9 m on the other, where doors may stand."""
+    model, _ = held(*ring(5, 3), (3.0, 3.1, 1.5, 3))
+    lines = [ClosingLine((0, 1.5), (5, 1.5), "open", "G1")]
+    done = open_lines(list(model.walls.values())[::order], lines, (), print_at((1, 0.5, 7.5), (1, 2.5, 4.5), (4, 2.5, 2.85)))
+    assert sorted(areas(done)) == [2.85, 12.0]
+
+
+def test_an_open_space_never_runs_out_through_a_missing_wall():
+    """No wall on the right, and an open line stands there: outside is no space of ours, so that line stays."""
+    model, _ = held((-0.1, 3.1, -0.1, 0), (-0.1, 3.1, 3, 3.1), (-0.1, 0, 0, 3), (0, 0.9, 1.5, 1.6))
+    lines = [ClosingLine((0.9, 1.55), (3, 1.55), "open", "G1"), ClosingLine((3, 0), (3, 3), "open", "G2")]
+    done = open_lines(list(model.walls.values()), lines, (), print_at((2, 0.5, 4.61), (2, 2.5, 4.3)))
+    assert areas(done) == [8.91] and any(e.kind == "open" and round(e.start[0], 3) == round(e.end[0], 3) == 3 for e in done.regions[0].loops[0])
 
 
 def test_a_named_cupboard_behind_a_gap_no_wider_than_its_doors_stays_a_room():
@@ -201,23 +238,23 @@ def test_a_bay_with_a_line_at_each_end_of_it_loses_both():
 
 def test_only_the_stretch_beside_that_room_goes():
     """The line crosses the room and a corridor behind a wall that stops short of it: past the crossing line it stays."""
-    model, _ = held(*ring(6, 3), (0, 1.0, 1.5, 1.6))
+    model, _ = held(*ring(2.8, 3), (0, 1.0, 1.5, 1.6))
     walls = list(model.walls.values())
-    lines = [*opened(model), ClosingLine((3, 0), (3, 3), "open")]
-    names = print_at((2, 0.5, 8.9), (5, 0.5, 4.65), (5, 2.5, 4.35))
-    assert [round(r.area, 2) for r in empty_regions(walls, lines)] == [4.6, 4.65, 4.3, 4.35]
+    lines = [*opened(model), ClosingLine((1.9, 0), (1.9, 3), "assumed")]
+    names = print_at((1.5, 0.5, 5.6), (2.5, 0.5, 1.4), (2.5, 2.5, 1.3))
+    assert [round(r.area, 2) for r in empty_regions(walls, lines)] == [2.9, 1.4, 2.71, 1.3]
     done = open_lines(walls, lines, (), names)
-    assert sorted(areas(done)) == [4.35, 4.65, 8.9]
+    assert sorted(areas(done)) == [1.3, 1.4, 5.6]
 
 
 @pytest.mark.parametrize("lean", [n / 700 for n in range(1, 60)])
 def test_a_stretch_that_stays_still_parts_its_rooms_where_the_lines_lean(lean):
-    model, _ = held(*ring(6, 3), (0, 1.0, 1.5, 1.6))
+    model, _ = held(*ring(2.8, 3), (0, 1.0, 1.5, 1.6))
     walls = list(model.walls.values())
-    lines = [ClosingLine((1.0, 1.55), (6, 1.55 + lean), "open"), ClosingLine((3 + lean, 0), (3 - lean / 3, 3), "open")]
+    lines = [ClosingLine((1.0, 1.55), (2.8, 1.55 + lean), "open"), ClosingLine((1.9 + lean, 0), (1.9 - lean / 3, 3), "assumed")]
     before = empty_regions(walls, lines)
-    whole = sum(region_at(before, p).area for p in ((2, 0.5), (2, 2.7)))
-    done = open_lines(walls, lines, (), print_at((2, 0.5, whole), (5, 0.5, 1.0), (5, 2.7, 1.0)))
+    whole = sum(region_at(before, p).area for p in ((1.5, 0.5), (1.5, 2.7)))
+    done = open_lines(walls, lines, (), print_at((1.5, 0.5, whole), (2.5, 0.5, 1.0), (2.5, 2.7, 1.0)))
     assert len(done.gone) == 1 and len(done.regions) == 3
 
 

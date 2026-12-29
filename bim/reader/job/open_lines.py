@@ -49,7 +49,7 @@ class Split:
 
 @dataclass(frozen=True)
 class Opened:
-    """`gone`: the stretches of lines taken away. `joined`: those of them that no printed area proves (W1.336)."""
+    """`gone`: the stretches of lines taken away. `joined`: those of them that no printed area proves (W1.336, W1.349)."""
     regions: tuple[Region, ...]
     gone: tuple[Line, ...]
     joined: tuple[Line, ...] = ()
@@ -60,7 +60,7 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
     """The spaces between the walls, once each line of ours that cuts a room is taken away there. `lines`: drawn by code from a wall's
     end; `standing`: those that something on the paper stands for, never taken.
     First what the sheet proves: the room alone does not fit its printed area, it and a nameless piece together do, and neither has
-    another it would fit with. Then what no print says (W1.336): `_loose`."""
+    another it would fit with. Then what no print settles (W1.336, W1.349): `_loose`."""
     lines, standing, gone, joined = list(lines), list(standing), [], []
     while True:
         regions = empty_regions(walls, [*lines, *standing], piers)
@@ -87,19 +87,19 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
 
 
 def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[Wall], lines: Sequence[ClosingLine]) -> tuple[int, int] | None:
-    """Two spaces with nothing between them but a line of ours that closes no opening in a wall, and no area printed for either: one of
-    them has no name and nothing in it that could be one, or both have a name and the line is longer than any door is wide. A nameless space beside a room that is short
-    of its printed area may be that room's: it stays."""
+    """Two spaces with nothing between them but a line of ours that closes no opening in a wall. Where the AI calls it open and what the two
+    share of it is wider than any door, it never parts them, whatever is printed on either side (W1.349): a space ends at walls. Any other line goes only where no area
+    is printed for either, and one of them has no name and nothing in it that could be one. A nameless space beside a room that is short
+    of its printed area may be that room's: there it stays."""
     loose = [c for c in lines if not in_a_wall(c, walls)]
-    beside = [[(k, c) for k, o in enumerate(regions) if k != i for c, _ in _shared(r, o, loose)] for i, r in enumerate(regions)]
+    beside = [[(k, c, math.dist(*s)) for k, o in enumerate(regions) if k != i for c, s in _shared(r, o, loose)] for i, r in enumerate(regions)]
     short = [s.area is not None and r.area < s.area and not fits(r.area, s.area) for r, s in zip(regions, said, strict=True)]
     for i, near in enumerate(beside):
-        for k, c in near:
+        for k, c, wide in near:
+            if c.kind == "open" and wide > DOORS_M + FIT_M:
+                return i, k
             nameless = [n for n in (i, k) if not said[n].names and not said[n].other]
-            if said[i].area is not None or said[k].area is not None or any(short[m] for n in nameless for m, _ in beside[n]):
-                continue
-            wide = c.kind == "open" and math.dist(c.start, c.end) > DOORS_M
-            if nameless or (wide and said[i].names and said[k].names):
+            if nameless and said[i].area is None and said[k].area is None and not any(short[m] for n in nameless for m, *_ in beside[n]):
                 return i, k
     return None
 
