@@ -211,10 +211,10 @@ def test_a_room_with_a_void_and_another_area_printed_is_still_held():
 
 
 @pytest.mark.parametrize("said", ["two", None])
-def test_a_space_with_a_void_parted_by_an_answer_is_not_called_measured(said):
+def test_a_space_with_a_void_parted_by_an_answer_is_as_sure_as_the_answer(said):
     m, _ = lines(readings(ground=_void_in(d.ground(), "R1")), (ask(4, ak.SPLIT, "two", rooms=((G, "Kitchen"),), corner=(2.1, 3.9), answer=said),))
     halves = [r for r in m.rooms.values() if "question 4" in r.source.how]
-    assert len(halves) == 2 and {r.outline_basis for r in halves} == {Basis.ASSUMED}
+    assert len(halves) == 2 and {r.outline_basis for r in halves} == {Basis.SAID if said else Basis.ASSUMED}
 
 
 def test_the_stair_is_not_looked_for_in_a_house_of_one_storey():

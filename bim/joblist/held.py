@@ -252,7 +252,7 @@ def _one_room_a_name(r: Reading, asks: Sequence[ak.Ask]) -> None:
 def _changed(r: Reading, h: Held) -> tuple[dict, list[tuple[str, str]], dict[str, tuple[str, ...]]]:
     """The reading with its bays put in, the walls an answer took out gone, and an open space parted where the estimator said; what could not be; and the
     rooms that stand where each such wall did."""
-    a, lost = r.answers, []
+    a, lost = _void_apart(r.answers), []
     for b in (x for x in r.seen if isinstance(x, eye.Bay)):
         new = eye.with_bay(a, b)
         a = new or a
@@ -265,6 +265,14 @@ def _changed(r: Reading, h: Held) -> tuple[dict, list[tuple[str, str]], dict[str
             a = new or a
             lost += [] if new else [("no_effect", f"We could not part this space where question {x.number} says: it is still one line.")]
     return a, lost, now.into
+
+
+def _void_apart(a: dict) -> dict:
+    """The reading with each room that is assumed for a void in it, and for nothing else, as sure as its walls: the list asks about the void by itself (`_printed`).
+    Done before any answer parts or joins a space. One whose printed area says otherwise stays assumed: the sheet may print the floor without the void."""
+    alone = {v["space"] for v in a.get("voids", ()) if v["alone"]}
+    return {**a, "rooms": {i: {**x, "outline_basis": Basis.CALCULATED.value} if x["region"] in alone and (
+        not x["printed_m2"] or abs(x["outline_m2"] - x["printed_m2"]) / x["printed_m2"] * 100 <= AREA_PCT) else x for i, x in a["rooms"].items()}}
 
 
 def _heights_again(a: dict, highs: dict[str, eye.Height]) -> dict[str, eye.Height]:
@@ -357,15 +365,11 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         both = x.get("printed_whole", (None, 0))
         if both[0] and abs(both[1] - both[0]) / both[0] * 100 > AREA_PCT:
             about.append(("two_parts", text("two_parts", *(f"{v:.2f}" for v in both))))
-        # assumed for a void in it alone: its walls are as sure as measured, and `_printed` asks about the void. Not where an answer parted it, nor where the
-        # sheet prints another area
-        void = next((v for v in a.get("voids", ()) if v["space"] == region[i]), None)
-        whole = void and void["alone"] and x["region"] == region[i] and (not x["printed_m2"] or abs(x["outline_m2"] - x["printed_m2"]) / x["printed_m2"] * 100 <= AREA_PCT)
-        known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else Basis.CALCULATED if whole else Basis(x["outline_basis"])
+        known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else Basis(x["outline_basis"])
         unsure = by.text if by else None
         if known is Basis.ASSUMED and not (by and by.waits):
             unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
-            if unsure is None and void:
+            if unsure is None and {v["space"] for v in a.get("voids", ())} & {region[i], *(p["region"] for p in x.get("parts", {}).values())}:
                 unsure = text("void_in")
             elif unsure is None:
                 about.append(("side", unsure := text("side")))
