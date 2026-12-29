@@ -55,7 +55,7 @@ flowchart TB
 6. A guess (`assumed`) must have a question on that line. So does a quantity scaled from a drawing whose scale was
    not checked. Nothing may be `scaled` from a drawing marked `no_scale`: that is an error even with a question. Use
    `assumed`, with a question. **`do_not_scale` is no bar** ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)):
-   such a sheet is measured like any other. Not built: the code still refuses it, as `no_scale` (P375).
+   such a sheet is measured like any other. (`review.NO_SCALE`, W1.334).
 7. Step 1 writes version 1. Builder lines, changes, notes and answers belong to version 2 or later.
    A builder may change a line's description, quantity, unit, how measured, basis, or remove it. Nothing else
    changes in v0 (parking lot P6).
@@ -79,7 +79,6 @@ No (W1.317, P320). What [the draft](draft.md) says and v0 has no place for:
 | the ids of the elements a line was read from | no field, and extra fields are refused |
 | a line listed apart, in no total | no field |
 | doubts that change no number, or wait for an answer | a question is on a line or not; it does not say what it can change |
-| lengths off a sheet marked "do not scale" | refused (P375) |
 
 And v0 wants what the draft does not have: each drawing's sha256, page count, revision and scale check, and four marks of confidence for each section that applies.
 
