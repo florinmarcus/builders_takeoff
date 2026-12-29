@@ -113,7 +113,7 @@ flowchart TD
 ```
 
 - **Its own part:** between two numbers the words are parted at a comma or its like. With none, a text that starts with a number has its words after each number, and one that ends with a number has them
-  before it. Else nobody can say: the words are in doubt for both. In "2400 floor to ceiling, 2700 floor to floor" the 2400 is taken and the 2700 refused.
+  before it. Else nobody can say whose they are. Where no comma parts them, what they deny they deny for both. In "2400 floor to ceiling, 2700 floor to floor" the 2400 is taken and the 2700 refused.
 - **A limit is never a measurement**, whatever ceiling word stands with it, and goes into no sum and no storey's level either: min, max, at least, not less than, up to, "2300+", "2400 to 2700". It is the number's that it touches: in
   "ceiling 2400, min 2000 headroom" only the 2000 is a limit. One that touches no number and names no other thing counts for the whole text ("Minimum heights: ..."). "30 min" is a fire rating.
 - **Another thing:** joist, rafter, truss, beam, purlin, slab, SSL, top of steel, floor to floor however it is written ("F.F.L. - F.F.L.", "ground to first"), storey height, a stair's rise, headroom, a head, sill, lintel, plate, eaves, ridge or parapet. A ceiling word does not clear it: "ceiling joists" is a joist. In a text whose own words for the number name nothing, such a word anywhere denies it.

@@ -317,6 +317,22 @@ def test_every_limit_word_counts_with_every_way_to_write_the_number(number):
     assert [t for t in texts if "limit" not in says(t, 2.3)] == []
 
 
+CEILINGS_WORDS = ("floor to ceiling", "F.F.L. to F.C.L.", "FFL / clg. ht.")
+BETWEEN = (" ", ", ", " / ", " and ", " - ", ". ")
+
+
+@pytest.mark.parametrize("wrong", [*FLOOR_TO_FLOOR, "headroom", "u/s of joists", "SSL to slab", "door head", "to wall plate", "MIN", "at least", "max."])
+def test_of_two_numbers_in_one_text_the_wrong_one_is_never_taken(wrong):
+    """The wrong words before, after or on both sides of their number, and a ceiling's height before or after it, however the two are parted."""
+    taken = []
+    for good in CEILINGS_WORDS:
+        for sep in BETWEEN:
+            for w in (f"{wrong} 2700", f"2700 {wrong}", f"ceiling zone 2700 {wrong}", f"{wrong} 2700 ceiling"):
+                for g in (f"{good} 2400", f"2400 {good}", "2400"):
+                    taken += [t for t in (f"{w}{sep}{g}", f"{g}{sep}{w}") if says(t, 2.7) == ""]
+    assert taken[:9] == []
+
+
 @pytest.mark.parametrize("low, high", [("2.4", "2.7m"), ("2.4", "2.7 m"), ("2.4m", "2.7m"), ("2.40", "2.70"), ("2.4", "2700"), ("2400", "2700"), ("2400", "2700mm"), ("2,400", "2,700"), ("2400mm", "2700mm"), ("2", "2.7m"), ("2.4", "2.700")])
 @pytest.mark.parametrize("range_", ["{} to {}", "{} - {}", "{} \u2013 {}", "{} or {}", "{} / {}", "between {} and {}", "from {} up to {}", "{}...{}", "{} ~ {}"])
 def test_every_range_counts_with_every_way_to_write_its_numbers(range_, low, high):

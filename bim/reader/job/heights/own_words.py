@@ -10,9 +10,10 @@ from bim.reader.job.heights.printed import CEILING_WORD, NUMBER, UNIT, PrintedNu
 
 FLOOR = r"(?:floors?|flr|fl|f\.?f\.?l|storeys?)(?![a-z])\.?"                      # with its full stop: "F.F.L."
 LEVEL = r"(?:\s+(?:levels?|lvl|finish)(?![a-z])\.?)?"                           # "floor level", "floor finish"
+CEILING = r"(?:ceil|clg|f\.?c\.?l)"
 STOREY = r"(?:ground|first|second|third|gf|ff|sf|level(?:\s*\d+)?)(?:\s+floor)?"
-FLOOR_TO_FLOOR = (rf"\b{FLOOR}{LEVEL}[\s-]*to[\s-]+(?:(?!ceil|clg|fcl)[\w/.]+\s+){{0,3}}{FLOOR}"                                          # "floor level to first floor level"
-                  rf"|\b(floors?|flr|fl|f\.?f\.?l)(?![a-z])\.?{LEVEL}\s*[-–/]\s*(?:finished\s+)?\1(?![a-z])\.?(?!{LEVEL}\s*(?:to\b|[-–/]))"      # "FFL - FFL", not "ground floor - floor to ceiling"
+FLOOR_TO_FLOOR = (rf"\b{FLOOR}{LEVEL}[\s-]*to[\s-]+(?:(?!{CEILING})\w[\w/.]*\s+){{0,3}}{FLOOR}"                                          # "floor level to first floor level"
+                  rf"|\b(floors?|flr|fl|f\.?f\.?l)(?![a-z])\.?{LEVEL}\s*[-–/]\s*(?:finished\s+)?\1(?![a-z])\.?(?!{LEVEL}(?:\s*to\b|[-–/]{CEILING}))"      # "FFL - FFL", not "ground floor - floor to ceiling"
                   rf"|\b{STOREY}{LEVEL}\s*(?:to|[-–])\s*(?:next\s+)?{STOREY}\b|\bstorey\s+height\b|\bf\s?[2/]\s?f\b")
 OTHER_THING = re.compile(r"\brise\b|\bjoists?\b|\brafters?\b|\bpurlins?\b|\bbeams?\b|\btruss(?:es)?\b|\bs\.?s\.?l\b|\bt\.?o\.?s\b|\bslabs?\b|\bhead(?:s|room)?\b|\b(?:wall\s?)?plates?\b|\bridges?\b|\beaves\b|\bparapets?\b"
                          rf"|\b[sc]ills?\b|\blintels?\b|{FLOOR_TO_FLOOR}", re.IGNORECASE)      # a height with such a word is not floor to ceiling
@@ -154,7 +155,7 @@ def _lengths(text: str) -> list[tuple[tuple[float, ...], int, int]]:
 
 def _divide(a: _Number, b: _Number, gap: str, limit: re.Pattern, lead: bool, tail: bool) -> None:
     """Whose are the words between two numbers? A limit is the number's that it touches; then a comma or its like parts them; without one, a text that starts
-    with a number has its words after each number, and one that ends with a number before it; else they are in doubt, and count for both."""
+    with a number has its words after each number, and one that ends with a number before it. But what they deny there, they deny for both."""
     joined = RANGE.fullmatch(gap) or (gap.strip().lower() == "and" and re.search(rf"\bbetween\s*{HERE}\s*$", a.own, re.IGNORECASE))
     if joined and not set(a.metres) & set(b.metres):
         a.limited = b.limited = True
@@ -165,12 +166,11 @@ def _divide(a: _Number, b: _Number, gap: str, limit: re.Pattern, lead: bool, tai
     b.limited |= bool(before)
     start, end = after.end() if after else 0, before.start() if before else len(gap)
     words = gap[start:end] if start < end else ""
-    if parts := list(APART.finditer(words)):
+    held = [m.span() for m in OTHER_THING.finditer(words)]      # "F.F.L. to F.F.L." is one phrase: its full stops part nothing
+    if parts := [m for m in APART.finditer(words) if not any(lo <= m.start() < hi for lo, hi in held)]:
         mine, doubt, others = words[:parts[0].start()], words[parts[0].end():parts[-1].start()], words[parts[-1].end():]
-    elif lead == tail:
-        mine, doubt, others = "", words, ""
     else:
-        mine, doubt, others = (words, "", "") if tail else ("", "", words)
+        mine, doubt, others = words if tail and not lead else "", words, words if lead and not tail else ""
     a.own += " " + mine
     b.own = others + HERE
     a.doubtful += " " + doubt
