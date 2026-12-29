@@ -11,6 +11,7 @@ import pytest
 from bim.bimmodel import Source
 from bim.draft import sections as se
 from bim.draft import takeoff as dr
+from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import doubts as db
@@ -18,7 +19,9 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs, nrm
 from tests import joblist_house as d
+from tests.test_joblist_answers import random_house, read, run
 from tests.test_joblist_doubts import NO_WIDTH, F, G, ask, random_storey
+from tests.test_joblist_no_wall import NO, across, nothing_left_of, with_false_wall
 
 HIGH = eye.Height(2.4, Source("S-1", 1, "read by eye: ceiling height 2400"), (), False)
 
@@ -104,6 +107,40 @@ def test_every_line_is_once_in_the_draft_and_no_doubt_is_lost_on_a_house_drawn_a
         assert (x.state in (dr.IN_DOUBT, dr.WAITS)) == bool(x.doubts), x.description
 
 
+def the_whole_draft(work):
+    """The draft of a list made with answers; every mark of this page holds on it."""
+    held, got = work.both[0], work.lines
+    draft = dr.draft(got, needs.not_measured(got, held.model.storeys) + needs.left_out(held), held.doubts)
+    the_same_numbers(got, draft)
+    assert len({x.key for x in got}) == len(got) and lost(held, got, draft) == set()
+    return draft
+
+
+def test_a_house_with_a_wall_said_to_be_none_gives_a_draft_with_every_line_once():
+    """W1.327. The false wall is in no line, the room it cut is one line of 5.0 x 6.0 m, and "not measured" says that it was left out."""
+    reading = read(across(), d.doors(d.door(1, "P", (5.05, 1.0))), seen=(HIGH,))
+    was, now = the_whole_draft(run(reading)), the_whole_draft(run(reading, said=NO))
+    landing, = [x for x in now.lines if x.line.item == li.FLOOR and x.line.what == "Landing"]
+    assert landing.line.quantity == pytest.approx(30.0) and "no wall" in landing.how and landing.ref.startswith("28.")
+    assert "Room with no name read" in {x.line.what for x in was.lines} and "Room with no name read" not in {x.line.what for x in now.lines}
+    assert sum(x.line.quantity for x in was.lines if x.line.item == li.INSIDE_WALL) == pytest.approx(sum(x.line.quantity for x in now.lines if x.line.item == li.INSIDE_WALL) + 5.0)
+    assert [x.name for x in now.not_measured if "wall left out" in x.name] == ["A wall left out by your answer"]
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_every_line_is_once_in_the_draft_after_a_wall_said_to_be_none_on_a_house_drawn_at_random(seed):
+    by, a = random.Random(seed), None
+    while a is None:                                          # until a house has a room long enough for the false wall
+        pair, asks = random_house(by)
+        seat = by.getrandbits(32)
+        a, b = (with_false_wall(x[0].answers, random.Random(seat)) for x in pair)
+    pair[0][0], pair[1][0] = replace(pair[0][0], answers=a), replace(pair[1][0], answers=b)
+    work = an.work(pair, asks, (), NO)
+    draft = the_whole_draft(work)
+    assert nothing_left_of(work)
+    assert "A wall left out by your answer" in {x.name for x in draft.not_measured}
+
+
 def test_a_line_without_a_source_a_measure_or_a_basis_is_refused():
     got, _ = drafted(small())
     known = next(x for x in got if x.basis is not li.Basis.ASSUMED and not x.doubts)
@@ -178,13 +215,24 @@ def test_the_groups_stand_in_the_order_of_the_sections_and_the_unsettled_last():
     _, draft = drafted(small())
     assert [g.section for g in draft.groups] == [24, 28, None]
     assert {x.line.item for x in draft.groups[0].lines} == {li.INSIDE_DOOR, li.OUTSIDE_DOOR}
-    assert {x.line.item for x in draft.groups[1].lines} == {li.FLOOR, li.ROOM_WALLS}
+    assert list(dict.fromkeys(x.line.item for x in draft.groups[1].lines)) == [li.FLOOR, li.DOORWAY, li.ROOM_WALLS]      # the floor's two lines stand together
     assert draft.groups[-1].title == "Section not settled" and [x.ref for x in draft.groups[0].lines] == ["24.1", "24.2"]
 
 
 def test_the_table_knows_every_item_of_the_list_and_says_why_one_is_not_settled():
-    assert set(se.ITEMS) == {*db.ROOM, *db.DOORS, *db.WALLS, *db.AREAS}
+    assert set(se.ITEMS) == {*db.ROOM, *db.A_DOOR, *db.WALLS, *db.AREAS}
     assert all(x.section in se.NAMES if x.section else x.note for x in se.ITEMS.values())
+
+
+def test_the_floor_in_the_doorways_stands_with_the_floors_and_is_in_no_total():
+    """W1.327. One door, 0.9 m of hole in a wall 0.1 m thick: 0.09 m2."""
+    _, draft = drafted(small())
+    line, = [x for x in draft.lines if x.line.item == li.DOORWAY]
+    assert line.ref.startswith("28.") and line.line.quantity == pytest.approx(0.9 * 0.1) and not line.is_total
+    assert "no total" in line.how and "no total" in se.ITEMS[li.DOORWAY].note and line.sheets == ("P-1, page 1",)
+    floors = [x for x in draft.lines if x.line.item == li.FLOOR]
+    house = next(x for x in floors if x.line.storey == li.HOUSE)
+    assert house.line.quantity == pytest.approx(sum(x.line.quantity for x in floors if not x.is_total))
 
 
 def test_an_item_the_table_does_not_know_is_shown_and_not_forced():

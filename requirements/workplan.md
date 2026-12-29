@@ -103,7 +103,7 @@ becomes a question.
 | W1.315 | A door the schedule names and the plan shows no swing for, offered at its tag (after W1.314) | developer | stopped by its own mark (29 Dec): 4 of 7 marked places offered, 5 were needed; PR #237 closed, not merged |
 | W1.317 | The draft take-off, laid out for an estimator | developer | stopped (29 Dec) at two "fix first"; W1.322 in its place |
 | W1.318 | Windows and outside doors, found in the outside walls and not by counting tags | developer | stopped (29 Dec) at two "fix first"; W1.325 in its place |
-| W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) | developer | stopped (29 Dec) at two "fix first"; W1.327 in its place |
+| W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) ([brief](briefs/W1.319.md)) | developer | stopped (29 Dec) at two "fix first"; W1.327 carries it on |
 | W1.320 | The stair and its opening, found on the plan (P321) | developer | stopped by its own mark (29 Dec): 20 of 23 flights found, 12 of 18 outlines within 10%, twice; W1.326 tries another way |
 | W1.321 | [Blind test](../architecture/design/evals.md#which-jobs-may-we-tune-on) of the drawing reader on eight unseen new houses, beside the five known ones, code frozen | reviewer | running (29 Dec): the rehearsal is done, the marks are locked |
 | W1.322 | W1.317's step with no doubt lost | developer | running (29 Dec) |
@@ -111,7 +111,7 @@ becomes a question.
 | W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | done (29 Dec): PR #240 |
 | W1.325 | W1.318's openings, its open review points mended: 148 of 156 held on five known houses, the mark is 95% | developer | running (29 Dec) |
 | W1.326 | Stairs, second way: code finds the stair, the AI says by id what its lines are, code measures (ADR 0143) ([brief](briefs/W1.326.md)) | developer | written (29 Dec): all four marks hold in two readings on five known houses, [the numbers](../architecture/results/inside.md#result-of-the-stairs); waits for the manager, then a test on new houses (P430) |
-| W1.327 | W1.319's two parts, one open fault mended | developer | running (29 Dec) |
+| W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |
 | W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
 | W1.329 | The six steps say where we are | manager | this change (29 Dec) |
 | W1.330 | The roof, third way: join the pieces of a side, an id for every line, the pitch off any sheet (P354, P355) | developer | started (29 Dec) |

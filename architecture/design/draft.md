@@ -1,4 +1,4 @@
-# The draft take-off: the list by work section, as one workbook (W1.317, W1.322)
+# The draft take-off: the list by work section, as one workbook (W1.317, W1.322, W1.327)
 
 **Purpose:** the last step of the route. It takes [the list of a job](quantities.md) and gives an estimator lines grouped by NRM 2 work section, what is not measured, and what is still asked.
 
@@ -38,6 +38,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 |---|---|---|
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
+| Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
@@ -89,7 +90,7 @@ It holds the firm's job, so it is written outside git. `proto/w1272/house.py` wr
 
 ## Tests
 
-`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums, doubts lost 0), a third of them with a wall that is all door, whose area less its opening is 0 or a speck; a line refused; no zero; the table against the list's items; the order; the workbook read back.
+`tests/test_draft.py`: the marks on 40 houses drawn at random (each line once, same number and unit, equal sums, doubts lost 0), a third of them with a wall that is all door, whose area less its opening is 0 or a speck; the same marks on 20 more with [a wall said to be none](questions.md#a-wall-that-is-none), and on one drawn by hand; a line refused; no zero; the table against the list's items; the order; the workbook read back.
 
 ## Code map
 
