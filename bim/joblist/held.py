@@ -348,8 +348,9 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
             one = one if whole and not other else None
         door, head = max(((x, _door_head(x, one)) for x in doors.get(i, ())), key=lambda x: x[1], default=(None, 0.0)) if one else (None, 0.0)
         if head:
-            over = f", and higher than the storey, {tallest:.3f} m: the wall has no area yet" if head > tallest + rules.EPS else ": the wall goes up to the door for now"
-            lifted[i] = f"door {door['mark'] or 'with no tag'}, {head:.3f} m, under a ceiling of {one:.3f} m{' read on one side only' if blank else ''}{over}"
+            over = head > tallest + rules.EPS
+            then = f", and higher than the storey, {tallest:.3f} m: the wall has no area yet" if over else ": the wall goes up to the door for now"
+            lifted[i] = f"door {door['mark'] or 'with no tag'}, {head:.3f} m, under a ceiling of {one:.3f} m{' read on one side only' if blank else ''}{then}"
             one = None if over else head
         if one:
             words = f"{pl.wall_group(_thick(w))}, between {_called(blank)} with no height, and {_called(known)}, {one:.3f} m" if blank and not head else ""
