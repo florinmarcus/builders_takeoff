@@ -229,6 +229,8 @@ be checked and was not is a fault, and `stated` is left only for drawings with n
 - **Plans at different scales** (a ground plan at 1:50, an upper plan at 1:100) are no trouble: everything after
   this step is in sheet metres.
 
+Before the scale, `proto/w1232/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
+
 <a id="page-scale"></a>
 ### A printed scale holds for its paper (built, W1.310)
 
