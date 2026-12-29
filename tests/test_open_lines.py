@@ -1,6 +1,8 @@
 """How far an "open between rooms" line goes, and edges that lie along a wall (W1.244, P280). Made-up plans in metres."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from bim.bimmodel import Basis, BimModel, RoomIn, Source, StoreyIn, Value, WallIn
@@ -83,10 +85,78 @@ def test_a_room_that_fits_its_print_alone_keeps_its_line():
     assert areas(done) == [4.6, 4.3] and done.gone == ()
 
 
-def test_nothing_printed_proves_nothing():
+def test_a_nib_cuts_no_room_that_prints_one_name():
+    """W1.336: nothing stands on the line, and nothing is printed on its other side."""
     model, _ = held(*ring(3, 3), NIB)
     done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, None)))
+    assert areas(done) == [8.9] and len(done.gone) == 1 and done.joined == done.gone
+
+
+@pytest.mark.parametrize("kind", ["open", "other", "assumed"])
+def test_whatever_the_line_is_called_a_nib_cuts_no_room_that_prints_one_name(kind):
+    model, _ = held(*ring(3, 3), NIB)
+    lines = [ClosingLine(c.start, c.end, kind, c.id) for c in opened(model)]
+    assert areas(open_lines(list(model.walls.values()), lines, (), print_at((2, 0.5, None)))) == [8.9]
+
+
+def test_a_text_or_an_area_with_no_name_may_be_a_room_so_the_line_stays():
+    model, _ = held(*ring(3, 3), NIB)
+    names = print_at((2, 0.5, None))
+    done = open_lines(list(model.walls.values()), opened(model), (), lambda r: replace(names(r), other=g.point_in((2, 2.5), r.points)))
     assert areas(done) == [4.6, 4.3] and done.gone == ()
+
+
+def test_an_opening_in_a_wall_keeps_its_line():
+    model, _ = held(*ring(3, 3), (0, 1.0, 1.5, 1.6), (2.0, 3.0, 1.5, 1.6))
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, None)))
+    assert areas(done) == [4.55, 4.25]
+    assert done.gone == ()
+
+
+def test_a_hole_wider_than_two_door_leaves_is_no_opening_in_a_wall():
+    model, _ = held(*ring(5, 3), (0, 1.0, 1.5, 1.6), (3.5, 5.0, 1.5, 1.6))
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, None)))
+    assert areas(done) == [14.75]
+
+
+def test_two_named_rooms_with_nothing_between_them_are_one_space():
+    model, _ = held(*ring(3, 3), (0, 0.9, 1.5, 1.6))
+    walls, names = list(model.walls.values()), print_at((2, 0.5, None), (2, 2.5, None))
+    assert areas(open_lines(walls, opened(model), (), names)) == [8.91]
+    unsure = [ClosingLine(c.start, c.end, "assumed") for c in opened(model)]        # the AI does not say they are open to each other
+    assert areas(open_lines(walls, unsure, (), names)) == [4.61, 4.3]
+    assert areas(open_lines(walls, opened(model), (), print_at((2, 0.5, 4.6), (2, 2.5, None)))) == [4.61, 4.3]
+
+
+def test_a_named_cupboard_behind_a_gap_no_wider_than_its_doors_stays_a_room():
+    """The front of the cupboard was not read: from its one nib to the wall there is room for doors."""
+    model, _ = held(*ring(3, 3), (0, 1.2, 1.5, 1.6))
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, None), (2, 2.5, None)))
+    assert areas(done) == [4.59, 4.29] and done.gone == ()
+
+
+def test_a_nameless_space_beside_a_room_short_of_its_print_goes_to_no_other():
+    model, _ = held(*ring(3, 6), (0, 1.0, 2, 2.1), (0, 1.0, 3.9, 4))
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 9.0), (2, 5.5, None)))
+    assert areas(done) == [6.1, 5.6, 6.1] and done.gone == ()
+
+
+@pytest.mark.parametrize("printed", [None, 2.0])
+def test_only_the_stretch_two_spaces_share_goes_not_the_one_beside_a_third(printed):
+    """An upright wall ends short of a line that runs right across. The upright's own line goes on over it, so the space below sees one
+    long edge, with two spaces behind it: the nameless one joins, the named one with an area printed does not."""
+    model, _ = held(*ring(4, 3), (2.4, 2.5, 1.7, 3))
+    walls = list(model.walls.values())
+    lines = [ClosingLine((0, 1.5), (4, 1.5), "open", "G1"), ClosingLine((2.45, 1.7), (2.45, 0), "open", "G2")]
+    done = open_lines(walls, lines, (), print_at((3, 2.5, printed or 2.3)))
+    assert sorted(areas(done)) == [2.26, 9.61]
+
+
+def test_a_glass_screen_drawn_there_is_never_taken():
+    model, _ = held(*ring(3, 3))
+    screen = [ClosingLine((0, 1.5), (3, 1.5), "other", "S1")]
+    done = open_lines(list(model.walls.values()), [], (), print_at((2, 0.5, None)), screen)
+    assert areas(done) == [4.5, 4.5] and done.gone == ()
 
 
 def test_a_space_that_does_not_make_the_room_whole_stays_apart():
@@ -178,7 +248,7 @@ def test_edges_that_lie_along_no_wall_are_left_as_they_are():
 
 def split_up(model, lines, says):
     walls = list(model.walls.values())
-    regions = open_lines(walls, lines, (), says).regions
+    regions = empty_regions(walls, lines)
     return splits(regions, [along_walls(r.loops, walls) for r in regions], walls, says)
 
 

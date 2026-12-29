@@ -17,16 +17,21 @@ from bim.bimmodel.regions import (
     empty_regions,
     region_at,
 )
-from bim.bimmodel.room_rules import AREA_PCT, FIT_M
+from bim.bimmodel.room_rules import AREA_PCT, FIT_M, TOUCH_M
+from bim.bimmodel.rules import PARALLEL_DEG
 
+DOORS_M = 2.0                 # an opening in a wall is no wider than this: two door leaves of 1 m, open
+GAPS = ("open", "other", "assumed")      # the edges a line across a gap makes
 BESIDE_M = 0.01              # this far across an open edge is the space on its other side
 
 
 @dataclass(frozen=True)
 class Printed:
-    """What the sheet prints inside a space: how many names, and the area to check it against, if any."""
+    """What the sheet prints inside a space: how many names, and the area to check it against, if any. `other`: a text or an area
+    stands in it that code could not give to a name, so it may be a room of its own."""
     names: int
     area: float | None = None
+    other: bool = False
 
 
 @dataclass(frozen=True)
@@ -44,19 +49,21 @@ class Split:
 
 @dataclass(frozen=True)
 class Opened:
-    """`gone`: the stretches of open lines taken away."""
+    """`gone`: the stretches of lines taken away. `joined`: those of them that no printed area proves (W1.336)."""
     regions: tuple[Region, ...]
     gone: tuple[Line, ...]
+    joined: tuple[Line, ...] = ()
 
 
 def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Sequence[Pier],
-               printed: Callable[[Region], Printed]) -> Opened:
-    """The spaces between the walls, once each open line that cuts a nameless piece off a room the sheet gives an area for
-    is taken away there. Only the printed area can say so: the room alone does not fit it, the two together do, and neither
-    the room nor the piece has another it would fit with."""
-    lines, gone = list(lines), []
+               printed: Callable[[Region], Printed], standing: Sequence[ClosingLine] = ()) -> Opened:
+    """The spaces between the walls, once each line of ours that cuts a room is taken away there. `lines`: drawn by code from a wall's
+    end; `standing`: those that something on the paper stands for, never taken.
+    First what the sheet proves: the room alone does not fit its printed area, it and a nameless piece together do, and neither has
+    another it would fit with. Then what no print says (W1.336): `_loose`."""
+    lines, standing, gone, joined = list(lines), list(standing), [], []
     while True:
-        regions = empty_regions(walls, lines, piers)
+        regions = empty_regions(walls, [*lines, *standing], piers)
         said = [printed(r) for r in regions]
         whole = []
         for i, r in enumerate(regions):
@@ -67,12 +74,57 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
                       and said[k].names and said[k].area is not None and not fits(regions[k].area, said[k].area)}
             whole += [(i, k) for k in beside if fits(regions[k].area + r.area, said[k].area)]
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
-        if sure is None:
-            return Opened(tuple(regions), tuple(gone))
-        cut = [(e.start, e.end) for loop in regions[sure[0]].loops for e in loop
-               if e.kind == "open" and across(e, regions) == sure[1]]
+        proven = sure is not None
+        if sure is None and (sure := _loose(regions, said, walls, lines)) is None:
+            return Opened(tuple(regions), tuple(gone), tuple(joined))
+        cut = [s for _, s in _shared(regions[sure[0]], regions[sure[1]], lines)]
         gone += cut
+        joined += [] if proven else cut
         lines = [piece for c in lines for piece in _without(c, cut)]
+
+
+def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[Wall], lines: Sequence[ClosingLine]) -> tuple[int, int] | None:
+    """Two spaces with nothing between them but a line of ours that closes no opening in a wall, and no area printed for either: one of
+    them has no name and nothing in it that could be one, or both have a name and the line is longer than any door is wide. A nameless space beside a room that is short
+    of its printed area may be that room's: it stays."""
+    loose = [c for c in lines if not in_a_wall(c, walls)]
+    beside = [[(k, c) for k, o in enumerate(regions) if k != i for c, _ in _shared(r, o, loose)] for i, r in enumerate(regions)]
+    short = [s.area is not None and r.area < s.area and not fits(r.area, s.area) for r, s in zip(regions, said, strict=True)]
+    for i, near in enumerate(beside):
+        for k, c in near:
+            nameless = [n for n in (i, k) if not said[n].names and not said[n].other]
+            if said[i].area is not None or said[k].area is not None or any(short[m] for n in nameless for m, _ in beside[n]):
+                continue
+            wide = c.kind == "open" and math.dist(c.start, c.end) > DOORS_M
+            if nameless or (wide and said[i].names and said[k].names):
+                return i, k
+    return None
+
+
+def _shared(r: Region, o: Region, lines: Sequence[ClosingLine]) -> list[tuple[ClosingLine, Line]]:
+    """The stretches of these lines with one space on one side and the other on the other. One edge of a space may have two spaces behind
+    it, so it is not the edge that counts but what both have of it."""
+    out = []
+    mine, theirs = ([e for e in sum(x.loops, ()) if e.kind in GAPS] for x in (r, o))
+    for c in lines:
+        way = (c.start, c.end)
+        for e, f in ((e, f) for e in mine if _on(e, c) for f in theirs if _on(f, c)):
+            (a0, a1), (b0, b1) = (sorted(_along(p, way) for p in (x.start, x.end)) for x in (e, f))
+            if min(a1, b1) - max(a0, b0) > FIT_M / 10:
+                out.append((c, (_point(way, max(a0, b0)), _point(way, min(a1, b1)))))
+    return out
+
+
+def in_a_wall(line: ClosingLine, walls: Sequence[Wall]) -> bool:
+    """It closes an opening in a wall: no wider than two door leaves, and a wall ends at each end of it that runs its way."""
+    way = (line.start, line.end)
+    return math.dist(*way) <= DOORS_M and all(any(
+        math.dist(p, g.midpoint(w.face_a[at], w.face_b[at])) <= w.thickness and g.angle_between_deg(way, w.face_a) <= PARALLEL_DEG
+        for w in walls for at in (0, 1)) for p in way)
+
+
+def _on(e: Edge, c: ClosingLine) -> bool:
+    return max(g.distance_to_segment(p, (c.start, c.end)) for p in (e.start, e.end)) <= FIT_M / 10
 
 
 def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]]], walls: Sequence[Wall],
@@ -121,8 +173,6 @@ def across(e: Edge, regions: Sequence[Region]) -> int | None:
 def _without(c: ClosingLine, cut: Sequence[Line]) -> list[ClosingLine]:
     """What is left of an open line without the stretches of it that go. An end made by a cut runs on a little, past the line
     or the body it ends on: rounded to the grid it could fall short of it."""
-    if c.kind != "open":
-        return [c]
     n, on = math.dist(c.start, c.end), []
     for s in cut:
         if max(g.distance_to_line(p, (c.start, c.end)) for p in s) <= FIT_M / 10:
@@ -141,12 +191,21 @@ def _without(c: ClosingLine, cut: Sequence[Line]) -> list[ClosingLine]:
 
 
 def along_walls(loops: Sequence[Sequence[Edge]], walls: Sequence[Wall]) -> tuple[tuple[Edge, ...], ...]:
-    """The same outline, no point moved: a stretch of an edge that names no wall, but lies along a held wall's face or end,
-    names that wall."""
+    """The same outline: a stretch of an edge that names no wall, but lies along a held wall's face or end, names that wall. An edge
+    with no length to the BIM model (`TOUCH_M`: two walls' corners rounded to the grid) goes, and the next one starts at its start."""
     sides = [(s, kind, w.id, face) for w in walls for s, kind, face in (
         (w.face_a, "wall", "a"), (w.face_b, "wall", "b"), ((w.face_a[0], w.face_b[0]), "end", None),
         ((w.face_a[1], w.face_b[1]), "end", None))]
-    return tuple(tuple(piece for e in loop for piece in _named(e, sides)) for loop in loops)
+    return tuple(_no_scraps([piece for e in loop for piece in _named(e, sides)]) for loop in loops)
+
+
+def _no_scraps(loop: Sequence[Edge]) -> tuple[Edge, ...]:
+    out = list(loop)
+    while len(out) > 3 and (n := next((n for n, e in enumerate(out) if math.dist(e.start, e.end) <= TOUCH_M), None)) is not None:
+        after = (n + 1) % len(out)
+        out[after] = replace(out[after], start=out[n].start)
+        del out[n]
+    return tuple(out)
 
 
 def _named(e: Edge, sides) -> list[Edge]:
@@ -178,4 +237,4 @@ def _point(line: Line, t: float) -> Pt:
     return (line[0][0] + d[0] / n * t, line[0][1] + d[1] / n * t)
 
 
-__all__ = ["across", "Opened", "Printed", "Split", "along_walls", "open_lines", "splits"]
+__all__ = ["DOORS_M", "across", "Opened", "Printed", "Split", "along_walls", "in_a_wall", "open_lines", "splits"]

@@ -40,13 +40,16 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=()):
-    """`words`: more text on the plan, with its place; `broken`: strips whose faces `drawn` draws, in pieces."""
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves=(), traces=(), gaps="open between rooms"):
+    """`words`: more text on the plan, with its place; `broken`: strips whose faces `drawn` draws, in pieces; `curves`: true curves drawn on the page;
+    `traces`: the AI's inside walls, two rough faces each; `gaps`: its word for every gap."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
     ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
     for a, b in (*ends, *drawn):
         page.draw_line([v * pt for v in paper(a)], [v * pt for v in paper(b)], width=0.3)
+    for c in curves:
+        page.draw_bezier(*([v * pt for v in paper(p)] for p in c), width=0.3)
     for text, at in ((name, (2, 0.6)), *words):
         page.insert_text([v * pt for v in paper(at)], text, fontsize=8)
     pdf.save(tmp_path / "plan.pdf")
@@ -60,10 +63,26 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=()):
                                    "storey": "Ground", "job": "none", "date": "", "plan_box_mm": [50, 50, 300, 260], "not_covered": []})
     put(run / "found.json", {"scale": SCALE, "scale_how": "", "candidates": 0, "texts": [], "new_walls": [], "strips": [
         {"id": i, "finder": "test", "finder_id": i, "face_a": [paper(p) for p in a], "face_b": [paper(p) for p in b]} for i, (a, b) in strips.items()]})
-    put(run / "trace.json", {"H": dict.fromkeys(strips, "outside wall"), "walls": [], "piers": [], "doubts": []})
-    done = subprocess.run([sys.executable, str(BUILD), str(tmp_path / "config.json"), str(run)], capture_output=True, text=True, check=False)
-    assert done.returncode == 0, done.stderr
-    return json.loads((run / "answers.json").read_text())
+    put(run / "trace.json", {"H": dict.fromkeys(strips, "outside wall"), "walls": [
+        {"id": f"T{n}", "side": "inside", "where": "", **{f: [round(v * 10) for p in line for v in paper(p)] for f, line in zip(("face_a", "face_b"), t, strict=True)}}
+        for n, t in enumerate(traces, 1)], "piers": [], "doubts": []})
+    for _ in range(2 if traces else 1):
+        done = subprocess.run([sys.executable, str(BUILD), str(tmp_path / "config.json"), str(run)], capture_output=True, text=True, check=False)
+        assert done.returncode == 0, done.stderr
+        got = json.loads((run / "answers.json").read_text())
+        put(run / "words.json", {"RG": {}, "G": {x["id"]: {"what": gaps, "at": x["start"]} for x in got["gaps"]}})
+    return got
+
+
+def test_a_nib_cuts_no_room_and_the_one_space_is_asked_about(tmp_path):
+    """W1.336: a nib from the left wall, and nothing drawn from its end to the other side."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1))], traces=[nib])
+    room, = got["rooms"].values()
+    assert (room["names"], room["outline_basis"], round(room["outline_m2"], 1)) == (["Bedroom"], "assumed", 19.9)
+    assert len(got["joined_with_nothing_printed"]) == 1
+    asked, = (q for q in got["questions"] if "is held as one space" in q["cause"])
+    assert asked["elements"] == [room["region"]] and "(Bedroom), 19.90 m2" in asked["cause"]
 
 
 def test_a_plain_room_is_sure(tmp_path):

@@ -2,18 +2,18 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for thirteen pieces: the level finders
+openings. **Designed, not built, but for fourteen pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
-([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
+([as built](#faces-on-one-drawn-line), W1.239), **a curved wall as short straight ones** ([as built](#curved-walls), W1.336), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
-their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245, W1.336), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 **a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](#second-space), W1.265), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
 **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240) and **inside doors** ([as built](#inside-doors), W1.254, prototype step). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -34,7 +34,7 @@ because the prototype broke the first one.
    A number is never borrowed from another part of the building. The reader sets `assumed` only on
    what code worked out and marks with a question: the faces of a wall nobody drew ([a wall no finder
    offers](#a-wall-no-finder-offers), not built); the outline of a room with a side code drew across a gap, one that rests on an
-   [open line](#open-lines), a gap left open or a glass screen with no name on one side, or one the printed area disagrees with; a printed door size under a doubt, and a door's foot on the floor
+   [open line](#open-lines) or was made one space where such a line stood, a gap left open or a glass screen with no name on one side, or one the printed area disagrees with; a printed door size under a doubt, and a door's foot on the floor
    ([inside doors](#inside-doors)). It never sets `size_judged` or
    `thickness_judged`: those flags mark a number the AI judged, and here the AI judges none.
 
@@ -45,7 +45,7 @@ for positions. No finder gives every wall, so the AI traces the walls and piers 
 
 | Of a trace | Where the number comes from |
 |---|---|
-| a wall's two faces, so its thickness | drawn lines, always; a face with no line near it: the wall is `not measured` and not offered |
+| a wall's two faces, so its thickness | drawn lines, or [two drawn arcs](#curved-walls), always; a face with no line near it: the wall is `not measured` and not offered |
 | a wall's end | a line drawn across there, or the face of the wall it meets; with neither, **the AI's own end is kept**, and the wall's source says "as traced" |
 | a pier's side | the nearest drawn line; with none, the AI's own; at a held wall, run just into that wall |
 
@@ -369,7 +369,35 @@ flowchart TD
   calls the same, so they are one face to it. Pieces more than 5 mm apart would be two thicknesses, and are never added up. The face
   still lies on one drawn line, never on an average.
 - **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
-  scratch reading. The BIM model holds no curved wall.
+  scratch reading. A face drawn as a curve is on no straight line: [curved walls](#curved-walls).
+
+<a id="curved-walls"></a>
+### Curved walls (built, W1.336)
+
+The AI traces a curved wall as straight stretches end to end. The measuring above looks at straight lines only, so each stretch was `not measured`, and the rooms on
+both sides ran into each other or were cut by a line of ours. Now code tries the drawn arcs. The BIM model still holds straight walls only, so a curved wall is held as
+short straight ones ([ADR 0151](../../decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md)).
+
+```mermaid
+flowchart TD
+    t["the traces that no<br/>straight line gives"] --> c["the page's curves, cut into short pieces:<br/>4 or more end to end, turning one way,<br/>on one circle: its centre"]
+    c --> p{"round one centre: an arc drawn along<br/>more than half of each face, the two<br/>50 to 600 mm apart, 0.5 m round or more?"}
+    p -- "no" --> n["not measured, as before"]
+    p -- "yes" --> g["all traces beside the same two arcs<br/>are one wall, from end to end of what<br/>both arcs draw there, over its openings"]
+    g --> s["cut into equal straight pieces: each leaves<br/>its arc by 5 mm at most, and the next<br/>starts at the same two corners"]
+    s --> e["each end within 1.6 mm on paper of a held wall<br/>runs up to its face; where a straight wall<br/>goes on from the curve, both stop at the two<br/>points where their faces meet"]
+    e --> o["settled and offered as inside or outside<br/>walls, like any trace"]
+```
+
+- **The AI says which wall, the arcs say where.** No number of the trace is kept, its ends neither: a wall ends where one of its two arcs does, or at the wall it meets there.
+- **At its ends** (`run_together`, and `at_faces` in `build.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
+  own drawn line; a corner moves by 1.6 mm on paper at most (`END_MM`). A stub shorter than that reach is no longer cut to nothing at its other end.
+- **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on
+  a curve 2.5 m round that is a piece about 0.3 m long. A room beside the wall is out by less than 0.2% for it.
+- **The numbers are those we had:** 1.2 mm on paper from a rough face and more than half of it drawn (`faces.py`), 50 to 600 mm thick (`THICK_INSIDE_M`), an opening up to a trace's end reach (`END_MM`) is
+  no hole in an arc. New: 4 pieces, 20 degrees, 0.05 mm off the circle, 0.5 m round at the least (a basin or a handrail is tighter): [rules register](rules-register.md).
+- **Limits.** A wall the AI does not trace is not looked for. A wall whose faces are no two circles round one centre is not found (an oval, a wall that swells). A round corner of a straight wall is under four
+  pieces or under half a metre: it stays the straight walls' corner. The length of a curved wall is the sum of its pieces' middle lines, under 0.2% short.
 
 <a id="one-wall-of-layers"></a>
 ### One wall of several layers (built, W1.266, W1.267)
@@ -571,28 +599,37 @@ flowchart TD
 - **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read, and the BIM model refuses to close the storey.
 
 <a id="open-lines"></a>
-### Open lines and edges along a wall (built, W1.244, W1.245)
+### Open lines and edges along a wall (built, W1.244, W1.245, W1.336)
 
-Where the AI says a gap is "open between rooms", code draws a line from the wall's end straight ahead to the next wall. Where the gap is only a nib inside one
-room, that line cuts the room in two, and one half has no name. This shows how code decides. Used today by the rough
+Where a held wall ends free, code draws a line from its end straight ahead to the next wall, and the AI says what stands there. Where the wall is only a nib inside one
+room, that line cuts the room in two. A look at 26 wrong rooms on seven houses beside the paper (W1.336) found ten of them cut so, with nothing on the paper under the line. This shows how code decides. Used today by the rough
 [rooms reading](../results/inside.md#result-of-the-open-lines).
 
 ```mermaid
 flowchart TD
-    line["an open line, cut where the space<br/>on either side of it changes"] --> named{"a space with no printed name on one side,<br/>a named room with a printed area on the other?"}
-    named -- "no" --> stays["the line stays"]
-    named -- "yes" --> alone{"does the named room fit<br/>its printed area alone?"}
-    alone -- "yes" --> stays
-    alone -- "no" --> both{"do the two together fit it,<br/>and has neither another<br/>it would fit with?"}
-    both -- "yes" --> gone["that stretch of the line goes:<br/>one room"]
-    both -- "no" --> stays
+    line["a line of ours at a gap, cut where the<br/>space on either side of it changes"] --> print{"is an area printed<br/>for a room beside it?"}
+    print -- "yes" --> both{"does the room not fit it alone, but fit it<br/>together with a nameless space, and has<br/>neither another it would fit with?"}
+    both -- "yes" --> gone["that stretch goes:<br/>one room, proven"]
+    both -- "no" --> stays["the line stays"]
+    print -- "no" --> wall{"does it close an opening in a wall:<br/>2 m or less, a wall that runs its way<br/>ending at both its ends?"}
+    wall -- "yes" --> stays
+    wall -- "no: it stands<br/>on nothing" --> named{"what is printed on its two sides?"}
+    named -- "nothing on one side: no name, no<br/>text without a place, no area" --> joined["the stretch goes: one space,<br/>held as assumed; one question<br/>with its names and m2"]
+    named -- "a name on both, the AI says open between<br/>rooms, and the line is over 2 m" --> joined
+    named -- "else" --> stays
     stays --> check{"each room beside it: is an area or size<br/>printed for it?"}
     check -- "yes" --> area["the BIM model's room-area check:<br/>agrees: held as sure;<br/>disagrees: held as assumed"]
     check -- "no" --> mark["held as assumed (W1.245);<br/>one question for each line"]
 ```
 
+- **A line on nothing cuts no room that prints one name (W1.336).** It is code's own guess, whatever word the AI gave it, the glazed screen at a wall's end too: a shower screen stands inside its room. A
+  [glass screen](#glass-screens) drawn from wall to wall is no line of ours, and stays.
+- **Two names, one space.** A kitchen and a living room with no wall between them are one space by its walls and keep both names, as [measured](measuring.md) for open plan rooms.
+- **A nameless space beside a room short of its printed area stays apart:** it may be that room's.
+- **Only the stretch two spaces share goes.** A long line may have one space on this side and two behind it, one of them with its area printed: the stretch beside that one stays.
+- **The danger:** where the reader missed a wall, the line was the only thing between two rooms, and now they are one. So nothing joined this way is ever held as sure, and the question says where to look.
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
-- **Only the printed area can take a line away.** Beside a room with nothing printed the line stays, right or wrong. A line between two named rooms stays,
+- **Where an area is printed, only it can take a line away.** A line between two named rooms with an area printed for either stays,
   also where both areas say it is in the wrong place: `room-area` then marks both rooms.
 - **One room, one space.** Where a space would make two rooms whole, or two spaces would each make the same room whole, nobody knows which: every line stays.
 - **So the printed area is used up there.** A room made whole this way fits its print because the print chose it. A wrong pair could fit by chance.
@@ -602,9 +639,10 @@ flowchart TD
   every other edge of theirs is held and none is assumed. No area is called sure where another side is open to no closed space, or where one of these rooms does not fit its printed area. The
   BIM model's own assumed basis and questions are used; a room with two such lines points to one of the questions, and both name the room.
 - **An edge that lies along a held wall names that wall.** An open line, an assumed line or a pier's side may run along a wall's face or end, within the 10 mm of
-  `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape.
-- **Nothing goes in silence.** The stretches taken away are listed in the run (`open_stretches_gone`).
-- **Limits.** Only a room and one nameless space are tried at a time: where neither of two nameless spaces makes the room whole by itself, it stays cut, and marked.
+  `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape. An edge with no length to the BIM model (two walls' corners rounded to the grid) is left
+  out: one such scrap refused the whole room (`room-closed`).
+- **Nothing goes in silence.** The stretches taken away are listed in the run (`open_stretches_gone`; those no print proves, `joined_with_nothing_printed`).
+- **Limits.** Only a room and one nameless space are tried at a time: where neither of two nameless spaces makes the room whole by itself, it stays cut, and marked. That is where an area is printed.
 
 <a id="two-looks"></a>
 ### The AI is asked for whole walls, then looks again once (W1.242)
@@ -1319,7 +1357,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
+## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py` and the inside doors)
 
 | Planned | What |
 |---|---|
@@ -1327,10 +1365,11 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/scale_check.py` | step 2 |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
+| `bim/reader/job/curved.py` | step 3: a curved wall measured on two drawn arcs, as short straight walls, **built** (W1.336); tests in `tests/test_curved.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
-| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
+| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245, W1.336); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |

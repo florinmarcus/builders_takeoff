@@ -314,7 +314,7 @@ def main(config: Path, run: Path) -> None:
 
     # W1.249: a thin glass screen is an edge between two rooms, never a wall: it has no thickness here
     glass = json.loads((run / "glass.json").read_text()) if (run / "glass.json").exists() else []
-    closing += [ClosingLine(tuple(x["start"]), tuple(x["end"]), "other", x["id"]) for x in glass if x["what"] == "glass screen"]
+    screens = [ClosingLine(tuple(x["start"]), tuple(x["end"]), "other", x["id"]) for x in glass if x["what"] == "glass screen"]
     for x in glass:
         if x["what"] == "not sure":
             ask(f"{x['id']}, a line drawn from wall to wall across {x['space']}: is it a glass screen between two rooms?", x["id"])
@@ -337,8 +337,10 @@ def main(config: Path, run: Path) -> None:
     def says(r):
         who = read_in(r)[1]
         area = area_to_check(who)
-        return Printed(len(who), area[0] if area else None)
-    opened = open_lines(list(walls.values()), closing, piers, says)          # W1.244: a line cuts no room the sheet says is whole
+        return Printed(len(who), area[0] if area else None, any(g.point_in(p, r.points) for p in other))
+    other = [up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2)) for _, t in (*printed.unsure, *printed.lone_areas)]
+    # W1.244, W1.336: a line of ours cuts no room the sheet says is whole, and none where nothing stands there
+    opened = open_lines(list(walls.values()), closing, piers, says, screens)
     regions = opened.regions
     outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
     unproven = {}                                             # W1.245: a room that rests on an open line, and its first question
@@ -382,6 +384,11 @@ def main(config: Path, run: Path) -> None:
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
+    for i, r in enumerate(regions):                           # W1.336: one space by its walls, where a line of ours stood
+        if i not in unproven and (cut := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]):
+            said = ", ".join(n.name for n in read_in(r)[1]) or "no name"
+            unproven[i] = ask(f"RG{i + 1} ({said}), {r.area:.2f} m2, is held as one space: no wall is read where a wall's end stands free in it "
+                              f"({len(cut)} place(s)). Is it one room?", f"RG{i + 1}")
         mine, who = read_in(r)
         labels, check_m2 = [n.name for n in who], area_to_check(who)
         area = Value(check_m2[0], PRINTED[check_m2[1].split(":")[0]]) if check_m2 else None
@@ -449,7 +456,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second],
+           "open_stretches_gone": opened.gone, "joined_with_nothing_printed": opened.joined, "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second],
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

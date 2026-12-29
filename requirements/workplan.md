@@ -118,3 +118,4 @@ becomes a question.
 | W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
 | W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
 | W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | started (29 Dec) |
+| W1.336 | Where one room stops and the next starts: a line of ours on nothing cuts no room; a curved wall is held as short straight ones (ADR 0151) ([brief](briefs/W1.336.md)) | developer | this change (29 Dec) |
