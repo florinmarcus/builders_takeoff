@@ -13,6 +13,7 @@ import re
 import sys
 from collections import Counter
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 import pymupdf
@@ -36,8 +37,10 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
+from bim.bimmodel.rules import JOIN_M
 from bim.reader.job import second_space
 from bim.reader.job.corners import corners
+from bim.reader.job.curved import curved, run_together
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, swings
 from bim.reader.job.ends import CLOSED, run_on, strips_of
@@ -139,12 +142,16 @@ def stem(i: str) -> str:
     return i.split("/")[0].split(".")[0]
 
 
+def rough(t):
+    """A trace's two faces in paper mm, face b running as face a does."""
+    a, b = [((f[0] / 10, f[1] / 10), (f[2] / 10, f[3] / 10)) for f in (t["face_a"], t["face_b"])]
+    return a, (b[1], b[0]) if g.dot(g.sub(a[1], a[0]), g.sub(b[1], b[0])) < 0 else b
+
+
 def traced(t, lines: Lines, bodies, scale):
     """The traced wall measured on drawn lines, as walls end to end where a face steps (W1.239): each face on one line, each
     end on the line drawn across there, or on the face of a wall held that it runs up to. Says what it could not find."""
-    a, b = [((f[0] / 10, f[1] / 10), (f[2] / 10, f[3] / 10)) for f in (t["face_a"], t["face_b"])]
-    if g.dot(g.sub(a[1], a[0]), g.sub(b[1], b[0])) < 0:
-        b = (b[1], b[0])
+    a, b = rough(t)
     walls = faces(a, b, lines.all, scale)
     if not walls:
         return None, "no drawn line along a face"
@@ -153,20 +160,26 @@ def traced(t, lines: Lines, bodies, scale):
         la, lb = walls[i]
         mid = g.midpoint(la[at], lb[at])
         cut = lines.across(la, lb, mid, END_MM)
-        for body in bodies:                                   # up to a wall held, or into it: stop at its face
-            for k, p in enumerate(body):
-                q = body[(k + 1) % len(body)]
-                if g.angle_between_deg(la, (p, q)) > 30:
-                    pa, pb = meet(la, (p, q)), meet(lb, (p, q))
-                    if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(
-                            g.midpoint(pa, pb), mid) <= END_MM and (cut is None or g.point_in(
-                                g.midpoint(*cut), [body])):
-                        cut = (pa, pb)
-        if cut is None:
+        for body, *near in at_faces(la, lb, mid, bodies):     # up to a wall held, or into it: stop at its face
+            if cut is None or g.point_in(g.midpoint(*cut), [body]):
+                cut = tuple(near)
+        done = cut and tuple((c, f[1]) if at == 0 else (f[0], c) for f, c in zip((la, lb), cut, strict=True))
+        if done and min(map(g.length, done)) * scale / 1000 > JOIN_M:
+            walls[i] = done
+        else:                                                 # W1.336: nor is a wall shorter than the reach cut to nothing at its other end
             loose += 1
-        else:
-            walls[i] = tuple((c, f[1]) if at == 0 else (f[0], c) for f, c in zip((la, lb), cut, strict=True))
     return walls, "" if not loose else f"{loose} end(s) as traced: no line drawn across there"
+
+
+def at_faces(la, lb, mid, bodies):
+    """Where a wall's two faces, run on or cut short, meet a side of a held wall near `mid`, the middle of its end."""
+    for body in bodies:
+        for k, p in enumerate(body):
+            q = body[(k + 1) % len(body)]
+            if g.angle_between_deg(la, (p, q)) > 30:
+                pa, pb = meet(la, (p, q)), meet(lb, (p, q))
+                if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(g.midpoint(pa, pb), mid) <= END_MM:
+                    yield body, pa, pb
 
 
 def main(config: Path, run: Path) -> None:
@@ -244,17 +257,36 @@ def main(config: Path, run: Path) -> None:
                          f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
         tried(trial, strip.face_a, strip.face_b, outside)
         (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted else alone).append(strip)
+    sheet, bent = read_door_sheet(Path(cfg["plan"])), []
     for t in trace["walls"]:
         now = settle(pieces, traces)
         measured, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)], found["scale"])
         if measured is None:
-            not_held.append({"id": t["id"], "what": "wall", "rule": "not measured", "message": note, "where": t["where"]})
+            bent.append((t, note))
             continue
         how[t["id"]] = ("traced", f"traced by the AI, both faces measured on drawn lines at 1:{found['scale']}"
                          + (f"; {note}" if note else ""), t["side"] == "outside", note)
         for n, wall in enumerate(measured, 1):                # a wall cut at a step: T3.1, T3.2
             strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
             (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside").accepted else alone).append(strip)
+    # W1.336: what no straight line gives may be a curved wall: two arcs round one centre, held as short straight walls
+    arcs = curved({t["id"]: rough(t) for t, _ in bent}, sheet.drawn, found["scale"])
+    outside_of = {t["id"]: t["side"] == "outside" for t, _ in bent}
+    solid = [list(map(down, body_of(w))) for w in (*pieces, *traces)]
+    for c in arcs:
+        ends = list(c.walls)
+        for n, at in ((0, 0), (-1, 1)):                       # an end just short of a held wall, or in it: at its face, as any trace's
+            (la, lb), mid = ends[n], g.midpoint(*(f[at] for f in ends[n]))
+            if near := min(at_faces(la, lb, mid, solid), key=lambda x: math.dist(g.midpoint(*x[1:]), mid), default=None):
+                ends[n] = tuple((p, f[1]) if at == 0 else (f[0], p) for f, p in zip((la, lb), near[1:], strict=True))
+        how[c.traces[0]] = ("traced", f"a curved wall traced by the AI ({', '.join(c.traces)}), both faces measured on drawn arcs at 1:{found['scale']}"
+                            ", held as short straight walls", any(outside_of[i] for i in c.traces), "")
+        walls_, moved = run_together([tuple(tuple(map(up, f)) for f in wall) for wall in ends],
+                                     {s.id: (s.face_a, s.face_b) for s in (*pieces, *traces) if not s.kept}, END_MM * k)
+        pieces, traces = ([replace(s, face_a=moved[s.id][0], face_b=moved[s.id][1]) if s.id in moved else s for s in x] for x in (pieces, traces))
+        traces += [Strip(f"{c.traces[0]}.{n}", *wall) for n, wall in enumerate(walls_, 1)]
+    not_held += [{"id": t["id"], "what": "wall", "rule": "not measured", "message": note, "where": t["where"]} for t, note in bent
+                 if not any(t["id"] in c.traces for c in arcs)]
     whole = join(layers, pieces, traces, lambda w: tried(deepcopy(empty), w.face_a, w.face_b, True).accepted)
     done, layers = whole.settled, whole.layers
     alone += [wall for wall, _ in whole.refused]
@@ -352,6 +384,11 @@ def main(config: Path, run: Path) -> None:
                     "No area is sure: another side is open or assumed too, or a printed area disagrees"), *(f"RG{i + 1}" for i in s.sides))
         for i in s.marked:
             unproven.setdefault(i, q)
+    for i, r in enumerate(regions):                           # W1.336: one space by its walls, where a line of ours stood
+        if i not in unproven and (cut := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]):
+            said = ", ".join(n.name for n in read_in(r)[1]) or "no name"
+            unproven[i] = ask(f"RG{i + 1} ({said}), {r.area:.2f} m2, is held as one space: no wall is read where a wall's end stands free in it "
+                              f"({len(cut)} place(s)). Is it one room?", f"RG{i + 1}")
     named = [len(read_in(r)[1]) > 0 for r in regions]
     for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
         if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
@@ -373,7 +410,6 @@ def main(config: Path, run: Path) -> None:
                 unproven.setdefault(i, q)
     # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
     # large the whole is, not that it is one room. No name, or two, is a question already
-    sheet = read_door_sheet(Path(cfg["plan"]))
     drawn = sheet.lines(found["scale"])
     second, asked = second_space.ask({f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)},
                                      {f"RG{i + 1}": [n.name for n in read_in(r)[1]] for i, r in enumerate(regions)},
@@ -384,11 +420,6 @@ def main(config: Path, run: Path) -> None:
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
-    for i, r in enumerate(regions):                           # W1.336: one space by its walls, where a line of ours stood
-        if i not in unproven and (cut := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]):
-            said = ", ".join(n.name for n in read_in(r)[1]) or "no name"
-            unproven[i] = ask(f"RG{i + 1} ({said}), {r.area:.2f} m2, is held as one space: no wall is read where a wall's end stands free in it "
-                              f"({len(cut)} place(s)). Is it one room?", f"RG{i + 1}")
         mine, who = read_in(r)
         labels, check_m2 = [n.name for n in who], area_to_check(who)
         area = Value(check_m2[0], PRINTED[check_m2[1].split(":")[0]]) if check_m2 else None
@@ -456,7 +487,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "joined_with_nothing_printed": opened.joined, "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second],
+           "open_stretches_gone": opened.gone, "joined_with_nothing_printed": opened.joined, "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second],
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

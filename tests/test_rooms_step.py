@@ -74,6 +74,32 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves
     return got
 
 
+def quarter(r, at=(5, 0)):
+    """A quarter of a circle from the bottom wall up to the right one, drawn as one true curve."""
+    k = 0.5522847498 * r
+    x, y = at
+    return ((x - r, y), (x - r, y + k), (x - k, y + r), (x, y + r))
+
+
+def along(r, a0, a1, thick=0.1, at=(5, 0)):
+    """A straight trace along that wall between two angles, from the right wall round."""
+    return tuple(tuple((at[0] - q * math.cos(math.radians(a)), at[1] + q * math.sin(math.radians(a))) for a in (a0, a1)) for q in (r, r + thick))
+
+
+def test_a_curved_wall_the_ai_traced_parts_two_rooms(tmp_path):
+    """W1.336: a stair behind a curved wall in the corner of a room."""
+    got = read(tmp_path, SIDES | WHOLE, words=[("Store", (4, 0.7))], curves=[quarter(2.0), quarter(2.1)], traces=[along(2.0, 3, 30), along(2.0, 30, 60), along(2.0, 60, 87)])
+    assert got["not_held"] == [] and len(got["curved"]) == 1
+    rooms = {r["names"][0]: (round(r["outline_m2"], 1), r["outline_basis"]) for r in got["rooms"].values()}
+    assert rooms == {"Store": (round(math.pi, 1), "calculated"), "Bedroom": (round(20 - math.pi * 2.1 ** 2 / 4, 1), "calculated")}
+
+
+def test_a_curved_wall_that_ends_short_of_a_wall_runs_up_to_it(tmp_path):
+    curves = [tuple((x, y + 0.05) for x, y in quarter(r)) for r in (2.0, 2.1)]
+    got = read(tmp_path, SIDES | WHOLE, words=[("Store", (4, 0.7))], curves=curves, traces=[along(2.0, 3, 30), along(2.0, 30, 60), along(2.0, 60, 87)])
+    assert sorted(len(r["names"]) for r in got["rooms"].values()) == [1, 1]
+
+
 def test_a_nib_cuts_no_room_and_the_one_space_is_asked_about(tmp_path):
     """W1.336: a nib from the left wall, and nothing drawn from its end to the other side."""
     nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
