@@ -80,8 +80,8 @@ def pair_rooms(a: BimModel, b: BimModel, listed: bool = True) -> dict[str, str]:
             shared = g.shared_area(r.points, s.points)
             if shared > SHARED * r.outline_area and shared > SHARED * s.outline_area:
                 out[s.id] = r.id
-    near = sorted((off, s.id, o.id) for s in b.openings.values() for o in a.openings.values() if o.storey == s.storey and (o.kind == "window") == (s.kind == "window") and (off := math.dist(pl.middle(a, o), pl.middle(b, s))) < DOOR_M)
-    for _, s, o in near:                                      # the nearest two first: each door stands for one other, and a window for no door
+    near = sorted((off, s.id, o.id) for s in b.openings.values() for o in a.openings.values() if o.storey == s.storey and "window" not in (o.kind, s.kind) and (off := math.dist(pl.middle(a, o), pl.middle(b, s))) < DOOR_M)
+    for _, s, o in near:                                      # the nearest two first: each door stands for one other. Windows: `openings.pair_windows`
         if s not in out and o not in out.values():
             out[s] = o
     return out
@@ -94,8 +94,7 @@ def same_shape(one: Sequence[tuple[float, float]], other: Sequence[tuple[float, 
 
 
 def doors_apart(a: Held, b: Held) -> None:
-    """Every door the two readings do not both have, with one tag and size: a doubt on that door, in the first reading's table. So for a window, which
-    both were given: one that the second could not hold. One that the first could not hold is asked about already."""
+    """Every door the two readings do not both have, with one tag and size: a doubt on that door, in the first reading's table."""
     pairs = pair_rooms(a.model, b.model)
     theirs = {o: s for s, o in pairs.items()}
     for o in [o for o in a.model.openings.values() if o.kind == "door"]:
@@ -107,8 +106,6 @@ def doors_apart(a: Held, b: Held) -> None:
             a.lost(o.storey, "outside_door_lost" if b.model.walls[o.wall].external else "inside_door_lost",
                    f"Our second reading found {f'door {o.mark}' if o.mark else 'a door with no tag'} here, {door_size(o)}, and the first did not. It is not counted.",
                    about=[pairs[r] for r in pl.doorway(b.model, o) if r in pairs], at=pl.middle(b.model, o))
-    for i in (i for i in a.windows if i not in theirs):
-        a.note(a.model.openings[i].storey, "window", "our second reading could not hold it in its walls", about=(i, *pl.doorway(a.model, a.model.openings[i])))
 
 
 def _other_door(a: BimModel, x: Opening, b: BimModel, y: Opening | None) -> str:
@@ -165,7 +162,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     """The first reading's lines with all that speaks against them in the second; the rows compared; the second's lines the first lacks. `put`: the answer on
     a doubt, and whether it chose the second reading's number; `name`: a room's lasting name;
     `doorways`: what `doorways_apart` found.
-    Doors and windows get no doubt here for being apart: `doors_apart` has put it on each before."""
+    Doors and windows get no doubt here for being apart: `doors_apart` and `openings.windows_apart` have put it on each before."""
     ours, theirs = _sizes(keyed(one)), _sizes(keyed(two, lambda r: rooms.get(r, f"other {r}")))
     rows = [Row(x, theirs.get(k[:3]), ours[k[:3]], (doorways or {}).get(x.storey) if x.item == DOORWAY else None) for k, x in keyed(one).items()]
     on: dict[tuple, list[Doubt]] = {r.line.key: [] for r in rows}
