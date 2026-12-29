@@ -118,6 +118,26 @@ def test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines():
     assert text("stair") in causes and any("could not be held" in c for c in causes)
 
 
+def test_a_wall_too_thick_to_be_new_is_held_with_the_room_beside_it():
+    a = d.thick_east(thick := 0.7)                            # the plan does not say new or existing: it may be either (W1.299)
+    held = h.hold(readings(ground=a))
+    assert held.refused == [] and any(w.thickness == pytest.approx(thick) and w.status is None for w in held.model.walls.values())
+    assert get(li.lines(held), G, li.FLOOR, "Garage").quantity == pytest.approx(17.4)
+    said = [x.text for x in held.doubts if x.kind == "not_new"]
+    assert said == [text("not_new", f"{thick:.3f}")] and said[0] in [q.cause for q in held.model.questions.values()]
+
+
+def test_an_outside_strip_too_thin_to_be_new_closes_no_room():
+    held = h.hold(readings(ground=d.thick_east(0.075)))       # a roof's edge, a door's threshold: it once closed a room that was none (W1.299)
+    assert [x for x in li.lines(held) if x.storey == G and x.item == li.FLOOR and x.what == "Garage"] == []
+    assert {x.kind for x in held.doubts} >= {"outside_wall_lost", "room_lost"} and "not_new" not in {x.kind for x in held.doubts}
+
+
+def test_a_wall_as_thick_as_a_new_one_may_be_is_not_asked_about():
+    for thick in (0.1, 0.6):
+        assert not any(x.kind == "not_new" for x in h.hold(readings(ground=d.thick_east(thick))).doubts)
+
+
 def test_the_stair_is_looked_for_in_each_corridor_with_no_hole_seen_in_it():
     a = d.upper()
     a["rooms"]["R2"]["is"] = "corridor"

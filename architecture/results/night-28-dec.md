@@ -1,7 +1,7 @@
 # Results: one draft, two new houses, doubts, the floor check, heights, windows and roofs (W1.306, night of 28 to 29 Dec 2026)
 
 **Nobody has to read this page.** It keeps what was found, as measured that night; no rule lives only here. Four pieces on this page are in the product code on
-`main`: W1.305, W1.307, W1.308 and W1.310. Nothing else is. No mark was moved after a run. The night's earlier results: [fresh-measure.md](fresh-measure.md) and [outside-and-openings.md](outside-and-openings.md). What is open: the [parking lot](../../requirements/parking-lot.md).
+`main`: W1.305, W1.307, W1.308 and W1.310. Nothing else was that night; Florin accepted two more on 29 Dec, W1.299 and W1.309. No mark was moved after a run. The night's earlier results: [fresh-measure.md](fresh-measure.md) and [outside-and-openings.md](outside-and-openings.md). What is open: the [parking lot](../../requirements/parking-lot.md).
 
 **Known** jobs are F-005 to F-012, six houses: the reader was built and tuned on them. **Unseen** jobs are public drawings nobody had opened, named j1, r1 and so on; each set is now
 spent. "a / b" is a first and a second reading. The truth is an AI's in every part; no person has checked it.
@@ -18,7 +18,7 @@ flowchart LR
     n --> w8["a printed size is said:<br/>W1.308, ON MAIN"]
     f --> win["windows from the plan first:<br/>KILLED, third stop"]
     p --> q["few questions:<br/>STOPPED"]
-    o --> wl["wall limit, W1.299:<br/>waits for Florin"]
+    o --> wl["wall limit, W1.299:<br/>stopped at its own limit,<br/>ACCEPTED (29 Dec)"]
     o --> t["trial: the AI picks<br/>drawn lines: STOPPED, dropped"]
     wl --> r44["four more unseen floors, R44:<br/>all four MISS"]
     r44 --> sc["read at half size:<br/>W1.310, ON MAIN"]
@@ -36,7 +36,7 @@ flowchart LR
 | Few questions, three a storey (R36) | 6 known houses | 80% of the known m2 of error asked about; no doubt lost | 1,181 places to 50; **57%**; **2 lost** | stopped |
 | A word for the party wall (R31) | the semi, and 3 known floors with none | inside walls right on the semi; none named falsely; the others within 1% | -6.6 / -1.7%; none; **missed on F-008** | not built |
 | The reader as it stands on an old house (R38) | 1 new to the reader, old, being altered | the five of R27, rooms 85% within 5% | floor, rooms, silence and doors missed; inside walls -5 / -7%, or -35 / -22% with a thick chimney wall counted in | 1 mark of 5 |
-| The wall limit on that house (R39, W1.299) | the same one | the same | 14 rooms listed for 2, **3 right of 15** | waits for Florin |
+| The wall limit on that house (R39, W1.299) | the same one | the same | 14 rooms listed for 2, **3 right of 15** | accepted by Florin (29 Dec) |
 | The AI picks drawn lines round each room (R43) | the two new houses, now spent | 10 of 15 old and 13 of 16 new rooms within 5%; 0 m2 silent | **0 of 15 and 8 of 16**; 0 | stopped, dropped |
 | Today's reader with W1.299's limit (R44, R45) | 4 more unseen ground floors, 3 altered and 1 new | 85% of rooms within 5% on each floor | **13 of 18, 5 of 12, 2 of 8, 0 of 5** | all four miss |
 | Hold a slightly uneven wall as an even strip (R46, on paper) | the three altered of those, now spent; the earlier houses beside them | 80% of the floor area brought back is right; no harm elsewhere | **18%**, 25.9 of 141.8 m2; no harm | stopped |
@@ -46,7 +46,7 @@ flowchart LR
 1. **One known house, F-007, which the code was built on:** 10 of the 12 largest lines were checked blind by a second reader, and all 10 are within 10%; two of
    them repeat floor areas. The 2 ceiling lines were not checked blind. **Two rooms failed the 5% mark: the hall and the snug.**
 2. **Two new buildings, 11 of 19 rooms of 1 m2 and over within 5%.** The semi: 11 of 14. The other: 0 of 5, as its sheet was read at half size and nothing warned (since W1.310 the run stops there).
-3. **Four altered buildings, 23 of 50 rooms** (rooms of 1 m2 and over: 3 of 12, 13 of 18, 5 of 12, 2 of 8), with W1.299's wall limit, which is not on `main`. **Not usable: we say "not yet".**
+3. **Four altered buildings, 23 of 50 rooms** (rooms of 1 m2 and over: 3 of 12, 13 of 18, 5 of 12, 2 of 8), with W1.299's wall limit, which was not on `main` that night. **Not usable: we say "not yet".**
 4. **On those six, every wrong room on the list had a doubt of its own.** Rooms only: the half-size list also has wrong wall lengths and a wrong door width, with no word of it. And rooms can be missing from the list.
 5. **No claim** on the count of windows, on scans, flats, time saved or prices. No person has checked any of this: both sides of every comparison are an AI's.
 
@@ -99,7 +99,7 @@ flowchart LR
 - On the semi 12 door sizes were lost because the schedule heads its tag column with a word we do not know. One word of data would mend that house, and no other (P358).
 - **W1.307, on main (PR #229):** a door the AI says is in another wall is asked about. 16 of 16 such answers now stand as a question; 7 new places on 17 known floors, of which 1 is a missed door.
 - **W1.308, on main (PR #230):** the list said "no size printed" of 132 doors whose size is printed, first reading; now 0. A glass screen's doubt stands on a line. Not all the way: one kind of doubt still stands on none (P359).
-- **W1.299, PR #228: ready, not merged, waits for Florin.** Its upper limit, 1,000 mm, stays; **its lower limit is out**: it let in the edges of a garage roof, and a false room of 19.5 m2. The final numbers, by the PR:
+- **W1.299, PR #228: stopped at its own limit, accepted by Florin (29 Dec).** Its upper limit, 1,000 mm, stays; **its lower limit is out**: it let in the edges of a garage roof, and a false room of 19.5 m2. The final numbers, by the PR:
 
 | W1.299, six known houses | On main | With the lower limit, as tried | Upper limit only, now |
 |---|---|---|---|
@@ -108,7 +108,7 @@ flowchart LR
 | F-005 ground floor area beside our calibrated line | | 6% short | 11% short |
 | new "is it a wall?" questions | | 11, two of them no walls | 10, one no wall |
 
-  The other four houses do not change. It is still stopped by its own mark: 4 new questions in F-009's attic, the limit was 3. On the old house 18 places are asked, all real walls, 10 and 8 a floor.
+  The other four houses do not change. It missed its own mark, 4 new questions in F-009's attic where the limit was 3, and Florin accepted that. On the old house 18 places are asked, all real walls, 10 and 8 a floor.
 
 ### What next (R40, R41), and the trial that stopped (R43)
 
@@ -175,7 +175,7 @@ flowchart LR
     d["doubts and questions"] --> d1["by money, W1.298:<br/>STOPPED"]
     d --> d2["needless doubts, W1.302:<br/>STOPPED"] --> d3["the same without step C,<br/>W1.304: waits for a new review"]
     d --> d4["the stairs rule,<br/>W1.305: BUILT,<br/>on main"]
-    d --> d5["the floor check:<br/>cause found"] --> d6["wall limit, W1.299:<br/>waits for Florin"]
+    d --> d5["the floor check:<br/>cause found"] --> d6["wall limit, W1.299:<br/>ACCEPTED (29 Dec)"]
     h["heights for the inside walls"] --> h1["leave out rooms with<br/>no height: NO GO"]
     h --> h2["read them off the sheets, twice:<br/>1 of 4 marks missed"]
     p["printed room areas"] --> p1["NO GO, no code:<br/>19 of 20 lines are one building"]
@@ -248,7 +248,7 @@ The check: rooms and walls together must fill the space inside the outside walls
 | Walls touch, but their middle lines do not meet within 10 mm (P356) | F-007 ground, F-011 first, F-012 first | 370 |
 
 - The top floors of F-008, F-011 and F-012 (433 m2) are not in the table: their cause was not looked for. The causes of the last two rows were judged on the plans; the night's log holds them.
-- **The first cause is the wall limit of [W1.299](outside-and-openings.md#one-wall-limit-a-wall-whose-status-nobody-has-said-may-be-up-to-1000-mm-thick-p347), stopped twice by its own marks. It waits for Florin.**
+- **The first cause is the wall limit of [W1.299](outside-and-openings.md#one-wall-limit-a-wall-whose-status-nobody-has-said-may-be-up-to-1000-mm-thick-p347), stopped twice by its own marks, accepted by Florin on 29 Dec.**
   On the four ground and first floors of F-005 and F-009 the refused walls cost 146 m2 of rooms, a void not counted. All of them agree with the fresh measure.
 - **Cannot show:** that a pass means the rooms are right. Two rooms read as one still fill the space.
 

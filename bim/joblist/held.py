@@ -26,6 +26,7 @@ from bim.bimmodel import (
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.hole_rules import hole_in_storey
 from bim.bimmodel.regions import Pier
@@ -187,8 +188,11 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
                                 type_question=None if w["external"] else h.question(text("type"), st), own_wall=True))
         if (now := h.answer(got, st, i)) is None:
             gone.append((w, got.message))
-        elif not w["external"]:
+            continue
+        if not w["external"]:
             h.high[now] = high[i][1]
+        if (thick := m.walls[now].thickness) > rules.new_range(w["external"])[1] + rules.EPS:
+            h.note(st, "not_new", f"{thick:.3f}", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
         h.note(st, "type", about=inside)
         if head:
