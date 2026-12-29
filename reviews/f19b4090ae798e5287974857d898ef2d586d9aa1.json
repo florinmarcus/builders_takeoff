@@ -1,0 +1,80 @@
+{
+  "tree": "f19b4090ae798e5287974857d898ef2d586d9aa1",
+  "head": "a1a7b37d80b88468ff4d05ca933af318ee4a1ee6",
+  "base": "60e5e8e6ed41edc8900d2ab85249ed0d475bbe87",
+  "branch": "claude/bim-w1.336",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T15:27:36Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.336.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/curved.py",
+      "problem": "One curved wall comes out as two when the AI's stretches do not all call the same side face a. `_pairs` keys a pair of arcs by (radius beside face a, radius beside face b), and `rough()` only aligns the direction of the two faces, not which one is inner. A stretch with face a on the outer arc gets the key (2.7, 2.5), which does not match (2.5, 2.7). After the first pair is taken, `curved` takes the swapped one too and builds a second wall over the same arcs. It also runs `run_together` for that second wall and lists it in `curved`. This breaks the docstring and design rule that all traces beside the same two arcs are one wall.",
+      "fix": "In `_pairs`, order the two radii before matching and storing the key, for example `ra, rb = sorted((ra, rb))` after the `_wall` check, so face order in the trace does not matter. Add a case to tests/test_curved.py where one of two or three traces has its faces swapped, and assert that exactly one `Curved` comes back with all the trace ids."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/curved.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/screens.py",
+        "tests/test_curved.py",
+        "tests/test_open_lines.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/curved.py",
+          "problem": "One curved wall comes out as two when the AI's stretches do not all call the same side face a. `_pairs` keys a pair of arcs by (radius beside face a, radius beside face b), and `rough()` only aligns the direction of the two faces, not which one is inner. A stretch with face a on the outer arc gets the key (2.7, 2.5), which does not match (2.5, 2.7). After the first pair is taken, `curved` takes the swapped one too and builds a second wall over the same arcs. It also runs `run_together` for that second wall and lists it in `curved`. This breaks the docstring and design rule that all traces beside the same two arcs are one wall.",
+          "fix": "In `_pairs`, order the two radii before matching and storing the key, for example `ra, rb = sorted((ra, rb))` after the `_wall` check, so face order in the trace does not matter. Add a case to tests/test_curved.py where one of two or three traces has its faces swapped, and assert that exactly one `Curved` comes back with all the trace ids."
+        }
+      ],
+      "seconds": 43.9,
+      "tokens": {
+        "input": 175249,
+        "output": 6458
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "requirements/briefs/W1.336.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 60.6,
+      "tokens": {
+        "input": 362119,
+        "output": 8937
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 104.5,
+  "tokens": {
+    "input": 537368,
+    "output": 15395
+  }
+}
