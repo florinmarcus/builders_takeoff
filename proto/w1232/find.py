@@ -85,9 +85,9 @@ def main(config: Path, out: Path) -> None:
     print(f"scale {how}; {len(found)} candidates; strips {[s['id'] for s in strips]}; {len(lines)} texts")
 
 
-def page_texts(plan: str) -> list[Text]:
+def page_texts(plan: str, n: int = 0) -> list[Text]:
     """The page's text lines with their places, and the font, height and colour each is written in."""
-    page = pymupdf.open(plan)[0]
+    page = pymupdf.open(plan)[n]
     m = page.rotation_matrix
     out = []
     for block in page.get_text("dict")["blocks"]:

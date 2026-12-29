@@ -22,7 +22,7 @@ import pymupdf
 sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).parent)]
 from bim.reader.job import stair_lines
 from bim.reader.job.door_sheet import read_door_sheet
-from bim.reader.job.stair_labels import LABELS, Found, settle
+from bim.reader.job.stair_labels import LABELS, Found, once, settle
 from bim.reader.job.stairs import Word
 from trace_walls import PROMPTS, ask, wrong
 
@@ -142,15 +142,15 @@ def label(run: Path, model: str) -> None:
 def measure(config: dict, run: Path) -> list[Found]:
     """What the two looks give at each place; the doubts say why an outline is not sure."""
     drawn, words, _ = read(config)
-    out = []
+    got = []
     for folder, p in places(run):
         said = [json.loads((folder / look / "said.json").read_text())["L"] for look in LOOKS]
-        if f := settle(p, said, drawn, words):
-            out.append(f)
-            size = f"{f.stair.area:.2f} m2, {len(f.stair.flights)} flights, {len(f.stair.treads)} treads" if f.stair else "nothing measured"
-            print(f"{folder.name}: {size}; a stair: {'sure' if f.is_stair else 'a question'}; its outline: {'sure' if f.outline_sure else 'a question'}; {'; '.join(f.doubts)}")
-        else:
-            print(f"{folder.name}: no stair")
+        got.append((p, settle(p, said, drawn, words)))
+        print(f"{folder.name}: {len(got[-1][1]) or 'no'} stairs")
+    out = once(got)
+    for i, f in enumerate(out):
+        size = f"{f.stair.area:.2f} m2, {len(f.stair.flights)} flights, {len(f.stair.treads)} treads" if f.stair else "nothing measured"
+        print(f"stair {i + 1}: {size}; a stair: {'sure' if f.is_stair else 'a question'}; its outline: {'sure' if f.outline_sure else 'a question'}; {'; '.join(f.doubts)}")
     return out
 
 
