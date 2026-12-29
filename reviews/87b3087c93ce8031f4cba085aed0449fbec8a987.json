@@ -1,0 +1,69 @@
+{
+  "tree": "87b3087c93ce8031f4cba085aed0449fbec8a987",
+  "head": "460af73e9fae1de01e9dd4f2437f96fb81df9333",
+  "base": "1e0cb0999105ea52d5eda8e28f2917f874248722",
+  "branch": "claude/bim-w1.331",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T16:38:08Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.331.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "bim/reader/job/ring.py",
+        "tests/test_outer_face.py",
+        "tests/test_ring_shut.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 50.7,
+      "tokens": {
+        "input": 237571,
+        "output": 6799
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/measuring.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0146-the-ring-is-cut-another-way-the-check-stays.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.331.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.9,
+      "tokens": {
+        "input": 306033,
+        "output": 4579
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 82.8,
+  "tokens": {
+    "input": 543604,
+    "output": 11378
+  }
+}

@@ -231,3 +231,15 @@ def test_the_words_beside_a_size_go_with_an_outside_door_and_a_tag_at_no_door(tm
     note = ['the door schedule prints "TBC" beside the size']
     assert [(x["mark"], x["hole"], x["by_schedule"]) for x in got["outside"] if x["mark"]] == [("D7", [0.9, 2.1], note)]
     assert [(x["mark"], x["hole"], x["by_schedule"]) for x in got["loose_tags"]] == [("D8", [0.8, 2.1], note)]
+
+
+def test_an_open_ring_is_cut_another_way_and_the_answers_say_so(tmp_path):
+    # W1.331. The front gets thicker on a stretch: only that step keeps the ring open
+    front = {"H4": level(-0.3, 0, -0.3, 1.5), "H5": level(-0.3, 0.2, 1.5, 2.5), "H6": level(-0.3, 0, 2.5, 5.3)}
+    got = read(tmp_path, SIDES | front)
+    outside, (room,) = got["outside"], got["rooms"].values()
+    assert outside["closed"] and [(c["wall"], c["to"]) for c in outside["cut_another_way"]] == [("H5", "H6")]
+    more, = outside["projections"]
+    assert not more["outside"] and [p["how_found"] for p in got["piers"]] == ["a thicker stretch of an outside wall"]
+    assert room["outline_m2"] == pytest.approx(5 * 4 - 1 * 0.2) and room["outline_basis"] == "calculated"
+    assert next(w for w in got["walls"].values() if w["id"] == "H5")["source"].count("the rest is a pier") == 1
