@@ -695,7 +695,7 @@ room, that line cuts the room in two. A look at 26 wrong rooms on seven houses b
 ```mermaid
 flowchart TD
     line["a line of ours at a gap, cut where the<br/>space on either side of it changes"] --> print{"is an area printed<br/>for a room beside it?"}
-    print -- "yes" --> both{"does the room not fit it alone, but fit it<br/>together with a nameless space, and has<br/>neither another it would fit with?"}
+    print -- "yes" --> both{"does the AI say open between rooms, does the<br/>room not fit it alone, but fit it together with<br/>a nameless space, and has neither<br/>another it would fit with?"}
     both -- "yes" --> gone["that stretch goes:<br/>one room, proven"]
     both -- "no" --> stays["the line stays"]
     print -- "no" --> wall{"does it close an opening in a wall:<br/>2 m or less, a wall that runs its way<br/>ending at both its ends?"}
@@ -709,7 +709,8 @@ flowchart TD
     check -- "no" --> mark["held as assumed (W1.245);<br/>one question for each line"]
 ```
 
-- **A line on nothing cuts no room that prints one name (W1.336).** It is code's own guess, whatever word the AI gave it, the glazed screen at a wall's end too: a shower screen stands inside its room. A
+- **A line on nothing cuts no room that prints one name (W1.336).** It is code's own guess. With no area printed for either side it goes whatever word the AI gave it, the glazed screen at a wall's end too: a shower screen stands inside its room. With one printed,
+  only a line the AI calls open between rooms can go, and only by that area. A
   [glass screen](#glass-screens) drawn from wall to wall is no line of ours, and stays.
 - **Two names, one space.** A kitchen and a living room with no wall between them are one space by its walls and keep both names, as [measured](measuring.md) for open plan rooms.
 - **A nameless space beside a room short of its printed area stays apart:** it may be that room's.
