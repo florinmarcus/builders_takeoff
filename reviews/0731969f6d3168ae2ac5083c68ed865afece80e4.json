@@ -1,0 +1,59 @@
+{
+  "tree": "0731969f6d3168ae2ac5083c68ed865afece80e4",
+  "head": "60ca47a0bdafa021c92f54fb31edcfd128d42864",
+  "base": "b63bf474ab0eefe973d42b5474cf3d126435dfaa",
+  "branch": "claude/bim-w1.314",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T11:54:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.314.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.7,
+      "tokens": {
+        "input": 92562,
+        "output": 1835
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.3,
+      "tokens": {
+        "input": 176311,
+        "output": 3837
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 43.0,
+  "tokens": {
+    "input": 268873,
+    "output": 5672
+  }
+}
