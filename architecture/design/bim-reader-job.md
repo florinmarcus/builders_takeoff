@@ -1011,7 +1011,7 @@ flowchart LR
     ai --> add["opening add:<br/>BIM model validator"]
     ai -- "not a door, but a swing<br/>is drawn, and no place stands<br/>where else it may shut" --> q
     size --> add
-    size -- "any doubt" --> q
+    size -- "any doubt;<br/>one from the schedule on<br/>many doors: asked once" --> q
 ```
 
 - **The curve** (`doors.py`). Short lines joined end to end, all turning one way, on one circle 0.35 to 1.4 m in radius and open 50 to 200 degrees. A true curve is cut into short pieces first
@@ -1047,10 +1047,15 @@ flowchart LR
       | thickness | one number under 300, whole or ending in .5, with or without mm |
       | count | one number of one or two digits |
 
+    - **One size with words beside it (W1.316)** is read, and the words are its doubt: "820 x 2100 TBC" gives the size and the note "TBC", as printed. Any word is a doubt; there is no list of them. Not read: two sizes, any number left over, a word that names another
+      thing (frame, clear, leaf in a hole's column), a single number with words. Such a size only fills a gap: where the row prints one with no words, or two of these differ, it stays unread. It is held as `assumed` with its question, an outside door's too.
     - A line with a number and no mark of its own may belong to the row above it or below it: both are questions.
     - The price is known: a column we do not understand that prints any number makes every door in it a question. Teaching the column its word is the way out, never a softer rule.
+  - **A heading in two storeys (W1.316).** "DOOR LEAF" over "WIDTH" and "HEIGHT" belongs to both when the table's own rules show it: a level rule in the heading row, no upright above it between those columns, and one under it. Its words then go before each lower heading.
+    Rules that do not show it, or a rule between the storeys that runs over half the table or more (it then parts two rows): a question, as before. A column understood without this keeps its reading.
   - **Every page of a file is read, in order (W1.258).** A page's first table goes on from the last table of the page before only when its columns stand at the same places and no other line is printed above it; then those headings hold. Overleaf, a mark written in another form than those before makes it and the rows after it questions.
   - A line between the rows with a word we do not know may be another table's title: the rows after it are questions. A floor's name is not, nor a row with only its mark filled.
+  - **One cause, one question (W1.316).** The saved run lists apart what the schedule itself puts in doubt on each door (`by_schedule`). The same words on two doors of a storey or more are one question on the list, about all of them; each door still carries the doubt. Older doubts of an outside door's row do not reach the list yet (P381).
   - Not trusted: a second heading row that speaks of sizes, a mark with two different rows (over all schedules of the job), two columns that differ, a size wider than high.
   - **A pair** is held as both leaves together. Where the heading does not say one leaf or both, the printed hole and the drawn pair settle it when both are known and both agree within 15%; the door's source says so. Else it is a question.
   - Leaves wider than the hole, a hole more than 0.2 m wider than its leaves, or a width more than 15% off the drawn leaf: a question. With no leaf drawn, the break in the wall is the measure (W1.289): the printed hole, or the leaf where no hole is printed, more than 15% off it is a question. So is one leaf printed over 1.4 m.

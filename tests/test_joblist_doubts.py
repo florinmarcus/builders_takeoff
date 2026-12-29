@@ -81,7 +81,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh not_new fcshwergn wall_head gn wall_wait gn inside_wall_lost fcsh+wgn
-    outside_wall_lost fcsh+er reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
+    outside_wall_lost fcsh+er reader fcshwergn door iosnh schedule iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
     scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergn second fcshiowergn only_second fcshiowergn looked fcshiowergn"""
 

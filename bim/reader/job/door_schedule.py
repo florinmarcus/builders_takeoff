@@ -1,5 +1,5 @@
 """A door schedule printed as a ruled table: each row's mark, rooms and sizes. A column counts only for what its own heading says, every word of it
-understood; a size is sure only when every cell of its row is accounted for (design: architecture/design/bim-reader-job.md, "Inside doors").
+understood; a size is sure only when every cell of its row is accounted for, and one with words beside it is held with them as its doubt (design: architecture/design/bim-reader-job.md, "Inside doors").
 """
 from __future__ import annotations
 
@@ -28,12 +28,13 @@ FORMS = {k: re.compile(v, re.IGNORECASE) for k, v in {                # what a w
     "thick": r"[12]?\d{1,2}(?:\.5)?(?: ?mm)?",
     "count": r"\d{1,2}",
 }.items()}
+SIZED = ("thick", "clear", "frame", "leaf", "hole")            # the kinds that are sizes of different things
 
 
 @dataclass(frozen=True)
 class Row:
     """One door of the schedule, metres. `leaves`: the leaf sizes printed, one or two. `leaf_is`: whether a width is one leaf's or both.
-    `unread`: why its sizes cannot be trusted, or empty."""
+    `unread`: why its sizes cannot be trusted, or empty. `notes`: what the sheet prints that puts a size read in doubt; many rows may share one."""
     mark: str
     rooms: tuple[str, ...]
     hole_w: float | None
@@ -42,12 +43,15 @@ class Row:
     leaf_is: str                          # "one leaf", "both leaves" or "not told"
     fire: str                             # as printed; "none"; "not said"
     unread: str
+    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class _Table:
     xs: tuple[float, ...]                 # the columns' rules
     ys: tuple[float, ...]                 # the rows' rules
+    up: tuple[tuple[float, float, float], ...] = ()            # every upright piece, short ones too: (x, from, to)
+    flat: tuple[tuple[float, float, float], ...] = ()          # and every level one: (y, from, to)
 
 
 def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]]) -> dict[str, Row]:
@@ -86,14 +90,14 @@ def _tables(rules: Sequence[Line]) -> list[_Table]:
         xs = _long(ups, y1 - y0)
         ys = _long(flats, x1 - x0)
         if len(xs) >= 3 and len(ys) >= 2:
-            blocks.append(_Table(xs, ys))
+            blocks.append(_Table(xs, ys, tuple(ups), tuple(flats)))
     out: list[_Table] = []
     for b in sorted(blocks, key=lambda b: b.ys[0]):
         home = next((i for i, t in enumerate(out) if _same_columns(t, b)), None)
         if home is None:
             out.append(b)
         else:
-            out[home] = _Table(max(out[home].xs, b.xs, key=len), tuple(sorted({*out[home].ys, *b.ys})))
+            out[home] = _Table(max(out[home].xs, b.xs, key=len), tuple(sorted({*out[home].ys, *b.ys})), out[home].up + b.up, out[home].flat + b.flat)
     return out
 
 
@@ -224,6 +228,7 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
             if rows and (begun or on):
                 rows[-1] = replace(rows[-1], unread=rows[-1].unread or unmarked)
         if at is not None:
+            now = [c if c.sure else _column(_storeys(t, mine, ya, yb, i, c.heading)) for i, c in enumerate(now)]
             columns, mark, two_rows, begun = now, at, False, False
             on, forms, other, unmarked = False, frozenset(), "", ""
         elif mark is not None and re.search(r"\d", cells[mark]) and len(cells[mark].split()) <= 2 and not title_like:
@@ -243,6 +248,21 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
         elif mark is not None and not begun and any(c.side or c.kind for c in now):
             two_rows = True
     return None if mark is None else _Going(t.xs, tuple(columns), mark, two_rows, tuple(title), forms, other)
+
+
+def _storeys(t: _Table, words: Sequence[Word], ya: float, yb: float, i: int, heading: str) -> str:
+    """The column's heading, with what stands above it over more columns than this one, when the rules show that: a level rule in the heading row, and
+    no upright above it between the columns it runs over. Else as it is."""
+    def upright(x: float, a: float, b: float) -> bool:
+        return any(abs(u - x) <= 2 * NEAR_MM and p <= a + 2 * NEAR_MM and q >= b - 2 * NEAR_MM for u, p, q in t.up)
+    out = []
+    for y, x0, x1 in t.flat:
+        if ya + 2 * NEAR_MM < y < yb - 2 * NEAR_MM:
+            ends = [n for n, x in enumerate(t.xs) if upright(x, ya, y)]
+            a, b = max((n for n in ends if n <= i), default=None), min((n for n in ends if n > i), default=None)
+            if a is not None and b is not None and b - a > 1 and x0 <= t.xs[a] + 2 * NEAR_MM and x1 >= t.xs[b] - 2 * NEAR_MM and all(upright(x, y, yb) for x in t.xs[a:b + 1]):
+                out.append(f"{_cell(words, t.xs[a], ya, t.xs[b], y)}\n{_cell(words, t.xs[i], y, t.xs[i + 1], yb)}")
+    return out[0] if len(out) == 1 else heading
 
 
 def _strange(text: str) -> bool:
@@ -283,6 +303,8 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
     said: set[str] = set()
     doubts = [*why, *(f"the heading \"{' '.join(c.heading.split())}\" prints a number" for c in columns if _number_in(c.heading))]
     rooms, fire = [], "not said"
+    more: dict[str, list[tuple[_More, str]]] = defaultdict(list)
+    notes: list[str] = []
     for n, (cell, c) in enumerate(zip(cells, columns, strict=True), 1):
         text = " ".join(cell.split())
         blank = not text or text.lower() in WORDS["nothing"]
@@ -302,7 +324,19 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
         elif kind in ("hole", "leaf") and number:
             seen[kind, c.side].add(number)
         elif not blank and not _accounted(text, c, bool(c.side and (number or sizes))):
-            doubts.append(f"the column \"{' '.join(c.heading.split()) or n}\" prints what is not read")
+            why = f"the column \"{' '.join(c.heading.split()) or n}\" prints what is not read"
+            if got := _more(text, c):
+                more[got.kind].append((got, why))
+            else:
+                doubts.append(why)
+    for kind, found in more.items():                                          # only where the strict way read nothing of this kind, and all agree
+        sides = {s: {v for x, _ in found if (v := getattr(x, s)) is not None} for s in ("width", "height")}
+        if any(len(v) > 1 for v in sides.values()) or seen[kind, "width"] or seen[kind, "height"] or (kind == "leaf" and pairs):
+            doubts += [why for _, why in found]
+            continue
+        seen[kind, "width"], seen[kind, "height"] = sides["width"], sides["height"]
+        notes += [n for x, _ in found for n in x.notes]
+        said |= {x.leaf_is for x, _ in found if kind == "leaf"}
     if seen["leaf", "width"]:
         pairs.add(((min(seen["leaf", "width"]), min(seen["leaf", "height"], default=None)),))
     leaves = min(pairs, key=lambda p: (len(p), p[0][0]), default=())
@@ -316,7 +350,33 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
     if windows and not leaves:
         doubts.append("the schedule holds windows too, and the row prints no leaf")
     return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, next(iter(said - {"not told"}), "not told"), fire,
-               "; ".join(dict.fromkeys(doubts)))
+               "; ".join(dict.fromkeys(doubts)), tuple(dict.fromkeys(notes)))
+
+
+@dataclass(frozen=True)
+class _More:
+    """A size the strict way leaves unread, metres, and what puts it in doubt: never none."""
+    kind: str
+    width: float | None
+    height: float | None
+    leaf_is: str
+    notes: tuple[str, ...]
+
+
+def _more(text: str, c: _Column) -> _More | None:
+    """The one width by height of a cell with words beside it: no number among them, and none that names another thing than the column does."""
+    found, beside = list(SIZE.finditer(text)), " ".join(re.sub(r"\bmm\b", " ", SIZE.sub(" ", text), flags=re.IGNORECASE).split())
+    if not c.sure or c.kind not in ("leaf", "hole") or c.side not in ("size", "") or len(found) != 1 or _number_in(beside):
+        return None
+    size, here = _sizes(found[0][0]), _plain(beside)
+    if not size or "x" in here.split() or any(kind != c.kind for kind in _kinds(here)):
+        return None
+    return _More(c.kind, *size[0], c.leaf_is, (f'the door schedule prints "{beside}" beside the size',))
+
+
+def _kinds(plain: str) -> list[str]:
+    """The sized things these words name."""
+    return [kind for kind, ways, _ in WORDS["kinds"] if kind in SIZED and any(re.search(rf"\b{w}\b", plain) for w in ways)]
 
 
 def _accounted(text: str, c: _Column, size: bool) -> bool:

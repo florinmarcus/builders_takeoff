@@ -1306,7 +1306,7 @@ def test_no_sure_size_comes_out_of_a_row_with_a_cell_not_fully_read(heads, good)
     for i, head in enumerate(heads):
         for cell in {c for w in WAYS for n in NUMBERS for x in [w.replace("{n}", n)] for c in (x, f"{good[i]} {x}", f"{x} {good[i]}")}:
             for mark, r in read_schedule(*table(heads, [[*good[:i], cell, *good[i + 1:]]], wide=45)).items():
-                if r.unread or cell == good[i]:
+                if r.unread or r.notes or cell == good[i]:
                     continue
                 if i == 0:                                                     # the mark is the whole cell: only a tag printed so on the plan can be it
                     assert mark == cell and not {"mm", "cm", "x"} & {mark[-2:], mark[3:4]} and " " not in mark.removeprefix("D1")

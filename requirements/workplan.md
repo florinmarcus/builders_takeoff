@@ -96,4 +96,5 @@ becomes a question.
 | W1.310 | A printed scale holds for the paper it is printed for ([brief](briefs/W1.310.md)) | developer | done (29 Dec): PR #231 |
 | W1.311 | How we measure, on one page beside NRM 2; a "do not scale" sheet is measured (ADR 0134) ([brief](briefs/W1.311.md)) | developer | this change (29 Dec) |
 | W1.313 | Holes in floors and ceilings by NRM 2: a stair, a lift, a void (ADR 0137) ([brief](briefs/W1.313.md)) | developer | this change (29 Dec) |
+| W1.316 | The door schedule's printed sizes are read with words beside them, or under a heading we do not know ([brief](briefs/W1.316.md)) | developer | written (29 Dec): waits for the manager's run on the real schedules |
 | W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | written (29 Dec): waits for the manager's run on the real plans |
