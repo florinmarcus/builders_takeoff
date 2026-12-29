@@ -118,9 +118,10 @@ flowchart LR
     add -- "no height" --> named
 ```
 
-- **One look, both readings.** The step runs once a floor, on the first reading's walls. Like a thing read by eye it is given to both readings, and each opening goes on the outside wall that stands at its place, whatever that wall is called. A reading with a file of its own keeps it.
+- **One look, both readings.** The step runs once a floor, on the first reading's walls. Like a thing read by eye it is given to both readings, and each opening goes on the outside wall that stands at its place, whatever that wall is called. A reading with a file of its own keeps it. One with no tag is named by the place the step gives it, so its name is the same in both.
+- **At a wall's end:** one that runs past it is moved in by at most 150 mm, as the doors are (`door_offer.offset`); further is refused, and asked.
   So the two readings do not check it: a line that rests on an opening only this step found is marked as read by eye, says "looked for once", and is never clear. A second look is parked (P700).
-- **Found by both steps:** the openings' step says what it is and where. A side of the size it did not read off a schedule is taken from the other step, where that has it. Two printed sizes over 10 mm apart, or a door in one and a window in the other: a question.
+- **Found by both steps:** the openings' step says what it is and where. A side of the size it did not read off a schedule is taken from the other step, where that has it. Two printed sizes over 10 mm apart, or a door in one and a window in the other: a question. A loose tag's doubt about its place goes once its door is found; one about its size stays.
 - **What comes off:** the hole's width by its height, up to the ceiling, off each room it opens to. An outside door and an open way also come off the skirting, as every outside door does; a window never does. The outside walls' own area is another piece (W1.363).
 - **One cause, one question:** a cause that several openings share is asked once, with all of them. No height read is one question a storey.
 - **Never dropped:** what is not held (a curtain wall, ends not found, no wall there), a tag at no opening, and the questions of the storey and of the job each stand as a doubt. Roof lights are counted by their tags only: they are named on the "not measured" page, with sills and lintels.
