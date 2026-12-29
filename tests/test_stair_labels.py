@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("numpy")  # needs the bim dependency group: uv sync --group bim
 from bim.bimmodel import geometry as g  # noqa: E402
 from bim.reader.job.stair_labels import (  # noqa: E402
+    CORNER,
     CROSS,
     CUT,
     FEW,
@@ -358,3 +359,30 @@ def test_a_stair_seen_from_the_place_beside_it_is_held_once():
     mine, theirs = (settle(p, [said, said], treads + arrow()) for p in (home, away))
     assert once([(away, theirs), (home, mine)]) == mine and len(mine) == 1
     assert once([(away, theirs)]) == theirs
+
+
+# ---- the row that breaks off -----------------------------------------------------------------------------------------
+
+def back_and_up(far):
+    """Two flights beside each other with a half landing past them, closed by `far`."""
+    return every(flight(5, rails=False) + flight(5, at=(1.0, 0.0), rails=False), [(((0.95, 0.0), (0.95, 1.05)), SIDE), *far])
+
+
+def test_a_landing_closed_by_a_wall_drawn_in_pieces_round_a_window():
+    r, = back_and_up([(((-0.1, 1.9), (0.5, 1.9)), NOT), (((0.5, 1.94), (1.4, 1.94)), NOT), (((1.4, 1.9), (2.0, 1.9)), NOT)])
+    assert len(r.stair.flights) == 2 and r.stair.area == pytest.approx(1.9 * 1.9, rel=0.03)
+
+
+def test_a_whole_line_closes_a_landing_before_the_pieces_nearer_to_it_and_the_stairs_side_before_both():
+    pieces = [(((-0.1, 1.6), (0.7, 1.6)), NOT), (((1.2, 1.6), (2.0, 1.6)), NOT)]
+    shelf, wall = ((0.0, 1.8), (1.9, 1.8)), ((-0.1, 1.9), (2.0, 1.9))
+    assert [back_and_up([*pieces, *more])[0].stair.area for more in ([(wall, NOT)], [(shelf, NOT), (wall, SIDE)])] == pytest.approx([1.9 * 1.9] * 2, rel=0.03)
+
+
+def test_a_landing_closed_by_nothing_but_a_cupboard_is_in_doubt():
+    r, = back_and_up([(((0.1, 1.8), (1.8, 1.8)), NOT)])
+    assert len(r.stair.flights) == 2 and CORNER in r.doubts
+
+
+def test_a_landing_closed_on_a_part_of_it_only_is_not_closed():
+    assert len(back_and_up([(((-0.1, 1.9), (0.5, 1.9)), NOT)])) == 2

@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 
@@ -431,15 +431,28 @@ def _half(last: Line, side: int, sheet: _Sheet, going: float, wide: float) -> tu
 
 def _landing(s: Line, t: Line, side: int, sheet: _Sheet) -> float | None:
     """How deep the half landing past two treads in line is: to the nearest line drawn right across both. None: none is."""
+    far = _behind(s, t, side, sheet)
+    return min((d for d, over, _ in far if over >= 0.7), default=None)
+
+
+def _behind(s: Line, t: Line, side: int, sheet: _Sheet) -> list[tuple[float, float, bool]]:
+    """What is drawn behind the landing past two treads in line: how far, how much of the landing's width the longest line there covers, and whether the lines there, one or
+    pieces round a window, run from side to side of it."""
     p = (s[1 - side], t[1 - side]) if side else (t[1 - side], s[1 - side])
     n, wide = math.dist(*p), g.length(s)
     if n < 1e-6:
-        return None
+        return []
     if g.dot(_ahead(p), _ahead(s)) < 0:
         p = p[1], p[0]
     _, lo, hi, off = sheet.along(p, OFF_DEG)
-    deep = off[(np.minimum(hi, n) - np.maximum(lo, 0) >= 0.7 * n) & (off >= 0.5 * wide) & (off <= 2 * wide)]
-    return float(deep.min()) if deep.size else None
+    lo, hi = np.maximum(lo, 0.0), np.minimum(hi, n)
+    fits = (off >= 0.5 * wide) & (off <= 2 * wide) & (hi > lo)
+    out = []
+    for i in np.nonzero(fits)[0]:
+        on = fits & (np.abs(off - off[i]) <= CORNER_M)
+        across = lo[on].min() <= CORNER_M and hi[on].max() >= n - CORNER_M and _covered(zip(lo[on].tolist(), hi[on].tolist(), strict=True)) >= 0.7 * n
+        out.append((float(off[i]), float(hi[i] - lo[i]) / n, bool(across)))
+    return out
 
 
 def _riser(last: Line, t: Line, side: int, sheet: _Sheet) -> bool:
@@ -494,6 +507,13 @@ def _bend(group: Sequence[Line]) -> float:
     """How far the way on turns from the first of these treads to the last, degrees."""
     ways = [g.sub(t[1], t[0]) for t in group]
     return sum(math.degrees(math.acos(max(-1.0, min(1.0, g.dot(a, b) / math.hypot(*a) / math.hypot(*b))))) for a, b in pairwise(ways))
+
+
+def _covered(spans: Iterable[tuple[float, float]]) -> float:
+    got, at = 0.0, 0.0
+    for a, b in sorted(spans):
+        got, at = got + max(0.0, b - max(a, at)), max(at, b)
+    return got
 
 
 def _outer(ends: Sequence[Pt], first: Line, last: Line, deep: float) -> list[Pt]:

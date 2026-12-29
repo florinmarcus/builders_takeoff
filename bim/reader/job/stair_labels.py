@@ -40,6 +40,7 @@ FEW, LEFT, MISSING, OFF, NEXT, WIDTH, CROSS = (
     "a line stands where the next tread should be, and is not called one", "the treads of a flight do not say how wide it is", "its outline crosses itself")
 ROW = "the lines called a tread do not make one row of steps"
 TWO = "another row of treads stands at its end with nothing drawn between them: one stair or two?"
+CORNER = "nothing drawn shows where its outer side runs round a corner"
 LOOKS, SIGN = "two looks at it do not give one outline", "nothing on the sheet says that it is a stair"
 
 
@@ -137,11 +138,11 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
     groups = _nosings(_pieces([s for some in parts for s in some], sides))
     if len(groups) <= GOINGS:
         return [Reading(None, (FEW,), place.box)]
-    near = stairs._Sheet(_near(drawn, place))
+    near = stairs._Sheet([*_near(drawn, place), *(o.line for o in place.lines if o.line)])       # as drawn, and the pieces of one line as one
     wide = max(math.dist(*c[0]) for c in groups)
     left, rows, used = list(range(len(groups))), [], []
     while len(left) > GOINGS:
-        chain, ties = _chain([groups[i][0] for i in left], [_past(groups[i][0], cuts, wide) for i in left], near)
+        chain, ties = _chain([groups[i][0] for i in left], [_past(groups[i][0], cuts, wide) for i in left], near, stairs._Sheet(sides))
         if len(chain) <= GOINGS:
             break
         rows.append(([groups[left[i]] for i in chain], [_Tie(chain.index(t.a), t.ahead, chain.index(t.b), t.back, t.kind, t.size) for t in ties]))
@@ -159,10 +160,13 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
 def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._Sheet, named: Mapping[str, Sequence[Offered]], drawn: Sequence[Line],
          words: Sequence[Word], place: Place) -> Reading:
     """One row of treads as a stair, with what is not sure about it."""
+    sides = [s for o in named[SIDE] for s in pairwise(o.points)]
     doubts = [MISSING] if any(t.kind == "gap" for t in ties) else []
     treads, steps, more = _walked(range(len(groups)), ties, groups)
     if _goes_on(treads, steps, [o.line for w in (NOT, UNSURE, CUT) for o in named[w] if o.line]):
         more.append(NEXT)
+    if any(s.deep and not _deep(treads[k], treads[k + 1], s.inner, near, stairs._Sheet(list(sides)))[1] for k, s in enumerate(steps)):
+        more.append(CORNER)
     outline, well = stairs._outline(treads, steps)
     if stairs._crosses(outline):
         return Reading(None, (CROSS,), _box([c[0] for c in groups]))
@@ -279,9 +283,9 @@ def _over(s: Line, t: Line) -> float:
 
 # ---- in order ------------------------------------------------------------------------------------------------------
 
-def _chain(treads: Sequence[Line], whole: Sequence[Line], near: stairs._Sheet) -> tuple[list[int], list[_Tie]]:
+def _chain(treads: Sequence[Line], whole: Sequence[Line], near: stairs._Sheet, sides: stairs._Sheet) -> tuple[list[int], list[_Tie]]:
     """The longest row of treads (`whole`: each as it goes on past the cut line), each tied to the next: first goings and winders, each side of a tread to the nearest; then gaps and landings between sides still free."""
-    every = [t for i in range(len(treads)) for j in range(i + 1, len(treads)) for t in _ties(treads, whole, i, j, near)]
+    every = [t for i in range(len(treads)) for j in range(i + 1, len(treads)) for t in _ties(treads, whole, i, j, near, sides)]
     tied: dict[tuple[int, int], _Tie] = {}
     for kinds in (("go",), ("winder",), ("gap",), ("corner", "half")):
         for t in sorted((t for t in every if t.kind in kinds), key=lambda t: t.size):
@@ -317,7 +321,7 @@ def _joined(tied: Mapping[tuple[int, int], _Tie], i: int, j: int) -> bool:
     return j in seen
 
 
-def _ties(treads: Sequence[Line], whole: Sequence[Line], i: int, j: int, near: stairs._Sheet) -> list[_Tie]:
+def _ties(treads: Sequence[Line], whole: Sequence[Line], i: int, j: int, near: stairs._Sheet, sides: stairs._Sheet) -> list[_Tie]:
     """The steps that may lead from one tread to the other."""
     s, t = treads[i], treads[j]
     bend, a, b = g.angle_between_deg(s, t), g.midpoint(*s), g.midpoint(*t)
@@ -343,9 +347,19 @@ def _ties(treads: Sequence[Line], whole: Sequence[Line], i: int, j: int, near: s
         last = s if way == 1 else (s[1], s[0])
         first = t if _side(t, p) == -1 else (t[1], t[0])      # walked back, the landing is behind it
         inner = 0 if math.dist(last[0], first[0]) < math.dist(last[1], first[1]) else 1
-        if deep := stairs._landing(last, first, inner, near):
+        if deep := _deep(last, first, inner, near, sides)[0]:
             out.append(_Tie(i, way, j, _side(t, p), "half", deep))
     return out
+
+
+def _deep(last: Line, first: Line, inner: int, near: stairs._Sheet, sides: stairs._Sheet) -> tuple[float | None, bool]:
+    """How deep a half landing is, and whether what is drawn there says so: a line the AI calls a side; else one from side to side of it; else a wall in pieces round a window. The
+    nearest line that covers most of it, a cupboard's as well as a wall's, gives a landing whose depth is in doubt."""
+    called, there = stairs._behind(last, first, inner, sides), stairs._behind(last, first, inner, near)
+    for some in ([d for d, over, _ in called if over >= 0.7], [d for d, over, across in there if across and over >= 0.95], [d for d, _, across in there if across]):
+        if some:
+            return min(some), True
+    return min((d for d, over, _ in there if over >= 0.7), default=None), False
 
 
 def _side(line: Line, p: Pt) -> int:
