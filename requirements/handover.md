@@ -28,6 +28,9 @@ Rooms and inside doors are under their marks. The NRM mapping is not built.
 
 **The readings of W1.276 and W1.274 exist only in the manager's container.** If it goes, they are lost.
 
+**The night of 28 to 29 Dec**, what was tried and where each stands: [night-28-dec.md](../architecture/results/night-28-dec.md). W1.299 waits for Florin's yes, W1.304 for a
+new review; W1.305 is being built.
+
 ## Next
 
 The order is in the [work plan](workplan.md#next).

@@ -82,7 +82,11 @@ becomes a question.
 | W1.296 | The night's results, first half: [floors, walls, doors, doubts](../architecture/results/fresh-measure.md) | developer | done (28 Dec): PR #223 |
 | W4.14 | The build of a calibrated take-off takes a person's check ([brief](briefs/W4.14.md)) | developer | done (28 Dec): PR #220 |
 | W4.15 | Three answers of Florin in the designs: the scope is asked once and saved, heights by eye on any house, big doubts first (ADR 0130 to 0132) | developer | done (28 Dec): PR #224 |
-| W1.298 | The questions asked by money, small ones shown as marks (P340) | developer | building (28 Dec): its first run stopped at a mark, 16.3 places asked a floor, the mark was 4; not merged |
+| W1.298 | The questions asked by money, small ones shown as marks (P340) | developer | stopped (28 Dec) at mark (a): 16.3 places asked a floor, the mark was 4; not merged: [the result](../architecture/results/night-28-dec.md#questions-by-money-w1298-stopped) |
 | W1.299 | One limit for a wall whose status nobody has said (P347): [tried twice, stopped twice](../architecture/results/outside-and-openings.md) | developer | waits for Florin (28 Dec): take it with its questions? |
 | W1.300 | Windows and outside doors, from the drawings to the list: a design on paper | manager | running (28 Dec) |
 | W1.301 | The night's results, second half: [windows, outside walls, wall areas, naming drawings](../architecture/results/outside-and-openings.md) | developer | this change (28 Dec) |
+| W1.302 | A doubt holds back only the numbers it can change, is said once, and what we lost is not asked of a person: three steps | developer | stopped (28 Dec) at two "fix first"; not merged; W1.304 in its place |
+| W1.303 | The roof, from the drawings to the list: a design on paper, and its tests | manager | design done, not built (28 Dec); reading roof plans stopped at its marks on known and on unseen roofs, closed: [the result](../architecture/results/night-28-dec.md#roofs-r15-w1303-r17-r18b-the-simple-way-stopped-twice-closed) |
+| W1.304 | W1.302 without its third step: [the numbers](../architecture/results/night-28-dec.md#needless-doubts-r14-w1302-w1304) | developer | written, not merged (29 Dec): one test asked for by the review is on a local commit; waits for a new review |
+| W1.305 | A stair we did not find puts its doubt where the stair can be, not on every room | developer | being built (29 Dec) |
