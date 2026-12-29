@@ -253,6 +253,7 @@ flowchart TD
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
   any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
+  Against the printed scale it makes a question, and the settings answer it: it never overrules them where they say what is printed, or where nothing is.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.

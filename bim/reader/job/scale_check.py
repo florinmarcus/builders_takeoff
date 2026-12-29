@@ -149,6 +149,8 @@ def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     known, checked = ("checked", f"checked: 1:{s:g} by {proof.by}") if proof.own else (BAR_ONLY, f"1:{s:g} by {proof.by}")
     lone = "" if proof.own else "; by the scale bar only: it stands away from the drawing, not checked by any dimension"
     if told and not _same(told, s):
+        if not proof.own and not proof.denies(told) and (not voices or any(_same(told, at) for v in voices for at in v.may_be())):
+            return told, f"given by the settings; a scale bar away from the drawing says 1:{s:g}, not checked by any dimension" + (f"; the sheet has {said}" if voices else ""), "given"
         return None, f"The settings say 1:{told:g}, and {proof.by} {say} 1:{s:g}. Which one is it?", "none"
     for v in voices:
         for at in sorted(v.may_be()):

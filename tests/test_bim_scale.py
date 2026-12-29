@@ -197,6 +197,16 @@ def test_a_scale_bar_proves_only_the_drawing_it_stands_in_or_under(tmp_path, at,
     assert ("; by the scale bar only" in got.how) == (known != "checked") and ("checked: " in got.how) == (known == "checked")
 
 
+def test_the_settings_answer_a_bar_that_stands_away_from_the_drawing(tmp_path):
+    def sheet(*words):
+        return Sheet().house(60, 70, 50).bar(335, 270, 100, 5).words(360, 285, *words)
+    assert scale_on(sheet("1:50 @ A3"), tmp_path).scale is None                                # our question
+    for words in ("1:50 @ A3", "Drawn by us"):
+        got = scale_on(sheet(words), tmp_path, told=50)
+        assert (got.scale, got.known) == (50, "given") and "; a scale bar away from the drawing says 1:100, not checked" in got.how, got.how
+    assert scale_on(sheet("1:50 @ A3"), tmp_path, told=200).scale is None                      # neither the sheet nor its bar says so
+
+
 def test_the_title_blocks_bar_says_nothing_against_the_drawings_own_dimensions(tmp_path):
     got = scale_on(Sheet().house(60, 70, 50, dims=50).bar(335, 270, 100, 5).words(360, 285, "1:50 @ A3"), tmp_path)
     assert (got.scale, got.known) == (50, "checked") and "bar" not in got.how, got.how
