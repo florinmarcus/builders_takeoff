@@ -1,10 +1,111 @@
-# Results: doubts, the floor check, heights, printed areas, windows by tag, and roofs (W1.306, night of 28 to 29 Dec 2026)
+# Results: one draft, two new houses, doubts, the floor check, heights, windows and roofs (W1.306, night of 28 to 29 Dec 2026)
 
-**Nobody has to read this page.** It keeps what was found, as measured that night; no rule lives only here. One piece on this page is in the product code on `main`: the stairs rule, W1.305. Nothing else is. No mark was moved
-after a run. The night's earlier results: [fresh-measure.md](fresh-measure.md) and [outside-and-openings.md](outside-and-openings.md). What is open: the [parking lot](../../requirements/parking-lot.md).
+**Nobody has to read this page.** It keeps what was found, as measured that night; no rule lives only here. Three pieces on this page are in the product code on
+`main`: W1.305, W1.307 and W1.308. Nothing else is. No mark was moved after a run. The night's earlier results: [fresh-measure.md](fresh-measure.md) and [outside-and-openings.md](outside-and-openings.md). What is open: the [parking lot](../../requirements/parking-lot.md).
 
 **Known** jobs are F-005 to F-012, six houses: the reader was built and tuned on them. **Unseen** jobs are public drawings nobody had opened, named j1, r1 and so on; each set is now
 spent. "a / b" is a first and a second reading. The truth is an AI's in every part; no person has checked it.
+
+## The second half of the night: one draft, two new houses
+
+```mermaid
+flowchart LR
+    p["plan: one whole draft,<br/>then a new house"] --> f["F-007 draft, known house:<br/>12 of 12 largest lines hold,<br/>2 rooms do not"]
+    f --> n["first new house, a new semi:<br/>rooms GO; walls and<br/>one door missed"]
+    n --> o["second new house, old,<br/>being altered:<br/>1 mark of 5, NOT YET"]
+    n --> w7["a dropped door is asked:<br/>W1.307, ON MAIN"]
+    n --> pw["the party wall's word:<br/>1 mark missed, not built"]
+    n --> w8["a printed size is said:<br/>W1.308, ON MAIN"]
+    f --> win["windows from the plan first:<br/>KILLED, third stop"]
+    p --> q["few questions:<br/>STOPPED"]
+    o --> wl["wall limit, W1.299:<br/>waits for Florin"]
+    o --> t["trial: the AI picks<br/>drawn lines: RUNNING"]
+```
+
+| Tried | Jobs | Marks, fixed before | Result | |
+|---|---|---|---|---|
+| Printed sizes prove the scale (R28, on paper) | 5 known houses with a "do not scale" note, 14 plans | 5 sizes a plan within 1%, on every plan | 7 of 14 plans; F-005 and F-008 print none | no go |
+| The F-007 draft, measured again by a fresh reader (R29, R30) | 1 known, the most tuned | 10 of the 12 largest lines within 10%; their rooms within 5% one by one; no "measured" line over 5% off | 12 of 12; **rooms missed: hall and snug**; 10 of 10 | 2 marks of 3 |
+| The reader as it stands on a new house (R27) | 1 unseen, a new semi | floor within 5%; each room within 5% or in doubt; 0 m2 silent; no door missed in silence; inside walls within 10% | +0.7 / +0.2%; 12 of 13, the other in doubt; 0; **1 door of 12**; **+44 / +41%** | 3 marks of 5 |
+| The same draft on that house (R32, R33) | the same one | none | see below | no score |
+| Windows, plan first (R34, R35) | 6 public jobs new to this method, 183 openings | 95% on the right storey, killed under 85%; kind 98%; none too many unasked | **107, 58%**; kind 92%; **1 too many unasked** | killed |
+| Few questions, three a storey (R36) | 6 known houses | 80% of the known m2 of error asked about; no doubt lost | 1,181 places to 50; **57%**; **2 lost** | stopped |
+| A word for the party wall (R31) | the semi, and 3 known floors with none | inside walls right on the semi; none named falsely; the others within 1% | -6.6 / -1.7%; none; **missed on F-008** | not built |
+| The reader as it stands on an old house (R38) | 1 new to the reader, old, being altered | the five of R27, rooms 85% within 5% | floor, rooms, silence and doors missed; inside walls -5 / -7% | 1 mark of 5 |
+| The wall limit on that house (R39, W1.299) | the same one | the same | 14 rooms listed for 2, **3 right of 15** | waits for Florin |
+
+### What we may claim today
+
+1. **One known house, F-007:** the 12 largest lines of the draft are within 10% of a second reader's own measuring. The code was built on this house.
+2. **One new semi, read once:** each room is within 5%, or says it is in doubt. Inside walls are not right there: the wall to the neighbour is counted as one of them.
+3. **One old house being altered: not usable.** We say "not yet".
+4. **Windows and outside doors:** no claim on the count. A person confirms it.
+5. **No person has checked any of this.** Both sides of every comparison are an AI's. Nothing is shown for scans, flats, time saved or prices.
+
+### The F-007 draft (R29, R30)
+
+- The first page had 10 lines measured, 102 assumed and 16 not measured, by the night's log. "Measured" means no open doubt, and a printed tag and size that bear it out.
+- **The two rooms:** the hall, floor +26% and walls -41%, both in doubt; and the snug's walls, +7.5% with **no doubt**: the sides of a fireplace were taken at full height.
+- **The second page (v2)** mends those, and adds windows: 15 of 15, and 6 outside doors, counted alike by two blind sessions and by the fresh reader. Now 15 lines measured, 115 assumed, 16 not measured. This house only.
+
+### Two new houses (R27, R32, R33, R38, R39)
+
+**The new semi.** The reader ran every step, both readings. The floor check did not run, and the schedule gave no rows.
+- Inside walls upstairs are +41% by the later count of R31, +35% by the first scorer: he counted a low wall beside the landing, which the truth allows as a second reading. Either way a miss.
+- To the stud faces, not the linings, three wet rooms would be 6% short, 8.7 m2, by the log.
+- The missed door: the AI said it, twice, and code dropped it. Since W1.307 such a door is asked about.
+- **The draft of it:** 7 lines measured, 81 assumed, 20 not. By the scorer in the log: openings 9 of 9 by tag, storey and size; measured lines 7 of 7; wall make-up 9 of 10. Silent: the door, a partition
+  under the stair, and 16.2 m of party wall priced as inside wall. This house's windows were in the second set above, so it was new for rooms only.
+
+**The old house.** Its windows were in the first set above; the reader had never seen its rooms.
+- The list held 8.3 of 116.2 m2 of floor and none of 15 rooms right; the readings behind it had 4 and 8 right. 6 of 13 inside doors were found, one missed in silence.
+- **First cause:** outside walls over 600 mm are refused, 59 m of them, and 91 m2 of rooms go too. That is the limit W1.299 lifts.
+- With it lifted, floor with no line falls from 91.1 to 0.2 m2, and 11 rooms are on the list wrong, each with a doubt of its own.
+- **What is left:** a chimney wall we do not hold (P365), a flue and a winding stair, slanted or uneven walls. We hold a wall as an even strip; old walls are not. Walls to be taken down are not named (P366).
+
+### Windows, plan first (R34, R35): killed, the third stop
+
+- Two of the six jobs could not be read, 65 openings, and count as missed. On the four that were read it is 91%, which was not the mark.
+- It is not shown to be better than the schedule first: 143 of 183, 78%, on the same six. It found 43 of 46 on the job where the schedule leaves openings out; the schedule found 25.
+- Sizes: none of 32 taken without a question was wrong. The one too many is the old roof light to be taken out, again.
+- **Closed.** No fourth way to count: a person confirms the count.
+
+### Few questions (R36): stopped
+
+- Three places a storey, the dearest first. Asking about the three biggest rooms or walls, doubt or none, catches 43%; so the rule is better than that, and not good enough.
+- The dearest thing not asked about: F-009's attic, about 190 m2 with no room held. **Learned:** many questions come from what the reader misses, not from how we rank them.
+
+### The party wall (R31)
+
+- On the semi the wall was named in 4 of 4 readings, and inside walls went from +44 / +41% to -6.6 / -1.7% (ground / first floor). The one who wrote the words had seen this house.
+- On F-008, a block with no party wall, six bathrooms came out 10 to 17% smaller, in silence: pipe boxings were traced and taken off.
+- **A control did not decide it:** with the old words, run again that night, the boxings are taken off in one reading of two. **Not built** (P360, P361); it wants a second house.
+
+### Door sizes, the cause (R37), and three pieces of code
+
+- On the semi 12 door sizes were lost because the schedule heads its tag column with a word we do not know. One word of data would mend that house, and no other (P358).
+- **W1.307, on main (PR #229):** a door the AI says is in another wall is asked about. 16 of 16 such answers now stand as a question; 7 new places on 17 known floors, of which 1 is a missed door.
+- **W1.308, on main (PR #230):** the list said "no size printed" of 132 doors whose size is printed, first reading; now 0. A glass screen's doubt stands on a line. Not all the way: one kind of doubt still stands on none (P359).
+- **W1.299, PR #228: ready, not merged, waits for Florin.** Its upper limit, 1,000 mm, stays; **its lower limit is out**: it let in the edges of a garage roof, and a false room of 19.5 m2. The final numbers, by its brief:
+
+| W1.299, six known houses | On main | With the lower limit, as tried | Upper limit only, now |
+|---|---|---|---|
+| F-005, lines within 10% | 1 of 11 | 6 of 11 | 5 of 11 |
+| F-009, lines within 10% | 1 of 4 | 4 of 5 | 4 of 5 |
+| F-005 ground floor area beside our calibrated line | | 6% short | 11% short |
+| new "is it a wall?" questions | | 11, two of them no walls | 10, one no wall |
+
+  The other four houses do not change. It is still stopped by its own mark: 4 new questions in F-009's attic, the limit was 3. On the old house 18 places are asked, all real walls, 10 and 8 a floor.
+
+### What next (R40, R41), and a trial that is running (R43)
+
+- **An architect with fresh eyes, then a red team, one mend.** The AI traces 70 to 100% of the wall length on the eight jobs tabled, though both faces are measured on drawn lines. The other way: code numbers
+  the drawn lines, the AI names those round each room, code joins and measures. With perfect picks 11 of 15 rooms of the old house and 14 of 16 of the semi come within 5%: the best it could do, not a score.
+- **A sign to spot old houses fell:** of 17 fresh planning jobs, 5 altered ones were stopped and 5 missed. So it is a question at upload (P367). 10 of the 17 were altered: planning sheets, not a firm's customers.
+- **The trial:** spent floors first, which can only stop it; then four sealed ground floors, beside today's reader. A pass buys a design page and ten more unseen floors, no more.
+- **Result of R43: not known yet. To fill in: ____**
+
+## The first half of the night
 
 ```mermaid
 flowchart LR
@@ -160,7 +261,7 @@ belongs to one tag only. Then the new jobs, counted by another reader first. Two
 - **Second set, job by job:** 39 of 39, **25 of 46**, 22 of 29, 9 of 9. The 95 takes in five roof lights the code put on the storey below the roof. By the sealed count's own storey it is 90, 73%.
 - **What broke it:** in j2 of the second set 21 openings are on the plan and have no row on the schedule: 16 windows and 5 outside doors, 18 of them with a printed tag. Nothing said so.
 - New, kept or taken out: never wrong without a question.
-- **Learned: the plan is the count; the schedule gives the sizes.** The way left is to count every printed tag on the plan, listed or not (P353). An opening with no tag needs a finder on the walls.
+- **Learned: the plan is the count; the schedule gives the sizes.** Counting every printed tag on the plan was tried later that night, and [killed too](#windows-plan-first-r34-r35-killed-the-third-stop). An opening with no tag needs a finder on the walls.
 - **Cannot show:** how often a schedule leaves openings out: that is one job of eight.
 
 Sizes off schedules, and wall areas with outside walls by hand (R12, R13): [the earlier page](outside-and-openings.md#windows-and-outside-doors-what-the-sheets-print).
