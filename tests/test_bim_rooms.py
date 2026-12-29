@@ -22,11 +22,13 @@ from bim.bimmodel import (
     Value,
     WallIn,
 )
+from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import (
     ClosingLine,
     Pier,
+    body_of,
     empty_regions,
     free_ends,
     open_spaces,
@@ -717,6 +719,19 @@ def test_floor_check_looks_at_every_part_the_floor_was_closed_with(storey, with_
     assert set(c.storeys) == {"00", "00w"}
     assert (c.space, c.rooms) == (pytest.approx(24.0), pytest.approx(12.0))
     assert [(a.kind, round(a.area, 6)) for a in c.asks] == [("patch", 12.0)]
+
+
+def test_open_spaces_round_a_room_whose_corner_the_way_round_passes_twice():
+    """W1.375: a room of four walls, no corner mitred, and three walls standing free round it. The line pulled round everything touches the room at one
+    corner, so the open space goes right round the room and is back at that corner: from there to there is no cut."""
+    room = [((1.5, 1.2), (3.5, 1.2), (3.5, 1.5), (1.5, 1.5)), ((3.5, 1.5), (3.8, 1.5), (3.8, 3.5), (3.5, 3.5)),
+            ((1.5, 3.5), (3.5, 3.5), (3.5, 3.8), (1.5, 3.8)), ((1.2, 1.5), (1.5, 1.5), (1.5, 3.5), (1.2, 3.5))]
+    m = new(*(body(*c[0], *c[2]) for c in room), body(5, 3, 5.1, 4), body(-1.4, 0.1, -1.3, 1.4), body(0, 0.1, 3, 0.4))
+    spaces = open_spaces(m.walls.values())
+    pulled = [(-1.4, 0.1), (3, 0.1), (5.1, 3), (5.1, 4), (5, 4), (1.5, 3.8), (-1.4, 1.4)]
+    walls, room_inside = sum(g.shoelace_area(body_of(w)) for w in m.walls.values()), 4.0
+    assert sum(s.area for s in spaces) == pytest.approx(g.shoelace_area(pulled) - walls - room_inside, abs=0.001)      # nothing lost, nothing twice
+    assert region_at(spaces, (2.5, 2.5)) is None and {region_at(spaces, p) is None for p in ((0.5, 1), (4.4, 2.5))} == {False}
 
 
 def test_floor_check_raises_on_a_storey_not_held_or_not_of_that_floor():
