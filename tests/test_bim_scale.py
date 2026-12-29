@@ -621,3 +621,42 @@ def test_lengths_with_an_m_count_among_three(tmp_path):
     sheet = upright(Sheet().house(60, 80, 100).chain(70, 74, [(83, "8.3m"), (30, "3.0m")]), 52, 80, 104.86, "10.5m").words(360, 280, "1:100")
     got = scale_on(sheet, tmp_path)
     assert got.known == "checked" and "3 printed dimensions" in got.how, got.how
+
+
+def arrows(sheet, x, y, long, number, axis=0, head=2.0):
+    """A dimension between two filled arrow heads, its line stopping at their backs, along the drawing or up it."""
+    turn = (lambda p: p) if axis == 0 else (lambda p: (p[1], p[0]))
+    a, b = (x, y) if axis == 0 else (y, x)
+    sheet.line(turn((a + head, b)), turn((a + long - head, b)))
+    for tip, back in ((a, a + head), (a + long, a + long - head)):
+        pts = [turn(p) for p in ((tip, b), (back, b - 0.35), (back, b + 0.35), (tip, b))]
+        sheet.page.draw_polyline([tuple(v * sheet.mm for v in p) for p in pts], color=(0, 0, 0), fill=(0, 0, 0), width=0)
+    return sheet.words(*((x + long / 2 - 3, y - 1) if axis == 0 else (x + 1, y + long / 2)), number, 6)
+
+
+def swing(sheet, cx, cy, r=9.0):
+    """A gate drawn open: its curve in short strokes, across whatever is there."""
+    sheet.line(*[(cx + r * math.sin(math.radians(t)), cy - r * math.cos(math.radians(t))) for t in range(0, 91, 5)])
+    return sheet
+
+
+def test_a_gates_swing_across_a_dimension_line_does_not_end_it(tmp_path):
+    sheet = Sheet().words(360, 260, "1:50").words(360, 270, "1:100").words(360, 280, "1:1250").house(60, 80, 100)
+    swing(arrows(arrows(sheet, 60, 74, 83.0, "8.3m"), 52, 80, 105.0, "10.5m", axis=1), 60, 80)
+    got = scale_on(sheet, tmp_path)
+    assert (got.scale, got.known) == (100, "checked") and "2 printed dimensions alone" in got.how, got.how
+
+
+def test_a_chain_of_arrows_is_still_one_length_between_each_two_tips(tmp_path):
+    sheet = Sheet().words(360, 280, "1:100").house(60, 80, 100)
+    for x, n, number in ((60, 23.5, "2350"), (83.5, 28.0, "2800"), (111.5, 37.5, "3750")):
+        arrows(sheet, x, 74, n, number)
+    assert "3 printed dimensions" in scale_on(sheet, tmp_path).how
+
+
+def test_arrows_that_are_not_at_both_ends_of_the_line_do_not_take_its_ticks_away(tmp_path):
+    sheet = Sheet().words(360, 280, "1:100").house(60, 80, 100).chain(60, 74, [(23.5, "2350"), (28.0, "2800"), (37.5, "3750")])
+    for tip in (60.0, 88.0):                                                                   # two heads of leaders that end on the line, one at its end
+        pts = [(tip, 74), (tip + 2, 73.65), (tip + 2, 74.35), (tip, 74)]
+        sheet.page.draw_polyline([tuple(v * sheet.mm for v in p) for p in pts], color=(0, 0, 0), fill=(0, 0, 0), width=0)
+    assert scale_on(sheet, tmp_path).scale == 100

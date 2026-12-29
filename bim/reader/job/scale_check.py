@@ -367,7 +367,7 @@ def _long(m: DimensionMark) -> bool:
 
 def _lengths(sheet: LevelSheet, box: Box | None = None) -> list[tuple[int, DimensionMark]]:
     """Every printed dimension with the way it runs. `box`: only those that run beside it. A length to 0.1 m counts from `PAIR_M` on: a shorter one is too rough."""
-    return [(axis, m) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis, length_in)
+    return [(axis, m) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis, length_in, by_heads=True)
             if m.metres > 0 and (size_in(m.text.text) is not None or m.metres >= PAIR_M)
             and (box is None or min(m.hi, box[axis + 2]) - max(m.lo, box[axis]) >= (m.hi - m.lo) / 2)]
 

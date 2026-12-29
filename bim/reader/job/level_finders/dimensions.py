@@ -41,9 +41,10 @@ def _ends(sheet: LevelSheet, axis: int) -> list[tuple[float, float, float]]:
     return sorted(out)
 
 
-def dimension_marks(sheet: LevelSheet, axis: int, size: Callable[[str], float | None] = size_in) -> list[DimensionMark]:
+def dimension_marks(sheet: LevelSheet, axis: int, size: Callable[[str], float | None] = size_in, by_heads: bool = False) -> list[DimensionMark]:
     """Every dimension mark along `axis` (UP: heights; ACROSS: widths). One number a part, the nearest its middle;
-    a number belongs to one mark, the nearest line. `size`: what a text says as a length, in metres."""
+    a number belongs to one mark, the nearest line. `size`: what a text says as a length, in metres.
+    `by_heads`: a line with an arrow head at both ends is measured between heads alone, whatever else crosses it."""
     numbers = [(t, m) for t in sheet.texts
                if not t.sloping and (m := size(t.text)) is not None]
     if not numbers:
@@ -66,7 +67,7 @@ def dimension_marks(sheet: LevelSheet, axis: int, size: Callable[[str], float | 
             if ends[k][1] >= run.at and run.lo - slack <= ends[k][2] <= run.hi + slack:
                 on.append(ends[k][2])
             k += 1
-        stops = _stops(sorted(on))
+        stops = _stops(sorted((by_heads and _heads(sheet, run, axis)) or on))
         for a, b in zip(stops, stops[1:]):
             at_part = [(abs(t.centre[axis] - (a + b) / 2), t.id, t, m) for t, m in near if a < t.centre[axis] < b]
             at_part = at_part or [(abs(t.centre[axis] - (a + b) / 2), t.id, t, m) for t, m in near
@@ -78,6 +79,14 @@ def dimension_marks(sheet: LevelSheet, axis: int, size: Callable[[str], float | 
             if t.id not in best or mark.off < best[t.id].off:
                 best[t.id] = mark
     return list(best.values())
+
+
+def _heads(sheet: LevelSheet, run, axis: int) -> list[float]:
+    """The tips of the arrow heads on this line, where one stands at each end of it; else none. A dot has no tip: its point is its middle."""
+    other, slack = 1 - axis, TOL["dim_end_mm"]
+    tips = [b.tip[axis] for b in sheet.blobs if abs(b.tip[other] - run.at) <= TOL["dim_touch_mm"] and run.lo - slack <= b.tip[axis] <= run.hi + slack
+            and min(b.tip[axis] - b.box[axis], b.box[axis + 2] - b.tip[axis]) < 0.25 * (b.box[axis + 2] - b.box[axis])]
+    return tips if tips and min(tips) <= run.lo + TOL["dim_same_mm"] and max(tips) >= run.hi - TOL["dim_same_mm"] else []
 
 
 def _past(t: TextItem, metres: float, a: float, b: float, axis: int, scale: int | None) -> bool:
