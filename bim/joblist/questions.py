@@ -53,6 +53,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
         C("yes", "Yes, about there", SETTLES), C("one", "They are one space: add them together", SETTLES, settles=("no_name",)), C("no", "No, the line is somewhere else"))),
     "stair_beside": ("Does the stair take up some of the marked floor?", (C("none", "No, the stair is outside it", SETTLES), C("some", "Yes, some of it is stair"))),
     "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here"))),
+    "no_stair": ("We found no stair on this storey. Is it in one of the rooms?", (C("none", "No, no stair is in them", SETTLES), C("some", "Yes, one of them holds it"))),
     "lift_in": ("A lift is printed here. Does the floor run on under it?", (C("on", "Yes: count the floor and ceiling as they are", SETTLES), C("stops", "No, there is a hole for the lift"))),
     "void_in": ("A void is printed here. Does some of this floor come off for it?", OFF),
     "hole_lost": ("A stair, lift or void is printed where we hold no room. Does floor or ceiling come off for it?", (C("nothing", "No, nothing", SETTLES), C("some", "Yes, some of it"))),
