@@ -551,7 +551,8 @@ flowchart TD
     run -- yes --> place["a place: every line in it and 1.5 m round it, with an id"]
     place --> ai[/"two blind looks: the AI says by id what each line is:<br/>tread, side, handrail, cut line, arrow,<br/>not of the stair, cannot tell"/]
     ai --> order{"code: do the lines called tread<br/>make one row of steps?"}
-    order -- "no, in both looks" --> alone{"is code alone sure<br/>of a stair here?"}
+    order -- "both looks name<br/>three treads or fewer" --> alone{"is code alone sure<br/>of a stair here?"}
+    order -- "more, and they make<br/>no row or no outline" --> ask
     alone -- no --> none
     alone -- yes --> ask
     order -- yes --> outline["the outline through their ends"]
@@ -594,6 +595,7 @@ flowchart TD
 | one missing | two goings or more between two treads, or a line just like a tread, in the next one's place, that is called something else |
 | goings not alike | one is 30% or more off the middle one of its flight |
 | the width | no two treads beside each other are alike, or one is 100 mm longer with no side drawn there |
+| no row | the lines called tread make no four steps in order, or the outline crosses itself: no outline at all, and the place is asked about |
 | the two looks | more than 3% of one outline lies outside the other: a question, however tidy one of them is |
 
 **Signs that it is a stair**, any one (`stairs.py`); the AI's word alone will not do:
@@ -615,7 +617,7 @@ flowchart TD
 **Code alone** (`stairs.find`, W1.320) also follows a stair round its corners. It is used for one thing now: where neither look sees a stair and code is sure of one, that is a question. Its rules round a corner: from a flight's last tread, a line that starts near its inner end (350 mm, room for a post) and is turned 10 to 100 degrees on about it is a winder,
 or the first riser after a quarter landing. After a landing (turned more than 60 degrees in one step) there are two goings or more, or one riser: a line drawn in one piece, where the landing is closed on its two other sides and nothing is drawn along behind the riser as a wall or a handrail would be. A landing does not follow a winder.
 
-**Limits.** Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
+**Limits.** Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
 taken from it.
 
 **Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, drawn cases only. **Results**, both ways: [the stairs](../results/inside.md#result-of-the-stairs).

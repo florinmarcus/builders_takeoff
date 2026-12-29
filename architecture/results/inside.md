@@ -1108,4 +1108,5 @@ So 5 of 18 stairs are better by the new way, and 2 are worse. The new way also m
 
 **The looks:** 80 fresh sessions, two for each of 20 places in each reading, about 15 seconds each, no answer refused. The two looks gave another word to 35 of 3,510 lines (1%); a tread was in it 4 times.
 One place is no stair (steps beside a pool on F-012, four lines): no sign on the sheet, so a question both times.
+After the two readings the review found places that could be dropped with no question. That was mended, and the same answers were scored again: every line the same, and every picture and id the looks saw is the same to the byte.
 **The opening** was offered to the validator on drawn storeys only; not on these houses.

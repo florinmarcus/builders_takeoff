@@ -35,6 +35,7 @@ SAME = 0.03                  # two looks give one outline when neither has more 
 FEW, LEFT, MISSING, OFF, NEXT, WIDTH, CROSS = (
     "too few lines are called a tread", "a line called a tread fits no step of the stair", "a tread is missing between two others", "the goings of a flight are not alike",
     "a line stands where the next tread should be, and is not called one", "the treads of a flight do not say how wide it is", "its outline crosses itself")
+ROW = "the lines called a tread do not make one row of steps"
 LOOKS, SIGN = "two looks at it do not give one outline", "nothing on the sheet says that it is a stair"
 
 
@@ -67,12 +68,15 @@ class _Tie:
 
 
 def settle(place: Place, looks: Sequence[Mapping[str, str]], drawn: Sequence[Line], words: Sequence[Word] = ()) -> Found | None:
-    """One place, from both looks. None: neither look finds a flight there, and code alone is not sure of one either."""
+    """One place, from both looks. None: neither look names a flight there, and code alone is not sure of one either."""
     got = [read(place, said, drawn, words) for said in looks]
     alone = [s for s in stairs.find(_near(drawn, place), words) if s.sure and _in(place, s)]
     best = max((r for r in got if r.stair), key=lambda r: len(r.stair.treads), default=None)
     if best is None:
-        return Found(place.box, max(alone, key=lambda s: len(s.treads)), True, False, (FEW,)) if alone else None
+        why = tuple(dict.fromkeys(d for r in got for d in r.doubts))
+        if not alone and not {ROW, CROSS} & set(why):
+            return None
+        return Found(place.box, max(alone, key=lambda s: len(s.treads), default=None), False, False, why)
     doubts = [d for r in got for d in r.doubts]
     if len(got) < 2 or not all(r.stair and _same(best.stair, r.stair) for r in got):
         doubts.append(LOOKS)
@@ -91,7 +95,7 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
     near = stairs._Sheet(_near(drawn, place))
     chain, ties = _chain([c[0] for c in groups], [_past(c[0], cuts, max(math.dist(*c[0]) for c in groups)) for c in groups], near)
     if len(chain) <= GOINGS:
-        return Reading(None, (FEW,))
+        return Reading(None, (ROW,))
     used = [s for i in chain for s in groups[i]]
     doubts = [LEFT] if any(not any(_lies(s, t) for s in some for t in used) and not _rounded(o, used) for o, some in zip(named[TREAD], parts, strict=True)) else []
     if any(t.kind == "gap" for t in ties):

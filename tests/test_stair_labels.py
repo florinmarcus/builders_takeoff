@@ -18,6 +18,7 @@ from bim.reader.job.stair_labels import (
     NOT,
     OFF,
     RAIL,
+    ROW,
     SIDE,
     SIGN,
     TREAD,
@@ -213,7 +214,7 @@ def test_no_treads_in_either_look_where_code_is_sure_is_a_question():
     treads = flight()
     place, said = at(treads)
     f = settle(place, [dict.fromkeys(said, NOT)] * 2, treads + arrow())
-    assert f.is_stair and not f.outline_sure and f.doubts == (FEW,)
+    assert f.stair is not None and not f.is_stair and not f.outline_sure and f.doubts == (FEW,)
 
 
 def test_one_look_is_not_enough():
@@ -257,3 +258,33 @@ def test_a_walls_filling_is_not_offered():
     crossed = [(((i % 2) * 0.2 + 2.0, i * 0.2), ((i % 2) * -0.2 + 2.2, i * 0.2 + 0.2)) for i in range(12)]
     got = offered(flight() + crossed, (0, 0, 0.9, 2.25))
     assert len(got) == len(flight())
+
+
+# ---- words and steps that do not agree at all: asked about, never dropped (the review of W1.326) ------------------
+
+def test_lines_called_tread_that_make_no_row_are_a_question():
+    treads = [((0, y), (0.9, y)) for y in (0.0, 0.25, 3.0, 3.25, 6.0, 6.25)]
+    place, said = at(treads)
+    f = settle(place, [said, said], treads)
+    assert (f.stair, f.is_stair, f.outline_sure) == (None, False, False) and ROW in f.doubts
+
+
+def test_one_look_that_names_them_is_enough_for_the_question():
+    treads = [((0, y), (0.9, y)) for y in (0.0, 0.25, 3.0, 3.25, 6.0, 6.25)]
+    place, said = at(treads)
+    assert ROW in settle(place, [dict.fromkeys(said, NOT), said], treads).doubts
+
+
+def test_an_outline_that_crosses_itself_in_both_looks_is_a_question(monkeypatch):
+    treads = flight(6, rails=False)
+    place, said = at(treads)
+    monkeypatch.setattr("bim.reader.job.stairs._crosses", lambda ring: True)
+    f = settle(place, [said, said], treads)
+    assert f.stair is None and not f.is_stair and CROSS in f.doubts
+
+
+def test_three_lines_called_tread_name_no_flight():
+    treads = flight(6, rails=False)
+    place, said = at(treads)
+    said = {i: TREAD if n < 3 else NOT for n, i in enumerate(said)}
+    assert settle(place, [said, said], treads) is None

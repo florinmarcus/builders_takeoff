@@ -9,7 +9,7 @@ import pytest
 
 from bim.bimmodel import Basis
 from bim.bimmodel import quantities as qty
-from bim.reader.job.stair_labels import LOOKS, SIDE, SIGN, settle
+from bim.reader.job.stair_labels import LOOKS, ROW, SIDE, SIGN, settle
 from bim.reader.job.stair_offer import Below, offer, opening
 from tests.test_bim_holes import DX, EYE, house
 from tests.test_stair_labels import at as place_of
@@ -82,6 +82,12 @@ def test_on_the_lowest_storey_no_stair_makes_a_hole_and_one_not_sure_is_asked_ab
     m = house()
     assert offer(m, "00", [stair()], EYE, None) == ([], [])
     assert len(offer(m, "00", [stair(is_stair=False, outline_sure=False)], EYE, None)[1]) == 1
+
+
+def test_a_place_with_no_outline_at_all_is_asked_about_on_the_lowest_storey_too():
+    m = house()
+    holes, asked = offer(m, "00", [replace(stair(), stair=None, is_stair=False, outline_sure=False, doubts=(ROW,))], EYE, None)
+    assert holes == [] and len(asked) == 1 and "near" in asks(m, asked)[0] and ROW in asks(m, asked)[0]
 
 
 def test_the_opening_of_a_stair_that_turns_back_takes_its_well_in():
