@@ -92,6 +92,15 @@ def test_something_that_is_no_stair_does_not_answer_for_the_stair_below():
     assert holes == [] and [w for w in ("Is this a stair?", "on that plan") if any(w in c for c in asks(m, asked))] == ["Is this a stair?", "on that plan"]
 
 
+def test_two_stairs_below_and_one_here_leave_none_out_where_the_two_plans_cannot_be_laid_over_each_other():
+    m = house()
+    two = [stair(), stair(2.0)]
+    holes, asked = offer(m, "01", [stair(DX + 0.5)], EYE, Below("00", two, None))
+    said = asks(m, asked)
+    assert holes == [] and sum("on that plan" in c for c in said) == 2 and len(said) == 3
+    assert not any("on that plan" in c for c in asks(m, offer(m, "01", [stair(DX + 0.5)], EYE, Below("00", two[:1], None))[1]))
+
+
 def test_a_well_that_does_not_lie_on_the_outline_is_a_question_and_no_hole():
     m = house()
     f = stair(DX + 0.5)

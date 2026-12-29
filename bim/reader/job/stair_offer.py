@@ -52,11 +52,11 @@ def offer(model: BimModel, storey: str, here: Sequence[Found], source: Source, b
                 holes.append(got.id)
             else:
                 ask(f"A stair: its opening in this floor was refused: {got.message}", at)
-    if below and below.shift is None and not any(f.is_stair for f in here):
+    if below and below.shift is None and sum(u.is_stair for u in below.found) > sum(f.is_stair for f in here):
         for u in below.found:
             if u.is_stair and u.stair:
                 x, y = u.stair.middle
-                asked.append(model.ask(f"A stair stands on storey {below.storey} (near {x:.1f}, {y:.1f} on that plan), none was found on this one, and how the two storeys stand is not known. "
+                asked.append(model.ask(f"A stair stands on storey {below.storey} (near {x:.1f}, {y:.1f} on that plan), more stairs than were found on this one, and how the two storeys stand is not known. "
                                        "Does it come up through this floor?", storey, (storey,)).id)
     for u in below.found if below and below.shift else ():
         if u.is_stair and u.stair and not any(_meets(f, u.stair, below.shift) for f in here):
