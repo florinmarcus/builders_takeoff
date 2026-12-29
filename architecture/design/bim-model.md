@@ -684,6 +684,8 @@ flowchart LR
 - **The validator decides and asks.** The caller can neither switch it on nor leave the question out. The wall's basis is `assumed` whatever was offered. A wall refused by another check leaves no question behind.
 - **One question a storey** lists its uneven walls by id. It becomes the wall's question. A question the wall came with stays asked, and names the wall too.
 - **The faces stay as measured**; only the thickness is the average. So a wall saved and offered again to a new BIM model is uneven there too, and is asked about there: the doubt cannot get lost on the way.
+- **Which number is used where.** The average thickness is the wall's one thickness: for its range (check 2), its match with its type (`type-thickness`), the outside girth, the thickness the list groups
+  inside walls by, and a volume once one is built (none is). A thickness given apart from the faces stays the given one. Lengths, face areas and the rooms' edges follow the measured faces.
 - **What rests on it is as weak as it is**, by the rule that exists (missing, then assumed): its areas, the floor of the rooms along it, the net area with its doors. No exception.
 - No other check moves. The angle's 0.5 degrees is looked at first, so a short leaning wall is still refused.
 
