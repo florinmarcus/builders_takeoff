@@ -32,6 +32,8 @@ from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
 from bim.joblist.doubts import DOORS, KINDS
+from bim.reader.not_supported import NotSupported
+from bim.reader.not_supported import check as supported
 
 NO_SCALING = re.compile(r"(do not scale|not to be scaled|no dimensions (are|is) to be scaled)", re.IGNORECASE)
 
@@ -196,6 +198,11 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
 
 def main(path: Path, out: Path, answers: Path | None = None) -> None:
     house = json.loads(path.read_text())
+    try:                                                      # W1.312: one storey we do not support means no list, never a short one
+        for s in house["storeys"]:
+            supported(s["plan"], sheet(house, s)[1] - 1, s["box_mm"])
+    except NotSupported as e:
+        raise SystemExit(f"Stopped, no list made. {e}") from e
     scales = {}                                               # what a person must know of a storey's scale (W1.310)
     for s, f in ((x, Path(r[0]).with_name("found.json")) for x in house["storeys"] for r in x["readings"]):
         got = json.loads(f.read_text()) if f.exists() else {"scale": s["scale"], "scale_how": "from HOUSE.json; the reading keeps none to check it by"}
