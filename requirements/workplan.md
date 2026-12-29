@@ -119,7 +119,7 @@ becomes a question.
 | W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
 | W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | stopped by its own mark (29 Dec): 10 of 17 floors read whole, 85% needed; 113 of 124 layers right |
 | W1.334 | The draft take-off says each question once; no doubt from a "do not scale" note (P375) | developer | done (29 Dec): PR #245 |
-| W1.335 | The scale of each drawing on a sheet, proved on its own lines ([brief](briefs/W1.335.md)) | developer | written (29 Dec); marks (a), (b) and (e) missed, [the numbers](../architecture/design/bim-reader-job.md#page-scale); Florin said yes to the merge, PR #254 |
+| W1.335 | The scale of each drawing on a sheet, proved on its own lines ([brief](briefs/W1.335.md)) | developer | written (29 Dec); marks (a), (b) and (e) missed, [the numbers](../architecture/design/bim-reader-job.md#page-scale); merged, PR #254 |
 | W1.336 | Rooms joined, split or cut at an open line | developer | started (29 Dec) |
 | W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
 | W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | done (29 Dec): PR #244 |
@@ -129,3 +129,4 @@ becomes a question.
 | W1.342 | The pages say where we are after the stairs | manager | done (29 Dec): PR #248 |
 | W1.344 | W1.328's inside doors brought to main: a leaf drawn twice is one leaf, and the wall's own ends as jambs are tested ([brief](briefs/W1.344.md)) | developer | this change (29 Dec) |
 | W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | this change (29 Dec) |
+| W1.350 | A person's answer on the scale wins over the doors ([brief](briefs/W1.350.md)) | developer | this change (29 Dec) |

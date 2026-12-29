@@ -2,7 +2,8 @@
 Design: architecture/design/bim-reader-job.md, "The scale of every drawing".
 
 What is printed, and what the settings say, are voices. A strong witness (printed dimensions, a scale bar) picks among them or speaks against
-them; a weak one (door leaves, the size of a house) only rules a scale out. Nothing here goes on with a scale the drawing denies.
+them; a weak one (door leaves, the size of a house) only rules out a scale that no person gave. A person's answer is used with what speaks
+against it written beside it; where that is strong, only after they were asked once more (`sure`).
 """
 from __future__ import annotations
 
@@ -58,13 +59,28 @@ class Proof:
     long: float | None = None
     high: float | None = None
     leaves: Callable[[float], int] = lambda scale: 0                  # the door leaves of a person's width, were this the scale
+    far: float | None = None            # what a bar away from the drawing says on a sheet of several scales: no proof, only a doubt beside a person's answer
+    person: float | None = None         # the scale a person gave: doors are a doubt beside it, never against it
 
     def denies(self, scale: float) -> str:
-        """Why the drawing cannot be at this scale, or nothing."""
+        """Why the drawing cannot be at this scale, or nothing. A person's scale is denied by a size no house has, never by its doors."""
+        return self._size(scale) if self.person and _same(scale, self.person) else self.doubts(scale)
+
+    def doubts(self, scale: float) -> str:
+        """What a house's size and its doors say against this scale, whoever gave it."""
+        return self._size(scale) or self._doors(scale)
+
+    def far_says(self, scale: float) -> str:
+        return f"a scale bar away from the drawing says 1:{self.far:g}" if self.far and not _same(scale, self.far) else ""
+
+    def _size(self, scale: float) -> str:
         if self.long is not None and not HOUSE_M[0] <= self.long * scale / 1000 <= HOUSE_M[1]:
             return f"at 1:{scale:g} it would be {self.long * scale / 1000:.1f} m long"
         if self.high is not None and self.high * scale / 1000 > HIGH_M:
             return f"at 1:{scale:g} it would be {self.high * scale / 1000:.1f} m high"
+        return ""
+
+    def _doors(self, scale: float) -> str:
         for other, words in ((scale / 2, "twice"), (scale * 2, "half")):
             if (n := self.leaves(other)) >= max(LEAVES, LEAF_TIMES * self.leaves(scale)):
                 return f"at 1:{scale:g} its {n} doors would be {words} as wide as a door"
@@ -81,15 +97,16 @@ class DrawingScale:
 
 
 def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: float | None = None, pick: str | None = None,
-                  kind: str = FLOOR) -> DrawingScale:
+                  kind: str = FLOOR, sure: bool = False) -> DrawingScale:
     """The scale of the drawing in `box` (paper mm, the page as displayed; None: the page holds one drawing). `told`: the scale the settings give.
-    `pick`: the id of the printed scale somebody says is this drawing's. `kind`: what it is, as the drawing list says; doors and a house's size speak by it."""
+    `pick`: the id of the printed scale somebody says is this drawing's. `kind`: what it is, as the drawing list says; doors and a house's size speak by it.
+    `sure`: a person has seen what speaks against the scale they gave, and stays with it."""
     sheet = read_level_sheet(Path(pdf), page, None, None, "")
     printed = printed_scales(_lines(sheet.texts))
     proof = proof_of(sheet, box, len({p.scale for p in printed}) > 1, _leaves(pdf, page, box) if kind == FLOOR else None, kind)
     if (proof.scale is None or not proof.sure) and not proof.against and _pasted(pdf, page, box or sheet.box):
         proof = Proof(pasted=True)                            # its few lines are not the drawing: neither its size nor its doors
-    return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof, box, told, pick)
+    return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof, box, told, pick, sure)
 
 
 def proved(vec: SheetVectors, pdf: Path | str, page: int = 0) -> SheetVectors:
@@ -101,8 +118,27 @@ def proved(vec: SheetVectors, pdf: Path | str, page: int = 0) -> SheetVectors:
 # ---- the decision ----------------------------------------------------------------------------------------------------------------------------
 
 def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[float, float], proof: Proof, box: Box | None = None,
-           told: float | None = None, pick: str | None = None) -> DrawingScale:
-    """One drawing's scale from every voice, or one question."""
+           told: float | None = None, pick: str | None = None, sure: bool = False) -> DrawingScale:
+    """One drawing's scale from every voice, or one question. A person's answer (`told`, `pick`) wins over the doors; what else speaks against
+    it, a size no house has with it, is asked once more, and `sure` ends that."""
+    person = told or next((_Voice(p, papers, page_mm).here for p in printed if p.id == pick), None)
+    if not person:
+        return _weigh(printed, papers, page_mm, proof, box, told, pick)
+    proof = replace(proof, person=person)
+    got = _weigh(printed, papers, page_mm, proof, box, told, pick)
+    doubt = "; but ".join(d for d in ("" if proof.scale and proof.sure else proof.doubts(person), proof.far_says(person)) if d)
+    if got.scale is not None:
+        by = "" if got.known != "stated" else f"{pick} picked in the settings, " if pick else "given by the settings, " if doubt else ""
+        return replace(got, how=by + got.how + (f"; but {doubt}" if doubt else ""), known="given" if by else got.known)
+    if not sure:
+        return replace(got, how=f'{got.how} If you are sure of 1:{person:g}, add "scale_sure": true to the settings')
+    voices = [_Voice(p, papers, page_mm) for p in printed]
+    against = [proof.against, f"{proof.by} {'say' if proof.sure else 'says'} 1:{proof.scale:g}" if proof.scale else "", f"the sheet has {_said(voices)}" if voices else "",
+               *dict.fromkeys(v.other for v in voices), doubt]
+    return DrawingScale(int(person) if person == int(person) else person, "given by a person who is sure, not checked; " + "; ".join(a for a in against if a), "given", tuple(printed))
+
+
+def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
     def answer(scale, how, known):
         return DrawingScale(int(scale) if scale and scale == int(scale) else scale, how, known, tuple(printed))
 
@@ -111,11 +147,11 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     own = [p for p in printed if p.id == pick] if pick else _own(printed, box)
     voices = [_Voice(p, papers, page_mm) for p in own or printed]
     if proof.against:
-        if told and any(_same(told, s) for s in proof.either) and not proof.denies(told):
-            return answer(told, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
+        if proof.person and any(_same(proof.person, s) for s in proof.either) and not proof.denies(proof.person):
+            return answer(proof.person, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
         return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale? Give it as \"scale\" in the settings", "none")
     if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
-        return answer(*_pasted_in(voices, told))
+        return answer(*_pasted_in(voices, told or proof.person))
     if proof.scale is not None:
         return answer(*_proved(voices, bool(own), printed, proof, told))
     return answer(*_not_proved(voices, printed, papers, proof, told, box is None))
@@ -143,9 +179,9 @@ def _pasted_in(voices, told) -> tuple[float | None, str, str]:
 
 
 def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
-    s, said = proof.scale, _said(voices)
+    s, said, told = proof.scale, _said(voices), told or proof.person
     if not proof.sure and (why := proof.denies(s)):           # a bar may be the title block's, and the drawing at another scale
-        if told and not proof.denies(told):
+        if told and not proof.doubts(told):
             return told, f"given by the settings; {proof.by} says 1:{s:g}, but {why}; not checked by any dimension", "given"
         return None, f"{proof.by} says 1:{s:g}, but {why}. What is the drawing's scale? Give it as \"scale\" in the settings", "none"
     say = "says" if not proof.sure else "say"
@@ -185,7 +221,7 @@ def _not_proved(voices, printed, papers, proof, told, whole) -> tuple[float | No
                     break                                     # the settings only say again what is printed
                 return told, f"{said}; measured at 1:{told:g} by the settings, not checked by any dimension" + (f": {v.other}" if v.other else ""), "given"
         else:
-            if all(proof.denies(s) for s in here):
+            if all(proof.denies(s) for s in here) and not proof.doubts(told):
                 return told, f"given by the settings, not checked by any dimension; {said}, but {proof.denies(next(iter(here)))}", "given"
             why = "".join(f" ({v.other}; that makes it 1:{s:g})" for s, v in here.items() if v.other)
             return None, f"The settings say 1:{told:g}, the sheet has {said}{why}. Which one is it?", "none"
@@ -238,11 +274,12 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
         dims = by_dimensions(_cut_to(sheet, (box[0] - ROUND_MM, box[1] - ROUND_MM, box[2] + ROUND_MM, box[3] + ROUND_MM)), box)
     under = _cut_to(sheet, (*box[:3], box[3] + ROUND_MM)) if box else None
     bar = _one(scale_bars(under)) if under else None
-    away = None if bar or several or dims else _one(scale_bars(sheet))
+    away = None if bar or dims else _one(scale_bars(sheet))
+    away, far = (None, away) if several else (away, None)
     ends = [p for s in near.segments for p in (s.a, s.b)]
     wide, high = [max(p[i] for p in ends) - min(p[i] for p in ends) for i in (0, 1)] if box and ends else (None, None)
     weak = {"long": max(wide, high) if wide is not None and kind in (FLOOR, ROOF, *UPRIGHT) else None, "high": high if kind in UPRIGHT else None,
-            "leaves": leaves or (lambda scale: 0)}
+            "leaves": leaves or (lambda scale: 0), "far": far}
     if dims and bar and not _same(dims[0], bar):
         return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", either=(dims[0], bar), **weak)
     if dims:

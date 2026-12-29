@@ -4,6 +4,7 @@
 
 CONFIG: {"plan": pdf, "ceilings": pdf, "new_walls": W1.228's answers.json, "new_measured": its measured.json, ...}.
 "scale", where the sheet does not say, or says it for another paper: the plan's own scale. "scale_id": which of the printed scales is the plan's (S1 ...).
+"scale_sure": true: the drawing's dimensions or bar speak against that answer, and the person stays with it.
 Paper mm on the sheet as displayed: x right, y down. The new walls are W1.228's, found and held there.
 """
 from __future__ import annotations
@@ -45,7 +46,7 @@ def main(config: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     page = pymupdf.open(plan)[0]
     show, vec = displayed(page), read_vectors(plan, 0)
-    got = drawing_scale(plan, 0, tuple(cfg["plan_box_mm"]), cfg.get("scale"), cfg.get("scale_id"))
+    got = drawing_scale(plan, 0, tuple(cfg["plan_box_mm"]), cfg.get("scale"), cfg.get("scale_id"), sure=cfg.get("scale_sure") is True)
     scale, how = got.scale, got.how
     if scale is None:
         raise SystemExit(f"Stopped, nothing measured. {how}")
