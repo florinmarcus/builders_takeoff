@@ -10,7 +10,7 @@ spent. "a / b" is a first and a second reading. The truth is an AI's in every pa
 
 ```mermaid
 flowchart LR
-    p["plan: one whole draft,<br/>then a new house"] --> f["F-007 draft, known house:<br/>12 of 12 largest lines hold,<br/>2 rooms do not"]
+    p["plan: one whole draft,<br/>then a new house"] --> f["F-007 draft, known house:<br/>10 of 12 largest lines checked blind, all hold;<br/>2 rooms do not"]
     f --> n["first new house, a new semi:<br/>rooms GO; walls and<br/>one door missed"]
     n --> o["second new house, old,<br/>being altered:<br/>1 mark of 5, NOT YET"]
     n --> w7["a dropped door is asked:<br/>W1.307, ON MAIN"]
@@ -28,13 +28,13 @@ flowchart LR
 | Tried | Jobs | Marks, fixed before | Result | |
 |---|---|---|---|---|
 | Printed sizes prove the scale (R28, on paper) | 5 known houses with a "do not scale" note, 14 plans | 5 sizes a plan within 1%, on every plan | 7 of 14 plans; F-005 and F-008 print none | no go |
-| The F-007 draft, measured again by a fresh reader (R29, R30) | 1 known, the most tuned | 10 of the 12 largest lines within 10%; their rooms within 5% one by one; no "measured" line over 5% off | 12 of 12; **rooms missed: hall and snug**; 10 of 10 | 2 marks of 3 |
+| The F-007 draft, measured again by a fresh reader (R29, R30) | 1 known, the most tuned | 10 of the 12 largest lines within 10%; their rooms within 5% one by one; no "measured" line over 5% off | 10 checked blind, all 10 within 10%; the 2 ceiling lines not checked blind; **rooms missed: hall and snug**; 10 of 10 | 2 marks of 3 |
 | The reader as it stands on a new house (R27) | 1 unseen, a new semi | floor within 5%; each room within 5% or in doubt; 0 m2 silent; no door missed in silence; inside walls within 10% | +0.7 / +0.2%; 12 of 13, the other in doubt; 0; **1 door of 12**; **+44 / +41%** | 3 marks of 5 |
 | The same draft on that house (R32, R33) | the same one | none | see below | no score |
-| Windows, plan first (R34, R35) | 6 public jobs new to this method, 183 openings | 95% on the right storey, killed under 85%; kind 98%; none too many unasked | **107, 58%**; kind 92%; **1 too many unasked** | killed |
+| Windows, plan first (R34, R35) | 6 public jobs new to this method, 183 openings | 95% on the right storey, killed under 85%; kind 98%; none too many unasked | **107, 58%** (104 on their own storey); kind 92%; **1 too many unasked** | killed |
 | Few questions, three a storey (R36) | 6 known houses | 80% of the known m2 of error asked about; no doubt lost | 1,181 places to 50; **57%**; **2 lost** | stopped |
 | A word for the party wall (R31) | the semi, and 3 known floors with none | inside walls right on the semi; none named falsely; the others within 1% | -6.6 / -1.7%; none; **missed on F-008** | not built |
-| The reader as it stands on an old house (R38) | 1 new to the reader, old, being altered | the five of R27, rooms 85% within 5% | floor, rooms, silence and doors missed; inside walls -5 / -7% | 1 mark of 5 |
+| The reader as it stands on an old house (R38) | 1 new to the reader, old, being altered | the five of R27, rooms 85% within 5% | floor, rooms, silence and doors missed; inside walls -5 / -7%, or -35 / -22% with a thick chimney wall counted in | 1 mark of 5 |
 | The wall limit on that house (R39, W1.299) | the same one | the same | 14 rooms listed for 2, **3 right of 15** | waits for Florin |
 | The AI picks drawn lines round each room (R43) | the two new houses, now spent | 10 of 15 old and 13 of 16 new rooms within 5%; 0 m2 silent | **0 of 15 and 8 of 16**; 0 | stopped, dropped |
 | Today's reader with W1.299's limit (R44, R45) | 4 more unseen ground floors, 3 altered and 1 new | 85% of rooms within 5% on each floor | **13 of 18, 5 of 12, 2 of 8, 0 of 5** | all four miss |
@@ -42,14 +42,17 @@ flowchart LR
 
 ### What we may claim today
 
-1. **One known house, F-007, which the code was built on:** the 12 largest lines are within 10% of a second reader's own measuring.
+1. **One known house, F-007, which the code was built on:** 10 of the 12 largest lines were checked blind by a second reader, and all 10 are within 10%; two of
+   them repeat floor areas. The 2 ceiling lines were not checked blind. **Two rooms failed the 5% mark: the hall and the snug.**
 2. **Two new buildings, 11 of 19 rooms within 5%.** The semi: 11 of 14. The other: 0 of 5, as its sheet was read at half size and nothing warned.
-3. **Four altered buildings, 23 of 50 rooms**, with W1.299's limit, which is not on `main`. **Not usable: we say "not yet".**
-4. **On those six, every wrong room on the list had a doubt of its own.** But rooms can be missing from the list, and a wrong scale can pass unseen.
+3. **Four altered buildings, 23 of 50 rooms**, with W1.299's wall limit, which is not on `main`. **Not usable: we say "not yet".**
+4. **On those six, every wrong room on the list had a doubt of its own.** Rooms only: the half-size list also has wrong wall lengths and a wrong door width, with no word of it. And rooms can be missing from the list.
 5. **No claim** on the count of windows, on scans, flats, time saved or prices. No person has checked any of this: both sides of every comparison are an AI's.
 
 ### The F-007 draft (R29, R30)
 
+- **The 12 largest lines:** 10 were checked blind, and all 10 are within 10%: two floors, two build-ups that repeat those floor areas, two wall areas to finish and four inside wall lines. The 2 ceiling lines were
+  not checked blind: the reader worked them out after the draft was open. The mark, 10 of 12 within 10%, is met by the ten.
 - The first page had 10 lines measured, 102 assumed and 16 not measured, by the night's log. "Measured" means no open doubt, and a printed tag and size that bear it out.
 - **The two rooms:** the hall, floor +26% and walls -41%, both in doubt; and the snug's walls, +7.5% with **no doubt**: the sides of a fireplace were taken at full height.
 - **The second page (v2)** mends those, and adds windows: 15 of 15, and 6 outside doors, counted alike by two blind sessions and by the fresh reader. Now 15 lines measured, 115 assumed, 16 not measured. This house only.
@@ -66,7 +69,9 @@ flowchart LR
 **The old house.** Its windows were in the first set above; the reader had never seen its rooms.
 - The list held 8.3 of 116.2 m2 of floor and none of 15 rooms right; the readings behind it had 4 and 8 right. 6 of 13 inside doors were found, one missed in silence.
 - **First cause:** outside walls over 600 mm are refused, 59 m of them, and 91 m2 of rooms go too. That is the limit W1.299 lifts.
-- With it lifted, floor with no line falls from 91.1 to 0.2 m2, and 11 rooms are on the list wrong, each with a doubt of its own.
+- With it lifted, floor with no line falls from 91.1 to 0.2 m2, and 11 rooms are on the list wrong, each with a doubt of its own. That run had both halves of the change.
+  The final code, upper limit only, was run on it too, by PR #228: still 14 rooms and 3 right; only the garage roof's false room and edges went.
+- **Inside walls** hold their mark, -5 / -7% (ground / first floor), only without the thick chimney wall, which the truth allows. With it: -35 / -22%.
 - **What is left:** a chimney wall we do not hold (P365), a flue and a winding stair, slanted or uneven walls. We hold a wall as an even strip; old walls are not. Walls to be taken down are not named (P366).
 
 ### Windows, plan first (R34, R35): killed, the third stop
@@ -78,8 +83,9 @@ flowchart LR
 
 ### Few questions (R36): stopped
 
-- Three places a storey, the dearest first. Asking about the three biggest rooms or walls, doubt or none, catches 43%; so the rule is better than that, and not good enough.
-- The dearest thing not asked about: F-009's attic, about 190 m2 with no room held. **Learned:** many questions come from what the reader misses, not from how we rank them.
+- Three places a storey, the dearest first. Asking about the three biggest rooms or walls, doubt or none, catches 43%; the rule 57%. It is better on F-008 and F-009 only; on F-007 it is worse, on F-005 and F-011 neither asks about
+  any of the error, and F-012 has none to find.
+- The dearest thing not asked about: F-009's attic, where none of its three rooms is held. **Learned:** many questions come from what the reader misses, not from how we rank them.
 
 ### The party wall (R31)
 
@@ -150,7 +156,7 @@ list at a quarter of their area, and the floor check said "ok". Run again at the
 On j2 no name was read in any of 17 rooms: the sheet prints them with spaces between the letters (P374).
 
 **Uneven walls (R46): stopped.** An even strip was held where the taper is less than 40 mm. 29 of 32 such walls are held (the mark was all), and no room that was right is lost. But only 18% of the floor brought back is right room by room; the
-mark was 80%. The rooms come back in the total, not one by one: floor totals go from -17 to -1%, -19 to +2% and -95 to -38%. **Limit of the test:** the AI was not asked again about the spaces that came back.
+mark was 80%. The rooms come back in the total, not one by one: floor totals are right again on two of the three floors, -17 to -1% and -19 to +2%; the third goes from -95 to -38%. **Limit of the test:** the AI was not asked again about the spaces that came back.
 The 5 mm rule is ADR 0094's D17, so a change of it is Florin's.
 
 ### Still being built, to fill in
@@ -306,7 +312,7 @@ belongs to one tag only. Then the new jobs, counted by another reader first. Two
 | 95% on the right storey; killed under 85% | **61, 88%: missed** | **95, 77%: killed** |
 | kind right on 98% of those counted | 61 of 61 | **91 of 95, 96%: missed**; the other four say "cannot tell" |
 | none counted twice | **6 twice: missed**, all asked about | **1 twice: missed**, asked about |
-| none too many with no question | **1: killed**, an old roof light to be taken out | 0 |
+| none too many with no question | **1: killed**, an old roof light to be taken out. A later count (R35) says 2: the other is a cellar hole with a grille, which the truth accepts either way | 0 |
 | every gap named | **missed**: two garage doors with no tag | **missed**: 21 openings of one job |
 
 - **First set.** The fourth job is a scan: it said it could not read it, and counted nothing. The other six openings missed are glazed screens with no tag on the plan; all six were named.
