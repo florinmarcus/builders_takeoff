@@ -8,16 +8,20 @@ from itertools import pairwise
 
 from bim.reader.job.heights.printed import CEILING_WORD, NUMBER, UNIT, PrintedNumber
 
-FLOOR = r"(?:floor|flr|f\.?f\.?l)"
-FLOOR_TO_FLOOR = (rf"\b{FLOOR}[\s-]*to[\s-]+(?:(?!ceil|clg|fcl)[\w/.]+\s+){{0,3}}{FLOOR}\b"            # "floor to first floor"
-                  r"|\b(floor|flr|ffl)\s*[-–/]\s*\1\b(?!\s*(?:to\b|[-–/]))")                          # "FFL - FFL", and not "ground floor - floor to ceiling"
-OTHER_THING = re.compile(r"\bjoists?\b|\brafters?\b|\btruss(?:es)?\b|\bs\.?s\.?l\b|\bslab\b|\bstorey\s+height\b|\bhead(?:room)?\b|\b(?:wall\s?)?plate\b|\bridge\b|\beaves\b|\bparapet\b|\b[sc]ill\b|\blintel\b|"
-                         + FLOOR_TO_FLOOR, re.IGNORECASE)                    # a height with such a word is not floor to ceiling
+FLOOR = r"(?:floors?|flr|fl|f\.?f\.?l|storeys?)(?![a-z])\.?"                      # with its full stop: "F.F.L."
+LEVEL = r"(?:\s+(?:levels?|lvl|finish)(?![a-z])\.?)?"                           # "floor level", "floor finish"
+STOREY = r"(?:ground|first|second|third|gf|ff|sf|level(?:\s*\d+)?)(?:\s+floor)?"
+FLOOR_TO_FLOOR = (rf"\b{FLOOR}{LEVEL}[\s-]*to[\s-]+(?:(?!ceil|clg|fcl)[\w/.]+\s+){{0,3}}{FLOOR}"                                          # "floor level to first floor level"
+                  rf"|\b(floors?|flr|fl|f\.?f\.?l)(?![a-z])\.?{LEVEL}\s*[-–/]\s*(?:finished\s+)?\1(?![a-z])\.?(?!{LEVEL}\s*(?:to\b|[-–/]))"      # "FFL - FFL", not "ground floor - floor to ceiling"
+                  rf"|\b{STOREY}{LEVEL}\s*(?:to|[-–])\s*(?:next\s+)?{STOREY}\b|\bstorey\s+height\b|\bf\s?[2/]\s?f\b")
+OTHER_THING = re.compile(r"\bjoists?\b|\brafters?\b|\bpurlins?\b|\bbeams?\b|\btruss(?:es)?\b|\bs\.?s\.?l\b|\bt\.?o\.?s\b|\bslab\b|\bhead(?:room)?\b|\b(?:wall\s?)?plate\b|\bridge\b|\beaves\b|\bparapet\b"
+                         rf"|\b[sc]ill\b|\blintel\b|{FLOOR_TO_FLOOR}", re.IGNORECASE)      # a height with such a word is not floor to ceiling
 A_FLOOR = re.compile(r"\bf\.?f\.?l\b|\bfinished\s+floor\b", re.IGNORECASE)      # the level of a floor is no ceiling's
-BEFORE_NUMBER = r"(?=\s*(?:\d|$))"
-LIMIT = (r"(?:\b(?:min(?:imum)?|max(?:imum)?|at\s+(?:least|most)|(?:less|more|lower|higher|greater|smaller)\s+than|(?:not|no)\s+(?:under|over|below|above)|exceed(?:s|ing)?"
-         rf"|or\s+(?:more|less|greater|over|above|under|below|higher|lower)|var(?:y|ies|ying|iable)|up\s+to{BEFORE_NUMBER})\b\.?|[<>≤≥]")
-A_LIMIT = re.compile(LIMIT + rf"|\b(?:over|under|above|below)\b{BEFORE_NUMBER})", re.IGNORECASE)
+HERE = "#"                                                   # where the number itself stands among its own words
+BEFORE_NUMBER = rf"(?=\s*[\d{HERE}])"
+LIMIT = (r"(?:(?<![a-z])(?:min(?:imum)?|max(?:imum)?|at\s+(?:least|most)|(?:less|more|lower|higher|greater|smaller)\s+than|(?:not|no)\s+(?:under|over|below|above)|exceed(?:s|ing)?"
+         rf"|(?:or|and)\s+(?:more|less|greater|over|above|under|below|higher|lower)|var(?:y|ies|ying|iable)|up\s*to{BEFORE_NUMBER})(?![a-z])\.?|[<>≤≥]")
+A_LIMIT = re.compile(LIMIT + rf"|(?<![a-z])(?:over|under|above|below){BEFORE_NUMBER})", re.IGNORECASE)
 A_LAYERS_LIMIT = re.compile(LIMIT + ")", re.IGNORECASE)      # "board over 200mm joists" says where the board is
 PLUS = re.compile(r"\s?\+(?!\s?\d)")                         # "2300+"
 MINUTES = re.compile(r"(?<![\w.,])(?:15|30|45|60|90|120|180|240)\s?-?\s?min(?:ute)?s?\b\.?", re.IGNORECASE)      # a fire rating is no limit
@@ -80,7 +84,7 @@ def _names_another(words: str, level: bool) -> bool:
 def _said(text: str, metres: float) -> str:
     """"another", "ceiling" or "": what the words of this number say it is the height of. Where it stands twice, one place that denies is enough."""
     found = _named(text, metres, A_LIMIT)
-    if any(OTHER_THING.search(n.own) or OTHER_THING.search(n.doubtful) for n in found):
+    if any(OTHER_THING.search(n.own.replace(HERE, " ")) or OTHER_THING.search(n.doubtful) for n in found):
         return "another"
     return "ceiling" if any(CEILING_WORD.search(n.own) for n in found) else ""
 
@@ -121,13 +125,13 @@ def _numbers(text: str, limit: re.Pattern) -> list[_Number]:
     if not out:
         return out
     lead, tail = text[:out[0].start], text[out[-1].end:]
-    out[0].own, out[-1].limited = lead, bool(PLUS.match(tail))
+    out[0].own, out[-1].limited = lead + HERE, bool(PLUS.match(tail))
     for a, b in pairwise(out):
         _divide(a, b, text[a.end:b.start], limit, bool(re.search(r"\w", lead)), bool(re.search(r"\w", tail)))
     touch = re.match(rf"\s*(?:{limit.pattern})", tail, re.IGNORECASE)
     out[-1].limited |= bool(touch)
     out[-1].own += " " + (tail[touch.end():] if touch else tail)
-    if touch := re.search(rf"(?:{limit.pattern})\s*$", out[0].own[:len(lead)], re.IGNORECASE):      # it is this number's, and no heading for the others
+    if touch := re.search(rf"(?:{limit.pattern})\s*{HERE}$", lead + HERE, re.IGNORECASE):      # it is this number's, and no heading for the others
         out[0].limited, out[0].own = True, out[0].own[:touch.start()] + out[0].own[len(lead):]
     return out
 
@@ -145,12 +149,12 @@ def _lengths(text: str) -> list[tuple[tuple[float, ...], int, int]]:
 def _divide(a: _Number, b: _Number, gap: str, limit: re.Pattern, lead: bool, tail: bool) -> None:
     """Whose are the words between two numbers? A limit is the number's that it touches; then a comma or its like parts them; without one, a text that starts
     with a number has its words after each number, and one that ends with a number before it; else they are in doubt, and count for both."""
-    joined = RANGE.fullmatch(gap) or (gap.strip().lower() == "and" and re.search(r"\bbetween\s*$", a.own, re.IGNORECASE))
+    joined = RANGE.fullmatch(gap) or (gap.strip().lower() == "and" and re.search(rf"\bbetween\s*{HERE}\s*$", a.own, re.IGNORECASE))
     if joined and not set(a.metres) & set(b.metres):
         a.limited = b.limited = True
         return
     a.limited |= bool(PLUS.match(gap) and gap.strip() != "+")
-    after, before = (re.match(rf"\s*(?:{limit.pattern})", gap, re.IGNORECASE), re.search(rf"(?:{limit.pattern})\s*$", gap, re.IGNORECASE))
+    after, before = (re.match(rf"\s*(?:{limit.pattern})", gap, re.IGNORECASE), re.search(rf"(?:{limit.pattern})\s*{HERE}$", gap + HERE, re.IGNORECASE))
     a.limited |= bool(after)
     b.limited |= bool(before)
     start, end = after.end() if after else 0, before.start() if before else len(gap)
@@ -162,6 +166,6 @@ def _divide(a: _Number, b: _Number, gap: str, limit: re.Pattern, lead: bool, tai
     else:
         mine, doubt, others = (words, "", "") if tail else ("", "", words)
     a.own += " " + mine
-    b.own = others
+    b.own = others + HERE
     a.doubtful += " " + doubt
     b.doubtful = doubt

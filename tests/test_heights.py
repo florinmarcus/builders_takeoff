@@ -281,8 +281,32 @@ def test_a_limit_or_a_range_is_never_a_measured_height_whatever_ceiling_word_sta
     assert "limit" in says(words, metres)
 
 
-LIMITS_BEFORE = ("min", "min.", "MINIMUM", "max", "Maximum", "at least", "at most", "not less than", "no more than", "greater than", "not exceeding", "up to", "over", "<", ">", "\u2265", "\u2264")
-LIMITS_AFTER = ("min", "min.", "minimum", "max.", "or more", "or greater", "at least", "varies", "+")
+FLOOR_TO_FLOOR = ("F.F.L. to F.F.L.", "F.F.L. - F.F.L.", "F.F.L to F.F.L", "FFL-FFL", "FFL/FFL", "FFL \u2013 FFL", "FFL to FFL above", "FFL to next FFL", "finished floor level to finished floor level", "floor level to floor level",
+                  "finished floor level - finished floor level", "floor lvl to floor lvl", "floor to floor", "floor-to-floor", "floor - floor", "flr. to flr.", "fl. to fl.", "floor finish to floor finish", "floors to floors",
+                  "ground floor to first floor", "ground floor level to first floor level", "ground to first", "GF to FF", "storey to storey", "storey height", "level to level", "level 1 to level 2", "F2F", "f/f", "FFL to u/s of floor over")
+
+
+@pytest.mark.parametrize("words", FLOOR_TO_FLOOR)
+def test_floor_to_floor_is_refused_however_it_is_written_in_the_text_and_beside_it(words):
+    for text in (f"{words} 2700", f"2700 {words}", f"{words}: 2.70m", f"ceiling zone, {words} 2700", f"2400 ceiling, 2700 {words}"):
+        assert "say it is" in says(text, 2.7), text                    # "above 2700" is a limit too: refused all the same
+    assert "not floor to ceiling" in says("2700", 2.7, (words,), "V")
+
+
+@pytest.mark.parametrize("words", [
+    "floor to ceiling", "floor-to-ceiling", "FFL to FCL", "FFL - FCL", "finished floor level to finished ceiling level", "floor level to ceiling level", "ceiling level to floor level", "ceiling to floor",
+    "ground floor - floor to ceiling", "ground floor - floor level to ceiling", "ground floor / FFL to FCL", "GROUND FLOOR FFL-FCL", "first floor: FFL to clg", "level 1 floor to ceiling", "level 1 - ceiling height", "F.F.L. to ceiling"])
+def test_floor_to_ceiling_is_taken_however_it_is_written(words):
+    assert says(f"{words} 2400", 2.4) == says(f"2400 {words}", 2.4) == says("2400", 2.4, (words,), "V") == ""
+
+
+@pytest.mark.parametrize("words", ["2300MIN", "MIN2300", "2300MAX", "max.2300", "2300 min/max"])
+def test_a_dimension_with_its_limit_run_into_it_is_a_limit(words):
+    assert "limit" in says(words, 2.3, ("FFL to FCL",), "V")
+
+
+LIMITS_BEFORE = ("min", "min.", "MINIMUM", "max", "Maximum", "at least", "at most", "not less than", "no more than", "greater than", "not exceeding", "up to", "upto", "over", "<", ">", "\u2265", "\u2264")
+LIMITS_AFTER = ("min", "min.", "minimum", "max.", "or more", "or greater", "and over", "and above", "at least", "varies", "+")
 
 
 @pytest.mark.parametrize("number", ["2300", "2300mm", "2300 mm", "2,300", "2.30", "2.30m", "2.300", "2.3m", "2.3 m"])
@@ -293,7 +317,7 @@ def test_every_limit_word_counts_with_every_way_to_write_the_number(number):
     assert [t for t in texts if "limit" not in says(t, 2.3)] == []
 
 
-@pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
+@pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "beams", "purlins", "T.O.S.", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
 def test_every_other_thing_counts_on_either_side_of_the_number(thing):
     texts = (f"ceiling {thing} 2300", f"2.30m ceiling {thing}", f"{thing} 2300 ceiling", f"ceiling 2300 ({thing})", f"ceiling 2300, {thing}", f"{thing}: 2,300 to ceiling", f"15mm board, ceiling 2300 {thing}")
     assert [t for t in texts if "not floor to ceiling" not in says(t, 2.3)] == []
@@ -301,7 +325,7 @@ def test_every_other_thing_counts_on_either_side_of_the_number(thing):
 
 @pytest.mark.parametrize("words, metres", [
     ("2650 U/S of ceiling joists", 2.65), ("CEILING JOISTS 2650", 2.65), ("SSL to ceiling 2600", 2.6), ("2100 headroom to ceiling", 2.1), ("ceiling 2600 (u/s of rafters)", 2.6), ("ceiling 2600, to u/s of slab", 2.6),
-    ("ceiling zone, ground floor to first floor 2700", 2.7), ("2700 floor-to-floor (ceiling by others)", 2.7), ("finished floor to finished floor 2700 incl. ceiling", 2.7), ("ceiling to storey height 2700", 2.7),
+    ("ceiling zone, ground floor to first floor 2700", 2.7), ("2700 floor-to-floor (ceiling by others)", 2.7), ("ceiling zone, floor 2700 to floor", 2.7), ("finished floor to finished floor 2700 incl. ceiling", 2.7), ("ceiling to storey height 2700", 2.7),
     ("2400 floor to ceiling, 2700 floor to floor", 2.7), ("2700 floor to floor, 2400 floor to ceiling", 2.7), ("floor to ceiling 2400 and floor to floor 2700", 2.7), ("2400 floor to ceiling 2700 floor to floor", 2.7),
     ("floor to ceiling: 2400 floor to floor: 2700", 2.7), ("floor to floor: 2700 ground, 2600 first", 2.6), ("2400 floor to ceiling, 2400 floor to floor", 2.4)])
 def test_a_ceiling_word_does_not_clear_what_a_numbers_own_words_deny(words, metres):
