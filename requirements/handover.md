@@ -29,7 +29,8 @@ Rooms and inside doors are under their marks. The NRM mapping is not built.
 **The readings of W1.276 and W1.274 exist only in the manager's container.** If it goes, they are lost.
 
 **The night of 28 to 29 Dec**, what was tried and where each stands: [night-28-dec.md](../architecture/results/night-28-dec.md). W1.299 waits for Florin's yes, W1.304 for a
-new review; W1.305, W1.307 and W1.308 are on `main`. [What we may claim today](../architecture/results/night-28-dec.md#what-we-may-claim-today). The trial of picking drawn lines (R43) stopped and is dropped; W1.309 and a run on four more unseen floors (R44) are under way. Also for Florin: is an inside wall measured to the ceiling or to its own top (P351)?
+new review; W1.305, W1.307 and W1.308 are on `main`. [What we may claim today](../architecture/results/night-28-dec.md#what-we-may-claim-today). The trial of picking drawn lines (R43) stopped and is dropped; four more unseen floors (R44) all missed their mark; W1.309 and W1.310 are being built. Also for Florin: may a slightly uneven wall be held
+(ADR 0094 D17, P370)? And is an inside wall measured to the ceiling or to its own top (P351)?
 
 ## Next
 

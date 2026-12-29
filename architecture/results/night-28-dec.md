@@ -20,7 +20,9 @@ flowchart LR
     p --> q["few questions:<br/>STOPPED"]
     o --> wl["wall limit, W1.299:<br/>waits for Florin"]
     o --> t["trial: the AI picks<br/>drawn lines: STOPPED, dropped"]
-    wl --> r44["four more unseen floors, R44:<br/>RUNNING"]
+    wl --> r44["four more unseen floors, R44:<br/>all four MISS"]
+    r44 --> sc["read at half size:<br/>W1.310, being built"]
+    r44 --> uw["uneven walls, R46:<br/>STOPPED, Florin's rule"]
 ```
 
 | Tried | Jobs | Marks, fixed before | Result | |
@@ -35,14 +37,16 @@ flowchart LR
 | The reader as it stands on an old house (R38) | 1 new to the reader, old, being altered | the five of R27, rooms 85% within 5% | floor, rooms, silence and doors missed; inside walls -5 / -7% | 1 mark of 5 |
 | The wall limit on that house (R39, W1.299) | the same one | the same | 14 rooms listed for 2, **3 right of 15** | waits for Florin |
 | The AI picks drawn lines round each room (R43) | the two new houses, now spent | 10 of 15 old and 13 of 16 new rooms within 5%; 0 m2 silent | **0 of 15 and 8 of 16**; 0 | stopped, dropped |
+| Today's reader with W1.299's limit (R44, R45) | 4 more unseen ground floors, 3 altered and 1 new | 85% of rooms within 5% on each floor | **13 of 18, 5 of 12, 2 of 8, 0 of 5** | all four miss |
+| Hold a slightly uneven wall as an even strip (R46, on paper) | the three altered of those, now spent; the earlier houses beside them | 80% of the floor area brought back is right; no harm elsewhere | **18%**, 25.9 of 141.8 m2; no harm | stopped |
 
 ### What we may claim today
 
-1. **One known house, F-007:** the 12 largest lines of the draft are within 10% of a second reader's own measuring. The code was built on this house.
-2. **One new semi, read once:** each room is within 5%, or says it is in doubt. Inside walls are not right there: the wall to the neighbour is counted as one of them.
-3. **One old house being altered: not usable.** We say "not yet".
-4. **Windows and outside doors:** no claim on the count. A person confirms it.
-5. **No person has checked any of this.** Both sides of every comparison are an AI's. Nothing is shown for scans, flats, time saved or prices.
+1. **One known house, F-007, which the code was built on:** the 12 largest lines are within 10% of a second reader's own measuring.
+2. **Two new buildings, 11 of 19 rooms within 5%.** The semi: 11 of 14. The other: 0 of 5, as its sheet was read at half size and nothing warned.
+3. **Four altered buildings, 23 of 50 rooms**, with W1.299's limit, which is not on `main`. **Not usable: we say "not yet".**
+4. **On those six, every wrong room on the list had a doubt of its own.** But rooms can be missing from the list, and a wrong scale can pass unseen.
+5. **No claim** on the count of windows, on scans, flats, time saved or prices. No person has checked any of this: both sides of every comparison are an AI's.
 
 ### The F-007 draft (R29, R30)
 
@@ -113,11 +117,45 @@ flowchart LR
 
 - **Why:** mostly a fault in the trial's own code, which dropped 14 to 25% of the length of the long lines. With it mended, no AI asked, only 10 of 15 and 12 of 16 rooms have every side numbered. So the mark of 13 could not be
   met, even with perfect picks; the 14 above was counted another way.
-- **Learned:** whether the AI picks lines well on old houses is untested, not disproved. The four sealed floors were not opened for it.
+- **Learned:** whether the AI picks lines well on old houses is untested, not disproved. The four sealed floors were not opened for it; R44 used them.
 
-### Still running, to fill in
+### Four more unseen ground floors (R44, R45): all four miss
 
-- **R44**, today's reader with W1.299's limit, on those four sealed ground floors, both readings; this spends them. Result: ____
+Today's reader with W1.299's upper limit, frozen, on the four sealed floors; the truth's maker scored it. Rooms of 1 m2 and over. Their sheets had been used for windows, never for rooms. They are now spent.
+
+| Floor, numbered as in the window sets | Rooms right | On the list, wrong, in doubt | Not on the list | Floor area on the list |
+|---|---|---|---|---|
+| second set, j1, altered | 13 of 18 | 3 | 2 | -17% |
+| second set, j2, altered | 5 of 12 | 2 | 5 | -19% |
+| second set, j3, altered | 2 of 8 | 0 | 6 | -95% |
+| first set, j1, new | 0 of 5 | 0 | 5 | -100% |
+
+- **Every wrong room on the list has a doubt of its own. 18 rooms have no line at all**; for nearly all of them a question gives the place and the size, but no room name.
+- Inside doors: 23 of 35 found, 5 more asked about, 7 missed in silence.
+- **Over all six buildings, 34 of 69 rooms:** new 11 of 19, altered 23 of 50. By this rule the semi has 11 of 14; by R27's own rule it had 12 of 13. Both are right: they count joined and small spaces another way.
+
+**Read at half size.** The last sheet prints 1:50 at A1, and the page is A3. The reader took 1:50, so every length was half, and nothing warned. When the same readings were put through with that one scale, two rooms came on the
+list at a quarter of their area, and the floor check said "ok". Run again at the right scale, a look at the cause and no score: 5 and 6 spaces held in the two readings, 4 of 4 doors, and the floor check passes.
+
+**The other causes, by floor area lost:**
+
+| Cause | m2 | Where |
+|---|---|---|
+| A wall is refused when its two faces are not even to 5 mm or 0.5 degrees; old walls taper | 173 | all three altered floors (P370) |
+| The scale, above | 62 | one floor |
+| Two named rooms joined through an open way | 18 | one (P371) |
+| The floor of a stair is found, and left out of the list | 14 | two (P372) |
+| A wall drawn as grey fill, with no line | 7 | one sheet only (P373) |
+
+On j2 no name was read in any of 17 rooms: the sheet prints them with spaces between the letters (P374).
+
+**Uneven walls (R46): stopped.** An even strip was held where the taper is less than 40 mm. 29 of 32 such walls are held (the mark was all), and no room that was right is lost. But only 18% of the floor brought back is right room by room; the
+mark was 80%. The rooms come back in the total, not one by one: floor totals go from -17 to -1%, -19 to +2% and -95 to -38%. **Limit of the test:** the AI was not asked again about the spaces that came back.
+The 5 mm rule is ADR 0094's D17, so a change of it is Florin's.
+
+### Still being built, to fill in
+
+- **W1.310**, the printed paper size is held against the page; a clash is asked about, and nothing is measured until it is answered: being built. Result: ____
 - **W1.309**, a refused answer of the AI is asked for once more (P362): being built. Result: ____
 
 ## The first half of the night
