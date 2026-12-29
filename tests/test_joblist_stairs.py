@@ -11,6 +11,7 @@ import pytest
 from test_joblist_no_wall import by_stair
 
 from bim.bimmodel import Basis, Source
+from bim.draft import causes
 from bim.joblist import answers as an
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
@@ -191,3 +192,8 @@ def test_a_stair_that_ran_into_the_landing_when_a_wall_was_taken_out_is_asked_ab
     held = an.work((r, r), (), (), {f"not_new|{F}|Z": "no"}).both[0]
     assert [k for k in kinds(held) if "stair" in k] == [want]
     assert floor(held).quantity == pytest.approx(27.3 if want == "stair_off" else 30.0)
+
+
+def test_the_draft_says_the_opening_on_its_line_and_that_it_is_assumed():
+    q = next(x for x in house((STRAIGHT,)).doubts if x.kind == "stair_off")
+    assert causes.short(q) == "a stair's opening of 2.70 m2 is taken off, as assumed"

@@ -114,6 +114,7 @@ flowchart LR
     k -- "yes, and shared by lines:<br/>LISTED" --> many["one question a kind, its cases<br/>under it: Q6.1, Q6.2 ..;<br/>a line names them by number"]
 ```
 
+- An opening taken off as assumed (W1.372) is of the first kind: each line says its own case, "a stair's opening of 2.70 m2 is taken off, as assumed".
 - What only the second reading doubts goes with the first's question, and the line or the case says so. The two readings' numbers stay on their line, under "How it was measured".
 - **The order: what hangs on it.** Of each item, the share of the whole house's amount that the question can change, added up; then how many lines. Not yet by money, as [principle 9](questions.md#biggest-money-first) wants (P340).
 - A question says who can answer it, its storeys, how many lines it can change and which, how many of those have nothing else in doubt, how much they hold by unit, and where it is only named.
