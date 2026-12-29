@@ -143,3 +143,4 @@ becomes a question.
 | W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | not started; after W1.349 |
 | W1.356 | A wall runs on through an opening with a door in it, so the door is found | developer | counting first (29 Dec) |
 | W1.357 | What we compare with: our own independent measure, not the printed number (ADR 0160) | manager | this change (29 Dec) |
+| W1.364 | An inside wall with a height on one side only takes it, assumed and asked ([brief](briefs/W1.364.md), ADR 0164) | developer | this change (29 Dec): 403 to 568 of 949 m have a height on 17 known readings, [the numbers](../architecture/results/outside-and-openings.md#a-wall-with-one-known-side) |
