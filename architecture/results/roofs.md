@@ -3,6 +3,14 @@
 **Nobody has to read this page.** It keeps what was found, as measured; no rule lives only here. The design: [the reader, roofs](../design/bim-reader-job.md#roofs), [roofs in the BIM model](../design/bim-model-roof.md).
 What is open: the [parking lot](../../requirements/parking-lot.md), P354, P355 and P450 to P457.
 
+**In short, and it holds for all below:**
+
+- **Marks b) and c) were missed.** The step is held as a prototype.
+- **The prompt and the scorer were mended after the seals were opened**, on the same six houses.
+- **Nothing is proven on a new house.**
+- **The scorer's "0 silent" does not mean mark b) held.** It comes only from every roof being asked about.
+- **Taking a person's yes is not built** (P457): till then every roof the AI picked stays `assumed`.
+
 **Known houses only.** Six roofs the reader was built on. The mend and the second prompt were written after the first round was scored on the same six. So this proves nothing on a new house.
 The truth is an AI's measure by hand, sealed with its hash before the code ran; no person has checked it.
 
