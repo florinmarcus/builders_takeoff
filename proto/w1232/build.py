@@ -50,6 +50,7 @@ from bim.reader.job.open_lines import (
     open_lines,
     splits,
 )
+from bim.reader.job.pocket import stands_in
 from bim.reader.job.ring import shut as shut_ring
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.screens import one_side_unnamed
@@ -282,7 +283,18 @@ def main(config: Path, run: Path) -> None:
     # W1.247: outside walls run to where their middle lines cross; a scrap a longer one covers is not offered. W1.331: where the ring is still open,
     # it is cut another way at its corners and thicker stretches, if that closes it
     outer = {s.id for s in ends.walls if not s.kept and how[stem(s.id)][2]}
-    cut = shut_ring([s for s in ends.walls if s.id in outer], [s for s in ends.walls if s.id not in outer])
+    texts = page_texts(cfg["plan"])
+    printed = room_names(texts, tuple(cfg["plan_box_mm"]))
+    sheet = read_door_sheet(Path(cfg["plan"]))
+    drawn = sheet.lines(found["scale"])
+    curves = swings(drawn)
+
+    def empty(pocket):                                        # nothing known stands in it; the AI's words are there at the second look only
+        spots = [up(n.at) for n in printed.names] + [up(middle_of(t.box)) for _, t in (*printed.unsure, *printed.lone_areas)]
+        return stands_in(pocket, [(t.text, up(middle_of(t.box))) for t in texts], spots, curves,
+                         [(w.get("is"), tuple(w["at"])) for w in words["RG"].values()],
+                         [(*s.face_a, *reversed(s.face_b)) for s in ends.walls]) is None
+    cut = shut_ring([s for s in ends.walls if s.id in outer], [s for s in ends.walls if s.id not in outer], empty)
     ring = cut.outside
     scraps = dict(ring.covered)
     longer = {s.id: s for s in (*(s for s in ends.walls if s.id in {r.wall for r in ends.ran}), *(
@@ -290,7 +302,14 @@ def main(config: Path, run: Path) -> None:
         s for s in cut.others if s.id in {c.wall for c in cut.changes}))}
     gone = {c.wall for c in cut.changes} - {s.id for s in (*ring.walls, *cut.others)}         # an inside wall that was all corner
     returns = [s for s in ring.walls if s.id not in outer]
-    for s in (*(s for s in settled if s.id not in scraps and s.id not in gone), *returns, *cut.inside):
+    aside = {i for p in cut.pockets for i in p.walls}
+    for p in cut.pockets:
+        x, y = middle_of((*map(min, zip(*p.corners, strict=True)), *map(max, zip(*p.corners, strict=True))))
+        long = sum(math.dist(*strip_axis(s)) for s in ends.walls if s.id in p.walls)
+        q = ask(f"{', '.join(p.walls)}, {long:.2f} m of outside wall, shut a space of {g.area_where([[p.corners]], all)[0]:.2f} m2 beside the house at {x:.1f}, {y:.1f} m. No room word and "
+                "no door was found in it, so it is left out of the outline and these walls are not held. What is it: a porch or its roof, a parapet, a chimney?", *p.walls)
+        not_held.extend({"id": i, "what": "wall", "rule": "a pocket beside the house", "message": f"left out of the outline: {q}", "where": where.get(i, "")} for i in p.walls)
+    for s in (*(s for s in settled if s.id not in scraps and s.id not in gone and s.id not in aside), *returns, *cut.inside):
         s = longer.get(s.id, s)
         kind, said, outside, note = how[stem(s.id)]
         outside = True if s in returns else outside and s not in cut.inside
@@ -327,7 +346,6 @@ def main(config: Path, run: Path) -> None:
         if x["what"] == "not sure":
             ask(f"{x['id']}, a line drawn from wall to wall across {x['space']}: is it a glass screen between two rooms?", x["id"])
 
-    printed = room_names(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
     names = printed.names
     for n in names:
         if n.listed is not None:
@@ -379,11 +397,9 @@ def main(config: Path, run: Path) -> None:
                 unproven.setdefault(i, q)
     # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
     # large the whole is, not that it is one room. No name, or two, is a question already
-    sheet = read_door_sheet(Path(cfg["plan"]))
-    drawn = sheet.lines(found["scale"])
     second, asked = second_space.ask({f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)},
                                      {f"RG{i + 1}": [n.name for n in read_in(r)[1]] for i, r in enumerate(regions)},
-                                     [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, swings(drawn), sheet.ink(found["scale"]), ask)
+                                     [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, curves, sheet.ink(found["scale"]), ask)
     for i in range(len(regions)):
         if f"RG{i + 1}" in asked:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
@@ -462,7 +478,8 @@ def main(config: Path, run: Path) -> None:
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),
                        "corners": [vars(c) for c in ring.corners], "covered": ring.covered, "loose": [vars(x) for x in ring.loose],
-                       "cut_another_way": [vars(c) for c in cut.changes], "projections": [vars(p) for p in cut.piers]},
+                       "cut_another_way": [vars(c) for c in cut.changes], "projections": [vars(p) for p in cut.piers],
+                       "pockets_left_out": [vars(p) for p in cut.pockets]},
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "layers": {"walls": {w.id: ids for w, ids in layers.walls}, "unclear": [vars(u) for u in layers.unclear]}, "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
@@ -520,7 +537,10 @@ def gaps_of(walls):
 def word_at(words, i, at):
     """The AI's word for an id, given for this very place: ids move when the reading changes."""
     w = words.get(i, {})
-    if w and math.dist(w["at"], at) > 0.05:
+    if w and math.dist(w["at"], at) > 0.05:                   # a pocket left out (W1.331) gives the spaces after it new numbers: the same place, the same word
+        for x in words.values():
+            if math.dist(x["at"], at) <= 0.05:
+                return x
         raise SystemExit(f"{i} has moved since it was labelled: label again")
     return w
 
@@ -560,6 +580,14 @@ def boxed(box, lines: Lines, bodies):
                     break
         at.append(v)
     return ((at[0], at[2]), (at[1], at[2]), (at[1], at[3]), (at[0], at[3]))
+
+
+def middle_of(box):
+    return (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+
+
+def strip_axis(s):
+    return [g.midpoint(s.face_a[k], s.face_b[k]) for k in (0, 1)]
 
 
 def inside(box, plan) -> bool:

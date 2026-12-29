@@ -40,8 +40,8 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=()):
-    """`words`: more text on the plan, with its place; `broken`: strips whose faces `drawn` draws, in pieces."""
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=None):
+    """`said`: the AI's words for the spaces; `words`: more text on the plan, with its place; `broken`: strips whose faces `drawn` draws, in pieces."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
     ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
@@ -61,6 +61,8 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=()):
     put(run / "found.json", {"scale": SCALE, "scale_how": "", "candidates": 0, "texts": [], "new_walls": [], "strips": [
         {"id": i, "finder": "test", "finder_id": i, "face_a": [paper(p) for p in a], "face_b": [paper(p) for p in b]} for i, (a, b) in strips.items()]})
     put(run / "trace.json", {"H": dict.fromkeys(strips, "outside wall"), "walls": [], "piers": [], "doubts": []})
+    if said:
+        put(run / "words.json", {"G": {}, "RG": said, "heights_mm": {}})
     done = subprocess.run([sys.executable, str(BUILD), str(tmp_path / "config.json"), str(run)], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr
     return json.loads((run / "answers.json").read_text())
@@ -186,3 +188,27 @@ def test_an_open_ring_is_cut_another_way_and_the_answers_say_so(tmp_path):
     assert not more["outside"] and [p["how_found"] for p in got["piers"]] == ["a thicker stretch of an outside wall"]
     assert room["outline_m2"] == pytest.approx(5 * 4 - 1 * 0.2) and room["outline_basis"] == "calculated"
     assert next(w for w in got["walls"].values() if w["id"] == "H5")["source"].count("the rest is a pier") == 1
+
+
+PORCH = {"P1": upright(1, 1.2, -1.7, -0.3), "P2": level(-1.9, -1.7, 1, 4), "P3": upright(3.8, 4, -1.7, -0.3)}
+
+
+def test_a_pocket_beside_the_house_is_left_out_with_a_question_once_the_ai_has_no_name_for_it(tmp_path):
+    # W1.331. First pass, no words yet: the pocket stays a space, and the ring open. Second pass, the AI cannot tell what it is: left out
+    strips = SIDES | WHOLE | PORCH
+    (tmp_path / "one").mkdir()
+    first = read(tmp_path / "one", strips)
+    assert not first["outside"]["closed"] and len(first["rooms"]) == 2
+    (tmp_path / "two").mkdir()
+    spaces = json.loads((tmp_path / "one" / "run" / "gaps.json").read_text())["regions"]
+    said = {x["id"]: {"at": x["at"], "is": "room" if x["names"] else "cannot tell"} for x in spaces}
+    got = read(tmp_path / "two", strips, said=said)
+    assert got["outside"]["closed"] and got["outside"]["pockets_left_out"][0]["walls"] == ["P1", "P2", "P3"]
+    room, = got["rooms"].values()
+    assert room["names"] == ["Bedroom"] and room["outline_m2"] == pytest.approx(20)
+    assert sorted(x["id"] for x in got["not_held"]) == ["P1", "P2", "P3"]
+    asked, = [q for q in got["questions"] if "beside the house" in q["cause"]]
+    assert "P1, P2, P3" in asked["cause"] and "is it: a porch" in asked["cause"]
+    (tmp_path / "three").mkdir()
+    named = read(tmp_path / "three", strips, words=[("Store", (2, -1.0))], said=said)
+    assert not named["outside"]["closed"] and named["not_held"] == []

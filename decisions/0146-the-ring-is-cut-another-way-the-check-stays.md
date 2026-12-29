@@ -23,6 +23,7 @@ corner, or a wall gets thicker on a stretch, so its middle line steps. In both t
 3. A short stretch thicker than the wall in line with it, one face straight on, is held as that wall at the thinner thickness and a pier beside it.
 4. Two walls set apart get a return only where an inside wall already stands at the joint, on that wall's own two faces. With nothing drawn there, the ring stays open.
 5. The outer face's area runs from corner to corner of the outer face; where the thickness changes the return goes with the thicker wall. A wall with no top read has no area, and is named.
+6. Where outside walls shut an empty pocket beside the house, the ring passes it by. Its walls are not held, and one question names them each time. A room word, a door or a space the AI knows keeps the pocket.
 
 ## Consequences
 
