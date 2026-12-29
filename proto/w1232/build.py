@@ -387,10 +387,10 @@ def main(config: Path, run: Path) -> None:
         for i in s.marked:
             unproven.setdefault(i, q)
     for i, r in enumerate(regions):                           # W1.336: one space by its walls, where a line of ours stood
-        if i not in unproven and (cut := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]):
+        if i not in unproven and (stood := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]):
             said = ", ".join(n.name for n in read_in(r)[1]) or "no name"
             unproven[i] = ask(f"RG{i + 1} ({said}), {r.area:.2f} m2, is held as one space: no wall is read where a wall's end stands free in it "
-                              f"({len(cut)} place(s)). Is it one room?", f"RG{i + 1}")
+                              f"({len(stood)} place(s)). Is it one room?", f"RG{i + 1}")
     named = [len(read_in(r)[1]) > 0 for r in regions]
     for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
         if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
