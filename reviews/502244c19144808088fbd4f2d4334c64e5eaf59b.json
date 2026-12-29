@@ -1,0 +1,74 @@
+{
+  "tree": "502244c19144808088fbd4f2d4334c64e5eaf59b",
+  "head": "983969601b996b79c8166e068eeb6d1fbd18656f",
+  "base": "13caca3f51c17f9761d688dbe65506c00d6c6dda",
+  "branch": "claude/bim-w1.337",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T14:44:00Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.337.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/room_rules.py",
+        "bim/reader/job/room_names.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_room_names.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 57.0,
+      "tokens": {
+        "input": 273951,
+        "output": 8192
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0152-the-ai-says-by-id-which-text-names-a-room.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/find.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/prompts/room_text.v1.md",
+        "requirements/briefs/W1.337.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.5,
+      "tokens": {
+        "input": 261120,
+        "output": 6102
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 98.7,
+  "tokens": {
+    "input": 535071,
+    "output": 14294
+  }
+}

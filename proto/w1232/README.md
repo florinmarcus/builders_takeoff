@@ -8,6 +8,7 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    where it can be; a lone printed scale, or one only a far-off scale bar says, is used and said to be not checked; else it stops with a question. The config answers: `"scale_id"` picks one of the printed scales, `"scale"` gives one (W1.335, [the rule](../../architecture/design/bim-reader-job.md#page-scale)).
 2. `trace_walls.py`: a fresh AI session says what each H is and traces the walls and piers the strips do not give whole (W1.242: each strip is
    shaded from end to end in `pictures1`). A strip it does not label is not offered; the run lists it. The prompts are in `prompts/`, one file a version; `trace_walls.v1.md` is the wording up to W1.241.
+   Then `label.py CONFIG RUN names` (W1.337): what each text on the plan is the name of, by id, once a reading, into `names.json`, with `prompts/room_text.v1.md`; the looks again copy it. Without it code reads the names alone.
 3. `build.py`: measures each trace on the page's drawn lines, each face on one line (W1.239, `bim/reader/job/faces.py`), settles pieces and traces (W1.237), offers the walls, finds the empty spaces, ends the open lines and marks the rooms that rest on one (W1.244, W1.245, `bim/reader/job/open_lines.py`), offers the
    rooms, runs the floor check. Writes every wall and room one by one (`answers.json`).
 4. `label.py`: a fresh AI session names each gap, then each room's ceiling, by id. `build.py` runs again after each.
