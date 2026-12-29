@@ -754,7 +754,7 @@ every refusal, and stable ids.
 | Box | File |
 |---|---|
 | inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `LeafSize`, `DimensionString`, `RoomIn`, `Told`, `HoleIn`, `Under`, `Hole`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
-| quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals; partitions by type, floor and ceiling area by room (`Covered`), inside doors by size | `bim/bimmodel/quantities.py` |
+| quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals; partitions by type, floor and ceiling area by room (`Covered`), whether a room's floor is the sheet's print ([its rule](bim-model-inside.md#a-print-larger-than-its-space), W1.337), inside doors by size | `bim/bimmodel/quantities.py` |
 | the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
 | the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py` |
