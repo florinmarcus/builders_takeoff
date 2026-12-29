@@ -17,5 +17,5 @@ The list had only the length of the outside walls. Nobody reads where they stop 
 ## Consequences
 
 - An area to the ceiling is low by the floor's or the roof's depth. It stands as a question until someone answers.
-- **For Florin:** [ADR 0131](0131-heights-read-by-eye-on-any-house.md), point 3, kept floor levels to the F-007 list. The brief uses them on any house, for this one height only. He was not asked about it yet.
+- [ADR 0131](0131-heights-read-by-eye-on-any-house.md), point 3, kept floor levels to the F-007 list. Florin has since said that heights read by eye may be used on any house, each with its sheet and page (passed on by the manager, 29 Dec 2026): so a storey's floor level and floor to floor height may be used too.
 - [ADR 0128](0128-an-inside-wall-stops-at-the-ceiling-until-answered.md) says the same of inside walls, for its own reason. It is not changed.
