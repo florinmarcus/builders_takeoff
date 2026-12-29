@@ -12,6 +12,7 @@ from bim.joblist.doubts import text
 from tests import joblist_house as d
 from tests.test_joblist_doubts import ALL, SEEN, F, G, get, house
 from tests.test_joblist_holes import box, holed
+from tests.test_joblist_no_wall import NO, by_stair, floors, read, run
 
 BOTH = (li.FLOOR, li.CEILING)
 
@@ -93,6 +94,16 @@ def test_a_room_open_to_a_kept_landing_may_hold_some_of_its_stair():
     a["questions"] = [{"id": "Q1", "cause": "G1, an open line: where does it stand?", "elements": ["RG1", "RG2"]}]
     got = li.lines(house(u=a))
     assert text("stair_beside") in get(got, F, li.FLOOR, "Bathroom").questions and text("stair_beside") not in get(got, F, li.FLOOR, "Landing").questions
+
+
+def test_a_kept_landing_found_again_without_a_false_wall_is_still_kept_and_asked_about():
+    a = by_stair(True)                                        # 1.0 x 6.0 m, a false wall 0.7 m thick, then a real one
+    a["rooms"]["R1"]["names"] = ["Hall"]
+    a["names_read"].append({"name": "Hall", "at": d.at(0.5, 3.0)})
+    was, now = run(read(a)), run(read(a), said=NO)
+    assert (floors(was)["Hall"], floors(now)["Hall"]) == (6.0, 10.2)
+    x = get(now.lines, G, li.FLOOR, "Hall")
+    assert x.basis is Basis.ASSUMED and text("stair_in") in x.questions
 
 
 def test_a_rooms_edge_never_goes_by_the_old_number_of_a_wall_that_was_refused():
