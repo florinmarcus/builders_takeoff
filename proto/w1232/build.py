@@ -43,8 +43,10 @@ from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, swings
 from bim.reader.job.ends import CLOSED, THROUGH, run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
+from bim.reader.job.grid_step import grid_step
 from bim.reader.job.layers import join, layered
 from bim.reader.job.left_open import left_open
+from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.open_lines import (
     Printed,
     along_walls,
@@ -184,6 +186,9 @@ def main(config: Path, run: Path) -> None:
     words = json.loads((run / "words.json").read_text()) if (run / "words.json").exists() else {"G": {}, "RG": {}}
     k, src, st = found["scale"] / 1000, cfg["plan_number"], cfg["storey"]
     lines = Lines(Path(cfg["plan"]))
+    # W1.354: how far off a length measured on this drawing may be; the walls handed on (`new_walls`) were measured on another sheet, so they carry none
+    step = grid_step(read_level_sheet(Path(cfg["plan"]), 0, tuple(cfg["plan_box_mm"]), found["scale"], src).segments)
+    step = step and step * k
     model = BimModel()
 
     def ask(cause, *ids):
@@ -241,7 +246,7 @@ def main(config: Path, run: Path) -> None:
     def tried(on, a, b, outside):
         q = on.ask("existing wall's height not printed", st, ("a wall tried",)).id
         return on.add_wall(WallIn(storey=st, basis=Basis.SCALED, source=Source(src, 1, "tried on a copy"), external=outside,
-                                  status="existing", height=Value(None, Basis.MISSING, q), face_a=a, face_b=b))
+                                  status="existing", height=Value(None, Basis.MISSING, q), face_a=a, face_b=b, grid_step=step))
     how, pieces, traces, alone = {}, [Strip(w.id, w.face_a, w.face_b, kept=True) for w in model.walls.values()], [], []
     new_walls = {p.id for p in pieces}
     # W1.266: an outside wall drawn in layers, each found as a strip of its own, is one wall. As found: a layer is not cut by the layer beside it
@@ -309,7 +314,7 @@ def main(config: Path, run: Path) -> None:
         said += f"; an end run on {moved * 1000:.0f} mm to the wall it meets" if moved else ""
         at_corner = [by for c in ring.corners for (i, _), by in zip(c.ends, c.by, strict=True) if i == s.id]
         said += f"; run to the outside corner: {sum(at_corner) * 1000:+.0f} mm" if at_corner else ""
-        r = offer(s.id, kind, said, external=outside, status="existing", height=Value(None, Basis.MISSING, ask(
+        r = offer(s.id, kind, said, external=outside, status="existing", grid_step=step, height=Value(None, Basis.MISSING, ask(
             "existing wall's height not printed", s.id)), face_a=s.face_a, face_b=s.face_b)
         if kind == "traced":
             (held[r.id] if r.accepted else not_held[-1]).update(
@@ -320,7 +325,7 @@ def main(config: Path, run: Path) -> None:
     for x in ends.stretches:
         q = ask("a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", x.wall.id)
         r = offer(x.wall.id, how[stem(x.of)][0], f"{x.of} run on {x.by * 1000:.0f} mm through an opening ({gap_at[x.of, x.at]}) to {x.to}; not drawn as a wall there",
-                  basis=Basis.ASSUMED, question=q, external=False, status="existing",
+                  basis=Basis.ASSUMED, question=q, external=False, status="existing", grid_step=step,
                   height=Value(None, Basis.MISSING, ask("existing wall's height not printed", x.wall.id)), face_a=x.wall.face_a, face_b=x.wall.face_b)
         if r.accepted:
             over |= dict.fromkeys({gap_at[x.of, x.at], gap_at.get((x.to, x.back)) if leads.get((x.to, x.back)) == x.of else None} - {None}, r.id)
@@ -501,7 +506,7 @@ def main(config: Path, run: Path) -> None:
 
     out = {"walls": {i: {**held[i], "external": w.external, "status": w.status,
                          "type": model.wall_types[w.type].mark if w.type else None, "length_m": w.length,
-                         "thickness_m": w.thickness, "basis": w.basis.value, "question": w.question, "axis": [w.start, w.end], "face_a": w.face_a, "face_b": w.face_b,
+                         "thickness_m": w.thickness, "basis": w.basis.value, "question": w.question, "grid_step_m": w.grid_step, "axis": [w.start, w.end], "face_a": w.face_a, "face_b": w.face_b,
                          "source": w.source.how} for i, w in model.walls.items()},
            "piers": [{"id": p.id, "corners": p.corners, "how_found": "a thicker stretch of an outside wall" if "/more" in p.id else "traced"} for p in piers],
            "rooms": {i: {"region": rooms[i], "is": words["RG"].get(rooms[i], {}).get("is"), "names": r.names, "outline_m2": r.outline_area,
