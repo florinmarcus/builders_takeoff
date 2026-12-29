@@ -195,6 +195,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
         if head:
             h.note(st, head, about=inside)
     _rooms(h, r, highs, none)
+    if uneven := [w.id for w in m.walls.values() if w.storey == st and rules.uneven(w.face_a, w.face_b)]:         # W1.346: assumed, and so is each room beside one
+        beside = [x.id for x in m.rooms.values() if x.storey == st and any(e.id in uneven for loop in x.loops for e in loop)]
+        h.note(st, "reader", about=(*uneven, *beside), said=rules.UNEVEN)
     h.into |= {(st, w): tuple(got for (s, k), got in h.ids.items() if s == st and any(k == i or k.startswith(f"{i}/") for i in on)) for w, on in into.items()}       # parted since or not
     rooms = [x for x in m.rooms.values() if x.storey == st and is_listed(x)]
     if (unknown := [x.id for x in rooms if x.height.number is None]) or not rooms:
