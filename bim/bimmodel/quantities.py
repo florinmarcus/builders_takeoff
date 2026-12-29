@@ -195,34 +195,31 @@ def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
     """Each outside wall's outer face: length along the outside x foot to where the wall stops, less its openings. A top or a foot
     nobody read, and a gable, leave the wall out by name. An open storey raises KeyError."""
     loop, walls = model.loop(storey), model.walls
-    ids, corners = [i for _, i in loop], _outer(loop, _thick(walls, loop))
+    # a thickness given but not read: the measured one finds the other corners only, and every length it touches is missing
+    ids, thick = [i for _, i in loop], {i: walls[i].thickness if t is None else t for i, t in _thick(walls, loop).items()}
+    corners = _outer(loop, thick)
     n, out, gross, net = len(ids), [], [], []
     for i, wid in enumerate(ids):
         (before, start), (end, after) = corners[i], corners[(i + 1) % n]
         prev, nxt = ids[i - 1], ids[(i + 1) % n]
-        long = math.dist(start, end) + sum(math.dist(a, b) for a, b, other in ((before, start, prev), (end, after, nxt)) if _has_return(walls, wid, other))
+        long = math.dist(start, end) + sum(math.dist(a, b) for a, b, other in ((before, start, prev), (end, after, nxt)) if thick[wid] > thick[other])          # a step is the thicker one's side
         length = _of([v for x in (wid, prev, nxt) for v in (*_faces(walls[x]), walls[x].thickness_value)], lambda long=long: long)
         w, height, middle = walls[wid], face_height(model, wid), g.midpoint(start, end)
         side = min((0, 1), key=lambda k, w=w, middle=middle: math.dist(middle, g.midpoint(*(w.face_a, w.face_b)[k])))
         if w.spans == "gable":
             area = off = left = Value(None, Basis.MISSING)
-            why = lack = f"a gable: no rectangle; {long:.2f} m of wall under it"
+            why = lack = "a gable: no rectangle; " + ("its length is not known" if length.number is None else f"{long:.2f} m of wall under it")
         else:
             area = _of([length, height], lambda length=length, height=height: length.number * height.number)
             off = wall_areas(model, wid).deducted[side]
             left = _of([area, off], lambda area=area, off=off: max(0.0, area.number - off.number))
-            why = "its top or its foot is not read"
+            why = "its top or its foot is not read" if length.number is not None else "its thickness, or that of a wall beside it, is not read"
             lack = why if area.number is None else "an opening with no size"
         out.append(OuterWall(wid, (w.face_a, w.face_b)[side], length, height, area, off, left))
         gross.append((wid, area, why))
         net.append((wid, left, lack))
     return OuterTotals(storey, tuple(out), outer_girth(model, storey), _cover(gross), _cover(net),
                        _unique([s for i in ids for s in (walls[i].source, *(o.source for o in model.openings.values() if o.wall == i))]))
-
-
-def _has_return(walls, wid: str, other: str) -> bool:
-    """The step between two walls in line is the thicker one's side."""
-    return walls[wid].thickness_value.number > walls[other].thickness_value.number
 
 
 # ---- partitions by type (W1.228) ----------------------------------------------------------------------------

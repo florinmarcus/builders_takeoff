@@ -3,6 +3,7 @@ hand from the drawn outside."""
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -151,3 +152,26 @@ def test_a_doubt_on_a_wall_goes_into_the_total():
 def test_an_open_floor_has_no_outside():
     with pytest.raises(KeyError):
         qty.outer_wall_areas(model_of(*ring(BOX), close=False), "00")
+
+
+@pytest.mark.parametrize("spans", ["storey", "gable"])
+def test_a_wall_whose_thickness_nobody_read_leaves_itself_and_the_walls_beside_it_out(spans):
+    # both its neighbours end at its outer face, and nobody knows where that is; the wall across the house is sure
+    m = BimModel()
+    m.add_storey(StoreyIn("00", dim(0.0), dim(2.7), SRC))
+    q = m.ask("thickness not read", "00", ("front",)).id
+    walls = ring(BOX)
+    walls[0] = replace(walls[0], thickness=Value(None, Basis.MISSING, q), **({"spans": "gable", "height": dim(5.0)} if spans == "gable" else {}))
+    ids = []
+    for w in walls:
+        r = m.add_wall(w)
+        assert r.accepted, r
+        ids.append(r.id)
+    assert m.close_storey("00").accepted
+    got = qty.outer_wall_areas(m, "00")
+    assert got.length == qty.outer_girth(m, "00") == Value(None, Basis.MISSING, q)
+    assert got.gross.covered == (ids[2],) and got.gross.total == Value(pytest.approx(10 * 2.7), Basis.CALCULATED)
+    left = {x.id: x for x in got.gross.left_out}
+    assert set(left) == {ids[0], ids[1], ids[3]}
+    assert left[ids[1]].why == left[ids[3]].why == "its thickness, or that of a wall beside it, is not read" and left[ids[1]].question == q
+    assert "m of wall" not in left[ids[0]].why

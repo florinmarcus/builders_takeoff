@@ -530,6 +530,7 @@ flowchart TD
 - **From where to where.** From the storey's floor, or the foot given below it (the ground line, on a lowest storey), up to where the wall stops. A storey's own height is floor to floor, so the walls of
   two storeys meet with no strip missing or counted twice.
 - **A top nobody read is never a usual height.** The wall is named with its question, and the total is `Covered`: "at least", until every wall is in.
+- **A thickness given as not read** leaves out that wall and the two beside it, by name: they end at its outer face, and nobody knows where that is.
 - **Openings come only from the BIM model,** by the deduction rule above. No opening held means net is gross; whether a floor's windows were looked for is not known here, so whoever prints the net says it.
 - **Where the wall stops at the top** (plate, soffit, parapet) is decided by whoever offers the height ([measuring](measuring.md), P350).
 
