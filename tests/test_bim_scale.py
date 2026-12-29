@@ -207,6 +207,18 @@ def test_the_settings_answer_a_bar_that_stands_away_from_the_drawing(tmp_path):
     assert scale_on(sheet("1:50 @ A3"), tmp_path, told=200).scale is None                      # neither the sheet nor its bar says so
 
 
+@pytest.mark.parametrize("sheet, says", [
+    (lambda: Sheet().house(60, 70, 50).bar(300, 270, 125, 10).words(360, 285, "1:125 @ A3"), "1:125"),             # a far bar the house's size denies
+    (lambda: Sheet().house(60, 70, 50).words(360, 285, "1:125 @ A3"), "1:125"),                                     # a printed scale it denies
+    (lambda: Sheet().house(60, 70, 50, dims=50).bar(60, 247, 100).words(360, 285, "1:50"), "1:100"),                # dimensions against a bar under it
+    (lambda: Sheet().house(60, 70, 50).bar(60, 247, 100).words(360, 285, "1:50"), "1:100")])                        # the printed scale against that bar
+def test_every_question_can_be_answered_by_the_settings_and_a_denied_answer_is_asked_again(tmp_path, sheet, says):
+    assert scale_on(sheet(), tmp_path, kind="elevation").scale is None
+    got = scale_on(sheet(), tmp_path, kind="elevation", told=50)
+    assert (got.scale, got.known) == (50, "given") and "; " in got.how and says in got.how and "not checked" in got.how, got.how
+    assert scale_on(sheet(), tmp_path, kind="elevation", told=1250).scale is None
+
+
 def test_the_title_blocks_bar_says_nothing_against_the_drawings_own_dimensions(tmp_path):
     got = scale_on(Sheet().house(60, 70, 50, dims=50).bar(335, 270, 100, 5).words(360, 285, "1:50 @ A3"), tmp_path)
     assert (got.scale, got.known) == (50, "checked") and "bar" not in got.how, got.how

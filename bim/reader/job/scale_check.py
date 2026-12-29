@@ -53,7 +53,8 @@ class Proof:
     sure: bool = True                   # by dimensions; a bar may belong to another drawing
     own: bool = True                    # the witness stands in the drawing or just under it; a title block's bar does not
     pasted: bool = False                # the drawing is a picture: no line of its own to prove it by
-    against: str = ""                   # two strong witnesses that do not agree
+    against: str = ""                   # two strong witnesses that do not agree, and
+    either: tuple[float, ...] = ()      # the scale each of them gives
     long: float | None = None
     high: float | None = None
     leaves: Callable[[float], int] = lambda scale: 0                  # the door leaves of a person's width, were this the scale
@@ -110,7 +111,9 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     own = [p for p in printed if p.id == pick] if pick else _own(printed, box)
     voices = [_Voice(p, papers, page_mm) for p in own or printed]
     if proof.against:
-        return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale?", "none")
+        if told and any(_same(told, s) for s in proof.either) and not proof.denies(told):
+            return answer(told, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
+        return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale? Give it as \"scale\" in the settings", "none")
     if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
         return answer(*_pasted_in(voices, proof, told))
     if proof.scale is not None:
@@ -144,13 +147,15 @@ def _pasted_in(voices, proof, told) -> tuple[float | None, str, str]:
 def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     s, said = proof.scale, _said(voices)
     if not proof.sure and (why := proof.denies(s)):           # a bar may be the title block's, and the drawing at another scale
-        return None, f"{proof.by} says 1:{s:g}, but {why}. What is the drawing's scale?", "none"
+        if told and not proof.denies(told):
+            return told, f"given by the settings; {proof.by} says 1:{s:g}, but {why}; not checked by any dimension", "given"
+        return None, f"{proof.by} says 1:{s:g}, but {why}. What is the drawing's scale? Give it as \"scale\" in the settings", "none"
     say = "says" if not proof.sure else "say"
     known, checked = ("checked", f"checked: 1:{s:g} by {proof.by}") if proof.own else (BAR_ONLY, f"1:{s:g} by {proof.by}")
     lone = "" if proof.own else "; by the scale bar only: it stands away from the drawing, not checked by any dimension"
     if told and not _same(told, s):
-        if not proof.own and not proof.denies(told) and (not voices or any(_same(told, at) for v in voices for at in v.may_be())):
-            return told, f"given by the settings; a scale bar away from the drawing says 1:{s:g}, not checked by any dimension" + (f"; the sheet has {said}" if voices else ""), "given"
+        if not proof.sure and not proof.denies(told) and (any(_same(told, at) for v in voices for at in v.may_be()) or not voices and not proof.own):
+            return told, f"given by the settings; a scale bar {'by' if proof.own else 'away from'} the drawing says 1:{s:g}, not checked by any dimension" + (f"; the sheet has {said}" if voices else ""), "given"
         return None, f"The settings say 1:{told:g}, and {proof.by} {say} 1:{s:g}. Which one is it?", "none"
     for v in voices:
         for at in sorted(v.may_be()):
@@ -182,6 +187,8 @@ def _not_proved(voices, printed, papers, proof, told, whole) -> tuple[float | No
                     break                                     # the settings only say again what is printed
                 return told, f"{said}; measured at 1:{told:g} by the settings, not checked by any dimension" + (f": {v.other}" if v.other else ""), "given"
         else:
+            if all(proof.denies(s) for s in here):
+                return told, f"given by the settings, not checked by any dimension; {said}, but {proof.denies(next(iter(here)))}", "given"
             return None, f"The settings say 1:{told:g}, the sheet has {said}. Which one is it?", "none"
     if not voices:
         return None, "no scale printed, and no dimension or scale bar to measure one by. Give it as \"scale\" in the settings", "none"
@@ -189,7 +196,7 @@ def _not_proved(voices, printed, papers, proof, told, whole) -> tuple[float | No
         return None, f"several scales printed: {_listed(printed)}. Which one is this drawing's? Give its id as \"scale_id\" in the settings", "none"
     (scale, v), = here.items()
     if scale and (why := proof.denies(scale)):
-        return None, f"The sheet has {said}, but {why}. What is its scale?", "none"
+        return None, f"The sheet has {said}, but {why}. What is its scale? Give it as \"scale\" in the settings", "none"
     if v.other:
         ask = f"That makes it 1:{scale:g}. Is it? Then give \"scale\": {scale:g} in the settings" if scale else "The page's own scale cannot be worked out. Give it as \"scale\" in the settings"
         return None, f"{said}: {v.other}. {ask}, or give the {v.paper} sheet.", "none"
@@ -238,7 +245,7 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
     weak = {"long": max(wide, high) if wide is not None and kind in (FLOOR, ROOF, *UPRIGHT) else None, "high": high if kind in UPRIGHT else None,
             "leaves": leaves or (lambda scale: 0)}
     if dims and bar and not _same(dims[0], bar):
-        return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", **weak)
+        return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", either=(dims[0], bar), **weak)
     if dims:
         return Proof(dims[0], dims[1] + (" and the scale bar" if bar else ""), **weak)
     return Proof(bar or away, "the scale bar" if bar or away else "", sure=False, own=bar is not None, **weak)
