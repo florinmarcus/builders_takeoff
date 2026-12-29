@@ -86,7 +86,7 @@ The detail of each number: [bim-reader.md, the loop](bim-reader.md#the-loop-that
 Until OCR and a picture finder, only **perfect vector** pages are run and counted: pictures cover at most 2% of the
 page, a text layer (3 words or more), 20 drawn paths or more. **Picture**: pictures over half the page, or under 20
 paths. **Mixed**: the rest. Others are listed as "left out: kind" and count neither way (`page_kind` in
-`tools/real_run.py`).
+`tools/real_run.py`). It goes by share and is this run's own; what the rooms route stops on is [another rule](bim-reader.md#not-supported).
 
 ## Gates that enforce the layers
 

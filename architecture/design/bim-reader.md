@@ -101,12 +101,45 @@ What is built for the picture way in, and what is not (checked against the code 
 | `PixelFinder` (`bim/reader/finders/pixels.py`), in `FINDERS`, runs on every page | yes | 12 tests on tiny pictures drawn by code (`tests/test_pixel_finder.py`): a wall, a corner, an opening, turned 45 degrees, clutter, and must-find-nothing cases | walls drawn in a picture as two thin lines with white between (P233) |
 | Convergence: the same building printed as a picture gives the walls of the vector sheet | yes, for hatched and grey-filled walls | the Duplex ground floor printed by code to a picture, 8 cases (`tests/test_styles_duplex.py`); the hatch and fill styles printed both ways give the same walls (`tests/test_duplex_circle.py`) | the two-line style printed as a picture reads no walls: a strict expected failure in `tests/test_duplex_circle.py` (P233) |
 | The reader that offers walls to the BIM model validator reads the pixels too (`bim/reader/offer.py`) | yes | generated firm-style sheets | |
-| A picture page of a real job | **no** | none: the real-plan run (`tools/real_run.py`, `page_kind`) reads perfect vector pages only and lists the rest as "left out" (F-002 picture; F-012 and F-013 mixed) | a real scan, a hand sketch, a photographed sheet: never run |
+| A picture page of a real job | **no**: the rooms route stops on it ([not supported](#not-supported)) | none: the real-plan run (`tools/real_run.py`, `page_kind`) reads perfect vector pages only and lists the rest as "left out" (F-002 picture; F-012 and F-013 mixed) | a real scan, a hand sketch, a photographed sheet: never run |
 | Text inside a picture (scale, dimensions, levels, schedules): OCR | **no** | | the scale is read from the page's vector text only; a page with no text layer gives code no number to check |
 | Elevations, sections and schedules that are pictures | **no** | | no finder for openings or levels on either way in |
 
 Where the outside-wall prototype stands against this design:
 [below](#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
+
+<a id="not-supported"></a>
+### Built, and not supported (W1.312)
+
+What the picture way in cannot read stops the run, in the first step, before anything is measured and before any AI call: `NotSupported` in `bim/reader/not_supported.py`
+([ADR 0136](../../decisions/0136-the-reader-stops-with-not-supported.md)). It says what, which file and page, why, and the parking row. It can only be raised with a name from the one list in
+that file, `NOT_SUPPORTED`; a test holds that list equal to the "not supported" rows here.
+
+| The page | Built / not supported | Name in the code | Parking |
+|---|---|---|---|
+| walls drawn as lines, with words as text; colour fills, a logo, a stair or furniture may be pictures | built | | |
+| the plan's walls are a picture | not supported | `walls in a picture` | P219 |
+| the page is a scan or a picture | not supported | `page is a picture` | P219 |
+| no words that code can read | not supported | `no readable words` | P271 |
+
+```mermaid
+flowchart TD
+    box["the plan's box on the page"] --> twice["printed twice: its pictures only,<br/>and its drawn lines only"]
+    twice --> marks["the marks in each: thinner than 10 paper mm,<br/>clearly darker than what is round them"]
+    marks --> more{"more marks in<br/>the pictures?"}
+    more -- "yes, and the page has<br/>drawn lines too" --> a["stops: the plan's<br/>walls are a picture"]
+    more -- "yes, and it has<br/>no drawn line" --> b["stops: the page is<br/>a scan or a picture"]
+    more -- no --> w{"any letter or digit<br/>as text on the page?"}
+    w -- no --> c["stops: no words<br/>that code can read"]
+    w -- yes --> go["the scale, then<br/>the finders"]
+```
+
+- **One rule says where the walls are: where the plan's marks are.** A wall is drawn the same way as the rest of its plan. A mark is a line, a hatch, a wall in solid grey. A floor colour is wide, so it is no mark,
+  however much of the page it covers. The share of the page that is picture says nothing: one real plan has pictures over most of the house, all of them floor colours, a stair and a logo.
+- **Clearly darker** means by a quarter of white, the pixel finder's own measure of ink (`pixel_ink`). 10 paper mm is 0.5 m at 1:50, thicker than a wall. No scale is needed: a scan prints none that code can read.
+- **Who asks:** `proto/w1232/find.py` before the scale; `proto/w1272/house.py` for every storey before the list. A storey that is not supported means no list, with the same words, never a list that is short.
+- **Limits.** Lettering counts as a mark only inside a picture. A title block in text over a plan lettered as outlines passes (P377). The first reader, its real-plan run and second sheets do not ask yet (P378);
+  `page_kind` in `tools/real_run.py` goes by share and is the test tool's own. An AI asked to label cannot answer "not supported" yet (P376).
 
 ## Increment 1: the walls of one storey (16 Dec)
 

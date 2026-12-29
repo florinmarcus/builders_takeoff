@@ -93,3 +93,4 @@ becomes a question.
 | W1.307 | A door the AI says is in another wall is asked about, never dropped ([brief](briefs/W1.307.md)) | developer | done (29 Dec): PR #229 |
 | W1.308 | The list says where a door's size is from, and no doubt is lost ([brief](briefs/W1.308.md)) | developer | done (29 Dec): PR #230 |
 | W1.310 | A printed scale holds for the paper it is printed for ([brief](briefs/W1.310.md)) | developer | done (29 Dec): PR #231 |
+| W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | written (29 Dec): waits for the manager's run on the real plans |
