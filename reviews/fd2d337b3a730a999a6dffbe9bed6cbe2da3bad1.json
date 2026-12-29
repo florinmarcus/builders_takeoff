@@ -1,0 +1,53 @@
+{
+  "tree": "fd2d337b3a730a999a6dffbe9bed6cbe2da3bad1",
+  "head": "8a00efa515e66c8b237bf8dcce9132e71ea0412a",
+  "base": "61a885a499c825af028f17cf955ad6c3a55b3fe8",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T12:29:18Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "problem": "The new `planning-sets/P-0xx/` is shown under `takeoff/`, both in the diagram's subgraph and in the \"Prefix (under `takeoff/`)\" table, and the checker and blind-test sessions are named as its readers. Everyday sessions cannot read it there. `tools/aws/everyday-policy.json` allows only `takeoff/drawings/`, `takeoff/bt-cloud/` and `takeoff/logs/`, and evals.md, \"Who reads what\", says everyday never reads \"any other folder under takeoff/\". So a fresh checker session cannot follow this row. If the folder is really beside `takeoff/`, the map is wrong about where it is, and the page's rule that cloud sessions read only under `takeoff/` is contradicted.",
+      "fix": "Check where the folder really is and which AWS identity the checker and blind-test sessions use to read it, and write both in the row. If it is under `takeoff/` and `bt-session` cannot read it, say so and say how the files reach those sessions, or record that the access change is still needed. If it is beside `takeoff/`, move it out of the subgraph, mark the row \"beside `takeoff/`, not under it\" as the `jobs/` row does, and name this read exception where the page and evals.md limit what everyday sessions read."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/results/night-28-dec.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "problem": "The new `planning-sets/P-0xx/` is shown under `takeoff/`, both in the diagram's subgraph and in the \"Prefix (under `takeoff/`)\" table, and the checker and blind-test sessions are named as its readers. Everyday sessions cannot read it there. `tools/aws/everyday-policy.json` allows only `takeoff/drawings/`, `takeoff/bt-cloud/` and `takeoff/logs/`, and evals.md, \"Who reads what\", says everyday never reads \"any other folder under takeoff/\". So a fresh checker session cannot follow this row. If the folder is really beside `takeoff/`, the map is wrong about where it is, and the page's rule that cloud sessions read only under `takeoff/` is contradicted.",
+          "fix": "Check where the folder really is and which AWS identity the checker and blind-test sessions use to read it, and write both in the row. If it is under `takeoff/` and `bt-session` cannot read it, say so and say how the files reach those sessions, or record that the access change is still needed. If it is beside `takeoff/`, move it out of the subgraph, mark the row \"beside `takeoff/`, not under it\" as the `jobs/` row does, and name this read exception where the page and evals.md limit what everyday sessions read."
+        }
+      ],
+      "seconds": 28.9,
+      "tokens": {
+        "input": 180420,
+        "output": 4205
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 28.9,
+  "tokens": {
+    "input": 180420,
+    "output": 4205
+  }
+}
