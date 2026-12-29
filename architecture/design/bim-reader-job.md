@@ -740,6 +740,7 @@ flowchart TD
 - **Weighed, not built: more that would keep a line.** Any text at all in the nameless space, or a door that swings in it. Together they undo 7 of the 9 rooms mended on known floors, for what they read there is door tags, notes and the room's own
   entrance door. Every joined space is assumed and asked about, so a wrong join is never silent. Fittings are not looked for.
 - **2 m.** On known floors the openings that stand in a wall are 0.88 to 1.56 m wide on four houses; the next ones are 2.43 m and more, on two. **A known limit:** a cupboard with no name behind an opening of 2.1 m becomes part of the room, assumed and asked about.
+- **Known to be wrong (P612):** a gap in a wall with no door in it does not split a room (Florin, 29 Dec). Here the line across it stays when it is 2 m or less, door or not.
 - **The danger:** where the reader missed a wall, the line was the only thing between two rooms, and now they are one. So nothing joined this way is ever held as sure, and the question says where to look.
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
 - **Where an area is printed, only it can take a line away.** A line between two named rooms with an area printed for either stays,
