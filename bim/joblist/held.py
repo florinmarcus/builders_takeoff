@@ -183,7 +183,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
     for i, w in a["walls"].items():
         got = m.add_wall(WallIn(st, *(tuple(map(tuple, w[f])) for f in ("face_a", "face_b")), w["external"], w.get("by_eye") or Source(r.sheet, r.page, w["source"]),
                                 Basis.BY_EYE if w.get("by_eye") else Basis.SCALED, height=none if w["external"] else high[i][0], status_question=status,
-                                type_question=None if w["external"] else h.question(text("type"), st), own_wall=True))
+                                type_question=None if w["external"] else h.question(text("type"), st), own_wall=True,
+                                grid_step=w.get("grid_step_m")))
         if (now := h.answer(got, st, i)) is None:
             gone.append((w, got.message))
             continue
@@ -196,6 +197,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
         if head:
             h.note(st, head, about=inside)
     _rooms(h, r, highs, none)
+    if uneven := [w.id for w in m.walls.values() if w.storey == st and w.question in m.questions and m.questions[w.question].cause == rules.UNEVEN]:       # W1.346, W1.354: assumed, and so is each room beside one
+        beside = [x.id for x in m.rooms.values() if x.storey == st and any(e.id in uneven for loop in x.loops for e in loop)]
+        h.note(st, "reader", about=(*uneven, *beside), said=rules.UNEVEN)
     h.into |= {(st, w): tuple(got for (s, k), got in h.ids.items() if s == st and any(k == i or k.startswith(f"{i}/") for i in on)) for w, on in into.items()}       # parted since or not
     rooms = [x for x in m.rooms.values() if x.storey == st and is_listed(x)]
     if (unknown := [x.id for x in rooms if x.height.number is None]) or not rooms:
