@@ -357,13 +357,17 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         both = x.get("printed_whole", (None, 0))
         if both[0] and abs(both[1] - both[0]) / both[0] * 100 > AREA_PCT:
             about.append(("two_parts", text("two_parts", *(f"{v:.2f}" for v in both))))
-        # assumed for a void in it alone: its walls are as sure as measured, and `_printed` asks about the void
-        walls = Basis.CALCULATED if any(v["alone"] and v["space"] == region[i] for v in a.get("voids", ())) else Basis(x["outline_basis"])
-        known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else walls
+        # assumed for a void in it alone: its walls are as sure as measured, and `_printed` asks about the void. Not where an answer parted it, nor where the
+        # sheet prints another area
+        void = next((v for v in a.get("voids", ()) if v["space"] == region[i]), None)
+        whole = void and void["alone"] and x["region"] == region[i] and (not x["printed_m2"] or abs(x["outline_m2"] - x["printed_m2"]) / x["printed_m2"] * 100 <= AREA_PCT)
+        known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else Basis.CALCULATED if whole else Basis(x["outline_basis"])
         unsure = by.text if by else None
         if known is Basis.ASSUMED and not (by and by.waits):
             unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
-            if unsure is None:
+            if unsure is None and void:
+                unsure = text("void_in")
+            elif unsure is None:
                 about.append(("side", unsure := text("side")))
         (word, says), told, high = _ceiling(r, h.asks, i), None, highs.get(region[i])
         if isinstance(says, ak.Ask):
