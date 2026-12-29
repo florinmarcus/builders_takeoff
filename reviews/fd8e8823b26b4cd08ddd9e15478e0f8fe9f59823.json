@@ -1,0 +1,75 @@
+{
+  "tree": "fd8e8823b26b4cd08ddd9e15478e0f8fe9f59823",
+  "head": "9b374f457804ce3cc73c4d5eb88a16038f421893",
+  "base": "91129ef7a5395e29326b318f35f76a1603bcc142",
+  "branch": "claude/bim-w1.340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T22:48:46Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.372.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/stairs.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_stairs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 47.6,
+      "tokens": {
+        "input": 377036,
+        "output": 6407
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0169-the-stairs-opening-comes-off-the-floor-above-assumed-and-asked.md",
+        "proto/w1232/README.md",
+        "proto/w1232/stairs.py",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.372.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.8,
+      "tokens": {
+        "input": 326241,
+        "output": 5794
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 89.5,
+  "tokens": {
+    "input": 703277,
+    "output": 12201
+  }
+}
