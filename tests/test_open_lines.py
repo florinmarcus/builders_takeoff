@@ -236,6 +236,14 @@ def test_a_door_in_an_opening_keeps_its_line_where_the_print_fits_both_together(
     assert len(open_lines(walls, opened(model), (), names).regions) == 1
 
 
+def test_a_door_in_a_wall_one_can_walk_round_parts_nothing():
+    """The two spaces meet at a doorway with its door, and past the wall's end over 2 m of open floor."""
+    model, _ = held(*ring(7, 3), (0, 1.0, 1.5, 1.6), (1.8, 4.0, 1.5, 1.6))
+    walls, names = list(model.walls.values()), print_at((2, 0.5, None), (2, 2.5, None))
+    done = open_lines(walls, opened(model), (), names, seen=Seen({}, (shuts((1, 1.55), (1.8, 1.55)),), 0.08))
+    assert len(done.regions) == 1 and done.kept == ()
+
+
 def test_a_wall_seen_twice_is_no_wall_that_is_not_held():
     model, _ = held((0, 3, 1.5, 1.6))
     seen = {"double": faces(0.1, 3.1, 1.49, 1.61), "runs on": faces(2.5, 5, 1.5, 1.6)}
