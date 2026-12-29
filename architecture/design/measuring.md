@@ -106,7 +106,7 @@ On a drawing with a scale, a printed size wins over a measured one. The list goe
 
 ## Where we differ from NRM 2
 
-Listed, not settled. Not in order of size: nobody has measured what each is worth.
+Listed, not settled. Not in order of size: only the doorway has been measured.
 
 | | NRM 2 | We, today |
 |---|---|---|
@@ -114,7 +114,7 @@ Listed, not settled. Not in order of size: nobody has measured what each is wort
 | Windows in room walls | those over 1 m2 come off (28) | not read, so they all stay in; the line says so (P344) |
 | Openings of no known size | the rule is by size | stay in; the line says how many |
 | Reveals round openings | the area the finish touches (28), so they count | not measured |
-| Floor in a doorway | the area the finish touches (28), so it counts | stops at the wall faces: the strip is left out |
+| Floor in a doorway | the area the finish touches (28), so it counts | stops at the wall faces: the strip is left out, 2 to 16 m2 a house on six known houses (P382) |
 | Pair of doors | two doors, unless supplied as a set (24) | one, called a pair |
 | Splitting inside walls | by what they are made of and their thickness; framed ones by steps of height too (14, 20) | by drawn thickness, in five bands |
 | Narrow or high work | finishes up to 600 mm wide go by length; ceilings over 3.5 m are kept apart (28) | all by area, in one line |

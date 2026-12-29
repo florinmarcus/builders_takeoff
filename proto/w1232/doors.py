@@ -5,7 +5,8 @@ what it is; code gives the wall, the place, the tag and the printed size, and of
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "plans": [pdf ...]}: the door schedules, and
 other plans of the same floor that may print the tags. Then, where a tag stands by no door found, its place is asked about too, in a second question (W1.314).
-Writes OUT_DIR: words.json and words_by_tag.json (the AI's answers) and doors.json. `--saved`: the answers that are there already, no AI call; with no answer to
+Writes OUT_DIR: words.json and words_by_tag.json (the AI's answers), columns.json (what it says of a schedule's headings
+code does not know, asked only where there is one; W1.316) and doors.json. `--saved`: the answers that are there already, no AI call; with no answer to
 the second question its places are listed (`by_tag`), and nothing is held from them. `--keep`: an earlier run of the same reading; its answers stand for the places that have not changed, and the AI is asked about the others only.
 """
 from __future__ import annotations
@@ -40,7 +41,7 @@ from bim.reader.job.door_offer import (
     offset,
     sizes,
 )
-from bim.reader.job.door_schedule import read_pages, together
+from bim.reader.job.door_schedule import NAMES, read_pages, together
 from bim.reader.job.door_sheet import read_door_sheet, read_door_sheets
 from bim.reader.job.door_tags import (
     Named,
@@ -102,6 +103,44 @@ def same_places(places: dict, hosts: dict, before: dict, said: dict) -> dict[str
     return out
 
 
+COLUMNS = {**{v: k for k, v in NAMES.items()}, "neither": "", "cannot tell": ""}        # what the AI may say a column's sizes are of
+
+
+def columns(schedules: dict[str, list], new: Path, model: str, saved: bool, keep: Path | None) -> tuple[dict[str, dict[str, str]], int]:
+    """For each schedule, the kind of each heading code does not know and the AI does; and the calls it took. A saved answer stands for the same heading of
+    the same file; `saved` with none there: nothing is said."""
+    found = {}
+    for name, pages in schedules.items():
+        asked: dict[str, dict] = {}
+        read_pages(pages, asked=asked)
+        found |= {(name, heading): x for heading, x in asked.items()}
+    ids = {f"C{n}": k for n, k in enumerate(found, 1)}
+    old = (new if saved or not keep else keep) / "columns.json"
+    had = {(x["schedule"], x["heading"]): x for x in json.loads(old.read_text())["C"].values()} if (saved or keep) and old.exists() else {}
+    got = {i: had[k] for i, k in ids.items() if k in had}
+
+    def refused(y: dict, of: list[str]) -> str | None:
+        x = {i: v.get("what") for i, v in y.get("C", {}).items()}
+        return wrong(x, of, set(COLUMNS)) or "; ".join(f"{i}: its heading does not name a {w}" for i, w in x.items() if COLUMNS[w] not in ("", found[ids[i]]["kind"])) or None
+    fresh, calls = [i for i in ids if i not in got], 0
+    if fresh and not saved:
+        listed = [f"- {i}: heading \"{found[ids[i]]['heading']}\"; the other headings: {'; '.join(x for x in found[ids[i]]['beside'] if x)}; some cells: {' | '.join(found[ids[i]]['cells'][:4])}" for i in fresh]
+        got |= ask(new, (PROMPTS / "door_columns.v1.md").read_text() + "\n".join(listed), model, "columns", lambda y: refused(y, fresh))["C"]
+        calls = 1 + (new / "columns_refused.json").exists()
+    if why := refused({"C": got}, list(got)):
+        raise SystemExit(f"the answer on the headings is refused: {why}")
+    if ids and not saved:
+        (new / "columns.json").write_text(json.dumps({"C": {i: {**x, "schedule": ids[i][0], "heading": ids[i][1]} for i, x in got.items()}}, indent=1))
+    return {name: {h: COLUMNS[got[i]["what"]] for i, (n, h) in ids.items() if n == name and i in got} for name in schedules}, calls
+
+
+def noted(rows: dict, mark: str | None, all_: bool = False) -> dict:
+    """What the schedule itself puts in doubt on this mark's row, saved apart: on many doors it is one question. `all_`: its other doubts too."""
+    r = rows.get(mark)
+    why = [x for x in ((r.unread if all_ else ""), *r.notes) if x] if r else []
+    return {"by_schedule": why} if why else {}
+
+
 def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool, keep: Path | None = None) -> None:
     cfg, more = json.loads(config.read_text()), json.loads(sheets.read_text())
     a, found = [json.loads((run / f"{n}.json").read_text()) for n in ("answers", "found")]
@@ -154,7 +193,10 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     said, calls, asked_now = answers(asked, "words", "doors.v1.md", "pictures5")
 
     # the tags: on this sheet first, then on the others that line up with it
-    rows = together(r for f in more["schedules"] for r in read_pages((s.words, s.rules) for s in read_door_sheets(Path(f))).values())
+    schedules = {f: [(s.words, s.rules) for s in read_door_sheets(Path(f))] for f in more["schedules"]}
+    kinds, column_calls = columns({Path(f).name: x for f, x in schedules.items()}, new, model, saved, keep)
+    calls += column_calls
+    rows = together(r for f, x in schedules.items() for r in read_pages(x, kinds[Path(f).name]).values())
     x0, y0, x1, y1 = cfg["plan_box_mm"]
     tags = [Tag(t.mark, (t.at[0] * k, -t.at[1] * k), own=True) for t in tags_on(page.words, rows) if x0 <= t.at[0] <= x1 and y0 <= t.at[1] <= y1]
     here = {t.mark for t in tags}
@@ -228,7 +270,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             m.ask(why[-1], st, (i, c.wall))
             r = m.add_opening(offered(None))
         row = {"id": i, "wall": c.wall, "at": point_on(h, c.middle), "kind": kind, "what": what, "how": c.how, "curves": c.leaves, "leaf": leaf, "mark": mark,
-               "drawn_m": None if laid else c.end - c.start, "second_sheet": other_sheet, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why}
+               "drawn_m": None if laid else c.end - c.start, "second_sheet": other_sheet, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why, **noted(rows, mark, all_=True)}
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],
@@ -249,9 +291,9 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         m.ask(f"tag {t} is on a plan and no door was found by it", st, (t,))
     by_size = [vars(t) | {"sources": len(t.sources), "measured_widths": [v.number for v in t.measured_widths]} for t in qty.inside_doors_by_size(m)]
     out = {"doors": doors, "not_held": not_held, "outside": [{"id": i, "wall": places[i].wall, "at": point_on(hosts[places[i].wall], places[i].middle), "mark": given.given.get(i),
-                                                                "hole": [rows[given.given[i]].hole_w, rows[given.given[i]].hole_h] if i in given.given else None} for i in outside],
+                                                                "hole": [rows[given.given[i]].hole_w, rows[given.given[i]].hole_h] if i in given.given else None, **noted(rows, given.given.get(i))} for i in outside],
            "loose_tags": [{"mark": t.mark, "at": t.at, "hole": [rows[t.mark].hole_w, rows[t.mark].hole_h], "why": sorted(
-               {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "})} for t in at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *(given.given.get(i) for i in outside)})],
+               {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "}), **noted(rows, t.mark)} for t in at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *(given.given.get(i) for i in outside)})],
            "loose_swings": swung, "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
            "questions": len(m.questions), "ai_calls": calls, "asked_now": asked_now}

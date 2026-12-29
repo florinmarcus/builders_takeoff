@@ -1,0 +1,43 @@
+{
+  "tree": "33064cae8f721e44c1e75d3e8f0701fd761b04ee",
+  "head": "87749da01bf224c6e69f5222ad320b6088222ea6",
+  "base": "91b940451c7a816237ac8f5a75e437df07effd66",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T10:30:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.299.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/measuring.md",
+        "architecture/results/night-28-dec.md",
+        "architecture/results/outside-and-openings.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 138639,
+        "output": 2843
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 20.6,
+  "tokens": {
+    "input": 138639,
+    "output": 2843
+  }
+}

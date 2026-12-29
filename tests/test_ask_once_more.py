@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.test_rooms_step import SIDES, WHOLE, read
+from tests.test_rooms_step import SIDES, WHOLE, read, schedule
 
 pymupdf = pytest.importorskip("pymupdf")          # the BIM group
 
@@ -66,7 +66,7 @@ def drawn_room(tmp_path):
     (tmp_path / "sheets.json").write_text(json.dumps({"schedules": [], "plans": []}))
 
 
-def run(tmp_path, step, *answers):
+def run(tmp_path, step, *answers, more=()):
     """The step on a small made-up run: what it printed and why it stopped, what the AI was asked, and the run's files."""
     folder, here = tmp_path / "run", tmp_path / "stand_in"
     if step in SEES and not folder.exists():
@@ -80,7 +80,7 @@ def run(tmp_path, step, *answers):
     (here / "answers.json").write_text(json.dumps(answers))
     (here / "claude").write_text(STAND_IN)
     (here / "claude").chmod(0o755)
-    args = [{"CONFIG": str(tmp_path / "config.json"), "RUN": str(folder), "SHEETS": str(tmp_path / "sheets.json"), "RUN/doors": str(folder / "doors")}.get(a, a) for a in CASES[step][0]]
+    args = [{"CONFIG": str(tmp_path / "config.json"), "RUN": str(folder), "SHEETS": str(tmp_path / "sheets.json"), "RUN/doors": str(folder / "doors")}.get(a, a) for a in CASES[step][0]] + [str(x) for x in more]
     r = subprocess.run([sys.executable, str(STEPS / args[0]), *args[1:]], capture_output=True, text=True, check=False,
                        env={**os.environ, "ANSWERS": str(here), "PATH": f"{here}{os.pathsep}{os.environ['PATH']}"})
     return r, [(here / f"asked_{n}").read_text() for n in range(1, len(list(here.glob("asked_*"))) + 1)], folder
@@ -117,6 +117,40 @@ def test_two_refused_answers_stop_the_step_and_a_third_is_never_asked_for(tmp_pa
     assert r.returncode and len(asked) == 2 and f"refused twice: {why}" in r.stderr
     assert saved(folder, f"{name}_refused") == saved(folder, name) == wrong
     assert not any((folder / made).exists() for made in ("strips_not_labelled.json", "again/trace.json", "glass/glass.json", "doors/doors.json")) and (step in SEES or not (folder / "words.json").exists())
+
+
+DOOR = {"K": {"K1": {"what": "single door"}}}
+LEAF = {"C": {"C1": {"what": "door leaf", "why": "said by the test"}}}
+
+
+def headed(tmp_path):
+    """The drawn room, with a schedule whose width stands under a heading code does not know (W1.316)."""
+    drawn_room(tmp_path)
+    schedule(tmp_path, "826", "Leaf Width as survey")
+    (tmp_path / "sheets.json").write_text(json.dumps({"schedules": [str(tmp_path / "schedule.pdf")], "plans": []}))
+
+
+def test_a_heading_code_does_not_know_is_asked_about_once_and_kept_for_the_next_run(tmp_path):
+    headed(tmp_path)
+    r, asked, folder = run(tmp_path, "doors", DOOR, LEAF)
+    assert r.returncode == 0 and len(asked) == 2 and '- C1: heading "Leaf Width as survey"; the other headings: Ref; Leaf Height; some cells: 826 | 826' in asked[1]
+    assert saved(folder, "doors/columns") == {"C": {"C1": {**LEAF["C"]["C1"], "schedule": "schedule.pdf", "heading": "leaf width as survey"}}}
+    assert saved(folder, "doors/doors")["ai_calls"] == 2
+    (tmp_path / "before").mkdir()
+    for n in ("columns", "doors"):
+        (tmp_path / "before" / f"{n}.json").write_text((folder / "doors" / f"{n}.json").read_text())
+        (folder / "doors" / f"{n}.json").unlink()
+    r, asked, _ = run(tmp_path, "doors", more=("--keep", tmp_path / "before"))
+    assert r.returncode == 0 and asked == [] and saved(folder, "doors/columns")["C"]["C1"]["what"] == "door leaf"
+
+
+@pytest.mark.parametrize(("said", "why"), [({"C1": {"what": "structural opening"}}, "C1: its heading does not name a structural opening"), ({"C1": {"what": "a width"}}, "a word outside the set: C1 'a width'"),
+                                           ({**LEAF["C"], "C2": {"what": "neither"}}, "ids unknown: C2"), ({}, "ids missing: C1")])
+def test_an_answer_a_heading_does_not_bear_out_is_refused_and_twice_stops_the_step(tmp_path, said, why):
+    headed(tmp_path)
+    r, asked, folder = run(tmp_path, "doors", DOOR, {"C": said}, {"C": said})
+    assert r.returncode and len(asked) == 3 and why in asked[2] and f"columns: the answer is refused twice: {why}" in r.stderr
+    assert not (folder / "doors" / "doors.json").exists()
 
 
 def test_a_step_run_again_leaves_no_refused_answer_of_the_run_before(tmp_path):

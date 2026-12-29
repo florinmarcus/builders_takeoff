@@ -39,6 +39,7 @@ What is ours is never asked. It stands on the "not measured" page. Which kinds o
 
 A kind of doubt is one question; its **places** (`Spot`) are the parts of the plan it is about. Each place takes its own answer, or one answer serves
 all. A total that is off by its rooms alone is asked about at the rooms.
+What a door schedule leaves in doubt on many doors (W1.316) is one place a storey, showing all of them, and is named by its cause, not by its doors: it stays the same place when a door goes.
 
 **Names that last.** The ids held in the BIM model are handed out in order: a door left out, or a space parted, moves them all. So no doubt and no answer
 goes by one. `answers.work` first holds the house with no answers, and names each element once: its storey and the first reading's own id; the second

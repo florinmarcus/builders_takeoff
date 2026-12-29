@@ -77,6 +77,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
     "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
     "door": ("Is this door right?", DOOR),
+    "schedule": ("The door schedule leaves these sizes in doubt. Are they right as printed?", (C("yes", "Yes, as printed", SETTLES), C("no", "No, they will change"))),
     "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),
     "no_width": ("We could not read how wide this door is. Is there a door here?", (C("yes", "Yes, a door"), C("no", "No door there", DROPS))),
     "inside_door_lost": ("Is there an inside door here that we do not list?", LOST_DOOR),
@@ -113,7 +114,7 @@ def is_asked(d: Doubt) -> bool:
 def place(d: Doubt, name) -> str:
     """The place a doubt is about, as every run and both readings call it. `name`: an element held to its lasting name."""
     ways = [i for i in d.about if i.startswith("O")]
-    on = [] if d.asks in WHOLE else sorted({name(i) for i in ways or d.about})
+    on = [] if d.asks in (*WHOLE, "schedule") else sorted({name(i) for i in ways or d.about})
     said = [re.sub(r"\b[WROH]\d+\b", "", d.text)] if d.asks.endswith("_lost") or d.asks in ("reader", "looked", "only_second", "second") or not on and d.asks not in WHOLE else []
     return "|".join((d.asks, "" if d.asks in ONCE else d.storey, ",".join(on), *said))
 

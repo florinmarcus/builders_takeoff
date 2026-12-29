@@ -108,6 +108,7 @@ flowchart LR
 | F-005 ground floor area beside our calibrated line | | 6% short | 11% short |
 | new "is it a wall?" questions | | 11, two of them no walls | 10, one no wall |
 
+  **A person then checked what it added (29 Dec): F-005's 5 of 11 is partly luck, F-009's 4 of 5 stands** ([the check](outside-and-openings.md#one-wall-limit-a-wall-whose-status-nobody-has-said-may-be-up-to-1000-mm-thick-p347)).
   The other four houses do not change. It missed its own mark, 4 new questions in F-009's attic where the limit was 3, and Florin accepted that. On the old house 18 places are asked, all real walls, 10 and 8 a floor.
 
 ### What next (R40, R41), and the trial that stopped (R43)
