@@ -585,7 +585,8 @@ flowchart TD
 - **A crossed box** is two lines of one length that cross at their middles, within 10 mm. 1 m2 is the size up to which a [hole stays in the floor](measuring.md#holes); kitchen machines are drawn crossed too, and are under it. On 22 known floors
   only the word was the sign: **the crossed box rests on drawn cases alone.** A crossed shower tray or bed over 1 m2 would ask.
 - **It asks for a printed area that fits too,** and it says nothing of how large the void is: nothing comes off. That is [the stairs' and the holes' work](#stairs) (P431).
-- **The word is asked about once:** it no longer stands among the texts that may be a room's name. The [list](quantities.md) has its own question for a void in a room (`void_in`) and leaves this one out. There the room's outline is not in doubt, for its walls are as measured.
+- **The word is asked about once:** it no longer stands among the texts that may be a room's name. The [list](quantities.md) has its own question for a void in a room (`void_in`) and leaves this one out. There the outline counts as measured
+  where the void was the only reason to assume it, and any printed area agrees within `room-area`'s 5%. Else it stays assumed: the sheet may print the floor without the void. This is set once, before an answer parts or joins a space (`held._void_apart`).
 - **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces. "Void over" on the floor below asks too, though the floor is there.
 
 <a id="stairs"></a>
