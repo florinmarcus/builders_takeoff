@@ -213,7 +213,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             m.ask(f"a door found but not held: {r.message}", st, (i, c.wall))
             not_held.append({**row, "rule": r.rule, "message": r.message})
     no = {i for i in asked if said[i]["what"] == "not a door"}
-    stand = [(point_on(hosts[c.wall], c.start), point_on(hosts[c.wall], c.end)) for i, c in places.items() if i not in no and (c.leaves or i in asked)]
+    stand = [(point_on(hosts[c.wall], c.start), point_on(hosts[c.wall], c.end)) for i, c in places.items() if i not in no and (c.leaves or i in asked or i in given.given)]
     swung = [{"id": i, "at": p} for i in asked if i in no for p in elsewhere(places[i], hosts[places[i].wall], stand)]
     net = {}
     for w in dict.fromkeys(d["wall"] for d in doors):

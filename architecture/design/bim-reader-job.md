@@ -981,7 +981,7 @@ flowchart LR
 - **Its wall.** Hinge and shut edge stand within 0.12 m of a held wall and run along it. Where a leaf opens against a second wall, the wall that is open there wins.
   Two leaves that hang on one side and shut against each other are a pair.
 - **When the AI says it is the wrong wall (W1.307).** "Not a door", said of a place found by a swing, takes the place away, not the swing. A swing can shut along two lines from its hinge; code looks at the other one.
-  If a place that stands is within 0.3 m of its middle, that door has its own answer (a bare break in an outside wall is none: it passes for a window). If not, the run saves it (`elsewhere`, saved as `loose_swings`), and [the list](quantities.md) asks there if a door is missing, unless a lost door is
+  If a place that stands is within 0.3 m of its middle, that door has its own answer (a break with no tag in an outside wall is none: it passes for a window). If not, the run saves it (`elsewhere`, saved as `loose_swings`), and [the list](quantities.md) asks there if a door is missing, unless a lost door, or a tag at no door, is
   asked about within 0.75 m already. Nothing is held from it. Known limits: a curve that is no door (a winding stair, a round corner) is asked about too: on six known houses 7 new places on 17 floors, one of them a door; on the unseen one 2, one of them a door. A pair
   with no tag is asked about once a leaf.
 - **Is the wall open there?** This is read off the page as it looks, not off the file's lines: a file may hold the wall right through, clipped or painted over. Label or threshold in the doorway: still open. Drawn right through: a question.

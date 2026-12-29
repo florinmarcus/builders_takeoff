@@ -215,6 +215,12 @@ def test_a_swing_in_no_wall_is_asked_once_and_not_where_a_lost_door_is_asked_abo
     assert not got or got[0].at == (5.05, 3.0)
 
 
+@pytest.mark.parametrize(("y", "asked"), [(3.6, 0), (3.8, 1)])
+def test_a_swing_near_a_tag_held_as_a_door_in_an_outside_wall_is_not_asked_twice(y, asked):
+    held = one(doors=d.doors(loose=[{**LOST, "at": [8.9, 3.0]}]) | {"loose_swings": [{"id": "K1", "at": [8.9, y]}]})
+    assert len(held.model.openings) == 1 and sum("swing is drawn here" in x.text for x in held.doubts) == asked
+
+
 @pytest.mark.parametrize("doors", [
     SWING, {"doors": [], "outside": [{**LOST, "id": "K1", "wall": "E", "at": [8.15, 3.0], "hole": [None, None]}]}, {"doors": [], "outside": [], "loose_tags": [{**LOST, "at": [8.9, 3.0], "hole": [None, None]}]}])
 def test_an_outside_door_with_no_size_doubts_the_room_behind_it(doors):

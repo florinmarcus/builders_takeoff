@@ -529,7 +529,8 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         elif what == "outside door or window":
             lost("door_lost", "What may be an outside door or a window stands in a wall with rooms on both sides. It is not counted. What is it?", doors.get("places", {}).get(i, {}))
     for d in doors.get("loose_swings", ()):                   # the AI says its door is not in the wall code gave it, and no other place has it
-        if not any(x.storey == st and x.kind.endswith("door_lost") and x.at and math.dist(x.at, d["at"]) <= ASKED_M for x in h.doubts):
+        asked = [*(x.at for x in h.doubts if x.storey == st and x.kind.endswith("door_lost") and x.at), *(t["at"] for t in doors.get("loose_tags", ()))]
+        if all(math.dist(p, d["at"]) > ASKED_M for p in asked):
             lost("inside_door_lost", "A door's swing is drawn here, and it does not shut in the wall we tried. Is there a door here? It is not counted.", d)
     for mark in (x for x in doors.get("tags_with_no_door", ()) if x not in {d["mark"] for d in doors.get("loose_tags", ())}):       # it has no place on this sheet
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
