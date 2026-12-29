@@ -6,8 +6,9 @@ import math
 
 import pytest
 
-from bim.bimmodel import geometry as g
-from bim.reader.job.stair_labels import (
+pytest.importorskip("numpy")  # needs the bim dependency group: uv sync --group bim
+from bim.bimmodel import geometry as g  # noqa: E402
+from bim.reader.job.stair_labels import (  # noqa: E402
     CROSS,
     CUT,
     FEW,
@@ -27,8 +28,8 @@ from bim.reader.job.stair_labels import (
     read,
     settle,
 )
-from bim.reader.job.stair_lines import Offered, Place, curves, offered, places, rows
-from tests.test_stairs import arrow, curved, dashes, flight, side_flight, turned, winders
+from bim.reader.job.stair_lines import Offered, Place, curves, offered, places, rows  # noqa: E402
+from tests.test_stairs import arrow, curved, dashes, flight, side_flight, turned, winders  # noqa: E402
 
 
 def at(treads, others=()):

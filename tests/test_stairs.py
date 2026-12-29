@@ -7,8 +7,9 @@ from itertools import pairwise
 
 import pytest
 
-from bim.bimmodel import geometry as g
-from bim.reader.job.stairs import (
+pytest.importorskip("numpy")  # needs the bim dependency group: uv sync --group bim
+from bim.bimmodel import geometry as g  # noqa: E402
+from bim.reader.job.stairs import (  # noqa: E402
     ARROW,
     GRID,
     LONG,

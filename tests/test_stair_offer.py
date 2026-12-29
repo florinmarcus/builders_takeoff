@@ -7,13 +7,14 @@ from dataclasses import replace
 
 import pytest
 
-from bim.bimmodel import Basis
-from bim.bimmodel import quantities as qty
-from bim.reader.job.stair_labels import LOOKS, ROW, SIDE, SIGN, settle
-from bim.reader.job.stair_offer import Below, offer, opening
-from tests.test_bim_holes import DX, EYE, house
-from tests.test_stair_labels import at as place_of
-from tests.test_stairs import arrow, flight
+pytest.importorskip("numpy")  # needs the bim dependency group: uv sync --group bim
+from bim.bimmodel import Basis  # noqa: E402
+from bim.bimmodel import quantities as qty  # noqa: E402
+from bim.reader.job.stair_labels import LOOKS, ROW, SIDE, SIGN, settle  # noqa: E402
+from bim.reader.job.stair_offer import Below, offer, opening  # noqa: E402
+from tests.test_bim_holes import DX, EYE, house  # noqa: E402
+from tests.test_stair_labels import at as place_of  # noqa: E402
+from tests.test_stairs import arrow, flight  # noqa: E402
 
 WIDE, GOING = 0.9, 0.25
 
