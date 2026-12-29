@@ -36,7 +36,8 @@ The order is in the [work plan](workplan.md#next).
 
 1. The sample of 6 floors, rooms and doors (W1.270, part B). Only after it: correct the count of one job's doors (P309).
 2. Five questions on F-007's list, then a timed check of the list.
-3. Positions traced and facts read by eye by the AI, against principle 3 (P310, and point 4 of ADR 0121, which is not on `main` yet).
+3. Positions traced and facts read by eye by the AI, against principle 3 (P310). Heights are settled: read by eye they may be used on any
+   house, each with its sheet ([ADR 0131](../decisions/0131-heights-read-by-eye-on-any-house.md)). Holes, bays, ceilings and levels (point 4 of ADR 0121) still wait.
 4. The verdict rule of the before-and-after command (P311).
 5. The proposed ADRs: 0098, 0099, 0101, 0104 to 0109, 0111, points of 0113; which of them AGENTS.md already states as rules: P313.
 6. CI running the drawing reader's tests (P314); the start hook printing the role and a developer unable to merge (W4.4); any other new

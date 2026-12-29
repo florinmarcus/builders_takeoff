@@ -251,8 +251,9 @@ classDiagram
 - **Answers and what is read by eye** (W1.272). `BimModel.answer(question, words)` keeps the estimator's answer on its question: never who
   said it, and one answer a question (another: build again). A number with basis `said by the estimator` names a question that holds an answer, else
   `basis-unanswered`. `read by eye` is a look at a sheet that no code measured: its element's source says so.
-  **It is not approved by Florin**: a known exception to [principle 3](../ARCHITECTURE.md#principles), on trial for the one F-007 list only, and it waits for him
-  ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4). Use it nowhere else until he says yes. A room's ceiling may come from another
+  It is a known exception to [principle 3](../ARCHITECTURE.md#principles). **For storey and room heights Florin allows it on any house**, each with its sheet, page and printed words
+  ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **All else read by eye is not approved**: on trial for the one F-007 list only
+  ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4). A room's ceiling may come from another
   sheet or from an answer: `RoomIn.ceiling_told` (basis, source, question). In a worked-out number the weakest basis wins: missing, assumed, read by eye,
   said, then calculated. Used by the list of a whole job (W1.281).
 - **Levels before areas.** Storey levels, eaves and ridge are elements, read by code from the level marks on

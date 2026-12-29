@@ -101,7 +101,7 @@ class Plans:
     def __init__(self, house: dict) -> None:
         self.house = house
         self.storeys = {s["name"]: s for s in house["storeys"]}
-        self.pages = {n: pymupdf.open(s["plan"])[house["page"] - 1] for n, s in self.storeys.items()}
+        self.pages = {n: hs.plan_page(house, s) for n, s in self.storeys.items()}
 
     def box(self, storey: str) -> pymupdf.Rect:
         return pymupdf.Rect(*(v * MM for v in self.storeys[storey]["box_mm"]))

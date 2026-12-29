@@ -76,3 +76,13 @@ becomes a question.
 | W4.12 | [Discovery](../architecture/design/discovery.md) gets a design page; every agent's answer says where it stands (AGENTS.md, rule 8) | manager | done (28 Dec) |
 | W4.13 | A result a person has checked on the drawing becomes the calibrated number: [the rule](../architecture/design/golden-set.md#a-person-checked-it); the code is P343 | manager | done (28 Dec) |
 | W1.292 | The small house with a person's twelve answers: [the result](../architecture/results/first-lists.md#the-small-house-with-a-persons-answers-w1292-28-dec-2026) | manager | done (28 Dec) |
+| W1.293 | A printed height, given with its sheet, makes wall areas on the list ([brief](briefs/W1.293.md)) | developer | done (28 Dec): PR #221 |
+| W1.294 | Whole houses beside our calibrated take-offs: [the result](../architecture/results/first-lists.md#whole-houses-beside-our-calibrated-take-offs-w1294-28-dec-2026) | developer | done (28 Dec): PR #225 |
+| W1.295 | Each inside wall takes its height from the rooms on its two sides, and waits alone ([brief](briefs/W1.295.md)) | developer | done (28 Dec): PR #222 |
+| W1.296 | The night's results, first half: [floors, walls, doors, doubts](../architecture/results/fresh-measure.md) | developer | done (28 Dec): PR #223 |
+| W4.14 | The build of a calibrated take-off takes a person's check ([brief](briefs/W4.14.md)) | developer | done (28 Dec): PR #220 |
+| W4.15 | Three answers of Florin in the designs: the scope is asked once and saved, heights by eye on any house, big doubts first (ADR 0130 to 0132) | developer | done (28 Dec): PR #224 |
+| W1.298 | The questions asked by money, small ones shown as marks (P340) | developer | building (28 Dec): its first run stopped at a mark, 16.3 places asked a floor, the mark was 4; not merged |
+| W1.299 | One limit for a wall whose status nobody has said (P347): [tried twice, stopped twice](../architecture/results/outside-and-openings.md) | developer | waits for Florin (28 Dec): take it with its questions? |
+| W1.300 | Windows and outside doors, from the drawings to the list: a design on paper | manager | running (28 Dec) |
+| W1.301 | The night's results, second half: [windows, outside walls, wall areas, naming drawings](../architecture/results/outside-and-openings.md) | developer | this change (28 Dec) |
