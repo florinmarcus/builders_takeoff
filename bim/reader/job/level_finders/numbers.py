@@ -22,6 +22,7 @@ BARE = re.compile(rf"^({DECIMAL})\s?m?$", re.IGNORECASE)
 LIMIT = r"(?:min|max)\.?"
 SIZE = re.compile(rf"^(?:{LIMIT}\s?)?(?:(\d{{1,3}}(?:,\d{{3}})+|\d{{2,5}}|\d{{3,5}}\.\d)\s?(?:mm)?|(\d{{1,2}}\.\d{{2,3}})\s?m?)"
                   rf"(?:\s?{LIMIT}(?:/{LIMIT})?)?$", re.IGNORECASE)
+SHORT = re.compile(r"^(\d{1,2}\.\d)\s?m$", re.IGNORECASE)                # "10.5m": a length to 0.1 m
 
 
 def _metres(digits: str) -> float:
@@ -57,3 +58,14 @@ def size_in(text: str) -> float | None:
     """The one dimension a text item prints, in metres, or None."""
     m = SIZE.match(text)
     return _metres(m.group(1) or m.group(2)) if m else None
+
+
+def length_in(text: str) -> float | None:
+    """A dimension as the scale check reads it: `size_in`, and "10.5m" too. The level finders do not: a height to 0.1 m is no height to build to."""
+    m = SHORT.match(text)
+    return float(m.group(1)) if m else size_in(text)
+
+
+def rounding(text: str) -> float:
+    """How far the true length may be from the printed one, in metres."""
+    return 0.05 if SHORT.match(text) else 0.005 if re.search(r"\.\d\d\s?m?$", text, re.IGNORECASE) else 0.0005

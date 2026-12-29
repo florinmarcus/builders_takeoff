@@ -211,7 +211,7 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
@@ -236,7 +236,7 @@ paper) and `bim/reader/job/scale_check.py` (`drawing_scale`, `decide`).
 
 ```mermaid
 flowchart TD
-    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next?"}
+    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
     d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
     d -- no --> p{"a pasted picture?"}
@@ -257,6 +257,11 @@ flowchart TD
 
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
   any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
+  A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
+  where three so measured prove nothing, the lines are measured as they are drawn, as before.
+  The level finders do neither (W1.360).
+- **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
+  length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
   A bar against the printed scale is a question.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
@@ -327,7 +332,7 @@ There is one drawing expert conversation for the job, so what it learns on the g
 
 ### Putting an upper plan in the ground plan's frame
 
-**Built, W1.353** ([ADR 0161](../../decisions/0161-one-finder-says-how-an-upper-plan-stands-on-the-one-below.md)): `lay` in `bim/bimmodel/storeys_laid.py`, plain geometry. Called by `shift_down` in `bim/joblist/places.py` with the outside walls held ([by place](quantities.md#by-place)), and by `proto/w1232/storeys.py` with whole drawings. No reading of the drawing reader calls it yet. [What it found](../results/inside.md#result-of-the-storeys-laid).
+**Built, W1.353** ([ADR 0166](../../decisions/0166-one-finder-says-how-an-upper-plan-stands-on-the-one-below.md)): `lay` in `bim/bimmodel/storeys_laid.py`, plain geometry. Called by `shift_down` in `bim/joblist/places.py` with the outside walls held ([by place](quantities.md#by-place)), and by `proto/w1232/storeys.py` with whole drawings. No reading of the drawing reader calls it yet. [What it found](../results/inside.md#result-of-the-storeys-laid).
 Each plan is in its own box, so its walls are in its own frame. The **shift** is what to add to a place on the upper plan to get the same place on the plan below. One finder gives it, to every reader of it: the hole a stair opens, the ceiling under a void, later which wall stands on which, and a staircase from floor to floor.
 
 ```mermaid
@@ -450,6 +455,22 @@ flowchart TD
   still lies on one drawn line, never on an average.
 - **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
   scratch reading. The BIM model holds no curved wall.
+
+<a id="the-step-of-a-sheets-grid"></a>
+### The step of a sheet's grid (built, W1.354)
+
+Code: `bim/reader/job/grid_step.py` (`grid_step`). A PDF printer rounds the ends of all lines to one fixed grid. That grid is the noise in everything measured on the sheet.
+
+```mermaid
+flowchart LR
+    ends["the ends of the drawing's lines,<br/>across and up"] --> gaps["the gaps between<br/>neighbouring values"] --> common["the commonest gap"]
+    common --> ok{"0.005 mm on paper or more,<br/>and 80% of the gaps<br/>whole numbers of it?"}
+    ok -- yes --> step["the step: it goes with each wall<br/>to the BIM model"]
+    ok -- no --> none["none: nobody may lean on it"]
+```
+
+- **Seen** on 23 floors of ten houses: 1/300 to 1/2400 of an inch on paper, 0.5 to 4.2 mm on the building; 87 to 100% of the gaps fit, across and up alike. One house (P-011) has none that can be told from our own rounding.
+- **Used for** one thing: a wall [just outside its range](bim-model.md#inside-the-drawings-own-noise). A picture page has no lines, so no step.
 
 <a id="one-wall-of-layers"></a>
 ### One wall of several layers (built, W1.266, W1.267)
@@ -1751,6 +1772,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/scale.py`, `bim/reader/job/scale_check.py` | step 2: a drawing's printed scales, and their proof, **built** (W1.335); `from the plan` is not |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
+| `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |

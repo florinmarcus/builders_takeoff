@@ -6,6 +6,7 @@ Every refusing test also asserts the BIM model is unchanged after the refusal.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -342,6 +343,53 @@ def test_check2_refuses_thickness_out_of_range(t):
     r = refuse(new(), add(wall((0, 0), (10, 0), t=t)), "thickness")
     assert r.numbers["thickness"] == pytest.approx(t)
     assert r.numbers["min"] == 0.100 and r.numbers["max"] == 0.600
+
+
+def thin(t, step=0.0005, y=0.0, **more):
+    """An inside wall `t` thick, on a sheet whose lines are drawn on a grid of `step` metres."""
+    return WallIn(**{**wall((0, y), (10, y), t=t, external=False, height=M27).__dict__, "status": "existing", "grid_step": step, **more})
+
+
+@pytest.mark.parametrize(("t", "step"), [(0.0497, 0.0005), (0.0495, 0.0005), (0.047, 0.004), (1.0003, 0.0005)])
+def test_check2_a_wall_outside_its_range_by_the_grid_of_its_sheet_is_held_as_assumed_with_a_question(t, step):
+    m = built([thin(t, step)])                                # W1.354: under the least and over the most
+    w = m.walls["W1"]
+    assert w.thickness == pytest.approx(t, abs=1e-9) and w.basis is w.thickness_value.basis is Basis.ASSUMED and w.grid_step == step
+    [q] = m.questions.values()
+    assert q.id == w.question and UNEVEN in q.cause and q.elements == ("W1",)
+
+
+@pytest.mark.parametrize(("t", "step"), [(0.0497, None), (0.0494, 0.0005), (0.0444, 0.050), (1.0006, 0.0005), (1.0056, 0.050)])   # no step; more than a step; more than the cap
+def test_check2_refuses_a_wall_further_outside_than_the_grid_or_than_5_mm(t, step):
+    r = refuse(new(), add(thin(t, step)), "thickness")
+    assert (r.numbers["min"], r.numbers["max"]) == (0.050, 1.000)
+
+
+@pytest.mark.parametrize("t", [0.0500, 0.0503, 0.300, 1.000])
+def test_check2_a_wall_inside_its_range_is_as_sure_as_before_whatever_the_grid(t):
+    m = built([thin(t, 0.004)])
+    assert m.walls["W1"].basis is Basis.SCALED and not m.questions
+
+
+def test_check2_a_printed_thickness_is_not_measured_so_the_grid_helps_it_not():
+    refuse(new(), add(thin(0.050, 0.004, thickness=Value(0.048, Basis.DIMENSIONED))), "thickness")
+
+
+def test_check2_one_question_a_storey_for_a_wall_in_the_grid_and_an_uneven_one():
+    m = built([thin(0.0497), tapered(0.297, 0.303, 5.0)])
+    assert [q.elements for q in m.questions.values()] == [("W1", "W2")]
+
+
+def test_check2_the_doubt_comes_back_when_the_wall_is_offered_again_with_its_grid_and_not_without():
+    w = built([thin(0.0497)]).walls["W1"]
+    again = WallIn("00", w.face_a, w.face_b, False, SRC, Basis.SCALED, height=M27, status="existing", grid_step=w.grid_step)
+    assert built([again]).walls["W1"].basis is Basis.ASSUMED
+    refuse(new(), add(replace(again, grid_step=None)), "thickness")
+
+
+@pytest.mark.parametrize("step", [0.0, -0.001, float("nan"), float("inf")])
+def test_check2_a_grid_step_that_is_none_is_refused(step):
+    refuse(new(), add(thin(0.0497, step)), "bad-geometry")
 
 
 @pytest.mark.parametrize(("external", "new"), [(True, (0.100, 0.600)), (False, (0.050, 0.600))])

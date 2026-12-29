@@ -559,3 +559,153 @@ def test_the_roof_step_reads_the_roof_plans_own_scale_and_else_stops_with_the_qu
     assert look("1:50", scale_id="S1").stdout.strip() == "50"
     assert "scale_sure" in look("Roof plan 1:50", scale=100).stderr
     assert look("Roof plan 1:50", scale=100, scale_sure=True).stdout.strip() == "100"
+
+
+# ---- two lengths, and lengths written with an m (W1.360) ---------------------------------------------------------------------------------------
+
+def upright(sheet, x, y, long, number):
+    """A dimension up the drawing, `long` in paper mm, its number beside it."""
+    sheet.line((x, y), (x, y + long))
+    for e in (y, y + long):
+        sheet.line((x - 1, e + 1), (x + 1, e - 1))
+    return sheet.words(x + 1, y + long / 2, number, 6)
+
+
+def plan(across="8301", up="10.5m", scale=100, box=BOX):
+    """A plan on a sheet that prints 1:50, 1:100 and 1:1250: one length along it and one up it."""
+    sheet = Sheet().words(360, 260, "1:50").words(360, 270, "1:100").words(360, 280, "1:1250").house(60, 80, 100)
+    if across:
+        sheet.chain(70, 74, [(8301 / scale, across)])
+    return upright(sheet, 52, 80, 10486 / scale, up) if up else sheet
+
+
+def test_two_lengths_that_agree_pick_among_the_printed_scales_and_the_words_say_two(tmp_path):
+    got = scale_on(plan(), tmp_path)
+    assert (got.scale, got.known) == (100, "checked") and "2 printed dimensions alone" in got.how, got.how
+
+
+@pytest.mark.parametrize("sheet", [
+    lambda: plan(up=None), lambda: plan(across=None),                                     # one never picks
+    lambda: plan(across=None).chain(70, 74, [(104.86, "10.5m")]),                         # the same length twice is one
+    lambda: plan(scale=75), lambda: plan(scale=200),                                      # they agree on a scale nobody prints
+    lambda: plan(up=None).chain(70, 68, [(100, "5000")]),                                 # one says 1:100, the other 1:50
+    lambda: plan(across=None, up=None).chain(70, 74, [(4, "0.4m"), (6, "0.6m"), (8, "0.8m")]),          # so short that the rounding fits more than one scale
+    lambda: plan(across=None).words(100, 74, "8301"), lambda: plan(up=None).words(45, 130, "10.5m"),    # a number on no line: a note, a level
+    lambda: plan(up=None).words(90, 100, "min 10.5m to the boundary")])
+def test_what_two_lengths_do_not_settle_is_still_asked(tmp_path, sheet):
+    got = scale_on(sheet(), tmp_path)
+    assert got.scale is None and "scale_id" in got.how, got.how
+
+
+def test_a_level_written_10_5m_is_no_length(tmp_path):
+    sheet = plan(up=None)
+    sheet.line((45, 120), (56, 120))
+    sheet.line((50, 120), (48, 117), (52, 117), (50, 120))
+    assert scale_on(sheet.words(46, 116, "10.5m"), tmp_path).scale is None
+
+
+def test_a_neighbours_two_lengths_do_not_pick_this_drawings_scale(tmp_path):
+    box = (55, 75, 200, 175)
+    beside = upright(upright(plan(across=None, up=None), 206, 80, 60, "3000"), 212, 80, 84, "4200")               # the next plan's, at 1:50, up both
+    assert scale_on(beside, tmp_path, box).scale is None
+    ours = upright(plan(up=None), 52, 80, 104.86, "10.5m")
+    assert scale_on(ours, tmp_path, box).scale == 100                                                              # just outside the box, one each way
+
+
+def test_the_next_plans_length_is_not_counted_with_this_drawings_two(tmp_path):
+    sheet = upright(plan(), 215, 80, 104.86, "10.5m")                                          # 15 mm outside the box
+    assert "2 printed dimensions alone" in scale_on(sheet, tmp_path, (45, 60, 200, 190)).how
+
+
+@pytest.mark.parametrize("sheet", [
+    lambda: plan().chain(70, 130, [(30, "1500"), (32, "1600"), (34, "1700")]),                                    # three short ones say 1:50
+    lambda: plan().chain(70, 130, [(30, "1500")]),
+    lambda: upright(plan(across=None, up=None).chain(70, 74, [(30, "1500")]), 52, 80, 36, "1800"),                # they agree on 1:50, both under 2 m
+    lambda: upright(plan(across=None, up=None).chain(70, 74, [(1.76, "2200")]), 52, 80, 2.0, "2500")])           # they agree on 1:1250, on 2 mm of paper
+def test_short_lengths_never_pick_but_speak_against(tmp_path, sheet):
+    assert scale_on(sheet(), tmp_path).scale is None
+
+
+def test_the_two_must_be_long_on_paper_too(tmp_path):
+    sheet = Sheet().words(360, 260, "1:200").words(360, 280, "1:50").house(60, 80, 200).chain(70, 74, [(12, "2400")])
+    assert scale_on(upright(sheet, 52, 80, 14, "2800"), tmp_path).scale is None
+
+
+def test_a_length_with_an_m_fits_within_its_rounding(tmp_path):                                # 3.54 m printed "3.5m": 0.4 mm off, over 1% and under 5 cm
+    two = Sheet().words(360, 260, "1:50").words(360, 280, "1:100").house(60, 80, 100).chain(70, 74, [(35.4, "3.5m")])
+    got = scale_on(upright(two, 52, 80, 25.4, "2.5m"), tmp_path)
+    assert got.scale == 100 and "2 printed dimensions alone" in got.how, got.how
+    three = Sheet().words(360, 280, "1:100").house(60, 80, 100).chain(70, 74, [(35.4, "3.5m"), (25.4, "2.5m"), (45.0, "4.5m")])
+    assert "3 printed dimensions" in scale_on(three, tmp_path).how
+
+
+def test_an_unfitting_length_up_the_side_does_not_vouch_for_two_of_the_next_drawings(tmp_path):
+    sheet = plan(across=None, up=None).chain(70, 66, [(60, "3000"), (84, "4200")])                                 # the plan above, at 1:50
+    assert scale_on(upright(sheet, 52, 80, 104.86, "7777"), tmp_path, (55, 75, 200, 175)).scale is None
+
+
+@pytest.mark.parametrize("numbers", [("3.5m", "3500"), ("3500", "3.5m")])
+def test_the_same_length_written_both_ways_keeps_each_its_own_rounding(tmp_path, numbers):
+    sheet = Sheet().house(60, 80, 100).words(360, 280, "1:100").chain(60, 74, [(35.4, numbers[0]), (35.4, numbers[1]), (23.0, "2300")])
+    assert "not checked" in scale_on(sheet, tmp_path).how                                      # "3500" on 35.4 mm is none of three: 1.1% off, and it has no 5 cm
+
+
+def test_lengths_with_an_m_count_among_three(tmp_path):
+    sheet = upright(Sheet().house(60, 80, 100).chain(70, 74, [(83, "8.3m"), (30, "3.0m")]), 52, 80, 104.86, "10.5m").words(360, 280, "1:100")
+    got = scale_on(sheet, tmp_path)
+    assert got.known == "checked" and "3 printed dimensions" in got.how, got.how
+
+
+def arrows(sheet, x, y, long, number, axis=0, head=2.0):
+    """A dimension between two filled arrow heads, its line stopping at their backs, along the drawing or up it."""
+    turn = (lambda p: p) if axis == 0 else (lambda p: (p[1], p[0]))
+    a, b = (x, y) if axis == 0 else (y, x)
+    sheet.line(turn((a + head, b)), turn((a + long - head, b)))
+    for tip, back in ((a, a + head), (a + long, a + long - head)):
+        pts = [turn(p) for p in ((tip, b), (back, b - 0.35), (back, b + 0.35), (tip, b))]
+        sheet.page.draw_polyline([tuple(v * sheet.mm for v in p) for p in pts], color=(0, 0, 0), fill=(0, 0, 0), width=0)
+    return sheet.words(*((x + long / 2 - 3, y - 1) if axis == 0 else (x + 1, y + long / 2)), number, 6)
+
+
+def swing(sheet, cx, cy, r=9.0):
+    """A gate drawn open: its curve in short strokes, across whatever is there."""
+    sheet.line(*[(cx + r * math.sin(math.radians(t)), cy - r * math.cos(math.radians(t))) for t in range(0, 91, 5)])
+    return sheet
+
+
+def test_a_gates_swing_across_a_dimension_line_does_not_end_it(tmp_path):
+    sheet = Sheet().words(360, 260, "1:50").words(360, 270, "1:100").words(360, 280, "1:1250").house(60, 80, 100)
+    swing(arrows(arrows(sheet, 60, 74, 83.0, "8.3m"), 52, 80, 105.0, "10.5m", axis=1), 60, 80)
+    got = scale_on(sheet, tmp_path)
+    assert (got.scale, got.known) == (100, "checked") and "2 printed dimensions alone" in got.how, got.how
+
+
+def test_a_chain_of_arrows_is_still_one_length_between_each_two_tips(tmp_path):
+    sheet = Sheet().words(360, 280, "1:100").house(60, 80, 100)
+    for x, n, number in ((60, 23.5, "2350"), (83.5, 28.0, "2800"), (111.5, 37.5, "3750")):
+        arrows(sheet, x, 74, n, number)
+    assert "3 printed dimensions" in scale_on(sheet, tmp_path).how
+
+
+def test_heads_never_take_away_what_the_lines_between_them_prove(tmp_path):
+    """Four lengths short by their heads agree; between the tips three fit, one line has no head at its ends, and two small numbers speak against."""
+    sheet = Sheet().words(360, 260, "1:50").words(360, 280, "1:100").house(60, 80, 100)
+    for x, n, number in ((60, 20.0, "2000"), (80, 60.0, "6000"), (140, 17.0, "1700")):
+        arrows(sheet, x, 74, n, number, head=1.25)
+        for back in (x + 1.25, x + n - 1.25):
+            sheet.line((back - 0.4, 74.4), (back + 0.4, 73.6))                                # where the line meets the head's back
+    sheet.line((52, 70), (52, 150))
+    for y in (91.25, 133.75):                                                                  # 45 mm less its two heads
+        sheet.line((51, y + 1), (53, y - 1))
+    sheet.words(53, 112, "4500", 6)
+    sheet.chain(62, 178, [(22.0, "1900"), (22.0, "1900")])
+    got = scale_on(sheet, tmp_path, (58, 79, 170, 170))
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
+def test_arrows_that_are_not_at_both_ends_of_the_line_do_not_take_its_ticks_away(tmp_path):
+    sheet = Sheet().words(360, 280, "1:100").house(60, 80, 100).chain(60, 74, [(23.5, "2350"), (28.0, "2800"), (37.5, "3750")])
+    for tip in (60.0, 88.0):                                                                   # two heads of leaders that end on the line, one at its end
+        pts = [(tip, 74), (tip + 2, 73.65), (tip + 2, 74.35), (tip, 74)]
+        sheet.page.draw_polyline([tuple(v * sheet.mm for v in p) for p in pts], color=(0, 0, 0), fill=(0, 0, 0), width=0)
+    assert scale_on(sheet, tmp_path).scale == 100

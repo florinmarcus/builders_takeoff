@@ -1,4 +1,4 @@
-# 0161. One finder says how an upper plan stands on the one below
+# 0166. One finder says how an upper plan stands on the one below
 
 Date: 2026-12-29. Status: **proposed**, by the manager's brief. Brief: [W1.353](../requirements/briefs/W1.353.md). Design: [the frame of an upper plan](../architecture/design/bim-reader-job.md#storeys-laid).
 

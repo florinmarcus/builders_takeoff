@@ -1300,7 +1300,7 @@ A new house may hold a cause not seen here.
 ## Result of the storeys laid on each other (W1.353)
 
 29 Dec 2026. **On known houses only: 13 of 15 pairs of plans placed and right, none wrong, 2 asked about**, the same in both readings. It proves nothing on a new house.
-Brief [W1.353](../../requirements/briefs/W1.353.md); [design](../design/bim-reader-job.md#storeys-laid); [ADR 0161](../../decisions/0161-one-finder-says-how-an-upper-plan-stands-on-the-one-below.md). The truth, three places a pair by eye with a ruler on the sheet, was sealed before any code.
+Brief [W1.353](../../requirements/briefs/W1.353.md); [design](../design/bim-reader-job.md#storeys-laid); [ADR 0166](../../decisions/0166-one-finder-says-how-an-upper-plan-stands-on-the-one-below.md). The truth, three places a pair by eye with a ruler on the sheet, was sealed before any code.
 Run by the developer on walls as the finders offer them, the drawing's lines, and the stairs of W1.345's two saved readings; the walls and the lines are the same in both readings, only the stairs could differ. The tester's run on held walls is still to come.
 
 | Mark | Needed | Found | |

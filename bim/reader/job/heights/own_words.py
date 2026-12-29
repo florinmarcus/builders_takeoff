@@ -20,6 +20,14 @@ OTHER_THING = re.compile(r"\brise\b|\bjoists?\b|\brafters?\b|\bpurlins?\b|\bbeam
 ANOTHER_HEIGHT = re.compile(FLOOR_TO_FLOOR, re.IGNORECASE)
 A_FLOOR = re.compile(r"\b(?:s\.?)?f\.?(?:f\.?)?l\b|\bfinished\s+floors?\b|\bfloor\s+(?:level|lvl)s?\b", re.IGNORECASE)      # the level of a floor is no ceiling's
 A_STOREY = re.compile(r"\b(?:floors?|flr)\b|\blevel\s*\d{1,2}(?![\d.])", re.IGNORECASE)      # "First floor 2.700": in the level's own text only, for a storey's name stands beside anything
+UNDER = (r"(?<![a-z])(?:under\s?side|u\s?/\s?s|u\.s\.)\s*(?:of\s+)?(?:(?:the|new|proposed|finished|next|upper|main|flat|pitched|first|second|third|1st|2nd|3rd)\s+)*"
+         r"(?:floors?|roof|storey)(?![a-z])(?!\s*-?\s*(?:lights?|windows?|hatch(?:es)?)(?![a-z]))")
+CEILINGS_LEVEL = re.compile(rf"{CEILING_WORD.pattern}|(?<![a-z])soffits?(?![a-z])|{UNDER}", re.IGNORECASE)      # what the top of a room is called, where a level is asked for
+NAMES_NOTHING = re.compile(r"(?<![a-z])(?:levels?|lvl|aod|a\.o\.d|datum|height|ht|mm|m|at|approx)(?![a-z])\.?", re.IGNORECASE)      # in "Level +2.400m AOD" no word says of what
+LAYERS_HANG_FROM = re.compile(rf"{CEILINGS_LEVEL.pattern}|\bs?\.?{FLOOR}|\bs\.?s\.?l\b\.?|\bt\.?o\.?s\b\.?|\b(?:slabs?|joists?|rafters?|truss(?:es)?|purlins?|roof|screed)\b", re.IGNORECASE)      # what a lining, a board or a joist zone is taken off
+KNOWN = (r"(?<![a-z])(?:under\s?side|u\s?/\s?s|u\.s\.|of|the|to|structural|concrete|timber|finished|suspended|plasterboard|new|proposed|existing|ground|first|second|third|1st|2nd|3rd|next|upper|main|flat|pitched|over|above|ceilings?|floors?|flr|storeys?|roof)(?![a-z])\.?")
+KNOWN_CEILING = re.compile(KNOWN, re.IGNORECASE)              # what may stand with the ceiling's word; any other word may make it another thing: "roof upstand", "duct soffit"
+KNOWN_LAYERS = re.compile(rf"{KNOWN}|(?<![a-z])top(?![a-z])", re.IGNORECASE)      # "top of concrete slab"
 HERE = "#"                                                   # where the number itself stands among its own words
 BEFORE_NUMBER = rf"(?=\s*[\d{HERE}])"
 LIMIT = (r"(?:(?<![a-z])(?:min(?:imum)?|max(?:imum)?|at\s+(?:least|most)|(?:less|more|lower|higher|greater|smaller)\s+than|(?:not|no)\s+(?:under|over|below|above)|exceed(?:s|ing)?"
@@ -66,18 +74,48 @@ def denied(x: PrintedNumber, level: bool = False) -> str:
     """Why the words say the number is no ceiling's, or "". `level`: a ceiling's level is asked for, so a floor's will not do."""
     if why := limited(x):
         return why
-    said = _said(x.text, x.metres)
+    ceiling = CEILINGS_LEVEL if level else CEILING_WORD
+    said = _said(x.text, x.metres, ceiling)
     if said == "ceiling":
         return ""
     if said == "another" or _names_another(x.text, level) or (level and A_STOREY.search(x.text)):
         return _another(x.text)
-    if CEILING_WORD.search(x.text):
+    if ceiling.search(x.text):
         return f"the ceiling its text names may be another number's: {x.text!r}"
     if rival := next((b for b in x.beside if ANOTHER_HEIGHT.search(b) and _is_about(b, x.metres)), ""):      # with a ceiling's label too: nobody can say which is its own
         return _another(rival)
-    if any(_is_about(b, x.metres) and not _limited_in(b, x.metres) and _said(b, x.metres) == "ceiling" for b in x.beside):
+    if _said_beside(x, ceiling):
         return ""
     return next((_another(b) for b in x.beside if _names_another(b, level) or A_LIMIT.search(_no_minutes(b))), "")
+
+
+def names_ceiling(x: PrintedNumber) -> bool:
+    """Do words say this level is a ceiling's? Its own; or, where they name nothing, those beside it. For one that is not `denied`."""
+    return _only_says(x, CEILINGS_LEVEL, KNOWN_CEILING)
+
+
+def names_what_layers_hang_from(x: PrintedNumber) -> bool:
+    """The same where printed layers are taken off the level: a floor, a slab, a roof or its timbers."""
+    return _only_says(x, LAYERS_HANG_FROM, KNOWN_LAYERS)
+
+
+def _only_says(x: PrintedNumber, thing: re.Pattern, known: re.Pattern) -> bool:
+    """The level's words name the thing, and every other word of them is one we know. Where they name nothing, every text beside it that names something has to say so: nobody can say which of two is its label."""
+    def says(text: str) -> bool:
+        own = [n.own.replace(HERE, " ") for n in _named(text, x.metres, A_LIMIT)]
+        return all(thing.search(w) and not _letters(thing.sub(" ", known.sub(" ", w))) for w in own)
+    if _letters(x.text):
+        return says(x.text)
+    labels = [b for b in x.beside if _is_about(b, x.metres) and _letters(b)]
+    return bool(labels) and all(says(b) and not _limited_in(b, x.metres) for b in labels)
+
+
+def _letters(words: str) -> bool:
+    return bool(re.search(r"[a-z]", NAMES_NOTHING.sub(" ", words), re.IGNORECASE))
+
+
+def _said_beside(x: PrintedNumber, ceiling: re.Pattern) -> bool:
+    return any(_is_about(b, x.metres) and not _limited_in(b, x.metres) and _said(b, x.metres, ceiling) == "ceiling" for b in x.beside)
 
 
 def _a_limit(words: str) -> str:
@@ -92,12 +130,12 @@ def _names_another(words: str, level: bool) -> bool:
     return bool(OTHER_THING.search(words) or (level and A_FLOOR.search(words)))
 
 
-def _said(text: str, metres: float) -> str:
+def _said(text: str, metres: float, ceiling: re.Pattern) -> str:
     """"another", "ceiling" or "": what the words of this number say it is the height of. Where it stands twice, one place that denies is enough."""
     found = _named(text, metres, A_LIMIT)
     if any(OTHER_THING.search(n.own.replace(HERE, " ")) or OTHER_THING.search(n.doubtful) for n in found):
         return "another"
-    return "ceiling" if any(CEILING_WORD.search(n.own) for n in found) else ""
+    return "ceiling" if any(ceiling.search(n.own) for n in found) else ""
 
 
 def _limited_in(text: str, metres: float) -> bool:

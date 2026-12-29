@@ -175,7 +175,7 @@ together (one floor, several parts) share one origin and one pair of axes.
 |---|---|---|
 | `StoreyIn` | `name`, `floor_level` (a `Value`: metres above the job's datum), `height` (a `Value`: floor to floor, metres), `source` | added before any wall, dimension string or close on it ([storeys](#storeys-and-wall-heights-w1207)) |
 | `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
-| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's, **on an outside wall only**; an inside wall gives its own, or a `missing` one with a question, else `inside-height` refuses it), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness), `foot_below` (a `Value`: metres the wall's foot is below its storey's floor level, or none: at it); `type`, `type_question`, `status`, `status_question`, `own_wall` (W1.228, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
+| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's, **on an outside wall only**; an inside wall gives its own, or a `missing` one with a question, else `inside-height` refuses it), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness), `foot_below` (a `Value`: metres the wall's foot is below its storey's floor level, or none: at it); `type`, `type_question`, `status`, `status_question`, `own_wall` (W1.228, [inside the building](bim-model-inside.md#the-objects-and-their-fields)); `grid_step` (metres, or none: not measured, [W1.354](#inside-the-drawings-own-noise)) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
 | `WallTypeIn` | `mark`, `use`, `frame`, `thickness`, `source` | a row of the wall legend, added before the walls drawn as it ([inside the building](bim-model-inside.md#the-objects-and-their-fields)) |
 | `OpeningIn` | `wall` (the id of a wall held), `kind` (`window`, `door`, or `opening`: a hole with neither), `offset`, `sill`, `width`, `height` (each a `Value`, metres), `source`, `size_judged` (yes when the AI judged the size from a picture), `shape` (`rectangle` or `arched`), `shape_question` (id or none); `mark`, `leaf`, `leaf_size`, `fire`, `status`, `status_question` (W1.254, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | a window, a door or a plain hole in a wall ([openings in walls](#openings-in-walls-w1216)). `offset` runs along the wall's axis from `Wall.start` to the opening's near edge (below 0 on a face that runs past the axis at an outside corner); `sill` is the opening's foot above its storey's floor level (0 for a door at floor level; below 0 down to the wall's foot) |
 | `RoomIn` | `storey`, `with_parts`, `names`, `label_at`, `loops` (each a ring of `Edge`s), `outline_basis`, `height`, `ceiling`, `printed_area`, its questions, `source` | a room between the walls held (W1.232, [inside the building](bim-model-inside.md#the-objects-and-their-fields)); added after every wall of its floor |
@@ -644,7 +644,7 @@ reason at a time, D9).
 | `rooms-held` | - | add wall | the storey holds no room ([inside the building](bim-model-inside.md#the-checks), W1.232) | - | `rooms` |
 | `room-assumed`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`, `rooms-overlap`, `room-area`, `room-height` | - | add room; `room-edge` (for edges that name no wall), `room-hides-wall`, `room-label`, `rooms-overlap` also at the close of a floor in parts | [inside the building](bim-model-inside.md#the-checks) (W1.232) | there | there |
 | `hole-in-storey`, `holes-overlap`, `hole-under` | - | add hole | [inside the building](bim-model-inside.md#a-hole-in-a-floor) (W1.272) | there | there |
-| `thickness` | 2 | add wall | thickness within the range for the wall, ends included: new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000 (W1.228). Status not said: as new; but when a question held asks it (`status_question`), up to 1000, for it may be an old one, and no thinner than a new one (W1.299, [ADR 0135](../../decisions/0135-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md)) | - | `thickness`, `min`, `max` |
+| `thickness` | 2 | add wall | thickness within the range for the wall, ends included: new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000 (W1.228). Status not said: as new; but when a question held asks it (`status_question`), up to 1000, for it may be an old one, and no thinner than a new one (W1.299, [ADR 0135](../../decisions/0135-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md)) | a measured one: one step of its sheet's grid, at most 5 mm: held as assumed, with a question ([below](#inside-the-drawings-own-noise), W1.354); no step given: none | `thickness`, `min`, `max` |
 | `printed-length` | 3 | add wall, when `printed_length` is given | the axis length matches the printed dimension | 1% of the printed length | `measured`, `printed`, `diff_pct` |
 | `no-crossing` | 4 | add wall | the new wall's axis crosses no other wall's axis on the storey, and the new wall does not lie on another (parallel, their bodies overlap) | a point within 10 mm of a wall's end is a join, not a crossing (corner and T joins pass); parallel is within 0.5 degrees; bodies overlap when the axes are closer than half the two thicknesses added, less 1 mm, along more than 10 mm | `x`, `y` (the crossing), or `gap`, `overlap` |
 | `wall-height` | - | add wall, when its `height` has a number | above 0 and at most 15 m | - | `height`, `min`, `max` |
@@ -682,12 +682,30 @@ flowchart LR
 ```
 
 - **The validator decides and asks.** The caller can neither switch it on nor leave the question out. The wall's basis is `assumed` whatever was offered. A wall refused by another check leaves no question behind.
-- **One question a storey** lists its uneven walls by id. It becomes the wall's question. A question the wall came with stays asked, and names the wall too.
+- **One question a storey** lists its uneven walls by id, and those [inside the drawing's own noise](#inside-the-drawings-own-noise). It becomes the wall's question. A question the wall came with stays asked, and names the wall too.
 - **The faces stay as measured**; only the thickness is the average. So a wall saved and offered again to a new BIM model is uneven there too, and is asked about there: the doubt cannot get lost on the way.
 - **Which number is used where.** The average thickness is the wall's one thickness: for its range (check 2), its match with its type (`type-thickness`), the outside girth, the thickness the list groups
   inside walls by, and a volume once one is built (none is). A thickness given apart from the faces stays the given one. Lengths, face areas and the rooms' edges follow the measured faces.
 - **What rests on it is as weak as it is**, by the rule that exists (missing, then assumed): its areas, the floor of the rooms along it, the net area with its doors. No exception.
 - No other check moves. The angle's 0.5 degrees is looked at first, so a short leaning wall is still refused.
+
+<a id="inside-the-drawings-own-noise"></a>
+**Inside the drawing's own noise (W1.354, [ADR 0159](../../decisions/0159-a-thickness-inside-the-drawings-own-noise-breaks-no-limit.md)).** This shows what check 2 does with a wall measured just outside its range.
+
+```mermaid
+flowchart LR
+    t["a wall's measured thickness"] --> in{"inside its range?"}
+    in -- yes --> ok["held, basis as offered"]
+    in -- no --> n{"outside by at most one step<br/>of its own sheet's grid,<br/>and at most 5 mm?"}
+    n -- yes --> h["held as measured, assumed;<br/>the one question a storey<br/>of the uneven walls"]
+    n -- "no, or no step measured" --> r["Refused"]
+```
+
+- **Why one step.** A PDF rounds the ends of its lines to a grid ([how the step is read](bim-reader-job.md#the-step-of-a-sheets-grid)). A face is up to half a step off, so a thickness up to one step. On a grid of
+  0.53 mm, 49.74 and 50.27 mm can be one wall type, drawn twice.
+- **The limits do not move.** The wall keeps the thickness measured, not the limit's.
+- **The caller gives the step** (`WallIn.grid_step`, metres); the wall keeps it, so it can be offered again. The cap (`GRID_MOST_M`) is the validator's.
+- **Only what is measured.** A thickness given apart from the faces gets no such room, nor does any other check.
 
 Why checks 1 and 5 wait for `close_storey`: one wall cannot close a loop, and the walls arrive one by one. The drawing
 reader adds every external wall of a storey, then closes it. A refused close leaves the storey open and unchanged,
@@ -784,7 +802,7 @@ every refusal, and stable ids.
 | `basis-unanswered`, value shape (ADR 0097) | `test_basis_` |
 | `bad-question`, grouping one per cause and storey | `test_questions_` |
 | `faces-parallel` (6), a slightly uneven wall | `test_check6_` |
-| `thickness` (2) | `test_check2_` |
+| `thickness` (2), a wall inside the drawing's noise | `test_check2_` |
 | `printed-length` (3) | `test_check3_` |
 | `no-crossing` (4) | `test_check4_` |
 | `chain-sum` (7) | `test_check7_` |
