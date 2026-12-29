@@ -352,7 +352,7 @@ flowchart TD
 | Step | How | Accepted when |
 |---|---|---|
 | angle | on each plan the direction most of the wall runs along or square to; a slanted wing does not pull it | the turn between the plans moves the upper plan's farthest corner by 25 mm or less, half of what a wall may be off. The shift is a move, never a turn. Both plans turned alike on their sheets is no turn |
-| walls | each move is scored: the length of upper wall whose near face lies along a near face below, or far face along far face, within 50 mm across; each stretch of a wall counted once | at least 60% of the upper wall, on walls at two places or more across, each way (one wall each way fits any corner); and the next best move, more than 100 mm away, lays at least 10 points less |
+| walls | each move is scored: the length of upper wall whose near face lies along a near face below, or far face along far face, within 50 mm across; each stretch of a wall counted once | at least 60% of the upper wall, on walls at two places or more across, each way (one wall each way fits any corner), also where the staircase chose the move; and the next best move, more than 100 mm away, lays at least 10 points less |
 | lines both plans draw | only where the walls give less than 60%: every line of 0.6 m or more of the two drawings, the same score | the best move lays at least 25%, and the next at least 10 points less. The answer names the lines and says it rests on them: weaker than walls |
 | staircase | only where two moves or more are within 10 points of the best and over the least share: three treads of one staircase, end on end within 50 mm, on both plans | exactly one of those moves fits. **It never makes a move of its own**: treads repeat every 250 mm, so a stair alone fits many |
 | none of these | the storey is "not placed" | never: a question |
@@ -369,7 +369,7 @@ flowchart TD
 
 **Not built:** the finder inside a reading, so that it opens a stair's hole; which upper wall stands on which lower one; elevations tied to walls (steps 5 and 6).
 
-**Tests**, `tests/test_storeys_laid.py`, all drawn: a ring moved; a set-back; a thinner wall above; both plans turned alike, and turned against each other; a slanted wing; a home that fits two places, with no staircase (a question), with one (settled), with the same one twice and with one that fits no move offered (questions); a floor in the roof with the roof's edge on both plans and without; two walls at a corner; a staircase where almost nothing else agrees; a neighbour's house; a grid line drawn off; too few walls; the command on a drawn PDF.
+**Tests**, `tests/test_storeys_laid.py`, all drawn: a ring moved; a set-back; a thinner wall above; both plans turned alike, and turned against each other; a slanted wing; a home that fits two places, with no staircase (a question), with one (settled), with the same one twice with one that fits no move offered and with one that fits a move with walls at one place only (questions); a floor in the roof with the roof's edge on both plans and without; two walls at a corner; a staircase where almost nothing else agrees; a neighbour's house; a grid line drawn off; too few walls; the command on a drawn PDF.
 
 ### A wall no finder offers
 

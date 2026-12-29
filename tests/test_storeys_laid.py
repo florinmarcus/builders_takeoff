@@ -122,7 +122,18 @@ def test_one_wall_each_way_fits_by_chance_and_is_a_question():
     corner = ring(HOUSE)[:2]                                      # two walls at one corner: all of them lie on the plan below, at more than one corner
     low = [w for w in ring(HOUSE) if w not in ring(HOUSE)[2:4]]
     got = lay(Drawn(corner), Drawn(move(low, MOVE)))
-    assert got.shift is None and "one wall" in got.why
+    assert got.shift is None and "one place only" in got.why
+
+
+def test_a_staircase_does_not_pick_a_move_with_walls_at_one_place_only():
+    whole = ring([(0, 0), (10, 0), (10, 8), (0, 8)])
+    whole[2] = (((10.0, 8.0), (9.0, 8.0)), ((10.0, 7.7), (9.0, 7.7)))              # the rear wall is a stub of 1 m
+    low = [*move(whole, MOVE), *(w for i, w in enumerate(move(whole, (60.0, 0.0))) if i != 2)]     # a second one like it, with no rear wall
+    stair = treads(1.0, 3.0)
+    first = lay(Drawn(whole, stairs=[stair]), Drawn(low, stairs=[move(stair, MOVE)]))
+    assert near(first) and first.share - first.next_share < 0.10
+    got = lay(Drawn(whole, stairs=[stair]), Drawn(low, stairs=[move(stair, (60.0, 0.0))]))
+    assert got.shift is None and "one place only" in got.why
 
 
 def test_a_staircase_does_not_pick_a_move_that_almost_nothing_else_lays():

@@ -78,9 +78,10 @@ def lay(upper: Drawn, lower: Drawn) -> Laid:
         return Laid(None, why=f"the two plans are turned against each other: {moved * 1000:.0f} mm at the far corner")
     offers = _moves(a, b, angle)
     if offers and offers[0][1] >= SHARE:
-        if min(_places(a, b, angle, offers[0][0])) < PLACES:
-            return Laid(None, offers[0][1], why="only one wall each way stands on a wall below: it could fit any corner")
-        return _choose(offers, upper, lower, WALLS, SHARE)
+        got = _choose(offers, upper, lower, WALLS, SHARE)
+        if got.shift and min(_places(a, b, angle, got.shift)) < PLACES:      # the move handed on, whether it led or the staircase chose it
+            return Laid(None, got.share, got.next_share, why="one way, the walls that stand on walls below are at one place only: it could fit any corner")
+        return got
     # few walls stand on walls: a floor set back, or walls the finders do not offer
     again = _moves([(s,) for s in upper.lines if g.length(s) >= LONG_M], [(s,) for s in lower.lines if g.length(s) >= LONG_M], angle)
     if not again:
