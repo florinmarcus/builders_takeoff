@@ -1,0 +1,107 @@
+# Results: ceiling heights picked by id (W1.332, 29 Dec 2026)
+
+**Nobody has to read this page.** It keeps what was found; no rule lives only here. Design: [heights.md](../design/heights.md).
+
+**Verdict: not proven. Mark a) is missed on two houses of five, b) held only after a second mend.** a), 85% of the printed heights given on every house: F-011 84.6%; F-012 0 and 4%, for all its heights are
+sums from another room's number, now asked about. b), no wrong height without a question: 0 in the last two readings, but one was wrong in the reading before them ([why](#the-wrong-height)).
+Each kind of wording is known from one house only.
+
+**Known houses only**: the code was written with their sheets in view, and the mend was made on them. The truth is a list an AI made by eye, sealed before the code ran on a real sheet: 159 rooms on 14
+storeys, 123 with one height printed or to be worked out, 21 sloping or stepped, 15 with none on the sheets. No person has checked it. No fresh house was tried.
+
+## The marks
+
+"a / b": first and second reading. A reading is two blind looks a storey, all asked afresh for the last round. "Sure" is what mark a) counts; "right but asked" is a right number given as assumed, with a question.
+
+| House | a) sure within 25 mm, mark 85% | right but asked | b) wrong, no question, mark 0 | c) a number the sheets do not give, mark 0 | d) questions, mark 3 |
+|---|---|---|---|---|---|
+| F-005 | 24 / 24 of 24: 100 / 100% | 0 | 0 | 0 | 1 / 1 |
+| F-007 | 19 / 19 of 20: 95 / 95% | 0 | 0 | 0 | 1 / 1 |
+| F-009 | 28 / 28 of 30: 93 / 93% | 0 | 0 | 0 | 1 / 1 |
+| F-011 | 22 / 22 of 26: **84.6 / 84.6%** | 0 | 0 | 0 | 1 / 1 |
+| F-012 | 0 / 1 of 23: **0 / 4%** | 11 / 20 | 0 | 0 | 2 / 2 |
+| All | 93 / 94 of 123: 76 / 76% | 11 / 20 | 0 | 0 | |
+
+**The rounds before it**, all houses, first / second reading:
+
+| Round | a) given | b) wrong |
+|---|---|---|
+| after the first mend | 103 / 115 of 123; F-012 48 / 96% | 0 / 0 |
+| after four reviews by hand | 115 / 115 | **1** / 0 |
+| the second mend, the table above | 93 / 94 sure, 11 / 20 more right but asked | 0 / 0 |
+
+- After the first mend, 51 of the 115 rooms given were cut by no section (F-005 not counted, its list does not say): their height was the storey's, by the rule of [which rooms](../design/heights.md#3-what-the-ai-says). The truth list used
+  the same reasoning, so it does not prove it.
+- Sloping or stepped: never a number. 20 of 21 said so; the other is a space with no name on the plan.
+
+## The wrong height
+
+No height is printed for F-007's garage. The look takes a height printed in another room, takes off the garage's own thicker ceiling board, and does not see that the garage floor is lower: 2.36 m, where the sealed
+list works out 2.51 m (and says it is not sure, as the step of the floor is measured, not printed).
+
+**Not new, and not rare:** 5 of the 16 looks at this room, over all rounds, did it. Until the last round the other look of the pair said "not known", so it was a question. Two blind looks of one AI are not two
+independent readers: they can make one mistake together. So the 0 wrong of the earlier readings was partly luck.
+
+**Mended by a rule in code** ([where a sum may start](../design/heights.md#4-the-sums-and-two-looks)): a sum from a number that stands in another room is assumed, with a question that names both. In the last two
+readings no pair of looks made the mistake, so their 0 does not prove the rule. Put on the very answers that were wrong, it does what it should: assumed, and asked, with the garage and the other room named.
+
+**What it does not catch:** one printed height, with no sum, taken for a room of the storey with a lower floor. No reading did so on these five houses (P478).
+
+## Found by the reviews, and mended
+
+- An answer with a room and no height crashed the run; a height after a dash was not read.
+- **The storey's height also went to a lift shaft both looks said has no ceiling** (F-007, F-012, first floors), and the scorer did not see it: the first round's c) was 0 on the rooms listed only. Now the rooms
+  are named instead, and the scorer counts such spaces.
+- Two issues of one sheet with other heights are named to the AI. None of the five houses has such a pair, so this is tried on drawn cases only.
+- A doubt about a storey's levels is asked in its own words, not as a ceiling height.
+- A level less a level took a slab's, a floor's or the eaves' level for a ceiling. Two heights of one text looked the same to the AI (F-007 and F-011 have such texts). Two sheets with other titles could be taken for one.
+- After each of these the five houses were listed again: the same numbers. Where the words the AI reads had changed, its looks were asked afresh; elsewhere its answers were settled again.
+
+## By kind of wording
+
+Rooms given right **after the first mend**, first / second reading, before the rule on where a sum may start, by what the picked number looks like on the sheet:
+
+| Wording | Rooms | House |
+|---|---|---|
+| a ceiling level or height tag in the room, on a ceiling plan | 23 / 24 | F-005 |
+| an upright dimension with "FFL to FCL" beside it, on a section | 19 / 19 | F-007 |
+| a bare upright dimension, no words, on a section | 28 / 28 | F-009 |
+| one height for a whole storey, in words: on a section in the first reading, as a note on the ceiling plan in the second | 22 / 22 | F-011 |
+| nothing printed as a ceiling height: a sum of printed sizes | 11 / 22; by the rule now 0 / 1 sure, 11 / 20 right but asked | F-012 |
+
+Five kinds, so it is not one house's style; but each kind comes from **one house only**, so none is proven on a second.
+
+## Storey levels: not scored
+
+Floor levels came out for F-005, F-007 and F-011 (the others print none that code found), floor to floor for four houses. Nothing compared them with the sealed list. On F-005 two sheets print second floor
+levels 0.19 m apart; the AI said so in its doubts, but code asks no question about it (P475).
+
+## Before the first mend
+
+| House | a), first / second reading |
+|---|---|
+| F-005 | 96 / 100% |
+| F-007 | 95 / 95% |
+| F-009 | 93 / 93% |
+| F-011 | 84.6 / **38%** |
+| F-012 | 96 / **48%** |
+| All | 114 / 92 of 123: 93 / 75% |
+
+b), c) on the rooms listed, and d) held there too. The mend was two faults of the design, both with a drawn case first:
+
+1. **A clash was said by height, not by room.** One garage's own section differs from the ceiling plan's note for the floor; that asked about 15 other rooms. Now it is said by room.
+2. **Two thicknesses of one note looked the same to the AI**, so it took a board for a joist. Now the list says which is which.
+
+Before that, and before any score, the checker refused an answer the prompt allows (no storey above); 13 looks were asked again.
+
+## Why the mark is still missed
+
+- **F-012, now:** the sheets print no ceiling height at all, so every height is a sum, and its numbers stand in other rooms. By the rule they are assumed: that is the price of b).
+- **F-012, first floor, 11 rooms in one reading, and again in the last round.** The section gives two ways to work the height out, 20 mm apart. All four looks found both. In one reading the two looks put a different one first; two looks
+  must agree within 10 mm, so it became a question, though two sheets may differ by 25 mm. Each number is within the mark. Not mended: the mend for mark a) was used, and the second one was for b) only ([parking lot](../../requirements/parking-lot.md), P472).
+- **F-011, 4 of 26.** Two spaces have no name on the plan, so no id (P473). The garage: two sheets disagree by 0.39 m, and the question is right. The hall is open to the floor above at its stair: we say "stepped", the
+  truth list says flat with a hole (P474; F-009's hall too).
+
+## Not done
+
+No run on a fresh house; no list run again with these heights, so no gain in wall area is claimed; no person has checked a height.

@@ -852,6 +852,9 @@ the ground plan and one section, 20 to 28 walls a run took a stand-in height (ov
 section read, 40 of 61 heights were printed numbers that code confirmed in the page's own text, and none was a
 stand-in.
 
+**Built (W1.332): each room's ceiling height, and storey levels, from printed numbers: [heights.md](heights.md).** The rest of this section, wall heads by part and heights measured at the
+scale, is designed only.
+
 This shows how one height gets into the BIM model.
 
 ```mermaid
@@ -1427,6 +1430,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
+| `bim/reader/job/heights/` | step 5: ceiling heights and storey levels, **built** (W1.332): [heights.md](heights.md); tests in `tests/test_heights.py` |
 | `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
 | `bim/reader/labels.py` (changed) | the id kinds, their closed sets and the `picks` block, as data |

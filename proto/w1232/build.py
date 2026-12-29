@@ -557,9 +557,9 @@ def inside(box, plan) -> bool:
     return plan[0] <= (box[0] + box[2]) / 2 <= plan[2] and plan[1] <= (box[1] + box[3]) / 2 <= plan[3]
 
 
-def page_texts(plan: str) -> list[Text]:
+def page_texts(plan: str, n: int = 0) -> list[Text]:
     """The page's text lines with their places, and the font, height and colour each is written in."""
-    page = pymupdf.open(plan)[0]
+    page = pymupdf.open(plan)[n]
     m = page.rotation_matrix
     out = []
     for block in page.get_text("dict")["blocks"]:
