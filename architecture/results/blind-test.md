@@ -152,6 +152,16 @@ Known houses only. Run by the author on saved readings of ten houses, not by the
   the old code held both fronts already, and the bedrooms were missing there too (P591). It was run on top of W1.335, which reads its scale.
 - On the other houses nothing changes: F-007, F-009, F-011, F-012, P-003, P-009, P-012.
 
+<a id="after-w1354"></a>
+
+## After the thin wall piece (W1.354, 29 Dec 2026): one study back; not scored
+
+Known houses only; run by the author on 46 saved readings of ten houses (23 floors, twice), old code against new. The rule: [inside the drawing's own noise](../design/bim-model.md#inside-the-drawings-own-noise).
+
+- **P-009 first**, both readings: the wall beside the stair, measured 49.74 mm, is held as assumed. The space of 9.56 m2 named STUDY and LANDING is now two: **STUDY, 4.24 m2 by our outline**, and LANDING, 5.22 m2.
+- **P-009 ground**, one reading of two: a wall of the same thickness is held; HALL goes from 6.57 to 6.51 m2 and becomes assumed.
+- Nothing else changes: the other 43 readings are identical, wall for wall and room for room.
+
 ## What it cannot show
 
 - **No person has checked the true areas.** They are printed areas, or an AI measurer's.
