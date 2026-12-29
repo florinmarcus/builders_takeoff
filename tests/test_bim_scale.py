@@ -259,6 +259,15 @@ def test_a_bar_elsewhere_on_a_sheet_of_several_scales_is_a_doubt_beside_a_person
     assert "scale_id" in scale_on(sheet(50), tmp_path).how                                 # by itself it still picks nothing
 
 
+@pytest.mark.parametrize("proof", [lambda s: s.house(60, 70, 50, dims=50), lambda s: s.house(60, 70, 50).bar(60, 245, 50),
+                                   lambda s: s.house(60, 70, 50, dims=50).bar(60, 247, 25)])
+def test_a_picked_scale_is_the_words_and_a_witness_says_on_which_paper(tmp_path, proof):               # "1:50 @ A1" on an A3 page: 1:50 or 1:100
+    def sheet():
+        return proof(Sheet()).words(360, 260, "1:50 @ A1").words(360, 280, "1:20 @ A1")
+    assert scale_on(sheet(), tmp_path, pick="S1").scale == 50
+    assert scale_on(sheet(), tmp_path, pick="S1", sure=True).scale == 50
+
+
 def test_a_person_who_says_the_one_printed_scale_again_is_named_beside_the_doubt(tmp_path):
     got = scale_on(Sheet().house(60, 70, 50, doors=4).words(360, 280, "1:100"), tmp_path, told=100)
     by_a_person(got, 100, "doors would be", "settings")

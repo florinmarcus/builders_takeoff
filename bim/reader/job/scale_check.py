@@ -121,7 +121,7 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
            told: float | None = None, pick: str | None = None, sure: bool = False) -> DrawingScale:
     """One drawing's scale from every voice, or one question. A person's answer (`told`, `pick`) wins over the doors; what else speaks against
     it, a size no house has with it, is asked once more, and `sure` ends that."""
-    person = told or next((_Voice(p, papers, page_mm).here for p in printed if p.id == pick), None)
+    person = told or next((_picked(_Voice(p, papers, page_mm), proof) for p in printed if p.id == pick), None)
     if not person:
         return _weigh(printed, papers, page_mm, proof, box, told, pick)
     proof = replace(proof, person=person)
@@ -136,6 +136,12 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     against = [proof.against, f"{proof.by} {'say' if proof.sure else 'says'} 1:{proof.scale:g}" if proof.scale else "", f"the sheet has {_said(voices)}" if voices else "",
                *dict.fromkeys(v.other for v in voices), doubt]
     return DrawingScale(int(person) if person == int(person) else person, "given by a person who is sure, not checked; " + "; ".join(a for a in against if a), "given", tuple(printed))
+
+
+def _picked(voice: _Voice, proof: Proof) -> float | None:
+    """What a picked id says here: a person picks the words, not a number, so a strong witness says which paper they hold for."""
+    strong = (proof.scale, *proof.either)
+    return next((at for at in sorted(voice.may_be()) if any(s and _same(at, s) for s in strong)), voice.here)
 
 
 def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
