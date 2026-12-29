@@ -33,6 +33,7 @@ UNEVEN = 0.3                 # a going this much off the middle one of its fligh
 SHARE = 0.3                  # of the smaller of two outlines: more in both, and they are one stair
 BESIDE_M = 0.3               # a line called a tread this near a stair, and in no row, is that stair's doubt
 RAIL_M = 0.15                # a handrail stands this near the stair's side
+FURTHER_M = 4.0              # past the cut line, a flight's last step is no further than this
 STEP_M = 1.6                 # the ends of two rows this near each other, with nothing drawn between them, may be one stair: a landing
 EVEN = 1.5                   # winders share their corner about evenly: the last of them turns no more than this times the most any other does
 SQUARE_DEG = 4.0             # a stair begins and ends square to its flight, but for this
@@ -166,7 +167,7 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
 def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._Sheet, named: Mapping[str, Sequence[Offered]], rest: Sequence[Line], drawn: Sequence[Line],
          words: Sequence[Word], place: Place) -> Reading:
     """One row of treads as a stair, with what is not sure about it. `rest`: the lines called tread that are in no row."""
-    sides, rails = ([s for o in named[w] for s in pairwise(o.points)] for w in (SIDE, RAIL))
+    sides, rails, cuts = ([s for o in named[w] for s in pairwise(o.points)] for w in (SIDE, RAIL, CUT))
     doubts = [MISSING] if any(t.kind == "gap" for t in ties) else []
     treads, steps, more = _walked(range(len(groups)), ties, groups)
     if _goes_on(treads, steps, [o.line for w in (NOT, UNSURE, CUT) for o in named[w] if o.line]):
@@ -178,6 +179,9 @@ def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._S
         treads, steps, square = _squared(treads, steps, [*sides, *rails, *rest])
         if not square:
             more.append(END)
+        treads, steps, whole = _past_the_cut(treads, steps, rest, cuts, sides)
+        if not whole:
+            more.append(LEFT)
         treads, steps = stairs._turned(treads), [Step(s.kind, 1 - s.inner, s.deep) for s in reversed(steps)]
     outline, well = stairs._outline(treads, steps, near)
     if stairs._crosses(outline):
@@ -531,6 +535,25 @@ def _to_the_side(treads: Sequence[Line], steps: Sequence[Step], sides: Sequence[
                     moved = stairs._plus(out[k][e], way, by)
                     out[k] = (moved, out[k][1]) if e == 0 else (out[k][0], moved)
     return out
+
+
+def _past_the_cut(treads: Sequence[Line], steps: Sequence[Step], rest: Sequence[Line], cuts: Sequence[Line], sides: Sequence[Line]) -> tuple[list[Line], list[Step], bool]:
+    """A plan leaves out the steps past the cut line, but may draw the last one. A line called a tread, straight on from the last tread and in no row, is it when the cut line runs between
+    the two and both sides of the flight are drawn all the way. False: such a line stands there and that is not so."""
+    if not steps or steps[-1].kind != "go":
+        return list(treads), list(steps), True
+    last = treads[-1]
+    v, mid = stairs._ahead(last), g.midpoint(*last)
+    on = [(g.dot(g.sub(g.midpoint(*t), mid), v), t) for t in rest if g.angle_between_deg(t, last) <= SQUARE_DEG and _over(t, last) >= 0.7 and math.dist(*t) >= stairs.WIDE_M[0]]
+    on = [(d, t) for d, t in on if GOING_M[1] < d <= FURTHER_M]
+    if not on:
+        return list(treads), list(steps), True
+    far, _ = max(on, key=lambda x: x[0])
+    new = stairs._plus(last[0], v, far), stairs._plus(last[1], v, far)
+    drawn = stairs._Sheet(list(sides))
+    if any(g.crossing_point((mid, g.midpoint(*new)), c) for c in cuts) and all(stairs._drawn((last[e], new[e]), drawn) for e in (0, 1)):
+        return [*treads, new], [*steps, Step("go")], True
+    return list(treads), list(steps), False
 
 
 def _beside(s: Line, stair: Stair) -> bool:

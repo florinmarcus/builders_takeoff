@@ -431,6 +431,14 @@ def test_treads_drawn_up_to_a_handrail_go_on_to_the_side_past_it():
     assert looked(flight(8, rails=False), [(rail, RAIL), (side, NOT)]).stair.area == pytest.approx(7 * 0.25 * 0.9)
 
 
+def test_past_the_cut_line_a_flight_goes_on_to_its_last_step():
+    lines, both_sides = [*flight(5, rails=False), ((0.0, 2.5), (0.9, 2.5))], [(((x, 0.0), (x, 2.5)), SIDE) for x in (0.0, 0.9)]
+    cut = [(((-0.1, 1.1), (1.0, 1.4)), CUT)]
+    r = looked(lines, both_sides + cut)
+    assert r.doubts == () and r.stair.area == pytest.approx(2.5 * 0.9)
+    assert [looked(lines, o).doubts for o in (both_sides, both_sides[:1] + cut)] == [(LEFT,), (LEFT,)]
+
+
 # ---- winders and their corner --------------------------------------------------------------------------------------
 
 def foot(k=2, last=()):
