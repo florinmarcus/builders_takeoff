@@ -14,10 +14,11 @@ STOREY = r"(?:ground|first|second|third|gf|ff|sf|level(?:\s*\d+)?)(?:\s+floor)?"
 FLOOR_TO_FLOOR = (rf"\b{FLOOR}{LEVEL}[\s-]*to[\s-]+(?:(?!ceil|clg|fcl)[\w/.]+\s+){{0,3}}{FLOOR}"                                          # "floor level to first floor level"
                   rf"|\b(floors?|flr|fl|f\.?f\.?l)(?![a-z])\.?{LEVEL}\s*[-–/]\s*(?:finished\s+)?\1(?![a-z])\.?(?!{LEVEL}\s*(?:to\b|[-–/]))"      # "FFL - FFL", not "ground floor - floor to ceiling"
                   rf"|\b{STOREY}{LEVEL}\s*(?:to|[-–])\s*(?:next\s+)?{STOREY}\b|\bstorey\s+height\b|\bf\s?[2/]\s?f\b")
-OTHER_THING = re.compile(r"\brise\b|\bjoists?\b|\brafters?\b|\bpurlins?\b|\bbeams?\b|\btruss(?:es)?\b|\bs\.?s\.?l\b|\bt\.?o\.?s\b|\bslab\b|\bhead(?:room)?\b|\b(?:wall\s?)?plate\b|\bridge\b|\beaves\b|\bparapet\b"
-                         rf"|\b[sc]ill\b|\blintel\b|{FLOOR_TO_FLOOR}", re.IGNORECASE)      # a height with such a word is not floor to ceiling
+OTHER_THING = re.compile(r"\brise\b|\bjoists?\b|\brafters?\b|\bpurlins?\b|\bbeams?\b|\btruss(?:es)?\b|\bs\.?s\.?l\b|\bt\.?o\.?s\b|\bslabs?\b|\bhead(?:s|room)?\b|\b(?:wall\s?)?plates?\b|\bridges?\b|\beaves\b|\bparapets?\b"
+                         rf"|\b[sc]ills?\b|\blintels?\b|{FLOOR_TO_FLOOR}", re.IGNORECASE)      # a height with such a word is not floor to ceiling
 ANOTHER_HEIGHT = re.compile(FLOOR_TO_FLOOR, re.IGNORECASE)
-A_FLOOR = re.compile(r"\bf\.?f\.?l\b|\bfinished\s+floor\b", re.IGNORECASE)      # the level of a floor is no ceiling's
+A_FLOOR = re.compile(r"\b(?:s\.?)?f\.?(?:f\.?)?l\b|\bfinished\s+floors?\b|\bfloor\s+(?:level|lvl)s?\b", re.IGNORECASE)      # the level of a floor is no ceiling's
+A_STOREY = re.compile(r"\b(?:floors?|flr)\b|\blevel\s*\d{1,2}(?![\d.])", re.IGNORECASE)      # "First floor 2.700": in the level's own text only, for a storey's name stands beside anything
 HERE = "#"                                                   # where the number itself stands among its own words
 BEFORE_NUMBER = rf"(?=\s*[\d{HERE}])"
 LIMIT = (r"(?:(?<![a-z])(?:min(?:imum)?|max(?:imum)?|at\s+(?:least|most)|(?:less|more|lower|higher|greater|smaller)\s+than|(?:not|no)\s+(?:under|over|below|above)|exceed(?:s|ing)?"
@@ -62,7 +63,7 @@ def denied(x: PrintedNumber, level: bool = False) -> str:
     said = _said(x.text, x.metres)
     if said == "ceiling":
         return ""
-    if said == "another" or _names_another(x.text, level):
+    if said == "another" or _names_another(x.text, level) or (level and A_STOREY.search(x.text)):
         return _another(x.text)
     if CEILING_WORD.search(x.text):
         return f"the ceiling its text names may be another number's: {x.text!r}"

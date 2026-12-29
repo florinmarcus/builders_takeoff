@@ -117,6 +117,7 @@ flowchart TD
 - **A limit is never a measurement**, whatever ceiling word stands with it, and goes into no sum and no storey's level either: min, max, at least, not less than, up to, "2300+", "2400 to 2700". It is the number's that it touches: in
   "ceiling 2400, min 2000 headroom" only the 2000 is a limit. One that touches no number and names no other thing counts for the whole text ("Minimum heights: ..."). "30 min" is a fire rating.
 - **Another thing:** joist, rafter, truss, beam, purlin, slab, SSL, top of steel, floor to floor however it is written ("F.F.L. - F.F.L.", "ground to first"), storey height, a stair's rise, headroom, a head, sill, lintel, plate, eaves, ridge or parapet. A ceiling word does not clear it: "ceiling joists" is a joist. In a text whose own words for the number name nothing, such a word anywhere denies it.
+- **Where a ceiling's level is asked for**, a floor's is another thing too: FFL, FL, SFL, "floor level", and in its own text any floor or storey ("First floor 2.700"). A ceiling word of its own clears that.
 - **Refused is not forgotten:** a height named `against` a room's, whose text names a ceiling, still makes its question.
 - **Both labels beside a dimension**, floor to floor and floor to ceiling: nobody can say which is its own, so it is a question. A joist or a truss beside it is a thing that stands there, not a height's
   label, and a ceiling's label still clears it.

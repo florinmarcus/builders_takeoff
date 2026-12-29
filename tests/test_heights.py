@@ -333,7 +333,7 @@ def test_a_small_number_that_counts_or_names_is_no_end_of_a_range(words):
     assert says(words, 2.4) == ""
 
 
-@pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "beams", "purlins", "T.O.S.", "total rise", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
+@pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "beams", "purlins", "T.O.S.", "total rise", "slabs", "door heads", "wall plates", "ridges", "parapets", "sills", "cills", "lintels", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
 def test_every_other_thing_counts_on_either_side_of_the_number(thing):
     texts = (f"ceiling {thing} 2300", f"2.30m ceiling {thing}", f"{thing} 2300 ceiling", f"ceiling 2300 ({thing})", f"ceiling 2300, {thing}", f"{thing}: 2,300 to ceiling", f"15mm board, ceiling 2300 {thing}")
     assert [t for t in texts if "not floor to ceiling" not in says(t, 2.3)] == []
@@ -380,6 +380,18 @@ def test_a_limit_goes_into_no_sum_and_no_storey_height():
     assert "limit" in work_out(pick("S1.V2", "S1.N1", "S1.N8", says="height less thicknesses"), numbers).refused
     assert work_out(pick("S1.V2", "S1.N9", says="height less thicknesses"), numbers).metres == 2.5
     assert "limit" in floor_to_floor(pick("S1.V8"), numbers).refused and "limit" in floor_to_floor(pick("S1.L8", "S1.L1"), numbers).refused
+
+
+@pytest.mark.parametrize("words", ["First Floor Level 2.700", "SFL +2.700", "FL 2.700", "F.L. 2.700", "F.F.L. 2.700", "S.F.L. +2.700", "Floor lvl +2.700", "First floor 2.700", "Level 2: 2.700", "LEVEL 01 +2.700", "finished floors 2.700", "SSL 2.700", "T.O.S. 2.700"])
+def test_a_floors_level_is_no_ceilings_however_it_is_written(words):
+    numbers = {**NUMBERS, "S1.L8": num("S1.L8", 2.7, words)}
+    assert "not floor to ceiling" in work_out(pick("S1.L8", "S1.L1", says="ceiling level less floor level"), numbers).refused
+
+
+@pytest.mark.parametrize("words, beside", [("Ceiling level 2.440", ()), ("Ground floor ceiling level +2.440", ()), ("FCL 2.440 above floor level", ()), ("LEVEL 2.440", ()), ("+2.440", ("Ground floor",)), ("+2.440", ("FCL", "floor level"))])
+def test_a_ceilings_level_is_taken_however_it_is_written(words, beside):
+    numbers = {**NUMBERS, "S1.L8": num("S1.L8", 2.44, words, beside)}
+    assert work_out(pick("S1.L8", "S1.L1", says="ceiling level less floor level"), numbers).metres == 2.44
 
 
 def test_a_ceilings_level_said_above_a_floor_is_still_a_ceilings():
