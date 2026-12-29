@@ -3,7 +3,7 @@
     python proto/w1232/find.py CONFIG.json OUT_DIR
 
 CONFIG: {"plan": pdf, "ceilings": pdf, "new_walls": W1.228's answers.json, "new_measured": its measured.json, ...}.
-"scale", when the sheet is not on the paper its scale is printed for: the page's own scale.
+"scale", where the sheet does not say, or says it for another paper: the plan's own scale. "scale_id": which of the printed scales is the plan's (S1 ...).
 Paper mm on the sheet as displayed: x right, y down. The new walls are W1.228's, found and held there.
 """
 from __future__ import annotations
@@ -22,8 +22,8 @@ from measure import MM, displayed, text_lines
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
 from bim.reader.habits import REGISTRY, run_seam
+from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
-from bim.reader.scale import page_scale
 from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 
@@ -44,7 +44,8 @@ def main(config: Path, out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     page = pymupdf.open(plan)[0]
     show, vec = displayed(page), read_vectors(plan, 0)
-    scale, how = page_scale(vec.texts, (page.mediabox.width * MM, page.mediabox.height * MM), cfg.get("scale"))
+    got = drawing_scale(plan, 0, tuple(cfg["plan_box_mm"]), cfg.get("scale"), cfg.get("scale_id"))
+    scale, how = got.scale, got.how
     if scale is None:
         raise SystemExit(f"Stopped, nothing measured. {how}")
     k = scale / 1000

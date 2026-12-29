@@ -47,6 +47,7 @@ class SheetVectors:
     numbers: list[Number]
     texts: list[str]
     title: str                # the largest text on the sheet
+    scale: tuple[float | None, str] | None = None   # its scale and how it is known, proved on the page (`scale_check.proved`); None: not asked
 
 
 def _pt(p) -> Pt:

@@ -125,7 +125,7 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
     are measured and offered: their own outer ring, walk and corners (the drawing expert's outside walls). `pixels`:
     the page's pictures (BLANK: none); every finder runs on every page, the pixel finder reads only these. `habits`:
     the drawing habits to run (default: the registry), at seams A, B and C (design: bim-reader.md, "Layers")."""
-    scale, how = scale_of(vec.texts)
+    scale, how = vec.scale or scale_of(vec.texts)
     if scale is None:
         return Found(None, how, 0, 0, [], [], NO_SCALE)
     if not vec.title.strip():

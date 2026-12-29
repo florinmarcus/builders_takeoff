@@ -20,7 +20,7 @@ its tests use it. This diagram shows its steps.
 
 ```mermaid
 flowchart LR
-    pdf["plan sheet PDF<br/>(vector)"] --> scale["1. printed scale<br/>bim.reader.scale.scale_of"]
+    pdf["plan sheet PDF<br/>(vector)"] --> scale["1. the scale, proved<br/>bim.reader.job.scale_check"]
     pdf --> poche["2. black-filled shapes<br/>(cut walls, frames, bar)"]
     poche --> pieces["3. wall pieces<br/>min-area rectangle:<br/>midline, thickness"]
     scale --> pieces
@@ -160,7 +160,7 @@ Pass marks (written before the code): count exact; each axis end within 20 mm; t
 byte-identical (JSON and IFC).
 
 Method (fixed before the first run):
-1. Scale from the sheet's text (`bim.reader.scale.scale_of`).
+1. The scale, proved on the page (`bim.reader.job.scale_check.drawing_scale`, [the rule](bim-reader-job.md#page-scale)).
 2. Every black-filled path, split into its closed shapes.
 3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and its thickness is
    60 to 600 mm.
@@ -223,7 +223,7 @@ Rules, fixed before the code (17 Dec):
 | Rule | Value | Why |
 |---|---|---|
 | Lines | every straight line of the page, from `l`, `re` and `qu` path items, in paper mm (a curve is flattened into lines by the printer) | the PDF holds vectors |
-| Scale | from the sheet's text (`bim.reader.scale.scale_of`); none or unclear: the drawing stops, a question. Whether the page is the paper that scale is printed for: `page_scale` in the same file, not called here yet (P369) | rule 4: no guessed scale |
+| Scale | proved on the page (`bim.reader.job.scale_check.proved`, [the rule](bim-reader-job.md#page-scale)); none or unclear: the drawing stops, a question | rule 4: no guessed scale |
 | The drawing stops | no scale ("no scale on the drawing"), no title ("no drawing title": never a made-up name), no hatched wall or none on the outer hull ("no external walls found"): one question for the storey, the trace written, nothing offered | rule 4; code guidelines: no silent defaults |
 | Hatched shape | a closed 4-sided outline (a rectangle, corners square within 0.5 degrees) holding 3 or more lines at 45 or 135 degrees (within 2 degrees) whose ends lie inside it (within 0.1 paper mm) | walls are hatched, never filled ([drawing survey](drawing-survey.md)) |
 | One wall | hatched shapes parallel (0.5 degrees) whose two long sides lie on the same two lines (within 10 mm): one wall from the first shape's start to the last's end | a wall is cut into pieces by its openings |

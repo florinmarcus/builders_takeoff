@@ -204,11 +204,7 @@ flowchart LR
 **Purpose:** never measure on a drawing whose scale is only what the sheet says. Seen: elevation sheets that state
 one scale and are drawn at twice that size.
 
-**This step depends on work that is not built.** Checking a stated scale needs dimension marks: a line, its ticks,
-its text, the span it measures ([bim.md](bim.md#variation-stage-by-stage), stages 2 and 3). Today the reader has
-number rows only, and they were wrong on real plans. So the check comes late in the build order, and until it is
-built a drawing is measured at its stated scale, said so, as the one-sheet reader does today. One check is built:
-[the paper size](#page-scale).
+Built for one drawing in its box (W1.335), **stopped before its marks were met**: [how, and what is still wrong](#page-scale).
 
 How a drawing's scale is known is one of five words, kept in its row:
 
@@ -232,33 +228,32 @@ be checked and was not is a fault, and `stated` is left only for drawings with n
 Before the scale, `proto/w1232/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
 
 <a id="page-scale"></a>
-### A printed scale holds for its paper (built, W1.310)
+### A scale is a drawing's, and is proved on its lines (W1.335, not finished)
 
-"1:50 @ A1" is true on A1 paper only. The same sheet saved as A3 is at 1:100, and every length read at 1:50 is half. So before any AI call,
-code lays the paper size the sheet prints beside the page's own size: `bim/reader/scale.py`, `page_scale`, called by `proto/w1232/find.py`
-([ADR 0133](../../decisions/0133-a-printed-scale-holds-for-its-paper.md)).
+What a sheet prints, and what the settings say, are voices. The drawing's own lines decide. Code: `bim/reader/scale.py` (`printed_scales`: every printed scale, its id, place and
+paper) and `bim/reader/job/scale_check.py` (`drawing_scale`, `decide`).
 
 ```mermaid
 flowchart TD
-    s["the printed scale;<br/>none, or several: stops, as before"] --> p{"one paper size<br/>printed?"}
-    p -- "none, or two that<br/>do not agree" --> n["the printed scale; the run and the<br/>list say 'paper size not checked'"]
-    p -- yes --> q{"is the page<br/>that size?"}
-    q -- yes --> ok["the printed scale"]
-    q -- no --> w["code works out the page's scale<br/>(A1 on A3: 1:50 is 1:100)"]
-    w --> t{"does the user's setting<br/>give the same?"}
-    t -- yes --> go["the setting's scale,<br/>and the list says so"]
-    t -- "no setting,<br/>or another scale" --> stop["stops with a question:<br/>both sizes, both scales"]
+    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, or a scale bar?"}
+    d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
+    d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
+    d -- no --> n{"one scale left?"}
+    n -- "several" --> id["one question: which id?<br/>scale_id in the settings"]
+    n -- "one, and a house's size" --> st["used: not checked, said so"]
+    n -- "one, no house's size,<br/>or no person's doors" --> q
 ```
 
-- **What counts as a printed size:** A0 to A4 after "@", "scale at", "1:50 at" or "sheet size:"; before "sheet" or "paper"; or alone on its line where the sheet
-  has a "size:" box. Not a lone "A1" (a flat, a grid line), nor "A1-02" (a sheet number).
-- **The same size** means each side within 5%, turned or not. The next A size is 41% bigger or 29% smaller, so 5% cannot mix them up; it leaves room for
-  about 7 mm cut from each edge of an A3, and for a PDF maker's crop marks. **Limit:** a page shrunk by up to 5% passes as trimmed, and its lengths are that much short.
-- **The worked-out scale** is the printed one times the paper's size over the page's, put on a standard scale within 2% of it (A1 on A2 lands on none: 1:70.8).
-  The setting may differ from it by 1%. A page of another shape has none: only the user can say, and the list says that nothing checked it.
-- **The user's setting** is `"scale"` in the step's config. It never overrules a sheet that fits its paper: a setting that says otherwise stops the run too.
-- **HOUSE.json gives a scale of its own.** `proto/w1272/house.py` lays it beside the one each reading was measured at, and stops where they differ.
-- **Not here:** printed dimensions against drawn lines, the `checked` of the table above (P368); the other callers of `scale_of` (P369).
+- **Dimensions** come from the level finders' `dimension_marks`, in paper mm. All short by one same piece (arrow heads, up to 5 mm) still count.
+- **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
+- **A bare "1:100" on a drawing** is no title: it may be a fall.
+- **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
+  else it is a question. No paper size printed: "paper size not checked", unless the lines prove the scale.
+- **The settings** are proved too, and never overrule a printed scale without a witness. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+- **Who calls it:** `proto/w1232/find.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
+
+**Result, 29 Dec 2026**, 255 drawings of 14 known jobs, after one mend: floor plans 56 of 59 (mark 95%), sections and elevations 123 of 145 (mark 85%), one wrong scale used (mark 0). Three marks missed, so the
+work stopped. **Known fault:** a picture pasted in at another scale than its sheet's scale bar is called checked.
 
 ## 3. The walls of every storey
 

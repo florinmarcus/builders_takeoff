@@ -1,110 +1,285 @@
-"""The bim reader's step 1: the sheet's printed scale (bim/reader/scale.py; architecture/design/bim-reader.md)."""
+"""The scale of each drawing on a sheet: what is printed (bim/reader/scale.py), and the proof on the drawing's own lines
+(bim/reader/job/scale_check.py). Design: architecture/design/bim-reader-job.md, "The scale of every drawing". Every sheet here is drawn by code."""
 from __future__ import annotations
 
 import json
+import math
 import subprocess
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
 
-from bim.reader.scale import page_scale, scale_of
+from bim.reader.scale import paper_sizes, printed_scales, scale_of
 
-
-def test_scale_one_printed():
-    assert scale_of(["GA First Floor Plan", "Scale 1:50 @ A1"]) == (50, "printed 1:50")
-
-
-def test_scale_missing_is_a_question_not_a_guess():
-    assert scale_of(["GA First Floor Plan"])[0] is None
-
-
-def test_scale_several_uses_the_title_block_else_none():
-    assert scale_of(["Detail 1:5", "Scale: 1:50"])[0] == 50
-    assert scale_of(["Detail A 1:5", "Detail B 1:10"])[0] is None
-
-
-def test_scale_ignores_ratios_that_are_not_scales():
-    assert scale_of(["falls 1:80", "1:50"])[0] == 50        # 1:80 is a gradient, not a drawing scale
-
-
-# A printed scale holds for the paper printed with it (W1.310, bim-reader-job.md "A printed scale holds for its paper")
 A1, A3 = (841, 594), (420, 297)
+STEP = Path(__file__).resolve().parents[1] / "proto" / "w1232" / "find.py"
 
 
-@pytest.mark.parametrize("words", [["1:50 @ A1"], ["1:50@A1"], ["Scale at A1:", "1:50"], ["Scale 1:50 at A1"], ["Sheet size: A1", "1:50"], ["1:50", "A1 SHEET"], ["Size:", "Checked:", "A1", "1:50"]])
-def test_a_scale_printed_for_a1_is_not_the_scale_of_an_a3_page(words):
-    assert page_scale(words, A1) == (50, scale_of(words)[1])                  # on its own paper: as before, word for word
-    scale, how = page_scale(words, A3)
-    assert scale is None and all(x in how for x in ("1:50", "A1", "841 x 594 mm", "A3", "420 x 297 mm", "1:100"))
+# ---- what counts as a printed scale -----------------------------------------------------------------------------------------------------------
+
+def printed(*lines):
+    return [str(p) for p in printed_scales([(t, (0.0, 10.0 * i)) for i, t in enumerate(lines)])]
 
 
-@pytest.mark.parametrize("page", [(594, 841), (821, 580), (861, 614)])
-def test_a_page_turned_trimmed_or_with_crop_marks_is_still_its_paper(page):
-    assert page_scale(["1:50 @ A1"], page) == (50, "printed 1:50")
+@pytest.mark.parametrize("words, said", [
+    ("1:50", ["1:50"]), ("1 : 50", ["1:50"]), ("Scale 1-50", ["1:50"]), ("1/100 @ A2", ["1:100 @ A2"]), ("SCALE 1:50 @ A1.", ["1:50 @ A1"]),
+    ("1:50, 1:100 @ A1", ["1:50 @ A1", "1:100 @ A1"]), ("1:50@A1 / 1:100@A3", ["1:50 @ A1", "1:100 @ A3"]), ("Scale 1:50/100 @ A1/A3", ["1:50 @ A1", "1:100 @ A3"]),
+    ("Location plan 1:1,250", ["1:1250"]), ("1:100 (A3)", ["1:100 @ A3"])])
+def test_every_way_a_scale_is_printed(words, said):
+    assert printed(words) == said
 
 
-def test_a_turned_page_of_another_size_is_caught():
-    assert page_scale(["1:50 @ A1"], (297, 420))[0] is None
+@pytest.mark.parametrize("words", ["1/10/2026", "01/50", "1/2 hour fire door", "falls 1:50", "ramp 1:20", "1:80", "1:50 pm", "11:50", "1:50.5", "Sheet 1/20", "1-50"])
+def test_what_is_no_scale(words):
+    assert printed(words) == []
 
 
-@pytest.mark.parametrize("words, said", [(["1:50"], "none printed"), (["1:50 @ A1", "A3 sheet"], "A1 and A3 printed"), (["1:50", "A2", "A2-02", "Block A3", "size", "Scale", "A2"], "none printed")])
-def test_no_paper_size_or_two_goes_on_and_says_not_checked(words, said):
-    assert page_scale(words, A3) == (50, f"printed 1:50; paper size not checked: {said}")
+def test_a_bare_1_over_100_is_a_scale_beside_the_title_blocks_word_only():
+    assert printed("Scale:", "1/100") == ["1:100"]
+    assert printed("Sheet:", "1/100") == []
 
 
-def test_the_users_scale_is_used_only_where_it_is_the_one_worked_out():
-    scale, how = page_scale(["1:50 @ A1"], A3, told=100)
-    assert scale == 100 and how.startswith("printed 1:50; ") and "A1" in how and "A3" in how and "settings" in how
-    for other in (50, 200):
-        scale, how = page_scale(["1:50 @ A1"], A3, told=other)
-        assert scale is None and all(x in how for x in (f"settings say 1:{other}", "printed 1:50", "1:100"))
+def test_words_alone_give_the_one_scale_or_none():
+    assert scale_of(["GA First Floor Plan", "Scale 1:50 @ A1"]) == (50, "printed 1:50")
+    assert scale_of(["GA First Floor Plan"])[0] is None
+    assert scale_of(["Location plan, scale 1:1250", "Floor plan", "1:50"])[0] is None         # it took the first one it met
 
 
-def test_the_users_scale_never_overrules_a_sheet_on_its_own_paper_or_not_checked():
-    assert page_scale(["1:50 @ A1"], A1, told=50) == (50, "printed 1:50")
-    for words in (["1:50 @ A1"], ["1:50"]):
-        scale, how = page_scale(words, A1, told=100)
-        assert scale is None and "1:100" in how and "1:50" in how
+def test_the_paper_a_sheet_prints():
+    assert paper_sizes(["Size:", "Checked:", "A1", "1:50"]) == ["A1"] and paper_sizes(["1/100 @ A2"]) == ["A2"]
+    assert paper_sizes(["1:50", "A2", "A2-02", "Block A3", "size", "Scale", "A2"]) == []
 
 
-def test_a_worked_out_scale_may_be_no_standard_one():
-    assert "1:70.8" in page_scale(["1:50 @ A1"], (594, 420))[1]
-    assert page_scale(["1:50 @ A1"], (594, 420), told=70.7)[0] == 70.7
+# ---- sheets drawn by code ----------------------------------------------------------------------------------------------------------------------
+
+class Sheet:
+    """A page in paper mm. `house`: a floor of 12.4 x 8.6 m with its dimensions, at a scale."""
+
+    def __init__(self, size=A3):
+        pymupdf = pytest.importorskip("pymupdf")
+        self.doc, self.mm = pymupdf.open(), 72 / 25.4
+        self.page = self.doc.new_page(width=size[0] * self.mm, height=size[1] * self.mm)
+
+    def words(self, x, y, text, size=7):
+        self.page.insert_text((x * self.mm, y * self.mm), text, fontsize=size)
+        return self
+
+    def line(self, *pts):
+        for a, b in pairwise(pts):
+            self.page.draw_line([v * self.mm for v in a], [v * self.mm for v in b], width=0.4)
+
+    def house(self, x, y, scale, dims=None, doors=0, leaf=0.8, heads=0.0):
+        """`dims`: the scale its numbers are true at (none: no numbers). `heads`: paper mm its arrow heads hide at each end of a dimension."""
+        k = 1000 / scale
+        w, d = 12.4 * k, 8.6 * k
+        for off in (0, 0.3 * k):
+            self.line((x + off, y + off), (x + w - off, y + off), (x + w - off, y + d - off), (x + off, y + d - off), (x + off, y + off))
+        if dims:
+            stops = [0, 2.35, 5.15, 8.9, 12.4]
+            for a, b in pairwise(stops):
+                self.line((x + a * k + heads, y - 6), (x + b * k - heads, y - 6))
+            for s in stops if not heads else ():
+                self.line((x + s * k - 1, y - 5), (x + s * k + 1, y - 7))
+            for a, b in pairwise(stops if heads else ()):
+                for at in (a * k + heads, b * k - heads):
+                    self.line((x + at - 1, y - 5), (x + at + 1, y - 7))
+            for a, b in pairwise(stops):
+                number = str(round((b - a) * k * dims))
+                self.words(x + (a + b) / 2 * k - 3, y - 7, number, 6)
+        for i in range(doors):
+            cx, cy, r = x + (1.5 + 2.2 * i) * k, y + 4 * k, leaf * k
+            self.line((cx, cy), (cx, cy - r))
+            self.line(*[(cx + r * math.sin(math.radians(t)), cy - r * math.cos(math.radians(t))) for t in range(0, 91, 9)])
+        return self
+
+    def bar(self, x, y, scale, upto=5):
+        for m in range(upto + 1):
+            self.words(x + m * 1000 / scale - 0.6, y, str(m), 5)
+        return self
+
+    def save(self, path):
+        self.doc.save(path)
+        return path
 
 
-def test_a_page_of_another_shape_has_no_worked_out_scale_and_only_the_user_can_say():
-    scale, how = page_scale(["1:50 @ A1"], (700, 300))
-    assert scale is None and "cannot be worked out" in how
-    scale, how = page_scale(["1:50 @ A1"], (700, 300), told=75)
-    assert scale == 75 and how.startswith("printed 1:50; ") and "paper size not checked" in how and "700 x 300 mm" in how
+BOX = (40, 40, 330, 250)
 
 
-def test_no_scale_printed_is_still_none_whatever_the_paper():
-    assert page_scale(["Sheet size: A1"], A3, told=100) == (None, "no scale printed")
+def scale_on(sheet, tmp_path, box=BOX, **settings):
+    from bim.reader.job.scale_check import drawing_scale
+    return drawing_scale(sheet.save(tmp_path / "sheet.pdf"), 0, box, **settings)
 
 
-def find(tmp_path, **setting):
-    """The rooms route's first step on a drawn A3 page that says 1:50 @ A1."""
-    pymupdf = pytest.importorskip("pymupdf")
+@pytest.mark.parametrize("sheet, scale", [
+    (lambda: Sheet().house(60, 70, 50, dims=50).words(80, 245, "Ground floor plan 1:50").words(360, 280, "Section A-A 1:100"), 50),        # two on the sheet, one by its title
+    (lambda: Sheet().house(60, 70, 50, dims=50).words(360, 280, "Scale 1:50, 1:100 @ A3"), 50),                                            # both joined in the title block
+    (lambda: Sheet().house(60, 70, 100, dims=100).words(360, 280, "1/100 @ A3"), 100),
+    (lambda: Sheet().house(60, 70, 50, dims=50).words(360, 40, "Location plan, scale 1:1250").words(360, 280, "1:50"), 50),
+    (lambda: Sheet().house(60, 70, 50, dims=50).words(360, 280, "1:50 @ A3"), 50),
+    (lambda: Sheet().house(60, 70, 100).bar(60, 240, 100, 10).words(360, 280, "1:100 @ A3"), 100)])
+def test_the_witness_picks_among_what_is_printed(tmp_path, sheet, scale):
+    got = scale_on(sheet(), tmp_path)
+    assert got.scale == scale and got.known == "checked", got.how
+    assert "4 printed dimensions" in got.how or "the scale bar" in got.how
+
+
+def test_dimensions_all_short_by_their_arrow_heads_still_say_the_scale(tmp_path):            # 4% short on the long ones, more on the rest: not 1:104
+    got = scale_on(Sheet().house(60, 70, 50, dims=50, heads=1.4).words(360, 280, "1:50"), tmp_path)
+    assert (got.scale, got.known) == (50, "checked"), got.how
+
+
+def test_a_bare_ratio_on_the_drawing_is_not_its_title(tmp_path):                                # a fall drawn as "1:100" by its arrow
+    got = scale_on(Sheet().house(60, 70, 50).words(150, 150, "1:100").words(360, 280, "1:50 @ A3"), tmp_path, kind="roof plan")
+    assert got.scale is None and "scale_id" in got.how
+    assert scale_on(Sheet().house(60, 70, 50, dims=50).words(150, 150, "1:100").words(360, 280, "1:50 @ A3"), tmp_path).scale == 50
+
+
+def test_a_scale_bar_a_house_denies_is_a_question(tmp_path):                                    # the title block's bar, the drawing twice as big
+    sheet = Sheet().house(60, 70, 50).bar(300, 270, 125, 10).words(360, 280, "1:125 @ A3")
+    got = scale_on(sheet, tmp_path, kind="elevation")
+    assert got.scale is None and "m high" in got.how
+    assert scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:125"), tmp_path, kind="elevation").scale is None
+
+
+def test_a_scale_cut_in_two_pieces_of_text_is_one(tmp_path):
+    assert scale_on(Sheet().house(60, 70, 50).words(360, 280, "Scale").words(368, 280, "1:").words(371, 280, "50 @ A3"), tmp_path).scale == 50
+
+
+@pytest.mark.parametrize("words", ["1:100 @ A3", "Scale 1:1250", "1:20"])
+def test_a_scale_the_drawing_denies_is_one_question_that_names_both(tmp_path, words):
+    got = scale_on(Sheet().house(60, 70, 50, dims=50).words(360, 280, words), tmp_path)
+    assert got.scale is None and "1:50" in got.how and str(printed_scales([(words, (0, 0))])[0].scale) in got.how and got.how.count("?") == 1
+
+
+def test_the_drawings_own_title_is_not_passed_over_for_another_scale_on_the_sheet(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50, dims=50).words(80, 245, "Ground floor plan 1:100").words(360, 280, "Section 1:50"), tmp_path)
+    assert got.scale is None and "1:100" in got.how and "1:50" in got.how
+
+
+def test_a_neighbours_dimensions_are_not_this_drawings(tmp_path):
+    sheet = Sheet(A1).house(60, 70, 50).house(400, 70, 100, dims=100).words(80, 255, "Ground floor plan 1:50").words(420, 170, "First floor plan 1:100")
+    got = scale_on(sheet, tmp_path)
+    assert (got.scale, got.known) == (50, "stated"), got.how
+
+
+def test_two_strong_witnesses_that_do_not_agree_are_a_question(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50, dims=50).bar(60, 247, 100).words(360, 280, "1:50"), tmp_path)
+    assert got.scale is None and "1:50" in got.how and "1:100" in got.how
+
+
+def test_no_witness_one_scale_printed_is_used_and_says_not_checked(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:50 @ A3"), tmp_path)
+    assert (got.scale, got.known) == (50, "stated") and "; not checked" in got.how
+    assert "paper size not checked: none printed" in scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:50"), tmp_path).how
+
+
+def test_a_floor_of_no_houses_size_is_a_question(tmp_path):                                    # the worst of the blind test: 25 times too big
+    got = scale_on(Sheet().house(60, 70, 50).words(360, 280, "Scale 1:1250"), tmp_path)
+    assert got.scale is None and "310.0 m long" in got.how
+
+
+@pytest.mark.parametrize("said, true", [(100, 50), (50, 100)])
+def test_doors_no_person_would_use_are_a_question(tmp_path, said, true):
+    got = scale_on(Sheet().house(60, 70, true, doors=4).words(360, 280, f"1:{said}"), tmp_path)
+    assert got.scale is None and "doors would be" in got.how
+    got = scale_on(Sheet().house(60, 70, true, doors=4).words(360, 280, f"1:{true}"), tmp_path)
+    assert (got.scale, got.known) == (true, "stated")
+
+
+def test_several_scales_and_no_witness_are_one_question_by_id_and_the_id_settles_it(tmp_path):
+    def sheet():
+        return Sheet().house(60, 70, 50).words(360, 260, "1:50").words(360, 280, "1:100")
+    got = scale_on(sheet(), tmp_path)
+    assert got.scale is None and all(x in got.how for x in ("S1 1:50 at", "S2 1:100 at", "scale_id"))
+    assert scale_on(sheet(), tmp_path, pick="S1").scale == 50 and scale_on(sheet(), tmp_path, pick="S7").scale is None
+    denied = scale_on(Sheet().house(60, 70, 50, dims=50).words(360, 260, "1:50").words(360, 280, "1:100"), tmp_path, pick="S2")
+    assert denied.scale is None and "1:50" in denied.how and "1:100" in denied.how               # a pick is a voice too
+
+
+# ---- the settings are a voice like the others -------------------------------------------------------------------------------------------------
+
+def test_the_settings_are_used_where_the_sheet_does_not_say_and_proved_too(tmp_path):
+    assert scale_on(Sheet().house(60, 70, 50), tmp_path).scale is None
+    got = scale_on(Sheet().house(60, 70, 50), tmp_path, told=50)
+    assert (got.scale, got.known) == (50, "given") and "not checked" in got.how
+    assert scale_on(Sheet().house(60, 70, 50, dims=50), tmp_path, told=50).known == "checked"
+    wrong = scale_on(Sheet().house(60, 70, 50, dims=50), tmp_path, told=100)
+    assert wrong.scale is None and "1:50" in wrong.how and "1:100" in wrong.how
+    assert scale_on(Sheet().house(60, 70, 50), tmp_path, told=1250).scale is None
+
+
+def test_the_settings_never_overrule_a_printed_scale_without_a_witness(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:50 @ A3"), tmp_path, told=100)
+    assert got.scale is None and "1:100" in got.how and "1:50" in got.how
+    got = scale_on(Sheet().house(60, 70, 50, dims=50).words(360, 280, "1:100 @ A3"), tmp_path, told=50)      # the answer to our own question
+    assert got.scale == 50 and "1:100" in got.how
+
+
+def test_nothing_printed_and_a_witness_gives_the_usual_scale_it_lands_on(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50, dims=50), tmp_path)
+    assert (got.scale, got.known) == (50, "checked") and "no scale printed" in got.how
+    odd = scale_on(Sheet().house(60, 70, 60, dims=60), tmp_path)
+    assert odd.scale is None and "1:60" in odd.how
+
+
+# ---- a printed scale holds for its paper (W1.310) ---------------------------------------------------------------------------------------------
+
+def test_a_scale_for_a1_on_an_a3_page_is_a_question_until_the_lines_or_the_settings_say(tmp_path):
+    def sheet(**dims):
+        return Sheet().house(60, 70, 100, **dims).words(360, 280, "1:50 @ A1")
+    got = scale_on(sheet(), tmp_path)
+    assert got.scale is None and all(x in got.how for x in ("1:50 @ A1", "A3", "1:100"))
+    assert scale_on(sheet(), tmp_path, told=100).scale == 100 and scale_on(sheet(), tmp_path, told=50).scale is None
+    got = scale_on(sheet(dims=100), tmp_path)
+    assert (got.scale, got.known) == (100, "checked") and "A1" in got.how
+
+
+def test_each_scale_goes_with_its_own_paper(tmp_path):
+    for size, scale in ((A3, 100), (A1, 50)):
+        got = scale_on(Sheet(size).house(60, 70, scale).words(330, 260, "1:50@A1 / 1:100@A3"), tmp_path)
+        assert got.scale == scale, got.how
+
+
+@pytest.mark.parametrize("page", [(821, 580), (861, 614), (594, 841)])
+def test_a_page_turned_trimmed_or_with_crop_marks_is_still_its_paper(tmp_path, page):
+    assert scale_on(Sheet(page).house(60, 70, 50).words(360, 280, "1:50 @ A1"), tmp_path).scale == 50
+
+
+def test_a_page_of_another_shape_only_the_settings_or_the_lines_can_say(tmp_path):
+    got = scale_on(Sheet((700, 300)).house(60, 70, 75).words(360, 280, "1:50 @ A1"), tmp_path)
+    assert got.scale is None and "cannot be worked out" in got.how
+    assert scale_on(Sheet((700, 300)).house(60, 70, 75).words(360, 280, "1:50 @ A1"), tmp_path, told=75).scale == 75
+
+
+# ---- the rooms route's first step --------------------------------------------------------------------------------------------------------------
+
+def find(tmp_path, sheet, **setting):
     pytest.importorskip("numpy")
-    for name, words in (("plan.pdf", "1:50 @ A1"), ("ceilings.pdf", "none")):
-        (pdf := pymupdf.open()).new_page(width=1191, height=842).insert_text((900, 800), words)
-        pdf.save(tmp_path / name)
+    sheet.save(tmp_path / "plan.pdf")
+    Sheet().words(10, 10, "none").save(tmp_path / "ceilings.pdf")
     (tmp_path / "new.json").write_text('{"types": {}, "walls": {}}')
-    (tmp_path / "config.json").write_text(json.dumps({"plan": str(tmp_path / "plan.pdf"), "ceilings": str(tmp_path / "ceilings.pdf"), "new_walls": str(tmp_path / "new.json"), "plan_box_mm": [10, 10, 100, 80], **setting}))
-    step = Path(__file__).resolve().parents[1] / "proto" / "w1232" / "find.py"
-    return subprocess.run([sys.executable, str(step), str(tmp_path / "config.json"), str(tmp_path / "run")], capture_output=True, text=True, check=False), tmp_path / "run" / "found.json"
+    (tmp_path / "config.json").write_text(json.dumps({"plan": str(tmp_path / "plan.pdf"), "ceilings": str(tmp_path / "ceilings.pdf"),
+                                                      "new_walls": str(tmp_path / "new.json"), "plan_box_mm": list(BOX), **setting}))
+    done = subprocess.run([sys.executable, str(STEP), str(tmp_path / "config.json"), str(tmp_path / "run")], capture_output=True, text=True, check=False)
+    return done, tmp_path / "run" / "found.json"
+
+
+def test_the_first_step_reads_the_plans_own_scale_among_several(tmp_path):
+    done, found = find(tmp_path, Sheet().house(60, 70, 50, dims=50).words(80, 245, "Ground floor plan").words(360, 280, "1/50, 1/100 @ A3"))
+    assert done.returncode == 0, done.stderr
+    assert json.loads(found.read_text())["scale"] == 50
 
 
 def test_the_first_step_stops_before_anything_is_measured(tmp_path):
-    done, found = find(tmp_path)
+    done, found = find(tmp_path, Sheet().house(60, 70, 50, dims=50).words(360, 40, "Location plan, scale 1:1250"))
     assert done.returncode != 0 and not found.exists()
-    assert "Traceback" not in done.stderr and "A1" in done.stderr and "A3" in done.stderr and "1:100" in done.stderr
+    assert "Traceback" not in done.stderr and "1:1250" in done.stderr and "1:50" in done.stderr
 
 
 def test_the_first_step_goes_on_by_the_users_scale_and_keeps_the_words(tmp_path):
-    done, found = find(tmp_path, scale=100)
+    done, found = find(tmp_path, Sheet().house(60, 70, 100).words(360, 280, "1:50 @ A1"), scale=100)
     assert done.returncode == 0, done.stderr
     got = json.loads(found.read_text())
     assert got["scale"] == 100 and "settings" in got["scale_how"]
