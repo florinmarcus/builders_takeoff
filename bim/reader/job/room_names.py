@@ -31,7 +31,7 @@ AREA = re.compile(r"(?<![\w.,/+\-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\
                   re.IGNORECASE)
 AREA_SAID = re.compile(r"\bfloor\s+area\b|\barea\s*[:=]|^\W*area\W*$|\b(?:approx\.?|approximately)\b|[:=()\[\]~]",
                        re.IGNORECASE)                # words that label the number; "area" alone may be the name's: Dining Area.
-INTERNAL = re.compile(r"\b(?:gia|nia)\b", re.IGNORECASE)      # a home's or a storey's area: alone with its number it is no room's
+INTERNAL = re.compile(r"\b(?:gia|nia|(?:gross|net)\s+internal(?:\s+(?:floor\s+)?area)?)\b", re.IGNORECASE)      # a home's or a storey's area: alone with its number it is no room's
 AREA_SEEN = re.compile(r"\d\s*(?:m\s?²|m\s?2(?!\d)|sq\.?\s?m(?:et(?:er|re)s?)?\b|sqm\b)", re.IGNORECASE)     # an area, read or not
 AREA_WHOLE = re.compile(r"[\d.,]*" + AREA_SEEN.pattern, re.IGNORECASE)          # the same with all its figures, to take out of a name
 STRENGTH = re.compile(r"\d+\.\d+N")        # 7.3N, a block's strength
@@ -211,8 +211,9 @@ def _part(t: Text, known: Collection[str] = (), said: str | None = None) -> _Par
     rest = SIZE.sub(" ", AREA_WHOLE.sub(" ", AREA.sub(" ", left)))
     if areas and said != HOME:                    # a home's line keeps its words, so it stays apart from a room's label
         rest = AREA_SAID.sub(" ", rest)
-        less = INTERNAL.sub(" ", rest)
-        rest = less if re.search(r"\w", less) else rest
+        rest, was = INTERNAL.sub(" ", rest), rest
+        if rest != was and not re.search(r"\w", rest):
+            return None                                                                # "GIA 91.5 m2": no room's, whatever it is called
     words = rest.strip(" -–/,;." if said is None else " -–,;").split()          # "Den /" over "Study": the stroke is the name's
     number = None
     for i in (0, -1):

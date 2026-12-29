@@ -797,8 +797,8 @@ flowchart TD
 - **Doubt is a question.** A text the AI cannot tell is asked about: where its space prints no other name it is that room's name with the question on it, else it names nothing. A text code alone reads as a name and the AI says is none is asked about too; it names no room.
 - **A second text in a named space.** Such a text, doubted or denied, inside a space that has its name may be a second room behind a missed wall. The space keeps its name and is not sure: one question a storey, as for [a second space](#second-space). A printed area that fits does not clear it.
 - **One question a storey for each cause:** names in doubt, second texts, prints that are not the space's own, prints larger than the space. Each names its rooms.
-- **A home's area is never a room's.** A line the AI calls a home's or a storey's keeps its words, so it stays apart from the room's name printed above it ("Floor area 91.5 m2"). A line that is only GIA or NIA (gross, net
-  internal area) and a number is no room's whatever the AI says; with no one's name it is listed as an area with no name. "Area: 4.04 m2" under a name is still that room's.
+- **A home's area is never a room's.** A line the AI calls a home's or a storey's keeps its words, so it stays apart from the room's name printed above it ("Floor area 91.5 m2"). A line that is only GIA or NIA (or in full, gross or net
+  internal area) and a number is no room's whatever the AI says: a home's when the AI says so, else an area with no name. "Area: 4.04 m2" under a name is still that room's.
 - **With no answer file** (a reading made before W1.337) code decides alone, as it did: by the sheet's style and the word list, and reads the same names as before. One hole is left there: "GIA" on a line of its own, its number under it, below a room's name.
 - **The style** (code alone, and told to the AI as S1, S2 ...): a sheet writes its room names in one font, height and colour. The same words on an outside dimension
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.

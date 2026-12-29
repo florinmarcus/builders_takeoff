@@ -371,10 +371,10 @@ def test_a_homes_area_with_no_room_beside_it_is_still_a_homes():
 
 
 @pytest.mark.parametrize("text", HOMES_AREA[:-1])
-@pytest.mark.parametrize("word", [NONE, None])
+@pytest.mark.parametrize("word", [A_ROOM, UNSURE, NONE, None])
 def test_an_internal_area_is_no_rooms_whatever_the_ai_calls_it_or_when_it_is_not_asked(text, word):
     texts = [line("Hall", 50, 50), line(text, 50, 53)]
-    got = said(texts, {"Hall": A_ROOM}) if word else room_names(texts, PLAN)
+    got = said(texts, {"Hall": A_ROOM, text: word}) if word else room_names(texts, PLAN)
     assert [(n.name, n.area) for n in got.names] == [("Hall", None)] and [t.text for _, t in got.lone_areas] == [text]
 
 
