@@ -26,7 +26,7 @@ flowchart TD
     st -- "no; or two sheets<br/>disagree; or not printed" --> q["no number: a question,<br/>one a cause for the house"]
     wh -- "no" --> as["assumed, and a question<br/>that names both rooms"]
     st -- "both: sloping or stepped" --> sl["said, and no number"]
-    h & as --> on["hand_on.py: the by-eye<br/>shape the list takes"]
+    h & as --> on["hand_on.py: the file<br/>the list takes"]
 ```
 
 Principles 3 and 4: code lists every number and does every sum; the AI says by id what a number is. It never writes a number.
@@ -134,15 +134,14 @@ height at the drawing's scale, and is not built (P470).
 
 ## 5. Handed on
 
-`hand_on.py` writes, a storey: `by_eye`, the "height" items that [HOUSE.json](quantities.md#read-by-eye-from-another-sheet) takes, so the list needs no change; and beside them, in lists
-of their own, `ceilings` (sloping or stepped) and `levels` (floor level, floor to floor). Levels may be used on any house, each with its sheet
-and page ([ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)); a ceiling's shape is still on trial. The list takes `levels` for one thing: [how high the outside walls go](quantities.md#outside-wall-area) (W1.363, [ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)).
+`hand_on.py` writes, a storey: `by_eye`, the heights with their rooms; `ceilings` (sloping or stepped); `levels` (floor level, floor to floor). The run adds the house's name.
+[The list takes the file by itself](quantities.md#from-the-heights-step), by house, storey and room name (W1.376, [ADR 0173](../../decisions/0173-the-heights-step-feeds-the-list-by-code.md)). The key `by_eye` is the old name: these numbers are code's.
 
-- A room goes by its printed name; two rooms of one name by a place in each, metres on the storey's plan.
+- A room goes by its printed name; two rooms of one name by a place in each, metres on the storey's plan, with the name beside it in `called`.
 - **An assumed height** stands in a list of its own, `assumed`, not in `by_eye`: the list has no way to hold it as one, and would take it as read.
 - **A height for the whole storey** is handed on only where both looks say so and no space of the storey slopes, is asked about, or has no ceiling (a lift, a stair): the list would
   give it to that one too.
-- The list prints "read by eye" before the source. These numbers are code's; the word is the list's to change.
+- **Each height has its basis**, `dimensioned` or `calculated`, its sheet and its page. A sloping ceiling has none: the looks do not say on which sheet they saw it (P751).
 
 ## Rules and tolerances
 

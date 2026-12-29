@@ -20,7 +20,7 @@ from bim.joblist.doubts import ESTIMATOR, PLAN, US
 FONT, POINTS, MOST = "Arial", 13.5, 29      # the height of one line of text, and the most of them in a row: a workbook allows 409 points
 HEAD, SECTION, ITEM, TOTAL = (PatternFill("solid", fgColor=c) for c in ("1F3A5F", "C9D6E8", "F4F6F9", "E8ECF2"))
 STATE = {NO_DOUBT: "DDF0E0", BY_EYE: "D9ECF7", IN_DOUBT: "FBE5CC", WAITS: "FFF6D6", SAID: "E3DDF3"}
-MEANS = {NO_DOUBT: "our code measured or counted it and nothing we read speaks against it. Nobody has checked it.", BY_EYE: "a size was looked up on a sheet by eye, not measured by code. The sheet is named. Please check it.",
+MEANS = {NO_DOUBT: "our code measured or counted it and nothing we read speaks against it. Nobody has checked it.", BY_EYE: "a size was looked up on a sheet, by eye or by the AI among its printed numbers, and not measured by code. The sheet is named. Please check it.",
          IN_DOUBT: "the number is our best reading, and at least one open question may change it. Look at those questions before you use it. The last column names them.", WAITS: "it stands on a guess until you answer the question named in the last column.",
          SAID: "it stands on an answer you gave."}
 WHO = {ESTIMATOR: "You", PLAN: "Anyone who looks at the plan", US: "Nobody: we do not measure it yet"}

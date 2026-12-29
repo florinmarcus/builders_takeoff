@@ -35,6 +35,7 @@ from bim.bimmodel.room_rules import AREA_PCT, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
+from bim.joblist import printed as pr
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
 
@@ -62,6 +63,7 @@ class Reading:
     sheet: str
     page: int = 1
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
+    printed: pr.Storey = pr.Storey()                          # what the heights step found for it
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -175,7 +177,10 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
 def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading | None) -> Reading:
     st, m = r.storey, h.model
     _one_room_a_name(r, h.asks)
+    code = pr.join(r.printed, r.seen, lambda ref: _find(r, ref), {i: x["names"] for i, x in r.answers["rooms"].items()}, Source(r.sheet, r.page, ""))
     highs, own = _heights(h, r)
+    highs |= {k: x for i, x in code.heights.items() if (k := r.answers["rooms"][i]["region"]) not in highs or highs[k].number is None}       # by hand before the step's
+    r = replace(r, seen=(*r.seen, *code.ceilings))
     a, lost, into = _changed(r, h)
     highs |= _heights_again(a, highs)
     r = replace(r, answers=a)
@@ -185,8 +190,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
             q = h.question(x.text, st)
             if x.said:
                 m.answer(q, x.said)
-    level = next((x for x in r.seen if isinstance(x, eye.Level)), None)
-    at = (Value(level.number, Basis.BY_EYE), level.source) if level else (none, Source(r.sheet, r.page, "the plan's title"))
+    level = _level(r)
+    at = (Value(level.number, level.basis), level.source) if level else (none, Source(r.sheet, r.page, "the plan's title"))
     held = m.add_storey(StoreyIn(st, at[0], none, at[1]))
     if not held.accepted:
         raise ValueError(held.message)
@@ -218,6 +223,10 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
             long = sum(sum(h.steps[i].bare) / 2 if i in h.steps else m.walls[i].length for i in short)
             h.note(st, "outside_top", f"About {long:.1f} m of them are taken to stop at the ceiling. {low_why}.", about=short)
     _rooms(h, r, highs, none)
+    for kind, said, on in code.said:
+        h.note(st, kind, about=[got for (s, k), got in h.ids.items() if s == st and got in m.rooms and any(k == i or k.startswith(f"{i}/") for i in on)], said=said)
+    if level and r.printed.level not in (None, level):
+        h.note(st, "two_levels", about=(st,), said=pr.two_levels(f"the floor at {level.number:.3f} m", level.source, f"at {r.printed.level.number:.3f} m", r.printed.level.source))
     if uneven := [w.id for w in m.walls.values() if w.storey == st and w.question in m.questions and m.questions[w.question].cause == rules.UNEVEN]:       # W1.346, W1.354: assumed, and so is each room beside one
         beside = [x.id for x in m.rooms.values() if x.storey == st and any(e.id in uneven for loop in x.loops for e in loop)]
         h.note(st, "reader", about=(*uneven, *beside), said=rules.UNEVEN)
@@ -332,7 +341,7 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
     listed rooms on its two sides, assumed, where they have one and are flat; else none. With no listed room on either side: that of all the storey's."""
     walls = [i for i, w in r.answers["walls"].items() if not w["external"]]
     if own and own.number:
-        return dict.fromkeys(walls, (Value(own.number, Basis.BY_EYE), (own.source,))), ""
+        return dict.fromkeys(walls, (Value(own.number, own.basis), (own.source,))), ""
     if not walls or not any(x.number for x in highs.values()):
         return dict.fromkeys(walls, (none, ())), ""
     rooms = [({e["id"] for loop in x["loops"] for e in loop if e["kind"] == "wall"}, highs.get(_region(x)) if _ceiling(r, h.asks, i)[0] in FLAT else None)
@@ -366,9 +375,9 @@ def _outside_heights(h: Held, r: Reading, up: Reading | None, highs: dict[str, e
         if own:
             got = High(Value(own.number, Basis.BY_EYE), (own.source,), FROM_TOP)
         elif rise and not any(off):
-            got = High(Value(rise[0], Basis.BY_EYE), rise[1], FROM_FLOOR)
+            got = High(rise[0], rise[1], FROM_FLOOR)
         elif rise and max(x - y for x, y in zip(long, off, strict=True)) > thick:
-            got = High(Value(rise[0], Basis.BY_EYE), (*rise[1], *low[1]), FROM_FLOOR, qty.Step((off[0], off[1]), low[0]))
+            got = High(rise[0], (*rise[1], *low[1]), FROM_FLOOR, qty.Step((off[0], off[1]), low[0]))
         else:
             got = High(*low, FROM_CEILING)
         tallest = max((x for x in (*loose, *(m for on, at, m in doors if eye.wall_at(parted, on, at) == i)) if x), default=0.0)
@@ -391,20 +400,26 @@ def _over(h: Held, a: dict, up: Reading) -> list[list[list[tuple[float, float]]]
     return [[[(x + shift[0], y + shift[1]) for x, y in loop] for loop in body] for body in (*bodies, *(_shape(x) for x in b["rooms"].values()))]
 
 
-def _rise(h: Held, r: Reading, up: Reading | None) -> tuple[float, tuple[Source, ...]] | None:
-    """Floor to floor: as printed, else this storey's level from the next one's, where one sheet prints both."""
-    def level(x: Reading) -> eye.Level | None:
-        return next((y for y in x.seen if isinstance(y, eye.Level)), None)
-    said, here, above, (lo, hi) = next((x for x in r.seen if isinstance(x, eye.Rise)), None), level(r), level(up) if up else None, rules.STOREY_H_M
-    if said:
-        got = said.number, (said.source,)
-    elif here and above and (here.source.drawing, here.source.page) == (above.source.drawing, above.source.page):
-        got = round(above.number - here.number, 6), tuple(dict.fromkeys((here.source, above.source)))
-    else:
-        return None
-    if lo <= got[0] <= hi:
-        return got
-    h.note(r.storey, "no_effect", said=f"A height of {got[0]:.3f} m from floor to floor was read by eye on {got[1][0].drawing}, page {got[1][0].page}, and is not used: a storey is {lo} to {hi} m high.")
+def _level(r: Reading, hand: bool = False) -> eye.Level | None:
+    """The storey's floor level: by hand before the heights step's; `hand`: by hand alone."""
+    return next((x for x in r.seen if isinstance(x, eye.Level)), None if hand else r.printed.level)
+
+
+def _rise(h: Held, r: Reading, up: Reading | None) -> tuple[Value, tuple[Source, ...]] | None:
+    """Floor to floor: as printed, else this storey's level from the next one's, where one sheet prints both. By hand before the heights step's, and then both are said."""
+    def apart(hand: bool) -> tuple[eye.Rise, Source] | None:
+        here, above = _level(r, hand), _level(up, hand) if up else None
+        if not (here and above) or (here.source.drawing, here.source.page) != (above.source.drawing, above.source.page):
+            return None
+        return eye.Rise(round(above.number - here.number, 6), here.source, Basis.BY_EYE if Basis.BY_EYE in (here.basis, above.basis) else Basis.CALCULATED), above.source
+    (lo, hi), step = rules.STOREY_H_M, r.printed.rise
+    hand = next(((x, x.source) for x in r.seen if isinstance(x, eye.Rise)), None) or apart(True)
+    for rise, last in (x for x in (hand, (step, step.source) if step else apart(False)) if x):
+        if lo <= rise.number <= hi:
+            if step and rise is not step:
+                h.note(r.storey, "two_levels", about=(r.storey,), said=pr.two_levels(f"{rise.number:.3f} m from floor to floor", rise.source, f"{step.number:.3f} m", step.source))
+            return Value(rise.number, rise.basis), tuple(dict.fromkeys((rise.source, last)))
+        h.note(r.storey, "no_effect", said=f"A height of {rise.number:.3f} m from floor to floor was {eye.by_whom((rise.source, last))} on {rise.source.drawing}, page {rise.source.page}, and is not used: a storey is {lo} to {hi} m high.")
     return None
 
 
@@ -461,7 +476,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         named = None if len(x["names"]) == 1 else h.question(split.text if split and not what else text(*(what[0], *what[1])), st)
         got = h.answer(h.model.add_room(RoomIn(
             st, Source(r.sheet, r.page, f"the space between the walls held, scaled at 1:{r.scale:g}" + (f"; parted where the answer to question {by.number} says" if by else "")),
-            tuple(tuple(_edge(e, st, h.ids) for e in loop) for loop in x["loops"]), known, Value(high.number, Basis.BY_EYE) if high and high.number else none, names=tuple(x["names"]),
+            tuple(tuple(_edge(e, st, h.ids) for e in loop) for loop in x["loops"]), known, Value(high.number, high.basis) if high and high.number else none, names=tuple(x["names"]),
             label_at=tuple(p for p in names if g.point_in(p, _shape(x))) if x["names"] else (), names_question=named, outline_question=h.question(unsure, st) if unsure else None,
             ceiling=word, ceiling_told=told, printed_area=Value(x["printed_m2"], Basis.DIMENSIONED) if x["printed_m2"] else None)), st, i)
         if got is None:

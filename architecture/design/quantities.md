@@ -42,7 +42,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
 | where the outside wall stops: taken to the ceiling, all of it or a stretch (W1.363) | no level above was read; an extension with one storey | both areas of the storey's outside walls |
 | an outside wall with no height; windows, which nobody handed us | | both areas; the net one |
-| a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
+| a height nobody gave, a ceiling known to slope, a stair; a printed height that [finds no storey or room by name](#from-the-heights-step), or that only a part of an open space has (W1.376) | | the total of the room walls: more may be there |
+| a height by hand and another from the heights step | the one by hand is used | nothing: both are said on the line |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
@@ -119,7 +120,7 @@ the totals. A note about a stair, or the name of a cupboard under one, printed i
 
 A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
 On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
-that yet; it is written with the source. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
+that yet; it is written with the source. A step of the reader finds them too, off the numbers the sheets print, and [code puts them on the list](#from-the-heights-step) (W1.376).
 
 ```mermaid
 flowchart TD
@@ -200,6 +201,35 @@ was seen. It is a known exception to principle 3. **Heights, of a room or a stor
 `Level`: a storey's floor level. `Rise`: its printed height from floor to floor. `Top`: [the outside walls' own height](#outside-wall-area). `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.
 
+<a id="from-the-heights-step"></a>
+
+## From the heights step (W1.376)
+
+`"heights"` in HOUSE.json names the file [the heights step](heights.md#5-handed-on) wrote. Nobody copies a number. Why: [ADR 0173](../../decisions/0173-the-heights-step-feeds-the-list-by-code.md).
+
+```mermaid
+flowchart TD
+    f["heights.json"] --> h{"this house's?"}
+    h -- no --> stop["the run stops"]
+    h -- yes --> s{"a storey of ours<br/>by name?"}
+    s -- no --> q["a question; used nowhere"]
+    s -- yes --> r{"one room of ours<br/>by name?"}
+    r -- "none, or two" --> q
+    r -- one --> n{"every name printed in<br/>that room has this height?"}
+    n -- no --> p["a question: is it one<br/>height all over?"]
+    n -- yes --> e{"given by hand too?"}
+    e -- yes --> w["the one by hand;<br/>both are said"]
+    e -- no --> v["through the validator, with<br/>its sheet, page and basis"]
+```
+
+- **Names**: a storey's may differ in case and spaces; a room's is as printed. Two rooms of one name go by a place in each, and the room there must have that name.
+- **The rest of the storey's height** goes to every room the step gave none of its own. While one of the step's rooms is not found, or two have its name, it goes neither to a room with no name nor to those two.
+- **By hand wins**, room by room: a height by hand for the storey wins over every one of the step's there. The same for a ceiling, a floor level and a height from floor to floor. A number by hand that can be none (24 m) wins over nothing.
+- **Who read it** is said: "read by eye", "read by code", or both on one line. The model holds the step's basis, `dimensioned` or `calculated`. The state of the line stays "read by eye", never clear: no fresh house has tried the step.
+- **A sloping ceiling** is the word of two looks, and they name no sheet (P751): the line says so.
+- What the step only assumes, and its own questions, do not come in (P750). A room without a height waits, as before.
+- **Where:** `bim/joblist/printed.py`; `held._storey`, `held._rise`.
+
 <a id="questions-put-to-the-estimator"></a>
 
 ## Questions put to the estimator
@@ -253,7 +283,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_outside.py`: the area of the outside walls. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_outside.py`: the area of the outside walls. `tests/test_joblist_printed.py`: the heights step's file, from its own writer to the lines. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
@@ -261,6 +291,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
+| `bim/joblist/printed.py` | [the heights step's file](#from-the-heights-step), by storey and room name |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
 | `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |

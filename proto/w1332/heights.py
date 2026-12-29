@@ -200,7 +200,7 @@ def settle_all(cfg: dict, run: Path) -> None:
                 raise SystemExit(f"{s['name']}, look {n}, was refused, so nothing is settled: {why}")
         rooms = house[s["name"]]
         done.append((settle(s["name"], rooms, looks, numbers, [r for k, v in house.items() if k != s["name"] for r in v]), rooms, s["scale"]))
-    out = {**hand_on(done), "settled": [asdict(x) for x, _, _ in done]}
+    out = {"job": cfg.get("job"), **hand_on(done), "settled": [asdict(x) for x, _, _ in done]}
     (run / "heights.json").write_text(json.dumps(out, indent=1))
     for st in out["storeys"]:
         for x in st["by_eye"]:

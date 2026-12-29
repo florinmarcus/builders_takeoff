@@ -47,6 +47,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "no_name": ("What is this room?", (C("cupboard", "A cupboard", NAMES, "Cupboard"), C("hall", "A hall or landing", NAMES, "Hall"), C("part", "Part of the space beside it"), C("other", "Something else"))),
     "words": ("We did not use these words on the plan. Is one of them a room's name?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, one is"))),
     "screen": ("What is this glass screen made of?", (C("frame", "Glass in a frame"), C("plain", "Glass with no frame"), C("out", "It is not in our price"))),
+    "height_lost": ("The sheets print a height for a room or a storey we could not find by its name. Is it one of those we list?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, it is one of them"))),
+    "height_parts": ("The sheets give the parts of this open space different heights, or a height for one part only. Is it one height all over?", (C("one", "Yes, one height"), C("more", "No, it changes"))),
     "scrap": ("What is this small space?", (C("boxing", "A boxing, or nothing: leave it out", SETTLES), C("room", "A cupboard, or part of a room"))),
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
     "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (

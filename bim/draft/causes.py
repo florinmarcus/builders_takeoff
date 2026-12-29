@@ -16,6 +16,8 @@ SHORT = {                                 # each kind in few words, as a line sa
     "level": "no storey height, so walls are missing", "status": "all new work or not", "finish": "which finishes", "type": "which wall type", "stair": "the stair is not measured",
     "open_plan": "more than one name in one open space", "no_name": "a room with no name read.{0}", "words": "printed here and not used: {0}", "screen": "a glass screen, not measured",
     "no_effect": "something given that we could not use",
+    "height_lost": "a printed height that finds no room or storey by name", "height_parts": "one open space with more than one height, or one for a part only",
+    "two_heights": "a height by hand and another off the sheets", "two_levels": "a storey height by hand and another off the sheets",
     "scrap": "a very small space, left out", "side": "one side of the room is a line our code drew", "joined": "no wall is drawn between two spaces", "stair_beside": "the stair may run on into it",
     "stair_in": "a stair is not taken off", "no_stair": "no stair was found, so none is taken off", "lift_in": "a lift is not taken off", "void_in": "a void is not taken off",
     "hole_lost": "the sheet prints {0} where we hold no room", "floor_hole": "a hole in the floor is not taken off", "open_above": "the floor above may be open", "ceiling_hole": "a hole in the ceiling is not taken off",
@@ -36,7 +38,8 @@ SHORT = {                                 # each kind in few words, as a line sa
 LEAD = re.compile("(?:our second reading only: )?(?:" + "|".join(re.escape(w.partition("{")[0]) for w in SHORT.values() if ": {" in w) + ")")
 EACH = {k for k, words in SHORT.items() if "{" in words}      # one question a kind, whose lines each say their own case, in full
 LISTED = {k for k, kind in KINDS.items() if "{}" in kind.text and k not in EACH and not k.startswith("ask ")}      # one question a kind, whose cases stand at the question, each with a number the lines name
-HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used."}
+HEAD = {"unfilled": "The rooms and walls held on a storey are not shown to fill it. Is a room or a wall missing, or held twice?", "no_effect": "Some of what we were given could not be used.",
+        "two_heights": "A height given by hand and one off the sheets were both there. The one by hand is used.", "two_levels": "A storey's height given by hand and one off the sheets were both there. The one by hand is used."}
 
 
 @dataclass(frozen=True)

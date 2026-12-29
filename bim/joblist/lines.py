@@ -11,6 +11,7 @@ from bim.bimmodel import Basis, BimModel, Edge, Opening, Room, Source, Value
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
+from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
     AREAS,
@@ -212,7 +213,7 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             line(item, v, "m2", (r.id, *holes), (*(m.holes[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
             line(ROOM_WALLS, Value(walls.gross - walls.off, Basis.BY_EYE), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
-                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, read by eye, {_less(walls)}"
+                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, {eye.by_whom(h.high[r.id])}, {_less(walls)}"
                  + ("; windows are not read, so none is taken off" if any(m.walls[i].external for i in _along(r)) else ""))
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)
@@ -335,7 +336,7 @@ def _walls(h: Held, st: str) -> list[Line]:
             if high := [w for w in band if w.height.number is not None]:
                 area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
                 how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high"
-                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}, read by eye; one side; "
+                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}, {eye.by_whom(s for i in ids for s in h.high[i])}; one side; "
                        + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
                 for item, number, said, doors in ((WALL_GROSS, area.gross, "openings not taken off", ()), (WALL_NET, area.gross - area.off, _less(area), area.doors)):
                     out.append(Line(st, item, out[-1].what, number, "m2", Basis.BY_EYE, (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said))
@@ -387,16 +388,17 @@ def _outside(h: Held, st: str) -> list[Line]:
     if closed:
         ring = qty.outer_wall_areas(m, st, h.steps).walls
         long, lower = {y.id: y.length.number or long[y.id] for y in ring}, {y.id: y.lower for y in ring}
-    high: dict[tuple[float, str], float] = {}                 # metres of wall, by height and where that is from
+    high: dict[tuple[float, str, str], float] = {}                 # metres of wall, by height and where that is from
     for i in in_:
         bare = lower.get(i, 0.0)
         for metres, tall, says in ((long[i] - bare, qty.face_height(m, i).number, h.tops.get(i, "")), *([(bare, h.steps[i].height.number, FROM_CEILING)] if bare else [])):
-            high[tall, says] = high.get((tall, says), 0.0) + metres
+            by = eye.by_whom(h.high.get(i, ()))
+            high[tall, says, by] = high.get((tall, says, by), 0.0) + metres
     why: dict[str, list[float]] = {}
     for w in x.gross.left_out:
         why.setdefault(w.why.partition(":")[0], []).append(long[w.id])
     how = (("each wall on its outer face, corner to corner: " if closed else "each outside wall read, along its middle, added up, as they do not all meet: ")
-           + " and ".join(f"{metres:.2f} m x {tall:.3f} m high{f', {says}, read by eye' if says else ''}" for (tall, says), metres in sorted(high.items(), key=lambda y: -y[1]))
+           + " and ".join(f"{metres:.2f} m x {tall:.3f} m high{f', {says}, {by}' if says else ''}" for (tall, says, by), metres in sorted(high.items(), key=lambda y: -y[1]))
            + "; no gable above that height is in it" + "".join(f"; not in it: {len(of)} wall{'s' * (len(of) > 1)}, {sum(of):.2f} m, {said}" for said, of in why.items()))
     held, sources = tuple(o.id for o in m.openings.values() if o.wall in in_), (*(m.walls[i].source for i in in_), *(s for i in in_ for s in h.high.get(i, ())))
     out = [Line(st, OUTSIDE_GROSS, "all", x.gross.total.number, "m2", _seen(x.gross.total.basis), in_, _once(sources),
@@ -408,8 +410,9 @@ def _outside(h: Held, st: str) -> list[Line]:
 
 
 def _seen(basis: Basis) -> Basis:
-    """A height taken from a ceiling was read by eye too: an answer to where the wall stops makes it no better than that."""
-    return Basis.BY_EYE if basis is Basis.ASSUMED else basis
+    """A height was read by eye, or picked by the AI among the printed ones, which no fresh house has proved yet: so its line is never clear, and no answer to where the
+    wall stops makes it better."""
+    return Basis.BY_EYE if basis in (Basis.ASSUMED, Basis.CALCULATED) else basis
 
 
 def _once(x: Iterable) -> tuple:

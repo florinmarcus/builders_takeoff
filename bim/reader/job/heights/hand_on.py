@@ -1,4 +1,4 @@
-"""What the list takes: the "height" items of HOUSE.json, with the ceilings, levels and questions beside them (design:
+"""What the list takes (`bim/joblist/printed.py`): each storey's heights, ceilings and levels, with the questions beside them (design:
 architecture/design/heights.md, "Handed on")."""
 from __future__ import annotations
 
@@ -33,14 +33,19 @@ def _storey(s: Settled, rooms: Sequence[Room], scale: float) -> dict:
     ref = {r.id: r.name if names[r.name] == 1 else [round(r.at[0] * scale / 1000, 3), round(-r.at[1] * scale / 1000, 3)] for r in rooms}
     whole = s.rest if s.rest and not s.sloping and not s.no_ceiling and not any(q.rooms for q in s.asked) else None
     items = [_item(whole)] if whole else []
-    items += [{**_item(h), "rooms": [ref[i] for i in h.rooms]} for h in s.heights if not whole or h.metres != whole.metres]
-    return {"name": s.storey, "by_eye": items, "assumed": [{**_item(h), "rooms": [ref[i] for i in h.rooms]} for h in s.assumed],
-            "ceilings": [{"kind": "ceiling", "rooms": [ref[i] for i in s.sloping], "word": "sloping or stepped"}] if s.sloping else [],
+    called = {r.id: r.name for r in rooms}
+
+    def of(ids: Sequence[str]) -> dict:
+        """The rooms; and, where one goes by a place, all their names, so that the list can check it stands in a room of that name."""
+        return {"rooms": [ref[i] for i in ids], **({"called": [called[i] for i in ids]} if any(names[called[i]] > 1 for i in ids) else {})}
+    items += [{**_item(h), **of(h.rooms)} for h in s.heights if not whole or h.metres != whole.metres]
+    return {"name": s.storey, "by_eye": items, "assumed": [{**_item(h), **of(h.rooms)} for h in s.assumed],
+            "ceilings": [{"kind": "ceiling", **of(s.sloping), "word": "sloping or stepped"}] if s.sloping else [],
             "levels": {"floor_level": _level(s.floor), "floor_to_floor": _level(s.floor_to_floor)}}
 
 
 def _item(h: Height) -> dict:
-    return {"kind": "height", "of": "ceiling", "number": h.metres, "sheet": h.sheet, "page": h.page, "how": f"{h.basis.value}: {h.how}{LOOKS}"}
+    return {"kind": "height", "of": "ceiling", "number": h.metres, "sheet": h.sheet, "page": h.page, "basis": h.basis.value, "how": f"{h.basis.value}: {h.how}{LOOKS}"}
 
 
 def _level(h: Height | None) -> dict | None:
