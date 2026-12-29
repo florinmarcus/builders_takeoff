@@ -12,6 +12,7 @@ from itertools import product
 from pathlib import Path
 
 from bim.bimmodel import BimModel
+from bim.reader.job.scale_check import proved
 from bim.reader.labels import (
     OUTSIDE,
     check_answer,
@@ -21,7 +22,6 @@ from bim.reader.labels import (
     sample_ids,
 )
 from bim.reader.offer import Trace, offer_found
-from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 from bim.reader.wall_faces import candidates_of
@@ -67,8 +67,8 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
     import pymupdf
     out = Path(out)
     (out / "tiles").mkdir(parents=True, exist_ok=True)
-    vec = read_vectors(Path(pdf))
-    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))
+    vec = proved(read_vectors(Path(pdf)), pdf)
+    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=vec.scale[0]))
     (out / "habits.json").write_text(json.dumps({"habits": [e.trace() for e in found.habits],
                                                  "hashes": found.hashes}, indent=1, sort_keys=True) + "\n")
     if found.problem:
@@ -215,8 +215,8 @@ def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, tra
         return res
     res.labels, res.missed = got.labels, got.missed
     res.disagree = disagreements(got.labels, chk.labels)
-    vec = read_vectors(Path(pdf))
-    page = (vec, read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))     # the page's vectors and its pictures
+    vec = proved(read_vectors(Path(pdf)), pdf)
+    page = (vec, read_pixels(Path(pdf), scale=vec.scale[0]))     # the page's vectors and its pictures
     base = {i for i in ids if got.labels.get(i) == OUTSIDE and i not in res.disagree}
     unsettled = list(res.disagree)
     if 0 < len(unsettled) <= SETTLE_MAX:

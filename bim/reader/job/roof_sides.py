@@ -42,11 +42,21 @@ class Part:
 
 
 @dataclass(frozen=True)
+class NoShape:
+    """A part the AI named that code could make no outline of: only what was said of it."""
+    name: str
+    kind: str | None
+    on: str | None
+
+
+@dataclass(frozen=True)
 class RoofPicks:
     outline: tuple[tuple[Pt, ...], ...]
     outline_guessed: bool            # a side of it is not drawn
     parts: tuple[Part, ...]
     problems: tuple[str, ...]        # said back to the AI; a part with a problem is left out
+    no_shape: tuple[NoShape, ...] = ()        # those parts
+    outline_short: bool = False      # a loop of the outline could not be made
 
 
 class Bad(ValueError):
@@ -56,7 +66,7 @@ class Bad(ValueError):
 def read_picks(answer: Mapping, lines: Sequence[RoofLine], scale: float) -> RoofPicks:
     """`answer`: {"outline": [[id, ...], ...], "parts": {name: {"kind", "sides": [[id, side kind], ...] or [id, ...], "pitch": [id, ...], "on"}}}."""
     drawn = {ln.id: (_metres(ln.a, scale), _metres(ln.b, scale)) for ln in lines}
-    problems, outline, parts, guessed = [], [], [], False
+    problems, outline, parts, no_shape, guessed = [], [], [], [], False
     said_parts, said_outline = answer.get("parts") or {}, answer.get("outline") or []
     if not isinstance(said_parts, Mapping):
         problems.append("parts: give a name for each part, {name: {kind, sides, ...}}")
@@ -71,6 +81,7 @@ def read_picks(answer: Mapping, lines: Sequence[RoofLine], scale: float) -> Roof
             over += [parts[-1].corners] if parts[-1].kind in STANDING else []
         except Bad as why:
             problems.append(f"{name}: {why}")
+            no_shape.append(_no_shape(name, said_parts[name]))
     for i, ids in enumerate(said_outline, 1):
         try:
             if not _words(ids):
@@ -83,7 +94,7 @@ def read_picks(answer: Mapping, lines: Sequence[RoofLine], scale: float) -> Roof
         problems.append("no outline of the roof can be made")
     parts.sort(key=lambda p: list(said_parts).index(p.name))
     rings = knit([*outline, *(p.corners for p in parts)])
-    return RoofPicks(tuple(rings[:len(outline)]), guessed, tuple(replace(p, corners=ring) for p, ring in zip(parts, rings[len(outline):], strict=True)), tuple(problems))
+    return RoofPicks(tuple(rings[:len(outline)]), guessed, tuple(replace(p, corners=ring) for p, ring in zip(parts, rings[len(outline):], strict=True)), tuple(problems), tuple(no_shape), len(outline) < len(said_outline))
 
 
 def loose_lines(picks: RoofPicks, lines: Sequence[RoofLine], scale: float) -> dict[str, list[str]]:
@@ -127,6 +138,11 @@ def _part(name: str, said: object, drawn: Mapping[str, Line], over: Sequence[Seq
         raise Bad(f"side kind {wrong[0]!r} is not one of {', '.join(SIDE_KINDS)}")
     sides, corners = _ring(picked, drawn, over)
     return Part(name, kind, sides, corners, tuple(pitch), on)
+
+
+def _no_shape(name: str, said: object) -> NoShape:
+    kind, on = (said.get("kind"), said.get("on")) if isinstance(said, Mapping) else (None, None)
+    return NoShape(name, kind if isinstance(kind, str) else None, on if isinstance(on, str) else None)
 
 
 def side_line(ids: str, drawn: Mapping[str, Line]) -> Line:

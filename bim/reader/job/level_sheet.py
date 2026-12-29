@@ -86,10 +86,10 @@ def read_level_sheet(pdf: Path, page: int, box: Box | None, scale: int | None, d
 
     pg = pymupdf.open(pdf)[page]
     turn = pg.rotation_matrix
+    ma, mb, mc, md, me, mf = turn
 
-    def shown(x: float, y: float) -> Pt:
-        q = pymupdf.Point(x, y) * turn
-        return round(q.x * MM_PER_PT, 4), round(q.y * MM_PER_PT, 4)
+    def shown(x: float, y: float) -> Pt:                      # by hand: a sheet has a million points, and the library is slow on each
+        return round((x * ma + y * mc + me) * MM_PER_PT, 4), round((x * mb + y * md + mf) * MM_PER_PT, 4)
 
     def shown_box(r) -> Box:
         a, b = shown(r[0], r[1]), shown(r[2], r[3])

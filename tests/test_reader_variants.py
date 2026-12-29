@@ -28,7 +28,7 @@ def turned(vec: SheetVectors, deg: float) -> SheetVectors:
         return (round(cx + x * math.cos(a) - y * math.sin(a), 4), round(cy + x * math.sin(a) + y * math.cos(a), 4))
     segs = [Segment(t(s.a), t(s.b), s.width, s.path) for s in vec.segments]
     outs = [Outline(tuple(t(p) for p in o.corners), o.width, o.path, o.fill) for o in vec.outlines]
-    return SheetVectors(segs, outs, vec.numbers, vec.texts, vec.title)
+    return SheetVectors(segs, outs, vec.numbers, vec.texts, vec.title, vec.scale)
 
 
 def case_box(style):

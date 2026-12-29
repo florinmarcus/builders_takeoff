@@ -176,9 +176,10 @@ def code_numbers(pdf: Path) -> dict:
     kind = page_kind(pdf)
     if kind != PERFECT:
         return {"kind": kind, "found": 0, "candidates": 0}
+    from bim.reader.job.scale_check import proved
     from bim.reader.sheet_vectors import read_vectors
     from bim.reader.wall_faces import candidates_of
-    f = candidates_of(read_vectors(pdf), STOREY)
+    f = candidates_of(proved(read_vectors(pdf), pdf), STOREY)
     return {"kind": kind, "found": f.shapes, "candidates": len(f.externals),
             "habits": sorted({e.habit for e in f.habits}), "hashes": f.hashes}
 

@@ -13,14 +13,15 @@ import re
 import sys
 from collections import Counter
 from copy import deepcopy
+from dataclasses import replace
 from pathlib import Path
 
 import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "proto" / "w1228"), str(ROOT / "proto" / "w1232")]
-from find import tiles
-from measure import MM, displayed
+from find import page_texts, tiles
+from measure import displayed
 
 from bim.bimmodel import (
     Basis,
@@ -36,6 +37,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
+from bim.bimmodel.room_rules import AREA_PCT
 from bim.reader.job import second_space
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, swings
@@ -51,7 +53,14 @@ from bim.reader.job.open_lines import (
     splits,
 )
 from bim.reader.job.ring import shut as shut_ring
-from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
+from bim.reader.job.room_names import (
+    Text,
+    area_to_check,
+    fits_no_room,
+    room_names,
+    rooms_among,
+)
+from bim.reader.job.room_names import asked as texts_asked
 from bim.reader.job.screens import one_side_unnamed
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
@@ -327,13 +336,14 @@ def main(config: Path, run: Path) -> None:
         if x["what"] == "not sure":
             ask(f"{x['id']}, a line drawn from wall to wall across {x['space']}: is it a glass screen between two rooms?", x["id"])
 
-    printed = room_names(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
+    texts, box = page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"])
+    printed = room_names(texts, box, ai_said(run, texts_asked(texts, box)))        # W1.337: the AI says which text names a room; no answer there: code alone
     names = printed.names
     for n in names:
         if n.listed is not None:
             ask(f"{n.number or n.name}: the name prints {n.area} m2 and the room list {n.listed} m2: which is right?", n.name)
-    if printed.unsure:
-        ask("which of these printed texts is a room's name? " + "; ".join(f"{i} {t.text}" for i, t in printed.unsure), st)
+    if printed.denied:
+        ask("code reads these as rooms' names and the AI says they are none; no room is named by them: " + "; ".join(n.name for n in printed.denied), st)
     on_plan = [(i, t) for i, t in printed.lone_areas if inside(t.box, cfg["plan_box_mm"])]
     if on_plan:
         ask("area read, no name: which room is each? " + "; ".join(f"{i} {t.text}" for i, t in on_plan), st)
@@ -349,6 +359,17 @@ def main(config: Path, run: Path) -> None:
     opened = open_lines(list(walls.values()), closing, piers, says)          # W1.244: a line cuts no room the sheet says is whole
     regions = opened.regions
     outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
+    # W1.337: a text the AI cannot tell is the name, with a question, of a space that prints no other
+    doubtful = {n.at: n for r in regions if not read_in(r)[0] for n in printed.maybe if g.point_in(up(n.at), r.points)}
+    names = [*names, *doubtful.values()]
+    # a print that cannot be its space's own, over twice the space or fitting the whole floor instead, is no area of a room
+    floor_m2, too_large = sum(r.area for r in regions), {}
+    for i, r in enumerate(regions):
+        for n in read_in(r)[0]:
+            if (own := area_to_check([n])) and fits_no_room(own[0], r.area, floor_m2, len(regions) == 1):
+                too_large.setdefault(i, []).append(replace(n, area=own[0]))
+    not_own = {(n.name, n.at) for ns in too_large.values() for n in ns}
+    names = [replace(n, area=None, size=None, area_from=None) if (n.name, n.at) in not_own else n for n in names]
     unproven = {}                                             # W1.245: a room that rests on an open line, and its first question
     for s in splits(regions, outlines, list(walls.values()), says):
         who = {i: f"RG{i + 1} ({', '.join(n.name for n in read_in(regions[i])[1]) or 'no name'})" for i in s.whole}
@@ -387,6 +408,30 @@ def main(config: Path, run: Path) -> None:
     for i in range(len(regions)):
         if f"RG{i + 1}" in asked:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
+    # W1.337: beside a room's name, a text that may be a second one: the AI cannot tell, or denies what code reads. As above, one room or two?
+    beside = {i: also for i, r in enumerate(regions) if (mine := read_in(r)[0]) and (also := [
+        n for n in (*printed.maybe, *printed.denied) if n.at not in {m.at for m in mine} and g.point_in(up(n.at), r.points)])}
+    if beside:
+        q = ask("beside the room's name the sheet prints a text that may name a second room: is a wall missed there? " + "; ".join(
+            f"RG{i + 1} {', '.join(n.name for n in also)}" for i, also in beside.items()), *(f"RG{i + 1}" for i in beside))
+        for i in beside:
+            unproven.setdefault(i, q)
+    # one question a storey for each of these causes, whatever the number of rooms
+    def ask_of(cause: str, each: dict[int, str]) -> dict[int, str]:
+        q = ask(f"{cause} " + "; ".join(f"RG{i + 1} {what}" for i, what in each.items()), *(f"RG{i + 1}" for i in each)) if each else None
+        return dict.fromkeys(each, q)
+    code_drew = [any(e.kind == "assumed" for loop in loops for e in loop) for loops in outlines]
+    not_sure = ask_of("is this text its space's name? The AI cannot tell:", {
+        i: mine[0].name for i, r in enumerate(regions) if (mine := read_in(r)[0]) and mine[0].at in doubtful and len(read_in(r)[1]) == 1})
+    placed = {t for n in (*(read_in(regions[i])[0][0] for i in not_sure), *(n for also in beside.values() for n in also)) for t in n.lines}
+    if left := [f"{i} {t.text}" for i, t in printed.unsure if t not in placed]:        # those asked about at their space are not asked again
+        ask("which of these printed texts is a room's name? " + "; ".join(left), st)
+    not_its = ask_of("the sheet prints an area here that is not this space's own: whose is it, or is a wall here none?", {
+        i: f"prints {' and '.join(f'{n.name} {n.area:g} m2' for n in ns)}, the space is {regions[i].area:.2f} m2" for i, ns in too_large.items()})
+    larger = ask_of("the sheet gives more area than the space has: which is right?", {
+        i: f"{own[0]:g} m2 ({own[1]}), the space is {r.area:.2f} m2" for i, r in enumerate(regions)
+        if i not in too_large and (code_drew[i] or i in unproven) and (own := area_to_check(read_in(r)[1])) and own[0] > r.area * (1 + AREA_PCT / 100)})
+    print_asked = larger | not_its
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -400,13 +445,15 @@ def main(config: Path, run: Path) -> None:
                    "points": r.points})
         ceiling = word.get("ceiling", "not said")
         v = words.get("heights_mm", {}).get(word.get("height"))
-        qn = None if len(labels) == 1 else ask("room with no name, or with two: cupboard, shaft, open plan, or a wall "
+        qn = not_sure.get(i) if len(labels) == 1 else ask("room with no name, or with two: cupboard, shaft, open plan, or a wall "
                                                "missed?", rid)
         loops = outlines[i]
-        assumed = any(e.kind == "assumed" for loop in loops for e in loop)
+        assumed = code_drew[i]
         qo = ask("a side of the outline is a line code drew: what stands there?", rid) if assumed else None
         if not assumed and i in unproven:
             assumed, qo = True, unproven[i]
+        if i in print_asked:                                  # its other questions name it too, and stand
+            assumed, qo = True, print_asked[i]
         room = dict(  # noqa: C408
                     storey=st, loops=loops, names=tuple(labels), label_at=tuple(up(n.at) for n in mine),
                     names_question=qn, ceiling=ceiling if ceiling != "cannot tell" else "not said",
@@ -427,6 +474,9 @@ def main(config: Path, run: Path) -> None:
                     f"outline {r.area:.2f} m2, the sheet gives {area.number:g} m2 ({area_from[rid]})", rid)))
         if r_.accepted:
             rooms[r_.id] = rid
+    homes = [n.area for n in printed.homes if n.area is not None]
+    if homes and abs(sum(homes) - floor_m2) > sum(homes) * AREA_PCT / 100:
+        ask(f"the homes or the storey print {' + '.join(f'{a:g}' for a in homes)} = {sum(homes):g} m2 and this floor's spaces come to {floor_m2:.1f} m2: do they hold more than this floor?", st)
     closed = model.close_storey(st)                           # after the rooms: a closed storey takes no more
     if not closed.accepted:
         ask("the outside walls do not close: " + closed.message, *(x.end[0] for x in ring.loose) or (st,))
@@ -447,12 +497,14 @@ def main(config: Path, run: Path) -> None:
                          "printed_from": area_from[rooms[i]],
                          "floor_m2": qty.floor_area(model, i).number, "floor_basis": qty.floor_area(model, i).basis.value,
                          "floor_from": f"no safe outline, so the area the sheet gives: {area_from[rooms[i]]}"
-                         if r.printed_area is not None and qty.floor_area(model, i) is r.printed_area else
+                         if qty.floor_is_printed(model, i) else
                          f"area inside the walls, scaled at 1:{found['scale']}",
                          "ceiling": r.ceiling, "height_m": r.height.number, "loops": [[
                              {"from": e.start, "to": e.end, "kind": e.kind, "id": e.id, "face": e.face} for e in loop]
                              for loop in r.loops], "source": r.source.how} for i, r in model.rooms.items()},
-           "names_read": [vars(n) for n in names], "room_list": [vars(x) for x in printed.room_list],
+           "names_read": [plain(n) for n in names], "names_in_doubt": [plain(n) for n in doubtful.values()], "homes": [plain(n) for n in printed.homes], "names_denied": [plain(n) for n in printed.denied], "names_asked": (run / "names.json").exists(),
+           "prints_not_own": [{"region": f"RG{i + 1}", "space_m2": regions[i].area, "names": [plain(n) for n in ns]} for i, ns in too_large.items()],
+           "room_list": [vars(x) for x in printed.room_list],
            "unsure_texts": [{"id": i, "text": t.text, "box": t.box} for i, t in printed.unsure],
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
@@ -566,22 +618,18 @@ def inside(box, plan) -> bool:
     return plan[0] <= (box[0] + box[2]) / 2 <= plan[2] and plan[1] <= (box[1] + box[3]) / 2 <= plan[3]
 
 
-def page_texts(plan: str, n: int = 0) -> list[Text]:
-    """The page's text lines with their places, and the font, height and colour each is written in."""
-    page = pymupdf.open(plan)[n]
-    m = page.rotation_matrix
-    out = []
-    for block in page.get_text("dict")["blocks"]:
-        for ln in block.get("lines", []):
-            text = "".join(s["text"] for s in ln["spans"]).strip()
-            if text:
-                r = pymupdf.Rect(ln["bbox"]) * m
-                r.normalize()
-                most = max(ln["spans"], key=lambda s: len(s["text"].strip()))
-                way = pymupdf.Point(ln["dir"]) * pymupdf.Matrix(m.a, m.b, m.c, m.d, 0, 0)
-                out.append(Text(text, (r.x0 * MM, r.y0 * MM, r.x1 * MM, r.y1 * MM), (
-                    most["font"], round(most["size"] * 2) / 2, most["color"]), abs(way.y) > abs(way.x)))
-    return out
+def plain(n) -> dict:
+    return {k: v for k, v in vars(n).items() if k != "lines"}
+
+
+def ai_said(run: Path, now) -> dict[Text, str] | None:
+    """What the AI calls each text (label.py names), by its id and place; None where it was not asked."""
+    if not (run / "names.json").exists():
+        return None
+    had = {x["id"]: x for x in json.loads((run / "names.json").read_text())}
+    if [(i, t.text, list(t.box)) for i, t in now] != [(i, x["text"], x["box"]) for i, x in had.items()]:
+        raise SystemExit("names.json is of other texts than the plan's: run label.py names again")
+    return {t: had[i]["said"] for i, t in now}
 
 
 if __name__ == "__main__":
