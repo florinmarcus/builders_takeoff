@@ -100,6 +100,14 @@ def test_a_tag_as_near_to_two_walls_offers_nothing_unless_one_has_the_frame():
     assert offered(plain + jambs(2, 2.93), tag(2.5, 0.62), walls=(A, B)) == [("D1", "A", "frame", 2.0, 2.93, False)]
 
 
+def test_two_frames_as_near_in_one_wall_offer_nothing():
+    assert offered(level((0, 6)) + jambs(1.0, 1.93, 2.73, 3.66), tag(2.33, 0.4)) == []
+
+
+def test_a_walls_end_may_be_one_side_of_the_frame():
+    assert offered(level((0, 6)) + jambs(0.93), tag(0.5, 0.4)) == [("D1", "A", "frame", 0.0, 0.93, False)]
+
+
 def test_a_frame_in_a_wall_further_off_does_not_draw_the_tag_there():
     far = [((3.0, y), (3.0 + T, y)) for y in (0.3, 1.23)]
     assert offered([*level((0, 6)), *far], tag(2.1, 0.2), walls=(A, B))[0][1:3] == ("A", "tag")
