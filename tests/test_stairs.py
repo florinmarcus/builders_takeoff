@@ -11,6 +11,7 @@ from bim.bimmodel import geometry as g
 from bim.reader.job.stairs import (
     ARROW,
     GRID,
+    LONG,
     NUMBERS,
     RUNS_ON,
     SAYS,
@@ -306,3 +307,11 @@ def test_a_rooflight_in_dashes_at_a_stairs_end_is_no_riser():
 def test_the_box_round_a_text_on_a_flight_is_no_tile_grid():
     box = [((0.33, 0.1), (0.33, 1.6)), ((0.46, 0.1), (0.46, 1.6))]
     assert one(flight(7), [Word("UP", (0.4, 0.4))]).sure and GRID not in one(flight(7) + box).against
+def test_numbers_all_printed_on_one_tread_are_no_step_numbers():
+    s = one(flight(), [Word(str(n), (0.2 * n, 1.1)) for n in (1, 2, 3)])
+    assert NUMBERS not in s.signs and not s.sure
+
+
+def test_more_risers_than_a_stair_without_a_turn_may_have_is_not_sure():
+    s = one(flight(40) + arrow())
+    assert s.signs and LONG in s.against and not s.sure

@@ -1,6 +1,6 @@
 """Stairs on one floor plan, found by their treads: a run of drawn lines where the step from one to the next repeats, then round a corner about the
-tread's inner end. Plain geometry in metres, y up, no AI. What a stair opens in the floor is `stair_offer.py`'s
-(design: architecture/design/bim-reader-job.md, "Stairs and their openings").
+tread's inner end. Plain geometry in metres, y up, no AI. Tried and not in use (W1.320). What a stair opens in the
+floor is designed, not built (design: architecture/design/bim-reader-job.md, "Stairs and their openings").
 """
 from __future__ import annotations
 
@@ -616,14 +616,23 @@ def _arrow(s: Stair, drawn: Sequence[Line]) -> bool:
 
 
 def _numbered(s: Stair, here: Sequence[Word]) -> bool:
-    """Three whole numbers one after the other, printed on treads one after the other."""
-    at: dict[int, set[int]] = {}
+    """Three whole numbers one after the other, printed one tread after the other."""
+    at: dict[int, list[float]] = {}
     for w in here:
         if re.fullmatch(r"\d{1,2}", w.text.strip()):
-            near = min(range(len(s.treads)), key=lambda i: g.distance_to_segment(w.at, s.treads[i]))
-            for i in (near - 1, near, near + 1):
-                at.setdefault(int(w.text), set()).add(i)
-    return any(all(i + way * k in at.get(n + k, ()) for k in (1, 2)) for n, spots in at.items() for i in spots for way in (1, -1))
+            at.setdefault(int(w.text), []).append(_place(s, w.at))
+    return any(0.5 <= (b - a) * way <= 1.5 and 0.5 <= (c - b) * way <= 1.5
+               for n in at for a in at[n] for b in at.get(n + 1, ()) for c in at.get(n + 2, ()) for way in (1, -1))
+
+
+def _place(s: Stair, p: Pt) -> float:
+    """How far along the stair a point is, counted in treads: 2.5 is halfway from the third line to the fourth."""
+    i = min(range(len(s.treads)), key=lambda k: g.distance_to_segment(p, s.treads[k]))
+    t = s.treads[i]
+    off = g.dot(g.sub(p, t[0]), _ahead(t))
+    j = min(max(i + (1 if off > 0 else -1), 0), len(s.treads) - 1)
+    going = math.dist(g.midpoint(*t), g.midpoint(*s.treads[j])) if j != i else GOING_M[0]
+    return i + max(-0.5, min(0.5, off / going))
 
 
 def _against(s: Stair, sheet: _Sheet) -> tuple[str, ...]:
