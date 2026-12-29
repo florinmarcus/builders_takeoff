@@ -114,7 +114,7 @@ becomes a question.
 | W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | done (29 Dec): PR #243 |
 | W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
 | W1.335 | The scale of each drawing on a sheet, proved on its own lines ([brief](briefs/W1.335.md)) | developer | written (29 Dec); marks (a), (b) and (e) missed, [the numbers](../architecture/design/bim-reader-job.md#page-scale); Florin decides the merge |
-| W1.350 | A person's answer on the scale wins over doors and a house's size ([brief](briefs/W1.350.md)) | developer | written, local only (29 Dec): waits for W1.335 (PR #254) |
+| W1.350 | A person's answer on the scale wins over the doors ([brief](briefs/W1.350.md)) | developer | written, local only (29 Dec): waits for W1.335 (PR #254) |
 | W1.329 | The six steps say where we are | manager | done (29 Dec): PR #241 |
 | W1.330 | The roof, third way: join the pieces of a side, an id for every line, the pitch off any sheet (P354, P355) | developer | stopped (29 Dec) at two "fix first", on one design page; two of its own marks missed, so every roof stays assumed; W1.341 brings it in |
 | W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |

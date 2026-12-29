@@ -230,19 +230,42 @@ def test_every_question_can_be_answered_by_the_settings(tmp_path, sheet, says):
     assert scale_on(sheet(), tmp_path, kind="elevation").scale is None
     got = scale_on(sheet(), tmp_path, kind="elevation", told=50)
     assert (got.scale, got.known) == (50, "given") and "; " in got.how and says in got.how and "not checked" in got.how, got.how
-
+    assert scale_on(sheet(), tmp_path, kind="elevation", told=1250).scale is None
 
 def by_a_person(got, scale, *doubts):
     assert (got.scale, got.known) == (scale, "given") and "; " in got.how and all(d in got.how for d in doubts), got.how
 
 
-def test_a_persons_answer_wins_over_doors_and_a_houses_size_and_the_doubt_stands_beside_it(tmp_path):         # W1.350: a loft was refused for good
+def test_a_persons_answer_wins_over_doors_and_the_doubt_stands_beside_it(tmp_path):         # W1.350: a loft was refused for good
     def loft():
         return Sheet().house(60, 70, 50, doors=4).words(360, 260, "1:100").words(360, 280, "1:20")
     by_a_person(scale_on(loft(), tmp_path, pick="S1"), 100, "doors would be", "S1")
     by_a_person(scale_on(loft(), tmp_path, told=100), 100, "doors would be")
-    by_a_person(scale_on(Sheet().house(60, 70, 50), tmp_path, told=1250), 1250, "310.0 m long")
-    by_a_person(scale_on(Sheet().house(60, 70, 50).words(360, 260, "1:125").words(360, 280, "1:50"), tmp_path, kind="elevation", pick="S1"), 125, "m high")
+
+
+@pytest.mark.parametrize("words, kind, answer, scale, says", [
+    ((), "floor plan", {"told": 1250}, 1250, "310.0 m long"),                                  # a slip of the pen, nothing printed
+    (("1:1250", "1:50"), "floor plan", {"pick": "S1"}, 1250, "310.0 m long"),                  # the location plan's
+    (("1:125", "1:50"), "elevation", {"pick": "S1"}, 125, "m high"),
+    (("1:125",), "elevation", {"told": 1250}, 1250, "m long")])                                # and the printed one is no better
+def test_a_size_no_house_has_is_asked_about_once_more_and_sure_ends_it(tmp_path, words, kind, answer, scale, says):
+    def sheet():
+        s = Sheet().house(60, 70, 50)
+        for i, w in enumerate(words):
+            s.words(360, 260 + 15 * i, w)
+        return s
+    got = scale_on(sheet(), tmp_path, kind=kind, **answer)
+    assert got.scale is None and says in got.how and '"scale_sure": true' in got.how, got.how
+    by_a_person(scale_on(sheet(), tmp_path, kind=kind, sure=True, **answer), scale, says)
+
+
+def test_doors_and_the_printed_scale_together_ask_once_more(tmp_path):                         # the printed scale is no house's, and the person's no door's
+    def sheet():
+        return Sheet().house(60, 70, 50, doors=4).words(360, 280, "1:1250")
+    got = scale_on(sheet(), tmp_path, told=100)
+    assert got.scale is None and '"scale_sure": true' in got.how and "1:1250" in got.how, got.how
+    by_a_person(scale_on(sheet(), tmp_path, told=100, sure=True), 100, "doors would be", "1:1250")
+    by_a_person(scale_on(sheet(), tmp_path, told=50), 50, "1:1250")
 
 
 @pytest.mark.parametrize("answer", [{"told": 100}, {"pick": "S1"}])
