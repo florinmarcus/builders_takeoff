@@ -330,7 +330,8 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
         out[i], one = None, next(iter(heights)) if flat and len(heights) == 1 else None
         if one and blank:                                     # one side must be known whole; a door taller than its ceiling says that the wall goes higher
             whole = {x[0] for x in known} - {x[0] for x in blank}
-            one = one if whole and tall.get(i, 0.0) <= one + rules.OPENING_FIT_M + rules.EPS else None
+            other = any(word not in (*FLAT, "none") or n not in (None, one) for x in beside for word, n in _parts(r, h.asks, highs, x[1]))
+            one = one if whole and not other and tall.get(i, 0.0) <= one + rules.OPENING_FIT_M + rules.EPS else None
         if one:
             words = f"{pl.wall_group(_thick(w))}, between {_called(blank)} with no height, and {_called(known)}, {one:.3f} m" if blank else ""
             out[i] = one, tuple(dict.fromkeys(y.source for *_, y in known)), words
@@ -349,6 +350,12 @@ def _thick(w: dict) -> float:
 def _called(beside: Iterable[Sequence]) -> str:
     """The rooms on a side of a wall, by the names read."""
     return " and ".join(dict.fromkeys(" + ".join(x["names"]) or "a space with no name" for _, x, *_ in beside))
+
+
+def _parts(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height], room: dict) -> list[tuple[str, float | None]]:
+    """The ceiling and the height of each room that a space found again without a wall is made of; the space itself does not say where they differ."""
+    old = replace(r, answers={**r.answers, "rooms": room.get("parts", {})})
+    return [(_ceiling(old, asks, p)[0], y.number if (y := highs.get(_region(x))) else None) for p, x in room.get("parts", {}).items()]
 
 
 def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | None]:

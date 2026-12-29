@@ -145,6 +145,7 @@ flowchart TD
 - **One side known** (W1.364, [ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed): the rooms along one side all have one flat height, and a room on the other has none (a hall open above, a
   garage, a cupboard, a space with no name). The wall takes that height, assumed, with a question that names its group, both sides and the height. The room with none keeps no lining. A side known only in part is not known. A door in the wall more than 10 mm taller than that
   ceiling shows that the wall goes higher: it waits, and the door keeps its size.
+  A space found again [without a false wall](questions.md#a-wall-that-is-none) speaks with each of its parts: one that slopes or has another height makes the wall wait.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
 - **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall is counted, asked about, and
@@ -153,7 +154,8 @@ flowchart TD
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
 - **Known limits**: windows and outside doors are read ([W1.318](bim-reader-job.md#outside-openings), `proto/w1232/openings.py`) but not yet taken off here (P412), so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling, and those of a cupboard under a stair, go to the ceiling (P344);
-  a room found and not held says nothing, so the wall beside it goes by its other side.
+  a room found and not held says nothing, so the wall beside it goes by its other side; **a slope makes a wall wait only where it reaches the list**: the heights step hands its slopes on for one house only
+  ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)), so on any other the wall under a sloping room takes the other side's flat height, assumed and asked, 65 m on the 17 known readings (P683).
 
 <a id="read-by-eye-from-another-sheet"></a>
 
