@@ -254,7 +254,7 @@ def test_check6_refuses_faces_2_degrees_apart():
     assert r.numbers["angle_deg"] == pytest.approx(2.0, abs=0.01)
 
 
-UNEVEN = "slightly uneven"
+UNEVEN = "Slightly uneven"
 
 
 def tapered(t0, t1, y=0.0, **more):
