@@ -3,6 +3,7 @@ walls" and "The loop that stops us going in circles"). Named after the cause, ne
 before its fix. Drawn as the drawing reader's own input (`SheetVectors`, paper mm at 1:50), no PyMuPDF.
 """
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -136,7 +137,7 @@ def test_walls_drawn_as_a_picture_are_found(tmp_path):
     page.insert_text((40 * k, 40 * k), "SCALE 1:50", fontsize=9)
     page.draw_line((40 * k, 270 * k), (240 * k, 270 * k), width=0.3)
     doc.save(tmp_path / "picture.pdf")
-    found = candidates_of(read_vectors(tmp_path / "picture.pdf"), "00")
+    found = candidates_of(replace(read_vectors(tmp_path / "picture.pdf"), scale=(50, "drawn")), "00")
     if len(found.candidates) != 4:
         pytest.xfail("walls in a picture: own brief (W1.173 diagnosis); no vector finder can see them")
     assert len(found.candidates) == 4

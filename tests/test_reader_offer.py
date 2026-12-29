@@ -197,7 +197,7 @@ def test_no_title_is_a_question_never_a_made_up_name():
     from bim.reader.offer import NO_TITLE
     from bim.reader.sheet_vectors import SheetVectors
     from bim.reader.wall_faces import candidates_of
-    found = candidates_of(SheetVectors([], [], [], ["SCALE 1:50"], ""), "00")
+    found = candidates_of(SheetVectors([], [], [], ["SCALE 1:50"], "", (50, "drawn")), "00")
     assert found.problem == NO_TITLE and found.candidates == []
 
 

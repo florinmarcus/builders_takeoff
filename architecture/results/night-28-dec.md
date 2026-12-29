@@ -165,7 +165,7 @@ The 5 mm rule is ADR 0094's D17, so a change of it is Florin's.
 ### Two pieces that came out of these runs (W1.310, W1.309)
 
 - **W1.310, on main (PR #231):** code lays the paper size a sheet prints beside the page's own. Another paper: the run stops with a question, before anything is measured. On 25 sheets it stopped 1, the half-size one, and
-  none falsely; the six known houses come out as before. Only the way that reads rooms checks it, not the other callers (P369). 5 of the 25 sheets print no paper size, and there the list says "not checked".
+  none falsely; the six known houses come out as before. Only the way that reads rooms checks it, not the other callers (done since: W1.335). 5 of the 25 sheets print no paper size, and there the list says "not checked".
 - **W1.309, PR #232: one mark missed, accepted by Florin (29 Dec).** An answer of the AI that code refuses is asked for once more, with the reason (P362). It works, and every mark on that holds. The mark on size does
   not: 43 lines added, at most 25 allowed; 34 lines were taken out. **Not tested:** whether the AI answers right the second time.
 
