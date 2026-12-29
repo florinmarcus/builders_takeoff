@@ -307,6 +307,8 @@ def test_a_rooflight_in_dashes_at_a_stairs_end_is_no_riser():
 def test_the_box_round_a_text_on_a_flight_is_no_tile_grid():
     box = [((0.33, 0.1), (0.33, 1.6)), ((0.46, 0.1), (0.46, 1.6))]
     assert one(flight(7), [Word("UP", (0.4, 0.4))]).sure and GRID not in one(flight(7) + box).against
+
+
 def test_numbers_all_printed_on_one_tread_are_no_step_numbers():
     s = one(flight(), [Word(str(n), (0.2 * n, 1.1)) for n in (1, 2, 3)])
     assert NUMBERS not in s.signs and not s.sure
@@ -315,3 +317,20 @@ def test_numbers_all_printed_on_one_tread_are_no_step_numbers():
 def test_more_risers_than_a_stair_without_a_turn_may_have_is_not_sure():
     s = one(flight(40) + arrow())
     assert s.signs and LONG in s.against and not s.sure
+
+
+def test_winders_whose_ends_lie_on_a_round_wall_take_an_arc():
+    # the same corner as above, closed by a quarter circle about the post and not by a square corner
+    r = 0.95
+    round_ends = [((r0 * math.cos(a), 1 + r0 * math.sin(a)), (r * math.cos(a), 1 + r * math.sin(a))) for r0, a in ((0.05, math.radians(x)) for x in (30, 60))]
+    s = one(flight(5, 0.25, r, rails=False) + round_ends + side_flight(5, 0.25, r, (0, 1.0)))
+    assert s.area == pytest.approx(2 * 1.0 * r + math.pi * r * r / 4, rel=0.01)
+    assert s.area < 2 * 1.0 * r + 0.9 * r * r
+
+
+def test_a_landing_does_not_follow_a_winder():
+    # a line turned 25 degrees, then a flight turned 65 on from it in one step, its first riser 0.1 m back: a landing leaves from the flight, not from that line
+    c, w = math.cos(math.radians(25)), math.sin(math.radians(25))
+    winder = ((0.05 * c, 1 + 0.05 * w), (0.95 * c, 1 + 0.95 * w))
+    s = max(find(flight(5, 0.25, 0.95, rails=False) + [winder] + side_flight(5, 0.25, 0.95, (-0.1, 1.1))), key=lambda s: len(s.treads))
+    assert len(s.treads) == 10 and not any(a.kind == b.kind == "turn" for a, b in pairwise(s.steps))

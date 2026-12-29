@@ -96,6 +96,7 @@ becomes a question.
 | W1.310 | A printed scale holds for the paper it is printed for ([brief](briefs/W1.310.md)) | developer | done (29 Dec): PR #231 |
 | W1.311 | How we measure, on one page beside NRM 2; a "do not scale" sheet is measured (ADR 0134) ([brief](briefs/W1.311.md)) | developer | this change (29 Dec) |
 | W1.316 | The door schedule's printed sizes are read with words beside them, or under a heading we do not know ([brief](briefs/W1.316.md)) | developer | written (29 Dec): waits for the manager's run on the real schedules |
-| W1.320 | Find the stair and its opening on a plan ([brief](briefs/W1.320.md)) | developer | stopped (29 Dec): the mark on outlines missed twice (12 of 18), no PR; P430 |
+| W1.320 | Find the stair and its opening on a plan ([brief](briefs/W1.320.md)) | developer | stopped (29 Dec): the mark on outlines missed twice (12 of 18), no PR; carried on in W1.326 |
+| W1.326 | Stairs, second way: code finds the stair, the AI says by id what its lines are, code measures (ADR 0143) ([brief](briefs/W1.326.md)) | developer | written (29 Dec): all four marks hold in two readings on five known houses, [the numbers](../architecture/results/inside.md#result-of-the-stairs); waits for the manager, then a test on new houses (P430) |
 | W1.313 | Holes in floors and ceilings by NRM 2: a stair, a lift, a void (ADR 0137) ([brief](briefs/W1.313.md)) | developer | done (29 Dec): PR #236 |
 | W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | done (29 Dec): PR #235 |

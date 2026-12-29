@@ -1,6 +1,6 @@
 """Stairs on one floor plan, found by their treads: a run of drawn lines where the step from one to the next repeats, then round a corner about the
-tread's inner end. Plain geometry in metres, y up, no AI. Tried and not in use (W1.320). What a stair opens in the
-floor is designed, not built (design: architecture/design/bim-reader-job.md, "Stairs and their openings").
+tread's inner end. Plain geometry in metres, y up, no AI (W1.320). By itself its outlines were not good enough: `stair_labels.py` measures the lines the AI
+names, and uses the places, the signs and the outline from here (design: architecture/design/bim-reader-job.md, "Stairs and their openings").
 """
 from __future__ import annotations
 
@@ -193,8 +193,9 @@ def _string_between(gap: Line, sheet: _Sheet) -> bool:
 
 # ---- a flight: the step repeats ------------------------------------------------------------------------------
 
-def _runs(sheet: _Sheet) -> list[list[Line]]:
-    """Every longest run of treads: each pair of lines that could be a going, and on from it both ways for as long as the step repeats."""
+def _runs(sheet: _Sheet, short: bool = False) -> list[list[Line]]:
+    """Every longest run of treads: each pair of lines that could be a going, and on from it both ways for as long as the step repeats. `short`: the first
+    goings may have a line cut short in them too, for a look at where a stair may stand."""
     some = [s for s, n in zip(sheet.lines, sheet.long, strict=True) if WIDE_M[0] <= n <= WIDE_M[1]]
     cells: dict[tuple[int, int], list[int]] = {}
     for i, s in enumerate(some):
@@ -208,8 +209,8 @@ def _runs(sheet: _Sheet) -> list[list[Line]]:
         for j in (j for x in range(-2, 3) for y in range(-2, 3) for j in cells.get((c[0] + x, c[1] + y), ()) if j > i):
             if (i, j) in used or not (pair := _pair(s, some[j])):
                 continue
-            run = _on(pair, sheet)
-            run = _turned(_on(_turned(run), sheet))
+            run = _on(pair, sheet, short=short)
+            run = _turned(_on(_turned(run), sheet, short=short))
             if len(run) > GOINGS:
                 out.append(run)
                 keys = [_nearest(t, some, cells) for t in run]
@@ -243,7 +244,7 @@ def _turned(run: Sequence[Line]) -> list[Line]:
     return [(t[1], t[0]) for t in reversed(run)]
 
 
-def _on(run: Sequence[Line], sheet: _Sheet, first: float | None = None) -> list[Line]:
+def _on(run: Sequence[Line], sheet: _Sheet, first: float | None = None, short: bool = False) -> list[Line]:
     """The run and the treads after it, for as long as the step before repeats. `first`: with one tread only, straight on by this going."""
     run = list(run)
     while len(run) <= 2 * RISERS:
@@ -255,7 +256,7 @@ def _on(run: Sequence[Line], sheet: _Sheet, first: float | None = None) -> list[
             p = tuple((q[0] + v[0] * first, q[1] + v[1] * first) for q in last)
         else:
             break
-        if (got := _there(p, sheet, g.length(last), whole=first is None and len(run) <= GOINGS)) is None:
+        if (got := _there(p, sheet, g.length(last), whole=first is None and not short and len(run) <= GOINGS)) is None:
             break
         run.append(got)
     return run
@@ -583,7 +584,7 @@ def _signs(s: Stair, drawn: Sequence[Line], words: Sequence[Word]) -> tuple[str,
 
 
 def _corner(s: Stair) -> bool:
-    """Two flights, or a flight and two winders, round a corner."""
+    """Two flights, or a flight and three lines that turn on after it: two winders and what follows them."""
     turns = sum(x.kind == "turn" for x in s.steps)
     return len(s.flights) > 1 or turns >= 3
 
