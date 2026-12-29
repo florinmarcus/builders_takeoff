@@ -203,7 +203,7 @@ flowchart LR
   storey has its own origin. It has a basis of its own. Not known: none, and no ceiling changes.
 - **A space with no floor makes a hole itself** (W1.313): `held._open_spaces` offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where it
   surely opens downwards: a space labelled a lift or a void, or a stair on the top storey read. A stair with a storey above may only go up, a shaft may start on its own floor, and
-  where the place below is not found nothing can come off: for those the question stays.
+  where the place below is not found, or the outline itself is a guess (`assumed`), nothing comes off: for those the question stays.
 - **Every hole comes off here, whatever its size.** Which small ones stay in is [the measuring standard's](measuring.md#holes), not the BIM model's.
 - **The room's outline stays whole.** So the floor check, a room's sides and its own ceiling do not change; only its floor area does.
 - **The basis** of the area is the weakest of the outline's and the hole's (for a ceiling, the shift's too).

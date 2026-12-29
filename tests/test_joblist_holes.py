@@ -122,11 +122,20 @@ def test_a_stair_with_a_storey_above_may_only_go_up_and_stays_a_question():
     assert OPEN in get(listed(held), G, li.CEILING, "Garage").questions
 
 
-def test_a_space_whose_side_is_a_guess_leaves_the_ceiling_under_it_a_question():
-    u = upstairs("void", outline_basis="assumed")
+@pytest.mark.parametrize(("room", "under", "m2"), [("R1", BIG, 25.59), ("R2", "Garage", 17.4)])       # over all of the big room; over part of the garage
+def test_a_space_whose_outline_is_a_guess_takes_nothing_off_and_stays_a_question(room, under, m2):
+    u = upstairs("void")
+    if room == "R1":
+        u = d.upper()
+        u["rooms"]["R1"] |= {"is": "void", "ceiling": "none", "names": []}
+        u["names_read"] = u["names_read"][1:]
+    else:                                                     # its north side is a line our code drew, 2 m short of the wall
+        u["rooms"]["R2"]["loops"] = [d.loop(((5.1, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 4.0), "assumed", "X1", None), ((5.1, 4.0), "wall", "P", "b"))]
+        u["rooms"]["R2"]["outline_m2"] = 11.6
+    u["rooms"][room]["outline_basis"] = "assumed"
     held = two(u)
-    hole, = held.model.holes.values()
-    assert hole.basis is Basis.ASSUMED and hole.question
+    x = get(listed(held), G, li.CEILING, under)
+    assert not held.model.holes and x.quantity == pytest.approx(m2) and OPEN in x.questions
 
 
 # ---- only a word, and the answers ---------------------------------------------------------------------------

@@ -466,11 +466,11 @@ def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
 
 def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
     """A space with no floor is a hole over the storey below, by its own outline. Only where the storey below surely opens into it: a lift, a void, or a stair on the top
-    storey. A stair with a storey above may only go up, and a shaft may start here: those, and one with no known place below, stay a question."""
+    storey. A stair with a storey above may only go up, and a shaft may start here: those, one with no known place below, and one whose outline is a guess, stay a question."""
     m, shift = h.model, pl.shift_down(h.model, r.storey, low.storey)
     for i, x in r.answers["rooms"].items():
         room = m.rooms.get(h.ids.get((r.storey, i), ""))
-        if shift is None or room is None or room.ceiling != "none" or not (x["is"] in ("lift", "void") or (x["is"] == "stair" and top)):
+        if shift is None or room is None or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or not (x["is"] in ("lift", "void") or (x["is"] == "stair" and top)):
             continue
         if m.add_hole(HoleIn(r.storey, tuple(room.points[0]), room.source, room.outline_basis, room.outline_question, Under(low.storey, shift, Basis.CALCULATED))).accepted:
             h.open_up.remove((r.storey, room.id, None))

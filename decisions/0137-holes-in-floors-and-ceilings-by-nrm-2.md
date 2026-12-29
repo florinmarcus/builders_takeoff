@@ -19,7 +19,7 @@ The list took every hole it knew off, however small, and asked whether the floor
 
 1. One rule for stairs, lifts and voids, on floors and ceilings: a hole of 1 m2 or less inside the area stays in; a larger one, or one at the edge, comes off.
 2. The rule lives in `bim/joblist/nrm.py` and is handed to the list. The BIM model and the plain quantities do not know it.
-3. A space with no floor whose outline is known opens the ceiling under it, with no question, where it surely opens downwards: a lift, a void, or a stair on the top storey read.
+3. A space with no floor whose outline is known, not guessed, opens the ceiling under it, with no question, where it surely opens downwards: a lift, a void, or a stair on the top storey read.
 4. No outline and no size: the number stays, with its doubt and the reason. An answer "there is a hole" does not make it sure.
 5. Our readings, where the standard's words leave it open: "at the edge" is within 10 mm of a side of the room; a hole over two rooms is judged by its whole size, and is at the edge of both.
 
