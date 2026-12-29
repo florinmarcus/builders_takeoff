@@ -40,6 +40,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
+| where the outside wall stops: taken to the ceiling, all of it or a stretch (W1.363) | no level above was read; an extension with one storey | both areas of the storey's outside walls |
+| an outside wall with no height; windows, which nobody handed us | | both areas; the net one |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
@@ -89,6 +91,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them |
 | Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
+| Outside walls, area, two lines | [the outer face x the height](#outside-wall-area): openings left in; and less them |
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
@@ -144,6 +147,46 @@ flowchart TD
 - **Known limits**: windows and outside doors are read ([W1.318](bim-reader-job.md#outside-openings), `proto/w1232/openings.py`) but not yet taken off here (P412), so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling stop at the ceiling (P344);
   a room found and not held says nothing, so the wall beside it goes by its other side.
 
+<a id="outside-wall-area"></a>
+
+## The area of the outside walls (W1.363)
+
+Two lines a storey: with the openings left in, and less them. The height is a wall's, or a stretch of one, never a storey's. This shows where it comes from: the first that is there.
+
+```mermaid
+flowchart TD
+    a{"the walls' own top<br/>read on a sheet?"} -- yes --> own["floor to that top"]
+    a -- no --> b{"does the storey above stand<br/>over this stretch, by the<br/>two storeys' outlines?"}
+    b -- yes --> f{"floor to floor read, or this<br/>storey's level and the next one's<br/>on one sheet?"}
+    f -- yes --> ff["floor to floor"]
+    f -- no --> c
+    b -- "no; or their places on<br/>each other are not known" --> c{"floor to ceiling given for<br/>the rooms beside the wall?"}
+    c -- yes --> ce["the highest of them,<br/>assumed"]
+    c -- no --> none["this wall waits; with no<br/>wall left: no line"]
+    ce --> ask["one question a storey: where does<br/>the outside wall stop, at the plate,<br/>the soffit or the parapet?"]
+    ask --> area
+    ff --> area["length x height, stretch by stretch"]
+    own --> area
+    area --> g["gross"]
+    area --> n{"every opening held in<br/>it has its size?"}
+    n -- yes --> net["net: less them"]
+    n -- no --> wait["no net line; the gross line says<br/>how many openings it waits for, and which"]
+```
+
+- **Length.** The ring closes: each wall on its [outer face](bim-model.md#the-outer-face-w1331), corner to corner; they add up to the length round the outside. It does not: each wall along its middle, added up, assumed, with the question the
+  lengths have already. That is the usual case: on over half of the real floors read the ring is open. Both lines say how many metres, by height.
+- **Which stretch.** `places.bare` walks each face of the wall and looks for a wall or a room of the storey above, up to 0.3 m to either side; the edge is found to the millimetre. A stretch without one that is shorter than the wall is thick is only a corner, and goes with the rest.
+  The BIM model holds one height a wall. A wall with two stretches is held to the floor above, and what stops lower is in `Held.steps`, worked out from the same two outlines (`qty.Step`).
+- **Levels of two sheets are never subtracted**: each drawing may count from its own zero. A height from floor to floor under 2.0 or over 6.0 m is not used, and said.
+- **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used.
+- **A door taller than the height we have** says that the height is wrong for its wall: that wall waits, and the door keeps its size.
+- **Gables are never guessed.** The lines say that no gable above that height is in them; a wall the BIM model holds as a gable is left out by name, with its length.
+- **A wall that waits** is said on both lines, in metres, with a doubt: "at least", never the whole.
+- **Windows** are not handed to the list yet (P412). Those held come off; the net line always carries the doubt that others may be there. So today no net line is clear.
+- **No height at all**: no line, no new question; "not measured" names the storey.
+- **What the two lines do not know**: what the wall is made of; its foot below the floor, down to the ground line (P350); a projection (P463).
+- **Where:** `held._outside_heights`, `places.bare`, `lines.outside_areas`, `quantities.outer_wall_areas` and, for a ring that is open, `quantities.open_wall_areas`.
+
 <a id="read-by-eye-from-another-sheet"></a>
 
 ## Read by eye from another sheet
@@ -152,7 +195,7 @@ What a look at another sheet finds goes in through the validator as `Basis.BY_EY
 was seen. It is a known exception to principle 3. **Storey and room heights: allowed by Florin on any house** ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **The rest (holes, bays, ceilings,
 levels): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
 
-`Level`: a storey's floor level. `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
+`Level`: a storey's floor level. `Rise`: its printed height from floor to floor. `Top`: [the outside walls' own height](#outside-wall-area). `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.
 
 <a id="questions-put-to-the-estimator"></a>
@@ -208,7 +251,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_outside.py`: the area of the outside walls. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 

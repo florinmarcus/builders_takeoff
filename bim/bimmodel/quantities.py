@@ -7,7 +7,7 @@ Each answer is a `Value`: `calculated` from answered numbers; `assumed` (with th
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 
 from bim.bimmodel import geometry as g
@@ -179,6 +179,7 @@ class OuterWall:
     gross: Value                        # missing for a gable: no rectangle
     deducted: Value                     # openings held, as far as they lie on this face
     net: Value
+    lower: float = 0.0                  # metres of it that stop at another height: its `Step`
 
 
 @dataclass(frozen=True)
@@ -192,10 +193,24 @@ class OuterTotals:
     sources: tuple[Source, ...]
 
 
-def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
+@dataclass(frozen=True)
+class Step:
+    """The part of a wall that stops at another height than the wall's own: how long it is on face a and on face b, metres, and that height, from the wall's foot."""
+    bare: tuple[float, float]
+    height: Value
+
+
+def _stepped(length: Value, height: Value, step: Step | None, bare: float = 0.0) -> Value:
+    """Length x height, but for the stretch that stops elsewhere."""
+    if step is None:
+        return _of([length, height], lambda: length.number * height.number)
+    return _of([length, height, step.height], lambda: length.number * height.number + min(bare, length.number) * (step.height.number - height.number))
+
+
+def outer_wall_areas(model: BimModel, storey: str, steps: Mapping[str, Step] | None = None) -> OuterTotals:
     """Each outside wall's outer face: length along the outside x foot to where the wall stops, less its openings. A top or a foot
-    nobody read, and a gable, leave the wall out by name. An open storey raises KeyError."""
-    loop, walls = model.loop(storey), model.walls
+    nobody read, and a gable, leave the wall out by name. `steps`: walls of which a stretch stops at another height. An open storey raises KeyError."""
+    loop, walls, steps = model.loop(storey), model.walls, steps or {}
     # a thickness given but not read: the measured one finds the other corners only, and every length it touches is missing
     ids, thick = [i for _, i in loop], {i: walls[i].thickness if t is None else t for i, t in _thick(walls, loop).items()}
     corners = _outer(loop, thick)
@@ -207,20 +222,41 @@ def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
         length = _of([v for x in (wid, prev, nxt) for v in (*_faces(walls[x]), walls[x].thickness_value)], lambda long=long: long)
         w, height, middle = walls[wid], face_height(model, wid), g.midpoint(start, end)
         side = min((0, 1), key=lambda k, w=w, middle=middle: math.dist(middle, g.midpoint(*(w.face_a, w.face_b)[k])))
+        step = steps.get(wid)
+        lower = min(step.bare[side], long) if step else 0.0
         if w.spans == "gable":
             area = off = left = Value(None, Basis.MISSING)
             why = lack = "a gable: no rectangle; " + ("its length is not known" if length.number is None else f"{long:.2f} m of wall under it")
         else:
-            area = _of([length, height], lambda length=length, height=height: length.number * height.number)
+            area = _stepped(length, height, step, lower)
             off = wall_areas(model, wid).deducted[side]
             left = _of([area, off], lambda area=area, off=off: max(0.0, area.number - off.number))
             why = "its top or its foot is not read" if length.number is not None else "its thickness, or that of a wall beside it, is not read"
             lack = why if area.number is None else "an opening with no size"
-        out.append(OuterWall(wid, (w.face_a, w.face_b)[side], length, height, area, off, left))
+        out.append(OuterWall(wid, (w.face_a, w.face_b)[side], length, height, area, off, left, lower))
         gross.append((wid, area, why))
         net.append((wid, left, lack))
     return OuterTotals(storey, tuple(out), outer_girth(model, storey), _cover(gross), _cover(net),
                        _unique([s for i in ids for s in (walls[i].source, *(o.source for o in model.openings.values() if o.wall == i))]))
+
+
+def open_wall_areas(model: BimModel, ids: Iterable[str], steps: Mapping[str, Step] | None = None) -> tuple[Covered, Covered]:
+    """Gross and net of outside walls that make no closed loop: each along its middle x foot to where it stops. What has no number is left out by name."""
+    gross, net = [], []
+    for wid in _held_walls(model, ids):
+        w = model.walls[wid]
+        if w.spans == "gable":
+            area = left = Value(None, Basis.MISSING)
+            why = lack = f"a gable: no rectangle; {w.length:.2f} m of wall under it"
+        else:
+            of, step = total_wall_areas(model, [wid]), (steps or {}).get(wid)
+            area = of.gross if step is None else _stepped(Value(w.length, of.gross.basis, of.gross.question), face_height(model, wid), step, sum(step.bare) / 2)
+            left = _of([area, of.deducted], lambda area=area, of=of: max(0.0, area.number - of.deducted.number))
+            why = "its top or its foot is not read"
+            lack = why if area.number is None else "an opening with no size"
+        gross.append((wid, area, why))
+        net.append((wid, left, lack))
+    return _cover(gross), _cover(net)
 
 
 # ---- partitions by type (W1.228) ----------------------------------------------------------------------------
@@ -543,6 +579,6 @@ def _outer(loop, thick: dict[str, float]) -> list[tuple[Pt, Pt]]:
     return pts
 
 
-__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
-           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "Step", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
+           "open_wall_areas", "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
            "wall_height"]

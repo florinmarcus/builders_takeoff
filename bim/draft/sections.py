@@ -36,6 +36,8 @@ ITEMS = {                                 # in the order they stand inside a sec
     li.INSIDE_WALL: Place("Inside walls, length", None, MADE_OF),
     li.OUTSIDE_WALL: Place("Outside walls, length along the middle", None, OUTSIDE),
     li.ROUND: Place("Outside walls, length round the outside", None, OUTSIDE),
+    li.OUTSIDE_GROSS: Place("Outside walls, area of the outside, openings left in", None, OUTSIDE + SAME_WALLS),
+    li.OUTSIDE_NET: Place("Outside walls, area of the outside, less their openings", None, OUTSIDE + SAME_WALLS),
     li.PERIMETER: Place("Skirting, length, less the doors", None, "22 if it is timber, else 28: what it is made of was not read."),
 }
 

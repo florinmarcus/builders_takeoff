@@ -136,7 +136,7 @@ height at the drawing's scale, and is not built (P470).
 
 `hand_on.py` writes, a storey: `by_eye`, the "height" items that [HOUSE.json](quantities.md#read-by-eye-from-another-sheet) takes, so the list needs no change; and beside them, in lists
 of their own, `ceilings` (sloping or stepped) and `levels` (floor level, floor to floor). Those two are allowed on one house only
-([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)), so nobody puts them in the list by accident. The outside walls' top (W1.331) may read `levels`.
+([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)), so nobody puts them in the list by accident. The list takes `levels` for one thing: [how high the outside walls go](quantities.md#outside-wall-area) (W1.363, [ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)).
 
 - A room goes by its printed name; two rooms of one name by a place in each, metres on the storey's plan.
 - **An assumed height** stands in a list of its own, `assumed`, not in `by_eye`: the list has no way to hold it as one, and would take it as read.

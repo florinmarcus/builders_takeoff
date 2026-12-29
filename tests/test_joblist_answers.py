@@ -65,7 +65,7 @@ def test_every_kind_says_who_can_answer_it_and_every_kind_that_is_asked_has_its_
         assert {c.does for c in choices} <= set(qs.THEN)
 
 
-@pytest.mark.parametrize(("kind", "need"), [("level", "Storey heights, and the area of the outside walls (brick, block, cladding)"), ("stair", "Stairs, balustrades, lift")])
+@pytest.mark.parametrize(("kind", "need"), [("level", "Outside walls, area (brick, block, cladding)"), ("stair", "Stairs, balustrades, lift")])
 def test_what_is_ours_to_build_is_never_asked_and_stands_on_the_not_measured_page(kind, need):
     a = d.upper()
     a["rooms"]["R1"]["ceiling"] = "none"

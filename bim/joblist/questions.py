@@ -74,6 +74,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
+    "outside_top": ("Where do the outside walls stop at the top?", (C("so", "As high as we took them", SETTLES), C("plate", "At the wall plate or the soffit, and that is another height"), C("parapet", "At a parapet"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
     "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
@@ -125,7 +126,7 @@ def bare(words: str) -> str:
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top")                        # or of a storey
 
 
 def pick(options: Sequence[Choice], key: str) -> Choice:

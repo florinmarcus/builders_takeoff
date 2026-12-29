@@ -11,7 +11,8 @@ INSIDE_WALL, OUTSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outs
 ROOM_WALLS, WALL_GROSS, WALL_NET = "Room wall area, less its doors", "Inside wall, area of one side, openings left in", "Inside wall, area of one side, less its openings"
 ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND)      # rooms have totals; doors and walls have none
 AREAS = (WALL_GROSS, WALL_NET)
-ANY_WALL, BESIDE = (*WALLS, *AREAS), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
+OUTSIDE_AREAS = (OUTSIDE_GROSS, OUTSIDE_NET) = "Outside wall, area of the outside, openings left in", "Outside wall, area of the outside, less its openings"
+ANY_WALL, BESIDE = (*WALLS, *AREAS, *OUTSIDE_AREAS), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
 A_DOOR = (*DOORS, DOORWAY)                # what a door adds to
 
 
@@ -32,7 +33,7 @@ class Kind:
 K = Kind
 KINDS = {
     # what a thing is, not how much of it there is
-    "level": K("What heights does this storey have? None is given up to the next floor, for its outside walls or for the rooms named here, so those walls have no area. The section drawings may print them.", adds=(ROOM_WALLS,), who=US),
+    "level": K("What heights does this storey have? What is named here has none, so its walls have no area. The section drawings may print them.", adds=(ROOM_WALLS,), who=US),
     "status": K("Is all of this new work? The plan does not say of each wall and door.", who=ESTIMATOR),
     "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room.", who=ESTIMATOR),
     "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL, *AREAS), who=ESTIMATOR),
@@ -69,22 +70,25 @@ KINDS = {
     "unfilled": K("The rooms and walls held on the {} do not fill it: {} m2 inside the outside walls, {} m2 held. A room or a wall is missing, or held twice.", adds=(FLOOR, CEILING), who=US,
                   warns="The floor and ceiling totals of a storey are in doubt."),
     # the walls
-    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND)),
-    "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
+    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND, *OUTSIDE_AREAS)),
+    "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, *OUTSIDE_AREAS, PERIMETER, ROOM_WALLS)),
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those between rooms of one height with a flat ceiling are taken to it. The others wait, with no area: their rooms differ in height, have none, or slope, as far as we know.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
+    "outside_top": K("Where do the outside walls of this storey stop at the top: at the wall plate, the soffit or the parapet? {}", OUTSIDE_AREAS, who=ESTIMATOR),
+    "outside_wait": K("Some outside walls of this storey have no height yet, so they are in no area: none was read beside them, or a door in them is taller than the one we have.", OUTSIDE_AREAS, who=US),
+    "outside_windows": K("Our reading does not look for windows yet. Those we do not hold are still in this area, so it may be too big.", (OUTSIDE_NET,), who=US),
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
-    "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
+    "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND, *OUTSIDE_AREAS)),
     "reader": K(changes=(*ROOM, *ANY_WALL, DOORWAY)),                     # a question of the reading we have no words of our own for: it may change all it is about
     # the doors
-    "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE)),
-    "schedule": K("Please check these doors' sizes: {}.", (*A_DOOR, *BESIDE), who=ESTIMATOR),       # one cause on many doors
-    "way": K("Please check this open way: {}.", BESIDE),
-    "no_width": K("The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured.", (*A_DOOR, *BESIDE)),
+    "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE, OUTSIDE_NET)),
+    "schedule": K("Please check these doors' sizes: {}.", (*A_DOOR, *BESIDE, OUTSIDE_NET), who=ESTIMATOR),       # one cause on many doors
+    "way": K("Please check this open way: {}.", (*BESIDE, OUTSIDE_NET)),
+    "no_width": K("The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured.", (*A_DOOR, *BESIDE, OUTSIDE_NET)),
     "inside_door_lost": K("{}", BESIDE, (INSIDE_DOOR, DOORWAY)),
-    "outside_door_lost": K("{}", BESIDE, (OUTSIDE_DOOR,)),
-    "door_lost": K("{}", BESIDE, A_DOOR),
+    "outside_door_lost": K("{}", BESIDE, (OUTSIDE_DOOR, OUTSIDE_NET)),
+    "door_lost": K("{}", BESIDE, (*A_DOOR, OUTSIDE_NET)),
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
     "wall_out": K("You said that this is no wall, so {} is in no length and no area, and the rooms beside it were found again without it.", ROOM, who=US),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
@@ -149,4 +153,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "OUTSIDE_AREAS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "Doubt", "of_reader", "text", "told"]

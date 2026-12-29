@@ -27,7 +27,7 @@ class NotMeasured:
 
 NOT_FOUND = "Looked for on this storey; nothing was found or could be held."
 PLAN = "The floor plan."
-HEIGHT = "Heights are not on a floor plan, and none is taken for this."
+HEIGHT = "No height was given for these walls: no top of their own, none from floor to floor, and none from floor to ceiling."
 SECTIONS = "The section and elevation drawings."
 NEEDS = (
     Need("Floor area", NOT_FOUND, PLAN, li.FLOOR),
@@ -41,7 +41,7 @@ NEEDS = (
          li.ROUND),
     Need("Inside walls, area", "No height was given for these walls, and the rooms beside them do not have one height and a flat ceiling, as far as we know.", SECTIONS, li.WALL_GROSS),
     Need("Walls of the rooms, area (plaster, tiling, paint)", "No height from floor to ceiling was given, or no flat ceiling is over them.", SECTIONS, li.ROOM_WALLS),
-    Need("Storey heights, and the area of the outside walls (brick, block, cladding)", HEIGHT, SECTIONS),
+    Need("Outside walls, area (brick, block, cladding)", HEIGHT, SECTIONS, li.OUTSIDE_GROSS),
     Need("Windows: count, size, sills, lintels", "Windows are not read yet.", "The window schedule and the window tags on the plan."),
     Need("Door frames, linings, architraves, ironmongery and lintels", "Only the doors are counted.", "The door schedule and the specification."),
     Need("Finishes: floors, walls, ceilings, decoration", "No finish is read against a room.", "The finishes schedule or the specification."),
@@ -96,11 +96,13 @@ def left_out(h: Held) -> list[NotMeasured]:
     for w in (m.walls[i] for d in h.doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
         sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
         wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
+    late = {st: names for st in m.storeys if (got := li.outside_areas(h, st)) and (names := li.unsized_names(h, got.unsized))}
     return [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [
         NotMeasured(li.DOORWAY, st, "The width of no door on this storey was read.", "The door schedule and the plan.") for st in bare] + [
-        NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": these rooms do not give one height and a flat ceiling.", SECTIONS) for st, of in wait.items()]
+        NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": these rooms do not give one height and a flat ceiling.", SECTIONS) for st, of in wait.items()] + [
+        NotMeasured("Outside walls, area less their openings", st, f"It waits for the size of {names}.", "The door and window schedules.") for st, names in late.items()]
 
 
 __all__ = ["NEEDS", "Need", "NotMeasured", "left_out", "not_measured"]

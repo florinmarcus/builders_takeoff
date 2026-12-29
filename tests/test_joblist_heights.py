@@ -25,6 +25,7 @@ SECTION = Source("S-1", 3, 'read by eye: "2400 floor to ceiling"')
 BAND = "60 to 120 mm thick"
 DOOR = d.doors(d.door(1, "P", (5.05, 3.0)))                   # a hole 0.9 x 2.1 m = 1.89 m2 between the kitchen and the garage
 AREAS = (li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET)
+OUTSIDE = (li.OUTSIDE_GROSS, li.OUTSIDE_NET)                  # those: test_joblist_outside.py
 
 
 def high(m, *rooms, walls=False):
@@ -93,7 +94,7 @@ def test_with_no_height_there_is_no_area_and_one_question_a_storey():
 
 def test_a_height_for_one_storey_moves_no_line_of_another_and_none_of_another_kind():
     before, now = (li.lines(house(doors=DOOR, seen_g=seen)) for seen in ((), [high(2.4)]))
-    assert [x for x in now if x.item not in AREAS] == before
+    assert [x for x in now if x.item not in (*AREAS, *OUTSIDE)] == before
     assert {x.storey for x in now if x.item in AREAS} == {G, li.HOUSE}
     total = get(now, li.HOUSE, li.ROOM_WALLS)
     assert total.quantity == pytest.approx(110.94) and total.basis is Basis.ASSUMED and text("level") in total.questions      # the first floor has none yet
