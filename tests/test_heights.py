@@ -333,7 +333,7 @@ def test_a_small_number_that_counts_or_names_is_no_end_of_a_range(words):
     assert says(words, 2.4) == ""
 
 
-@pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "beams", "purlins", "T.O.S.", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
+@pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "beams", "purlins", "T.O.S.", "total rise", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
 def test_every_other_thing_counts_on_either_side_of_the_number(thing):
     texts = (f"ceiling {thing} 2300", f"2.30m ceiling {thing}", f"{thing} 2300 ceiling", f"ceiling 2300 ({thing})", f"ceiling 2300, {thing}", f"{thing}: 2,300 to ceiling", f"15mm board, ceiling 2300 {thing}")
     assert [t for t in texts if "not floor to ceiling" not in says(t, 2.3)] == []
@@ -364,7 +364,9 @@ def test_a_number_keeps_its_own_ceiling_words_beside_another_numbers(words, metr
 
 @pytest.mark.parametrize("beside, wrong", [
     (("FFL to FCL",), ""), (("MIN CEILING HEIGHT",), "limit"), (("FFL to FCL", "MIN"), "limit"), (("U/S of ceiling joists",), "not floor to ceiling"), (("CH 2400", "FLOOR TO FLOOR"), "not floor to ceiling"),
-    (("FFL to FCL", "min headroom"), ""), (("FFL to FCL", "MIN 2000 HEADROOM"), ""), (("ceiling height 2700", "FLOOR TO FLOOR"), "")])
+    (("FFL to FCL", "min headroom"), ""), (("FFL to FCL", "MIN 2000 HEADROOM"), ""), (("ceiling height 2700", "FLOOR TO FLOOR"), "not floor to ceiling"),
+    (("FFL to FFL", "FFL to FCL"), "not floor to ceiling"), (("FFL to FCL", "FFL to FFL"), "not floor to ceiling"), (("FFL to FCL", "ground to first floor"), "not floor to ceiling"),
+    (("FFL to FCL", "3000 FFL to FFL"), ""), (("FFL to FCL", "u/s of joists"), ""), (("total rise",), "not floor to ceiling")])
 def test_the_words_beside_a_number_are_read_by_the_same_rule(beside, wrong):
     """A ceiling word beside clears only where it stands in words that are not denied themselves, and not another number's."""
     got = says("2700", 2.7, beside, "V")

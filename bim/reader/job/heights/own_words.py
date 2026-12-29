@@ -14,8 +14,9 @@ STOREY = r"(?:ground|first|second|third|gf|ff|sf|level(?:\s*\d+)?)(?:\s+floor)?"
 FLOOR_TO_FLOOR = (rf"\b{FLOOR}{LEVEL}[\s-]*to[\s-]+(?:(?!ceil|clg|fcl)[\w/.]+\s+){{0,3}}{FLOOR}"                                          # "floor level to first floor level"
                   rf"|\b(floors?|flr|fl|f\.?f\.?l)(?![a-z])\.?{LEVEL}\s*[-–/]\s*(?:finished\s+)?\1(?![a-z])\.?(?!{LEVEL}\s*(?:to\b|[-–/]))"      # "FFL - FFL", not "ground floor - floor to ceiling"
                   rf"|\b{STOREY}{LEVEL}\s*(?:to|[-–])\s*(?:next\s+)?{STOREY}\b|\bstorey\s+height\b|\bf\s?[2/]\s?f\b")
-OTHER_THING = re.compile(r"\bjoists?\b|\brafters?\b|\bpurlins?\b|\bbeams?\b|\btruss(?:es)?\b|\bs\.?s\.?l\b|\bt\.?o\.?s\b|\bslab\b|\bhead(?:room)?\b|\b(?:wall\s?)?plate\b|\bridge\b|\beaves\b|\bparapet\b"
+OTHER_THING = re.compile(r"\brise\b|\bjoists?\b|\brafters?\b|\bpurlins?\b|\bbeams?\b|\btruss(?:es)?\b|\bs\.?s\.?l\b|\bt\.?o\.?s\b|\bslab\b|\bhead(?:room)?\b|\b(?:wall\s?)?plate\b|\bridge\b|\beaves\b|\bparapet\b"
                          rf"|\b[sc]ill\b|\blintel\b|{FLOOR_TO_FLOOR}", re.IGNORECASE)      # a height with such a word is not floor to ceiling
+ANOTHER_HEIGHT = re.compile(FLOOR_TO_FLOOR, re.IGNORECASE)
 A_FLOOR = re.compile(r"\bf\.?f\.?l\b|\bfinished\s+floor\b", re.IGNORECASE)      # the level of a floor is no ceiling's
 HERE = "#"                                                   # where the number itself stands among its own words
 BEFORE_NUMBER = rf"(?=\s*[\d{HERE}])"
@@ -65,6 +66,8 @@ def denied(x: PrintedNumber, level: bool = False) -> str:
         return _another(x.text)
     if CEILING_WORD.search(x.text):
         return f"the ceiling its text names may be another number's: {x.text!r}"
+    if rival := next((b for b in x.beside if ANOTHER_HEIGHT.search(b) and _is_about(b, x.metres)), ""):      # with a ceiling's label too: nobody can say which is its own
+        return _another(rival)
     if any(_is_about(b, x.metres) and not _limited_in(b, x.metres) and _said(b, x.metres) == "ceiling" for b in x.beside):
         return ""
     return next((_another(b) for b in x.beside if _names_another(b, level) or A_LIMIT.search(_no_minutes(b))), "")
