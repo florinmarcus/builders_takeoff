@@ -1,0 +1,64 @@
+{
+  "tree": "ac24e3480cc946245635ab919607c2bfe5fd0482",
+  "head": "f7f2bb61ee2a658031d3067465491cab8c8e49a8",
+  "base": "6baac29a30d8f6dd2929925c0b5d820b172c6300",
+  "branch": "claude/bim-w1.335",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T21:31:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.360.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/level_finders/dimensions.py",
+        "bim/reader/job/level_finders/numbers.py",
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.9,
+      "tokens": {
+        "input": 126513,
+        "output": 4289
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/rules-register.md",
+        "decisions/0165-two-lengths-pick-among-the-printed-scales.md",
+        "requirements/briefs/W1.360.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.3,
+      "tokens": {
+        "input": 178466,
+        "output": 4351
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 63.3,
+  "tokens": {
+    "input": 304979,
+    "output": 8640
+  }
+}
