@@ -102,6 +102,23 @@ Before that, and before any score, the checker refused an answer the prompt allo
 - **F-011, 4 of 26.** Two spaces have no name on the plan, so no id (P473). The garage: two sheets disagree by 0.39 m, and the question is right. The hall is open to the floor above at its stair: we say "stepped", the
   truth list says flat with a hole (P474; F-009's hall too).
 
+## Brought to main: the last review's findings mended (W1.343)
+
+What was mended: a ceiling word cleared what a number's own words deny ([the rule now](../design/heights.md#whose-words-are-they)); a page was a copy from 81% of the larger page's lines, now 90%. W1.332's session
+settled its saved answers of the last two readings again with the mended code: code only, no new looks.
+
+| What was compared, before and after the mend | Result |
+|---|---|
+| sheets kept, their ids, near copies, on the five houses | the same |
+| the marks above, both readings, every cell | the same: 93 / 94 of 123 sure, 0 wrong called sure |
+| rooms, rests of a storey and levels whose result changed | 0 |
+| the old wrong garage answers, four rounds | each still a question |
+| 297 heights the AI named in seven saved readings | 0 refused before, 0 after |
+| 445 upright dimensions and texts, each as if picked alone as floor to ceiling | the same 242 refused |
+
+**So it shows no harm, not that the rule works.** No number on these houses has a limit, or another number's ceiling word, in a way that matters; no two pages share 81 to 90% of their lines. The rule stands on drawn
+cases alone, and a house not seen is its first real test. The missed mark is as it was: F-011 84.6%, F-012 at most 4%. Not run: sums and levels less levels that no look had picked.
+
 ## Not done
 
 No run on a fresh house; no list run again with these heights, so no gain in wall area is claimed; no person has checked a height.
