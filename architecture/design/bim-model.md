@@ -513,7 +513,7 @@ This shows one add going through the BIM model validator: contract checks, then 
 ```mermaid
 flowchart LR
     reader["a drawing reader<br/>(bim/reader/offer.py)"] -- "StoreyIn / WallIn / DimensionString<br/>geometry in metres + source" --> add["BimModel.add_storey<br/>BimModel.add_wall<br/>BimModel.add_opening<br/>BimModel.add_room<br/>BimModel.add_dimensions"]
-    finder["the rough rooms reading<br/>(proto/w1232): walls, rooms,<br/>inside doors. Windows, outside<br/>doors: no finder yet"] -- "WallIn, RoomIn,<br/>OpeningIn" --> add
+    finder["the rough rooms reading<br/>(proto/w1232): walls, rooms,<br/>inside doors, windows,<br/>outside doors (W1.318)"] -- "WallIn, RoomIn,<br/>OpeningIn" --> add
     add --> contract{"contract checks<br/>source, numbers,<br/>storey added and open<br/>(an opening: its wall held)"}
     contract -- "fails" --> refused["Refused<br/>rule id, numbers,<br/>nearby ids, hint"]
     contract --> rules{"element checks<br/>storey height, stack,<br/>feet of the walls above (storeys)<br/>6, 2, 3, 4, wall height (walls)<br/>fits its wall, no overlap (openings)<br/>7 (dimensions)"}
