@@ -610,6 +610,108 @@ def test_the_run_settles_no_answer_that_was_refused(tmp_path):
     assert not (tmp_path / "heights.json").exists()
 
 
+LEVEL_LESS_LEVEL = "ceiling level less floor level"
+
+
+def from_levels(words, beside=(), rest="", less="S1.L1"):
+    """Both looks work the kitchen's height out from this level, 2.4 m up, less the floor's. It stands in the kitchen, so only its words can make it doubtful."""
+    numbers = {**NUMBERS, "S1.L9": replace(num("S1.L9", 2.4, words, beside), room="Kitchen")}
+    said = both({"K1": pick("S1.L9", less, says=LEVEL_LESS_LEVEL)}, {"RM1": ("flat", "K1"), "RM2": ("none", "")}, rest=rest)
+    return settle("Ground floor", ROOMS, said, numbers)
+
+
+@pytest.mark.parametrize("words", [
+    "Ceiling level 2.400", "FCL 2.400", "Ground floor ceiling 2.400", "Soffit 2.400", "SOFFIT LEVEL +2.400", "U/S of first floor 2.400", "u/s first floor +2.400", "2.400 underside of the floor above", "UNDERSIDE OF ROOF 2.400",
+    "U.S. of roof 2.400", "under side of flat roof 2.400", "2.400 u/s floor over", "u/s ceiling 2.400", "first floor soffit 2.400"])
+def test_a_level_its_words_call_a_ceiling_a_soffit_or_an_underside_is_the_top_of_a_room(words):
+    got = from_levels(words)
+    assert [h.metres for h in got.heights] == [2.4] and got.assumed == got.asked == []
+
+
+def test_a_storeys_height_from_a_level_needs_the_ceilings_word_too():
+    """The rest of the storey: the level names this storey, so only the ceiling's word is wanting."""
+    for words, metres in (("Ground +2.400", None), ("Ground ceiling +2.400", 2.4)):
+        got = from_levels(words, rest="K1").rest
+        assert (got and got.metres) == metres
+
+
+@pytest.mark.parametrize("words, beside", [
+    ("+2.400", ()), ("Level 2.400", ()), ("2.400 AOD", ()), ("top of upstand 2.400", ()), ("toe 2.400", ()), ("Copings 2.400", ()), ("Zorb 2.400", ()), ("u/s of rooflight 2.400", ()), ("U/S roof light 2.400", ()),
+    ("u/s of duct 2.400", ()), ("top of upstand 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
+def test_a_level_no_word_calls_a_ceiling_is_assumed_and_asked_with_both_levels_as_printed(words, beside):
+    got = from_levels(words, beside, rest="K1")
+    assert got.heights == [] and got.rest is None and [(h.rooms, h.metres, h.basis) for h in got.assumed] == [(("RM1",), 2.4, Basis.ASSUMED)]
+    asked = hand_on([(got, ROOMS, 50)])["questions"]
+    assert len(asked) == 1 and all(w in asked[0]["text"] for w in (repr(words), "'FFL 0.000'", "Kitchen", "2.400 m", "assumed", "ceiling"))
+
+
+@pytest.mark.parametrize("words", ["+2.400", "Level +2.400", "2.400m AOD"])
+def test_a_ceiling_word_beside_a_level_that_names_nothing_is_its_own(words):
+    assert [h.metres for h in from_levels(words, ("FCL",)).heights] == [2.4]
+
+
+@pytest.mark.parametrize("words", ["FFL 2.400", "First floor 2.400", "u/s of floor joists 2.400", "soffit of slab 2.400", "eaves soffit 2.400", "u/s first floor beams 2.400", "toe of floor 2.400"])
+def test_a_floors_level_or_another_things_is_refused_whatever_underside_it_names(words):
+    got = from_levels(words)
+    assert not got.heights and not got.assumed and "cannot be it" in got.asked[0].says
+
+
+def test_one_look_from_a_level_with_no_ceiling_word_is_enough_to_ask():
+    numbers = {**NUMBERS, "S1.L9": num("S1.L9", 2.45, "+2.450", ("Ground",))}
+    looks = [look({"K1": k}, {"RM1": ("flat", "K1"), "RM2": ("none", "")}) for k in (pick("S1.V1"), pick("S1.L9", "S1.L1", says=LEVEL_LESS_LEVEL))]
+    for pair in (looks, looks[::-1]):
+        got = settle("Ground floor", ROOMS, pair, numbers)
+        assert not got.heights and len(got.assumed) == 1 and "'+2.450'" in got.asked[0].says
+
+
+# ---- one storey's floor level on two sheets ----
+
+def two_storeys(upper, lower="S1.L2", names=("Ground floor", "First floor"), less="S1.L1", level=None):
+    """Ground: its floor S1.L1, floor to floor up to `lower`. First: its floor `upper`."""
+    numbers = {**NUMBERS, "S1.L10": num("S1.L10", 0.02, "FFL 0.020"), **{x.id: x for x in (num("S2.L2", 2.725, "FFL 2.725"), num("S2.L3", 2.726, "FFL 2.726"), num("S2.L4", 2.89, "FFL 2.890"), num("S2.L5", 5.6, "FFL 5.600"), num("S1.L6", 2.89, "FFL 2.890"))}}
+    none = {r.id: ("none", "") for r in ROOMS}
+    done = [(settle(name, ROOMS, both({}, none, floor=floor, up=up), numbers), ROOMS, 50)
+            for name, floor, up in zip(names, ("S1.L1", upper), ({"id": lower, "less": [less]}, None), strict=True)]
+    return hand_on(done)
+
+
+def test_two_sheets_that_print_two_levels_for_one_storey_are_one_question_and_no_level():
+    got = two_storeys("S2.L4")
+    assert len(got["questions"]) == 1 and got["questions"][0]["cause"] == "sheets disagree"
+    text_ = got["questions"][0]["text"]
+    assert all(w in text_ for w in ("floor level", "First floor", "2.700 m", "2.890 m", "'FFL 2.700'", "'FFL 2.890'", "sheet S1", "sheet S2")) and "Ground floor" not in text_
+    ground, first = (s["levels"] for s in got["storeys"])
+    assert ground["floor_level"]["number"] == 0.0 and ground["floor_to_floor"] is None and first["floor_level"] is None
+
+
+@pytest.mark.parametrize("upper, asks", [("S2.L2", 0), ("S2.L3", 1), ("S1.L2", 0), ("S1.L6", 0)])
+def test_levels_within_25_mm_or_on_one_sheet_are_no_question(upper, asks):
+    got = two_storeys(upper)
+    assert len(got["questions"]) == asks and (got["storeys"][1]["levels"]["floor_level"] is None) == bool(asks)
+
+
+@pytest.mark.parametrize("names, asks", [(("Ground floor", "Second floor"), 0), (("First floor", "Second floor"), 1), (("Block A", "Block B"), 0), (("Lower ground floor", "Ground floor"), 1), (("GF", "FF"), 1)])
+def test_the_storey_below_is_known_by_its_name(names, asks):
+    assert len(two_storeys("S2.L4", names=names)["questions"]) == asks
+
+
+def test_the_storeys_own_two_places_are_compared_too():
+    """Its floor is on one sheet, and the lower end of its floor to floor on another."""
+    numbers = {**NUMBERS, "S2.L8": num("S2.L8", 0.19, "FFL 0.190"), "S2.L9": num("S2.L9", 2.9, "FFL 2.900")}
+    got = settle("Block A", ROOMS, both({}, {r.id: ("none", "") for r in ROOMS}, floor="S1.L1", up={"id": "S2.L9", "less": ["S2.L8"]}), numbers)
+    out = hand_on([(got, ROOMS, 50)])
+    assert [q["cause"] for q in out["questions"]] == ["sheets disagree"] and out["storeys"][0]["levels"] == {"floor_level": None, "floor_to_floor": None}
+
+
+def test_a_clash_of_levels_and_one_of_heights_share_one_question():
+    ks, none = {"K1": pick("S1.V1"), "K2": pick("S2.T2")}, {"RM2": ("none", "")}
+    numbers = {**NUMBERS, "S2.L4": num("S2.L4", 2.89, "FFL 2.890")}
+    low = settle("Ground floor", ROOMS, both(ks, {"RM1": ("flat", "K1", "K2"), **none}, floor="S1.L1", up={"id": "S1.L2", "less": ["S1.L1"]}), numbers)
+    high = settle("First floor", ROOMS, both({}, {"RM1": ("none", ""), **none}, floor="S2.L4"), numbers)
+    [q] = hand_on([(low, ROOMS, 50), (high, ROOMS, 50)])["questions"]
+    assert all(w in q["text"] for w in ("Kitchen", "2.550", "First floor", "2.890")) and q["rooms"] == [["Ground floor", "Kitchen"], ["First floor"]]
+
+
 # ---- 6. handed on ----
 
 def handed(a, b, rooms=ROOMS, scale=50):

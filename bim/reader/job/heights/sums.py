@@ -8,7 +8,7 @@ from dataclasses import dataclass, replace
 from bim.bimmodel import Basis
 from bim.bimmodel.room_rules import ROOM_H_M
 from bim.reader.job.heights.labels import LAYERS, LEVELS, ONE, WAYS
-from bim.reader.job.heights.own_words import denied, limited
+from bim.reader.job.heights.own_words import denied, limited, names_ceiling
 from bim.reader.job.heights.printed import CEILING_WORD, PrintedNumber
 
 FLOOR_TO_FLOOR_M = (2.0, 6.0)                         # storey-height: bim-model.md
@@ -24,12 +24,15 @@ class Sum:
     refused: str = ""
     start: PrintedNumber | None = None                # what a sum starts from; None: one printed number
     rival: float | None = None                        # what it would be, where only its words refuse it and they name a ceiling: it still speaks against another height
+    doubt: str = ""                                   # why it is no sure height, though nothing refuses it
 
 
 def work_out(k: Mapping, numbers: Mapping[str, PrintedNumber]) -> Sum:
     """The floor to ceiling height a pick gives."""
     first, less = numbers[k["id"]], [numbers[i] for i in k.get("less", [])]
     got = _sum(first, less, _refused(k["is"], first, less), ROOM_H_M)
+    if got.metres is not None and k["is"] == LEVELS and not names_ceiling(first):
+        return replace(got, doubt=f"{got.metres:.3f} m is assumed: it is {first.text!r} less {less[0].text!r} ({first.sheet}, page {first.page}), and no word says the first is a ceiling's level")
     if got.metres is not None or not (k["is"] == LAYERS or any(CEILING_WORD.search(w) for w in (first.text, *first.beside))):
         return got
     by_words = got.refused in (denied(first, level=k["is"] == LEVELS), *map(limited, (first, *less)))
