@@ -890,6 +890,21 @@ A miss counts as asked about when its tag or its swing is listed as one with no 
 | F-012 ground floor, one | 1 and 2 | no wall held there |
 | F-005 first floor, one, drawn part open | 1 and 2 | the place is offered; the AI called it an open way (P441) |
 
+<a id="inside-doors-marks-w1344"></a>
+**Run again when it was brought to main (W1.344, 29 Dec 2026).** The same ten known floors, both readings, on the code with a leaf drawn twice mended: every place, answer, door, doubt and tag is the same as above, on all ten floors. So the mend moves nothing here: its drawn test alone proves it. No place was new, so the AI was not asked again.
+
+| Mark of W1.344 | Result, reading 1 / 2 | |
+|---|---|---|
+| a) 90% of the 114 held | 105 / 107: 92% / 94% | met |
+| b) no door lost | 0 / 0 | met |
+| c) no door, yet held with no question: 0 | 0 / 0 | met |
+| d) doors held with a question: at most 10% more | 69 to 77 / 71 to 79: +12% / +11% | **missed**, by one door |
+| e) places put to the AI: at most 3 more on each floor | four floors of ten over it: F-005 and F-011, both floors each, +5 or +6 | **missed** |
+
+- **Both misses are accepted by the manager, 29 Dec:** eight more questions for eleven more doors held, none invented, none lost; and a few more looks by the AI, no wrong number. Nothing was tuned to get under a mark, and no mark was moved.
+- d) counts from the doors held with a question before. W1.328 counted from all 114 (at most 11 more); by that it is met. e) as a mean is +2.8 / +2.7 a floor. Its number was set after W1.328's figures were known.
+- W1.328's own mark stays missed: 55% / 61% of the doors missed before are found, 7 in 10 needed.
+
 - **Looked at again by fresh eyes:** the 20 doors missed before and 10 found ones are all doors; 10 of 10 places put in as a trap were refused.
 - **Two jambs with no sign:** 106 / 105 stretches on the ten floors, and no counted door we miss is one of them.
 
