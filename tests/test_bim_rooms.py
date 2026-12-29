@@ -624,6 +624,16 @@ def test_quantity_an_assumed_outline_with_nothing_printed_is_an_assumed_area():
     assert a.basis is Basis.ASSUMED and a.question == q and a.number == pytest.approx(12.0)
 
 
+def test_quantity_a_room_along_a_slightly_uneven_wall_has_an_assumed_floor():
+    """W1.346: the partition's far face runs 8 mm out over 4 m; the room beside its straight face is assumed too, with the wall's question."""
+    m = new(*shell())
+    r = m.add_wall(replace(body(3.0, 0.0, 3.1, 4.0), face_b=((3.1, 0.0), (3.108, 4.0))))
+    assert r.accepted, r
+    held(m, room())
+    w, a = m.walls[r.id], qty.floor_area(m, "R1")
+    assert (a.basis, a.question) == (Basis.ASSUMED, w.question) and a.number == pytest.approx(12.0) and w.question in m.questions
+
+
 def test_quantity_a_wall_with_assumed_faces_makes_the_area_assumed():
     m = new(*shell())
     q = m.ask("wall line through an opening", "00", ("G1",)).id

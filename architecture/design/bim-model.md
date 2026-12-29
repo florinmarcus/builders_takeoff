@@ -639,7 +639,7 @@ reason at a time, D9).
 | `storey-height` | - | add storey, when the height has a number | floor to floor 2.0 to 6.0 m, ends included | - | `height`, `min`, `max` |
 | `storeys-stack` | - | add storey, when its floor level and height have numbers | among the storeys of its part, sorted by floor level, each storey's floor is at or above the floor below plus that storey's height | 10 mm | `floor_level`, `below_top`, `overlap` |
 | `thickness-judged` | - | add wall, when `thickness_judged` | a thickness judged by the AI (not printed, not measured) is given, with basis `assumed` (so with a question, `basis-unanswered`), never `scaled` or any other | - | - |
-| `faces-parallel` | 6 | add wall | the two faces are parallel, and the thickness is steady along the wall | angle 0.5 degrees; thickness at the two ends differs by 5 mm or less | `angle_deg`, `thickness_start`, `thickness_end` |
+| `faces-parallel` | 6 | add wall | the two faces are parallel, and the thickness is steady along the wall; a little uneven is held, assumed, with a question ([below](#a-slightly-uneven-wall), W1.346) | angle 0.5 degrees; thickness at the two ends differs by 5 mm or less: steady; by more, up to 10% of the average and never over 25 mm: held as assumed; more: refused | `angle_deg`, `thickness_start`, `thickness_end` |
 | `type-twice`, `type-unknown`, `type-unanswered`, `status-unanswered`, `inside-height`, `type-thickness`, `lining-is-wall` | - | add wall type, add wall | [inside the building](bim-model-inside.md#the-checks) (W1.228) | there | there |
 | `rooms-held` | - | add wall | the storey holds no room ([inside the building](bim-model-inside.md#the-checks), W1.232) | - | `rooms` |
 | `room-assumed`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`, `rooms-overlap`, `room-area`, `room-height` | - | add room; `room-edge` (for edges that name no wall), `room-hides-wall`, `room-label`, `rooms-overlap` also at the close of a floor in parts | [inside the building](bim-model-inside.md#the-checks) (W1.232) | there | there |
@@ -667,6 +667,25 @@ reason at a time, D9).
 | `lining-is-wall` | - | close storey | as on add wall ([inside the building](bim-model-inside.md#the-checks)), over all the walls of the storeys named in the close | as on add wall | as on add wall (nearby: the partition, then the walls it runs beside) |
 | `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes (of the storeys named) is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
+
+<a id="a-slightly-uneven-wall"></a>
+**A slightly uneven wall (W1.346, [ADR 0155](../../decisions/0155-a-slightly-uneven-wall-is-held-assumed.md)).** This shows what check 6 does with the difference between the thickness at a wall's two ends.
+
+```mermaid
+flowchart LR
+    w["a wall's two faces"] --> a{"over 0.5<br/>degrees apart?"}
+    a -- yes --> r["Refused"]
+    a -- no --> d{"thickness at the<br/>two ends differs by"}
+    d -- "5 mm or less" --> ok["held, basis as offered"]
+    d -- "more, up to 10% of the average,<br/>never over 25 mm" --> h["held at its average thickness,<br/>assumed; the validator asks:<br/>one question a storey"]
+    d -- "more than that" --> r
+```
+
+- **The validator decides and asks.** The caller can neither switch it on nor leave the question out. The wall's basis is `assumed` whatever was offered. A wall refused by another check leaves no question behind.
+- **One question a storey** lists its uneven walls by id. It becomes the wall's question. A question the wall came with stays asked, and names the wall too.
+- **The faces stay as measured**; only the thickness is the average. So a wall saved and offered again to a new BIM model is uneven there too, and is asked about there: the doubt cannot get lost on the way.
+- **What rests on it is as weak as it is**, by the rule that exists (missing, then assumed): its areas, the floor of the rooms along it, the net area with its doors. No exception.
+- No other check moves. The angle's 0.5 degrees is looked at first, so a short leaning wall is still refused.
 
 Why checks 1 and 5 wait for `close_storey`: one wall cannot close a loop, and the walls arrive one by one. The drawing
 reader adds every external wall of a storey, then closes it. A refused close leaves the storey open and unchanged,
@@ -762,7 +781,7 @@ every refusal, and stable ids.
 | contract: `source-missing`, `bad-geometry`, `storey-closed`, ids, snapshot | `test_contract_` |
 | `basis-unanswered`, value shape (ADR 0097) | `test_basis_` |
 | `bad-question`, grouping one per cause and storey | `test_questions_` |
-| `faces-parallel` (6) | `test_check6_` |
+| `faces-parallel` (6), a slightly uneven wall | `test_check6_` |
 | `thickness` (2) | `test_check2_` |
 | `printed-length` (3) | `test_check3_` |
 | `no-crossing` (4) | `test_check4_` |
