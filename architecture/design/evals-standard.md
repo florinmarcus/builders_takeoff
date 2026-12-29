@@ -74,6 +74,8 @@ flowchart LR
 | 4. All known floors, two readings a side | `python -m evals.reader_compare` | worse, or no gain |
 | 5. A job never seen | Against its own mark, set beforehand, not by the tool. Milestones only: a job is unseen once. Never the locked holdout | the mark is missed |
 
+**A missed mark is looked at by Florin before the piece is stopped**: the failing cases as pictures, to see whether the error is ours or the count's ([how](loop.md#florin-looks-first)).
+
 A fix that helps no second job is never "better". Each try on the same floors is counted (`--try`).
 
 ## The two measures
@@ -95,7 +97,8 @@ A fix that helps no second job is never "better". Each try on the same floors is
 <a id="how-far-we-trust-the-count"></a>
 Our judge is **an AI count that no person has checked**. Tested with planted mistakes: a second AI caught 49 and 52 of 54, and found 0.6% of the real count wrong, all in one job.
 The drawing reader misses the same ones, so nothing had shown it ([the result](../results/evals.md#how-far-we-trust-the-count)).
-**A sample checked by a person waits for Florin:** 6 floors, 221 rooms and doors.
+**A person's look has begun (29 Dec):** Florin checked ten rooms drawn by lot from one known house: all ten outlines right by our [measuring rules](measuring.md), and one area printed on the drawing
+that took in the stair, which our outline does not. So the outline is what we score against, and a printed area is only a check. One house: a look, not a proof.
 
 ## Rules
 
