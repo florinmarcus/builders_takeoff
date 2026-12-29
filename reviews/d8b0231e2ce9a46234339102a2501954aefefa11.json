@@ -1,0 +1,80 @@
+{
+  "tree": "d8b0231e2ce9a46234339102a2501954aefefa11",
+  "head": "f4c2fcf1f6a76aeb1015553507831bd30b429805",
+  "base": "dfbbd99ac0f5b0ea99480ecb16ab934174c11537",
+  "branch": "claude/bim-w1.322",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T13:18:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.322.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/__init__.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/nrm.py",
+        "tests/test_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.1,
+      "tokens": {
+        "input": 168585,
+        "output": 4130
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/review-file.md",
+        "architecture/flows.md",
+        "decisions/0140-the-draft-is-the-list-by-nrm-2-section.md",
+        "production/README.md",
+        "proto/w1272/house.py",
+        "proto/w1317/drawn.py",
+        "pyproject.toml",
+        "requirements/briefs/W1.317.md",
+        "requirements/briefs/W1.322.md",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.0,
+      "tokens": {
+        "input": 219845,
+        "output": 5037
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 65.2,
+  "tokens": {
+    "input": 388430,
+    "output": 9167
+  }
+}
