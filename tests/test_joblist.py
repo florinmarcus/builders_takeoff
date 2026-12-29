@@ -730,10 +730,12 @@ def test_the_houses_scale_must_be_the_one_the_reading_was_measured_at(tmp_path: 
     house, setting, saved = drawn_house(tmp_path)
     path = saved("house.json", setting)
 
-    def notes(scale, how):
-        saved("found.json", {"scale": scale, "scale_how": how})
+    def notes(scale=None, how=None):
+        if scale:
+            saved("found.json", {"scale": scale, "scale_how": how})
         house.main(Path(path), tmp_path / "out")
         return json.loads((tmp_path / "out" / "list.json").read_text())["notes"]
+    assert notes() == [f"{s}, scale from HOUSE.json; the reading keeps none to check it by" for s in (G, F)]      # no found.json: said, never silent
     assert notes(50, "printed 1:50") == []
     assert notes(50, "printed 1:50; paper size not checked: none printed") == [f"{s}, scale printed 1:50; paper size not checked: none printed" for s in (G, F)]
     with pytest.raises(SystemExit, match="1:50.*1:100"):
