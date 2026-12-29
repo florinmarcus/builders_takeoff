@@ -596,7 +596,8 @@ def test_a_refused_part_does_not_hide_a_slope_that_is_left_out(bad, left_out, ho
     assert sum(said in p for p in report.problems) == 1
     (q,) = [q for q in m.questions.values() if "pitches" not in q.cause]        # 80 degrees also clashes with its neighbours' 30
     assert q.cause.startswith(f"{SHAPE if person else IS_THIS} In metres on the plan: {said}")
-    assert f"{bad} is counted here as if it lay there, but it was refused and is not held." in q.cause
+    assert q.cause.endswith(f" {bad} is not held in the roof: {AREA[bad]}.00 m2 on plan, not counted in the gap above.")
+    assert any(f"{bad} is counted here as if it lay there, but it was refused and is not held." in p for p in report.problems)
     t = qty.roof_totals(m, "house")
     assert t.plan_area.number == pytest.approx(80 - AREA[left_out] - AREA[bad], abs=0.01)       # what is held is only what the BIM model took
     assert (t.plan_area.basis, t.plan_area.question) == (Basis.ASSUMED, q.id)
@@ -606,13 +607,13 @@ def test_a_refused_part_does_not_hide_a_slope_that_is_left_out(bad, left_out, ho
 @pytest.mark.parametrize("how", ["no level side", "hips called valleys", "too steep"])
 @pytest.mark.parametrize("bad", AREA)
 def test_a_refused_part_with_nothing_left_out_says_no_more(bad, how, person):
-    """A guard: so it was before. Its own gap, and its neighbours' sides along it, are its one fault, said once."""
+    """To the AI, a guard: so it was before. Its own gap, and its neighbours' sides along it, are its one fault, said once. The person is told where the roof is short."""
     lines, i = hipped()
     a = answer(i)
     pitches = refuse(a, bad, how)
     m, report = held(read_picks(a, lines, 100), pitches, person=person)
     assert len(report.problems) == 1 and report.problems[0].startswith(f"{bad}: ")
-    assert [q.cause for q in m.questions.values() if "pitches" not in q.cause] == [SHAPE if person else IS_THIS]
+    assert [q.cause for q in m.questions.values() if "pitches" not in q.cause] == [f"{SHAPE if person else IS_THIS} {bad} is not held in the roof: {AREA[bad]}.00 m2 on plan."]
 
 
 @pytest.mark.parametrize("person", [False, True])
@@ -627,7 +628,36 @@ def test_a_part_with_no_outline_is_one_gap_said_once(bad, person):
     may = f"All or part of this may be {bad}, which could not be placed."
     assert said in report.problems[1] and may in report.problems[1]
     (q,) = m.questions.values()
-    assert said in q.cause and may in q.cause
+    assert said in q.cause and may in q.cause and "is not held in the roof" not in q.cause        # named once
+
+
+def test_every_refused_part_is_told_to_the_person_once():
+    lines, i = hipped()
+    a = answer(i)
+    refuse(a, "S2", "no level side")
+    refuse(a, "S4", "no level side")
+    m, _ = held(read_picks(a, lines, 100))
+    (q,) = m.questions.values()
+    assert q.cause == f"{SHAPE} S2 is not held in the roof: 16.00 m2 on plan. S4 is not held in the roof: 16.00 m2 on plan."
+
+
+def test_a_refused_part_that_lies_outside_the_outline_is_said_to_be_counted_there():
+    """The outline is picked along the west hips, so S4 lies outside it; S4 is refused too."""
+    lines, i = hipped()
+    a = answer(i)
+    a["outline"] = [[i["north"], i["east"], i["south"], i["sw"], i["nw"]]]
+    refuse(a, "S4", "no level side")
+    m, report = held(read_picks(a, lines, 100))
+    (q,) = m.questions.values()
+    assert "16.00 m2 of its slopes and flats is outside the outline" in q.cause
+    assert q.cause.endswith(" S4 is not held in the roof: 16.00 m2 on plan, counted above as if it lay there.") and len(report.problems) == 2
+
+
+def test_a_part_with_no_outline_and_no_gap_is_told_to_the_person_with_no_size():
+    lines, i = hipped()
+    m, _ = held(read_picks(answer(i, C1={"kind": "chimney", "sides": ["L99"]}), lines, 100))
+    (q,) = m.questions.values()
+    assert q.cause == f"{SHAPE} C1 is not held in the roof: no outline of it could be made."
 
 
 def test_a_part_with_no_outline_beside_a_slope_left_out_is_not_taken_for_the_whole_gap():

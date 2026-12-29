@@ -1441,7 +1441,7 @@ flowchart TD
 | **Ridge or top** | one drawn line can be a ridge and then the edge of a flat. Code cuts it where another part has a corner on it; a flat across makes the piece `top`, a slope `ridge` | `roof_offer.py` |
 | **Pitch** | printed words first (`dimensioned`), else the line measured on a section or an elevation (`scaled`). An angle needs no scale. Two that differ by over 1 degree: `assumed`, one question with both. Neither: worked out over a hip or a valley ([below](#roof-pitch-over-a-hip)); else `missing`, a question. Never a usual pitch. Each slope's source says which, with the sheet | `pitches.py`, `roof_offer.py` |
 | **Slopes that do not meet** | two sure pitches that cannot both be right along a shared hip or valley (over 2 degrees): every slope in such a clash is `assumed`, one question. Code cannot tell which is wrong. A pitch worked out from one of them is as doubtful | `roof_offer.py` |
-| **What stays in doubt** | one question on the shape, for the whole roof: "Is this the roof?" for the AI's picks, always, naming the parts to look at first; for a person's picks only where a side is missing or a check fails. Where the slopes do not cover the outline it says so, with size and place. One on dormers whose own roof is not read, or is refused: such a dormer is `assumed`, and so is the slope it takes area off. Then the pitches. Every total that rests on a doubt says `assumed` or `missing` | `roof_offer.py` |
+| **What stays in doubt** | one question on the shape, for the whole roof: "Is this the roof?" for the AI's picks, always, naming the parts to look at first; for a person's picks only where a side is missing or a check fails. Where the slopes do not cover the outline it says so, with size and place, and it names every part that is not held. One on dormers whose own roof is not read, or is refused: such a dormer is `assumed`, and so is the slope it takes area off. Then the pitches. Every total that rests on a doubt says `assumed` or `missing` | `roof_offer.py` |
 | **What was left out, listed** | every tile course set aside, by id; every line inside a slope that no part uses (`loose_lines`). `check` shows the loose lines to the AI; the courses are in the pictures of `look` (`plan-courses`) and in what `read` writes. They raise no question of their own | `roof_sides.py`, `proto/w1330/roof.py` |
 
 <a id="roof-pitch-over-a-hip"></a>
@@ -1461,15 +1461,16 @@ flowchart LR
     m --> k
     k --> ai["said back to the AI"]
     k -- "a gap in the cover" --> q["in the person's question"]
+    n -- "which part, and its size" --> q
 ```
 
-- **The gap's words say what is counted.** Where a refused part counts, the text names it and says that it is not held: the roof held is short by that part too.
+- **The person is told of each part that is not held, once**, after any gap: which part, its area on plan if it has an outline, and that it is not held in the roof. A part the gap may be is named there already. The roof held is short by these parts too, and after
+  the third round nobody else would say so. To the AI nothing is added: the refusal is said back at the part. Only where a gap counts a refused part do the AI's words say so. A roof where every part is held has neither.
 - **Two slopes that do not agree on a side** (`sides-shared`): a side is not said when it is alone only because the slope across it is not held. A wrong side kind, a wrong pitch or a lost line of that slope is said already, at the slope itself, and "give both the same kind" could send the AI to mend its neighbour instead.
   The side is asked about again once the slope is held. A side between two held slopes is always said; so is one beside a slope left out, unless a part with no outline may be that slope. Code stands in, for that one check, a neighbour that agrees; nothing of it enters the BIM model.
 - **A part with no outline may not be the whole gap.** Code cannot tell it from a slope left out beside it, so it says "all or part".
 - **A loop of the outline that cannot be made:** slopes that then lie outside the outline are said once, with "this may be a loop of the outline that could not be made".
 - **Not seen:** a slope left out where a refused part, with a side picked too far, already lies. It shows once that part is right.
-- **The person is not told of a refused part when nothing else is wrong** (P600): only the AI is.
 
 - **Known gaps:** a slope whose only level side is a foot on a flat roof is refused, and asked about (P450). An outline and its slopes that are drawn short alike pass every check: nothing sets the outline beside the walls or another sheet yet, so only the person who is asked can see it (P451).
 - **The person's yes is not wired:** `roof.py show` draws the picks on the plan, but nothing yet takes the answer or lets a person pick (P457).

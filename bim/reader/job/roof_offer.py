@@ -49,18 +49,19 @@ class NotHeld:
     refused: tuple[RoofPart, ...]     # slopes and flats with an outline: they count as if they lay there
     unplaced: tuple[str, ...]         # those with no outline, or said to be on a dormer they are not on, by the AI's name: a gap may be one of them
     lost_slope: frozenset[str | None]  # where a slope with no outline belongs: a dormer's id, or None for the roof itself
+    sizes: Mapping[str, float | None]  # every one of them, dormers and chimneys too, and its area on plan; None: no outline
 
 
 def offer_roof(model: BimModel, name: str, picks: RoofPicks, pitches: Mapping[str, PitchRead], source: Source, *, person: bool = False) -> RoofReport:
     """Adds the roof and closes it. Whatever is in doubt is held with a question, never left out in silence. `person`: a person picked the sides, or
     said yes to them; else they are the AI's, and a guess."""
     shape = SHAPE if person else IS_THIS
-    _, gap = _put(copy.deepcopy(model), name, picks, pitches, source, person, shape)       # a trial, so that the one question on the shape can say where the roof is short
-    return _put(model, name, picks, pitches, source, person, f"{shape} In metres on the plan: {gap}" if gap else shape)[0]
+    _, short = _put(copy.deepcopy(model), name, picks, pitches, source, person, shape)       # a trial, so that the one question on the shape can say where the roof is short
+    return _put(model, name, picks, pitches, source, person, shape + short)[0]
 
 
 def _put(model: BimModel, name: str, picks: RoofPicks, pitches: Mapping[str, PitchRead], source: Source, person: bool, shape: str) -> tuple[RoofReport, str]:
-    """The adds and the close, with `shape` as the one question on the shape. Also what the cover check says, in words for a person."""
+    """The adds and the close, with `shape` as the one question on the shape. Also where the roof is short, in words for a person."""
     problems = list(picks.problems)
     refused = None
     if picks.outline:
@@ -85,8 +86,10 @@ def _put(model: BimModel, name: str, picks: RoofPicks, pitches: Mapping[str, Pit
     dormers = {p.name for p in (*picks.parts, *picks.no_shape) if p.kind == "dormer"}
     no_shape = [replace(p, on=p.on if p.on in dormers else None) for p in picks.no_shape if p.kind not in STANDING]
     not_held, unplaced = [], [p.name for p in no_shape if p.on is None]
+    sizes: dict[str, float | None] = {p.name: None for p in picks.no_shape}
 
     def leave_out(p: Part, misplaced: bool) -> None:
+        sizes[p.name] = g.shoelace_area(list(p.corners))
         if p.kind not in STANDING:
             not_held.append(RoofPart(**vars(replace(offers[p.name], on=held.get(p.on) or (p.on and f"{p.on}, not held"))), id=f"refused {p.name}"))
             unplaced.extend([p.name] if misplaced else [])
@@ -104,10 +107,10 @@ def _put(model: BimModel, name: str, picks: RoofPicks, pitches: Mapping[str, Pit
             leave_out(p, got.rule == "roof-part-on")
         else:
             held[p.name] = got.id
-    left = NotHeld(tuple(not_held), tuple(unplaced), frozenset(held.get(p.on) for p in no_shape if p.kind != "flat" and (p.on is None or p.on in held)))
+    left = NotHeld(tuple(not_held), tuple(unplaced), frozenset(held.get(p.on) for p in no_shape if p.kind != "flat" and (p.on is None or p.on in held)), sizes)
     gap = _gap(model, name, left, picks.outline_short)
     problems += _close(model, name, shape, gap, bool(problems) or _guessed(picks), left, held)
-    return RoofReport(held, tuple(problems)), gap.message if gap else ""
+    return RoofReport(held, tuple(problems)), _short(model, name, gap, left)
 
 
 def _guessed(picks: RoofPicks) -> bool:
@@ -177,7 +180,7 @@ def _both_ways(a: tuple[float, float], b: tuple[float, float]) -> list[tuple[flo
 def _close(model: BimModel, name: str, shape: str, gap: Refused | None, doubted: bool, left: NotHeld, held: Mapping[str, str]) -> list[str]:
     """Closed as it is when nothing is wrong, else with a question on its shape. The pitches were settled before. A close with a question runs no check on
     the cover or the shared sides, so for a roof in doubt both are asked by the reader, each by itself: the first does not hide the second."""
-    refused = [gap, _alone(model, name, left)] if doubted else [_bad(model.close_roof(name))]
+    refused = [_counted(gap, left), _alone(model, name, left)] if doubted else [_bad(model.close_roof(name))]
     if not (doubted or any(refused)):
         return []
     again = _bad(model.close_roof(name, _ask(model, shape, name)))
@@ -187,19 +190,40 @@ def _close(model: BimModel, name: str, shape: str, gap: Refused | None, doubted:
 # ---- the whole roof, with parts that are not held ---------------------------------------------------------------
 
 def _gap(model: BimModel, name: str, left: NotHeld, outline_short: bool) -> Refused | None:
-    """What `roof-cover` refuses when each refused part counts as if it lay there: its own gap is its fault, said already. The words say so."""
+    """What `roof-cover` refuses when each refused part counts as if it lay there: its own gap is its fault, said already."""
     roof = model.roofs[name]
     bad = roof_cover(roof, [*_parts(model, name), *left.refused])
     if bad is None:
         return None
     says = [bad.message]
-    if not g.point_in((bad.numbers["x"], bad.numbers["y"]), roof.outline):
+    if not _inside(bad, roof):
         says += ["This may be a loop of the outline that could not be made."] if outline_short else []
     elif left.unplaced:
         says.append(f"All or part of this may be {' or '.join(left.unplaced)}, which could not be placed.")
-    says += [f"{p.id.removeprefix('refused ')} is counted here as if it lay there, but it was refused and is not held."
-             for p in left.refused if p.on is None]
     return replace(bad, message=" ".join(says))
+
+
+def _inside(gap: Refused, roof: RoofIn) -> bool:
+    """Whether it is the outline that is not covered; else slopes lie outside it."""
+    return g.point_in((gap.numbers["x"], gap.numbers["y"]), roof.outline)
+
+
+def _counted(gap: Refused | None, left: NotHeld) -> Refused | None:
+    """For the AI: which refused parts the gap counts as if they lay there."""
+    says = [f"{p.id.removeprefix('refused ')} is counted here as if it lay there, but it was refused and is not held." for p in left.refused if p.on is None]
+    return gap and replace(gap, message=" ".join([gap.message, *says]))
+
+
+def _short(model: BimModel, name: str, gap: Refused | None, left: NotHeld) -> str:
+    """For the person, after the question on the shape: the gap, then each part that is not held, once. One the gap may be is named there already."""
+    says = [f"In metres on the plan: {gap.message}"] if gap else []
+    bare = gap is not None and _inside(gap, model.roofs[name])
+    counted = {p.id.removeprefix("refused ") for p in left.refused if p.on is None} if gap and not bare else set()
+    for n, area in left.sizes.items():
+        if not (bare and n in left.unplaced):
+            how = ", not counted in the gap above" if bare else ", counted above as if it lay there" if n in counted else ""
+            says.append(f"{n} is not held in the roof: {'no outline of it could be made' if area is None else f'{area:.2f} m2 on plan{how}'}.")
+    return "".join(f" {s}" for s in says)
 
 
 def _alone(model: BimModel, name: str, left: NotHeld) -> Refused | None:
