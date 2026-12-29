@@ -1,0 +1,101 @@
+# How we measure (W1.311)
+
+**Purpose:** one page that says what we measure, where it starts and stops, what comes off, and which section of NRM 2 it stands on. The pages it links to stay the source of each rule.
+
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. No code of its own: `bim/joblist/lines.py` and
+> `bim/bimmodel/quantities.py` do the measuring.
+
+```mermaid
+flowchart TD
+    d{"has the drawing<br/>a scale that holds?"} -- "no" --> no["not measured"]
+    d -- "yes, also with a<br/>'do not scale' note" --> p{"is the size printed?"}
+    p -- yes --> pr["the printed size"]
+    p -- no --> me["measured off the lines"]
+    pr --> net["net, as really fixed:<br/>from face to face, floor to<br/>where the thing stops"]
+    me --> net
+    net --> off["less the holes in it"]
+    off --> say{"did the drawing<br/>say it all?"}
+    say -- yes --> line["a line"]
+    say -- "no" --> q["a line with a question,<br/>or 'not measured'"]
+```
+
+**The one idea, from NRM 2 3.2.1:** work is measured net, as it is fixed in place. Waste and laps are not added to the quantity.
+
+## What we measure
+
+"NRM 2" is the 2nd edition, October 2021, by section number, in our own words. "Ours" means that NRM gives no such rule.
+
+| What | Starts and stops | Comes off | NRM 2 | When the drawing does not say |
+|---|---|---|---|---|
+| Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
+| Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | the holes in it | 28 | a side in doubt: the printed area, with a question |
+| Ceiling | the same, where it is flat | the holes in the floor above | 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
+| Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
+| Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 28 the floor | a lift printed inside a room: does the floor run on under it? |
+| Void | no floor; no ceiling in the room under it | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
+| Hole in a floor | [its outline](bim-model-inside.md#a-hole-in-a-floor) | - | 3.2.1, 28 | nothing comes off, and a question |
+| Skirting | the sides of the room along walls and boxings | doors and open ways; none on glass screens and open sides | 22 if timber, else 28 | a door of no known width: no line, the room is named |
+| Inside wall, length | along its middle | nothing | 14, 20 | an open end: a question |
+| Inside wall, area | the length, by the height [to where it really stops](#inside-walls) | two lines: nothing; and openings of known size | 14 masonry, 20 framed | the ceiling's height, assumed, with a question |
+| Wall finish: room walls | the skirting's sides, floor to ceiling | the doors; windows are still in it | 28; 29 paint | no height given, or a slope: no area, and said |
+| Outside wall | length along the middle, and round the outside. No area on the list yet | nothing | 14 if masonry | where it stops at the top: open (P350) |
+| Door | counted, by leaf, size and fire rating; an outside door by its hole | - | 24 | the size as drawn, and said |
+| Window | not on the list yet | - | 23: counted | "not measured" |
+
+Every height is one that is printed on a sheet and read with its page ([wall areas](quantities.md#wall-areas)). None printed: no area.
+
+## When a room is a room
+
+This is ours: NRM measures floors, ceilings and finishes and does not say what a room is. How code finds one: [rooms](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds).
+
+| The space | What it is |
+|---|---|
+| closed by walls, one name in it; a door does not open it | a room |
+| closed, no name | held, with a question: a cupboard, a shaft, or a name we did not read? |
+| two names, and no wall between them | one room with both names, and a question |
+| open to the outside through a gap wider than 10 mm, with no line that may close it | not held: listed as found, not closed |
+| a stair or a void | no room of the list: no floor, no ceiling |
+| under 0.25 m2 | no room, only a question |
+
+## Inside walls
+
+A stud wall may stop at the ceiling, or run on past it to the joists or the floor above. So one wall has two heights, and each trade its own:
+
+| | Goes up to | Why |
+|---|---|---|
+| studs and boards | where they are really fixed: the wall's own top | 3.2.1. Section 20 names no top for a partition; that it follows from 3.2.1 is our reading |
+| plaster, paint, tiles | the finished ceiling, or the height given past a hung ceiling | section 28 |
+
+- **The sheet does not say where the studs stop:** the ceiling's height, assumed, with one question a storey ([ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)).
+  A wall between rooms of two heights still waits ([ADR 0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md), P351).
+- **Holes:** in a framed partition, one of 1 m2 or less stays in (section 20). A door stands at the wall's foot, so at the edge of the area: it always comes off (3.2.1, our reading).
+
+<a id="do-not-scale"></a>
+## "Do not scale" and "not to scale"
+
+| On the sheet | What it means | What we do |
+|---|---|---|
+| "do not scale", beside a scale | the architect's note. The drawing is to scale | measure it like any other ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)) |
+| "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](bim-reader-job.md#2-the-scale-of-every-drawing) |
+
+On a drawing with a scale, a printed size wins over a measured one. The list goes by it today for a door's size, and for a floor with a side in doubt; elsewhere it measures. The scale must still [hold for its paper](bim-reader-job.md#page-scale).
+**Not built:** the code still asks about the note, and the review file still refuses such a line (P375).
+
+## Where we differ from NRM 2
+
+Listed, not settled. Not in order of size: nobody has measured what each is worth.
+
+| | NRM 2 | We, today |
+|---|---|---|
+| Small holes | one of 1 m2 or less inside the area stays in, for framed walls (20) and for finishes (28); for masonry the limit is half a square metre (14). One at the edge always comes off (3.2.1) | every hole and opening we know the size of comes off, however small (P341, P248) |
+| Windows in room walls | those over 1 m2 come off (28) | not read, so they all stay in; the line says so (P344) |
+| Openings of no known size | the rule is by size | stay in; the line says how many |
+| Reveals round openings | the area the finish touches (28), so they count | not measured |
+| Floor in a doorway | the area the finish touches (28), so it counts | stops at the wall faces: the strip is left out |
+| Pair of doors | two doors, unless supplied as a set (24) | one, called a pair |
+| Splitting inside walls | by what they are made of and their thickness; framed ones by steps of height too (14, 20) | by drawn thickness, in five bands |
+| Narrow or high work | finishes up to 600 mm wide go by length; ceilings over 3.5 m are kept apart (28) | all by area, in one line |
+| Pipe boxing in a corner | at the edge, so it comes off the floor whatever its size (3.2.1, our reading) | comes off only when the reading found it (P361) |
+| Rounding | sizes to 10 mm, quantities to whole units (3.2.1) | two decimals |
+
+NRM 1 differs again: it leaves doors in, both in inside walls and in wall finishes. The list says [how much came off](quantities.md#not-measured-nrm-and-the-takeoff-file).

@@ -52,8 +52,9 @@ flowchart TB
    `assumed` (a guess), `provisional` (a provisional sum), `builder` (said by the builder in step 2). Provisional
    and builder lines need no drawing.
 6. A guess (`assumed`) must have a question on that line. So does a quantity scaled from a drawing whose scale was
-   not checked. Nothing may be `scaled` from a drawing marked `no_scale` or `do_not_scale`: that is an error even
-   with a question. Use `assumed`, with a question.
+   not checked. Nothing may be `scaled` from a drawing marked `no_scale`: that is an error even with a question. Use
+   `assumed`, with a question. **`do_not_scale` is no bar** ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)):
+   such a sheet is measured like any other. Not built: the code still refuses it, as `no_scale` (P375).
 7. Step 1 writes version 1. Builder lines, changes, notes and answers belong to version 2 or later.
    A builder may change a line's description, quantity, unit, how measured, basis, or remove it. Nothing else
    changes in v0 (parking lot P6).

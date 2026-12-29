@@ -102,7 +102,7 @@ every number, plus the ids left out and why. It is printed as "at least", never 
 | skirting by room | the same edges' length less the width of every opening that reaches the floor | `floor_finish.*_skirting_m`; 3.2.1; section 22 |
 
 - **Gross and net are both always given.** Our NRM 1 cards for 2.7.1 and 3.1.1 leave door openings in; our finish items
-  say net. The mapping picks one per item. What NRM 2 section 20 deducts is to be read in the private NRM copy.
+  say net. The mapping picks one per item. What NRM 2 takes off, and where we differ: [how we measure](measuring.md#where-we-differ-from-nrm-2).
 - **The map has gaps.** `method/nrm2-map.v1.json` holds no block wall, so a block partition in a trade package is refused
   there (ADR 0107) until its section is added.
 - **A wall with no type** is in a group "type not given", never spread over the other types.
@@ -427,7 +427,7 @@ and 1 picture. So these are open, not guessed. **To check on the real drawings o
 9. In our calibrated take-offs, which partition, lining and door lines exist, and are they gross or net? Read it after
    step 1's count is frozen.
 
-And in the private NRM copy: what section 20 deducts, and its height bands.
+What NRM 2 section 20 deducts, and its steps of height: read (W1.311), [how we measure](measuring.md#where-we-differ-from-nrm-2).
 
 ## Tests
 

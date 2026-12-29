@@ -94,3 +94,4 @@ becomes a question.
 | W1.308 | The list says where a door's size is from, and no doubt is lost ([brief](briefs/W1.308.md)) | developer | done (29 Dec): PR #230 |
 | W1.309 | A refused answer of the AI is asked for once more ([brief](briefs/W1.309.md)) | developer | done (29 Dec): PR #232, accepted by Florin with 43 lines for a mark of 25 |
 | W1.310 | A printed scale holds for the paper it is printed for ([brief](briefs/W1.310.md)) | developer | done (29 Dec): PR #231 |
+| W1.311 | How we measure, on one page beside NRM 2; a "do not scale" sheet is measured (ADR 0134) ([brief](briefs/W1.311.md)) | developer | this change (29 Dec) |
