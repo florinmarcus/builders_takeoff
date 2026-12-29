@@ -278,8 +278,8 @@ def test_a_side_that_slopes_or_has_another_height_keeps_the_wall_waiting(seen):
 
 # ---- a printed door taller than an assumed wall (W1.380) ------------------------------------------------------
 
-def by_door(*doors, more=""):
-    return text("wall_door", "; ".join(f"door {mark}, {tall:.3f} m, under a ceiling of {ceiling:.3f} m{more}" for mark, tall, ceiling in doors))
+def by_door(*doors, more="", then=": the wall goes up to the door for now"):
+    return text("wall_door", "; ".join(f"door {mark}, {tall:.3f} m, under a ceiling of {ceiling:.3f} m{more}{then}" for mark, tall, ceiling in doors))
 
 
 def leaf_only(n, wall, place):
@@ -353,7 +353,7 @@ def test_a_wall_waits_only_where_its_door_is_higher_than_the_storey():
         if storey is None:
             assert wall.height.number == door
             continue
-        assert wall.height.number is None and asked.text == by_door(("D1", door, 2.4), more=f", and higher than the storey, {storey:.3f} m: no area yet")
+        assert wall.height.number is None and asked.text == by_door(("D1", door, 2.4), more=f", and higher than the storey, {storey:.3f} m", then=": the wall has no area yet") and "goes up to" not in asked.text
         assert "6.000 m of this group waits for a height" in get(got, G, li.WALL_GROSS).how and asked.text in get(got, G, li.INSIDE_WALL).questions
         assert held.ids[G, "P"] in whole(held, "wall_wait")[0].about and any("higher than the storey" in x.why for x in needs.left_out(held))
 
