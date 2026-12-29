@@ -1,0 +1,95 @@
+{
+  "tree": "656c451af8f4a203bd78d5a43a7bdabd5dce468f",
+  "head": "53d5b891c92ab3fecec12d06f6bb48ed557921ad",
+  "base": "725edc63ad2bc5e436851fec9cc980c39ca41851",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:28:16Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.343.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/heights/__init__.py",
+        "bim/reader/job/heights/hand_on.py",
+        "bim/reader/job/heights/labels.py",
+        "bim/reader/job/heights/own_words.py",
+        "bim/reader/job/heights/printed.py",
+        "bim/reader/job/heights/settle.py",
+        "bim/reader/job/heights/sheets.py",
+        "bim/reader/job/heights/sums.py",
+        "bim/reader/job/level_sheet.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.7,
+      "tokens": {
+        "input": 96845,
+        "output": 5105
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.0,
+      "tokens": {
+        "input": 179646,
+        "output": 2448
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/heights.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/heights.md",
+        "decisions/0147-ceiling-heights-are-picked-by-id-in-two-blind-looks.md",
+        "proto/w1232/build.py",
+        "proto/w1332/heights.py",
+        "proto/w1332/prompts/heights.v1.md",
+        "proto/w1332/prompts/heights.v2.md",
+        "proto/w1332/prompts/heights.v3.md",
+        "proto/w1332/score.py",
+        "requirements/briefs/W1.332.md",
+        "requirements/briefs/W1.343.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 120125,
+        "output": 5003
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 86.7,
+  "tokens": {
+    "input": 396616,
+    "output": 12556
+  }
+}

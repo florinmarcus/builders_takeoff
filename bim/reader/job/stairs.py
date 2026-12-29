@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 
@@ -431,15 +431,28 @@ def _half(last: Line, side: int, sheet: _Sheet, going: float, wide: float) -> tu
 
 def _landing(s: Line, t: Line, side: int, sheet: _Sheet) -> float | None:
     """How deep the half landing past two treads in line is: to the nearest line drawn right across both. None: none is."""
+    far = _behind(s, t, side, sheet)
+    return min((d for d, over, _ in far if over >= 0.7), default=None)
+
+
+def _behind(s: Line, t: Line, side: int, sheet: _Sheet) -> list[tuple[float, float, bool]]:
+    """What is drawn behind the landing past two treads in line: how far, how much of the landing's width the longest line there covers, and whether the lines there, one or
+    pieces round a window, run from side to side of it."""
     p = (s[1 - side], t[1 - side]) if side else (t[1 - side], s[1 - side])
     n, wide = math.dist(*p), g.length(s)
     if n < 1e-6:
-        return None
+        return []
     if g.dot(_ahead(p), _ahead(s)) < 0:
         p = p[1], p[0]
     _, lo, hi, off = sheet.along(p, OFF_DEG)
-    deep = off[(np.minimum(hi, n) - np.maximum(lo, 0) >= 0.7 * n) & (off >= 0.5 * wide) & (off <= 2 * wide)]
-    return float(deep.min()) if deep.size else None
+    lo, hi = np.maximum(lo, 0.0), np.minimum(hi, n)
+    fits = (off >= 0.5 * wide) & (off <= 2 * wide) & (hi > lo)
+    out = []
+    for i in np.nonzero(fits)[0]:
+        on = fits & (np.abs(off - off[i]) <= CORNER_M)
+        across = lo[on].min() <= CORNER_M and hi[on].max() >= n - CORNER_M and _covered(zip(lo[on].tolist(), hi[on].tolist(), strict=True)) >= 0.7 * n
+        out.append((float(off[i]), float(hi[i] - lo[i]) / n, bool(across)))
+    return out
 
 
 def _riser(last: Line, t: Line, side: int, sheet: _Sheet) -> bool:
@@ -467,8 +480,8 @@ def _plus(p: Pt, v: Pt, by: float) -> Pt:
 
 # ---- its outline ----------------------------------------------------------------------------------------------
 
-def _outline(treads: Sequence[Line], steps: Sequence[Step]) -> tuple[list[Pt], list[Pt]]:
-    """The corners round the stair, and round the well between two flights that turn back."""
+def _outline(treads: Sequence[Line], steps: Sequence[Step], sheet: _Sheet | None = None) -> tuple[list[Pt], list[Pt]]:
+    """The corners round the stair, and round the well between two flights that turn back. `sheet`: what is drawn there, which may say that a corner is square."""
     sides: list[list[Pt]] = [[treads[0][0]], [treads[0][1]]]
     well: list[Pt] = []
     k = 0
@@ -483,7 +496,7 @@ def _outline(treads: Sequence[Line], steps: Sequence[Step]) -> tuple[list[Pt], l
             end += 1
         inner, group = steps[k].inner, treads[k:end + 1]
         sides[inner].append(group[-1][inner])                 # the winders' own inner ends stand at the post
-        sides[1 - inner] += _outer([t[1 - inner] for t in group], group[0], group[-1], steps[k].deep)
+        sides[1 - inner] += _outer([t[1 - inner] for t in group], group[0], group[-1], steps[k].deep, sheet)
         if _bend(group) > 135:                                # it turns back: a well as long as the shorter flight
             well = _well(treads, steps, k, end, inner)
         k = end
@@ -496,8 +509,46 @@ def _bend(group: Sequence[Line]) -> float:
     return sum(math.degrees(math.acos(max(-1.0, min(1.0, g.dot(a, b) / math.hypot(*a) / math.hypot(*b))))) for a, b in pairwise(ways))
 
 
-def _outer(ends: Sequence[Pt], first: Line, last: Line, deep: float) -> list[Pt]:
-    """The outer side round a corner, after its first point: square where the ends lie on the square corner, else an arc through them."""
+def _corners_drawn(treads: Sequence[Line], steps: Sequence[Step], sheet: _Sheet) -> bool:
+    """The outer side round every corner is shown: a winder ends on the square corner's sides, or lines are drawn along them; round an arc, a curve is drawn along it."""
+    k = 0
+    while k < len(steps):
+        end = k
+        while end < len(steps) and steps[end].kind == "turn" and steps[end].inner == steps[k].inner:
+            end += 1
+        if end == k:
+            k += 1
+            continue
+        group, o = treads[k:end + 1], 1 - steps[k].inner
+        path = [group[0][o], *_outer([t[o] for t in group], group[0], group[-1], steps[k].deep, sheet)]
+        between = [t[o] for t in group[1:-1]]
+        on = between and len(path) <= 4 and all(min(g.distance_to_segment(p, s) for s in pairwise(path)) <= CORNER_M for p in between)
+        arc = len(path) > 4                                    # its pieces are short, and each must be drawn: a short side of a square corner need not
+        if not on and not steps[k].deep and not all(_drawn(s, sheet, short=not arc) for s in pairwise(path)):
+            return False
+        k = end
+    return True
+
+
+def _drawn(s: Line, sheet: _Sheet, short: bool = True) -> bool:
+    """Lines run along this side for most of it. `short`: a side of 120 mm or less counts as drawn."""
+    n = math.dist(*s)
+    if n <= CORNER_M * 2 and short or n < 1e-6:
+        return True
+    _, lo, hi, off = sheet.along(s, 12 if n < 0.5 else OFF_DEG)
+    on = sorted((max(float(a), 0.0), min(float(b), n)) for a, b, o in zip(lo, hi, off, strict=True) if abs(o) <= CORNER_M and b > 0 and a < n)
+    return _covered(on) >= 0.8 * n
+
+
+def _covered(spans: Iterable[tuple[float, float]]) -> float:
+    got, at = 0.0, 0.0
+    for a, b in sorted(spans):
+        got, at = got + max(0.0, b - max(a, at)), max(at, b)
+    return got
+
+
+def _outer(ends: Sequence[Pt], first: Line, last: Line, deep: float, sheet: _Sheet | None = None) -> list[Pt]:
+    """The outer side round a corner, after its first point: square where the ends lie on the square corner, or where lines are drawn along it; else an arc through them."""
     u, w = _ahead(first), _ahead(last)
     a, b = ends[0], ends[-1]
     if g.dot(u, w) < -0.7:                                    # back the way it came: two corners
@@ -507,7 +558,7 @@ def _outer(ends: Sequence[Pt], first: Line, last: Line, deep: float) -> list[Pt]
         c = g.crossing_point(_through(a, u), _through(b, w))
         square = [c] if c else []
     path = [a, *square, b]
-    if square and all(min(g.distance_to_segment(p, s) for s in pairwise(path)) <= CORNER_M for p in ends[1:-1]):
+    if square and (all(min(g.distance_to_segment(p, s) for s in pairwise(path)) <= CORNER_M for p in ends[1:-1]) or sheet and all(_drawn(s, sheet) for s in pairwise(path))):
         return path[1:]
     out: list[Pt] = []
     for i, (p, q) in enumerate(pairwise(ends)):
