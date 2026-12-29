@@ -97,6 +97,16 @@ class Sheet:
         self.page.insert_image(pymupdf.Rect(clip * by) + (x * self.mm, y * self.mm) * 2, pixmap=other.page.get_pixmap(dpi=200, clip=clip))
         return self
 
+    def chain(self, x, y, parts):
+        """Dimensions end to end along one line: each its length in paper mm, and the number over it."""
+        ends = [x + sum(n for n, _ in parts[:i]) for i in range(len(parts) + 1)]
+        self.line((ends[0], y), (ends[-1], y))
+        for e in ends:
+            self.line((e - 1, y + 1), (e + 1, y - 1))
+        for a, (n, number) in zip(ends, parts, strict=False):
+            self.words(a + n / 2 - 3, y - 1, str(number), 6)
+        return self
+
     def bar(self, x, y, scale, upto=5):
         for m in range(upto + 1):
             self.words(x + m * 1000 / scale - 0.6, y, str(m), 5)
@@ -133,6 +143,17 @@ def test_dimensions_all_short_by_their_arrow_heads_still_say_the_scale(tmp_path)
     assert (got.scale, got.known) == (50, "checked"), got.how
 
 
+@pytest.mark.parametrize("parts, known", [
+    ([(40, 2000), (60, 3000), (75, 3750)], "checked"),                                         # three, of three lengths
+    ([(40, 2000), (60, 3000)], "stated"),                                                      # two are too few
+    ([(50, 2500), (50, 2500), (50, 2500), (50, 2500)], "stated"),                              # four times one length
+    ([(20, 1000), (30, 1500), (40, 2000), (25, 1250), (22, 2200), (33, 3300), (28, 2800)], "stated"),           # four say 1:50, three say 1:100
+    ([(20, 1000), (30, 1500), (40, 2000), (25, 1250), (22, 2200), (33, 3300)], "checked")])     # four against two
+def test_few_like_or_divided_dimensions_prove_nothing(tmp_path, parts, known):
+    got = scale_on(Sheet().chain(60, 100, parts).words(360, 280, "1:50 @ A3"), tmp_path)
+    assert (got.scale, got.known) == (50, known), got.how
+
+
 def test_a_bare_ratio_on_the_drawing_is_not_its_title(tmp_path):                                # a fall drawn as "1:100" by its arrow
     got = scale_on(Sheet().house(60, 70, 50).words(150, 150, "1:100").words(360, 280, "1:50 @ A3"), tmp_path, kind="roof plan")
     assert got.scale is None and "scale_id" in got.how
@@ -155,6 +176,13 @@ def test_a_pasted_picture_is_a_question_whatever_its_sheet_says(tmp_path):      
         assert got.scale is None and "pasted picture" in got.how and "1:100" in got.how and got.how.count("?") == 1, got.how
     got = scale_on(sheet(), tmp_path, box, told=52.6)                                          # the answer to that question
     assert (got.scale, got.known) == (52.6, "given") and "; a pasted picture, not checked" in got.how
+
+
+def test_a_page_read_whole_whose_walls_are_a_picture_is_read_and_says_not_checked(tmp_path):      # the pixel finder's pages (principle 6)
+    got = scale_on(Sheet().pasted(20, 20, 40, 1).words(330, 280, "1:40"), tmp_path, box=None)
+    assert got.scale is None                                                                   # 1:40 is no usual scale: nothing is printed
+    got = scale_on(Sheet().pasted(20, 20, 40, 1).words(330, 280, "1:50"), tmp_path, box=None)
+    assert (got.scale, got.known) == (50, "stated") and "; the drawing is a picture, not checked" in got.how, got.how
 
 
 def test_a_small_picture_on_a_drawing_takes_nothing_from_its_proof(tmp_path):

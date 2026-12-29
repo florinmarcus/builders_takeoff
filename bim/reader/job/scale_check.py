@@ -111,7 +111,7 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     voices = [_Voice(p, papers, page_mm) for p in own or printed]
     if proof.against:
         return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale?", "none")
-    if proof.pasted:
+    if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
         return answer(*_pasted_in(voices, proof, told))
     if proof.scale is not None:
         return answer(*_proved(voices, bool(own), printed, proof, told))
@@ -193,6 +193,8 @@ def _not_proved(voices, printed, papers, proof, told, whole) -> tuple[float | No
         return None, f"{said}: {v.other}. {ask}, or give the {v.paper} sheet.", "none"
     paper = "" if v.sized else f"; paper size not checked: {' and '.join(papers) or 'none'} printed"
     size = ", nor by the size of a house: the page is read whole" if whole else ""
+    if proof.pasted:
+        return scale, f"printed 1:{scale:g}{paper}; the drawing is a picture, not checked by any dimension or scale bar{size}", "stated"
     return scale, f"printed 1:{scale:g}{paper}; not checked by any dimension or scale bar{size}", "stated"
 
 
