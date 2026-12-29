@@ -480,7 +480,7 @@ def test_each_answer_says_which_lines_it_changed_from_what_to_what():
     assert [(s.asked, s.chosen) for s in steps] == [(steps[0].work.asks[0].text, (steps[0].work.asks[0].says["yes"],)), ("Is this door right?", ("No door there", "A door, but of another size")), ("Is all of this new work?", ("Yes, all new",))]
     assert [s.answer.seconds for s in steps] == [4.0, 9.0, None] and steps[2].changes == []
     assert all(x.quantity == y.quantity and not x.clear for x, y in steps[0].changes) and any(y.clear for _, y in steps[0].changes)
-    assert {(y.item, y.what): round(y.quantity - x.quantity, 6) for x, y in steps[1].changes if x.quantity != y.quantity} == {(li.INSIDE_DOOR, LEAF): -1, (SKIRT, OPEN): 0.9, (SKIRT, "Garage"): 0.9, (SKIRT, ALL): 1.8}
+    assert {(y.item, y.what): round(y.quantity - x.quantity, 6) for x, y in steps[1].changes if x.quantity != y.quantity} == {(li.INSIDE_DOOR, LEAF): -1, (SKIRT, OPEN): 0.9, (SKIRT, "Garage"): 0.9, (SKIRT, ALL): 1.8, (li.DOORWAY, "all"): -0.09}
 
 
 def test_stopping_sooner_is_measured_against_the_list_with_every_answer():
@@ -488,8 +488,8 @@ def test_stopping_sooner_is_measured_against_the_list_with_every_answer():
     first, steps = an.play(pair, (), (), [an.Answer("door", {f"door|{G}|D1": "no", f"door|{G}|D2": "yes"}), an.Answer("status", {"status||": "new"})])
     none, full = an.replay(first, steps)
     assert (none.after, full.after) == (0, 2) and full.same == full.lines and full.worst is None and full.bands == (0, 0, 0, 0) and full.clear > none.clear
-    x, then, all_ = none.worst                                # one door of two: 2 where all answers give 1
-    assert (x.item, then, all_) == (li.INSIDE_DOOR, 2, 1) and none.bands == (3, 0, 0, 1) and none.missing == 0 and none.same == none.lines - 4
+    x, then, all_ = none.worst                                # one door of two: 2 where all answers give 1, and so twice the floor in the doorways
+    assert (x.item, then, all_) == (li.INSIDE_DOOR, 2, 1) and none.bands == (3, 0, 0, 2) and none.missing == 0 and none.same == none.lines - 5
 
 
 def in_doubt_by(work, kind):

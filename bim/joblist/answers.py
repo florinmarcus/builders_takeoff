@@ -68,6 +68,7 @@ class Question:
     text: str
     spots: tuple[Spot, ...]
     weight: float                         # of the lines it touches, each as a share of its item in the whole house
+    ranks: tuple[int, int]                # how many lines it can change, and how many it touches, as the order counts them
 
     @property
     def lines(self) -> tuple[int, ...]:
@@ -76,7 +77,7 @@ class Question:
     @property
     def order(self) -> tuple:
         """What sorts the questions: the lines it can change, what is in doubt on them, and the lines that only name it."""
-        return -len({n for s in self.spots for n in s.moves}), -round(self.weight, 6), -len(self.lines), self.id
+        return -self.ranks[0], -round(self.weight, 6), -self.ranks[1], self.id
 
 
 @dataclass
@@ -146,10 +147,15 @@ class Work:
         return _held(self.names[0], storey, names)
 
     def _question(self, i: str, who: str, words: str, spots: tuple[Spot, ...]) -> Question:
-        def much(s: Spot) -> float:
-            return sum(self._share(self.lines[n - 1]) for n in s.moves)
-        spots = tuple(sorted(spots, key=lambda s: (-round(much(s), 6), -len(s.moves))))          # the place with most in doubt first
-        return Question(i, who, words, spots, sum(self._share(self.lines[n - 1]) for n in {n for s in spots for n in s.moves}))
+        def ranked(of: Iterable[int]) -> set[int]:
+            """A door's floor goes with the door, so it moves no question up; it counts where it is all there is."""
+            return {n for n in of if self.lines[n - 1].item != li.DOORWAY} or set(of)
+
+        def much(of: Iterable[int]) -> float:
+            return sum(self._share(self.lines[n - 1]) for n in ranked(of))
+        spots = tuple(sorted(spots, key=lambda s: (-round(much(s.moves), 6), -len(ranked(s.moves)))))          # the place with most in doubt first
+        moves, touches = {n for s in spots for n in s.moves}, {n for s in spots for n in s.lines}
+        return Question(i, who, words, spots, much(moves), (len(ranked(moves)), len(ranked(touches))))
 
     def _key(self, d: Doubt) -> str:
         return ASK + str(d.waits) if d.waits else d.place or qs.place(d, self._last)
@@ -358,11 +364,11 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
     on = _held(names, x.storey, x.elements)
     d = Doubt("looked", x.storey, x.cause, on, place=x.place)
     c = told_from(x.place, x.choices or qs.choices(d), said)
-    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()))                  # a wall's areas go with its length
+    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()), *((li.DOORWAY,) if li.INSIDE_DOOR in x.items else ()))      # a wall's areas go with its length, a door's floor with its count
     hit = {y.key for y in lines if y.storey == x.storey and y.what != li.TOTAL and y.item in items and set(on) & set(y.elements)}
     out, less = [], _held(names, x.storey, c.less) if c else ()
     for y in lines:
-        off = [i for i in less if i in y.elements] if c and y.key in hit else []
+        off = [i for i in less if i in y.elements] if c and y.key in hit and y.item != li.DOORWAY else []
         whole = y.item == li.OUTSIDE_WALL and h.model.is_closed(x.storey)      # measured round the ring: no wall can come off it alone
         out.append(y if not off or whole else replace(y, quantity=y.quantity - _much(h, y, off), elements=tuple(e for e in y.elements if e not in off)))
         if off and whole:
