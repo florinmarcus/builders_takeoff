@@ -14,6 +14,7 @@ from bim.reader.job.stair_labels import (  # noqa: E402
     CUT,
     END,
     FEW,
+    HIDDEN,
     LEFT,
     LOOKS,
     MISSING,
@@ -437,6 +438,15 @@ def test_past_the_cut_line_a_flight_goes_on_to_its_last_step():
     r = looked(lines, both_sides + cut)
     assert r.doubts == () and r.stair.area == pytest.approx(2.5 * 0.9)
     assert [looked(lines, o).doubts for o in (both_sides, both_sides[:1] + cut)] == [(LEFT,), (LEFT,)]
+
+
+def test_a_flight_stopped_by_the_cut_line_whose_two_sides_run_on_is_in_doubt_unless_another_fills_the_way():
+    cut, lines = (((-0.1, 1.1), (1.0, 1.4)), CUT), flight(5, rails=False)
+    sides = [[(((x, 0.0), (x, 1.0 + by)), SIDE) for x in (0.0, 0.9)] for by in (0.2, 1.5)]
+    assert [looked(lines, [*s, cut]).doubts for s in sides] == [(), (HIDDEN,)]
+    assert looked(lines, [sides[1][0], cut]).doubts == ()                                # one side alone may be a wall
+    a, b = every([*lines, *side_flight(6, 0.25, 0.9, (1.0, 1.55))], [*sides[1], cut])
+    assert HIDDEN not in a.doubts + b.doubts
 
 
 # ---- winders and their corner --------------------------------------------------------------------------------------

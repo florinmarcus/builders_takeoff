@@ -44,6 +44,7 @@ FEW, LEFT, MISSING, OFF, NEXT, WIDTH, CROSS = (
     "a line stands where the next tread should be, and is not called one", "the treads of a flight do not say how wide it is", "its outline crosses itself")
 ROW = "the lines called a tread do not make one row of steps"
 TWO = "another row of treads stands at its end with nothing drawn between them: one stair or two?"
+HIDDEN = "it stops at the cut line, and its two sides go on past it with no last step drawn"
 END = "it ends on a winder, and no line square to its flight is drawn there"
 CORNER = "nothing drawn shows where its outer side runs round a corner"
 LOOKS, SIGN = "two looks at it do not give one outline", "nothing on the sheet says that it is a stair"
@@ -159,6 +160,7 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
     over = [s for o, some in zip(named[TREAD], parts, strict=True) if not _rounded(o, used) and not any(_lies(s, t) for s in some for t in used) for s in some]
     out = [Reading(r.stair, (*r.doubts, LEFT), r.box) if r.stair and any(_beside(s, r.stair) for s in over) else r for r in out]
     out = [Reading(r.stair, (*r.doubts, TWO), r.box) if r.stair and any(o is not r and o.stair and _may_go_on(r.stair, o.stair, near) for o in out) else r for r in out]
+    out = [Reading(r.stair, (*r.doubts, HIDDEN), r.box) if r.stair and _hidden(r.stair, [o.stair for o in out if o.stair and o is not r], cuts, stairs._Sheet([s for o in named[SIDE] for s in pairwise(o.points)])) else r for r in out]
     if len(left) > GOINGS:
         out.append(Reading(None, (ROW,), _box([groups[i][0] for i in left])))
     return out
@@ -554,6 +556,16 @@ def _past_the_cut(treads: Sequence[Line], steps: Sequence[Step], rest: Sequence[
     if any(g.crossing_point((mid, g.midpoint(*new)), c) for c in cuts) and all(stairs._drawn((last[e], new[e]), drawn) for e in (0, 1)):
         return [*treads, new], [*steps, Step("go")], True
     return list(treads), list(steps), False
+
+
+def _hidden(stair: Stair, others: Sequence[Stair], cuts: Sequence[Line], sides: stairs._Sheet) -> bool:
+    """The cut line stops the stair, and both its sides are drawn on past it for more than a going, where no other stair stands: the rest of it is there and is not drawn."""
+    for t, way in ((stair.treads[0], -1), (stair.treads[-1], 1)):
+        v, mid, far = stairs._ahead(t), g.midpoint(*t), 2 * GOING_M[1] * way
+        on = stairs._plus(mid, v, far)
+        if any(g.crossing_point((mid, on), c) for c in cuts) and all(stairs._drawn((p, stairs._plus(p, v, far)), sides) for p in t) and not any(g.point_in(on, [list(o.outline)]) for o in others):
+            return True
+    return False
 
 
 def _beside(s: Line, stair: Stair) -> bool:
