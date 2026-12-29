@@ -29,8 +29,9 @@ NUMBER = re.compile(r"[A-Z]{0,2}\d{1,3}(?:\.[A-Z0-9]{1,3}){1,3}")
 SHORT = re.compile(r"[A-Z]{0,3}[.\-]?\d{1,4}[A-Z]?(?:[.\-][A-Z0-9]{1,3})*")      # a room's number in a list; on the plan only if listed
 AREA = re.compile(r"(?<![\w.,/+\-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:m\s?²|m\s?2(?!\d)|sq\.?\s?m(?:et(?:er|re)s?)?\b\.?|sqm\b)",
                   re.IGNORECASE)
-AREA_SAID = re.compile(r"\bfloor\s+area\b|\barea\s*[:=]|^\W*area\W*$|\b(?:approx\.?|approximately|gia|nia)\b|[:=()\[\]~]",
-                       re.IGNORECASE)                # words that label the number; "area" alone may be the name's: Dining Area
+AREA_SAID = re.compile(r"\bfloor\s+area\b|\barea\s*[:=]|^\W*area\W*$|\b(?:approx\.?|approximately)\b|[:=()\[\]~]",
+                       re.IGNORECASE)                # words that label the number; "area" alone may be the name's: Dining Area.
+INTERNAL = re.compile(r"\b(?:gia|nia)\b", re.IGNORECASE)      # a home's or a storey's area: alone with its number it is no room's
 AREA_SEEN = re.compile(r"\d\s*(?:m\s?²|m\s?2(?!\d)|sq\.?\s?m(?:et(?:er|re)s?)?\b|sqm\b)", re.IGNORECASE)     # an area, read or not
 AREA_WHOLE = re.compile(r"[\d.,]*" + AREA_SEEN.pattern, re.IGNORECASE)          # the same with all its figures, to take out of a name
 STRENGTH = re.compile(r"\d+\.\d+N")        # 7.3N, a block's strength
@@ -208,8 +209,10 @@ def _part(t: Text, known: Collection[str] = (), said: str | None = None) -> _Par
     if re.fullmatch(r"(?:floor )?area\s*[:=]", left, re.IGNORECASE):                # "Area:" on a line of its own: it only holds the label together
         return _Part(t)
     rest = SIZE.sub(" ", AREA_WHOLE.sub(" ", AREA.sub(" ", left)))
-    if areas:
+    if areas and said != HOME:                    # a home's line keeps its words, so it stays apart from a room's label
         rest = AREA_SAID.sub(" ", rest)
+        less = INTERNAL.sub(" ", rest)
+        rest = less if re.search(r"\w", less) else rest
     words = rest.strip(" -–/,;." if said is None else " -–,;").split()          # "Den /" over "Study": the stroke is the name's
     number = None
     for i in (0, -1):

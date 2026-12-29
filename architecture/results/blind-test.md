@@ -104,6 +104,8 @@ session that ran the blind test, which did not write the code. The rule was fixe
 | P-012 | 9 | 5 > 5 | 6 > 6 | +7% > +7% | 11% > 11% | 0 > 0 | 9 > 9 | 5 > 5 |
 | **All nine** | **206** | **145 > 145** | 161 > 160 | -2% > -3% | 8% > 9% | 9 > 6 | **171 > 186** | **133 > 144** |
 
+- **Scored at 822ca0b; one later commit, output identical on all 44.** It keeps a home's area ("GIA 91.5 m2") off the room printed above it. None of these sheets prints one. Shown by the author, on the author's own
+  44 saved readings, not the scorer's.
 - **Verdict, by the rule: not proven.** As many rooms are within 5% as before; no more were expected, as the change is about names.
 - **Names: 171 > 186 of 206** (the mark was 185). On the same traces, with only the last build step run by both codes, the areas are identical and names go 168 > 186. So the gain in names is the code's.
 - **Worse: the floor that is off, 270.7 > 293.0 m2,** nearly all on F-011. The scorer settled it from the saved runs: the AI's answer about one gap, not this change.
