@@ -68,6 +68,7 @@ the **BIM model** is the building we build, the **IFC file** its saved format, a
 
 ## Scoring ([evals](architecture/design/evals.md))
 
+- Any amount is scored **net and gross**, by house, names apart, silent mistakes always counted: [what we measure](architecture/design/evals-standard.md#what-we-measure).
 - Scores are bands, by number only: within 10%, 25%, 50%. Target: 100% within 10%. Never quote a full-set number.
 - Holdout, never tune on it: F-003, F-006, F-010, B-001, B-003.
 - A Claude session runs `evals.expected_judge` without `--golden`. The scorers that take `--golden`, `evals.compare` and the ledger

@@ -1,11 +1,58 @@
 # Evals standard: is the output better? (W1.269)
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [evals](evals.md) → **this page**. The standard and its five steps are Florin's
+> Where am I: [architecture](../ARCHITECTURE.md) → [evals](evals.md) → **this page**. How to score any result: [what we measure](#what-we-measure). The standard and its five steps are Florin's
 > ([ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md)); parts of steps 1, 3 and 5 are changed by the manager ([ADR 0120](../../decisions/0120-holes-closed-in-the-reader-comparison.md)). Step 4's tool:
 > [evals.md](evals.md#reader-compare).
 
 **Tests prove the code runs. Evals prove the output is better.** A change to a prompt, a model setting, a tool, a reading step or a
 rule needs both. Identical output needs no eval: show that it is identical.
+
+## What we measure
+
+This is how we score: the metrics (each metric below) and the methodology for every evaluation. It is the eval standard for "how do we score?", "how accurate is it?", "how we measure accuracy" and "is it overfitted?".
+How a thing is measured on a drawing is another page: [measuring](measuring.md).
+
+**The amount comes first, and always as two numbers: net and gross.** The same for rooms, walls, roofs, doors and every line of a draft ([ADR 0153](../../decisions/0153-score-amounts-net-and-gross.md)).
+
+```mermaid
+flowchart LR
+    t["the true amount,<br/>item by item"] --> c{"ours beside it"}
+    o["ours"] --> c
+    c --> over["OVER: ours is larger,<br/>or there is no such item"]
+    c --> under["UNDER: ours is smaller"]
+    c --> miss["MISSED: we have none"]
+    over & under & miss --> net["NET = over - under - missed<br/>how wrong the total is"]
+    over & under & miss --> gross["GROSS = over + under + missed<br/>nothing cancels: luck shows"]
+```
+
+Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too small: net 0, gross 10.
+
+| Net | Gross | It means |
+|---|---|---|
+| small | small | good |
+| small | large | **luck**: the total is right, its parts are not |
+| large | about the same size | one way only: look for one cause |
+
+**One principle, three kinds of result:**
+
+| Kind | Such as | Over, under, missed | Beside it |
+|---|---|---|---|
+| **measured** | floor, wall and roof areas; wall and skirting lengths | in m2 or m | items within 10% (the headline share), within 5% |
+| **counted** | doors, windows, stairs | over: one that is not there. Missed: one we do not have. Net and gross in number | found in the right place |
+| **read** | a room's name, a printed size, a height, a material | none: it is right or wrong, never "nearly" | scored **apart**, never mixed into the amount |
+
+**The rules that go with it:**
+
+1. A net is never given without its gross.
+2. Always count **wrong with no question**: a fault we ask about costs a minute, a silent one goes into the price.
+3. Count the items over and under. Nearly all one way: probably one fault, not chance.
+4. Never add units together: m2 with m2, m with m, doors with doors. Only money joins them ([principle 9](../ARCHITECTURE.md#principles)).
+5. **The house is the unit.** Rooms of one house go wrong together. Show every house, then the total. With five to eight houses only a large difference shows.
+6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. A house we could not read counts as all missed, never left out.
+7. Two spaces run together: one row against the sum of its rooms, and beside it the m2 that stand in the wrong room.
+8. Our own outline is scored, never a printed area we copied.
+
+No pass mark is set here: the brief sets it before the work. Not built: no tool in `evals/` prints net and gross yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
 
 ## The five steps
 
@@ -57,6 +104,7 @@ The drawing reader misses the same ones, so nothing had shown it ([the result](.
 3. Report where it got worse.
 4. A few outputs read by a person are a look, not a proof.
 5. Name the eval and the decision rule before the change, and never move them after.
+6. To evaluate a change, an amount is reported net and gross, names apart: [what we measure](#what-we-measure).
 
 ## The report
 
