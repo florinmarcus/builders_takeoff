@@ -9,10 +9,10 @@ well on the drawings-only golden set.
 
 ```mermaid
 flowchart LR
-    r["BIM reader<br/>(walls today)"] -.-> q["quantities from<br/>the BIM model<br/>not built yet"] -.-> d["draft take-off<br/>not built yet"] -.-> s{"scores on the<br/>work set and holdout"}
+    r["BIM reader<br/>(walls today)"] -.-> q["quantities from<br/>the BIM model<br/>built in part"] --> d["draft take-off<br/>a workbook, for what<br/>the quantities hold;<br/>drawn houses only so far"] -.-> s{"scores on the<br/>work set and holdout"}
     s -. "good enough<br/>(Florin decides)" .-> ship(["first customer"])
     classDef todo stroke-dasharray: 5 5
-    class q,d,ship todo
+    class q,ship todo
 ```
 
 To whom first: both pilot firms, and what both need is built first

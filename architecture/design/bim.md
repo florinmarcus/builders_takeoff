@@ -30,8 +30,8 @@ flowchart LR
         page["2. Page<br/>find the drawing boxes<br/>and their scales"]
         drawing["3. Drawing<br/>pull candidates, each with an id;<br/>label where code can; measure<br/>bim/reader: walls and inside doors"]
         qty["5. Quantities<br/>from the BIM model,<br/>free of any standard"]
-        nrm["NRM mapping<br/>one rule id per line,<br/>cited by section"]
-        draft["6. Draft take-off<br/>format built in takeoff/,<br/>no draft written yet"]
+        nrm["NRM mapping, bim/draft<br/>NRM 2 section per item,<br/>or 'not settled'"]
+        draft["6. Draft take-off<br/>one workbook, bim/draft"]
         job --> page --> drawing
         qty --> nrm --> draft
     end
@@ -61,12 +61,12 @@ flowchart LR
     state -.-> db
     draft -.-> review
     classDef todo stroke-dasharray: 5 5
-    class job,page,qty,nrm,draft,aijob,review,db,ifc todo
+    class job,page,qty,aijob,review,db,ifc todo
 ```
 
 - **Code lane.** Job, page, drawing, quantities, draft. Everything that makes a number is here (ADR 0094 decision 8).
   The BIM model and the quantities know no measuring standard; NRM is a thin mapping between quantities and the draft,
-  so NRM 2 needs no rebuild ([ADR 0097](../../decisions/0097-every-number-has-a-basis-levels-before-areas.md)).
+  so NRM 2 needs no rebuild ([ADR 0097](../../decisions/0097-every-number-has-a-basis-levels-before-areas.md)). Built for what the list holds: [the draft](draft.md).
   Built today: the drawing level for outside walls of one storey (`bim/reader`), which offers each wall to the BIM model
   validator, on generated sheets and on real plans; and inside walls, rooms and inside doors by the rough rooms reading
   (`proto/w1232/`, on real plans; its parts in `bim/reader/job/` are product code). Some plain quantities are built:
@@ -326,7 +326,7 @@ flowchart TB
 | 4. walls | resolved walls: faces in sheet metres, leaves, evidence | finders, all run, reading the style profile (a picture page: one more finder reads its pixels, W1.174); the resolver (leaf pairing, outer ring, ranking by evidence); the drawing expert (the AI) labels every candidate, code measures | four finders (hatch, fill, two lines, pixels), the resolver but for leaf pairing, the labels |
 | 5. openings | opening: mark, width, height, host wall | finders for door and window symbols and tags; a schedule as one more source | inside doors only (W1.254) |
 | 6. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, openings, rooms ([the rules](bim-model.md#rules-and-tolerances-written-before-the-code)) |
-| 7. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | plain quantities only; no NRM mapping, no draft |
+| 7. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | the list, the NRM 2 section of each item and the draft workbook, for what the list holds ([draft](draft.md)); no rule cards |
 
 The rules every stage follows:
 

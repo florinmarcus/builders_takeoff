@@ -12,11 +12,13 @@ firm look (Florin, 26 Dec).
 | Step | What a firm gets | For | State |
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
-| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built, rooms and inside doors under their marks (the grid); the first complete list, F-007, is W1.277 to W1.281; its questions: W1.284 (stopped after two reviews), W1.286; the page he answers on: W1.285; a red team's six holes mended: W1.289 |
-| 3 | wall areas and wall finishes, from one height a storey | both | not designed |
-| 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | not designed |
-| 5 | drawings that are pictures; foundations, kitchens and the rest, by money | both | not designed |
+| 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built. Rooms: the blind test on unseen new houses decides (W1.321). Inside doors: about two in three found on unseen floors, the weak spot (W1.328). Answers that take a false wall out: W1.327 |
+| 3 | wall areas and wall finishes, from one height a storey | both | **started**: areas where a height was read on a sheet (W1.293, W1.295); most walls that wait stand beside a room with no height (P351). How we measure: [one page](../architecture/design/measuring.md). Heights off the sheets as a step of the product: W1.332. What the walls are made of: W1.333 |
+| 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | **started in part**: windows and outside doors W1.325; the stair and its opening W1.326; outside walls so far by hand, now W1.331; the roof tried twice and stopped, a third way is W1.330; floor build-ups: the areas, what they are made of is W1.333 |
+| 5 | drawings that are pictures; foundations, kitchens and the rest, by money | both | not started; pictures and altered houses parked until new houses drawn as lines are finished (Florin, 29 Dec) |
 | 6 | one live tender with each firm | both | after the holdout score |
+
+Beside the steps: the draft take-off, laid out for an estimator (W1.322).
 
 ## The grid: every piece on every practice job
 
@@ -100,11 +102,19 @@ becomes a question.
 | W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | done (29 Dec): PR #235 |
 | W1.315 | A door the schedule names and the plan shows no swing for, offered at its tag (after W1.314) | developer | stopped by its own mark (29 Dec): 4 of 7 marked places offered, 5 were needed; PR #237 closed, not merged |
 | W1.317 | The draft take-off, laid out for an estimator | developer | stopped (29 Dec) at two "fix first"; W1.322 in its place |
-| W1.318 | Windows and outside doors, found in the outside walls and not by counting tags | developer | running (29 Dec) |
+| W1.318 | Windows and outside doors, found in the outside walls and not by counting tags | developer | stopped (29 Dec) at two "fix first"; W1.325 in its place |
 | W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) ([brief](briefs/W1.319.md)) | developer | stopped (29 Dec) at two "fix first"; W1.327 carries it on |
-| W1.320 | The stair and its opening, found on the plan (P321) | developer | running (29 Dec) |
+| W1.320 | The stair and its opening, found on the plan (P321) | developer | stopped by its own mark (29 Dec): 20 of 23 flights found, 12 of 18 outlines within 10%, twice; W1.326 tries another way |
 | W1.321 | [Blind test](../architecture/design/evals.md#which-jobs-may-we-tune-on) of the drawing reader on eight unseen new houses, beside the five known ones, code frozen | reviewer | running (29 Dec): the rehearsal is done, the marks are locked |
 | W1.322 | W1.317's step with no doubt lost | developer | running (29 Dec) |
 | W1.323 | Each planning job delivered is checked before the blind test: is it the kind we asked for? | reviewer | running (29 Dec) |
-| W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | this change (29 Dec) |
+| W1.324 | The three kinds of jobs and the planning drawings' place in S3 on the design pages; the red team's findings on overfitting | manager | done (29 Dec): PR #240 |
+| W1.325 | W1.318's openings, its open review points mended: 148 of 156 held on five known houses, the mark is 95% | developer | running (29 Dec) |
+| W1.326 | The stair, second way: code offers the lines, the AI says by id which are treads, code measures | developer | running (29 Dec) |
 | W1.327 | W1.319 brought to main with its one open fault mended: "no, that is no wall" (ADR 0142), and the floor in a doorway ([brief](briefs/W1.327.md)) | developer | this change (29 Dec) |
+| W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
+| W1.329 | The six steps say where we are | manager | this change (29 Dec) |
+| W1.330 | The roof, third way: join the pieces of a side, an id for every line, the pitch off any sheet (P354, P355) | developer | started (29 Dec) |
+| W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
+| W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
+| W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | started (29 Dec) |

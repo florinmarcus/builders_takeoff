@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart LR
-    d["draft take-off<br/>(BIM route: not built yet)"] -.-> v[("review.vN.json")]
+    d["draft take-off<br/>(BIM route, bim/draft/:<br/>does not fit yet)"] -.-> v[("review.vN.json")]
     v --> chk{"takeoff.review.validate<br/>schema + rules + versions"}
     chk -- ok --> sc["scorer (evals/)"]
     chk -- not ok --> err["list of problems,<br/>plain English"]
@@ -15,7 +15,8 @@ source of truth; plain code checks it, standard library only (ADR 0006). Code: `
 `schema.py` the schema reader, `files.py` versions in a folder, `review.schema.v0.json` the contract).
 
 Today its one user is the scorer: `evals/importer.py`, `match.py`, `score.py` and `run.py` read take-off lines through
-it ([evals](evals.md)). The BIM route's draft take-off will be written in it ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md)).
+it ([evals](evals.md)). The BIM route's draft take-off is to be written in it ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md)); it does not fit yet, [below](#does-the-draft-fit).
+Until then the draft is [a workbook](draft.md).
 The old plugin, its views (md, csv, xlsx) and step 2 were removed by ADR 0095.
 
 - No third-party packages. `takeoff/schema.py` knows only the schema keywords we use; a new keyword is refused.
@@ -64,6 +65,23 @@ flowchart TB
    optional `spec_ref` (`{"spec": "S1", "page": 3, "clause": "F10/120"}`) must name a specification in the header,
    with a page that it has. It says where the description's specification comes from; it is never a quantity's
    source.
+
+## Does the draft fit?
+
+No (W1.317, P320). What [the draft](draft.md) says and v0 has no place for:
+
+| The draft has | v0 of this file |
+|---|---|
+| things not measured, with why and where to look | every line needs a quantity; only a section with no lines may say so, by a question |
+| numbers calculated, from a schedule, read by eye, or said by the estimator | `basis` knows none of these. `builder` is close to "said", and is refused in version 1 |
+| NRM 2 work sections, and "section not settled" | our own 15 sections, and an optional NRM 1 code |
+| totals beside the lines they add up | no mark for a total: whoever adds up counts it twice |
+| the ids of the elements a line was read from | no field, and extra fields are refused |
+| a line listed apart, in no total | no field |
+| doubts that change no number, or wait for an answer | a question is on a line or not; it does not say what it can change |
+| lengths off a sheet marked "do not scale" | refused (P375) |
+
+And v0 wants what the draft does not have: each drawing's sha256, page count, revision and scale check, and four marks of confidence for each section that applies.
 
 ## Versions
 

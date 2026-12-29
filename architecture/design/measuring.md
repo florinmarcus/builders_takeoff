@@ -3,7 +3,7 @@
 **Purpose:** one page that says what we measure, where it starts and stops, what comes off, and which section of NRM 2 it stands on. The pages it links to stay the source of each rule.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [the list](quantities.md) → **this page**. `bim/joblist/lines.py` and
-> `bim/bimmodel/quantities.py` do the measuring; the rule on [holes](#holes) is in `bim/joblist/nrm.py`.
+> `bim/bimmodel/quantities.py` do the measuring; the rule on [holes](#holes) is in `bim/joblist/nrm.py`. The sections named here group the [draft take-off](draft.md).
 
 ```mermaid
 flowchart TD
