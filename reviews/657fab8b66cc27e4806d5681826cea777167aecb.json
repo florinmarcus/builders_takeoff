@@ -1,0 +1,73 @@
+{
+  "tree": "657fab8b66cc27e4806d5681826cea777167aecb",
+  "head": "7ac4ec64f14b9293e68a1f99f385b2333a1203c5",
+  "base": "9a6c52a54b8fa07f7a7e3af4bea160d1243284cd",
+  "branch": "claude/bim-w1.349",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T19:56:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.349.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/second_space.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_no_wall.py",
+        "tests/test_open_lines.py",
+        "tests/test_rooms_step.py",
+        "tests/test_second_space.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 73.9,
+      "tokens": {
+        "input": 668124,
+        "output": 9276
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.349.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 49.3,
+      "tokens": {
+        "input": 232245,
+        "output": 6337
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 123.3,
+  "tokens": {
+    "input": 900369,
+    "output": 15613
+  }
+}
