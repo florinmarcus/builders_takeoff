@@ -58,7 +58,7 @@ flowchart TB
     job[("the job's PDFs")] --> s1["1. drawing list (code)<br/>each drawing: its box on the page, kind,<br/>storey, page kind; title-block readers"]
     s1 -. "boxes D code cannot name" .-> a1["the AI labels the box:<br/>kind, storey (closed sets)"]
     a1 -.-> s1
-    s1 --> s2["2. scale of every drawing (code)<br/>stated scale checked against printed<br/>dimensions, or taken from the plan's width"]
+    s1 --> s2["2. scale of every drawing (code)<br/>stated scale checked against printed<br/>dimensions or a scale bar, or taken<br/>from the plan's width (not built)"]
     s2 --> s3["3. walls of every storey<br/>each floor plan through the SAME front half:<br/>all finders, resolver, labels by id, code measures;<br/>upper plans put in the ground plan's frame"]
     s3 -. "candidates C, gap candidates G" .-> a3["the AI labels by id<br/>(wall labels; gap labels)"]
     a3 -.-> s3
@@ -92,7 +92,7 @@ A step hands on only these shapes. A new drawing style adds a plug-in inside a s
 | From step | Shape | Fields (every number a `Value`: number, basis, question) |
 |---|---|---|
 | 1 | drawing list row | drawing id (D1 ...); file and page; box on the page (paper mm); kind; storey (for a floor plan); building (where a job holds more than one); page kind (vector, vector with no readable text, picture, mixed); stated scale (text id, or none); how the row was known (title block, text rule, the AI's label); revision; question |
-| 2 | drawing scale | drawing id; scale; how it was known (`checked`, `given`, `stated`, `from the plan`, `none`); the stated scale where it differs; question |
+| 2 | drawing scale | drawing id; scale; how it was known (`checked`, `by the bar only`, `given`, `stated`, `from the plan`, `none`); the stated scale where it differs; question |
 | 3 | storey walls | storey; frame (the shift that puts this plan in the ground plan's frame, or "not placed"); walls as the one-sheet reader hands them (faces in sheet metres, evidence, candidate ids); per wall: its label, and which lower wall it stands on and for how much of its length; walls from a gap candidate, marked; candidates not offered (pier, refused gap), with their lengths; tiles with a missed wall |
 | 4 | parts | part id, name and number; its patch of the footprint; the storeys over it; per wall of every storey: its part; the junctions a patch could be split at (ids) |
 | 5 | heights | per part and storey: floor level, storey height, wall head, each with the candidate ids and the drawing id it came from; per wall on a lowest storey: `foot_below`, or none; the split made, if any; picks that disagreed between drawings; sides of the building with no elevation |
@@ -1252,7 +1252,7 @@ what the small cases must hold. A real job follows in the same step ([the five s
 | 6 | gap candidates | a wall that is all sliding door; an open car port side | the gap wall offered with assumed faces and its opening; the open side listed |
 | 7 | the drawing list by code: boxes, title blocks, the crop | title blocks; two drawings on one sheet; a later revision | the list equals the hand-given one of step 1 |
 | 8 | the answer shape for every id kind in `labels.py`; the checker's doubtful rules | nothing new | refused answers: a digit, an unknown id, a label from another kind's set |
-| 9 | the scale check. **Needs dimension marks and the scale vote (route stages 2 and 3), not built** | printed dimensions; a sheet printed at twice its stated scale | the wrong stated scale caught; a scale from the plan's width accepted only on a standard scale |
+| 9 | the scale check: **built** for one drawing in its box ([as built](#page-scale), W1.335); `from the plan` is not | printed dimensions; a sheet printed at twice its stated scale | the wrong stated scale caught; a scale from the plan's width accepted only on a standard scale |
 | 10 | the AI in the loop (`tools/expert_run.py`, prepare and apply), then picture pages and pages with no readable text | the same sheets printed as pictures, and with lettering as outlines | two runs give the same accepted ids |
 | 11 | the same real jobs the prototype ran | | the reader's walls against the walls the prototype accepted, wall by wall; a wall the finders miss is a finder gap with a real case |
 
@@ -1264,7 +1264,7 @@ written before the code. Every case is a made-up building; no firm's name, title
 | Step | Named cases from the real jobs, in made-up form |
 |---|---|
 | 1. drawing list | a sheet with two drawings; a combined set beside its single sheets; a later revision of one sheet; a box with no text; two plans that both say "first floor"; a hand sketch not to scale beside the real plan (must not compete) |
-| 2. scale | "stated one scale, drawn at twice the size"; an elevation with no text, scaled from the plan's width; the same where the ratio lands on no standard scale (must be no scale); a printed scale with no mark to check it (must be `stated`, with its question); a job where no plan has a scale (must measure nothing and ask for one dimension) |
+| 2. scale | "stated one scale, drawn at twice the size"; an elevation with no text, scaled from the plan's width; the same where the ratio lands on no standard scale (must be no scale); a printed scale with no mark to check it (must be `stated`, with no question, and said to be not checked); a job where no plan has a scale (must measure nothing and ask for one dimension) |
 | 3. walls | "first floor set back over a garage"; "upper outline longer than the ground one"; "a wall that is all sliding door" (faces must be assumed, with a question; one opening over the whole wall); "the same between a thick and a thin wall" (must not be offered; its length listed); "an open car port side"; "an open corner" (two gap walls); "pier nibs on the ring"; "a party wall on the ring" (held, listed); "an existing wall kept"; an upper plan that cannot be placed |
 | 4. parts | "a wing taller than the block's ground storey"; "a store beside a three-storey block"; "a wall that runs along two parts"; "a room over a passage" (a part with no ground storey); "two wings" (code numbers them); "two blocks, floors a step apart" (must end as a question) |
 | 5. heights | "levels printed to another datum on one sheet"; "lettering drawn as outlines"; "the elevation is a picture" (heights must be missing); "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a wing whose floor is tied to the block's on no drawing" (floor level missing; walls keep their areas; the floor still closes); "two printed heights that disagree" (must be missing); "a printed height against a measured one" (the printed one, with a question); "a flat-roofed part with a parapet" (accepted); "rooms in the roof behind a low knee wall"; "a masonry gable through a roof storey" (listed, not measured); "a garage door foot below the floor"; a second `split at` on one part (must be a question) |

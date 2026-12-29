@@ -31,7 +31,7 @@ flowchart LR
     bld --> walls[("6. bim.reader.write.write_walls<br/>walls.json + walls.ifc")]
 ```
 
-Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
+Code: `bim/reader/job/scale_check.py` (step 1; `bim/reader/scale.py` reads the printed scales), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
 (step 6).
 
 Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, windows and outside doors) is designed, not
