@@ -12,6 +12,7 @@ from bim.reader.job.stair_labels import (  # noqa: E402
     CORNER,
     CROSS,
     CUT,
+    END,
     FEW,
     LEFT,
     LOOKS,
@@ -415,3 +416,32 @@ def test_a_tread_drawn_in_one_line_with_the_side_of_the_flight_beside_it():
 def test_a_line_that_is_the_side_all_along_and_is_called_a_tread_is_no_doubt():
     r = looked([*flight(8, rails=False), ((0.9, 0.0), (0.9, 1.75))])
     assert r.doubts == () and r.stair.area == pytest.approx(7 * 0.25 * 0.9)
+
+
+# ---- winders and their corner --------------------------------------------------------------------------------------
+
+def foot(k=2, last=()):
+    """A flight up the page with `k` winders past its top, and what else is drawn there."""
+    return every(flight(6, 0.25, 0.95, rails=False) + winders(k, (0, 1.25)), last)
+
+
+CLOSED = [(((0.95, 0.0), (0.95, 2.2)), SIDE), (((0.95, 2.2), (0.0, 2.2)), SIDE)]
+
+
+def test_winders_at_an_end_stop_at_the_line_square_to_the_flight_whatever_it_is_called():
+    r, = foot(last=[*CLOSED, (((0.0, 1.25), (0.0, 2.2)), SIDE)])
+    assert r.doubts == () and r.stair.area == pytest.approx(0.95 * 2.2, rel=0.02)
+
+
+def test_winders_that_stop_on_a_slanted_line_are_in_doubt():
+    r, = foot(last=CLOSED)
+    assert END in r.doubts
+
+
+@pytest.mark.parametrize("lean", [12, 20, 30])
+def test_a_slanted_first_step_beside_a_wall_that_runs_on_is_a_question_and_not_a_corner(lean):
+    a = math.radians(lean)
+    slanted = ((0.0, 1.5), (0.95 * math.cos(a), 1.5 + 0.95 * math.sin(a)))
+    walls = [(((x, 0.0), (x, 3.0)), SIDE) for x in (0.0, 0.95)]
+    r, = every([*flight(6, 0.25, 0.95, rails=False), slanted], walls)
+    assert r.doubts and r.stair.area <= 0.95 * 1.5 + 0.95 * 0.95

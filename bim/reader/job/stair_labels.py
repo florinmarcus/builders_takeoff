@@ -33,6 +33,8 @@ UNEVEN = 0.3                 # a going this much off the middle one of its fligh
 SHARE = 0.3                  # of the smaller of two outlines: more in both, and they are one stair
 BESIDE_M = 0.3               # a line called a tread this near a stair, and in no row, is that stair's doubt
 STEP_M = 1.6                 # the ends of two rows this near each other, with nothing drawn between them, may be one stair: a landing
+EVEN = 1.5                   # winders share their corner about evenly: the last of them turns no more than this times the most any other does
+SQUARE_DEG = 4.0             # a stair begins and ends square to its flight, but for this
 SAME = 0.03                  # two looks give one outline when neither has more than this of it outside the other
 
 FEW, LEFT, MISSING, OFF, NEXT, WIDTH, CROSS = (
@@ -40,6 +42,7 @@ FEW, LEFT, MISSING, OFF, NEXT, WIDTH, CROSS = (
     "a line stands where the next tread should be, and is not called one", "the treads of a flight do not say how wide it is", "its outline crosses itself")
 ROW = "the lines called a tread do not make one row of steps"
 TWO = "another row of treads stands at its end with nothing drawn between them: one stair or two?"
+END = "it ends on a winder, and no line square to its flight is drawn there"
 CORNER = "nothing drawn shows where its outer side runs round a corner"
 LOOKS, SIGN = "two looks at it do not give one outline", "nothing on the sheet says that it is a stair"
 
@@ -148,7 +151,8 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
             break
         rows.append(([groups[left[i]] for i in chain], [_Tie(chain.index(t.a), t.ahead, chain.index(t.b), t.back, t.kind, t.size) for t in ties]))
         left = [i for k, i in enumerate(left) if k not in chain]
-    out = [_row(mine, ties, near, named, drawn, words, place) for mine, ties in rows]
+    rest = [groups[i][0] for i in left]
+    out = [_row(mine, ties, near, named, rest, drawn, words, place) for mine, ties in rows]
     used = [s for mine, _ in rows for c in mine for s in c] + [t for r in out if r.stair for t in r.stair.treads]
     over = [s for o, some in zip(named[TREAD], parts, strict=True) if not _rounded(o, used) and not any(_lies(s, t) for s in some for t in used) for s in some]
     out = [Reading(r.stair, (*r.doubts, LEFT), r.box) if r.stair and any(_beside(s, r.stair) for s in over) else r for r in out]
@@ -158,16 +162,21 @@ def read(place: Place, said: Mapping[str, str], drawn: Sequence[Line], words: Se
     return out
 
 
-def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._Sheet, named: Mapping[str, Sequence[Offered]], drawn: Sequence[Line],
+def _row(groups: Sequence[Sequence[Line]], ties: Sequence[_Tie], near: stairs._Sheet, named: Mapping[str, Sequence[Offered]], rest: Sequence[Line], drawn: Sequence[Line],
          words: Sequence[Word], place: Place) -> Reading:
-    """One row of treads as a stair, with what is not sure about it."""
-    sides = [s for o in named[SIDE] for s in pairwise(o.points)]
+    """One row of treads as a stair, with what is not sure about it. `rest`: the lines called tread that are in no row."""
+    sides, rails = ([s for o in named[w] for s in pairwise(o.points)] for w in (SIDE, RAIL))
     doubts = [MISSING] if any(t.kind == "gap" for t in ties) else []
     treads, steps, more = _walked(range(len(groups)), ties, groups)
     if _goes_on(treads, steps, [o.line for w in (NOT, UNSURE, CUT) for o in named[w] if o.line]):
         more.append(NEXT)
     if any(s.deep and not _deep(treads[k], treads[k + 1], s.inner, near, stairs._Sheet(list(sides)))[1] for k, s in enumerate(steps)):
         more.append(CORNER)
+    for _ in range(2):                                         # its last end, then its first
+        treads, steps, square = _squared(treads, steps, [*sides, *rails, *rest])
+        if not square:
+            more.append(END)
+        treads, steps = stairs._turned(treads), [Step(s.kind, 1 - s.inner, s.deep) for s in reversed(steps)]
     outline, well = stairs._outline(treads, steps)
     if stairs._crosses(outline):
         return Reading(None, (CROSS,), _box([c[0] for c in groups]))
@@ -460,6 +469,37 @@ def _fitted(t: Line, p: Line) -> Line:
         return t[0][0] + u[0] * k, t[0][1] + u[1] * k
     ends = on(p[0]), on(p[1])
     return (t[0] if math.dist(t[0], ends[0]) <= stairs.END_M else ends[0], t[1] if math.dist(t[1], ends[1]) <= stairs.END_M else ends[1])
+
+
+def _squared(treads: Sequence[Line], steps: Sequence[Step], lines: Sequence[Line]) -> tuple[list[Line], list[Step], bool]:
+    """The stair with its last end square to its flight. After a slanted winder comes one more line, through the post and square to the flight before the winders: the last step, whatever
+    the AI calls it, for it is a side or a wall's edge too. False: there is none, so where the stair ends is not known."""
+    k = len(steps)
+    while k and steps[k - 1].kind == "turn" and steps[k - 1].inner == steps[-1].inner:
+        k -= 1
+    by = stairs._bend(treads[k:])
+    if k == len(steps) or k == 0 or abs(by - 90 * round(by / 90)) <= SQUARE_DEG and by > 45:
+        return list(treads), list(steps), True
+    inner, last, flight = steps[-1].inner, treads[-1], treads[k]
+    post, want, turn = last[inner], 90 * math.ceil(by / 90), -1 if inner == 1 else 1
+    d = g.sub(flight[1 - inner], flight[inner])
+    n, a = math.hypot(*d), math.radians(turn * want)
+    u = (d[0] * math.cos(a) - d[1] * math.sin(a)) / n, (d[0] * math.sin(a) + d[1] * math.cos(a)) / n
+    if want - by > EVEN * max(stairs._bend(p) for p in pairwise(treads[k:])):
+        return list(treads), list(steps), False              # one slanted step, not winders that share a corner between them
+    best = None
+    for s in lines:
+        if math.dist(*s) < stairs.WIDE_M[0] or g.angle_between_deg(s, ((0.0, 0.0), u)) > SQUARE_DEG or g.distance_to_line(post, s) > REACH_M:
+            continue
+        lo, hi = sorted(g.dot(g.sub(p, post), u) for p in s)
+        far = min(hi, n) if hi > n + STUB_M else hi
+        if lo <= REACH_M and far >= stairs.WIDE_M[0] and (best is None or g.distance_to_line(post, s) < best[0]):
+            on = s[0] if g.dot(g.sub(s[0], post), u) == lo else s[1]
+            best = g.distance_to_line(post, s), stairs._plus(on, u, max(0.0, -lo)), stairs._plus(on, u, far - lo)
+    if best is None:
+        return list(treads), list(steps), False
+    new = (best[1], best[2]) if inner == 0 else (best[2], best[1])
+    return [*treads, new], [*steps, Step("turn", inner)], True
 
 
 def _beside(s: Line, stair: Stair) -> bool:
