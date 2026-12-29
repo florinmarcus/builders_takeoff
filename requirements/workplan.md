@@ -115,7 +115,7 @@ becomes a question.
 | W1.328 | Inside doors drawn without a usual swing: two jambs and a sign (P386, P292, P298) ([brief](briefs/W1.328.md), ADR 0144) | developer | stopped (29 Dec) at two "fix first", one real bug and one missing test; one mark missed: of the doors missed before 55% / 61% found, 70% needed; W1.344 brings it in |
 | W1.329 | The six steps say where we are | manager | done (29 Dec): PR #241 |
 | W1.330 | The roof: slopes, their true area and their edges, sides picked by line id (ADR 0145) ([brief](briefs/W1.330.md)) | developer | stopped (29 Dec) at two "fix first", both on docs in the last one; W1.341 brings it in. Two of four marks hold on six known roofs ([the numbers](../architecture/results/roofs.md)), so the AI's picks are a guess until a person says yes or picks the sides (P457) |
-| W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
+| W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) ([brief](briefs/W1.331.md)) | developer | this change (29 Dec) |
 | W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
 | W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | stopped by its own mark (29 Dec): 10 of 17 floors read whole, 85% needed; 113 of 124 layers right |
 | W1.334 | The draft take-off says each question once; no doubt from a "do not scale" note (P375) | developer | done (29 Dec): PR #245 |
