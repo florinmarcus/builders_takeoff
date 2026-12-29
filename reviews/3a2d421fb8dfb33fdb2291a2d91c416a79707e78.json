@@ -1,0 +1,79 @@
+{
+  "tree": "3a2d421fb8dfb33fdb2291a2d91c416a79707e78",
+  "head": "8a59c422eb25b693d43ec0f8b256191d4fb7f4fd",
+  "base": "ef8f22911d51eca086a930164d90b6db914722cd",
+  "branch": "claude/bim-w1.310",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T05:57:09Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.310.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_joblist.py",
+      "problem": "proto/w1272/house.py has a new branch for a reading with no found.json. It skips the scale comparison and adds the note 'from HOUSE.json; the reading keeps none to check it by' to the list's notes. No test covers it: the new test always writes found.json before running, and no assertion checks that note. If the branch changed to pass silently, so an unchecked scale looked checked, the tests would not catch it.",
+      "fix": "In test_the_houses_scale_must_be_the_one_the_reading_was_measured_at, run house.main before found.json is saved. Assert that list.json notes hold '<storey>, scale from HOUSE.json; the reading keeps none to check it by' for both G and F."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/scale.py",
+        "tests/test_bim_scale.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_joblist.py",
+          "problem": "proto/w1272/house.py has a new branch for a reading with no found.json. It skips the scale comparison and adds the note 'from HOUSE.json; the reading keeps none to check it by' to the list's notes. No test covers it: the new test always writes found.json before running, and no assertion checks that note. If the branch changed to pass silently, so an unchecked scale looked checked, the tests would not catch it.",
+          "fix": "In test_the_houses_scale_must_be_the_one_the_reading_was_measured_at, run house.main before found.json is saved. Assert that list.json notes hold '<storey>, scale from HOUSE.json; the reading keeps none to check it by' for both G and F."
+        }
+      ],
+      "seconds": 30.7,
+      "tokens": {
+        "input": 115308,
+        "output": 4543
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "decisions/0133-a-printed-scale-holds-for-its-paper.md",
+        "proto/w1232/README.md",
+        "proto/w1232/find.py",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.310.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.1,
+      "tokens": {
+        "input": 298994,
+        "output": 6501
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 76.0,
+  "tokens": {
+    "input": 414302,
+    "output": 11044
+  }
+}

@@ -104,6 +104,7 @@ coordinator's yes (ADR 0052).
 | Outline we draw | convex hull of the body seen from above, y flipped onto paper | our outline of every wall IfcOpenShell cuts matches its drawing within 1 mm on paper (test, 16 Dec) | proven by test (42 walls) | an L-shaped object the hull overstates |
 | Comparer matches (W1.151, `bim/compare.py`) | room: the found shape holding its label point; wall: share of its axis a parallel run (15 degrees) lies beside within 300 mm; door, window: a door arc within 1 m; bands as ADR 0074 | set before the first run (S3 `ifc-target/STAGE1-STEP2.md`); 300 mm as W1.146's wall check | guess (no run yet) | the first baseline's misses read by eye |
 | Sheet style (W1.151, `bim/sheets.py`) | A1, 1:100, cut walls black, title, "SCALE 1:100 @ A1", 0-5 m bar | fixed before any drawing reader ran: Revit poche as on B-004 | guess | a drawing reader that only works on another style: then sheets in more styles, not a drawing reader tuned to one |
+| A page is the paper its scale is printed for (W1.310, [the rule](bim-reader-job.md#page-scale)) | each side within 5%; the worked-out scale on a standard one within 2%; the user's setting within 1% of it | the next A size is 41% off; 25 sheets: 20 print a size, 19 are on it, one says A1 on an A3 page | seen (one public plan) for the case; the 5% is a guess | a page trimmed by more, or one shrunk by less and read short |
 
 ## Drawing reader (`bim/reader/walls.py`; [drawing reader](bim-reader.md); ADR 0094)
 

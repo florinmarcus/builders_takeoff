@@ -3,6 +3,7 @@
     python proto/w1232/find.py CONFIG.json OUT_DIR
 
 CONFIG: {"plan": pdf, "ceilings": pdf, "new_walls": W1.228's answers.json, "new_measured": its measured.json, ...}.
+"scale", when the sheet is not on the paper its scale is printed for: the page's own scale.
 Paper mm on the sheet as displayed: x right, y down. The new walls are W1.228's, found and held there.
 """
 from __future__ import annotations
@@ -21,7 +22,7 @@ from measure import MM, displayed, text_lines
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
 from bim.reader.habits import REGISTRY, run_seam
-from bim.reader.scale import scale_of
+from bim.reader.scale import page_scale
 from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 
@@ -38,7 +39,9 @@ def main(config: Path, out: Path) -> None:
     plan = Path(cfg["plan"])
     page = pymupdf.open(plan)[0]
     show, vec = displayed(page), read_vectors(plan, 0)
-    scale, how = scale_of(vec.texts)
+    scale, how = page_scale(vec.texts, (page.mediabox.width * MM, page.mediabox.height * MM), cfg.get("scale"))
+    if scale is None:
+        raise SystemExit(f"Stopped, nothing measured. {how}")
     k = scale / 1000
     d = Drawing(vec, scale, style_profile(vec, scale), read_pixels(plan))
     d, _, _ = run_seam("A", d, d, REGISTRY)

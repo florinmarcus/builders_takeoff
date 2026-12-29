@@ -92,3 +92,4 @@ becomes a question.
 | W1.305 | A stair we did not find puts its doubt where the stair can be, not on every room | developer | done (29 Dec): PR #227, all five marks hold on six known houses, [the numbers](../architecture/results/night-28-dec.md#the-stairs-rule-r20-w1305-built-on-main) |
 | W1.307 | A door the AI says is in another wall is asked about, never dropped ([brief](briefs/W1.307.md)) | developer | done (29 Dec): PR #229 |
 | W1.308 | The list says where a door's size is from, and no doubt is lost ([brief](briefs/W1.308.md)) | developer | done (29 Dec): PR #230 |
+| W1.310 | A printed scale holds for the paper it is printed for ([brief](briefs/W1.310.md)) | developer | done (29 Dec): PR #231 |

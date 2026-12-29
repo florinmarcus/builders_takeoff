@@ -196,6 +196,13 @@ def total_in_words(lines: list[dict], item: str, number: dict[str, int]) -> str 
 
 def main(path: Path, out: Path, answers: Path | None = None) -> None:
     house = json.loads(path.read_text())
+    scales = {}                                               # what a person must know of a storey's scale (W1.310)
+    for s, f in ((x, Path(r[0]).with_name("found.json")) for x in house["storeys"] for r in x["readings"]):
+        got = json.loads(f.read_text()) if f.exists() else {"scale": s["scale"], "scale_how": "from HOUSE.json; the reading keeps none to check it by"}
+        if got["scale"] != s["scale"]:
+            raise SystemExit(f"Stopped, no list made. {s['name']}: HOUSE.json says 1:{s['scale']:g}, the reading was measured at 1:{got['scale']:g} ({got['scale_how']}). Which one is it?")
+        if "; " in got["scale_how"]:
+            scales[f"{s['name']}, scale {got['scale_how']}"] = s
     told, dates = given(answers)
     open_asks, read, looked = questions(house, {}), pair(house), looks(house)
     first, steps = an.play(read, open_asks, looked, told)
@@ -272,7 +279,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> None:
     unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
     out.mkdir(parents=True, exist_ok=True)
     (out / "list.json").write_text(json.dumps({
-        "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": house.get("notes", []),
+        "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *scales],
         "lines": [{"n": n, "storey": x.storey, "item": x.item, "what": x.what, "quantity": x.quantity, "unit": x.unit, "status": status(x), "waits": x.waits, "apart": x.apart, "basis": x.basis.value, "elements": x.elements,
                    "how": x.how, "sources": _sheets(x.sources), "questions": x.questions, "asked": asked_on[n], "nrm1": nrm.section(x)} for n, x in enumerate(lines, 1)],
         "asks": [{"number": x.number, "text": x.text, "says": dict(x.says), "meanwhile": x.says[x.meanwhile], "answer": x.answer, "said": x.said,

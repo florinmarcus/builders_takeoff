@@ -4,7 +4,8 @@ Every room and door result is run here. Its design page: [drawing reader, a whol
 Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#build-order), brief
 [W1.232](../../requirements/briefs/W1.232.md). No firm content here: paths and page names come from a config outside git.
 
-1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI.
+1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI. It stops with a question where the scale is printed for another paper
+   size than the page's; `"scale"` in the config then gives the page's own (W1.310, [the rule](../../architecture/design/bim-reader-job.md#page-scale)).
 2. `trace_walls.py`: a fresh AI session says what each H is and traces the walls and piers the strips do not give whole (W1.242: each strip is
    shaded from end to end in `pictures1`). A strip it does not label is not offered; the run lists it. The prompts are in `prompts/`, one file a version; `trace_walls.v1.md` is the wording up to W1.241.
 3. `build.py`: measures each trace on the page's drawn lines, each face on one line (W1.239, `bim/reader/job/faces.py`), settles pieces and traces (W1.237), offers the walls, finds the empty spaces, ends the open lines and marks the rooms that rest on one (W1.244, W1.245, `bim/reader/job/open_lines.py`), offers the
