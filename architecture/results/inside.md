@@ -1056,3 +1056,58 @@ By what the reader had there: nothing at all 53.8 / 54.3 m; traced or found but 
 **How far to trust it.** One floor turns on its truth: F-011's first is +11% on the count and +9% on the calibrated figure whose line is not said. **The scorer was mended after the first scores were seen**: it took half a thickness off at each corner where two held walls stop at each other's centre line, about 3% of the outside. Mended by the brief's rule, with drawn cases; it made most floors closer and moved F-011's first floor over the mark (outside marks 12 / 12 before, 11 / 11 after, first firm). Inside figures did not move. F-009's inside lengths have a calibrated check: ground 110.8 against 99.0 counted (low confidence, other rules), first 121.0 against 121.9.
 
 Scorer and count: `proto/w1268/`; tests: `tests/test_score_walls.py`.
+
+<a id="result-of-the-stairs"></a>
+## Result of the stairs (W1.320 and W1.326)
+
+29 Dec 2026. [Design](../design/bim-reader-job.md#stairs); briefs [W1.320](../../requirements/briefs/W1.320.md), [W1.326](../../requirements/briefs/W1.326.md).
+
+**Truth:** 18 outlines and 23 flights on 14 floors of five new houses, drawn by a blind look (an AI look, not a human one) and sealed before W1.320's code was run on them. The same for both pieces.
+**These floors are known and were used to mend both pieces.** The result shows that the way can work, not how often it is right on a new house. That test is not made (P430).
+
+```mermaid
+flowchart LR
+    a["W1.320: code alone<br/>12 of 18 outlines right,<br/>5 of the 6 misses called sure"] -- "stopped" --> b["W1.326, first run:<br/>8 of 18 sure, all 8 right"]
+    b -- "the one mend: code only,<br/>the prompt unchanged" --> c["W1.326, two new readings:<br/>14 of 18 sure, all 14 right"]
+```
+
+| Mark | Needed | W1.320, code alone | Reading 1 | Reading 2 |
+|---|---|---|---|---|
+| a) flights found | 20 of 23 | 20 | 23 | 23 |
+| b) outlines called sure that are within 10% | all | 12 of 17 | 14 of 14 | 14 of 14 |
+| c) outlines sure | 14 of 18 | 17, five of them wrongly | 14 | 14 |
+| d) held as a stair and is none | 0 | 0 | 0 | 0 |
+
+All four hold in both readings, mark c with nothing to spare: **keep**. The first run missed mark c, by faults of our code and not of the words; the mend was made on these floors.
+W1.320's own mark was every outline found within 10%; it missed it twice and stopped.
+
+**Per house**, the two readings alike (sizes are code's, and the few words that differed changed none):
+
+| House | Flights | Outlines sure, of all | Furthest out of the sure | Code alone: outlines within 10% |
+|---|---|---|---|---|
+| F-005 | 6 of 6 | 3 of 4 | 1.8% | 2 of 4 |
+| F-007 | 4 of 4 | 1 of 2 | 0.8% | 2 of 2 |
+| F-009 | 4 of 4 | 4 of 4 | 0.6% | 3 of 4 |
+| F-011 | 5 of 5 | 2 of 4 | 0.1% | 3 of 4 |
+| F-012 | 4 of 4 | 4 of 4 | 0.7% | 2 of 4 |
+
+**The four that are questions**, and why: F-005, second floor plan, one stair (0.2% out): the wall is drawn over a tread. F-007, first plan (10.4% out): furniture and a mask cut the treads short, so the width is in doubt; the question is right.
+F-011, second plan, one stair (0.7% out): a door is drawn over the treads' ends.
+F-011, first plan (0.0% out): its treads are not drawn alike in width.
+
+**What the words bought**, stair by stair, beside W1.320's code on the same floors:
+
+| | Stairs | Which |
+|---|---|---|
+| Code alone was right and sure, and so is this | 9 | the words change nothing there |
+| Code alone was wrong or found none; now right and sure | 4 | one each on F-005, F-009, F-011 and F-012: out by 37%, 16%, 38%, and one not found |
+| The same, but by a mend in code: painted areas are left out | 1 | F-012, out by 18% before |
+| Code alone was wrong and sure; now a question | 1 | F-005, out by 11% |
+| Code alone was right and sure; now a question | 3 | one on F-007, two on F-011: the price |
+
+So 5 of 18 stairs are better by the new way, and 3 are worse. The new way also measures in new code, so the 5 cannot be put down to the words alone.
+
+**The looks:** 80 fresh sessions, two for each of 20 places in each reading, about 15 seconds each, no answer refused. The two looks gave another word to 35 of 3,548 lines (1%); a tread was in it 4 times.
+One place is no stair (steps beside a pool on F-012, four lines): no sign on the sheet, so a question both times.
+After the two readings the review found two faults. Places could be dropped with no question: mended, no score changed. And a thin dark bar drawn at a slant was taken for a painted area: mended, and the lines offered changed at 2 of the 20 places, on the ground floors of F-011 and F-012. Both floors got new blind looks in both readings, and their old answers were put aside. Before that 15 outlines were sure; the one lost is the F-011 stair. The other 18 places are the same to the byte.
+**The opening** was offered to the validator on drawn storeys only; not on these houses.
