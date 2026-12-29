@@ -925,6 +925,9 @@ the ground plan and one section, 20 to 28 walls a run took a stand-in height (ov
 section read, 40 of 61 heights were printed numbers that code confirmed in the page's own text, and none was a
 stand-in.
 
+**Built (W1.332): each room's ceiling height, and storey levels, from printed numbers: [heights.md](heights.md).** The rest of this section, wall heads by part and heights measured at the
+scale, is designed only.
+
 This shows how one height gets into the BIM model.
 
 ```mermaid
@@ -1693,6 +1696,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/roof_lines.py`, `roof_sides.py`, `pitches.py`, `roof_offer.py` | [roofs](#roofs): lines, corners, pitch, what is offered, **built** (W1.330); tests in `tests/test_roof_reader.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
+| `bim/reader/job/heights/` | step 5: ceiling heights and storey levels, **built** (W1.332): [heights.md](heights.md); tests in `tests/test_heights.py` |
 | `bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`, `opening_sheet.py`, `opening_words.json` | step 6, windows and outside doors: the places in a held outside wall, whose tag it is, the size the schedule or a card prints, a page's words and rules, the words as data, **built** (W1.318, W1.325); tests in `tests/test_outside_openings.py` |
 | boxes on the elevations (heights, sills, arched heads) | step 6, the rest: planned |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |

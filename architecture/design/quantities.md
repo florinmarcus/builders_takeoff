@@ -114,7 +114,7 @@ the totals. A note about a stair, or the name of a cupboard under one, printed i
 
 A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
 On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
-that yet; it is written with the source.
+that yet; it is written with the source. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
 
 ```mermaid
 flowchart TD
