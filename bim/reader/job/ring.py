@@ -225,7 +225,8 @@ def _nearer(y: _Joint, x: _Joint, now: dict[str, Strip]) -> bool:
 
 
 def _set_apart(w: Strip, k: int, o: Strip, j: int, others: Sequence[Strip]) -> _Joint | None:
-    """Two walls that run the same way and touch, both faces stepping, with one inside wall that both ends touch."""
+    """Two walls that run the same way and touch, with one inside wall that both ends touch. Both faces must step: where one goes
+    straight on, the return between them has no length on that side, and `_sound` refuses it."""
     if g.angle_between_deg(_axis(w), _axis(o)) > BESIDE_DEG or g.segment_distance(_cap(w, k), _cap(o, j)) > JOIN_M:
         return None
     mine = [x for x in others if g.angle_between_deg(_axis(x), _axis(w)) > CORNER_DEG and all(_off(_cap(*e), x) <= JOIN_M for e in ((w, k), (o, j)))]

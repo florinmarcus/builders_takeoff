@@ -171,6 +171,13 @@ def test_a_wall_is_never_made_as_thin_as_a_shorter_one(walls):
     as_before(shut(walls), walls)
 
 
+@pytest.mark.parametrize("inner", [upright("P", 0.3, 8.7, 4.7, 5), upright("P", 0.45, 8.7, 5, 5.3)])
+def test_a_longer_wall_that_is_thicker_stays_open_though_an_inside_wall_stands_at_the_step(inner):
+    # one face goes straight on: no return is drawn, whatever stands inside
+    walls = [across("S1", 0, 5, 0, 0.3), across("S2", 5, 12, 0, 0.45), WEST, EAST, NORTH, NOOK, SIDE]
+    as_before(shut(walls, [inner]), walls, [inner])
+
+
 def test_a_garden_wall_that_runs_on_outside_is_not_cut():
     walls = [SOUTH, upright("E", -2, 6, 11.7, 12), WEST, NORTH, NOOK, SIDE]
     walls[0] = across("S", 0, 11.7, 0, 0.3)
