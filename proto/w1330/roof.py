@@ -5,7 +5,7 @@
     python proto/w1330/roof.py read  JOB.json ANSWER.json OUT    # what the BIM model then holds, as JSON
     python proto/w1330/roof.py show  JOB.json ANSWER.json OUT_DIR  # the picks on the plan, for the person asked "is this the roof?"
 
-JOB.json: {"plan": {"pdf", "page", "box": [x0, y0, x1, y1] paper mm, "name"}, "sheets": [{"pdf", "page", "box" or null, "name"}]}. It, the pictures,
+JOB.json: {"plan": {"pdf", "page", "box": [x0, y0, x1, y1] paper mm, "name", and where the sheet does not say "scale" or "scale_id"}, "sheets": [{"pdf", "page", "box" or null, "name"}]}. It, the pictures,
 the answers and the numbers are a job's: outside git. Design: architecture/design/bim-reader-job.md, "Roofs". Scored by score.py.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from bim.reader.job.pitches import Printed, SlopeLine, printed_pitches, read_pit
 from bim.reader.job.roof_lines import RoofLine, roof_lines  # noqa: E402
 from bim.reader.job.roof_offer import IS_THIS, offer_roof  # noqa: E402
 from bim.reader.job.roof_sides import loose_lines, read_picks  # noqa: E402
-from bim.reader.scale import page_scale  # noqa: E402
+from bim.reader.job.scale_check import ROOF, drawing_scale  # noqa: E402
 
 MM = 72 / 25.4
 COLOURS = [(0.85, 0, 0), (0, 0.3, 0.9), (0, 0.5, 0.1), (0.7, 0, 0.7), (0.8, 0.4, 0)]
@@ -33,8 +33,8 @@ class Job:
         said = json.loads(path.read_text())
         self.said, plan = said, said["plan"]
         sheet = read_level_sheet(Path(plan["pdf"]), plan["page"], None, None, plan["name"])
-        size = (sheet.box[2], sheet.box[3])
-        self.scale, self.scale_how = page_scale([t.text for t in sheet.texts], size, plan.get("scale"))
+        known = drawing_scale(plan["pdf"], plan["page"], tuple(plan["box"]), plan.get("scale"), plan.get("scale_id"), ROOF)
+        self.scale, self.scale_how = known.scale, known.how
         self.plan = read_level_sheet(Path(plan["pdf"]), plan["page"], tuple(plan["box"]), None, plan["name"])
         self.lines: list[RoofLine] = roof_lines(self.plan.segments)
         self.sheets: list[LevelSheet] = [read_level_sheet(Path(s["pdf"]), s["page"], s.get("box") and tuple(s["box"]), None, s["name"]) for s in said["sheets"]]
@@ -134,9 +134,9 @@ def check(job: Job, answer: dict) -> None:
     got = held(job, answer)
     for p in got["problems"]:
         print("PICK AGAIN:", p)
-    asked = [(cause, ids) for cause, ids in got["questions"].values() if cause != IS_THIS or len(ids) > 1]      # a person is always asked: no fault of the picks
+    asked = [(cause, ids) for cause, ids in got["questions"].values() if not cause.startswith(IS_THIS) or len(ids) > 1]      # a person is always asked, and what it says of gaps and refused parts is said above
     for cause, ids in asked:
-        print("QUESTION:", cause, ", ".join(ids))
+        print("QUESTION:", IS_THIS if cause.startswith(IS_THIS) else cause, ", ".join(ids))
     for name, ids in got["loose"].items():
         print(f"LOOK: inside {name}, in no part: {', '.join(ids)}")
     if not got["problems"] and not asked:

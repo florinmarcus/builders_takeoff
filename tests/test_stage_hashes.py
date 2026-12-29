@@ -14,12 +14,12 @@ pytest.importorskip("pymupdf")
 
 
 def test_the_same_page_gives_the_same_hashes_and_another_page_moves_them(tmp_path):
+    from bim.reader.job.scale_check import proved
     from bim.reader.sheet_vectors import read_vectors
     from bim.reader.wall_faces import candidates_of
     box = tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX)
     u = tiny_sheet(tmp_path / "u.pdf", texts=[TITLE, SCALE], walls=U)
-    a, b = candidates_of(read_vectors(box), "00"), candidates_of(read_vectors(box), "00")
-    c = candidates_of(read_vectors(u), "00")
+    a, b, c = (candidates_of(proved(read_vectors(pdf), pdf), "00") for pdf in (box, box, u))
     assert a.hashes == b.hashes and set(a.hashes) == {"candidates", "bands", "externals"}
     assert all(a.hashes[k] != c.hashes[k] for k in a.hashes)
 

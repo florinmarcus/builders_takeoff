@@ -63,7 +63,7 @@ def vectors(walls, style, extra_segments=(), extra_outlines=()):
             outs.append(Outline(c, WALL_W, n, fill=(0.6, 0.6, 0.6)))
         else:
             segs += [Segment(c[i], c[(i + 1) % 4], WALL_W, n * 10 + i) for i in range(4)]
-    return SheetVectors(segs, outs, [], list(TEXTS), TEXTS[0])
+    return SheetVectors(segs, outs, [], list(TEXTS), TEXTS[0], scale=(50, "drawn by this test"))
 
 
 BOX = [(0, 0, 10, 0.3), (9.7, 0.3, 10, 8), (0, 7.7, 9.7, 8), (0, 0.3, 0.3, 7.7)]
