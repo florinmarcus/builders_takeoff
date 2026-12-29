@@ -49,6 +49,10 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "screen": ("What is this glass screen made of?", (C("frame", "Glass in a frame"), C("plain", "Glass with no frame"), C("out", "It is not in our price"))),
     "height_lost": ("The sheets print a height for a room or a storey we could not find by its name. Is it one of those we list?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, it is one of them"))),
     "height_parts": ("The sheets give the parts of this open space different heights, or a height for one part only. Is it one height all over?", (C("one", "Yes, one height"), C("more", "No, it changes"))),
+    "height_unsure": ("We could not tell which printed number is the ceiling height of these rooms. Is it one of those we name?", (C("one", "Yes, one of them"), C("other", "No, another height"))),
+    "height_two": ("The sheets print two ceiling heights for these rooms. Which is right?", (C("first", "The first we name"), C("second", "The second"), C("other", "Another height"))),
+    "height_none": ("No ceiling height is printed for these rooms. How high are they?", (C("rest", "As high as the rest of the storey"), C("other", "Another height"))),
+    "level_unsure": ("We could not tell which printed levels are this storey's. Does a sheet print its floor level, or its height from floor to floor?", (C("yes", "Yes, a sheet does"), C("no", "No, none does"))),
     "scrap": ("What is this small space?", (C("boxing", "A boxing, or nothing: leave it out", SETTLES), C("room", "A cupboard, or part of a room"))),
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
     "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (
@@ -93,6 +97,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "only_second": ("Only our second reading found this. Is it there?", (C("no", "No", SETTLES), C("yes", "Yes, it is there"))),
     "looked": ("Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
 }
+TAKEN = (C("so", "As high as we took them", SETTLES), C("other", "Another height"))
+ASSUMED = re.compile(r": [\d.]+ m is assumed, ")            # the heights step's own words
 PRINTED = re.compile(r'The sheet prints "(.*)" there\.$')
 
 
@@ -101,7 +107,7 @@ def choices(d: Doubt) -> tuple[Choice, ...]:
     out = ASKED[d.asks][1]
     if d.asks == "no_name" and (m := PRINTED.search(d.text)):
         return (C("printed", f'"{m[1]}", as printed there', NAMES, m[1]), *out[2:])
-    return out
+    return TAKEN if d.asks == "height_none" and ASSUMED.search(d.text) else out
 
 
 def reached(kind: str) -> bool:
@@ -128,7 +134,7 @@ def bare(words: str) -> str:
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top", "level_unsure")                        # or of a storey
 
 
 def pick(options: Sequence[Choice], key: str) -> Choice:

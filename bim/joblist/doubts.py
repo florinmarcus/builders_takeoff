@@ -27,6 +27,7 @@ class Kind:
     named_on: tuple[str, ...] = ()        # the items whose lines name it, though it changes nothing
     guess: bool = True                    # False: the number stands, and only waits for the answer
     who: str = "plan"                     # who can answer it: PLAN, ESTIMATOR or US
+    by_room: bool = False                 # True: about rooms, and the walls that go by their height. A room's line is reached by the room alone, never by a wall it shares
     warns: str = ""                       # what the first sheet says while it is open: a number known to be off, and which way
 
 
@@ -46,6 +47,10 @@ KINDS = {
     # what the heights step found
     "height_lost": K(adds=(ROOM_WALLS,), named_on=(FLOOR,)),
     "height_parts": K(adds=(ROOM_WALLS,), named_on=(FLOOR,)),
+    "height_unsure": K(changes=(ROOM_WALLS, *AREAS, *OUTSIDE_AREAS), named_on=(FLOOR,), by_room=True),
+    "height_two": K(changes=(ROOM_WALLS, *AREAS, *OUTSIDE_AREAS), named_on=(FLOOR,), by_room=True),
+    "height_none": K(changes=(ROOM_WALLS, *AREAS, *OUTSIDE_AREAS), named_on=(FLOOR,), by_room=True),      # none printed for the room itself: assumed from another's, or none at all
+    "level_unsure": K("The sheets print levels, and we could not tell which are this storey's floor level and its height from floor to floor. Which are they?", OUTSIDE_AREAS, named_on=(OUTSIDE_WALL,)),
     "two_heights": K(named_on=(CEILING, ROOM_WALLS), who=US),
     "two_levels": K(named_on=OUTSIDE_AREAS, who=US),
     # the rooms

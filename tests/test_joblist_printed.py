@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import random
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,17 @@ from bim.joblist import lines as li
 from bim.joblist import printed as pr
 from bim.joblist.doubts import KINDS, US
 from bim.reader.job.heights.hand_on import hand_on
-from bim.reader.job.heights.settle import Height, Room, Settled
+from bim.joblist import questions as qs
+from bim.reader.job.heights.settle import (
+    CAUSES,
+    DISAGREE,
+    NOT_PRINTED,
+    NOT_SURE,
+    Asked,
+    Height,
+    Room,
+    Settled,
+)
 from tests import joblist_house as d
 from tests.test_joblist import drawn_house, get
 from tests.test_joblist_answers import read, run
@@ -232,7 +243,7 @@ def test_with_nothing_found_the_list_is_the_same():
         assert run([hd.Reading(G, d.ground(), d.doors(), 50, "P-1", seen=tuple(s), printed=empty)]).lines == run(read(seen=s)).lines
 
 
-@pytest.mark.parametrize(("change", "match"), [({"number": 24.0}, "never does"), ({"basis": "assumed"}, "only a printed one"), ({"basis": "by magic"}, "by magic")])
+@pytest.mark.parametrize(("change", "match"), [({"number": 24.0}, "never does"), ({"basis": "assumed"}, "only be dimensioned or calculated"), ({"basis": "by magic"}, "by magic")])
 def test_a_height_the_step_never_hands_on_stops_the_run(change, match):
     got = ground(rest=h(2.4))
     got["storeys"][0]["by_eye"][0] |= change
@@ -245,6 +256,158 @@ def test_a_file_saved_before_the_basis_had_a_key_of_its_own_still_reads():
     want = pr.storeys(got, [G])
     del got["storeys"][0]["by_eye"][0]["basis"]
     assert pr.storeys(got, [G]) == want and want[G].heights[0][0].basis is Basis.CALCULATED
+
+
+# ---- what the step assumes and asks (W1.378) --------------------------------------------------------------------
+
+FROM = "2.400 m is assumed, worked out from 2.7 m printed in Hall (S-1, page 3)"
+STEP = ("height_unsure", "height_two", "height_none", "height_parts", "height_lost")
+
+
+def guess(metres, *rooms, says=FROM):
+    """The step's two halves of an assumed height, for `ground`."""
+    return {"assumed": [h(metres, *rooms, basis=Basis.ASSUMED)], "asked": [Asked(NOT_PRINTED, rooms, says)]}
+
+
+def reading(got, a=None, seen=(), doors=None):
+    return [hd.Reading(G, a or d.ground(), doors or d.doors(), 50, "P-1", seen=tuple(seen), printed=pr.storeys(got, [G])[G])]
+
+
+def test_an_assumed_height_comes_in_as_assumed_with_one_question():
+    held = one(ground(heights=[h(2.4, "Kitchen", "Dining Room", "Utility")], **guess(2.4, "Garage")))
+    garage = next(r for r in held.model.rooms.values() if r.names == ("Garage",))
+    assert garage.height.number == 2.4 and garage.height.basis is Basis.ASSUMED and FROM in held.model.questions[garage.height.question].cause
+    got = li.lines(held)
+    x = get(got, G, li.ROOM_WALLS, "Garage")
+    assert x.quantity == pytest.approx(42.72) and x.basis is Basis.ASSUMED and sum(FROM in q for q in x.questions) == 1
+    for room in ("Utility", OPEN):                            # they share a wall with it, and their own height is sure
+        assert not any(FROM in q for q in get(got, G, li.ROOM_WALLS, room).questions)
+    assert any(FROM in q for q in get(got, G, li.WALL_GROSS).questions) and any(FROM in q for q in get(got, G, li.OUTSIDE_GROSS).questions)
+    assert [k for k, _ in said(held, *STEP, "level")] == ["height_none"]
+
+
+def test_the_assumed_height_stays_a_question_until_its_own_is_answered():
+    first = run(reading(ground(heights=[h(2.4, "Kitchen", "Dining Room", "Utility")], **guess(2.4, "Garage"))))
+    q, top = asks(first, "height_none"), asks(first, "wall_head")
+    assert len(q.spots) == 1 and [c.key for c in q.spots[0].choices] == ["so", "other"]
+    got = reading(ground(heights=[h(2.4, "Kitchen", "Dining Room", "Utility")], **guess(2.4, "Garage")))
+    heads = {s.place: "yes" for s in top.spots}
+    assert get(run(got, said=heads).lines, G, li.WALL_GROSS).basis is Basis.ASSUMED
+    w = run(got, said=heads | {q.spots[0].place: "so"})
+    assert get(w.lines, G, li.WALL_GROSS).basis is Basis.BY_EYE and "height_none" not in {x.id for x in w.open} and not get(w.lines, G, li.WALL_GROSS).clear
+    assert get(run(got, said={q.spots[0].place: "other"}).lines, G, li.ROOM_WALLS, "Garage").basis is Basis.ASSUMED
+
+
+@pytest.mark.parametrize(("cause", "kind", "says"), [(NOT_SURE, "height_unsure", "2.400 m (S-1, page 3) or 2.500 m (S-1, page 3)"), (DISAGREE, "height_two", "2.400 m (S-1, page 3) or 2.600 m (S-2, page 1)"), (NOT_PRINTED, "height_none", "")])
+def test_a_question_of_the_step_is_one_of_the_lists_in_its_words(cause, kind, says):
+    got = ground(heights=[h(2.4, "Kitchen", "Dining Room")], asked=[Asked(cause, ("Utility", "Garage"), says)])
+    w = run(reading(got))
+    q = asks(w, kind)
+    assert len(q.spots) == 1 and says in q.spots[0].text and "Utility, Garage" in q.spots[0].text and len(q.spots[0].about[0]) == 2
+    assert [w.lines[n - 1].what for n in q.lines] == [ALL] and [k for k, _ in said(w.both[0], *STEP, "level")] == [kind]      # not under "what heights has it" too
+    assert not set(qs.ASKED[kind][1]) - set(q.spots[0].choices)
+
+
+def test_all_the_causes_are_known_here():
+    assert set(pr.WORDS) == set(CAUSES)
+
+
+def test_a_house_has_one_question_a_cause_and_each_room_one():
+    at = (*PLACES[G],)
+    got = file((G, at, {"asked": [Asked(NOT_SURE, ("Kitchen",), "2.4 or 2.5"), Asked(NOT_PRINTED, ("Dining Room", "Garage"), ""), Asked(DISAGREE, ("Utility",), "2.4 or 2.6")]}),
+               (F, PLACES[F], {"asked": [Asked(NOT_PRINTED, ("Landing", "Bathroom"), "")]}))
+    of = pr.storeys(got, [G, F])
+    w = run([hd.Reading(st, a, d.doors(), 50, "P-1", printed=of[st]) for st, a in ((G, d.ground()), (F, d.upper()))])
+    ids = [q.id for q in w.questions if q.id in STEP]
+    assert sorted(ids) == ["height_none", "height_two", "height_unsure"] and len(asks(w, "height_none").spots) == 2
+    about = [i for x in w.both[0].doubts if x.kind in STEP for i in x.about]
+    assert len(about) == len(set(about)) == 5                 # the open space, asked of twice by the step, once
+    both = next(t for k, t in said(w.both[0], *STEP) if k == "height_unsure")
+    assert "of Kitchen: 2.4 or 2.5" in both and "printed for Dining Room" in both
+
+
+def test_an_open_space_with_a_height_for_one_name_and_a_question_for_the_other_is_asked_about_once():
+    held = one(ground(heights=[h(2.4, "Kitchen")], asked=[Asked(NOT_SURE, ("Dining Room",), "2.500 m or 2.600 m")]))
+    (kind, words), = said(held, *STEP)
+    assert kind == "height_parts" and "2.400 m for Kitchen" in words and "of Dining Room: 2.500 m or 2.600 m" in words
+    held = one(ground(heights=[h(2.4, "Kitchen")], **guess(2.4, "Dining Room")))        # one number for both: it is used, and no better than the assumed one
+    big = next(r for r in held.model.rooms.values() if len(r.names) == 2)
+    assert big.height.basis is Basis.ASSUMED and [k for k, _ in said(held, *STEP)] == ["height_none"]
+
+
+@pytest.mark.parametrize("hand", [eye.Height(2.5, HAND, ("Garage",)), eye.Height(2.5, HAND)])
+def test_what_a_person_gave_is_not_asked_about(hand):
+    held = one(ground(**guess(2.4, "Garage")), seen=[hand])
+    assert [k for k, _ in said(held, *STEP, "two_heights")] == ["two_heights"]
+    assert said(one(ground(asked=[Asked(NOT_PRINTED, ("Garage",), "")]), seen=[hand]), *STEP) == []
+
+
+def test_a_room_not_found_that_the_step_assumes_or_asks_about_has_one_question():
+    at = (*PLACES[G], ("Study", (6.5, 5.0)), ("Den", (6.5, 1.0)))
+    held = one(file((G, at, guess(2.4, "Study"))))
+    assert [k for k, _ in said(held, *STEP)] == ["height_lost"] and "assumed, for Study" in said(held, *STEP)[0][1]
+    held = one(file((G, at, {"asked": [Asked(NOT_PRINTED, ("Study", "Garage"), ""), Asked(NOT_SURE, ("Den",), "")]})))
+    assert sorted(k for k, _ in said(held, *STEP)) == ["height_lost", "height_none"] and "for Study, Den" in said(held, "height_lost")[0][1]
+
+
+def test_a_doubt_about_the_levels_is_one_question_with_the_one_on_where_the_walls_stop():
+    unsure = {"asked": [Asked(NOT_SURE, (), "its floor level, or the height from floor to floor")]}
+    held = one(ground(rest=h(2.4), **unsure))
+    assert "could not tell which are this storey's" in said(held, "outside_top")[0][1] and said(held, "level_unsure") == []
+    w = run(reading(ground(**unsure)))
+    assert len(asks(w, "level_unsure").spots) == 1 and w.lines[asks(w, "level_unsure").lines[0] - 1].item == li.OUTSIDE_WALL
+    assert said(two(ground(**unsure), (eye.Rise(2.7, HAND),)), "level_unsure") == []       # known by hand
+
+
+def test_two_readings_with_one_assumed_height_ask_once_also_when_the_second_lost_a_wall():
+    other = d.ground()
+    other["walls"]["P"]["face_a"][1][1] -= 0.01
+    got = ground(**guess(2.4, "Garage", "Utility"))
+    w = run(reading(got), reading(got, other))
+    assert len(asks(w, "height_none").spots) == 1
+    assert "height_none" not in {q.id for q in run(reading(got), reading(got, other), said={asks(w, "height_none").spots[0].place: "so"}).open}
+
+
+def test_a_wall_said_to_be_none_leaves_the_assumed_height_and_its_question():
+    a = d.ground()
+    a["walls"]["P"]["face_b"] = [[5.7, 0], [5.7, 6.0]]        # 700 mm: is it a wall?
+    a["rooms"]["R3"]["loops"][0][0]["from"] = a["rooms"]["R3"]["loops"][0][3]["to"] = [5.7, 0]
+    a["rooms"]["R3"]["loops"][0][3]["from"] = a["rooms"]["R3"]["loops"][0][2]["to"] = [5.7, 6.0]
+    a["rooms"]["R3"]["outline_m2"] = 2.3 * 6
+    got = reading(ground(**{"assumed": [h(2.4, *(n for n, _ in PLACES[G]), basis=Basis.ASSUMED)], "asked": [Asked(NOT_PRINTED, tuple(n for n, _ in PLACES[G]), FROM)]}), a)
+    first = run(got)
+    w = run(got, said={asks(first, "not_new").spots[0].place: "no"})
+    assert w.both[0].refused == [] and {r.height.basis for r in w.both[0].model.rooms.values()} == {Basis.ASSUMED} and len(w.both[0].model.rooms) == 2
+    assert len(asks(w, "height_none").spots) == 1 and {i for x in w.both[0].doubts if x.kind == "height_none" for i in x.about} >= set(w.both[0].model.rooms)
+
+
+def test_an_assumed_height_with_no_question_and_a_file_that_does_not_say_what_it_asks_stop_the_run():
+    with pytest.raises(ValueError, match="asks nothing about it"):
+        one(ground(assumed=[h(2.4, "Garage", basis=Basis.ASSUMED)]))
+    got = ground(rest=h(2.4))
+    del got["storeys"][0]["asked"]
+    with pytest.raises(ValueError, match="settle it again"):
+        pr.storeys(got, [G])
+
+
+@pytest.mark.parametrize("seed", range(12))
+def test_whatever_the_step_says_each_assumed_height_has_one_question_and_no_line_turns_clear(seed):
+    by = random.Random(seed)
+    s = {"heights": [], "assumed": [], "asked": []}
+    for name, _ in PLACES[G]:
+        m, what = by.choice((2.4, 2.5)), by.choice(("height", "assumed", *CAUSES))
+        if what in ("height", "assumed"):
+            s["heights" if what == "height" else "assumed"].append(h(m, name, basis=Basis.DIMENSIONED if what == "height" else Basis.ASSUMED))
+        if what != "height":
+            s["asked"].append(Asked(NOT_PRINTED if what == "assumed" else what, (name,), f"{m:.3f} m is assumed, for {name}" if what == "assumed" else "2.4 or 2.6"))
+    before, w = run(read()), run(reading(ground(**s)))
+    held = w.both[0]
+    for r in held.model.rooms.values():
+        about = [x for x in held.doubts if x.kind in STEP and r.id in x.about]
+        assert len(about) == (1 if r.height.basis in (Basis.ASSUMED, Basis.MISSING) else 0)
+    was = {x.key: x.clear for x in before.lines}
+    assert not [x.key for x in w.lines if x.clear and not was.get(x.key, False)]
+    assert not said(held, "level")
 
 
 # ---- the command ---------------------------------------------------------------------------------------------

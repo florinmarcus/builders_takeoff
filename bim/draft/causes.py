@@ -17,6 +17,8 @@ SHORT = {                                 # each kind in few words, as a line sa
     "open_plan": "more than one name in one open space", "no_name": "a room with no name read.{0}", "words": "printed here and not used: {0}", "screen": "a glass screen, not measured",
     "no_effect": "something given that we could not use",
     "height_lost": "a printed height that finds no room or storey by name", "height_parts": "one open space with more than one height, or one for a part only",
+    "height_unsure": "which printed height is its own", "height_two": "the sheets print two heights", "height_none": "no height is printed for it",
+    "level_unsure": "which printed levels are this storey's",
     "two_heights": "a height by hand and another off the sheets", "two_levels": "a storey height by hand and another off the sheets",
     "scrap": "a very small space, left out", "side": "one side of the room is a line our code drew", "joined": "no wall is drawn between two spaces", "stair_beside": "the stair may run on into it",
     "stair_in": "a stair is not taken off", "no_stair": "no stair was found, so none is taken off", "lift_in": "a lift is not taken off", "void_in": "a void is not taken off",

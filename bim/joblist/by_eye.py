@@ -57,6 +57,7 @@ class Height:
     rooms: tuple[Ref, ...] = ()
     of_walls: bool = False
     basis: Basis = Basis.BY_EYE           # or how code knows it, from the heights step
+    asked: str = ""                       # the question about an assumed one
 
 
 @dataclass(frozen=True)

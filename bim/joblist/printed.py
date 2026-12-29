@@ -13,6 +13,11 @@ from bim.joblist import by_eye as eye
 
 SURE = (Basis.DIMENSIONED, Basis.CALCULATED)                  # what the step hands on as found; an assumed one stands in a list of its own
 SLOPES = "sloping or stepped"
+WORDS = {                                 # what the step asks, by its cause (`settle.CAUSES`): the kind of doubt here, and its words. {}: the rooms
+    "not sure": ("height_unsure", "We could not tell which printed number is the height from floor to ceiling of {}"),
+    "sheets disagree": ("height_two", "The sheets print two heights from floor to ceiling for {}"),
+    "not printed": ("height_none", "No height from floor to ceiling is printed for {}"),
+}
 
 
 @dataclass(frozen=True)
@@ -23,6 +28,14 @@ class At:
 
 
 @dataclass(frozen=True)
+class Asked:
+    """A question of the step: its cause, the rooms, and what the sheets say. No rooms: the storey's own levels."""
+    cause: str
+    rooms: tuple[At, ...]
+    says: str
+
+
+@dataclass(frozen=True)
 class Storey:
     """What the step found for one storey of the list. `strays`: storeys of its file that are none of the list's by name."""
     heights: tuple[tuple[eye.Height, tuple[At, ...]], ...] = ()       # no rooms named: the rest of the storey
@@ -30,14 +43,28 @@ class Storey:
     level: eye.Level | None = None
     rise: eye.Rise | None = None
     strays: tuple[str, ...] = ()
+    asked: tuple[Asked, ...] = ()
+
+    @property
+    def levels_unsure(self) -> bool:
+        return any(not q.rooms for q in self.asked)
+
+
+@dataclass(frozen=True)
+class Said:
+    """A doubt: its kind, its words and the rooms it is about. `place`: what every run and both readings call it, where the rooms held cannot say it."""
+    kind: str
+    words: str
+    rooms: tuple[str, ...] = ()
+    place: str = ""
 
 
 @dataclass(frozen=True)
 class Joined:
-    """The same on the rooms of one reading, by the reading's ids. `said`: the doubts, each its kind, its words and the rooms it is about."""
+    """The same on the rooms of one reading, by the reading's ids. An assumed height is always about a room with a doubt in `said`."""
     heights: Mapping[str, eye.Height]
     ceilings: tuple[eye.Ceiling, ...]
-    said: tuple[tuple[str, str, tuple[str, ...]], ...]
+    said: tuple[Said, ...]
 
 
 def storeys(file: Mapping, names: Sequence[str]) -> dict[str, Storey]:
@@ -57,27 +84,30 @@ def _plain(name: str) -> str:
 
 
 def _holds(x: Mapping) -> bool:
-    return bool(x["by_eye"] or x["ceilings"] or any(x["levels"].values()))
+    return bool(x["by_eye"] or x["assumed"] or x["asked"] or x["ceilings"] or any(x["levels"].values()))
 
 
 def _storey(x: Mapping) -> Storey:
+    if "asked" not in x:
+        raise ValueError(f"{x['name']}: this file of the heights step is from before W1.378 and does not say which rooms it asks about; settle it again (`--only settle`, no AI)")
     floor, up = x["levels"]["floor_level"], x["levels"]["floor_to_floor"]
-    return Storey(tuple((_height(i), _rooms(i)) for i in x["by_eye"]), tuple(a for i in x["ceilings"] for a in _rooms(i)),
-                  eye.Level(floor["number"], *_known(floor)) if floor else None, eye.Rise(up["number"], *_known(up)) if up else None)
+    return Storey((*((_height(i), _rooms(i)) for i in x["by_eye"]), *((_height(i, (Basis.ASSUMED,)), _rooms(i)) for i in x["assumed"])), tuple(a for i in x["ceilings"] for a in _rooms(i)),
+                  eye.Level(floor["number"], *_known(floor)) if floor else None, eye.Rise(up["number"], *_known(up)) if up else None,
+                  asked=tuple(Asked(q["cause"], _rooms(q), q["says"]) for q in x["asked"]))
 
 
-def _height(i: Mapping) -> eye.Height:
+def _height(i: Mapping, may: Sequence[Basis] = SURE) -> eye.Height:
     if not ROOM_H_M[0] <= i["number"] <= ROOM_H_M[1]:
         raise ValueError(f"the heights step gives a room {i['number']} m, which it never does")
-    source, basis = _known(i)
+    source, basis = _known(i, may)
     return eye.Height(i["number"], source, basis=basis)
 
 
-def _known(i: Mapping) -> tuple[Source, Basis]:
+def _known(i: Mapping, may: Sequence[Basis] = SURE) -> tuple[Source, Basis]:
     word, _, how = i["how"].partition(": ") if "basis" not in i else (i["basis"], "", i["how"].removeprefix(f"{i['basis']}: "))      # a file saved before W1.376 has it in `how` alone
     basis = Basis(word)
-    if basis not in SURE:
-        raise ValueError(f"the heights step hands on a height as {word!r}: only a printed one, or a sum of printed ones, can be used")
+    if basis not in may:
+        raise ValueError(f"the heights step hands on a height as {word!r}: here it can only be {' or '.join(b.value for b in may)}")
     return Source(i["sheet"], i["page"], f"{eye.CODE}: {word}: {how}"), basis
 
 
@@ -90,27 +120,27 @@ def _rooms(i: Mapping) -> tuple[At, ...]:
 def join(s: Storey, given: Sequence, find: Callable[[eye.Ref], list[str]], names: Mapping[str, Sequence[str]], plan: Source) -> Joined:
     """`given`: what a person gave by hand, which wins; `find`: the reading's rooms a name or a place means; `names`: those printed in each room.
     `plan`: the storey's own sheet, for a ceiling whose sheet the looks do not name."""
-    out = _Rooms(s, find, names)
-    heights = out.heights()
     whole, own = None, {}
     for x in (x for x in given if isinstance(x, eye.Height) and not x.of_walls and ROOM_H_M[0] <= x.number <= ROOM_H_M[1]):
         whole = whole if x.rooms else x
         own |= {i: x for ref in x.rooms for i in find(ref)}
+    out = _Rooms(s, find, names, set(names) if whole else set(own))
+    heights = out.heights()
     twice: dict[tuple[eye.Height, eye.Height], list[str]] = {}
     for i in list(heights):
         if hand := own.get(i, whole):
             twice.setdefault((hand, replace(heights.pop(i), rooms=())), []).append(i)
-    out.said += [("two_heights", _both(f"{hand.number:.3f} m", hand.source, f"{code.number:.3f} m", code.source), tuple(on)) for (hand, code), on in twice.items()]
+    out.said += [Said("two_heights", _both(f"{hand.number:.3f} m", hand.source, f"{code.number:.3f} m", code.source), tuple(on)) for (hand, code), on in twice.items()]
     ceilings, by_hand = [], {i: x for x in reversed(given) if isinstance(x, eye.Ceiling) for ref in x.rooms for i in find(ref)}
     source = Source(plan.drawing, plan.page, f"{eye.EYE}: two looks at the job's sheets both call it {SLOPES}; they do not say on which sheet")
     for a in s.ceilings:
         if (i := out.one(a, f"The sheets show a ceiling that is {SLOPES}")) is None:
             continue
         if i in by_hand and by_hand[i].word != SLOPES:
-            out.said.append(("two_heights", _both(f"a {by_hand[i].word} ceiling", by_hand[i].source, f"one that is {SLOPES}", source), (i,)))
+            out.said.append(Said("two_heights", _both(f"a {by_hand[i].word} ceiling", by_hand[i].source, f"one that is {SLOPES}", source), (i,)))
         elif i not in by_hand:
             ceilings.append(eye.Ceiling((a.place or a.name,), SLOPES, source))
-    strays = [("height_lost", f"The sheets give heights for a storey called {x}, and we have none of that name, so they are used nowhere. Which storey is it?", ()) for x in s.strays]
+    strays = [Said("height_lost", f"The sheets give heights for a storey called {x}, and we have none of that name, so they are used nowhere. Which storey is it?") for x in s.strays]
     return Joined(heights, tuple(ceilings), (*strays, *out.said))
 
 
@@ -127,23 +157,29 @@ class _Rooms:
     s: Storey
     find: Callable[[eye.Ref], list[str]]
     names: Mapping[str, Sequence[str]]
-    said: list[tuple[str, str, tuple[str, ...]]] = field(default_factory=list)
+    by_hand: set[str]                                         # the rooms whose height a person gave: nothing is asked about it
+    said: list[Said] = field(default_factory=list)
     missed: bool = False                                      # a room of the step that is none of ours by name: it may be one with no name
     unsure: set[str] = field(default_factory=set)             # ours that go by the name of another
+    lost: set[At] = field(default_factory=set)                # the step's rooms already asked about as not found
+
+    def _of(self, a: At) -> tuple[list[str], list[str]]:
+        """Our rooms of that name, and those of them it can be."""
+        by_name = self.find(a.name) if a.name else []
+        return by_name, [i for i in by_name if i in self.find(a.place)] if a.place else by_name
 
     def one(self, a: At, gives: str) -> str | None:
         """The one room the step means; else a question."""
-        by_name = self.find(a.name) if a.name else []
-        got = [i for i in by_name if i in self.find(a.place)] if a.place else by_name
+        by_name, got = self._of(a)
         if len(got) == 1:
             return got[0]
-        called = a.name or "a room with no name"
+        self.lost.add(a)
         if by_name:
             self.unsure |= set(by_name)
-            self.said.append(("height_lost", f"{gives} for {called}, and we cannot tell which of our rooms of that name it is for, so it is not used. Which one is it?", tuple(by_name)))
+            self.said.append(Said("height_lost", f"{gives} for {_called(a)}, and we cannot tell which of our rooms of that name it is for, so it is not used. Which one is it?", tuple(by_name)))
         else:
             self.missed = True
-            self.said.append(("height_lost", f"{gives} for {called}, and we hold no room of that name on this storey, so it is not used. Which room is it?", tuple(i for i, n in self.names.items() if not n)))
+            self.said.append(Said("height_lost", f"{gives} for {_called(a)}, and we hold no room of that name on this storey, so it is not used. Which room is it?", tuple(i for i, n in self.names.items() if not n)))
         return None
 
     def heights(self) -> dict[str, eye.Height]:
@@ -152,8 +188,9 @@ class _Rooms:
         rest = next((x for x, rooms in self.s.heights if not rooms), None)
         for x, rooms in self.s.heights:
             for a in rooms:
-                if i := self.one(a, f"The sheets give {x.number:.3f} m from floor to ceiling ({x.source.drawing}, page {x.source.page})"):
+                if i := self.one(a, f"The sheets give {x.number:.3f} m from floor to ceiling ({x.source.drawing}, page {x.source.page}){', assumed,' if x.basis is Basis.ASSUMED else ''}"):
                     on.setdefault(i, {})[a] = x
+        asked = self._asked()
         out = {}
         for i, printed in self.names.items():
             of, some = list(on.get(i, {}).values()), i in on
@@ -164,11 +201,61 @@ class _Rooms:
             if not of:
                 continue
             if whole and len({x.number for x in of}) == 1:
-                out[i] = replace(of[0], rooms=() if of[0] is rest and not self.missed and not self.unsure else (i,))
-            else:
+                x = next((x for x in of if x.basis is Basis.ASSUMED), of[0])          # no better than the weakest
+                out[i] = replace(x, rooms=() if x is rest and not self.missed and not self.unsure else (i,))
+            elif i not in self.by_hand:
                 tall = "; ".join(dict.fromkeys(f"{x.number:.3f} m for {'the rest of the storey' if x is rest else ' and '.join(a.name for a, y in on[i].items() if y is x)} ({x.source.drawing}, page {x.source.page})" for x in of))
-                self.said.append(("height_parts", f"We hold {' + '.join(printed)} as one space, and the sheets give {'its parts different heights' if whole else 'a height for part of it only'}: {tall}. None is used. How high is it?", (i,)))
+                more = "".join(f" {_words(q, rooms)}." for q, rooms in asked.pop(i, {}).items())      # one question a room
+                self.said.append(Said("height_parts", f"We hold {' + '.join(printed)} as one space, and the sheets give {'its parts different heights' if whole else 'a height for part of it only'}: {tall}. None is used.{more} How high is it?", (i,)))
+        words = self._ask(asked)
+        if bare := [i for i, x in out.items() if x.basis is Basis.ASSUMED and i not in self.by_hand and i not in words]:
+            raise ValueError(f"the heights step assumes a height for {', '.join(' + '.join(self.names[i]) for i in bare)} and asks nothing about it")
+        return {i: replace(x, asked=words.get(i, "")) if x.basis is Basis.ASSUMED else x for i, x in out.items()}
+
+    def _asked(self) -> dict[str, dict[Asked, tuple[At, ...]]]:
+        """What the step asks, by our rooms. Its rooms that are none of ours, and are not asked about yet, are one question."""
+        out: dict[str, dict[Asked, tuple[At, ...]]] = {}
+        none = []
+        for q in self.s.asked:
+            for a in q.rooms:
+                if len(got := self._of(a)[1]) == 1:
+                    of = out.setdefault(got[0], {})
+                    of[q] = (*of.get(q, ()), a)
+                elif a not in self.lost:
+                    none.append(a)
+        if none:
+            self.lost |= set(none)
+            self.said.append(Said("height_lost", f"The sheets give no sure height from floor to ceiling for {_all(none)}, and we do not hold one room of that name on this storey. Which room is it?"))
+        return out
+
+    def _ask(self, asked: Mapping[str, Mapping[Asked, tuple[At, ...]]]) -> dict[str, str]:
+        """One question a room, by its first cause; the rooms with the same of them together. Its words, by room."""
+        by: dict[tuple[Asked, ...], tuple[list[str], list[At]]] = {}
+        for i, of in asked.items():
+            if i not in self.by_hand:
+                on = by.setdefault(tuple(of), ([], []))
+                on[0].append(i)
+                on[1].extend(a for rooms in of.values() for a in rooms)
+        out: dict[str, str] = {}
+        for of, (rooms, called) in by.items():
+            kind = WORDS[of[0].cause][0]
+            each = [(q, [a for a in called if a in q.rooms]) for q in of]
+            words = ". ".join(_words(q, on) for q, on in each)
+            self.said.append(Said(kind, f"{words}. What is it?", tuple(rooms), f"{_all(called)}|{'; '.join(q.says for q in of)}"))
+            out |= dict.fromkeys(rooms, self.said[-1].words)
         return out
 
 
-__all__ = ["At", "Joined", "Storey", "join", "storeys", "two_levels"]
+def _called(a: At) -> str:
+    return a.name or "a room with no name"
+
+
+def _all(rooms: Sequence[At]) -> str:
+    return ", ".join(_called(a) for a in rooms)
+
+
+def _words(q: Asked, rooms: Sequence[At]) -> str:
+    return WORDS[q.cause][1].format(_all(rooms)) + (f": {q.says}" if q.says else "")
+
+
+__all__ = ["Asked", "At", "Joined", "Said", "Storey", "join", "storeys", "two_levels"]

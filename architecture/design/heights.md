@@ -134,11 +134,11 @@ height at the drawing's scale, and is not built (P470).
 
 ## 5. Handed on
 
-`hand_on.py` writes, a storey: `by_eye`, the heights with their rooms; `ceilings` (sloping or stepped); `levels` (floor level, floor to floor). The run adds the house's name.
+`hand_on.py` writes, a storey: `by_eye`, the heights with their rooms; `assumed`, the same for those only assumed; `asked`, each question's cause, rooms and words; `ceilings` (sloping or stepped); `levels` (floor level, floor to floor). The run adds the house's name.
 [The list takes the file by itself](quantities.md#from-the-heights-step), by house, storey and room name (W1.376, [ADR 0173](../../decisions/0173-the-heights-step-feeds-the-list-by-code.md)). The key `by_eye` is the old name: these numbers are code's.
 
 - A room goes by its printed name; two rooms of one name by a place in each, metres on the storey's plan, with the name beside it in `called`.
-- **An assumed height** stands in a list of its own, `assumed`, not in `by_eye`: the list has no way to hold it as one, and would take it as read.
+- **An assumed height** stands in a list of its own, `assumed`, not in `by_eye`, and its rooms are in `asked` too: [the list holds it as assumed, with that question](quantities.md#what-the-step-asks) (W1.378).
 - **A height for the whole storey** is handed on only where both looks say so and no space of the storey slopes, is asked about, or has no ceiling (a lift, a stair): the list would
   give it to that one too.
 - **Each height has its basis**, `dimensioned` or `calculated`, its sheet and its page. A sloping ceiling has none: the looks do not say on which sheet they saw it (P751).

@@ -41,6 +41,7 @@ def _storey(s: Settled, rooms: Sequence[Room], scale: float) -> dict:
     items += [{**_item(h), **of(h.rooms)} for h in s.heights if not whole or h.metres != whole.metres]
     return {"name": s.storey, "by_eye": items, "assumed": [{**_item(h), **of(h.rooms)} for h in s.assumed],
             "ceilings": [{"kind": "ceiling", **of(s.sloping), "word": "sloping or stepped"}] if s.sloping else [],
+            "asked": [{"cause": q.cause, "says": q.says, **of(q.rooms)} for q in s.asked],
             "levels": {"floor_level": _level(s.floor), "floor_to_floor": _level(s.floor_to_floor)}}
 
 

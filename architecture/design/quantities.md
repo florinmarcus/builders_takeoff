@@ -227,8 +227,40 @@ flowchart TD
 - **By hand wins**, room by room: a height by hand for the storey wins over every one of the step's there. The same for a ceiling, a floor level and a height from floor to floor. A number by hand that can be none (24 m) wins over nothing.
 - **Who read it** is said: "read by eye", "read by code", or both on one line. The model holds the step's basis, `dimensioned` or `calculated`. The state of the line stays "read by eye", never clear: no fresh house has tried the step.
 - **A sloping ceiling** is the word of two looks, and they name no sheet (P751): the line says so.
-- What the step only assumes, and its own questions, do not come in (P750). A room without a height waits, as before.
+- What the step only assumes, and what it asks: [below](#what-the-step-asks).
 - **Where:** `bim/joblist/printed.py`; `held._storey`, `held._rise`.
+
+<a id="what-the-step-asks"></a>
+
+### What the step assumes and asks (W1.378)
+
+```mermaid
+flowchart TD
+    a["a room the step<br/>asks about"] --> h{"height given<br/>by hand?"}
+    h -- yes --> n["nothing is asked"]
+    h -- no --> f{"one room of ours?"}
+    f -- no --> l["asked once: which room is it?"]
+    f -- yes --> p{"its names have different<br/>heights, or only one has any?"}
+    p -- yes --> o["asked once: how high is it?<br/>with the step's words added"]
+    p -- no --> c["one question by its cause,<br/>in the step's words"]
+    c --> g{"did the step<br/>assume a height?"}
+    g -- yes --> m["in the BIM model as assumed,<br/>tied to that question"]
+    g -- no --> w["no height: its walls wait"]
+```
+
+| The step's cause | Kind here | Asked |
+|---|---|---|
+| not sure which number | `height_unsure` | is it one of those we name? |
+| two sheets disagree | `height_two` | which is right? |
+| none printed | `height_none` | how high? Where one is assumed: is it as high as we took it? |
+| levels not sure (no room) | `level_unsure` | does a sheet print them? Where the outside walls are asked about already, that question says it instead |
+
+- **One question a cause** for the house; its places are the rooms, those with the same words together. A room the step asks about twice, as an open space of two names, has one.
+- **It is not asked under "what heights does this storey have?" as well.** That stays for rooms nobody said anything of.
+- **What it reaches**: the walls of that room, and the inside and outside walls that go by its height. The next room keeps its own state. Where no wall area is listed at all, it stands on the room's floor line, so that it is still asked.
+- **An assumed height is never better than assumed** until its question is answered; then the line is "read by eye", never clear. A space with a sure and an assumed name of one height is assumed.
+- **Refused**: an assumed height the step asks nothing about, and a file from before W1.378, which does not say what it asks. `proto/w1332/heights.py --only settle` writes it again, without the AI.
+- An answer that gives another height is written down; the number does not follow it by itself (`kept`, [effects](questions.md#what-an-answer-does)): give the height by hand.
 
 <a id="questions-put-to-the-estimator"></a>
 
