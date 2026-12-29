@@ -78,6 +78,12 @@ def test_a_stair_below_with_none_here_is_a_question():
     assert not holes and "none was found on this one" in asks(m, asked)[0]
 
 
+def test_a_stair_below_with_none_here_is_a_question_too_where_the_two_plans_cannot_be_laid_over_each_other():
+    m = house()
+    holes, asked = offer(m, "01", [], EYE, Below("00", [stair()], None))
+    assert holes == [] and len(asked) == 1 and "on that plan" in asks(m, asked)[0]
+
+
 def test_on_the_lowest_storey_no_stair_makes_a_hole_and_one_not_sure_is_asked_about():
     m = house()
     assert offer(m, "00", [stair()], EYE, None) == ([], [])

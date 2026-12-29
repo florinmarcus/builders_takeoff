@@ -1642,7 +1642,7 @@ def test_a_doorway_painted_over_a_solid_wall_is_a_break(tmp_path):
     ((0.3, 0.3, 0.3), (0, 0, 0), 9.0, True),         # an edge in another colour is a line
     ((0, 0, 0), None, 0.1, True),                    # a thin dark bar is a thick line
 ])
-def test_the_sides_of_a_painted_area_can_be_left_out_and_lines_never(tmp_path, fill, stroke, wide, seen):
+def test_the_sides_of_a_painted_area_can_be_left_out_and_a_line_elsewhere_never(tmp_path, fill, stroke, wide, seen):
     pymupdf = pytest.importorskip("pymupdf")
     from bim.reader.job.door_sheet import read_door_sheet
     page = (doc := pymupdf.open()).new_page(width=600, height=600)
@@ -1658,6 +1658,18 @@ def test_the_sides_of_a_painted_area_can_be_left_out_and_lines_never(tmp_path, f
         lines = sheet.lines(50, areas=areas)
         assert at_height(lines, 79, 81)
         assert bool(at_height(lines, 19, 30)) == (areas or seen)
+
+
+def test_a_line_on_the_very_points_of_a_painted_side_goes_with_it_a_known_limit(tmp_path):
+    """P433: keeping it changes the lines offered on known floors, so it waits for new readings. Doors read all lines and lose nothing."""
+    pymupdf = pytest.importorskip("pymupdf")
+    from bim.reader.job.door_sheet import read_door_sheet
+    page = (doc := pymupdf.open()).new_page(width=600, height=600)
+    page.draw_rect(pymupdf.Rect(60, 60, 180, 100), color=None, fill=(0.9, 0.9, 0.9))
+    page.draw_line((60, 60), (180, 60))
+    doc.save(tmp_path / "a.pdf")
+    sheet = read_door_sheet(tmp_path / "a.pdf")
+    assert len(sheet.lines(50)) == 5 and sheet.lines(50, areas=False) == []
 
 
 # ---- what is sure -------------------------------------------------------------------------------------------------

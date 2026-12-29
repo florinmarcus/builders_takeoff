@@ -31,7 +31,8 @@ class DoorSheet:
     rules: tuple[Line, ...]               # the straight ones, thin bars down their middle: a table's rules
     words: tuple[Word, ...]
     pixels: np.ndarray                    # grey, PX_MM to the mm
-    areas: frozenset[Line] = frozenset()  # of `drawn`, the sides of a shape filled in the colour of its own edge: an area painted, no line a person sees
+    areas: frozenset[Line] = frozenset()  # of `drawn`, the sides of a shape filled in the colour of its own edge: an area painted, no line a person sees. A line
+    #                                         drawn on the very same points goes with it: known, and measured before it is changed (P433)
 
     def lines(self, scale: float, areas: bool = True) -> list[Line]:
         """The drawn lines in metres at 1:`scale`, y up; with the sides of areas painted, or without."""
