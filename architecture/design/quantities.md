@@ -96,7 +96,7 @@ Only questions: a stair, a lift, a void or a shaft [with no room's name](#named-
 
 <a id="named-open"></a>
 
-**A space the AI says has no floor** (W1.358, [ADR 0157](../../decisions/0157-a-space-with-a-rooms-name-stays-on-the-list-whatever-the-ai-calls-it.md)). One word of the AI took whole landings off. The sheet's own words decide now:
+**A space the AI says has no floor** (W1.358, [ADR 0162](../../decisions/0162-a-space-with-a-rooms-name-stays-on-the-list-whatever-the-ai-calls-it.md)). One word of the AI took whole landings off. The sheet's own words decide now:
 
 ```mermaid
 flowchart TD
@@ -110,6 +110,7 @@ flowchart TD
 
 The number is the same as when the AI calls it a landing. `held.has_floor` decides, by three short lists of words: `OPEN`, a name that is no room's; `STILL`, one that is a room's all the same ("stair hall", "store under stairs");
 `NEVER`, one that never is ("void over hall"). A word on no list is a room's name: listed, and asked about.
+Until a reading hands its stairs to the list, such a line is too large by its stair, and asks about it. Once one does, the stair comes off as a hole held in it.
 
 **A stair we did not find** (W1.305). Of several storeys, one where no space labelled a stair is held as one (a riser, a lift or a void is none) still has one somewhere, counted as floor. Its doubt goes where the drawing says it can be:
 

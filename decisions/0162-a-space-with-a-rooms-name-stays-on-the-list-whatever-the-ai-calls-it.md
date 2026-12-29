@@ -1,4 +1,4 @@
-# 0157. A space with a room's name printed in it stays on the list, whatever the AI calls it
+# 0162. A space with a room's name printed in it stays on the list, whatever the AI calls it
 
 Date: 2026-12-29. Status: **proposed** (the manager's brief W1.358; Florin has not seen it).
 Brief: [W1.358](../requirements/briefs/W1.358.md). Design: [a space the AI says has no floor](../architecture/design/quantities.md#named-open).
