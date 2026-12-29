@@ -132,7 +132,7 @@ def _pulled_round(points: Iterable[XPt]) -> list[XPt]:
 
 def _cut(r: Region) -> tuple[Pt, Pt] | None:
     """The shortest line between two corners that keeps most of the space (half or more) away from its widest gap on the
-    line pulled round; none when no line is shorter than that gap."""
+    line pulled round; none when no line is shorter than that gap. A corner the way round passes twice is one point: no cut."""
     loop = r.loops[0]
     round_ = [i for i, e in enumerate(loop) if e.id == ROUND]
     if not round_:
@@ -144,7 +144,7 @@ def _cut(r: Region) -> tuple[Pt, Pt] | None:
     for i, p in enumerate(pts):
         for j in range(i + 2, len(pts)):
             q = pts[j]
-            if math.dist(p, q) < best and 2 * g.shoelace_area(pts[i:j + 1]) >= whole and g.point_in(
+            if p != q and math.dist(p, q) < best and 2 * g.shoelace_area(pts[i:j + 1]) >= whole and g.point_in(
                     g.midpoint(p, q), [pts]) and all(
                     {i, j} & {n, n + 1} or g.crossing_point((p, q), s) is None for n, s in enumerate(sides)):
                 best, cut = math.dist(p, q), (p, q)

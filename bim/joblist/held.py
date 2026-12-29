@@ -180,9 +180,11 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
     if not held.accepted:
         raise ValueError(held.message)
     status, gone, (high, head) = h.note(st, "status"), [], _wall_heights(h, r, highs, own, none)
+    causes = {x["id"]: x["cause"] for x in a["questions"] if x["cause"] != rules.UNEVEN}       # an uneven wall the BIM model marks itself
     for i, w in a["walls"].items():
+        taken = None if w.get("by_eye") else causes.get(w.get("question"))                       # W1.356: a wall taken to run on through an opening
         got = m.add_wall(WallIn(st, *(tuple(map(tuple, w[f])) for f in ("face_a", "face_b")), w["external"], w.get("by_eye") or Source(r.sheet, r.page, w["source"]),
-                                Basis.BY_EYE if w.get("by_eye") else Basis.SCALED, height=none if w["external"] else high[i][0], status_question=status,
+                                Basis.BY_EYE if w.get("by_eye") else Basis.ASSUMED if taken else Basis.SCALED, question=h.question(of_reader(_named(taken, r))[1], st) if taken else None, height=none if w["external"] else high[i][0], status_question=status,
                                 type_question=None if w["external"] else h.question(text("type"), st), own_wall=True,
                                 grid_step=w.get("grid_step_m")))
         if (now := h.answer(got, st, i)) is None:

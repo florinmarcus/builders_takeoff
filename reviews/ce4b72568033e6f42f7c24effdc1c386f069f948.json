@@ -1,0 +1,67 @@
+{
+  "tree": "ce4b72568033e6f42f7c24effdc1c386f069f948",
+  "head": "efc92fcee3d5b96c4b8222094c91bf0548f0b62b",
+  "base": "7cb5cf4ec2babb945f46f401806bda0dcf26cca3",
+  "branch": "claude/bim-w1.356",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T21:36:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.356.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/held.py",
+        "bim/reader/job/ends.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_rooms_step.py",
+        "tests/test_wall_ends.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 65.0,
+      "tokens": {
+        "input": 287123,
+        "output": 8745
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/results/inside.md",
+        "decisions/0161-a-wall-runs-on-through-an-opening-by-its-label.md",
+        "proto/w1232/build.py",
+        "proto/w1232/doors.py",
+        "requirements/briefs/W1.356.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 42.7,
+      "tokens": {
+        "input": 201064,
+        "output": 5932
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 107.7,
+  "tokens": {
+    "input": 488187,
+    "output": 14677
+  }
+}

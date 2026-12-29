@@ -43,7 +43,7 @@ from bim.reader.job import second_space
 from bim.reader.job.curved import curved, run_together
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, swings
-from bim.reader.job.ends import CLOSED, run_on, strips_of
+from bim.reader.job.ends import CLOSED, THROUGH, run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.grid_step import grid_step
 from bim.reader.job.layers import join, layered
@@ -79,7 +79,7 @@ PRINTED = {"printed at the name": Basis.DIMENSIONED, "from the sheet's room list
            "calculated from the printed sizes": Basis.CALCULATED, "summed": Basis.CALCULATED}
 # what the AI may say stands in a gap, and the edge it makes; anything else closes nothing
 KINDS = {"open between rooms": "open", "glazed screen": "other", "not sure": "assumed",
-         "wall line through an opening": "assumed"}
+         THROUGH: "assumed"}
 
 
 class Lines:
@@ -220,7 +220,7 @@ def main(config: Path, run: Path) -> None:
     held, not_held, log, refused = {}, [], [], []
 
     def offer(wid, how, more, **w):
-        wall = WallIn(storey=st, basis=Basis.SCALED, source=Source(src, 1, more), **w)
+        wall = WallIn(**{"storey": st, "basis": Basis.SCALED, "source": Source(src, 1, more), **w})
         r = model.add_wall(wall)
         log.append({"id": wid, "answer": r.id if r.accepted else r.rule})
         if r.accepted:
@@ -328,7 +328,8 @@ def main(config: Path, run: Path) -> None:
         gap = gaps[int(i[1:]) - 1]
         said_of[own[w], at] = word_at(words["G"], i, gap["start"]).get("what")
         leads[own[w], at] = own.get(gap["to"] if gap["from"] == w else gap["from"])
-    ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)), lambda w, at: leads.get((w, at)))
+    ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)), lambda w, at: leads.get((w, at)),
+                  {i for i in own.values() if stem(i) not in how or not how[stem(i)][2]})
     # W1.247: outside walls run to where their middle lines cross; a scrap a longer one covers is not offered. W1.331: where the ring is still open,
     # it is cut another way at its corners and thicker stretches, if that closes it
     outer = {s.id for s in ends.walls if not s.kept and how[stem(s.id)][2]}
@@ -354,18 +355,30 @@ def main(config: Path, run: Path) -> None:
         if kind == "traced":
             (held[r.id] if r.accepted else not_held[-1]).update(
                 {"note": note} if r.accepted else {"where": where[stem(s.id)]})
+    # W1.356: an inside wall whose trace stopped at an opening runs on over it, as a stretch of its own: nobody drew or traced it, so it is assumed
+    over = {}                                                 # the gaps so closed, and the walls held in them
+    gap_at = {(own[w], at): i for (w, at), i in gap_of.items()}
+    for x in ends.stretches:
+        q = ask("a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", x.wall.id)
+        r = offer(x.wall.id, how[stem(x.of)][0], f"{x.of} run on {x.by * 1000:.0f} mm through an opening ({gap_at[x.of, x.at]}) to {x.to}; not drawn as a wall there",
+                  basis=Basis.ASSUMED, question=q, external=False, status="existing", grid_step=step,
+                  height=Value(None, Basis.MISSING, ask("existing wall's height not printed", x.wall.id)), face_a=x.wall.face_a, face_b=x.wall.face_b)
+        if r.accepted:
+            over |= dict.fromkeys({gap_at[x.of, x.at], gap_at.get((x.to, x.back)) if leads.get((x.to, x.back)) == x.of else None} - {None}, r.id)
 
     walls = model.walls
     bodies = [list(map(down, body_of(w))) for w in walls.values()]
     piers = [Pier(p["id"], tuple(map(up, boxed([v / 10 for v in p["box"]], lines, bodies)))) for p in trace["piers"]] + [
         Pier(f"{p.wall}/more{n}", p.corners) for n, p in enumerate(cut.piers, 1)]
-    for x in ends.left:
+    for i, x in {gap_at[x.wall, x.end]: x for x in ends.left if x.through}.items():
+        ask(f"{i}, a wall line through an opening, {x.gap:.2f} m: the wall is not run on there ({x.why}). What stands there?", i)
+    for x in (x for x in ends.left if not x.through):
         ask(f"a wall's end stops {x.gap * 1000:.0f} mm short of the next wall ({x.why}): do they meet?", x.wall, x.to)
     ran = {(r.wall, r.at) for r in ends.ran}
-    closing, shut = [], {i: "run on to the wall it meets" for (w, at), i in gap_of.items() if (own[w], at) in ran}
+    closing, shut = [], {i: "run on to the wall it meets" for (w, at), i in gap_of.items() if (own[w], at) in ran} | dict.fromkeys(over, "wall run on through an opening")
     for gap in gaps:
         word = word_at(words["G"], gap["id"], gap["start"]).get("what")
-        if gap["end"] and word in KINDS:
+        if gap["end"] and word in KINDS and gap["id"] not in over:
             kind = KINDS[word]
             closing.append(ClosingLine(gap["start"], gap["end"], kind, gap["id"] if kind in ("open", "other") else None))
             shut[gap["id"]] = word
@@ -406,7 +419,7 @@ def main(config: Path, run: Path) -> None:
     drawn = sheet.lines(found["scale"])
     leaves = swings(drawn)
     as_read = {s.id: (s.face_a, s.face_b) for s in settled} | as_found        # before any end was moved
-    was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused}, **{
+    was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused if w.basis is not Basis.ASSUMED}, **{
         t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}
     unheld = walls_not_held(was_seen, list(walls.values()))
     opened = open_lines(list(walls.values()), closing, piers, says, screens, Seen(unheld, leaves, END_MM * k))
@@ -494,7 +507,7 @@ def main(config: Path, run: Path) -> None:
     def ask_of(cause: str, each: dict[int, str]) -> dict[int, str]:
         q = ask(f"{cause} " + "; ".join(f"RG{i + 1} {what}" for i, what in each.items()), *(f"RG{i + 1}" for i in each)) if each else None
         return dict.fromkeys(each, q)
-    code_drew = [any(e.kind == "assumed" for loop in loops for e in loop) for loops in outlines]
+    code_drew = [any(e.kind == "assumed" or (e.kind in ("wall", "end") and e.id in over.values()) for loop in loops for e in loop) for loops in outlines]
     not_sure = ask_of("is this text its space's name? The AI cannot tell:", {
         i: mine[0].name for i, r in enumerate(regions) if (mine := read_in(r)[0]) and mine[0].at in doubtful and len(read_in(r)[1]) == 1})
     placed = {t for n in (*(read_in(regions[i])[0][0] for i in not_sure), *(n for also in beside.values() for n in also)) for t in n.lines}
