@@ -87,11 +87,11 @@ def test_a_wall_found_in_layers_is_held_as_one(tmp_path):
     assert room["outline_basis"] == "calculated" and room["outline_m2"] == pytest.approx(20, abs=0.05)
 
 
-def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height"):
+def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height", other="826"):
     """A door schedule that prints D7 with this leaf."""
     page = (pdf := pymupdf.open()).new_page()
     page.insert_text((60, 70), "Door Schedule", fontsize=9)
-    for y, row in ((95, ("Ref", width, height)), (115, ("D7", leaf, "2040")), (135, ("D8", "826", "2040"))):
+    for y, row in ((95, ("Ref", width, height)), (115, ("D7", leaf, "2040")), (135, ("D8", other, "2040"))):
         for x, t in zip((60, 160, 260), row, strict=True):
             page.insert_text((x, y), t, fontsize=8)
     for a, b in (*(((50, y), (350, y)) for y in (80, 100, 120, 140)), *(((x, 80), (x, 140)) for x in (50, 150, 250, 350))):
@@ -163,3 +163,14 @@ def test_a_heading_code_does_not_know_goes_by_the_saved_answer_and_with_none_as_
     door, = got["doors"]
     assert door["mark"] == "D7" and (door["leaf_w"] or [None, None]) == [leaf, basis]
     assert any("words we do not know" in x for x in door["doubts"]) == bool(leaf) and door["by_schedule"]
+
+
+def test_the_words_beside_a_size_go_with_an_outside_door_and_a_tag_at_no_door(tmp_path):
+    """The schedule prints TBC beside both holes: D7 stands at a break in the outside wall, D8 by no door (W1.316)."""
+    faces = [((a, y), (b, y)) for y in (-0.3, 0) for a, b in ((-0.3, 3.5), (4.4, 5.3))]
+    read(tmp_path, SIDES | WHOLE, faces, words=[("Study", (4, 3.6)), ("D7", (3.8, -0.6)), ("D8", (0.6, 2.0))], broken=("H4",))
+    schedule(tmp_path, "900 x 2100 TBC", "Structural Opening", "Fire Rating", other="800 x 2100 TBC")
+    got = doors_said(tmp_path, {})
+    note = ['the door schedule prints "TBC" beside the size']
+    assert [(x["mark"], x["hole"], x["by_schedule"]) for x in got["outside"] if x["mark"]] == [("D7", [0.9, 2.1], note)]
+    assert [(x["mark"], x["hole"], x["by_schedule"]) for x in got["loose_tags"]] == [("D8", [0.8, 2.1], note)]
