@@ -79,9 +79,9 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # h the walls of a room, g and n one side of the inside walls with and less their openings.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
-    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost fcsh+wgn wall_lost fcsh+wgn
-    outside_wall_lost fcsh+er reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
+    scrap - side fcsh joined fcsh stair_beside fcsh stair_in fcsh lift_in fcsh void_in fcsh hole_lost - floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er open_end wegnsh wall_head gn wall_wait gn inside_wall_lost sh+wgn wall_lost fcsh+wgn
+    outside_wall_lost fcsh+er wall_place shwergn reader fcshwergn door iosnh way snh no_width iosnh inside_door_lost snh+i outside_door_lost snh+o door_lost snh+io door_out snh lift_door snh
     scale fcshwergn not_scaled fcshwergn ask_scaling waits:fcshwergn ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergn second fcshiowergn only_second fcshiowergn looked fcshiowergn"""
 
@@ -115,6 +115,18 @@ def test_a_question_of_the_reading_is_turned_into_a_kind(cause, kind):
 def test_a_question_of_the_reading_we_do_not_know_may_change_the_room_and_the_walls():
     got = in_doubt(one(changed(questions=asked("What nobody foresaw?", "RG3"))))
     assert got == {(FLOORS, "Garage"), (SKIRT, "Garage"), (FLOORS, ALL), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick"), (li.OUTSIDE_WALL, "all"), (li.ROUND, "all")}
+
+
+def test_a_wall_out_of_place_by_the_printed_areas_doubts_the_wall_and_no_floor():
+    got = in_doubt(one(changed(questions=asked("the 2 rooms along P are all smaller than printed: is P in the right place?", "P", "RG1", "RG3"))))
+    assert got == {*BOTH_SIDES, (li.INSIDE_WALL, "60 to 120 mm thick")}
+
+
+def test_a_printed_area_two_checks_do_not_agree_with_is_one_doubt():
+    a = changed(questions=[*asked("outline 17.40 m2, the sheet gives 19.00 m2 (printed at the name)", "RG3"), *asked("R3 is 17.40 m2 between its walls and 19.00 m2 printed: a wall that is none?", "R3", "P", "E")])
+    a["rooms"]["R3"] |= {"outline_basis": "assumed", "printed_m2": 19.0}
+    x = get(li.lines(one(a)), G, FLOORS, "Garage")
+    assert not x.clear and [q for q in x.questions if "19.00" in q or q == text("side")] == ["Garage is 17.40 m2 between its walls and 19.00 m2 printed: a wall that is none?"]
 
 
 def test_the_ids_of_the_reading_are_said_in_words():
@@ -161,15 +173,15 @@ def test_a_tag_with_no_place_doubts_every_door_and_the_skirting_of_the_storey():
     (changed(not_held=[{"id": "X", "what": "wall", "rule": "x", "message": "Too thin."}]), {(FLOORS, ALL), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}),
     (changed(questions=asked("P: a wall's end that stands open, 0.4 m: what stands there?", "P")), {*BOTH_SIDES, (li.INSIDE_WALL, "60 to 120 mm thick")}),
     (changed(questions=asked("an empty space of 3.20 m2 at (3.00, 2.00) is no room", "P")), {*BOTH_SIDES, (FLOORS, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}),
-    (printed(d.ground(), ("Stair", 12.0, 3.0)), {(FLOORS, ALL), (SKIRT, ALL)})])
+    (printed(d.ground(), ("Stair", 12.0, 3.0)), set())])
 def test_what_is_found_and_not_held_doubts_the_totals_it_would_add_to(a, want):
     assert in_doubt(one(a)) == want
 
 
-def test_an_inside_wall_refused_doubts_the_rooms_round_it():
+def test_an_inside_wall_refused_doubts_the_skirting_round_it_and_no_floor():
     a = d.ground()
     a["walls"]["X"] = {**d.wall(((3.0, 0.0), (3.0, 1.0)), ((3.02, 0.0), (3.02, 1.0))), "id": "X"}
-    assert in_doubt(one(a)) == {(FLOORS, OPEN), (FLOORS, ALL), (SKIRT, OPEN), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}
+    assert in_doubt(one(a)) == {(SKIRT, OPEN), (SKIRT, ALL), (li.INSIDE_WALL, "60 to 120 mm thick")}
 
 
 def test_a_storey_with_no_room_held_doubts_the_house():
@@ -192,8 +204,10 @@ def test_a_doubt_on_a_space_that_has_no_line_doubts_no_total():
 
 
 def test_a_total_says_more_may_be_there_only_when_it_may():
-    on_a_line, lost = one(printed(d.ground(), ("Lift", 6.5, 3.0))), one(printed(d.ground(), ("Lift", 12.0, 3.0)))
+    on_a_line, lost = one(printed(d.ground(), ("Lift", 6.5, 3.0))), one(changed(not_held=[{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x"}]))
     assert [("more may be there" in get(li.lines(x), G, FLOORS, ALL).how) for x in (on_a_line, lost)] == [False, True]
+    above = h.hold([h.Reading(G, changed(not_held=[{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x"}]), d.doors(), 50, "P-1"), h.Reading(F, d.upper(), d.doors(), 50, "P-1")])
+    assert "the Ground floor total is a question of its own" in get(li.lines(above), li.HOUSE, FLOORS, ALL).how
 
 
 # ---- what the sheet prints ----------------------------------------------------------------------------------
@@ -285,7 +299,8 @@ PART = (ask(4, ak.SPLIT, "one", "two", rooms=((G, "Kitchen"),), corner=(2.1, 3.9
     (lambda: one(outside_wall_refused()), ["outside_wall_lost"]),
     (lambda: one(changed(not_held=[{"id": "RG3", "what": "room", "rule": "room-area", "message": "Held after all."}])), []),
     (lambda: one(changed(questions=asked("G1, an open line: where does it stand?", "RG1", "RG3"))), ["joined"]),
-    (lambda: one(stair_below() | {"questions": asked("G1, an open line: where does it stand?", "RG1", "RG2")}), ["joined", "stair", "stair_beside"]),
+    (lambda: one(stair_below() | {"questions": asked("G1, an open line: where does it stand?", "RG1", "RG2")}), ["stair", "stair_beside"]),
+    (lambda: one(stair_below() | {"questions": asked("G1, an open line: where does it stand?", "RG1", "RG2", "RG3")}), ["joined", "stair", "stair_beside"]),
     (lambda: one(changed(questions=asked("ceiling height not printed or not told for this room", "RG1"))), []),
     (lambda: one(doors=d.doors(d.door(1, "Z", (5.05, 3.0)))), ["inside_door_lost"]),
     (lambda: one(doors=d.doors(d.door(1, "E", (8.15, 3.0), 9.0))), ["outside_door_lost"]),

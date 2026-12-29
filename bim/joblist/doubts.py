@@ -42,14 +42,14 @@ KINDS = {
     "screen": K("A glass screen stands between two spaces. It is in no wall length and not measured. What is it made of?", who=ESTIMATOR),
     "no_effect": K(who=US),
     # the rooms
-    "scrap": K("Is this a boxing or a gap in the drawn lines? It is a leftover space under 0.25 m2, and is not in the list as a room.", adds=(FLOOR, CEILING)),
+    "scrap": K("A leftover space under 0.25 m2, a boxing or a gap in the drawn lines, is not in the list as a room.", who=US),
     "side": K("One side of this room is a line our code drew. What stands there?", ROOM),
     "joined": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be? Their area together is not in doubt.", ROOM),
     "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM),
     "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off. How much should come off?", ROOM),
     "lift_in": K("A lift is printed inside this area and is not taken off. Does the floor or the ceiling stop at it?", ROOM),
     "void_in": K("A void is printed inside this area and is not taken off. How much should come off?", ROOM),
-    "hole_lost": K("The sheet prints {} where we hold no room. How much floor and ceiling should come off for it?", ROOM),
+    "hole_lost": K("The sheet prints {} where we hold no room, so no floor or ceiling is counted there.", who=US),
     "floor_hole": K("Not taken off the floor: {}", (FLOOR, PERIMETER), warns="A hole in a floor is still in our numbers, so the totals are too high."),
     "open_above": K("The floor above may be open over this space, for a stair, a lift or a void, and nothing is taken off this ceiling for it. How much is open?", (CEILING,)),
     "ceiling_hole": K("Not taken off the ceiling: {}", (CEILING,)),
@@ -71,9 +71,10 @@ KINDS = {
     "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those between rooms of one height with a flat ceiling are taken to it. The others wait, with no area: their rooms differ in height, have none, or slope, as far as we know.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
-    "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
+    "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", (PERIMETER, ROOM_WALLS), (INSIDE_WALL, *AREAS)),
     "wall_lost": K("A wall was found and could not be held, so it is in no quantity, and we have no place for it: {}", ROOM, (INSIDE_WALL, *AREAS), who=US),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
+    "wall_place": K(changes=(PERIMETER, ROOM_WALLS, *ANY_WALL)),               # by the printed areas along it: a room over 5% off its own has its own question
     "reader": K(changes=(*ROOM, *ANY_WALL)),                     # a question of the reading we have no words of our own for: it may change all it is about
     # the doors
     "door": K("Please check this door: {}.", (*DOORS, *BESIDE)),
@@ -100,6 +101,7 @@ KINDS = {
     "looked": K(changes=(*ROOM, *DOORS, *ANY_WALL)),
 }
 READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
+    (r"^outline [\d.]+ m2, the sheet gives", None), ("are all (larger|smaller) than printed", "wall_place"),
     ("^(ceiling height|storey height|existing wall's height)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names", None),
     ("an open line: where", "joined"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
     ("area read, no name", "no_effect"), ("", "reader")))
@@ -145,7 +147,7 @@ def text(kind: str, *words: object) -> str:
 def of_reader(cause: str) -> tuple[str | None, str]:
     """A saved question of the reading: its kind, and its words. None: one we ask ourselves."""
     kind, m = next((kind, m) for find, kind in READER if (m := find.search(cause)))
-    return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
+    return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind is None or KINDS[kind].text == "{}" else text(kind)
 
 
 __all__ = ["ANY_WALL", "AREAS", "DOORS", "ESTIMATOR", "FLOOR", "KINDS", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "Doubt", "of_reader", "text", "told"]

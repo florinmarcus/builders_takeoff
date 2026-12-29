@@ -47,7 +47,6 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "no_name": ("What is this room?", (C("cupboard", "A cupboard", NAMES, "Cupboard"), C("hall", "A hall or landing", NAMES, "Hall"), C("part", "Part of the space beside it"), C("other", "Something else"))),
     "words": ("We did not use these words on the plan. Is one of them a room's name?", (C("no", "No, none of them", SETTLES), C("yes", "Yes, one is"))),
     "screen": ("What is this glass screen made of?", (C("frame", "Glass in a frame"), C("plain", "Glass with no frame"), C("out", "It is not in our price"))),
-    "scrap": ("What is this small space?", (C("boxing", "A boxing, or nothing: leave it out", SETTLES), C("room", "A cupboard, or part of a room"))),
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
     "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (
         C("yes", "Yes, about there", SETTLES), C("one", "They are one space: add them together", SETTLES, settles=("no_name",)), C("no", "No, the line is somewhere else"))),
@@ -55,7 +54,6 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here"))),
     "lift_in": ("A lift is printed here. Does the floor run on under it?", (C("on", "Yes: count the floor and ceiling as they are", SETTLES), C("stops", "No, there is a hole for the lift"))),
     "void_in": ("A void is printed here. Does some of this floor come off for it?", OFF),
-    "hole_lost": ("A stair, lift or void is printed where we hold no room. Does floor or ceiling come off for it?", (C("nothing", "No, nothing", SETTLES), C("some", "Yes, some of it"))),
     "floor_hole": ("There is a hole in the floor here that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
     "ceiling_hole": ("There is a hole above this ceiling that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
     "open_above": ("Is the ceiling here open to the floor above?", (C("no", "No, all of it is ceiling", SETTLES), C("yes", "Yes, some of it is open"))),
@@ -73,6 +71,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
+    "wall_place": ("The rooms along this wall are all off their printed areas the same way. Is the wall in the right place?", (C("yes", "Yes, where we have it", SETTLES), C("no", "No, it stands somewhere else"))),
     "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
     "door": ("Is this door right?", DOOR),
     "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),
