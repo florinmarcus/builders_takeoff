@@ -204,13 +204,14 @@ flowchart LR
 **Purpose:** never measure on a drawing whose scale is only what the sheet says. Seen: elevation sheets that state
 one scale and are drawn at twice that size.
 
-Built for one drawing in its box (W1.335), **stopped before its marks were met**: [how, and what is still wrong](#page-scale).
+Built for one drawing in its box (W1.335); two of its marks were missed: [how, and what is still asked about](#page-scale).
 
-How a drawing's scale is known is one of five words, kept in its row:
+How a drawing's scale is known is one of six words, kept in its row (built: `checked`, `by the bar only`, `given`, `stated`, `none`):
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
 | `checked` | dimension marks agree with a scale source within 1% (plans: horizontal marks; elevations and sections: vertical marks, or two printed levels against the distance between their lines). Where the stated scale fails this, the scale is the one the marks give and the row keeps both | `scaled` | only where the stated scale was wrong |
+| `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | a scale is printed, and no check is possible yet (the check is not built) or no mark can be read on this drawing | `scaled` | one: "scale stated, not checked" |
 | `from the plan` | no scale is printed that code can read (lettering drawn as outlines, a picture). The building's overall width on this drawing, in paper mm, against the same width on a plan whose scale is `checked` or `given`. Accepted only when the ratio lands on a standard scale (1:20, 1:25, 1:50, 1:100, 1:200) within 2% | `scaled` | one: "scale taken from the plan's width" |
@@ -228,32 +229,53 @@ be checked and was not is a fault, and `stated` is left only for drawings with n
 Before the scale, `proto/w1232/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
 
 <a id="page-scale"></a>
-### A scale is a drawing's, and is proved on its lines (W1.335, not finished)
+### A scale is a drawing's, and is proved on its lines (W1.335)
 
 What a sheet prints, and what the settings say, are voices. The drawing's own lines decide. Code: `bim/reader/scale.py` (`printed_scales`: every printed scale, its id, place and
 paper) and `bim/reader/job/scale_check.py` (`drawing_scale`, `decide`).
 
 ```mermaid
 flowchart TD
-    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, or a scale bar?"}
+    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
     d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
-    d -- no --> n{"one scale left?"}
+    d -- no --> p{"a pasted picture?"}
+    p -- yes --> qp["one question: its scale,<br/>given in the settings"]
+    p -- no --> b{"a scale bar?"}
+    b -- "in the drawing<br/>or just under it" --> ok
+    b -- "away from it, one scale<br/>on the sheet" --> bo["used: by the bar only,<br/>said so"]
+    b -- "against the voices" --> q
+    b -- no --> n{"one scale left?"}
     n -- "several" --> id["one question: which id?<br/>scale_id in the settings"]
     n -- "one, and a house's size" --> st["used: not checked, said so"]
     n -- "one, no house's size,<br/>or no person's doors" --> q
 ```
 
-- **Dimensions** come from the level finders' `dimension_marks`, in paper mm. All short by one same piece (arrow heads, up to 5 mm) still count.
+- **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
+  any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
+- **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
+- **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question.
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
 - **A bare "1:100" on a drawing** is no title: it may be a fall.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
-  else it is a question. No paper size printed: "paper size not checked", unless the lines prove the scale.
-- **The settings** are proved too, and never overrule a printed scale without a witness. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+  else it is a question. No paper size printed: "paper size not checked", unless a witness proves the scale.
+- **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+- **Where a person sees it:** what is not `checked` stands after "; " in `scale_how`; `proto/w1272/house.py` puts it on the first page of the list and of the draft, storey by storey.
 - **Who calls it:** `proto/w1232/find.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
+- **Slow** on sheets thick with hatch: up to a minute and a half, in the door finder, which the weak check runs at three scales (P502).
 
-**Result, 29 Dec 2026**, 255 drawings of 14 known jobs, after one mend: floor plans 56 of 59 (mark 95%), sections and elevations 123 of 145 (mark 85%), one wrong scale used (mark 0). Three marks missed, so the
-work stopped. **Known fault:** a picture pasted in at another scale than its sheet's scale bar is called checked.
+**Result, 29 Dec 2026**, 255 drawings of 14 jobs, all known now, so it proves nothing on a new house. Scales measured by fresh sub-agents and sealed before the code ran. "Right": within 1.5%.
+
+| Mark | Needed | First try | After mend 1 | After mend 2 |
+|---|---|---|---|---|
+| (a) floor plans right | 95% | 54 of 59 | 56 of 59, 94.9% | 56 of 59, 94.9%: **missed** |
+| (b) sections and elevations right | 85% | 121 of 145 | 123 of 145, 84.8% | 115 of 145, 79.3%: **missed** |
+| (c) a wrong scale used | 0 | 11 | 1 | 0: met |
+| (d) the 34 firm floor plans keep their scale | all | | 34 | 34: met |
+| (e) at most one question a sheet | all | | all | **missed** on 1 of the 16 sheets that ask: two (P504) |
+
+Every drawing not right is asked about. Mend 2 (pasted pictures; a bar proves only its own drawing) took the last wrong scale away, and asks about 8 elevations of one job that were right by luck: they are pasted
+pictures too. How the 213 scales used are known: 104 checked, 63 by the bar only, 46 not checked. What is still asked about: P500, P501, P503.
 
 ## 3. The walls of every storey
 
@@ -1319,7 +1341,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | Planned | What |
 |---|---|
 | `bim/reader/job/drawing_list.py` | step 1: boxes, the crop, the list's checks; title-block readers as plug-ins beside it |
-| `bim/reader/job/scale_check.py` | step 2 |
+| `bim/reader/scale.py`, `bim/reader/job/scale_check.py` | step 2: a drawing's printed scales, and their proof, **built** (W1.335); `from the plan` is not |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |

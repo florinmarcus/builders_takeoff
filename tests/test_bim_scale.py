@@ -94,6 +94,14 @@ class Sheet:
             self.line(*[(cx + r * math.sin(math.radians(t)), cy - r * math.cos(math.radians(t))) for t in range(0, 91, 9)])
         return self
 
+    def pasted(self, x, y, scale, by):
+        """The same house as a picture, drawn at one scale and pasted in at another: `by` times as big."""
+        import pymupdf
+        other = Sheet().house(5, 5, scale)
+        clip = pymupdf.Rect(0, 0, (12.4 * 1000 / scale + 10) * self.mm, (8.6 * 1000 / scale + 10) * self.mm)
+        self.page.insert_image(pymupdf.Rect(clip * by) + (x * self.mm, y * self.mm) * 2, pixmap=other.page.get_pixmap(dpi=200, clip=clip))
+        return self
+
     def bar(self, x, y, scale, upto=5):
         for m in range(upto + 1):
             self.words(x + m * 1000 / scale - 0.6, y, str(m), 5)
@@ -141,6 +149,43 @@ def test_a_scale_bar_a_house_denies_is_a_question(tmp_path):                    
     got = scale_on(sheet, tmp_path, kind="elevation")
     assert got.scale is None and "m high" in got.how
     assert scale_on(Sheet().house(60, 70, 50).words(360, 280, "1:125"), tmp_path, kind="elevation").scale is None
+
+
+def test_a_pasted_picture_is_a_question_whatever_its_sheet_says(tmp_path):                      # half its sheet's scale, which a bar "proved"
+    def sheet():
+        return Sheet().pasted(60, 70, 100, 1.9).bar(60, 245, 100, 10).words(360, 280, "1:100 @ A3")
+    box = (60, 70, 320, 240)
+    for kind in ("elevation", "floor plan"):
+        got = scale_on(sheet(), tmp_path, box, kind=kind)
+        assert got.scale is None and "pasted picture" in got.how and "1:100" in got.how and got.how.count("?") == 1, got.how
+    got = scale_on(sheet(), tmp_path, box, told=52.6)                                          # the answer to that question
+    assert (got.scale, got.known) == (52.6, "given") and "; a pasted picture, not checked" in got.how
+
+
+def test_a_small_picture_on_a_drawing_takes_nothing_from_its_proof(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50).pasted(200, 160, 500, 1).bar(60, 245, 50).words(360, 280, "1:50 @ A3"), tmp_path)
+    assert (got.scale, got.known) == (50, "checked"), got.how
+
+
+@pytest.mark.parametrize("at, known", [((60, 240), "checked"), ((60, 265), "checked"), ((335, 270), "by the bar only")])
+def test_a_scale_bar_proves_only_the_drawing_it_stands_in_or_under(tmp_path, at, known):
+    got = scale_on(Sheet().house(60, 70, 50).bar(*at, 50, 3).words(360, 285, "1:50 @ A3"), tmp_path)
+    assert (got.scale, got.known) == (50, known), got.how
+    assert ("; by the scale bar only" in got.how) == (known != "checked") and ("checked: " in got.how) == (known == "checked")
+
+
+def test_the_title_blocks_bar_says_nothing_against_the_drawings_own_dimensions(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50, dims=50).bar(335, 270, 100, 5).words(360, 285, "1:50 @ A3"), tmp_path)
+    assert (got.scale, got.known) == (50, "checked") and "bar" not in got.how, got.how
+
+
+@pytest.mark.parametrize("wide, deep, scale", [(25.0, 9.0, 100), (5.0, 7.0, 50)])
+def test_a_long_house_and_a_small_flat_are_both_a_houses_size(tmp_path, wide, deep, scale):
+    k = 1000 / scale
+    sheet = Sheet()
+    sheet.line((60, 70), (60 + wide * k, 70), (60 + wide * k, 70 + deep * k), (60, 70 + deep * k), (60, 70))
+    got = scale_on(sheet.words(360, 280, f"1:{scale} @ A3"), tmp_path)
+    assert (got.scale, got.known) == (scale, "stated"), got.how
 
 
 def test_a_scale_cut_in_two_pieces_of_text_is_one(tmp_path):

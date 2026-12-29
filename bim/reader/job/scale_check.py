@@ -36,10 +36,12 @@ BAR = 3                                 # numbers on a scale bar, from 0
 BAR_MM = 15.0
 BAR_OFF, BAR_OFF_MM = 0.02, 1.0         # a number stands this near its place on the bar: its middle is not its mark
 BAR_NEAR = 0.035                        # and the bar this near a usual scale
+PASTED = 0.5                            # pictures over this share of a drawing, holding more of its marks than its lines do: a pasted picture
 LEAF_M = (0.6, 1.0)                     # a door leaf, a person's width
 LEAVES, LEAF_TIMES = 3, 3               # so many leaves at half or twice the scale, and so many times those at it, rule it out
 HOUSE_M = (3.0, 60.0)                   # the longest side of a floor, a roof, a section or an elevation
 HIGH_M = 20.0                           # a section or an elevation, its ground and its dimensions with it, is no higher
+BAR_ONLY = "by the bar only"
 FLOOR, ROOF, UPRIGHT = "floor plan", "roof plan", ("section", "elevation")
 
 
@@ -49,6 +51,8 @@ class Proof:
     scale: float | None = None
     by: str = ""
     sure: bool = True                   # by dimensions; a bar may belong to another drawing
+    own: bool = True                    # the witness stands in the drawing or just under it; a title block's bar does not
+    pasted: bool = False                # the drawing is a picture: no line of its own to prove it by
     against: str = ""                   # two strong witnesses that do not agree
     long: float | None = None
     high: float | None = None
@@ -71,7 +75,7 @@ class DrawingScale:
     """`scale` None: `how` is the question. In `how`, words after "; " are what a person must know of a scale that is used."""
     scale: float | None
     how: str
-    known: str                          # checked, stated, given, none: the design page's table
+    known: str                          # checked, by the bar only, stated, given, none: the design page's table
     printed: tuple[Printed, ...] = ()
 
 
@@ -81,7 +85,10 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
     `pick`: the id of the printed scale somebody says is this drawing's. `kind`: what it is, as the drawing list says; doors and a house's size speak by it."""
     sheet = read_level_sheet(Path(pdf), page, None, None, "")
     printed = printed_scales(_lines(sheet.texts))
-    return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof_of(sheet, box, len({p.scale for p in printed}) > 1, _leaves(pdf, page, box) if kind == FLOOR else None, kind), box, told, pick)
+    proof = proof_of(sheet, box, len({p.scale for p in printed}) > 1, _leaves(pdf, page, box) if kind == FLOOR else None, kind)
+    if (proof.scale is None or not proof.sure) and not proof.against and _pasted(pdf, page, box or sheet.box):
+        proof = replace(proof, scale=None, by="", pasted=True)
+    return decide(printed, paper_sizes([t.text for t in sheet.texts]), sheet.box[2:], proof, box, told, pick)
 
 
 def proved(vec: SheetVectors, pdf: Path | str, page: int = 0) -> SheetVectors:
@@ -104,6 +111,8 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     voices = [_Voice(p, papers, page_mm) for p in own or printed]
     if proof.against:
         return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale?", "none")
+    if proof.pasted:
+        return answer(*_pasted_in(voices, proof, told))
     if proof.scale is not None:
         return answer(*_proved(voices, bool(own), printed, proof, told))
     return answer(*_not_proved(voices, printed, papers, proof, told))
@@ -122,24 +131,36 @@ class _Voice:
         return {float(self.raw)} | ({float(self.here)} if self.here else set())
 
 
+def _pasted_in(voices, proof, told) -> tuple[float | None, str, str]:
+    """A picture may stand at any scale on its sheet: only somebody who measured it can say."""
+    said = _said(voices) if voices else "no scale printed"
+    if not told:
+        return None, f"The drawing is a pasted picture, and may stand at another scale than its sheet's: {said}. What is its scale? Give it as \"scale\" in the settings", "none"
+    if why := proof.denies(told):
+        return None, f"The settings say 1:{told:g}, but {why}. What is its scale?", "none"
+    return told, f"given by the settings; a pasted picture, not checked by any dimension; {said}", "given"
+
+
 def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     s, said = proof.scale, _said(voices)
     if not proof.sure and (why := proof.denies(s)):           # a bar may be the title block's, and the drawing at another scale
         return None, f"{proof.by} says 1:{s:g}, but {why}. What is the drawing's scale?", "none"
     say = "says" if not proof.sure else "say"
+    known, checked = ("checked", f"checked: 1:{s:g} by {proof.by}") if proof.own else (BAR_ONLY, f"1:{s:g} by {proof.by}")
+    lone = "" if proof.own else "; by the scale bar only: it stands away from the drawing, not checked by any dimension"
     if told and not _same(told, s):
         return None, f"The settings say 1:{told:g}, and {proof.by} {say} 1:{s:g}. Which one is it?", "none"
     for v in voices:
         for at in sorted(v.may_be()):
             if _same(at, s):
                 other = f"; {v.other}" if at != v.raw else ""
-                return at, f"printed 1:{v.raw}, checked: 1:{at:g} by {proof.by}{other}", "checked"
+                return at, f"printed 1:{v.raw}, {checked}{other}{lone}", known
     if told:
-        return told, f"given by the settings, checked by {proof.by}" + (f"; the sheet has {said}" if voices else ""), "checked"
+        return told, f"given by the settings, {checked}" + (f"; the sheet has {said}" if voices else "") + lone, known
     if voices:
         return None, f"{'The drawing' if own else 'The sheet'} has {said}, but {proof.by} {say} 1:{s:g}. Which one is it? Give it as \"scale\" in the settings", "none"
     if standard(s, SAME):
-        return s, f"no scale printed, 1:{s:g} by {proof.by}", "checked"
+        return s, f"no scale printed, 1:{s:g} by {proof.by}{lone}", known
     return None, f"No scale is printed, and {proof.by} {say} 1:{s:g}, which is no usual scale. Is it? Then give \"scale\": {s:g} in the settings", "none"
 
 
@@ -204,8 +225,9 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
     dims = by_dimensions(near)
     if dims is None and box:
         dims = by_dimensions(_cut_to(sheet, (box[0] - ROUND_MM, box[1] - ROUND_MM, box[2] + ROUND_MM, box[3] + ROUND_MM)), box)
-    bars = scale_bars(near) or ([] if several else scale_bars(sheet))
-    bar = bars[0] if bars and all(_same(b, bars[0]) for b in bars) else None
+    under = _cut_to(sheet, (*box[:3], box[3] + ROUND_MM)) if box else None
+    bar = _one(scale_bars(under)) if under else None
+    away = None if bar or several or dims else _one(scale_bars(sheet))
     ends = [p for s in near.segments for p in (s.a, s.b)]
     wide, high = [max(p[i] for p in ends) - min(p[i] for p in ends) for i in (0, 1)] if box and ends else (None, None)
     weak = {"long": max(wide, high) if wide is not None and kind in (FLOOR, ROOF, *UPRIGHT) else None, "high": high if kind in UPRIGHT else None,
@@ -214,7 +236,26 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
         return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", **weak)
     if dims:
         return Proof(dims[0], dims[1] + (" and the scale bar" if bar else ""), **weak)
-    return Proof(bar, "the scale bar" if bar else "", sure=False, **weak)
+    return Proof(bar or away, "the scale bar" if bar or away else "", sure=False, own=bar is not None, **weak)
+
+
+def _one(bars: Sequence[float]) -> float | None:
+    return bars[0] if bars and all(_same(b, bars[0]) for b in bars) else None
+
+
+def _pasted(pdf: Path | str, page: int, box: Box) -> bool:
+    """The drawing in the box is a picture put on the sheet: pictures lie over most of it, and hold more of its marks than its lines do."""
+    import pymupdf
+
+    from bim.reader.not_supported import marks
+    pg, mm = pymupdf.open(pdf)[page], 72 / 25.4
+    on = [pymupdf.Rect(m["bbox"]) * pg.rotation_matrix / mm for m in pg.get_image_info()]
+    n, (x0, y0, x1, y1) = 40, box                             # a scan may come in strips: count the spots of the box that a picture covers
+    spots = [(x0 + (i + 0.5) * (x1 - x0) / n, y0 + (j + 0.5) * (y1 - y0) / n) for i in range(n) for j in range(n)] if on else []
+    if sum(any(r.x0 <= x <= r.x1 and r.y0 <= y <= r.y1 for r in on) for x, y in spots) <= PASTED * n * n:
+        return False
+    pictures, lines = marks(pdf, page, box)
+    return pictures > lines
 
 
 def by_dimensions(sheet: LevelSheet, box: Box | None = None) -> tuple[float, str] | None:

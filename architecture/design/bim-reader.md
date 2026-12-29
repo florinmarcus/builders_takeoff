@@ -51,7 +51,7 @@ Where the drawing reader sits in the top-down flow (job, page, drawing, BIM mode
 | Level | ADR 0094 says | Built today |
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
-| Page | code finds the drawing boxes and their scales | scale from the sheet's text, checked against the page's paper size in the rough rooms reading only ([the rule](bim-reader-job.md#page-scale), W1.310; the other ways: P369); one drawing per sheet assumed |
+| Page | code finds the drawing boxes and their scales | each plan's own scale among those printed, proved on its lines ([the rule](bim-reader-job.md#page-scale), W1.335); finding the boxes is not built: a box is given, or the page is one drawing |
 | Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls: four finders, the AI's labels; inside doors and room names, by the rough rooms reading |
 | BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | yes: every wall, room and inside door is offered to the BIM model validator ([bim model](bim-model.md)); no IFC file is written from it yet (P221) |
 
