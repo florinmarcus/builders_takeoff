@@ -13,8 +13,8 @@ firm look (Florin, 26 Dec).
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job | first firm | done on F-013 (26 Dec), by the prototype ([result](../architecture/results/first-lists.md)) |
 | 2 | inside walls, rooms, inside doors, wall type and status | both | **in progress**: all built. Rooms: the blind test on unseen new houses decides (W1.321). Inside doors: about two in three found on unseen floors, the weak spot (W1.328). Answers that take a false wall out: W1.327 |
-| 3 | wall areas and wall finishes, from one height a storey | both | **started**: areas where a height was read on a sheet (W1.293, W1.295); most walls that wait stand beside a room with no height (P351). How we measure: [one page](../architecture/design/measuring.md). What the walls are made of: not read |
-| 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | **started in part**: windows and outside doors W1.325; the stair and its opening W1.326; outside walls by hand only; the roof tried twice and stopped, nobody on it; floor build-ups: the areas, not what they are made of |
+| 3 | wall areas and wall finishes, from one height a storey | both | **started**: areas where a height was read on a sheet (W1.293, W1.295); most walls that wait stand beside a room with no height (P351). How we measure: [one page](../architecture/design/measuring.md). Heights off the sheets as a step of the product: W1.332. What the walls are made of: W1.333 |
+| 4 | floor build-ups; windows, outside doors and outside walls; the roof | first firm | **started in part**: windows and outside doors W1.325; the stair and its opening W1.326; outside walls so far by hand, now W1.331; the roof tried twice and stopped, a third way is W1.330; floor build-ups: the areas, what they are made of is W1.333 |
 | 5 | drawings that are pictures; foundations, kitchens and the rest, by money | both | not started; pictures and altered houses parked until new houses drawn as lines are finished (Florin, 29 Dec) |
 | 6 | one live tender with each firm | both | after the holdout score |
 
@@ -114,3 +114,7 @@ becomes a question.
 | W1.327 | W1.319's two parts, one open fault mended | developer | running (29 Dec) |
 | W1.328 | Inside doors drawn without a usual swing (P386, P292, P298) | developer | running (29 Dec) |
 | W1.329 | The six steps say where we are | manager | this change (29 Dec) |
+| W1.330 | The roof, third way: join the pieces of a side, an id for every line, the pitch off any sheet (P354, P355) | developer | started (29 Dec) |
+| W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
+| W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
+| W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | started (29 Dec) |
