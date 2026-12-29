@@ -1424,7 +1424,9 @@ flowchart LR
 - **What is held**: the shut leaf as drawn, `assumed`, with the question "a door is drawn here and we hold no wall: is there a wall?". No wall is made up.
 - **Its tag**: a tag no other door took, by the same rule of the nearest. Its size is the drawn one still (P760).
 - **Saved** as `alone` in `doors.json`, and the AI's words in `near.json`. A saved run with no `near.json` lists the places as "not asked", and [the list](quantities.md) asks there.
+- **Known fault** (P763): with no limit on how far, a real door across a narrow room lined with units is taken to be in front of the door opposite. One on F-012, 2.63 m away: asked about, not counted.
 - **Not found this way**: a door with no swing (sliding, folding, shut), and one whose leaf is not drawn.
+- [Result](../results/inside.md#result-of-a-door-with-no-wall)
 
 <a id="between-two-jambs"></a>
 #### An opening between two jambs (built, W1.328)
@@ -1815,6 +1817,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
+| `bim/reader/job/lone_doors.py` | a door drawn with no wall held, and one in front of an opening, **built** (W1.377); its look is `proto/w1232/near_look.py`; tests in `tests/test_lone_doors.py` |
 | `bim/reader/job/door_openings.py` | inside doors drawn without a usual swing: two jambs and a sign, **built** (W1.328); tests in `tests/test_door_openings.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |

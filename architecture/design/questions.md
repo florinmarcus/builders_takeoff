@@ -94,7 +94,7 @@ reads it in the same words (`THEN`):
 | Effect | What the code does |
 |---|---|
 | `settles` | the doubt goes. The line is "said by the estimator", never better, and still "read by eye" if it was |
-| `drops` | the door or open way goes from both readings: count and skirting are worked out again |
+| `drops` | the door or open way goes from both readings: count and skirting are worked out again. A door with no wall held (W1.377) goes from the count alone |
 | `other` | the second reading's number is taken, for each line of that room |
 | `shorter` | the length beside the hole comes off the skirting |
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
