@@ -26,7 +26,8 @@ A_LAYERS_LIMIT = re.compile(LIMIT + ")", re.IGNORECASE)      # "board over 200mm
 PLUS = re.compile(r"\s?\+(?!\s?\d)")                         # "2300+"
 MINUTES = re.compile(r"(?<![\w.,])(?:15|30|45|60|90|120|180|240)\s?-?\s?min(?:ute)?s?\b\.?", re.IGNORECASE)      # a fire rating is no limit
 APART = re.compile(r"[,;()\[\]\n|&]|\s/\s|\.\s|\b(?:and|with)\b", re.IGNORECASE)      # between two numbers: where the words of one end
-RANGE = re.compile(r"\s*(?:[-–/]|to|or)\s*", re.IGNORECASE)
+RANGE = re.compile(r"\s*(?:[-–/~]|\.{2,}|…|(?:up\s*)?to|or)\s*", re.IGNORECASE)
+LOW_END = re.compile(r"\d\.\d(?=\s*(?:[-–/~]|\.{2,}|…|to\b|or\b|and\b|up\s*to\b)\s*\d)|\d(?=\s*(?:to|or|and|up\s*to)\s+\d)", re.IGNORECASE)      # "2.4 to 2.7m": its unit stands at the other end
 LENGTH = re.compile(r"\d{3,5}(?:\.\d)?|\d{1,2},\d{3}|\d{1,3}\.\d{2,3}")
 SAME_NUMBER_M = 0.0006                                       # half a millimetre, printed as 2412.5
 
@@ -140,7 +141,8 @@ def _lengths(text: str) -> list[tuple[tuple[float, ...], int, int]]:
     out = []
     for m in NUMBER.finditer(text):
         unit = UNIT.match(text, m.end())
-        if LENGTH.fullmatch(m[0]) or (unit and re.fullmatch(r"\d+(?:\.\d+)?", m[0])):
+        low = LOW_END.match(text, m.start())
+        if LENGTH.fullmatch(m[0]) or (low and low[0] == m[0]) or (unit and re.fullmatch(r"\d+(?:\.\d+)?", m[0])):
             n = float(m[0].replace(",", ""))
             out.append(((n, n / 1000), m.start(), unit.end() if unit else m.end()))
     return out

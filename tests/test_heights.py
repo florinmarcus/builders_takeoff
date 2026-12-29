@@ -317,6 +317,22 @@ def test_every_limit_word_counts_with_every_way_to_write_the_number(number):
     assert [t for t in texts if "limit" not in says(t, 2.3)] == []
 
 
+@pytest.mark.parametrize("low, high", [("2.4", "2.7m"), ("2.4", "2.7 m"), ("2.4m", "2.7m"), ("2.40", "2.70"), ("2.4", "2700"), ("2400", "2700"), ("2400", "2700mm"), ("2,400", "2,700"), ("2400mm", "2700mm"), ("2", "2.7m"), ("2.4", "2.700")])
+@pytest.mark.parametrize("range_", ["{} to {}", "{} - {}", "{} \u2013 {}", "{} or {}", "{} / {}", "between {} and {}", "from {} up to {}", "{}...{}", "{} ~ {}"])
+def test_every_range_counts_with_every_way_to_write_its_numbers(range_, low, high):
+    if low == "2" and not any(w in range_ for w in (" to ", " or ", "and")):
+        return                                                        # "type 2 - 2700" is no range
+    said = range_.format(low, high)
+    for text in (f"ceiling {said}", f"{said} ceiling", f"ceiling height ({said})", f"floor to ceiling {said} high"):
+        for metres in heights_in(text):
+            assert "limit" in says(text, metres), (text, metres)
+
+
+@pytest.mark.parametrize("words", ["ceiling type 1 - 2400", "ceiling type 2 / 2400", "room 1 and 2 ceiling 2400", "ceiling 2.4m = 2400", "ceiling 2400 x 1 layer", "RC1: ceiling 2400"])
+def test_a_small_number_that_counts_or_names_is_no_end_of_a_range(words):
+    assert says(words, 2.4) == ""
+
+
 @pytest.mark.parametrize("thing", ["joists", "rafters", "roof truss", "beams", "purlins", "T.O.S.", "SSL", "slab", "floor to floor", "FFL-FFL", "floor to first floor", "storey height", "headroom", "window head", "wall plate", "ridge", "eaves", "parapet", "cill", "lintel"])
 def test_every_other_thing_counts_on_either_side_of_the_number(thing):
     texts = (f"ceiling {thing} 2300", f"2.30m ceiling {thing}", f"{thing} 2300 ceiling", f"ceiling 2300 ({thing})", f"ceiling 2300, {thing}", f"{thing}: 2,300 to ceiling", f"15mm board, ceiling 2300 {thing}")
