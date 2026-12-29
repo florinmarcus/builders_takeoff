@@ -41,7 +41,7 @@ flowchart TD
 | Wall finish: room walls | the skirting's sides, floor to ceiling | the doors; windows are still in it | 28; 29 paint | no height given, or a slope: no area, and said |
 | Outside wall | length along the middle, and round the outside. No area on the list yet | nothing | 14 if masonry | where it stops at the top: open (P350) |
 | Door | counted, by leaf, size and fire rating; an outside door by its hole | - | 24 | the size as drawn, and said |
-| Window | not on the list yet | - | 23: counted | "not measured" |
+| Window | read by [a prototype step](bim-reader-job.md#outside-openings) (W1.318), not on the list yet (P412) | - | 23: counted | "not measured" |
 
 Every height is one that is printed on a sheet and read with its page ([wall areas](quantities.md#wall-areas)). None printed: no area.
 
@@ -132,7 +132,7 @@ Listed, not settled. Not in order of size: only the doorway has been measured.
 | | NRM 2 | We, today |
 |---|---|---|
 | Small holes in walls | one of 1 m2 or less inside the area stays in, for framed walls (20) and for wall finishes (28); for masonry the limit is half a square metre (14). One at the edge always comes off (3.2.1) | every hole and opening we know the size of comes off, however small (P248) |
-| Windows in room walls | those over 1 m2 come off (28) | not read, so they all stay in; the line says so (P344) |
+| Windows in room walls | those over 1 m2 come off (28) | read by a prototype step (W1.318), not yet taken off by the list (P412), so they all stay in; the line says so (P344) |
 | Openings of no known size | the rule is by size | stay in; the line says how many |
 | Reveals round openings | the area the finish touches (28), so they count | not measured |
 | Floor in a doorway | the area the finish touches (28), so it counts | [a line of its own](#doorway), in no room and in no total. Under an open way with no door: left out (P422) |
