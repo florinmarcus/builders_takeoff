@@ -1,0 +1,107 @@
+{
+  "tree": "5c47e88bd91090eccfbbc05ff72159fbc1a2a676",
+  "head": "27eedfa0862cf9a6e3019635a90e8326420dc3cb",
+  "base": "eff210eaf7bcc2acf2fdb197bb19b7ccf8b3113b",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T16:12:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.343.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/heights/own_words.py",
+      "problem": "FLOOR_TO_FLOOR misses common ways to write floor to floor, so the height is not refused. In \"F.F.L. to F.F.L. 2700\" the trailing dot after F.F.L stops the `[\\s-]*to` match. In \"floor level to floor level 2700\" or \"finished floor level to finished floor level 2700\" the word \"level\" sits between \"floor\" and \"to\". The dash form also misses \"F.F.L. - F.F.L.\". With no ceiling word, `denied()` returns \"\" for a way-ONE pick, because A_FLOOR is checked only for levels. A floor to floor number picked in both looks therefore becomes a sure ceiling height, printed in the text or beside a dimension. This is the wording fault that finding 1 of the brief asks to close.",
+      "fix": "Let FLOOR in FLOOR_TO_FLOOR take the dotted form with its trailing dot and an optional \"level(s)\" or \"lvl\", in both the \"to\" and the dash alternatives. Keep \"FFL to FCL\" and \"floor to ceiling\" accepted. First add red drawn cases to tests/test_heights.py for \"F.F.L. to F.F.L. 2700\", \"F.F.L. - F.F.L. 2700\" and \"finished floor level to finished floor level 2700\", both in the text itself and as words beside a V dimension."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/heights/__init__.py",
+        "bim/reader/job/heights/hand_on.py",
+        "bim/reader/job/heights/labels.py",
+        "bim/reader/job/heights/own_words.py",
+        "bim/reader/job/heights/printed.py",
+        "bim/reader/job/heights/settle.py",
+        "bim/reader/job/heights/sheets.py",
+        "bim/reader/job/heights/sums.py",
+        "bim/reader/job/level_sheet.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/heights/own_words.py",
+          "problem": "FLOOR_TO_FLOOR misses common ways to write floor to floor, so the height is not refused. In \"F.F.L. to F.F.L. 2700\" the trailing dot after F.F.L stops the `[\\s-]*to` match. In \"floor level to floor level 2700\" or \"finished floor level to finished floor level 2700\" the word \"level\" sits between \"floor\" and \"to\". The dash form also misses \"F.F.L. - F.F.L.\". With no ceiling word, `denied()` returns \"\" for a way-ONE pick, because A_FLOOR is checked only for levels. A floor to floor number picked in both looks therefore becomes a sure ceiling height, printed in the text or beside a dimension. This is the wording fault that finding 1 of the brief asks to close.",
+          "fix": "Let FLOOR in FLOOR_TO_FLOOR take the dotted form with its trailing dot and an optional \"level(s)\" or \"lvl\", in both the \"to\" and the dash alternatives. Keep \"FFL to FCL\" and \"floor to ceiling\" accepted. First add red drawn cases to tests/test_heights.py for \"F.F.L. to F.F.L. 2700\", \"F.F.L. - F.F.L. 2700\" and \"finished floor level to finished floor level 2700\", both in the text itself and as words beside a V dimension."
+        }
+      ],
+      "seconds": 57.7,
+      "tokens": {
+        "input": 186561,
+        "output": 8534
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.1,
+      "tokens": {
+        "input": 141042,
+        "output": 2220
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/heights.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/heights.md",
+        "decisions/0147-ceiling-heights-are-picked-by-id-in-two-blind-looks.md",
+        "proto/w1232/build.py",
+        "proto/w1332/heights.py",
+        "proto/w1332/prompts/heights.v1.md",
+        "proto/w1332/prompts/heights.v2.md",
+        "proto/w1332/prompts/heights.v3.md",
+        "proto/w1332/score.py",
+        "requirements/briefs/W1.332.md",
+        "requirements/briefs/W1.343.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.9,
+      "tokens": {
+        "input": 251696,
+        "output": 5106
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 108.8,
+  "tokens": {
+    "input": 579299,
+    "output": 15860
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "tree": "175c9d26fbdb467f2e25ff959aca8b2a79d62a30",
+  "head": "e3bb9e8ee39d734cb14c18c896fade270c5ea1eb",
+  "base": "53414b7e312ec1258742364c404587261c7d97d3",
+  "branch": "claude/bim-w1.340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T18:57:09Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.345.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/results/inside.md",
+        "decisions/0154-every-row-of-treads-is-its-own-stair.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.1,
+      "tokens": {
+        "input": 119617,
+        "output": 2704
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 20.3,
+  "tokens": {
+    "input": 119617,
+    "output": 2704
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "tree": "2f9ce2f41d6a1a7cf3bd3937b7c53ab507706e92",
+  "head": "5a0557a805ba05922070af969ae50832a181c0b3",
+  "base": "1e0cb0999105ea52d5eda8e28f2917f874248722",
+  "branch": "claude/bim-w1.340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T16:59:15Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.345.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/stairs.py",
+      "problem": "A round outer side can pass the corner check with nothing drawn. `_corners_drawn` calls `_drawn` on each piece of the arc from `_outer`, and `_drawn` returns True for any piece of 0.12 m or less (`CORNER_M * 2`). With 30 degree winders each arc piece is 2R\u00b7sin(3.75\u00b0), about 0.118 m at R = 0.9 m. So a normal-width stair with such winders gets no CORNER doubt and its outline can be sure and offered as a hole. This fails open, and it breaks brief point 2 and the docstring ('round an arc, a curve is drawn along it').",
+      "fix": "In `_corners_drawn`, do not let short arc pieces pass unchecked. Require drawn lines or a curve along the whole arc path, measured over its total length or with every piece checked against the sheet. Keep the short-side shortcut only for real square-corner sides if it is needed there. Add a drawn test, written red first: three winders on a 0.9 m radius with their ends on an arc and no curve drawn give CORNER, and the same with the curve drawn do not."
+    },
+    {
+      "file": "tests/test_stair_labels.py",
+      "problem": "A new rule in `settle` has no test. When one look has a second row on a stair that both looks have, that row is dropped and the held stair gets LOOKS through `odd`. No test produces this case: the two-look tests only turn lines into NOT or UNSURE with no overlapping second row. If `odd` were lost, the extra row would vanish and the stair could be called sure with no question.",
+      "fix": "Add a drawn test where one look yields a second row overlapping (30% or more) a stair both looks give. Assert that one stair comes back, with LOOKS in its doubts and `outline_sure` False, and that the test fails when `id(h) in odd` is removed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/stair_labels.py",
+        "bim/reader/job/stair_offer.py",
+        "bim/reader/job/stairs.py",
+        "tests/test_stair_labels.py",
+        "tests/test_stair_offer.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/stairs.py",
+          "problem": "A round outer side can pass the corner check with nothing drawn. `_corners_drawn` calls `_drawn` on each piece of the arc from `_outer`, and `_drawn` returns True for any piece of 0.12 m or less (`CORNER_M * 2`). With 30 degree winders each arc piece is 2R\u00b7sin(3.75\u00b0), about 0.118 m at R = 0.9 m. So a normal-width stair with such winders gets no CORNER doubt and its outline can be sure and offered as a hole. This fails open, and it breaks brief point 2 and the docstring ('round an arc, a curve is drawn along it').",
+          "fix": "In `_corners_drawn`, do not let short arc pieces pass unchecked. Require drawn lines or a curve along the whole arc path, measured over its total length or with every piece checked against the sheet. Keep the short-side shortcut only for real square-corner sides if it is needed there. Add a drawn test, written red first: three winders on a 0.9 m radius with their ends on an arc and no curve drawn give CORNER, and the same with the curve drawn do not."
+        },
+        {
+          "file": "tests/test_stair_labels.py",
+          "problem": "A new rule in `settle` has no test. When one look has a second row on a stair that both looks have, that row is dropped and the held stair gets LOOKS through `odd`. No test produces this case: the two-look tests only turn lines into NOT or UNSURE with no overlapping second row. If `odd` were lost, the extra row would vanish and the stair could be called sure with no question.",
+          "fix": "Add a drawn test where one look yields a second row overlapping (30% or more) a stair both looks give. Assert that one stair comes back, with LOOKS in its doubts and `outline_sure` False, and that the test fails when `id(h) in odd` is removed."
+        }
+      ],
+      "seconds": 50.6,
+      "tokens": {
+        "input": 391294,
+        "output": 7124
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0154-every-row-of-treads-is-its-own-stair.md",
+        "proto/w1232/README.md",
+        "proto/w1232/stairs.py",
+        "requirements/briefs/W1.345.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.4,
+      "tokens": {
+        "input": 209886,
+        "output": 4862
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 84.1,
+  "tokens": {
+    "input": 601180,
+    "output": 11986
+  }
+}
