@@ -28,3 +28,4 @@ lost with them. The first number was a guess, set before any drawing was read. P
 - Changes [ADR 0094](0094-route-builds-a-bim-model.md), D17, in part: its check 6 (steady thickness). All else of D17 stands.
 - What rests on such a wall is assumed too, so a room that was sure may become a question.
 - A wall that really tapers a little is held too. The question is what says so.
+- So is a wall one of whose faces was taken from the wrong line: seen once, 64 mm too thick (P590). Check 6 used to refuse some of those.
