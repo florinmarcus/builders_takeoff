@@ -379,7 +379,7 @@ flowchart TD
     cut --> settle
 ```
 
-- **No check moved.** `faces-parallel` and every tolerance of the BIM model are as they were. A wall drawn tapering is still refused.
+- **No check moved** in W1.239. Since W1.346 the BIM model holds a [slightly uneven wall](bim-model.md#a-slightly-uneven-wall) as assumed, with a question; one that really tapers is still refused.
 - **A window or a door is no step.** The line that stops goes on past it, so the wall stays one.
 - **A step over 25 mm** (`TYPE_THICK_M`) is a pier, a lining or another wall, not a step of this one: no cut.
 - **A short line takes the direction of the longest line of the same face**, when that moves its own ends by no more than 0.02 mm on paper. Run

@@ -169,9 +169,15 @@ class BimModel(RoofAdds):
         if refused:
             return refused
         wid = self._take("W")
-        tv = w.thickness if w.thickness is not None else Value(t, w.basis, w.question)
-        self._walls[wid] = Wall(wid, w.storey, axis[0], axis[1], t, w.external, w.source, w.basis,
-                                 w.printed_length, w.question, face_a, face_b, w.height, w.spans, tv, w.foot_below, w.type,
+        basis, question = w.basis, w.question
+        if rules.uneven(face_a, face_b):                      # W1.346: never the caller's to say or to skip
+            basis, question = Basis.ASSUMED, self.ask(rules.UNEVEN, w.storey, (wid,)).id
+            if w.question in self._questions:                 # what the wall came with stays asked, and names it
+                q = self._questions[w.question]
+                self._questions[q.id] = replace(q, elements=tuple(dict.fromkeys((*q.elements, wid))))
+        tv = w.thickness if w.thickness is not None else Value(t, basis, question)
+        self._walls[wid] = Wall(wid, w.storey, axis[0], axis[1], t, w.external, w.source, basis,
+                                 w.printed_length, question, face_a, face_b, w.height, w.spans, tv, w.foot_below, w.type,
                                  w.type_question, w.status, w.status_question, w.own_wall)
         return Accepted(wid)
 
