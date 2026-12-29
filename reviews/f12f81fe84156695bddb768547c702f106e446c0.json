@@ -1,0 +1,72 @@
+{
+  "tree": "f12f81fe84156695bddb768547c702f106e446c0",
+  "head": "84560ac9dd45ea8333b2b4729d7985d74d574924",
+  "base": "7cb5cf4ec2babb945f46f401806bda0dcf26cca3",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T21:34:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.364.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/places.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_joblist_no_wall.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 60.2,
+      "tokens": {
+        "input": 474122,
+        "output": 8176
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md",
+        "requirements/briefs/W1.364.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.9,
+      "tokens": {
+        "input": 207608,
+        "output": 5591
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 101.1,
+  "tokens": {
+    "input": 681730,
+    "output": 13767
+  }
+}
