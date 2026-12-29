@@ -26,12 +26,13 @@ def printed(*lines):
 @pytest.mark.parametrize("words, said", [
     ("1:50", ["1:50"]), ("1 : 50", ["1:50"]), ("Scale 1-50", ["1:50"]), ("1/100 @ A2", ["1:100 @ A2"]), ("SCALE 1:50 @ A1.", ["1:50 @ A1"]),
     ("1:50, 1:100 @ A1", ["1:50 @ A1", "1:100 @ A1"]), ("1:50@A1 / 1:100@A3", ["1:50 @ A1", "1:100 @ A3"]), ("Scale 1:50/100 @ A1/A3", ["1:50 @ A1", "1:100 @ A3"]),
-    ("Location plan 1:1,250", ["1:1250"]), ("1:100 (A3)", ["1:100 @ A3"])])
+    ("Location plan 1:1,250", ["1:1250"]), ("1:100 (A3)", ["1:100 @ A3"]),
+    ("Pitched Roof Plan 1:100", ["1:100"]), ("Section through ramp - 1:50", ["1:50"])])
 def test_every_way_a_scale_is_printed(words, said):
     assert printed(words) == said
 
 
-@pytest.mark.parametrize("words", ["1/10/2026", "01/50", "1/2 hour fire door", "falls 1:50", "ramp 1:20", "1:80", "1:50 pm", "11:50", "1:50.5", "Sheet 1/20", "1-50"])
+@pytest.mark.parametrize("words", ["1/10/2026", "01/50", "1/2 hour fire door", "falls 1:50", "ramp 1:20", "Roof plan: falls to 1:50", "1:50 min fall, see section A", "1:80", "1:50 pm", "11:50", "1:50.5", "Sheet 1/20", "1-50"])
 def test_what_is_no_scale(words):
     assert printed(words) == []
 

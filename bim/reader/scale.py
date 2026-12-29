@@ -23,7 +23,9 @@ OTHER = re.compile(rf"(?<![\d.:/\-])1\s*[/\-]\s*{NUMBER}(?![\d:]|[.,/\-]\d)")   
 MORE = re.compile(rf"\s*(?:/|,|&|\+|\band\b|\bor\b)\s*{NUMBER}(?![\d:]|[.,/]\d)", re.IGNORECASE)      # "1:50/100"
 SAYS = re.compile(r"\bscales?\b", re.IGNORECASE)
 LABEL = re.compile(r"(?:drawing\s+|dwg\s+)?scales?\b[^\d]*(?:A[0-4]\W*)?", re.IGNORECASE)
-FALL = re.compile(r"\b(?:cross)?falls?\b|\bgradients?\b|\bslop(?:e|es|ing)\b|\bramps?\b|\bpitch(?:ed)?\b", re.IGNORECASE)
+FALLS = r"\b(?:(?:cross)?falls?|gradients?|slop(?:e|es|ing)|ramps?|pitch(?:ed)?)\b"
+FALL = re.compile(FALLS, re.IGNORECASE)
+IS_FALL = re.compile(rf"{FALLS}(?:\s+(?:of|at|to|max|min)\b\.?)*[\s:=]*1\s*[:/]|1\s*[:/]\s*\d+(?:\s+(?:max|min)\b\.?)?\s*{FALLS}", re.IGNORECASE)      # "falls to 1:50", "1:50 min fall"
 TITLE = re.compile(r"\b(?:plans?|sections?|elevations?|scales?)\b", re.IGNORECASE)
 TITLE_MM = 12.0                         # a drawing's title stands this near its scale
 AT_SIZE = re.compile(r"\(\s*(A[0-4])\s*\)|@\s*\(?\s*(?:iso\s*)?(A[0-4])(?![\w-])|\b(?:at|on)\s+(A[0-4])(?![\w-])|(?<=[/,&])\s*(A[0-4])(?![\w-])", re.IGNORECASE)
@@ -51,7 +53,7 @@ def printed_scales(words: Sequence[tuple[str, Pt]]) -> list[Printed]:
     out: list[Printed] = []
     for text, at in words:
         said = bool(SAYS.search(text) or AT_SIZE.search(text)) or any(abs(at[0] - x) <= LABEL_MM and abs(at[1] - y) <= LABEL_MM / 2 for x, y in labels)
-        if FALL.search(text) and not SAYS.search(text):
+        if FALL.search(text) and not SAYS.search(text) and (IS_FALL.search(text) or not TITLE.search(text)):       # "Pitched roof plan 1:100" is a title
             continue
         found = _in_line(text, said)
         papers = [next(filter(None, m.groups())).upper() for m in AT_SIZE.finditer(text)]

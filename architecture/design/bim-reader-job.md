@@ -213,12 +213,11 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 | `checked` | 3 or more printed dimensions on either axis, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
-| `stated` | a scale is printed, and no check is possible yet (the check is not built) or no mark can be read on this drawing | `scaled` | one: "scale stated, not checked" |
+| `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
 | `from the plan` | no scale is printed that code can read (lettering drawn as outlines, a picture). The building's overall width on this drawing, in paper mm, against the same width on a plan whose scale is `checked` or `given`. Accepted only when the ratio lands on a standard scale (1:20, 1:25, 1:50, 1:100, 1:200) within 2% | `scaled` | one: "scale taken from the plan's width" |
 | `none` | none of the above | nothing: what the drawing would give is `missing` | one |
 
-A `stated` scale is the weak one: it is what failed on the work jobs. Once the check is built, a drawing that could
-be checked and was not is a fault, and `stated` is left only for drawings with no readable mark.
+A `stated` scale is the weak one: it is what failed on the work jobs. A drawing that could be checked and was not is a fault.
 
 - **A job where no plan has a scale** (every plan's lettering drawn as outlines, or picture pages): every drawing
   is `none` and nothing is measured. The job gets one question that an estimator can answer in a minute: "give one
@@ -256,7 +255,7 @@ flowchart TD
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question.
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
-- **A bare "1:100" on a drawing** is no title: it may be a fall.
+- **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one; "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
   else it is a question. No paper size printed: "paper size not checked", unless a witness proves the scale.
 - **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
