@@ -20,7 +20,7 @@ from bim.reader.job.door_tags import (
     rooms_agree,
     tags_on,
 )
-from bim.reader.job.doors import FACE_M, Host, candidates, swings
+from bim.reader.job.doors import FACE_M, Host, candidates, elsewhere, swings
 from bim.reader.job.sheet_fit import fit
 
 
@@ -128,6 +128,25 @@ def test_a_door_in_a_corner_goes_to_the_wall_it_shuts_in_not_the_one_it_opens_ag
     side = Host("W2", ((1.9, 0.1), (1.9, 3)), ((2.0, 0.1), (2.0, 3)))                       # the open leaf lies along it
     drawn = GAP + SWING + LEAF + [((1.9, 0.1), (1.9, 3)), ((2.0, 0.1), (2.0, 3))]
     assert found([side, W], drawn) == [("W1", "swing", 1, 2.0, 2.9)]
+
+
+OPEN_SIDE = Host("W2", ((1.9, 0.1), (1.9, 3)), ((2.0, 0.1), (2.0, 3)))                   # the open leaf stands in its own doorway
+
+
+def test_a_swing_given_to_the_wall_its_open_leaf_stands_in_says_where_else_it_may_shut():
+    """The one wall is drawn right through, the other open where the leaf stands: the swing goes to the wrong one."""
+    got, = [c for c in places([OPEN_SIDE, W], level(0, 0.1, (0, 6)) + SWING) if c.how == "swing"]
+    assert got.wall == "W2"
+    (x, y), = elsewhere(got, OPEN_SIDE, [])
+    assert (x, y) == (pytest.approx(2.45, abs=0.01), pytest.approx(0.1, abs=0.01))
+    assert elsewhere(got, OPEN_SIDE, [((2.0, 0.05), (2.9, 0.05))]) == []                 # a place stands there: that door has its own answer
+    assert elsewhere(got, OPEN_SIDE, [((1.95, 0.5), (1.95, 1.4))]) == [(x, y)]           # a door beside it is another door
+    assert elsewhere(got, OPEN_SIDE, [((2.0, 0.6), (2.9, 0.6))]) == [(x, y)]
+
+
+def test_a_break_with_no_swing_may_shut_nowhere_else():
+    c, = places([W], GAP)
+    assert elsewhere(c, W, []) == []
 
 
 @pytest.mark.parametrize("curve, why", [

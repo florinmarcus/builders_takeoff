@@ -277,12 +277,13 @@ def door_size(o: Opening) -> str:
     def mm(w: Value, x: Value) -> str:
         if w.number is None:
             return "width not read" + (f", {x.number * 1000:.0f} mm high" if x.number is not None else "")
-        return f"{w.number * 1000:.0f} x {x.number * 1000:.0f} mm" if x.number is not None else f"{w.number * 1000:.0f} mm wide, height not printed"
+        return f"{w.number * 1000:.0f} x {x.number * 1000:.0f} mm" if x.number is not None else f"{w.number * 1000:.0f} mm wide, height not read"
     fire = "" if o.fire in ("not said", "none") else f", fire rating {o.fire}"
     if o.leaf_size is not None:
         leaf = {"pair": "pair, both leaves together ", "single": "single leaf ", "sliding": "sliding leaf "}.get(o.leaf, "leaf ")
         return leaf + mm(o.leaf_size.width, o.leaf_size.height) + fire
-    seen = "as the schedule prints it" if o.width.basis is Basis.SCHEDULE else "no size printed" if o.width.number is None else "as drawn: no size printed"
+    printed = o.width.basis is Basis.SCHEDULE or (o.width.basis is Basis.ASSUMED and o.mark)      # assumed: printed for its tag, and in doubt; with no tag, a guess
+    seen = "no printed size read" if o.width.number is None else "as drawn: no printed size read" if not printed else "as the schedule prints it" + ", in doubt" * (o.width.basis is Basis.ASSUMED)
     return f"opening {mm(o.width, o.height)}, {seen}{fire}"
 
 

@@ -335,6 +335,7 @@ FOUND = {                                 # what a reading can hold, and what it
     "a door's swing at an outside wall with no tag": ("outside", {**OUT, "mark": None, "hole": None}),
     "a tag by an outside wall": ("loose_tags", {**FAR, "at": [6.5, -0.5]}),
     "a tag by no wall": ("loose_tags", FAR),
+    "a swing the AI says is in another wall": ("loose_swings", {"id": "K1", "at": [5.05, 3.0]}),
     "a tag on a sheet that does not fit": ("tags_with_no_door", "D9"),
     "a lift's door in an inside wall": ("said", "lift door"),
     "an outside door or a window with rooms on both sides": ("said", "outside door or window"),
@@ -349,7 +350,7 @@ FOUND = {                                 # what a reading can hold, and what it
 
 def read(place, *things):
     """All a person can read of the list when the upper storey's reading holds these things: its lines, questions and "not measured"."""
-    a, doors, seen = d.upper(), {**d.doors(), "not_held": [], "tags_with_no_door": [], "places": {"K1": {"leaves": 1}}, "said": {}}, []
+    a, doors, seen = d.upper(), {**d.doors(), "not_held": [], "tags_with_no_door": [], "loose_swings": [], "places": {"K1": {"leaves": 1}}, "said": {}}, []
     a["glass"] = []
     for n, x in enumerate(things):
         if place in ("walls", "rooms"):
