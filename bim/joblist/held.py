@@ -38,6 +38,7 @@ from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
+from bim.reader.job.door_offer import offset
 
 SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
@@ -84,7 +85,7 @@ class Held:
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
-    outside: dict[str, str] = field(default_factory=dict)     # an opening held from `Reading.openings`: what it is, as that step says
+    outside: dict[str, tuple[float, float]] = field(default_factory=dict)            # an opening held from `Reading.openings`: its place, as that step has it
     once: set[str] = field(default_factory=set)               # those of them only that one look found
     printed: dict[str, Value] = field(default_factory=dict)   # an opening taller than its wall, held without a height: the height it has
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
@@ -587,10 +588,9 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> op.Same:
         def value(pair, q=asked[0] if asked else none.question) -> Value:
             return none if pair is None or pair[0] is None else Value(pair[0], Basis(pair[1]), q if pair[1] == "assumed" else None)
         width, w = value(d["hole_w"]), m.walls[wall]
-        start = g.dot(g.sub(tuple(d["at"]), w.start), g.sub(w.end, w.start)) / w.length - (width.number or 0) / 2
-        fits = max(0.0, min(w.length - (width.number or 0), start))                  # moved up to 150 mm to stay in its wall
+        start = offset(w.length, g.dot(g.sub(tuple(d["at"]), w.start), g.sub(w.end, w.start)) / w.length, width.number or 0.0)           # moved up to 150 mm to stay in its wall
         door = OpeningIn(
-            wall, d["kind"], Value(fits if abs(fits - start) <= 0.15 else start, *((Basis.ASSUMED, asked[0]) if LOOSE in d["doubts"] else (Basis.SCALED,))),
+            wall, d["kind"], Value(start, *((Basis.ASSUMED, asked[0]) if LOOSE in d["doubts"] else (Basis.SCALED,))),
             Value(0.0, Basis.ASSUMED, none.question), width, value(d["hole_h"]), Source(r.sheet, r.page, d.get("source") or "place from the plan; size from the door schedule by its tag"),
             mark=d["mark"], leaf=d["leaf"], leaf_size=LeafSize(value(d["leaf_w"]), value(d.get("leaf_h"))) if d["leaf_w"] else None, fire=d.get("fire") or "not said", status_question=status)
         got = m.add_opening(door)

@@ -183,6 +183,24 @@ def test_roof_lights_and_sills_are_named_as_not_measured():
     assert ("Roof lights, by their tags: 2", G) in said and ("Window sills and lintels", None) in said
 
 
+@pytest.mark.parametrize("both", [False, True])
+def test_an_opening_whose_printed_width_runs_past_the_walls_end_is_moved_into_it_as_a_door_is(both):
+    """A wall 3 m long with a square end, and a hole drawn to run 120 mm past it."""
+    a = d.ground()
+    a["walls"]["X"] = d.wall(((0, -5.0), (3, -5.0)), ((0, -4.7), (3, -4.7)), True)
+    at = [2.62, -4.85]
+    held = hold(found(opening(1, ("X", at[1]), at[0], (1.0, 2.1), "outside door", "D9")), d.doors(outside=[{**D9, "wall": "X", "at": at}]) if both else None, a)
+    assert get(held, li.OUTSIDE_DOOR).quantity == 1 and held.refused == []
+
+
+def test_the_doubt_on_a_loose_tags_size_stays_when_its_door_is_found():
+    row = "the schedule prints two sizes for it"
+    doors = d.doors(loose=[{"mark": "D9", "at": [6.9, -0.6], "hole": [1.0, 2.1], "by_schedule": [row]}])
+    held = hold(found(opening(1, SOUTH, 6.5, (1.0, None), "outside door", "D9")), doors)
+    said = get(held, li.OUTSIDE_DOOR).questions
+    assert any(row in q for q in said) and not any("could not tell its exact place" in q for q in said)
+
+
 # ---- one look, two readings ----------------------------------------------------------------------------------
 
 def reading(st, a, openings=None):
@@ -201,6 +219,18 @@ def test_one_look_stands_on_both_readings_walls_and_is_never_two_readings_that_a
     for x in w.lines:
         if x.item in (li.WINDOW, li.OUTSIDE_DOOR) or (x.item == li.PERIMETER and x.what == "Garage"):
             assert x.basis is Basis.BY_EYE and not x.clear and "looked for once" in x.how
+
+
+def test_a_window_with_no_tag_has_one_name_in_both_readings():
+    """The second reading's front is 60 mm thicker outside: the look, and so the window's place, is the same."""
+    two = d.ground()
+    for f in ("face_a", "face_b"):
+        two["walls"]["S"][f] = [[x, y - (0.06 if y < -0.1 else 0.0)] for x, y in two["walls"]["S"][f]]
+    look = found(opening(1, SOUTH, 2.5, (1.2, None)))
+    w = an.work([[reading(G, d.ground(), look)], [reading(G, two, look)]])
+    x, = (x for x in w.lines if x.item == li.WINDOW)
+    assert "(2.5, -0.1)" in x.what or "(2.5, -0.2)" in x.what
+    assert not any("reading" in q for q in x.questions)
 
 
 def test_with_no_file_the_list_is_word_for_word_as_before():

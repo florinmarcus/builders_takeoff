@@ -13,6 +13,7 @@ from bim.bimmodel import geometry as g
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist.doubts import text
+from bim.reader.job.door_offer import offset
 
 if TYPE_CHECKING:
     from bim.joblist.held import Held, Reading
@@ -87,7 +88,7 @@ def hold(h: Held, r: Reading, none: Value, status: str, same: Same, checks: Mapp
             continue
         why, width, height = _known(o, door)
         if door:
-            why += [checks.get(c, c) for c in door["doubts"] if not door.get("loose")]
+            why += [checks.get(c, c) for c in (door["by_schedule"] if door.get("loose") else door["doubts"])]      # loose: its place is known now, its size is as it was
             if o["kind"] != door["kind"]:
                 why.append(f"one of our two looks at the plan calls it {_a(o['kind'])} and the other {_a(door['kind'])}")
         if not why and "assumed" in (width[1], height[1]):
@@ -98,7 +99,7 @@ def hold(h: Held, r: Reading, none: Value, status: str, same: Same, checks: Mapp
         def value(pair, q=q) -> Value:
             return none if pair[0] is None else Value(pair[0], Basis(pair[1]), q if pair[1] == "assumed" else None)
         wide, w, mark = value(width), m.walls[wall], o["mark"] or (door["mark"] if door else None)
-        start = g.dot(g.sub(tuple(o["at"]), w.start), g.sub(w.end, w.start)) / w.length - (wide.number or 0.0) / 2
+        start = offset(w.length, g.dot(g.sub(tuple(o["at"]), w.start), g.sub(w.end, w.start)) / w.length, wide.number or 0.0)
         leaf = {"leaf": door["leaf"], "leaf_size": LeafSize(value(door["leaf_w"]), value(door.get("leaf_h") or (None, "missing"))) if door["leaf_w"] else None,
                 "fire": door.get("fire") or "not said"} if door and o["kind"] == "door" else {}
         offered = OpeningIn(wall, o["kind"], Value(start, Basis.SCALED), Value(0.0, Basis.ASSUMED, none.question) if o["kind"] == "door" else Value(None, Basis.MISSING, none.question), wide, value(height),
@@ -117,7 +118,7 @@ def hold(h: Held, r: Reading, none: Value, status: str, same: Same, checks: Mapp
             h.ids[st, door["id"]] = held                      # last: the name the other step's door had stays its lasting one
         else:
             h.once.add(held)
-        h.outside[held] = o["what"]
+        h.outside[held] = tuple(o["at"])
         for c in why:
             causes.setdefault((kind, c), []).append(held)
         if m.openings[held].height.number is None and held not in h.printed:
@@ -161,9 +162,8 @@ def _a(kind: str) -> str:
 
 
 def called(h: Held, i: str) -> str:
-    """An opening by its tag; none: by its place."""
-    o = h.model.openings[i]
-    return o.mark or "no tag, at ({:.1f}, {:.1f})".format(*pl.middle(h.model, o))
+    """An opening by its tag; none: by the place the one look gives it, the same in both readings."""
+    return h.model.openings[i].mark or "no tag, at ({:.1f}, {:.1f})".format(*(h.outside.get(i) or pl.middle(h.model, h.model.openings[i])))
 
 
 def _words(why: Iterable[str]) -> str:
