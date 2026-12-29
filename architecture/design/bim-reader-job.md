@@ -575,7 +575,7 @@ flowchart TD
 
 After [outside corners](#outside-corners) the ring still stood open on 7 of 10 known floors, for two causes most of all: a wall inside the house takes the corner, and a wall gets thicker on a stretch.
 In both the drawing is shut and only our way of cutting it into walls is open. This step cuts it another way, and lets the BIM model's own `walls-close` say whether that is a ring
-([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`proto/w1232/build.py`).
+([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`proto/w1232/build.py`). On ten known floors the ring closes on 8 and 7, from 3 and 2 ([result](../results/outside-and-openings.md#result-of-the-ring-shut)).
 
 ```mermaid
 flowchart TD

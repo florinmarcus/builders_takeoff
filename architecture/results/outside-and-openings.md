@@ -1,4 +1,4 @@
-# Results: windows, outside walls, wall areas, and naming drawings (W1.301, 28 Dec 2026)
+# Results: windows, outside walls, wall areas, and naming drawings (W1.301, 28 Dec 2026; W1.331, 29 Dec 2026)
 
 **Nobody has to read this page.** It keeps what was found, as measured that day; no rule lives only here. No product code came of it: most of these tries were stopped by
 their own marks, set before the run, and no mark was moved. What is open is in the [parking lot](../../requirements/parking-lot.md). The first half: [fresh-measure.md](fresh-measure.md).
@@ -112,3 +112,32 @@ tester's own second working, not our calibrated line, which says no basis.**
     bedroom is one room with its bathroom. The list did ask "is it a wall?" of it. F-009's 4 of 5 stands on this check; its attic is right in all 4 walls and 3 rooms.
   - **Only what was added was looked at,** not what is missing. The percentages are read off the pictures, not measured.
 - **Florin took it as it is, with those questions** ([ADR 0135](../../decisions/0135-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md)). **Cannot show:** lines within 10% on a new house; the gain in bands was first seen on these same two.
+
+<a id="result-of-the-ring-shut"></a>
+## The ring round the building closes on more floors (W1.331, 29 Dec 2026)
+
+Ten known floors, two readings each. The same saved answers, before and after [the ring shut](../design/bim-reader-job.md#the-ring-shut); no AI call. The length round the outside and the area inside were measured by hand by a fresh reader and
+sealed before any of the new code ran on a real floor. **Known houses only: the rules were made by looking at these floors.** The fresh test is still to come.
+
+| Floor | Closed before, 1 / 2 | After the corners and the thicker stretches | After the pockets too | Length round the outside, ours beside the sealed, 1 / 2 | Area inside, 1 / 2 |
+|---|---|---|---|---|---|
+| F-005 ground | no / no | yes / yes | yes / yes | 0.0% / 0.0% | 0.0% / 0.0% |
+| F-005 first | yes / yes | yes / yes | yes / yes | 0.0% / 0.0% | 0.0% / 0.0% |
+| F-007 ground | no / no | no / no | no / no | open | open |
+| F-007 first | yes / yes | yes / yes | yes / yes | -2.8% / -2.8% | -1.1% / -1.1% |
+| F-009 ground | no / no | yes / yes | yes / yes | **-4.3% / -4.3%** | -0.5% / -0.5% |
+| F-009 first | no / no | yes / yes | yes / yes | -1.3% / -1.3% | -0.3% / -0.3% |
+| F-011 ground | no / no | no / no | no / no | open | open |
+| F-011 first | no / no | no / no | yes / yes | 0.0% / 0.0% | 0.0% / 0.0% |
+| F-012 ground | yes / no | yes / no | yes / no | 0.0% / open | 0.0% / open |
+| F-012 first | no / no | yes / yes | yes / yes | +0.6% / +0.6% | 0.0% / 0.0% |
+| **Closed, of 10** | **3 / 2** | **7 / 6** | **8 / 7** | all within 5% | all within 5% |
+
+- **Marks.** a) at least 7 of 10 floors: held, 8 / 7; without the pockets the second reading would have missed it, at 6. b) within 5% where it closes: held on all 15, no false closing. c) nothing lost without a word: held, as below.
+  d) the outer face of drawn buildings by hand sums: held (`tests/test_outer_face.py`).
+- **What moved.** No named room is lost or moves by 0.2% or more. On F-011's first floor three parapet walls and the nameless space they shut are left out, with a question. Every place for an inside door stands where it stood, but one:
+  a window over that porch is no longer offered as an inside door.
+- **What is short on F-009:** the ring runs straight past the jambs of an outdoor fireplace and an end pier, 3.4 of the 4.5 m missing on the ground floor (P462); projections on the outside are listed, not in the length (P463).
+- **The pocket rule is seen on one floor only.** It was first stopped there by a false door: scraps of a window's frame on one circle. The rule that a leaf opens out of its wall was added after seeing that.
+- **Still open.** F-007 ground: 26 mm of nothing at a corner in short pieces (P323). F-011 ground: a wall set back on both faces with no wall at the step (P464). F-012 ground, second reading: a hole of 73 mm at a corner.
+- **Not run:** a fresh house; new AI readings; the AI's words for doors (only the places code offers were compared).
