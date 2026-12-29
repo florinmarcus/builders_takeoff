@@ -50,7 +50,23 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 5. **The house is the unit.** Rooms of one house go wrong together. Show every house, then the total. With five to eight houses only a large difference shows.
 6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. A house we could not read counts as all missed, never left out.
 7. Two spaces run together: one row against the sum of its rooms, and beside it the m2 that stand in the wrong room.
-8. Our own outline is scored, never a printed area we copied.
+8. Our own outline is scored, never a printed area we copied, and scored [against our own measure](#what-we-compare-with).
+
+<a id="what-we-compare-with"></a>
+**What we compare with: our own independent measure, never the number printed on the drawing** ([ADR 0160](../../decisions/0160-our-own-measure-is-the-reference-not-the-print.md)).
+
+```mermaid
+flowchart LR
+    pe["1. a person looked at the<br/>outline on the drawing"] --> ref{"the reference"}
+    ai["2. our own fresh measure:<br/>an AI, by our measuring rules,<br/>blind, sealed first"] --> ref
+    pr["the area printed<br/>on the drawing"] -. "a check: more than 5% off,<br/>someone looks" .-> ref
+    ref --> sc["net and gross"]
+```
+
+- The drawing reader's own number is never its own reference. A fresh measure is made without sight of it.
+- What cannot be measured off the lines is read off the sheet: a name, a height, a level, a material.
+- When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
+- Not built: `evals.reader_compare` still holds a room against its printed area (P630).
 
 No pass mark is set here: the brief sets it before the work. Not built: no tool in `evals/` prints net and gross yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
 
@@ -98,7 +114,8 @@ A fix that helps no second job is never "better". Each try on the same floors is
 Our judge is **an AI count that no person has checked**. Tested with planted mistakes: a second AI caught 49 and 52 of 54, and found 0.6% of the real count wrong, all in one job.
 The drawing reader misses the same ones, so nothing had shown it ([the result](../results/evals.md#how-far-we-trust-the-count)).
 **A person's look has begun (29 Dec):** Florin checked ten rooms drawn by lot from one known house: all ten outlines right by our [measuring rules](measuring.md), and one area printed on the drawing
-that took in the stair, which our outline does not. So the outline is what we score against, and a printed area is only a check. One house: a look, not a proof.
+that took in the stair, which our outline does not. The same day nine room outlines on six other houses: all nine right, and six of their nine printed areas more than 5% off. A look, not a proof;
+from it comes [what we compare with](#what-we-compare-with).
 
 ## Rules
 
