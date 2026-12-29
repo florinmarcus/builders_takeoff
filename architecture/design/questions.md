@@ -99,7 +99,7 @@ reads it in the same words (`THEN`):
 | `shorter` | the length beside the hole comes off the skirting |
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
-| `no wall` | the wall goes from both readings, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
+| `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
 
 <a id="a-wall-that-is-none"></a>
@@ -127,6 +127,8 @@ flowchart TD
 - **Doors in it** are not counted, and are asked about: they stand in what is no wall.
 - **Questions follow**: those on the wall, on a line that ended on it, on a size it spoiled or on a space it hid are gone. A wall that ended on it has an open end now, and that is asked.
 - **It is said** on every line of the rooms found again: "you said that this is no wall".
+- **Only the shape asked about goes.** It leaves the other reading too where that has the same shape, sharing over half of each. A wall of another shape there, as a real thin one inside the thick one, stays, and the
+  two readings differ: asked, never lost in silence (`answers._taken_out`, W1.327).
 - **Taken back**, the first list is there again, byte for byte.
 
 **Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).

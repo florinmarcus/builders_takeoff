@@ -178,7 +178,23 @@ Which questions, in what order, and what an answer does: [questions.md](question
 `compare.py` pairs rooms when they share over half of each, other lines by name. A line is clear only when **both** readings bear it out: over 2%
 apart ([and by enough](questions.md#one-cause-one-question)), in one only, or in doubt in the second reading makes it a question. The list prints reading 1.
 **Doors are compared one by one**, never by how many: each with the one in its place, within 0.3 m. In one reading only, or with another tag, size or fire rating, is a
-doubt on that door. So the floor in the doorways gets no doubt of its own for a door that differs, only where the same doors stand in walls of another thickness.
+doubt on that door.
+
+**The floor in the doorways** is asked about by itself only for what no question on a door explains (`compare.doorways_apart`, W1.327). An answered doubt on a door silences no other cause:
+
+```mermaid
+flowchart LR
+    d["each inside door"] --> b{"in both readings,<br/>as an inside door?"}
+    b -- no --> out["left out: asked<br/>at the door"]
+    b -- "yes, another width<br/>is asked about" --> w["the first's width by<br/>each reading's wall"]
+    b -- "yes, the same" --> s["each reading's width<br/>by its own wall"]
+    w --> c{"the two sums over 2%<br/>and 0.05 m2 apart?"}
+    s --> c
+    c -- yes --> q["the line is a question<br/>of its own"]
+```
+
+"The second is right" then takes the second's walls and holes, with the doors that differ as the first has them.
+Two cases have no door question that reaches this line, so they count as a difference: the second reading has no width at all on the storey, and a door it has in an inside wall that the first has in an outside one.
 
 ## Not measured, NRM and the `takeoff/` file
 

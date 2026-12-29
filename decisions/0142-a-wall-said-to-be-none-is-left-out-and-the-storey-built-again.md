@@ -1,7 +1,7 @@
 # 0142. A wall said to be none is left out of the reading, and the BIM model is built again
 
 Date: 2026-12-29. Status: **proposed**, by the manager's brief.
-Brief: [W1.319](../requirements/briefs/W1.319.md). Design: [a wall that is none](../architecture/design/questions.md#a-wall-that-is-none).
+Briefs: [W1.319](../requirements/briefs/W1.319.md), [W1.327](../requirements/briefs/W1.327.md). Design: [a wall that is none](../architecture/design/questions.md#a-wall-that-is-none).
 
 ```mermaid
 flowchart LR
@@ -20,6 +20,7 @@ their ceilings, printed areas, and the questions about them.
 3. Two rooms that run together are one space with both names. What was said of one part only (its ceiling, its printed area, an answer) is not said of the whole: it is open again.
 4. A room that is now open to the outside is not held. It is listed as found, not closed, with a question: the rule we already have for such a space. No side is made up to close it.
 5. The answer is replayed on the saved reading at every run, so taking it back gives the first list again.
+6. The answer is about the shape asked about. The other reading loses its wall there only when it is the same shape (they share over half of each); one of another shape stays, and is a difference to ask about.
 
 ## Consequences
 

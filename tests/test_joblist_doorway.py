@@ -3,7 +3,6 @@ width of the hole by the thickness of its wall. In `joblist_house.py` the inside
 from __future__ import annotations
 
 import random
-from dataclasses import replace
 
 import pytest
 
@@ -11,8 +10,7 @@ from bim.bimmodel import Basis
 from bim.joblist import answers as an
 from bim.joblist import lines as li
 from bim.joblist import needs, nrm
-from bim.joblist.compare import compare
-from bim.joblist.doubts import KINDS, Doubt
+from bim.joblist.doubts import KINDS
 from tests import joblist_house as d
 from tests.test_joblist_answers import random_house, read, run
 from tests.test_joblist_doubts import NO_WIDTH, G, one
@@ -109,27 +107,81 @@ def test_a_door_question_answered_is_not_asked_again_as_a_difference_of_its_floo
     assert not any(STRIP in s for s in spots(w)) and strips(w.lines)[0].basis is Basis.SAID
 
 
-def test_the_same_doors_in_a_wall_read_thicker_are_a_difference_of_their_own():
-    p, thick = d.doors(*(d.door(n, "P", (5.05, y)) for n, y in ((1, 1.0), (2, 3.0), (3, 5.0)))), d.ground()
-    thick["walls"]["P"] = {**d.wall(((4.99, 0), (4.99, 6)), ((5.11, 0), (5.11, 6))), "id": "P"}           # 0.12 m: 3 x 0.9 x 0.02 = 0.054 m2 more
-    for loops, x in ((thick["rooms"]["R1"]["loops"], 4.99), (thick["rooms"]["R3"]["loops"], 5.11)):
+THREE = tuple(d.door(n, "P", (5.05, y)) for n, y in ((1, 1.0), (2, 3.0), (3, 5.0)))
+ITS_OWN = f"differ|{G}|{STRIP}, all"
+
+
+def thicker():
+    """The parting wall read 0.12 m thick, 10 mm more on each side."""
+    a = d.ground()
+    a["walls"]["P"] = {**d.wall(((4.99, 0), (4.99, 6)), ((5.11, 0), (5.11, 6))), "id": "P"}
+    for loops, x in ((a["rooms"]["R1"]["loops"], 4.99), (a["rooms"]["R3"]["loops"], 5.11)):
         for e in (e for of in loops for e in of):
             for k in ("from", "to"):
                 e[k][0] = x if e[k][0] in (5.0, 5.1) else e[k][0]
-    w = two(p, p, gb=thick)
+    return a
+
+
+def test_the_same_doors_in_a_wall_read_thicker_are_a_difference_of_their_own():
+    w = two(d.doors(*THREE), d.doors(*THREE), gb=thicker())                             # 3 x 0.9 x 0.02 = 0.054 m2 more
     x, = strips(w.lines)
     assert next(q for q in w.open if q.id == "differ").ranks[0] > 0
-    assert [s for s in spots(w) if STRIP in s] == [f"differ|{G}|{STRIP}, all"] and not x.clear and "the second reading gave 0.32 m2" in x.how
-    assert strips(two(p, p, gb=thick, said={f"differ|{G}|{STRIP}, all": "second"}).lines)[0].quantity == pytest.approx(3 * 0.9 * 0.12)
+    assert [s for s in spots(w) if STRIP in s] == [ITS_OWN] and not x.clear and x.how.endswith("the second reading gave 0.32 m2")
+    assert strips(two(d.doors(*THREE), d.doors(*THREE), gb=thicker(), said={ITS_OWN: "second"}).lines)[0].quantity == pytest.approx(3 * 0.9 * 0.12)
 
 
-def test_a_question_that_is_no_doors_own_does_not_hide_that_the_walls_differ():
-    a = d.doors(*(d.door(n, "P", (5.05, y)) for n, y in ((1, 1.0), (2, 3.0), (3, 5.0))))
-    x = strips(li.lines(one(doors=a)))[0]
-    for kind, asked in (("ask scaling", True), ("door", False)):
-        mine, other = replace(x, doubts=(Doubt(kind, G, "Hm?"),)), replace(x, quantity=x.quantity * 1.3)
-        got = compare([mine], [other], {})[0][0]
-        assert any(y.kind == "differ" for y in got.doubts) is asked, kind
+def test_a_doubt_on_one_door_answered_does_not_hide_that_the_wall_is_read_thicker():
+    a = d.doors({**THREE[0], "doubts": ["two tags stand by it"]}, *THREE[1:])
+    place, = spots(two(a, a, gb=thicker()), "door")
+    w = two(a, a, gb=thicker(), said={place: "yes"})
+    assert ITS_OWN in spots(w) and not strips(w.lines)[0].clear
+    w = two(a, a, gb=thicker(), said={place: "yes", ITS_OWN: "first"})
+    assert ITS_OWN not in spots(w) and strips(w.lines)[0].clear
+
+
+def test_a_door_one_reading_lacks_does_not_hide_that_the_wall_of_the_others_is_read_thicker():
+    """Four doors against three: the fourth is asked about as a door. The second number is the first's doors in the second's walls, so no door goes unsaid."""
+    lone = d.door(4, "U", (2.05, 5.0), 0.8)
+    a, b = d.doors(*THREE, lone), d.doors(*THREE)
+    place, = spots(two(a, b, gb=thicker()), "door")
+    w = two(a, b, gb=thicker(), said={place: "yes"})
+    x, = strips(w.lines)
+    assert ITS_OWN in spots(w) and not x.clear and "the second reading gave 0.40 m2, with the doors that differ as the first has them" in x.how      # 3 x 0.9 x 0.12 + 0.8 x 0.1
+    x, = strips(two(a, b, gb=thicker(), said={place: "yes", ITS_OWN: "second"}).lines)
+    assert x.quantity == pytest.approx(3 * 0.9 * 0.12 + 0.8 * 0.1) and x.clear
+
+
+@pytest.mark.parametrize("other", [{"mark": "X"}, {"leaf_w": [1.026, "schedule"], "hole_w": [1.1, "schedule"]}])
+def test_a_question_on_every_door_explains_its_own_cause_and_not_the_walls_thickness(other):
+    """Another tag, or another width, on each door: with the walls alike the doors explain it all; with one read thicker, they do not."""
+    b = d.doors(*({**x, **other} for x in THREE))
+    was = two(d.doors(*THREE), b, gb=thicker())
+    w = two(d.doors(*THREE), b, gb=thicker(), said=dict.fromkeys(spots(was, "door"), "yes"))
+    assert len(spots(was, "door")) == 3 and ITS_OWN in spots(w) and not strips(w.lines)[0].clear
+    alike = two(d.doors(*THREE), b)
+    assert ITS_OWN not in spots(alike) and not strips(alike.lines)[0].clear
+
+
+def test_a_hole_read_wider_that_no_door_is_asked_about_for_is_asked_about_here():
+    b = d.doors(*({**x, "hole_w": [1.2, "schedule"]} for x in THREE))                    # the leaf is the same, so each door is
+    w = two(d.doors(*THREE), b)
+    assert spots(w, "door") == [] and ITS_OWN in spots(w)
+
+
+def test_a_line_the_second_reading_has_no_width_for_is_never_clear():
+    b = {**d.door(1, "P", (5.05, 1.0)), "hole_w": None}                                  # its leaf is read, so the doors themselves are alike
+    w = two(d.doors(THREE[0]), d.doors(b))
+    assert spots(w, "door") == [] and ITS_OWN in spots(w) and not strips(w.lines)[0].clear
+    w = two(d.doors(*THREE), d.doors(b, *THREE[1:]))                                    # with a line there, it carries the door's own question
+    assert ITS_OWN not in spots(w) and not strips(w.lines)[0].clear
+
+
+def test_a_door_the_second_reading_has_in_an_inside_wall_and_the_first_in_an_outside_one():
+    inside = d.ground()
+    inside["walls"]["S"]["external"] = False
+    a, b = d.doors(THREE[0], d.door(5, "S", (6.5, -0.15))), d.doors(THREE[0], d.door(5, "S", (6.5, -0.15)))
+    w = two(a, b, gb=inside)
+    assert len(w.both[1].model.openings) == 2 and ITS_OWN in spots(w) and not strips(w.lines)[0].clear
 
 
 def test_the_strip_moves_no_question_up_the_order_and_is_counted_where_it_is_all_there_is():

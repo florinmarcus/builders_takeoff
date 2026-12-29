@@ -9,6 +9,7 @@ from functools import cached_property
 from itertools import pairwise
 
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.regions import body_of
 from bim.joblist import asks as ak
 from bim.joblist import lines as li
 from bim.joblist import nrm
@@ -20,7 +21,9 @@ from bim.joblist.compare import (
     compare,
     differ_place,
     doors_apart,
+    doorways_apart,
     pair_rooms,
+    same_shape,
 )
 from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
 from bim.joblist.held import Held, Reading, hold
@@ -310,16 +313,18 @@ class Gone:
 
 
 def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[list[Gone]]:
-    """The doors and the walls an answer took out, in each reading, whichever of them had the doubt."""
+    """The doors and the walls an answer took out, in each reading, whichever of them had the doubt. A wall of another shape at the same place, as a thin one
+    where the other reading has a thick one, is not what was asked about: it stays, and the two readings differ there."""
     gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does in (qs.DROPS, qs.NO_WALL)
             for i in d.about if i in (h.model.openings if c.does == qs.DROPS else h.model.walls)}
+    shapes = [(n[i], body_of(h.model.walls[i])) for h, n in zip(both, names, strict=True) for d in h.doubts if d.kind == "not_new" for i in d.about]
     out = []
     for h, n in zip(both, names, strict=True):
         ids, mine = {i: k for k, i in h.ids.items()}, []
         for o in (o for o in h.model.openings.values() if n.get(o.id) in gone):
             mark = f"door {o.mark}" if o.mark else "a door with no tag" if o.kind == "door" else "the open way"
             mine.append(Gone(ids[o.id], qs.DROPS, text("door_out", mark), gone[n[o.id]].words, rooms=tuple(n[r] for r in pl.doorway(h.model, o))))
-        for w in (w for w in h.model.walls.values() if n.get(w.id) in gone):
+        for w in (w for w in h.model.walls.values() if n.get(w.id) in gone and any(k == n[w.id] and same_shape(body_of(w), x) for k, x in shapes)):
             mine.append(Gone(ids[w.id], qs.NO_WALL, text("wall_out", f"what we read as a wall {w.thickness:.3f} m thick"), gone[n[w.id]].words, "|".join(("wall_out", *n[w.id]))))
         out.append(mine)
     return out
@@ -354,7 +359,8 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)
         return d, c is not None and c.does == qs.OTHER
-    lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pair_rooms(both[0].model, both[1].model), put, lambda i: names[0][i][1] if i in names[0] else i)
+    lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pairs := pair_rooms(*(h.model for h in both)), put, lambda i: names[0][i][1] if i in names[0] else i,
+                                doorways_apart(*(h.model for h in both), pairs))
     for x in seen:
         lines = _looked(both[0], names[0], lines, x, said)
     return Work(both, asks, said, tuple(seen), names, lines, rows, extra)

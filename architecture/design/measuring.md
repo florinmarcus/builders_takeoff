@@ -81,7 +81,8 @@ flowchart LR
 ```
 
 - **A line of its own, in no room and no total**: which room's finish runs through is on no sheet we read. So the floor totals are still low by this line; add it.
-- **What is in doubt on a door is in doubt on this line**, and it is asked at the door, never again here. The one question of its own: both readings have the same doors, and their walls differ in thickness.
+- **What is in doubt on a door is in doubt on this line**, and it is asked at the door, never again here. The one question of its own: the two readings are still apart on
+  the doors both have, once what the doors are asked about is left out ([how](quantities.md#two-readings)). That is a wall read thicker, or a hole read wider.
 - It moves no question up the order: it goes with the door.
 - Outside doors are not in it. A storey where no door has a width has no line; "not measured" says so.
 - **Where:** `lines._doorways`.

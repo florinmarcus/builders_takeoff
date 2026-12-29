@@ -310,6 +310,18 @@ def test_a_false_wall_one_reading_alone_has_comes_out_and_the_two_agree(who):
     assert [len(q.spots) for q in now.open if q.id == "ceiling"] == [2] and "not_new" not in {q.id for q in now.open}
 
 
+@pytest.mark.parametrize("who", [0, 1])
+def test_a_thin_wall_the_other_reading_has_there_is_no_part_of_the_answer_and_is_asked_about(who):
+    """One reading has a shape 0.7 m thick, the other a wall 0.1 m thick inside it: only the shape was asked about. A real wall is not lost in silence."""
+    names = (("Bedroom",), ("Landing",))
+    thin = across(*names, y=2.3, thick=0.1)
+    pair = [read(across(*names)), read(thin)][::-1 if who else 1]
+    was = run(*pair)
+    now = run(*pair, {place_of(was, "not_new"): "no"})
+    assert [(G, "Z") in x.ids for x in now.both] == [bool(who), not who]
+    assert {"differ"} <= {q.id for q in now.open} and not get(now.lines, G, FLOORS, ALL).clear and not any(x.clear for x in now.lines if x.item == li.INSIDE_WALL)
+
+
 def test_a_storey_above_keeps_its_own_walls():
     pair = [h.Reading(G, across(), d.doors(), 50, "P-1"), h.Reading(F, across(), d.doors(), 50, "P-1")]
     now = run(pair, said=NO)
