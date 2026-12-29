@@ -11,8 +11,8 @@ take in the stair. A piece could be stopped for an error that was not its own.
 ## Decision
 
 1. Before a piece is stopped on a missed mark, its failing cases go to Florin as pictures, one at a time, worst first, at most ten.
-2. Florin says whether it is truly an error, and whose: ours, the count's, the mark's or the rule's.
-3. A wrong count is put right and everything is counted again. The mark never moves to fit the result, and verdicts already given stay.
+2. Florin says whether it is truly an error, and whose. Ours: back to the code, or stop. The count's, or the measuring rule's: that is put right, and both sides are counted again against the same mark. The mark's: the miss stands, and a better mark goes into the next brief.
+3. The mark and the decision rule never move for the piece in hand.
 4. Never a holdout job or a blind set.
 
 ## Consequences
