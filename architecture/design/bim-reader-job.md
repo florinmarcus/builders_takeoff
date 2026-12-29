@@ -555,7 +555,7 @@ flowchart TD
 - **No room is parted in silence.** The gap's line parted the two rooms before, and its question made them assumed. The stretch takes the line's place, and both rooms stay assumed with the same question.
 - **0.45 to 3.1 m** is the width of [an opening between two jambs](#between-two-jambs) (`WIDE_M`), not a new number.
 - **What stands there is not decided here.** The stretch is empty from end to end, so the door step offers a place in it, and the AI says what it is. "Opening with no door" holds the opening without a door.
-- **Why so**: [ADR 0157](../../decisions/0157-a-wall-runs-on-through-an-opening-by-its-label.md).
+- **Why so**: [ADR 0161](../../decisions/0161-a-wall-runs-on-through-an-opening-by-its-label.md).
 - **Inside walls only.** The outside ring has [its own rule](#the-ring-shut). So a porch's arches, in outside walls, are never run through.
 - **The gap back.** Where the end ahead stands free too and its gap leads back, its label must be the same; else it is a question.
 - **How far it is proven.** Form "a wall that crosses": one floor of one new house (ten sliding doors), in one of two readings. Form "a stretch in line": drawn cases only. [Results](../results/inside.md#result-of-a-wall-through-its-opening).

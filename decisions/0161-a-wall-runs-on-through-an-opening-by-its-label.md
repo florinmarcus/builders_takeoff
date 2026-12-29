@@ -1,4 +1,4 @@
-# 0157. An inside wall runs on through an opening, by the label of its gap
+# 0161. An inside wall runs on through an opening, by the label of its gap
 
 Date: 2026-12-29. Status: **proposed**, by the manager's brief.
 Brief: [W1.356](../requirements/briefs/W1.356.md). Design: [a wall runs on through its opening](../architecture/design/bim-reader-job.md#on-through-an-opening).
