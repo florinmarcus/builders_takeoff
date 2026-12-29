@@ -32,6 +32,7 @@ AREA = re.compile(r"(?<![\w.,/+\-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\
 AREA_SAID = re.compile(r"\bfloor\s+area\b|\barea\s*[:=]|^\W*area\W*$|\b(?:approx\.?|approximately|gia|nia)\b|[:=()\[\]~]",
                        re.IGNORECASE)                # words that label the number; "area" alone may be the name's: Dining Area
 AREA_SEEN = re.compile(r"\d\s*(?:m\s?²|m\s?2(?!\d)|sq\.?\s?m(?:et(?:er|re)s?)?\b|sqm\b)", re.IGNORECASE)     # an area, read or not
+AREA_WHOLE = re.compile(r"[\d.,]*" + AREA_SEEN.pattern, re.IGNORECASE)          # the same with all its figures, to take out of a name
 STRENGTH = re.compile(r"\d+\.\d+N")        # 7.3N, a block's strength
 SCALE = re.compile(r"(?<![\d:])1\s*:\s*\d{1,4}(?!\d)|\bscale\b|\bnts\b", re.IGNORECASE)
 # the shape of a word that is no part of a name: a tag (letters stuck to a number), a number, a level or a measure
@@ -87,7 +88,7 @@ def asked(texts: Iterable[Text], plan: tuple[float, float, float, float]) -> tup
 
 
 def _is_words(t: Text) -> bool:
-    left = AREA.sub(" ", SIZE.sub(" ", IMPERIAL.sub(" ", " ".join(t.text.split()))))
+    left = AREA_WHOLE.sub(" ", AREA.sub(" ", SIZE.sub(" ", IMPERIAL.sub(" ", " ".join(t.text.split())))))
     words = [w for w in left.split() if re.search(r"\w", w)]
     return len(words) <= LONGEST and not SCALE.search(t.text) and not MEASURE.search(left) and any(
         len(re.findall(r"[^\W\d]", w)) >= 2 and not TAG.fullmatch(w) for w in words)
@@ -95,7 +96,7 @@ def _is_words(t: Text) -> bool:
 
 def room_names(texts: Iterable[Text], plan: tuple[float, float, float, float], said: Mapping[Text, str] | None = None) -> Printed:
     """The names printed inside the box `plan`, and the room list printed anywhere on the sheet. `said`: what the AI calls each text of `asked`;
-    None: it was not asked."""
+    None: it was not asked. A text of `asked` with no word, or a word that is none of the four, raises."""
     if said is not None:
         return _as_said(list(dict.fromkeys(texts)), plan, said)
     texts = list(dict.fromkeys(texts))
@@ -126,7 +127,14 @@ def room_names(texts: Iterable[Text], plan: tuple[float, float, float, float], s
 
 
 def _as_said(texts: list[Text], plan, said: Mapping[Text, str]) -> Printed:
+    ids = asked(texts, plan)
+    if bad := [f"{i} {said.get(t)!r}" for i, t in ids if said.get(t) not in (ROOM, HOME, NONE, UNSURE)]:
+        raise ValueError(f"not one of the four words: {', '.join(bad)}")
     alone = room_names(texts, plan)                            # its room list; and what it reads that the AI denies
+    # a line whose shape kept it from the AI, and code alone reads as a name ("Den 1+2"): a doubt, never a yes and never lost
+    missed = [t for t in dict.fromkeys(t for n in alone.names for t in n.lines) if t not in said]
+    said = {**said, **dict.fromkeys(missed, UNSURE)}
+    ids = (*ids, *((f"T{i}", t) for i, t in enumerate(missed, len(ids) + 1)))
     known = {r.number for r in alone.room_list if r.number}
     parts = []
     for t in (t for t in texts if _inside(t, plan)):
@@ -140,9 +148,8 @@ def _as_said(texts: list[Text], plan, said: Mapping[Text, str]) -> Printed:
             got[rows[0].said].append(_named(label, " ".join(p.name for p in rows).strip(" /"), rows))
             tied |= {p.text for p in label if p.area is not None}
     lone = [t for t in texts if AREA_SEEN.search(t.text) and t not in tied]
-    unsure = tuple((i, t) for i, t in asked(texts, plan) if said.get(t) == UNSURE)
-    kept = {t for t in texts if said.get(t, UNSURE if _inside(t, plan) else NONE) != NONE}
-    denied = [n for n in alone.names if not any(t in kept for t in n.lines)]
+    unsure = tuple((i, t) for i, t in ids if said[t] == UNSURE)
+    denied = [n for n in alone.names if all(said[t] == NONE for t in n.lines)]
     return Printed(tuple(_with_list(got[ROOM], list(alone.room_list))), alone.room_list, unsure,
                    tuple((f"A{i}", t) for i, t in enumerate(lone, 1)), tuple(got[UNSURE]), tuple(got[HOME]), tuple(denied))
 
@@ -200,7 +207,7 @@ def _part(t: Text, known: Collection[str] = (), said: str | None = None) -> _Par
         areas, sizes = set(), []                                                       # the name stands; its area stays a lone one
     if re.fullmatch(r"(?:floor )?area\s*[:=]", left, re.IGNORECASE):                # "Area:" on a line of its own: it only holds the label together
         return _Part(t)
-    rest = SIZE.sub(" ", AREA.sub(" ", left))
+    rest = SIZE.sub(" ", AREA_WHOLE.sub(" ", AREA.sub(" ", left)))
     if areas:
         rest = AREA_SAID.sub(" ", rest)
     words = rest.strip(" -–/,;." if said is None else " -–,;").split()          # "Den /" over "Study": the stroke is the name's

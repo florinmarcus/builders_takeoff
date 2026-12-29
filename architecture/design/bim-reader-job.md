@@ -727,7 +727,7 @@ flowchart TD
 - **A drawing's title is no room:** it stands off the plan, or its last word is "plan" beside a storey word or a scale. "Open plan" is a way to lay out a room.
 - **The name and the list disagree:** the number at the name stands, and the difference is a question.
 - **Two rooms open into each other** are checked against both areas added up; with one of them not given, the space is not checked.
-- **The words are data** (`room_words.json`), used only where the AI was not asked. No word is added for a new sheet.
+- **The words are data** (`room_words.json`). Where the AI was asked, no word makes a text a room's name; the words still read the rows of the sheet's room list, say which names take no printed size (a lift, a shower, a stair), and find the names code reads that the AI denies or was not asked about, which are questions. No word is added for a new sheet.
 - **Limits.** A row of the room list that no name on the plan matches is kept in the output, not asked about; one number with two areas in the list
   leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. Width x length is
   proved on cases drawn by code only: no counted plan prints one for a room.

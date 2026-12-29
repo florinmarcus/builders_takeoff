@@ -340,6 +340,27 @@ def test_the_names_of_a_home_and_of_a_room_under_each_other_are_two_labels():
     assert [n.name for n in got.names] == ["Hall"] and [n.name for n in got.homes] == ["House Q"]
 
 
+def test_a_name_the_ai_was_not_asked_about_is_a_doubt_and_not_lost():
+    texts = [line("Bedroom 1+2", 50, 50), line("Hall", 120, 50)]
+    assert [t.text for _, t in asked(texts, PLAN)] == ["Hall"]
+    got = said(texts, {"Hall": A_ROOM})
+    assert [n.name for n in got.names] == ["Hall"] and [n.name for n in got.maybe] == ["Bedroom 1+2"] and not got.denied
+    assert [(i, t.text) for i, t in got.unsure] == [("T2", "Bedroom 1+2")]
+
+
+@pytest.mark.parametrize("text", ["Kitchen 12,5 m2", "Kitchen 12,5 m²", "Kitchen 12.5 m2 14.0 m2"])
+def test_an_area_code_cannot_read_is_no_part_of_the_name(text):
+    got = said([line(text, 50, 50)], {text: A_ROOM})
+    assert [(n.name, n.area) for n in got.names] == [("Kitchen", None)] and [t.text for _, t in got.lone_areas] == [text]
+
+
+@pytest.mark.parametrize("answer", [{}, {"Hall": "a fence"}])
+def test_an_answer_missing_or_outside_the_four_words_is_refused(answer):
+    hall = line("Hall", 50, 50)
+    with pytest.raises(ValueError, match="T1"):
+        room_names([hall], PLAN, {hall: w for w in answer.values()})
+
+
 def test_with_no_answer_code_decides_alone_as_before():
     got = room_names([line("Hall", 50, 50), line("ZORBERY", 120, 50)], PLAN)
     assert [n.name for n in got.names] == ["Hall"] and [t.text for _, t in got.unsure] == ["ZORBERY"] and got.homes == got.denied == ()
