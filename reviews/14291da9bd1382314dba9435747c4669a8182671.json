@@ -1,0 +1,66 @@
+{
+  "tree": "14291da9bd1382314dba9435747c4669a8182671",
+  "head": "79af6fb187ce04049e2f32bbca7e37096b9b4a45",
+  "base": "ebb74fe23323e6450d944813c6f33aa4b5841ce9",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T14:01:36Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.338.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.7,
+      "tokens": {
+        "input": 81879,
+        "output": 1551
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals-standard.md",
+        "architecture/design/evals.md",
+        "architecture/design/gates.md",
+        "architecture/results/blind-test.md",
+        "decisions/0153-score-amounts-net-and-gross.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.338.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.9,
+      "tokens": {
+        "input": 107474,
+        "output": 5420
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 47.8,
+  "tokens": {
+    "input": 189353,
+    "output": 6971
+  }
+}
