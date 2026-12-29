@@ -1,0 +1,55 @@
+{
+  "tree": "3f53ff2fad76167f3d4fb11f122e7269f648d2c3",
+  "head": "f8e306ad8ea0a568281b40b28c32f05ef6a089cd",
+  "base": "b49f47f9ef137b1aad2dba3f8bc76320833d258e",
+  "branch": "claude/bim-w1.340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T18:09:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.345.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The new bullet under \"3. The measuring\" says the code joins runs \"only where winders or a half landing are drawn between them\". This is false: it also joins them at a quarter landing. `_ties` in `bim/reader/job/stair_labels.py:375-376` makes a \"corner\" tie when two treads turn more than 60 degrees and meet at a post, and `_chain` links these ties into the row. The same section says \"more is a corner\", and the code-alone paragraph describes going on after a quarter landing. A session building the run joining (P555) from this line would think L-shaped stairs with a quarter landing are not yet joined.",
+      "fix": "Change the sentence to: \"it joins runs only where winders, a quarter landing or a half landing are drawn between them, knows no storeys and gives no count.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/results/inside.md",
+        "decisions/0154-every-row-of-treads-is-its-own-stair.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The new bullet under \"3. The measuring\" says the code joins runs \"only where winders or a half landing are drawn between them\". This is false: it also joins them at a quarter landing. `_ties` in `bim/reader/job/stair_labels.py:375-376` makes a \"corner\" tie when two treads turn more than 60 degrees and meet at a post, and `_chain` links these ties into the row. The same section says \"more is a corner\", and the code-alone paragraph describes going on after a quarter landing. A session building the run joining (P555) from this line would think L-shaped stairs with a quarter landing are not yet joined.",
+          "fix": "Change the sentence to: \"it joins runs only where winders, a quarter landing or a half landing are drawn between them, knows no storeys and gives no count.\""
+        }
+      ],
+      "seconds": 22.6,
+      "tokens": {
+        "input": 197056,
+        "output": 3199
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 22.7,
+  "tokens": {
+    "input": 197056,
+    "output": 3199
+  }
+}

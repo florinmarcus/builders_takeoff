@@ -37,7 +37,8 @@ def offer(model: BimModel, storey: str, here: Sequence[Found], source: Source, b
         if not f.is_stair:
             ask(f"Is this a stair? {_said(f)}", at)
         elif below is None:
-            continue
+            if not f.outline_sure:
+                ask(f"A stair: how large is it? {_said(f)}", at)
         elif below.shift is None:
             ask(f"A stair: how storey {below.storey} stands under this one is not known. Does it come up through this floor?", at)
         elif not f.outline_sure or f.stair is None:
