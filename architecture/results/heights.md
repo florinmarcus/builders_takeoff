@@ -114,10 +114,15 @@ settled its saved answers of the last two readings again with the mended code: c
 | rooms, rests of a storey and levels whose result changed | 0 |
 | the old wrong garage answers, four rounds | each still a question |
 | 297 heights the AI named in seven saved readings | 0 refused before, 0 after |
-| 445 upright dimensions and texts, each as if picked alone as floor to ceiling | the same 242 refused |
+| 152 levels, each alone | 0 differ |
+| 445 upright dimensions and texts, each as if picked alone as floor to ceiling | 249 refused, 242 before. The 7: 5 are a stair's rise, right; 2 have both labels beside them, one right and one probably a true ceiling height, now a question (P570). No look had picked any of the 7 |
+| 2306 pairs of levels on one page, each as a ceiling level less a floor level | 42 newly refused, all on F-011, all right: a floor's level less a floor's level, 2.84 to 3.59 m, passed as a ceiling height before |
 
-**So it shows no harm, not that the rule works.** No number on these houses has a limit, or another number's ceiling word, in a way that matters; no two pages share 81 to 90% of their lines. The rule stands on drawn
-cases alone, and a house not seen is its first real test. The missed mark is as it was: F-011 84.6%, F-012 at most 4%. Not run: sums and levels less levels that no look had picked.
+**So it shows no harm, not that the rule works on a new house.** The 42 and the 7 are numbers no look had picked. No number on these houses has a limit in a way that matters; no two pages share 81 to 90% of their
+lines. Those rules stand on drawn cases alone, and a house not seen is their first real test. The missed mark is as it was: F-011 84.6%, F-012 at most 4%.
+
+**A level less a level has never been scored.** None of the 297 heights the AI named used it. 312 of the pairs, all on F-005, still give a height though no word names a ceiling: the first level is an upstand's top or a
+"toe". That could be a wrong height with no question (P572). Not run: sums no look had picked.
 
 ## Not done
 
