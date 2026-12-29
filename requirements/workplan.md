@@ -125,6 +125,7 @@ becomes a question.
 | W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | done (29 Dec): PR #244 |
 | W1.339 | W1.325's windows and outside doors brought to main, and every page that still called them not built put right ([brief](briefs/W1.339.md)) | developer | PR #249 (29 Dec): 151 of 156 held on five known houses, 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); on no list yet (P412); nothing proven on a new house |
 | W1.340 | Stairs tried on houses not used for them, then joined to the rooms reading ([brief](briefs/W1.340.md)) | developer | stopped by its own mark (29 Dec): 20 of 33 flights, 4 of 22 outlines sure, one of them wrong with no question, [the numbers](../architecture/results/inside.md#result-of-the-stairs-on-new-houses); not joined |
-| W1.341 | W1.330's roof brought to main, its design page put right against the code, and a missing side no longer hides a slope left out ([brief](briefs/W1.341.md)) | developer | this change (29 Dec) |
-| W1.342 | The pages say where we are after the stairs | manager | this change (29 Dec) |
+| W1.341 | W1.330's roof brought to main, its design page put right against the code, and a missing side no longer hides a slope left out ([brief](briefs/W1.341.md)) | developer | done (29 Dec): PR #250 |
+| W1.342 | The pages say where we are after the stairs | manager | done (29 Dec): PR #248 |
 | W1.344 | W1.328's inside doors brought to main: a leaf drawn twice is one leaf, and the wall's own ends as jambs are tested ([brief](briefs/W1.344.md)) | developer | this change (29 Dec) |
+| W1.347 | A refused part of a roof no longer hides a slope left out (P562) ([brief](briefs/W1.347.md)) | developer | this change (29 Dec) |
