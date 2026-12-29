@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
 import sys
 from itertools import pairwise
@@ -40,8 +41,8 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=()):
-    """`words`: more text on the plan, with its place; `broken`: strips whose faces `drawn` draws, in pieces."""
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=None):
+    """`words`: more text on the plan, with its place; `said`: what the AI calls each text, None when it was not asked; `broken`: strips whose faces `drawn` draws, in pieces."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
     ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
@@ -61,6 +62,10 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=()):
     put(run / "found.json", {"scale": SCALE, "scale_how": "", "candidates": 0, "texts": [], "new_walls": [], "strips": [
         {"id": i, "finder": "test", "finder_id": i, "face_a": [paper(p) for p in a], "face_b": [paper(p) for p in b]} for i, (a, b) in strips.items()]})
     put(run / "trace.json", {"H": dict.fromkeys(strips, "outside wall"), "walls": [], "piers": [], "doubts": []})
+    if said is not None:
+        ids = "import json, sys; from find import page_texts; from bim.reader.job.room_names import asked; print(json.dumps([(i, t.text, t.box) for i, t in asked(page_texts(sys.argv[1]), (50, 50, 300, 260))]))"
+        got = subprocess.run([sys.executable, "-c", ids, str(tmp_path / "plan.pdf")], capture_output=True, text=True, check=True, cwd=BUILD.parent, env={**os.environ, "PYTHONPATH": str(BUILD.parents[2])})
+        put(run / "names.json", [{"id": i, "text": text, "box": box, "said": said[text]} for i, text, box in json.loads(got.stdout)])
     done = subprocess.run([sys.executable, str(BUILD), str(tmp_path / "config.json"), str(run)], capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr
     return json.loads((run / "answers.json").read_text())
@@ -77,6 +82,30 @@ def test_a_sign_of_a_second_space_reaches_the_rooms_own_question(tmp_path):
     room, = got["rooms"].values()
     assert room["outline_basis"] == "assumed"
     assert [q["elements"] for q in got["questions"] if "Is there a second space in it?" in q["cause"]] == [[room["region"]]]
+
+
+@pytest.mark.parametrize(("text", "word"), [("ZORBERY", "cannot tell"), ("Study", "no room name")])
+def test_a_text_that_may_be_a_second_name_is_never_silent(tmp_path, text, word):
+    """W1.337: the AI cannot tell, or it denies what code alone reads as a name. The space keeps its one name and is not sure."""
+    got = read(tmp_path, SIDES | WHOLE, words=[(text, (2, 3))], said={"Bedroom": "room", text: word})
+    room, = got["rooms"].values()
+    assert (room["names"], room["outline_basis"]) == (["Bedroom"], "assumed")
+    asked, = [q for q in got["questions"] if "may name a second room" in q["cause"]]
+    assert asked["elements"] == [room["region"]] and text in asked["cause"]
+
+
+def test_a_thing_no_one_takes_for_a_name_raises_no_doubt(tmp_path):
+    got = read(tmp_path, SIDES | WHOLE, words=[("ZORBERY", (2, 3))], said={"Bedroom": "room", "ZORBERY": "no room name"})
+    room, = got["rooms"].values()
+    assert (room["names"], room["outline_basis"]) == (["Bedroom"], "calculated")
+
+
+@pytest.mark.parametrize(("area", "floor", "source"), [("26 m2", 26, "the area the sheet gives"), ("91.5 m2", 20, "area inside the walls")])
+def test_a_floor_larger_than_its_space_says_where_it_comes_from_and_asks(tmp_path, area, floor, source):
+    got = read(tmp_path, SIDES | WHOLE, words=[(area, (2, 0.42))], said={"Bedroom": "room"})
+    room, = got["rooms"].values()
+    assert room["floor_m2"] == pytest.approx(floor, abs=0.05) and room["floor_basis"] == "assumed" and source in room["floor_from"]
+    assert [q for q in got["questions"] if room["region"] in q["elements"] and area.split()[0] in q["cause"]]
 
 
 def test_a_wall_found_in_layers_is_held_as_one(tmp_path):

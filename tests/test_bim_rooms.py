@@ -355,6 +355,7 @@ def test_room_area_an_assumed_outline_takes_the_printed_area():
     q = m.ask("outline 12.0 m2, printed 15.2 m2", "00", ("Office",)).id
     held(m, room(printed=15.2, basis=Basis.ASSUMED, outline_question=q))
     assert qty.floor_area(m, "R1") == Value(15.2, Basis.ASSUMED, q)          # larger than its space: never without the question
+    assert qty.floor_is_printed(m, "R1")
 
 
 @pytest.mark.parametrize(("printed", "floor"), [

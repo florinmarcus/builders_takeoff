@@ -78,7 +78,7 @@ class Printed:
     lone_areas: tuple[tuple[str, Text], ...]     # A1 ...: area read, no name: anywhere on the sheet
     maybe: tuple[RoomName, ...] = ()             # what the unsure texts read as: the name, with a question, of a space that prints no other
     homes: tuple[RoomName, ...] = ()             # labels of a home or a storey, with the area printed with them: they name no room
-    denied: tuple[str, ...] = ()                 # names code alone would read, and the AI says are none
+    denied: tuple[RoomName, ...] = ()            # names code alone would read, and the AI says are none
 
 
 def asked(texts: Iterable[Text], plan: tuple[float, float, float, float]) -> tuple[tuple[str, Text], ...]:
@@ -142,7 +142,7 @@ def _as_said(texts: list[Text], plan, said: Mapping[Text, str]) -> Printed:
     lone = [t for t in texts if AREA_SEEN.search(t.text) and t not in tied]
     unsure = tuple((i, t) for i, t in asked(texts, plan) if said.get(t) == UNSURE)
     kept = {t for t in texts if said.get(t, UNSURE if _inside(t, plan) else NONE) != NONE}
-    denied = [n.name for n in alone.names if not any(t in kept for t in n.lines)]
+    denied = [n for n in alone.names if not any(t in kept for t in n.lines)]
     return Printed(tuple(_with_list(got[ROOM], list(alone.room_list))), alone.room_list, unsure,
                    tuple((f"A{i}", t) for i, t in enumerate(lone, 1)), tuple(got[UNSURE]), tuple(got[HOME]), tuple(denied))
 

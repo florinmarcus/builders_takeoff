@@ -337,7 +337,7 @@ def main(config: Path, run: Path) -> None:
     if printed.unsure:
         ask("which of these printed texts is a room's name? " + "; ".join(f"{i} {t.text}" for i, t in printed.unsure), st)
     if printed.denied:
-        ask("code reads these as rooms' names and the AI says they are none; no room is named by them: " + "; ".join(printed.denied), st)
+        ask("code reads these as rooms' names and the AI says they are none; no room is named by them: " + "; ".join(n.name for n in printed.denied), st)
     on_plan = [(i, t) for i, t in printed.lone_areas if inside(t.box, cfg["plan_box_mm"])]
     if on_plan:
         ask("area read, no name: which room is each? " + "; ".join(f"{i} {t.text}" for i, t in on_plan), st)
@@ -402,6 +402,14 @@ def main(config: Path, run: Path) -> None:
     for i in range(len(regions)):
         if f"RG{i + 1}" in asked:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
+    # W1.337: beside a room's name, a text that may be a second one: the AI cannot tell, or denies what code reads. As above, one room or two?
+    beside = {i: also for i, r in enumerate(regions) if (mine := read_in(r)[0]) and (also := [
+        n.name for n in (*printed.maybe, *printed.denied) if n.at not in {m.at for m in mine} and g.point_in(up(n.at), r.points)])}
+    if beside:
+        q = ask("beside the room's name the sheet prints a text that may name a second room: is a wall missed there? " + "; ".join(
+            f"RG{i + 1} {', '.join(also)}" for i, also in beside.items()), *(f"RG{i + 1}" for i in beside))
+        for i in beside:
+            unproven.setdefault(i, q)
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -471,12 +479,12 @@ def main(config: Path, run: Path) -> None:
                          "printed_from": area_from[rooms[i]],
                          "floor_m2": qty.floor_area(model, i).number, "floor_basis": qty.floor_area(model, i).basis.value,
                          "floor_from": f"no safe outline, so the area the sheet gives: {area_from[rooms[i]]}"
-                         if r.printed_area is not None and qty.floor_area(model, i) is r.printed_area else
+                         if qty.floor_is_printed(model, i) else
                          f"area inside the walls, scaled at 1:{found['scale']}",
                          "ceiling": r.ceiling, "height_m": r.height.number, "loops": [[
                              {"from": e.start, "to": e.end, "kind": e.kind, "id": e.id, "face": e.face} for e in loop]
                              for loop in r.loops], "source": r.source.how} for i, r in model.rooms.items()},
-           "names_read": [plain(n) for n in names], "names_in_doubt": [plain(n) for n in doubtful.values()], "homes": [plain(n) for n in printed.homes], "names_denied": printed.denied, "names_asked": (run / "names.json").exists(),
+           "names_read": [plain(n) for n in names], "names_in_doubt": [plain(n) for n in doubtful.values()], "homes": [plain(n) for n in printed.homes], "names_denied": [plain(n) for n in printed.denied], "names_asked": (run / "names.json").exists(),
            "prints_not_own": [{"region": f"RG{i + 1}", "space_m2": regions[i].area, "names": [plain(n) for n in ns]} for i, ns in too_large.items()],
            "room_list": [vars(x) for x in printed.room_list],
            "unsure_texts": [{"id": i, "text": t.text, "box": t.box} for i, t in printed.unsure],

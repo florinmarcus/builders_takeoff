@@ -324,7 +324,7 @@ def test_a_doubtful_text_joins_no_sure_name():
 
 def test_a_name_code_reads_and_the_ai_denies_is_not_silent():
     got = said([line("Hall", 50, 50), line("Study", 120, 50)], {"Hall": A_ROOM})
-    assert [n.name for n in got.names] == ["Hall"] and got.denied == ("Study",)
+    assert [n.name for n in got.names] == ["Hall"] and [n.name for n in got.denied] == ["Study"]
 
 
 @pytest.mark.parametrize("texts", [[line("House Q", 50, 50), line("91.5m2", 50, 53)], [line("House Q 91.5m2", 50, 50)]])
