@@ -1,0 +1,92 @@
+{
+  "tree": "69b649f39273b4972ca66a24d5055a8f62cda5fa",
+  "head": "142974da770ae7f0f9fc2612c8dbf18d229f2b83",
+  "base": "99c635bcf1a90c11ee47fd24351e900586cca019",
+  "branch": "claude/bim-w1.339",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T14:51:01Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.339.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_sheet.py",
+        "bim/reader/job/opening_tags.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/openings.py",
+        "tests/test_outside_openings.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.7,
+      "tokens": {
+        "input": 205006,
+        "output": 4382
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0141-an-outside-opening-is-a-place-in-a-wall.md",
+        "proto/w1232/README.md",
+        "proto/w1232/openings.py",
+        "proto/w1232/prompts/openings.v1.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.3,
+      "tokens": {
+        "input": 182047,
+        "output": 4584
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.318.md",
+        "requirements/briefs/W1.325.md",
+        "requirements/briefs/W1.339.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.1,
+      "tokens": {
+        "input": 55596,
+        "output": 1453
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 75.2,
+  "tokens": {
+    "input": 442649,
+    "output": 10419
+  }
+}

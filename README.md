@@ -12,7 +12,7 @@ fact. The estimator checks it, corrects it and prices it. We never send a price 
 
 ```mermaid
 flowchart LR
-    d[("PDF drawings")] --> r["reader<br/>code first: walls,<br/>rooms, inside doors"] --> b[("BIM model<br/>checks every element")]
+    d[("PDF drawings")] --> r["reader<br/>code first: walls,<br/>rooms, doors, windows"] --> b[("BIM model<br/>checks every element")]
     b -.-> q["quantities<br/>code; built in part"] --> t(["draft take-off<br/>sources, workings,<br/>open questions; for what<br/>the quantities hold"])
     classDef todo stroke-dasharray: 5 5
     class q todo
@@ -24,7 +24,7 @@ Solid: built. Dashed: not built yet.
 
 The route builds a BIM model of the building from the drawings ([ADR 0094](decisions/0094-route-builds-a-bim-model.md)).
 The BIM model checks every element added to it and refuses a bad one with a reason. Code then measures the BIM model
-under our rules, written in our own words and citing RICS NRM by section number. The draft is grouped by NRM 2 work section ([how](architecture/design/draft.md)); it holds no price, and has run on houses drawn by code, and once on six real ones (before W1.334; not yet again).
+under our rules, written in our own words and citing RICS NRM by section number. The draft is grouped by NRM 2 work section ([how](architecture/design/draft.md)); it holds no price, and has run on houses drawn by code, and on six real ones.
 
 ## How good is it
 

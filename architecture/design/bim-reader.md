@@ -34,8 +34,8 @@ flowchart LR
 Code: `bim/reader/job/scale_check.py` (step 1; `bim/reader/scale.py` reads the printed scales), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
 (step 6).
 
-Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, windows and outside doors) is designed, not
-built, but for the pieces [drawing reader, a whole job](bim-reader-job.md) lists as built. Its [level
+Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, openings) is designed, not
+built, but for the pieces [drawing reader, a whole job](bim-reader-job.md) lists as built, among them [windows and outside doors](bim-reader-job.md#outside-openings) from the plan and the schedule (W1.318). Its [level
 finders](bim-reader-job.md#level-finders-as-built-w1230) read printed levels and vertical dimensions off one elevation
 or section (W1.230); nothing uses them yet.
 
@@ -52,8 +52,8 @@ Where the drawing reader sits in the top-down flow (job, page, drawing, BIM mode
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
 | Page | code finds the drawing boxes and their scales | each plan's own scale among those printed, proved on its lines ([the rule](bim-reader-job.md#page-scale), W1.335); finding the boxes is not built: a box is given, or the page is one drawing |
-| Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls: four finders, the AI's labels; inside doors and room names, by the rough rooms reading |
-| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | yes: every wall, room and inside door is offered to the BIM model validator ([bim model](bim-model.md)); no IFC file is written from it yet (P221) |
+| Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls: four finders, the AI's labels; inside doors, windows, outside doors and room names, by the rough rooms reading |
+| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | yes: every wall, room, inside door, window and outside door is offered to the BIM model validator ([bim model](bim-model.md)); no IFC file is written from it yet (P221) |
 
 Picture pages (scans, no vectors) are read by the pixel finder
 ([vector pages and picture pages](#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
@@ -1144,14 +1144,14 @@ flowchart TB
 | Parts of a building (main block, wing, store) | code proposes parts from which storeys stand where; the AI names each; a wall gets its part by where its line lies. Designed in W1.222: [parts of a building](bim-reader-job.md#4-parts-of-a-building). The BIM model holds parts (W1.211) | the AI names the parts and says which wall belongs to which | the build gap only: designed, no code. In the prototype some walls got no part | build it |
 | Storeys: one set of walls per floor plan | each floor plan through the same finders, resolver and labels; upper plans put in the ground plan's frame; a gap candidate for a wall no finder offers. Designed in W1.222: [the walls of every storey](bim-reader-job.md#3-the-walls-of-every-storey) | the AI traces each floor plan; code fits upper plans onto the ground plan's frame | the build gap only: designed, no code. The reader as built reads one storey from one sheet | build it |
 | Heights: storey and wall heights | level finders propose level marks, vertical dimensions and level lines on every elevation and section; the AI picks by id; the number is the text item's own, or code's measure. Designed in W1.222: [heights](bim-reader-job.md#5-heights) | the AI points at printed levels and dimensions on every elevation and section; code finds the number in the page's own text; else assumed with a question | the level finders are built (W1.230: 25 of 25 levels on the frozen readable pages, 29 of 37 on fresh ones); the picks are not, so no height reaches the BIM model | build it |
-| Openings | opening finders place each opening on its wall from the plan; the size comes from a schedule row or an elevation box; the AI labels by id; into the BIM model before the storey closes. Designed in W1.222: [openings](bim-reader-job.md#6-openings). The symbols and the schedule tables still need a survey | the AI finds each opening on the elevations and reads its printed size from the schedule; code checks the size in the page's text; placement on the wall is from the AI's box (W1.220 moves it to the plan) | windows and outside doors: designed, no code, no finder; [inside doors](bim-reader-job.md#inside-doors) are built. The prototype holds the real cases (schedules, arched heads, doors below floor level, bay windows) | survey the symbols and tables, then build it with the prototype's cases as [tests](bim-reader-job.md#tests) |
+| Openings | opening finders place each opening on its wall from the plan; the size comes from a schedule row or an elevation box; the AI labels by id; into the BIM model before the storey closes. Designed in W1.222: [openings](bim-reader-job.md#6-openings) | the AI finds each opening on the elevations and reads its printed size from the schedule; code checks the size in the page's text; placement on the wall is from the AI's box (W1.220 moves it to the plan) | [windows and outside doors](bim-reader-job.md#outside-openings) from the plan and the schedule are built (W1.318, W1.325; five known houses only), and so are [inside doors](bim-reader-job.md#inside-doors). Not built: heights and sills from elevation boxes, arched heads. The prototype holds the real cases (schedules, arched heads, doors below floor level, bay windows) | build the elevation boxes with the prototype's cases as [tests](bim-reader-job.md#tests) |
 | Jobs it has run on | the real-plan run: 5 perfect vector ground floor plans (F-005, F-007, F-008, F-009, F-011), walls found and offered, counts only | F-007, F-008, F-009, F-012, F-013: outside walls, storeys, heights, openings, scored against the calibrated take-offs | different job sets; only F-007, F-008, F-009 are in both | run both on the same jobs before the reader replaces the prototype |
 
 **Said plainly.**
 - The prototype proves the back half (BIM model, storeys, heights, openings, quantities) on real jobs. It does not
   prove the front half of this design (finders, resolver, labels by id), because it does not use it.
 - Four of the prototype's steps had no place in this design: parts of a building, storeys traced per floor plan,
-  heights from elevations and sections, and openings. They are designed since W1.222, not built, but for the level finders:
+  heights from elevations and sections, and openings. They are designed since W1.222, not built, but for the level finders and, from the plan and the schedule, windows and outside doors (W1.318):
   [drawing reader, a whole job](bim-reader-job.md) lists its built pieces first. That design has 6 questions for Florin and a build order.
 - A picture page is still out of reach on real jobs both ways: the reader's pixel finder has never run on a real scan,
   and the prototype cannot read one at all.
