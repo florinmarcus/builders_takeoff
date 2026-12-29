@@ -200,8 +200,8 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
                 how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
             line(item, v, "m2", (r.id, *holes), (*(m.holes[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
-            line(ROOM_WALLS, Value(walls.gross - walls.off, Basis.BY_EYE), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
-                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, read by eye, {_less(walls)}"
+            line(ROOM_WALLS, Value(walls.gross - walls.off, r.height.basis, r.height.question), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
+                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, read by eye{', though a drop or a slope is seen' if r.height.basis is Basis.ASSUMED else ''}, {_less(walls)}"
                  + ("; windows are not read, so none is taken off" if any(m.walls[i].external for i in _along(r)) else ""))
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)

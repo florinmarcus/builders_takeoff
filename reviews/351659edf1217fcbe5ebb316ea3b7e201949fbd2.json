@@ -1,0 +1,74 @@
+{
+  "tree": "351659edf1217fcbe5ebb316ea3b7e201949fbd2",
+  "head": "177b5c0c4d31f156c377e844503f9000c05332fe",
+  "base": "1efa45a359d6d344227e2bf23c10dcc13ea35ffc",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T23:21:51Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.366.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/questions.py",
+        "bim/reader/job/heights/hand_on.py",
+        "bim/reader/job/heights/settle.py",
+        "tests/test_heights.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_joblist_no_wall.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 46.4,
+      "tokens": {
+        "input": 158032,
+        "output": 6137
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/heights.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0178-a-printed-height-stands-against-a-drop-seen.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.366.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.7,
+      "tokens": {
+        "input": 367484,
+        "output": 6067
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 90.2,
+  "tokens": {
+    "input": 525516,
+    "output": 12204
+  }
+}
