@@ -258,7 +258,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P660 | later | bim | W1.356: the trace prompt does not say that a wall runs through its openings, so a trace may stop at a door. Code now mends it only where the AI labels the gap so. | A new trace prompt version, with the next full round: every floor is read again. | One floor of 23 lost most of its doors to it, and code mends that one. |
 | P661 | later | bim | W1.356: one door of F-005's ground floor (D3 of our count) is offered no place: the held wall stands 1 m from where its leaves shut. | Look at it with W1.359, the walls not traced. | One door, in both readings. |
 | P662 | later | bim | W1.356: the rule is proven on one floor. A stretch in line, and an arch inside a house, are drawn cases only. | Score it on the next houses nobody has read. | It asks about all it does, so a mistake is seen. |
-| P663 | later | bim | W1.356: where the door step says "not a door" in a run-on stretch, the stretch stays, assumed, and its question does not say so (once in 12). | Put the answer into the stretch's question. | The question stands; it only lacks a fact. |
+| P663 | later | bim | W1.356: one run-on stretch of 12 has no door in it (P-011). The AI said "not a door" there once and "cannot tell" once: then a door too many is held, with a question. After "not a door" the stretch stays, assumed, and its question does not say what the AI saw. | Put the answer into the stretch's question; look at "cannot tell" with nothing drawn as a door. | It is asked about each time. |
 
 ## Dropped
 
