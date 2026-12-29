@@ -54,6 +54,24 @@ covers only the other jobs.
 
 The second firm's jobs (B-001 to B-004) have their own split: [second-firm split](second-firm-split.md).
 
+### Which jobs may we tune on
+
+Three kinds, never mixed. A result always says which kind it is from.
+
+```mermaid
+flowchart LR
+    work["TUNING: 10 work jobs<br/>look, build, tune"] --> seen["score: 'known'"]
+    fresh["BLIND: P-0xx, public planning drawings<br/>opened once, the code frozen"] --> once["score: 'unseen', once"]
+    once -. "from then on known:<br/>the next test needs new ones" .-> seen
+    hold["LOCKED HOLDOUT: 5 jobs<br/>never opened while building"] -. "a milestone only" .-> mile["take-off score<br/>against the firm's own"]
+```
+
+| Kind | Jobs | What it can tell | What it cannot |
+|---|---|---|---|
+| tuning (work) | F-002, F-005, F-007, F-008, F-009, F-011, F-012, F-013, B-002, B-004 | that a change works, and harms nothing | that it works on a new job: we built on these |
+| locked holdout | F-003, F-006, F-010, B-001, B-003 | the whole take-off beside the firm's own, on jobs no rule was made on | anything, once it is looked at to mend something |
+| blind (W1.321) | `P-0xx`, as they come; P-001 was the rehearsal | whether the drawing reader is fitted to the jobs we know: rooms and floor areas | a whole take-off: there is no firm's take-off, and a planning drawing holds about a third of the detail of a building drawing |
+
 How each set is built, checked and changed: [the golden set](golden-set.md), for the answer-key builder and the manager. In short:
 
 | Set | What it holds | Who scores against it |
