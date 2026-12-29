@@ -1009,7 +1009,9 @@ All floors are known floors: **nothing here is blind.** The figures come from an
 | F-012 room 1, a lift beside it | 28.1 | 30.3 | 30.3 | **27.7** |
 | P-009, P-011: three small rooms | - | wrong | not mended | not mended |
 
-- **The rooms with a stair or a void in them are whole now, and too large:** the count leaves out the stair or the void, ours does not (W1.326, P512). F-009's room 3 is held as sure, with no question on the room.
+- **The rooms with a stair or a void in them are whole now, and too large:** the count leaves out the stair or the void, ours does not (W1.326, P512).
+- **A room with a void in it is never sure now.** F-009's room 3 was held as sure and about 40% over, with no question on it; so was a landing on F-011 in the fresh reading. Both now ask whether there is floor in the void. By the word on the sheet each time; no
+  crossed box on these floors asks. One question more on F-011's first floor, none more on any other of the 32 floors read.
 - **F-012's room 1 is not our doing.** In the fresh reading the AI traced the lift's front as a wall. In the saved one, asked twice more, it called it a glass screen once and not the other time. Chance, no rule.
 - **Rooms that were run together:** four on F-009 each stand alone, in both. A pair on F-005 does in the fresh reading only. A pair on F-011 is still one.
 - **Questions** go down or stay on every floor: F-009's first floor from 16 to 10, F-005's ground floor from 14 to 9.

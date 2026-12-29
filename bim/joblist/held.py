@@ -252,7 +252,7 @@ def _one_room_a_name(r: Reading, asks: Sequence[ak.Ask]) -> None:
 def _changed(r: Reading, h: Held) -> tuple[dict, list[tuple[str, str]], dict[str, tuple[str, ...]]]:
     """The reading with its bays put in, the walls an answer took out gone, and an open space parted where the estimator said; what could not be; and the
     rooms that stand where each such wall did."""
-    a, lost = r.answers, []
+    a, lost = _void_apart(r.answers), []
     for b in (x for x in r.seen if isinstance(x, eye.Bay)):
         new = eye.with_bay(a, b)
         a = new or a
@@ -265,6 +265,14 @@ def _changed(r: Reading, h: Held) -> tuple[dict, list[tuple[str, str]], dict[str
             a = new or a
             lost += [] if new else [("no_effect", f"We could not part this space where question {x.number} says: it is still one line.")]
     return a, lost, now.into
+
+
+def _void_apart(a: dict) -> dict:
+    """The reading with each room that is assumed for a void in it, and for nothing else, as sure as its walls: the list asks about the void by itself (`_printed`).
+    Done before any answer parts or joins a space. One whose printed area says otherwise stays assumed: the sheet may print the floor without the void."""
+    alone = {v["space"] for v in a.get("voids", ()) if v["alone"]}
+    return {**a, "rooms": {i: {**x, "outline_basis": Basis.CALCULATED.value} if x["region"] in alone and (
+        not x["printed_m2"] or abs(x["outline_m2"] - x["printed_m2"]) / x["printed_m2"] * 100 <= AREA_PCT) else x for i, x in a["rooms"].items()}}
 
 
 def _heights_again(a: dict, highs: dict[str, eye.Height]) -> dict[str, eye.Height]:
@@ -361,7 +369,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         unsure = by.text if by else None
         if known is Basis.ASSUMED and not (by and by.waits):
             unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
-            if unsure is None:
+            if unsure is None and {v["space"] for v in a.get("voids", ())} & {region[i], *(p["region"] for p in x.get("parts", {}).values())}:
+                unsure = text("void_in")
+            elif unsure is None:
                 about.append(("side", unsure := text("side")))
         (word, says), told, high = _ceiling(r, h.asks, i), None, highs.get(region[i])
         if isinstance(says, ak.Ask):
@@ -439,7 +449,10 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     """The texts with no place in a room's name, and the stair that must be somewhere. A word inside a hole held is taken off already."""
     st, m, words = r.storey, h.model, {}
     rooms = [x for x in m.rooms.values() if x.storey == st]
-    for t, p in _texts(r):
+    texts = _texts(r)                                         # and each void the reading asks about: its word may stand in a name, or it is a crossed box
+    voids = [tuple(v["at"]) for v in r.answers.get("voids", ())]
+    texts += [("void", p) for p in voids if not any(math.dist(p, q) < 0.01 for _, q in texts)]
+    for t, p in texts:
         room = next((x for x in rooms if g.point_in(p, x.points)), None)
         kind = next((k for find, k in WORDS if find.search(t)), None)
         if kind is None and not (room and not room.names):

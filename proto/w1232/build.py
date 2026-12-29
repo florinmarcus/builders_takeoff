@@ -351,13 +351,12 @@ def main(config: Path, run: Path) -> None:
         if x["what"] == "not sure":
             ask(f"{x['id']}, a line drawn from wall to wall across {x['space']}: is it a glass screen between two rooms?", x["id"])
 
-    printed = room_names(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
+    texts = page_texts(cfg["plan"])
+    printed = room_names(texts, tuple(cfg["plan_box_mm"]))
     names = printed.names
     for n in names:
         if n.listed is not None:
             ask(f"{n.number or n.name}: the name prints {n.area} m2 and the room list {n.listed} m2: which is right?", n.name)
-    if printed.unsure:
-        ask("which of these printed texts is a room's name? " + "; ".join(f"{i} {t.text}" for i, t in printed.unsure), st)
     on_plan = [(i, t) for i, t in printed.lone_areas if inside(t.box, cfg["plan_box_mm"])]
     if on_plan:
         ask("area read, no name: which room is each? " + "; ".join(f"{i} {t.text}" for i, t in on_plan), st)
@@ -370,7 +369,10 @@ def main(config: Path, run: Path) -> None:
         who = read_in(r)[1]
         area = area_to_check(who)
         return Printed(len(who), area[0] if area else None, any(g.point_in(p, r.points) for p in other))
-    other = [up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2)) for _, t in (*printed.unsure, *printed.lone_areas)]
+
+    def place(t):
+        return up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2))
+    other = [place(t) for _, t in (*printed.unsure, *printed.lone_areas)]
     # W1.244, W1.336: a line of ours cuts no room the sheet says is whole, and none where nothing stands there
     opened = open_lines(list(walls.values()), closing, piers, says, screens)
     regions = opened.regions
@@ -411,12 +413,27 @@ def main(config: Path, run: Path) -> None:
     # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
     # large the whole is, not that it is one room. No name, or two, is a question already
     drawn = sheet.lines(found["scale"])
-    second, asked = second_space.ask({f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)},
+    spaces = {f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)}
+    second, asked = second_space.ask(spaces,
                                      {f"RG{i + 1}": [n.name for n in read_in(r)[1]] for i, r in enumerate(regions)},
                                      [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, swings(drawn), sheet.ink(found["scale"]), ask)
     for i in range(len(regions)):
         if f"RG{i + 1}" in asked:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
+    # W1.336: a void inside a room: its floor is not all of the space. Not asked of a space that is the void itself
+    voids = []
+    for v in second_space.voids(spaces, [(t.text, place(t)) for t in texts], drawn):
+        r = regions[i := int(v.space[2:]) - 1]
+        called = [n.name for n in read_in(r)[1]]
+        if all(second_space.VOID.fullmatch(n) for n in called) and (called or words["RG"].get(v.space, {}).get("is") == "void"):
+            continue
+        q = ask(f"{v.space} ({', '.join(called) or 'no name'}), {r.area:.2f} m2: {v.what}. Part of this space looks like a void: is there floor there?", v.space)
+        voids.append({**vars(v), "alone": i not in unproven})
+        unproven.setdefault(i, q)
+    placed = {v["space"] for v in voids}
+    unplaced = [(i, t) for i, t in printed.unsure if not (second_space.VOID.search(t.text) and any(g.point_in(place(t), spaces[s]) for s in placed))]
+    if unplaced:
+        ask("which of these printed texts is a room's name? " + "; ".join(f"{i} {t.text}" for i, t in unplaced), st)
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -487,7 +504,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "joined_with_nothing_printed": opened.joined, "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second],
+           "open_stretches_gone": opened.gone, "joined_with_nothing_printed": opened.joined, "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),
