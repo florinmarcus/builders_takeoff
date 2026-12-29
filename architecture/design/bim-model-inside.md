@@ -190,7 +190,7 @@ A stairwell, a lift or a void cuts the floor of one storey and opens the ceiling
 
 ```mermaid
 flowchart LR
-    sp["a space with no floor:<br/>a lift, a void, a stair<br/>on the top storey"] --> h
+    sp["a space with no floor, its word<br/>printed in it: a lift, a void,<br/>a stair on the top storey"] --> h
     eye["read by eye:<br/>two printed sizes"] --> h
     h["HoleIn: storey, outline,<br/>source, basis, question<br/>under: storey below + shift"] -- "add_hole, after the rooms" --> c{"hole-in-storey<br/>holes-overlap<br/>hole-under"}
     c -- "fails" --> r["Refused"]
@@ -201,9 +201,12 @@ flowchart LR
 
 - **`under`** says whose ceiling it opens, and `shift`: what to add to a place on the hole's plan to get the same place on that storey's plan, since each
   storey has its own origin. It has a basis of its own. Not known: none, and no ceiling changes.
-- **A space with no floor makes a hole itself** (W1.313): `held._open_spaces` offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where it
-  surely opens downwards: a space labelled a lift or a void, or a stair on the top storey read. A stair with a storey above may only go up, a shaft may start on its own floor, and
-  where the place below is not found, or the outline itself is a guess (`assumed`), nothing comes off: for those the question stays.
+- **A space with no floor makes a hole itself** (W1.313): `held._open_spaces` offers its outline before the storey closes, so the ceiling under it is open and not asked about. Only where the
+  sheet itself says what it is: labelled a lift, a void or a stair, **and that word printed inside its outline**, as its name or as another text (`held.WORDS`). No limit on width or size.
+  - **Why the word:** the label "void" means two things, open to below and a dead space between two walls. A strip behind a wall is no opening in the ceiling under it.
+  - A stair counts on the top storey read only: one with a storey above may only go up. A shaft may start on its own floor.
+  - No word, no place found below, or an outline that is itself a guess (`assumed`): nothing comes off, and the question stays.
+  - **Known limit:** a saved reading keeps the texts that look like a room's name: by their words, or written in the same style as the names. "VOID" in another style is not among them, so its question stays.
 - **Every hole comes off here, whatever its size.** Which small ones stay in is [the measuring standard's](measuring.md#holes), not the BIM model's.
 - **The room's outline stays whole.** So the floor check, a room's sides and its own ceiling do not change; only its floor area does.
 - **The basis** of the area is the weakest of the outline's and the hole's (for a ceiling, the shift's too).

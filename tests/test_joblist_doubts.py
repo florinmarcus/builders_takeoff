@@ -343,7 +343,7 @@ def test_a_void_or_lift_upstairs_doubts_the_ceiling_under_it_and_no_other(word):
 def stair_upstairs(found):
     u = d.upper()                                             # the landing is the stair's own space, or a corridor with the stair somewhere in it
     u["rooms"]["R1"] |= {"ceiling": "none", "is": "stair"} if found else {"ceiling": "not said"}
-    return u
+    return printed(u, ("Stair", 1.0, 1.0)) if found else u
 
 
 @pytest.mark.parametrize(("found", "asked"), [(True, []), (False, [OPEN, ALL])])

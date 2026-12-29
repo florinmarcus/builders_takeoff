@@ -79,10 +79,19 @@ def test_the_plain_quantities_know_no_limit(monkeypatch):
 
 # ---- a space with no floor upstairs opens the ceiling under it ----------------------------------------------
 
-def upstairs(label, ceiling="none", by=0.0, **more):
-    u = d.upper()
+def says(a, word, x, y):
+    """The word printed at this place, and taken for no room's name."""
+    a["unsure_texts"] = [*a["unsure_texts"], {"text": word, "box": [*d.at(x - 0.05, y + 0.1), *d.at(x + 0.05, y)]}]
+    return a
+
+
+def upstairs(label, ceiling="none", by=0.0, word=None, **more):
+    """`word`: what the sheet prints in it; none said: its label's own word."""
+    u = says(d.upper(), word or label.upper(), 6.5, 3.0)
     u["rooms"]["R2"] |= {"is": label, "ceiling": ceiling, "names": [], **more}            # the space over the garage, 17.40 m2
-    u["names_read"] = u["names_read"][:1]
+    u["names_read"] = u["names_read"][:1] + [{"name": n, "at": d.at(6.5, 3.0)} for n in more.get("names", ())]
+    for t in u["unsure_texts"] if by else ():
+        t["box"] = [v + by * 1000 / 50 * (n % 2 == 0) for n, v in enumerate(t["box"])]
     return d.moved(u, by) if by else u
 
 
@@ -101,6 +110,40 @@ def test_the_ceiling_under_a_space_with_no_floor_is_open_and_not_asked_about(lab
     garage = next(r.id for r in held.model.rooms.values() if r.names == ("Garage",))
     assert not any(x.kind == "open_above" and garage in x.about for x in held.doubts)
     assert get(got, G, li.FLOOR, "Garage").quantity == pytest.approx(17.4)
+
+
+def strip(word=None):
+    """A dead space 0.25 m wide between two walls, 1.50 m2, which the reading's label calls a void."""
+    u = d.upper()
+    u["walls"]["Q"] = {**d.wall(((5.35, 0), (5.35, 6.0)), ((5.45, 0), (5.45, 6.0))), "id": "Q"}
+    u["rooms"]["R2"] = d.room("RG2", [], d.loop(((5.1, 0), "wall", "S", "b"), ((5.35, 0), "wall", "Q", "a"), ((5.35, 6.0), "wall", "N", "b"), ((5.1, 6.0), "wall", "P", "b")), 1.5, "void") | {"ceiling": "none"}
+    u["rooms"]["R3"] = d.room("RG3", ["Bathroom"], d.loop(((5.45, 0), "wall", "S", "b"), ((8.0, 0), "wall", "E", "b"), ((8.0, 6.0), "wall", "N", "b"), ((5.45, 6.0), "wall", "Q", "b")), 15.3)
+    return says(u, word, 5.2, 3.0) if word else u
+
+
+@pytest.mark.parametrize("word", [None, "A/C unit", "Lift"])
+def test_a_gap_between_two_walls_labelled_a_void_takes_nothing_off_unless_the_sheet_says_void(word):
+    held = two(strip(word))
+    x = get(listed(held), G, li.CEILING, "Garage")
+    assert not held.model.holes and x.quantity == pytest.approx(17.4) and OPEN in x.questions
+
+
+@pytest.mark.parametrize("word", ["VOID", "Void over garage"])
+def test_the_same_gap_with_void_printed_in_it_comes_off(word):
+    held = two(strip(word))
+    x = get(listed(held), G, li.CEILING, "Garage")
+    assert x.quantity == pytest.approx(17.4 - 1.5) and OPEN not in x.questions
+
+
+@pytest.mark.parametrize(("label", "name"), [("lift", "Lift 1"), ("stair", "Stairwell"), ("stair", "Staircase"), ("void", "Void")])
+def test_the_word_may_be_the_space_s_printed_name(label, name):
+    held = two(upstairs(label, word="x", names=[name]))
+    assert [x.storey for x in held.model.holes.values()] == [F]
+
+
+def test_a_stair_on_the_top_storey_with_no_word_stays_a_question():
+    held = two(upstairs("stair", word="UP"))
+    assert not held.model.holes and OPEN in get(listed(held), G, li.CEILING, "Garage").questions
 
 
 def test_one_whose_place_below_is_not_found_stays_a_question(monkeypatch):
@@ -126,7 +169,7 @@ def test_a_stair_with_a_storey_above_may_only_go_up_and_stays_a_question():
 def test_a_space_whose_outline_is_a_guess_takes_nothing_off_and_stays_a_question(room, under, m2):
     u = upstairs("void")
     if room == "R1":
-        u = d.upper()
+        u = says(d.upper(), "VOID", 2.5, 3.0)
         u["rooms"]["R1"] |= {"is": "void", "ceiling": "none", "names": []}
         u["names_read"] = u["names_read"][1:]
     else:                                                     # its north side is a line our code drew, 2 m short of the wall

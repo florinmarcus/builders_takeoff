@@ -40,7 +40,7 @@ SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
 TAG_M, NEAR_M = 1.2, 0.4                  # a door's tag stands this near its wall, as `door_tags.REACH_M`; a room this near a place found is beside it
 ASKED_M = 0.75                            # a lost door asked about this near a swing is asked about there
-WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstairs?\b|\bstaircase\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
+WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstair(s|case|well)?\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
 HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
@@ -469,12 +469,16 @@ def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
 
 
 def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
-    """A space with no floor is a hole over the storey below, by its own outline. Only where the storey below surely opens into it: a lift, a void, or a stair on the top
-    storey. A stair with a storey above may only go up, and a shaft may start here: those, one with no known place below, and one whose outline is a guess, stay a question."""
+    """A space with no floor is a hole over the storey below, by its own outline: a lift, a void, or a stair on the top storey, where the sheet prints that word in it. The label
+    alone will not do: it calls a dead space between two walls a void too. A stair with a storey above may only go up, and a shaft may start here: those, one with no known place
+    below, and one whose outline is a guess, stay a question."""
     m, shift = h.model, pl.shift_down(h.model, r.storey, low.storey)
     for i, x in r.answers["rooms"].items():
         room = m.rooms.get(h.ids.get((r.storey, i), ""))
-        if shift is None or room is None or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or not (x["is"] in ("lift", "void") or (x["is"] == "stair" and top)):
+        if shift is None or room is None or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or (x["is"] == "stair" and not top):
+            continue
+        printed = [*x["names"], *(t for t, p in _texts(r) if g.point_in(p, room.points))]
+        if not any(kind == f"{x['is']}_in" and find.search(t) for find, kind in WORDS for t in printed):
             continue
         if m.add_hole(HoleIn(r.storey, tuple(room.points[0]), room.source, room.outline_basis, room.outline_question, Under(low.storey, shift, Basis.CALCULATED))).accepted:
             h.open_up.remove((r.storey, room.id, None))
