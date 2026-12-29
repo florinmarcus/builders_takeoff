@@ -354,7 +354,22 @@ def test_room_area_an_assumed_outline_takes_the_printed_area():
     m = split()
     q = m.ask("outline 12.0 m2, printed 15.2 m2", "00", ("Office",)).id
     held(m, room(printed=15.2, basis=Basis.ASSUMED, outline_question=q))
-    assert qty.floor_area(m, "R1") == Value(15.2, Basis.DIMENSIONED)
+    assert qty.floor_area(m, "R1") == Value(15.2, Basis.ASSUMED, q)          # larger than its space: never without the question
+    assert qty.floor_is_printed(m, "R1")
+
+
+@pytest.mark.parametrize(("printed", "floor"), [
+    (11.0, (11.0, Basis.DIMENSIONED)),       # smaller than its space
+    (12.5, (12.5, Basis.DIMENSIONED)),       # fits within 5%
+    (23.9, (23.9, Basis.ASSUMED)),           # up to twice: a false wall may cut the room
+    (24.1, (12.0, Basis.ASSUMED))])          # over twice: another place's area, so the outline's stands
+def test_floor_area_a_print_larger_than_its_space_is_never_sure(printed, floor):
+    m = split()
+    q = m.ask("which is right?", "00", ("Office",)).id
+    held(m, room(printed=printed, basis=Basis.ASSUMED, outline_question=q))
+    got = qty.floor_area(m, "R1")
+    assert (got.number, got.basis) == (pytest.approx(floor[0]), floor[1])
+    assert got.question == (q if floor[1] is Basis.ASSUMED else None)
 
 
 def test_room_height_is_1_8_to_6_0_and_not_over_its_storey():

@@ -6,14 +6,14 @@ openings. **Designed, not built, but for fifteen pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **a curved wall as short straight ones** ([as built](#curved-walls), W1.336), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **an outside wall found in several layers made one** ([as built](#one-wall-of-layers), W1.266), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
-their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245, W1.336, W1.349), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as built](#the-ring-shut), W1.331), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245, W1.336), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 **a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **a sign of a second space in a room, asked about** ([as built](#second-space), W1.265), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
-**the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240), **inside doors** ([as built](#inside-doors), W1.254, prototype step) and **windows and outside doors** ([as built](#outside-openings), W1.318, prototype step). **Stairs and their openings** ([as built](#stairs), W1.326) are built too, but no reading calls them yet. It is written from what the outside-wall prototype proved on
+**the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240), **inside doors** ([as built](#inside-doors), W1.254, prototype step), **windows and outside doors** ([as built](#outside-openings), W1.318, prototype step) and **roofs** ([as built](#roofs), W1.330, prototype step). **Stairs and their openings** ([as built](#stairs), W1.326) are built too, but failed on new houses (W1.340): do not join them to a reading. It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, and for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -58,7 +58,7 @@ flowchart TB
     job[("the job's PDFs")] --> s1["1. drawing list (code)<br/>each drawing: its box on the page, kind,<br/>storey, page kind; title-block readers"]
     s1 -. "boxes D code cannot name" .-> a1["the AI labels the box:<br/>kind, storey (closed sets)"]
     a1 -.-> s1
-    s1 --> s2["2. scale of every drawing (code)<br/>stated scale checked against printed<br/>dimensions, or taken from the plan's width"]
+    s1 --> s2["2. scale of every drawing (code)<br/>stated scale checked against printed<br/>dimensions or a scale bar, or taken<br/>from the plan's width (not built)"]
     s2 --> s3["3. walls of every storey<br/>each floor plan through the SAME front half:<br/>all finders, resolver, labels by id, code measures;<br/>upper plans put in the ground plan's frame"]
     s3 -. "candidates C, gap candidates G" .-> a3["the AI labels by id<br/>(wall labels; gap labels)"]
     a3 -.-> s3
@@ -82,7 +82,7 @@ flowchart TB
   twice or half of what this page measures. The run report says "not measured: inner leaf, insulation, inside
   cavity walls". Pairing leaves is the resolver's job in the one-sheet design; carrying leaves into the BIM model is
   not designed.
-- Inside walls, rooms, roofs, floors, inside doors (a step of their own: [as built](#inside-doors)), NRM quantities, the draft take-off. Curved walls, as in the
+- Inside walls, rooms, floors, inside doors and roofs (steps of their own: [doors](#inside-doors), [roofs](#roofs)), NRM quantities, the draft take-off. Curved walls, as in the
   one-sheet reader.
 
 ## What each step hands to the next
@@ -92,7 +92,7 @@ A step hands on only these shapes. A new drawing style adds a plug-in inside a s
 | From step | Shape | Fields (every number a `Value`: number, basis, question) |
 |---|---|---|
 | 1 | drawing list row | drawing id (D1 ...); file and page; box on the page (paper mm); kind; storey (for a floor plan); building (where a job holds more than one); page kind (vector, vector with no readable text, picture, mixed); stated scale (text id, or none); how the row was known (title block, text rule, the AI's label); revision; question |
-| 2 | drawing scale | drawing id; scale; how it was known (`checked`, `given`, `stated`, `from the plan`, `none`); the stated scale where it differs; question |
+| 2 | drawing scale | drawing id; scale; how it was known (`checked`, `by the bar only`, `given`, `stated`, `from the plan`, `none`); the stated scale where it differs; question |
 | 3 | storey walls | storey; frame (the shift that puts this plan in the ground plan's frame, or "not placed"); walls as the one-sheet reader hands them (faces in sheet metres, evidence, candidate ids); per wall: its label, and which lower wall it stands on and for how much of its length; walls from a gap candidate, marked; candidates not offered (pier, refused gap), with their lengths; tiles with a missed wall |
 | 4 | parts | part id, name and number; its patch of the footprint; the storeys over it; per wall of every storey: its part; the junctions a patch could be split at (ids) |
 | 5 | heights | per part and storey: floor level, storey height, wall head, each with the candidate ids and the drawing id it came from; per wall on a lowest storey: `foot_below`, or none; the split made, if any; picks that disagreed between drawings; sides of the building with no elevation |
@@ -205,24 +205,20 @@ flowchart LR
 **Purpose:** never measure on a drawing whose scale is only what the sheet says. Seen: elevation sheets that state
 one scale and are drawn at twice that size.
 
-**This step depends on work that is not built.** Checking a stated scale needs dimension marks: a line, its ticks,
-its text, the span it measures ([bim.md](bim.md#variation-stage-by-stage), stages 2 and 3). Today the reader has
-number rows only, and they were wrong on real plans. So the check comes late in the build order, and until it is
-built a drawing is measured at its stated scale, said so, as the one-sheet reader does today. One check is built:
-[the paper size](#page-scale).
+Built for one drawing in its box (W1.335); three of its marks were missed, (a), (b) and (e): [how, and what is still asked about](#page-scale).
 
-How a drawing's scale is known is one of five words, kept in its row:
+How a drawing's scale is known is one of six words, kept in its row (built: `checked`, `by the bar only`, `given`, `stated`, `none`):
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | dimension marks agree with a scale source within 1% (plans: horizontal marks; elevations and sections: vertical marks, or two printed levels against the distance between their lines). Where the stated scale fails this, the scale is the one the marks give and the row keeps both | `scaled` | only where the stated scale was wrong |
+| `checked` | 3 or more printed dimensions on either axis, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
-| `stated` | a scale is printed, and no check is possible yet (the check is not built) or no mark can be read on this drawing | `scaled` | one: "scale stated, not checked" |
+| `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
 | `from the plan` | no scale is printed that code can read (lettering drawn as outlines, a picture). The building's overall width on this drawing, in paper mm, against the same width on a plan whose scale is `checked` or `given`. Accepted only when the ratio lands on a standard scale (1:20, 1:25, 1:50, 1:100, 1:200) within 2% | `scaled` | one: "scale taken from the plan's width" |
 | `none` | none of the above | nothing: what the drawing would give is `missing` | one |
 
-A `stated` scale is the weak one: it is what failed on the work jobs. Once the check is built, a drawing that could
-be checked and was not is a fault, and `stated` is left only for drawings with no readable mark.
+A `stated` scale is the weak one: it is what failed on the work jobs. A drawing that could be checked and was not is a fault.
 
 - **A job where no plan has a scale** (every plan's lettering drawn as outlines, or picture pages): every drawing
   is `none` and nothing is measured. The job gets one question that an estimator can answer in a minute: "give one
@@ -233,33 +229,59 @@ be checked and was not is a fault, and `stated` is left only for drawings with n
 Before the scale, `proto/w1232/find.py` asks whether the page can be read at all; if not, the run stops: [built, and not supported](bim-reader.md#not-supported) (W1.312).
 
 <a id="page-scale"></a>
-### A printed scale holds for its paper (built, W1.310)
+### A scale is a drawing's, and is proved on its lines (W1.335)
 
-"1:50 @ A1" is true on A1 paper only. The same sheet saved as A3 is at 1:100, and every length read at 1:50 is half. So before any AI call,
-code lays the paper size the sheet prints beside the page's own size: `bim/reader/scale.py`, `page_scale`, called by `proto/w1232/find.py`
-([ADR 0133](../../decisions/0133-a-printed-scale-holds-for-its-paper.md)).
+What a sheet prints, and what the settings say, are voices. The drawing's own lines decide. Code: `bim/reader/scale.py` (`printed_scales`: every printed scale, its id, place and
+paper) and `bim/reader/job/scale_check.py` (`drawing_scale`, `decide`).
 
 ```mermaid
 flowchart TD
-    s["the printed scale;<br/>none, or several: stops, as before"] --> p{"one paper size<br/>printed?"}
-    p -- "none, or two that<br/>do not agree" --> n["the printed scale; the run and the<br/>list say 'paper size not checked'"]
-    p -- yes --> q{"is the page<br/>that size?"}
-    q -- yes --> ok["the printed scale"]
-    q -- no --> w["code works out the page's scale<br/>(A1 on A3: 1:50 is 1:100)"]
-    w --> t{"does the user's setting<br/>give the same?"}
-    t -- yes --> go["the setting's scale,<br/>and the list says so"]
-    t -- "no setting,<br/>or another scale" --> stop["stops with a question:<br/>both sizes, both scales"]
+    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next?"}
+    d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
+    d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
+    d -- no --> p{"a pasted picture?"}
+    p -- yes --> qp["one question: its scale,<br/>given in the settings"]
+    p -- no --> b{"a scale bar?"}
+    b -- "in the drawing<br/>or just under it" --> ok
+    b -- "away from it, one scale<br/>on the sheet" --> bo["used: by the bar only,<br/>said so"]
+    b -- "against the voices" --> q
+    b -- no --> n{"one scale left?"}
+    n -- "several" --> id["one question: which id?<br/>scale_id in the settings"]
+    n -- "one, and a house's size" --> st["used: not checked, said so"]
+    n -- "one, no house's size,<br/>or no person's doors" --> q
 ```
 
-- **What counts as a printed size:** A0 to A4 after "@", "scale at", "1:50 at" or "sheet size:"; before "sheet" or "paper"; or alone on its line where the sheet
-  has a "size:" box. Not a lone "A1" (a flat, a grid line), nor "A1-02" (a sheet number).
-- **The same size** means each side within 5%, turned or not. The next A size is 41% bigger or 29% smaller, so 5% cannot mix them up; it leaves room for
-  about 7 mm cut from each edge of an A3, and for a PDF maker's crop marks. **Limit:** a page shrunk by up to 5% passes as trimmed, and its lengths are that much short.
-- **The worked-out scale** is the printed one times the paper's size over the page's, put on a standard scale within 2% of it (A1 on A2 lands on none: 1:70.8).
-  The setting may differ from it by 1%. A page of another shape has none: only the user can say, and the list says that nothing checked it.
-- **The user's setting** is `"scale"` in the step's config. It never overrules a sheet that fits its paper: a setting that says otherwise stops the run too.
-- **HOUSE.json gives a scale of its own.** `proto/w1272/house.py` lays it beside the one each reading was measured at, and stops where they differ.
-- **Not here:** printed dimensions against drawn lines, the `checked` of the table above (P368); the other callers of `scale_of` (P369).
+- **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
+  any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
+- **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
+  A bar against the printed scale is a question.
+- **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
+  say nothing of its size. On a page read whole, as the pixel
+  finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
+- **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
+- **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one; "Pitched roof plan 1:100" is a title.
+- **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
+  else it is a question. No paper size printed: "paper size not checked", unless a witness proves the scale.
+- **The settings** are proved too, and never overrule a printed scale without a witness, but for a pasted picture. They answer every other question: which of two witnesses is right, what is printed against a bar,
+  or the scale where the drawing's size denies what is printed. Such a scale is `given`, and says it is not checked. One the drawing denies, or its dimensions, is asked about again. HOUSE.json's scale is laid beside the reading's by `proto/w1272/house.py`.
+- **Where a person sees it:** what is not `checked` stands after "; " in `scale_how`; `proto/w1272/house.py` puts it on the first page of the list and of the draft, storey by storey.
+- **A page read whole** (no box) has no size to check, as its frame and title block are in it: only its doors speak, and a scale used says so (P505). `candidates_of` measures nothing on a page whose scale
+  nobody proved.
+- **Who calls it:** `proto/w1232/find.py` and `proto/w1330/roof.py` with the plan's box; `proto/w1228/measure.py`, `proto/w1232/doors.py` (a second sheet) and the first reader (`proved`) on the whole page.
+- **Slow** on sheets thick with hatch: up to a minute and a half, in the door finder, which the weak check runs at three scales (P502).
+
+**Result, 29 Dec 2026** (the brief allows one mend, and the work stopped after it; the manager then allowed mend 2, for the wrong scale only; Florin decides the merge), 255 drawings of 14 jobs, all known now, so it proves nothing on a new house. Scales measured by fresh sub-agents and sealed before the code ran. "Right": within 1.5%.
+
+| Mark | Needed | First try | After mend 1 | After mend 2 |
+|---|---|---|---|---|
+| (a) floor plans right | 95% | 54 of 59 | 56 of 59, 94.9% | 56 of 59, 94.9%: **missed** |
+| (b) sections and elevations right | 85% | 121 of 145 | 123 of 145, 84.8% | 115 of 145, 79.3%: **missed** |
+| (c) a wrong scale used | 0 | 11 | 1 | 0: met |
+| (d) the 34 firm floor plans keep their scale | all | | 34 | 34: met |
+| (e) at most one question a sheet | all | | all | **missed** on 1 of the 16 sheets that ask: two (P504) |
+
+Every drawing not right is asked about. Mend 2 (pasted pictures; a bar proves only its own drawing) took the last wrong scale away, and asks about 8 elevations of one job that were right by luck: they are pasted
+pictures too. How the 213 scales used are known: 104 checked, 63 by the bar only, 46 not checked. What is still asked about: P500, P501, P503.
 
 ## 3. The walls of every storey
 
@@ -591,7 +613,10 @@ flowchart TD
 - **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces. "Void over" on the floor below asks too, though the floor is there.
 
 <a id="stairs"></a>
-### Stairs and their openings (built, W1.326; no reading calls it yet)
+### Stairs and their openings (built, W1.326; do not join it to a reading)
+
+**Do not join it to a reading.** On five houses it was not mended on it found 20 of 33 flights, was sure of 4 of 22 outlines, and one of those 4 was wrong with no question (W1.340, [the test](../results/inside.md#result-of-the-stairs-on-new-houses)). It is fitted to the houses it was mended on.
+Two silent ways are open, too (P553): **a second stair in one place** is never named, as the question there is about the first; and **on the lowest storey** `offer` asks nothing about a stair that is sure while its outline is not.
 
 Every house of two storeys has a stair, and the floor above it has a hole. Code finds the place, the AI says by id what each line there is, code checks its words against the way a stair repeats, measures the outline, and offers the opening to the BIM model
 ([ADR 0143](../../decisions/0143-the-ai-names-the-lines-of-a-stair.md)).
@@ -669,10 +694,10 @@ flowchart TD
 **Code alone** (`stairs.find`, W1.320) also follows a stair round its corners. It is used for one thing now: where neither look sees a stair and code is sure of one, that is a question. Its rules round a corner: from a flight's last tread, a line that starts near its inner end (350 mm, room for a post) and is turned 10 to 100 degrees on about it is a winder,
 or the first riser after a quarter landing. After a landing (turned more than 60 degrees in one step) there are two goings or more, or one riser: a line drawn in one piece, where the landing is closed on its two other sides and nothing is drawn along behind the riser as a wall or a handrail would be. A landing does not follow a winder.
 
-**Limits.** Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
+**Limits.** One place gives one stair, so of two that stand within 1.5 m or so one has no outline (P550); winders at the foot or the top may lose their corners (P551); the row of treads may break off early (P552). Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
 taken from it.
 
-**Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, drawn cases only. **Results**, both ways: [the stairs](../results/inside.md#result-of-the-stairs).
+**Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, drawn cases only. **Results**: [the stairs](../results/inside.md#result-of-the-stairs), on the houses it was mended on; [on new houses](../results/inside.md#result-of-the-stairs-on-new-houses).
 
 <a id="outside-corners"></a>
 ### Outside corners (built, W1.247)
@@ -705,7 +730,40 @@ flowchart TD
 - **The BIM model's own rule says when an inside wall is in the way** (`no-crossing`, asked as it is). Seen on F-009: an outside wall that carries on as an inside one of the same thickness.
 - **The 30 degrees** is the number of [ends run on](#ends-run-on): nearer than that in direction, where two lines cross moves far for a small error in either.
 - **A scrap** is any outside wall that is not new, found or traced: a strip found inside a wall, or a short jamb traced where a longer trace covers it. "In the thickness" is within 10 mm of it (`JOIN_M`) and within the BIM model's 5 degrees for walls that run beside each other. A short wall in line with a longer one that nothing covers stays.
-- **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read, and the BIM model refuses to close the storey.
+- **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read. [The next step](#the-ring-shut) looks at an open ring once more; else the BIM model refuses to close the storey.
+
+<a id="the-ring-shut"></a>
+### The ring shut (built, W1.331)
+
+After [outside corners](#outside-corners) the ring still stood open on 7 of 10 known floors, for two causes most of all: a wall inside the house takes the corner, and a wall gets thicker on a stretch.
+In both the drawing is shut and only our way of cutting it into walls is open. This step cuts it another way, and lets the BIM model's own `walls-close` say whether that is a ring
+([ADR 0146](../../decisions/0146-the-ring-is-cut-another-way-the-check-stays.md)). No AI call. Used today by the rough rooms reading (`proto/w1232/build.py`). On ten known floors the ring closes on 7 and 6, from 3 and 2: one short of the mark of 7 in the second reading ([result](../results/outside-and-openings.md#result-of-the-ring-shut)).
+
+```mermaid
+flowchart TD
+    open{"does the ring close with<br/>the corners made as above?"} -- "yes" --> as["as above, nothing more"]
+    open -- "no" --> thick["a short stretch thicker than the wall in line with it, one face straight on:<br/>the wall runs on at the thinner thickness;<br/>what is more is a pier beside it"]
+    thick --> joint{"each end, with the one<br/>other end at its corner"}
+    joint -- "the other wall runs on<br/>past the corner" --> cut["cut there; what runs on<br/>is an inside wall"]
+    joint -- "an inside wall<br/>stands in the corner" --> back["the inside wall is cut back<br/>to the outside walls' inner side"]
+    joint -- "in line but set apart,<br/>an inside wall runs into the joint" --> ret["a short outside wall between them,<br/>on that wall's own two faces"]
+    joint -- "no other end, or two" --> no
+    cut --> judge
+    back --> judge
+    ret --> judge{"one ring by walls-close, and<br/>every piece cut off lies inside it?"}
+    judge -- "yes" --> keep["kept; every change is listed"]
+    judge -- "no" --> no["all of it is dropped: every wall stays<br/>as after the step before, and the<br/>open ends are named as before"]
+```
+
+- **All or nothing.** The new cuts stand only when the whole ring then closes. A floor that stays open has the walls, the rooms and the open ends it had before.
+- **`walls-close` and its 10 mm do not change,** and nothing is closed over a hole: each corner is still made of two ends that touch, or of one end that touches a wall that runs on.
+- **The corner belongs to the outside walls.** The walls cover the same ground as before; only whose it is changes. A stretch cut off keeps the name of its wall with `/in`, a short return that of the inside wall with `/out` (`/in2`, `/out2` for a second one).
+- **Only what goes on inside the ring is cut off.** A nib or a garden wall that runs on outside looks the same at the corner, so this is asked once the ring is known: is the piece inside it? If not, the ring stays open.
+- **A thicker stretch is a wall and a pier** when it is shorter than the wall in line with it (a projection: a chimney breast's back, a boxing, a bay's plinth). Its straight face stays on its drawn line; the face that steps is laid on the line of the wall beside it, and the strip between is held
+  as a [pier](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds), so the rooms keep their shape. An outside wall that was read up to that face runs on through the pier. It is the one place where a face leaves its own drawn line, for the line of the next wall. **What it costs:** the wall's thickness there is the thinner one, and a projection on the
+  *outside* is in neither the outer length nor the outline. Each is listed with its length, its depth and its side, so a person can put the outer length right: two depths more, or one at a corner.
+- **A step of both faces with no inside wall at it** has no drawn return: it stays open. So does a wall held new, with its type: it is never cut.
+- **Limits.** A space that outside walls shut beside the ring (a porch's parapet) gives two ways round: not chosen here, the ring stays open (P460). A corner where a wall stops more than 10 mm short of the other: open. Where the longer of two walls in line is the thicker one, the thickness really changes: open too (P461).
 
 <a id="open-lines"></a>
 ### Open lines and edges along a wall (built, W1.244, W1.245, W1.336, W1.349)
@@ -742,8 +800,8 @@ flowchart TD
 - **Weighed, not built: more that would keep a line.** Any text at all in the nameless space, or a door that swings in it. Together they undo 7 of the 9 rooms mended on known floors, for what they read there is door tags, notes and the room's own
   entrance door. Every joined space is assumed and asked about, so a wrong join is never silent. Fittings are not looked for.
 - **2 m.** On known floors the openings that stand in a wall are 0.88 to 1.56 m wide on four houses; the next ones are 2.43 m and more, on two. **A known limit:** a cupboard with no name behind an opening of 2.1 m becomes part of the room, assumed and asked about.
-- **Known to be wrong, and kept for now (P612):** a gap in a wall with no door in it does not split a room (Florin, 29 Dec). Here a line of 2 m or less stays between two names or beside a printed area, door or not. Doors are still
-  missed: three houses have a sliding door in just such a gap, 0.90 m wide, which nothing finds yet. There the two are real rooms, so two spaces and a question is the safe answer until sliding doors are found.
+- **Known to be wrong, and kept for now (P612):** a gap in a wall with no door in it does not split a room (Florin, 29 Dec). Here a line of 2 m or less stays between two names or beside a printed area, door or not. Three houses have a
+  sliding door in just such a gap, 0.90 m wide, and there the two are real rooms. Such a door is found where the wall is held through the opening, and lost where a reading stops the wall there. So two spaces and a question is the safe answer until that is mended.
 - **The danger:** where the reader missed a wall, the line was the only thing between two rooms, and now they are one. So nothing joined this way is ever held as sure, and the question says where to look.
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
 - **At 2 m or less, where an area is printed, only it can take a line away.** Such a line between two named rooms stays, also where both areas say it is in the wrong place: `room-area` then marks both rooms.
@@ -830,7 +888,7 @@ flowchart TD
 - **Limits.** A curved screen, one that turns a corner, and one that ends on nothing are not found. Glass between a room and the open outside is not looked for: that space is no room yet. A screen's length and area are in no quantity (P272).
 
 <a id="room-names"></a>
-### Room names, areas and sizes (built, W1.240, W1.241)
+### Room names, areas and sizes (built, W1.240, W1.241, W1.337)
 
 The sheet's own numbers are the only second opinion on a room. Before W1.240 code read a name only straight above a bare area, so on most sheets
 nothing checked a room. Used today by the rough [rooms reading](../results/inside.md#result-of-room-names).
@@ -839,26 +897,41 @@ This shows how a line of text becomes a room's name, and where its number comes 
 
 ```mermaid
 flowchart TD
-    lines["the page's text lines: words, place,<br/>font, height, colour"] --> say{"what does the line say?"}
-    say -- "a tag, a level, a dimension,<br/>a load, a note" --> out["not taken"]
-    say -- "a name, a room number,<br/>an area, a width x length" --> label["lines printed under each other<br/>are one label"]
-    label --> anch{"does a number, an area or<br/>a size stand with the name?"}
-    anch -- "yes" --> name["a room's name; its style is<br/>the sheet's style for names"]
-    anch -- "no" --> style{"a room word, written in<br/>the sheet's style for names?"}
-    style -- "yes" --> name
-    style -- "one of the two" --> unsure["unsure: listed with an id, asked about"]
-    unsure -.-> ai["not built: the AI says<br/>which id is a room's name"]
+    lines["the page's text lines: words, place,<br/>font, height, colour"] --> say{"code: what is its shape?"}
+    say -- "a tag, a level, a dimension,<br/>a load, a long note" --> out["not taken"]
+    say -- "a number, an area,<br/>a width x length" --> label["code: lines printed under each other<br/>are one label"]
+    say -- "words: T1, T2 ..." --> ai{"the AI, by id:<br/>what is it the name of?"}
+    ai -- "room" --> label
+    ai -- "home or storey" --> label
+    ai -- "no room name" --> out
+    ai -- "cannot tell" --> q["a question; the name of a space<br/>that prints no other, with that question"]
+    label -- "of a room" --> name["a room's name, as printed"]
+    label -- "of a home or a storey" --> home["names no room: its area is<br/>checked against the floor's sum"]
     table["the sheet's room list:<br/>rows that end in an area"] -- "by number, or by a name printed<br/>once in both" --> name
     label -- "an area, tied to no name" --> lone["area read, no name:<br/>listed with an id and its place"]
-    name --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
-    classDef todo stroke-dasharray: 5 5
-    class ai todo
+    name --> can{"can the print be this space's?"}
+    can -- "over twice the space, or it fits<br/>the whole floor instead" --> no["not used: the space as measured,<br/>assumed, a question with both"]
+    can -- "yes" --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
 ```
 
 - **Every number is the page's own text, and carries its source:** printed at the name; from the sheet's room list; calculated from printed sizes
   (width x length, multiplied by code); or summed, naming each part.
-- **The style does the work.** A sheet writes its room names in one font, height and colour. The same words on an outside dimension
+- **The AI says which text is a room's name; no list of words does (W1.337, [ADR 0152](../../decisions/0152-the-ai-says-by-id-which-text-names-a-room.md)).** `asked` gives every line on the plan that is words an id. Only its shape
+  leaves a line out: a tag (letters stuck to a number), a level, a measure, a load, a scale, or more than six words. `label.py names` asks once a reading, before
+  the first build; the looks again use the same answer (`names.json`). The words are kept as printed, a slip of spelling too.
+- **Doubt is a question.** A text the AI cannot tell is asked about: where its space prints no other name it is that room's name with the question on it, else it names nothing. A text code alone reads as a name and the AI says is none is asked about too; it names no room.
+- **A second text in a named space.** Such a text, doubted or denied, inside a space that has its name may be a second room behind a missed wall. The space keeps its name and is not sure: one question a storey, as for [a second space](#second-space). A printed area that fits does not clear it.
+- **One question a storey for each cause:** names in doubt, second texts, prints that are not the space's own, prints larger than the space. Each names its rooms.
+- **A home's area is never a room's.** A line the AI calls a home's or a storey's keeps its words, so it stays apart from the room's name printed above it ("Floor area 91.5 m2"). A line that is only GIA or NIA (or in full, gross or net
+  internal area) and a number is no room's whatever the AI says: a home's when the AI says so, else an area with no name. "Area: 4.04 m2" under a name is still that room's.
+- **With no answer file** (a reading made before W1.337) code decides alone, as it did: by the sheet's style and the word list, and reads the same names as before. One hole is left there: "GIA" on a line of its own, its number under it, below a room's name.
+- **The style** (code alone, and told to the AI as S1, S2 ...): a sheet writes its room names in one font, height and colour. The same words on an outside dimension
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
+- **A printed area that cannot be the space's (W1.337)** is not used as its area: one over **twice** the space (`PRINT_MOST`), since then more than half of what it
+  measures lies somewhere else; or one that does not fit its space (5%) and fits all the floor's spaces together. The space is held as measured, assumed, with a question that gives both.
+- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. It is the floor's number, but only as assumed, with a question that says it is larger than the space
+  ([floor area](bim-model-inside.md#the-quantities)).
+- **The label of a home or a storey** names no room. The homes' areas are added up and compared with all the floor's spaces; more than 5% apart is one question, since a home may have more than one floor.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
 - **Every line that holds an area is in one of three places:** tied to a name, a row of the room list, or listed as "area read, no name" (`A1` ...) with
   its text and place. That goes for the whole sheet, and also for totals, windows, a line with two areas, and an area code sees but cannot read ("12,5 m2").
@@ -870,9 +943,9 @@ flowchart TD
 - **A drawing's title is no room:** it stands off the plan, or its last word is "plan" beside a storey word or a scale. "Open plan" is a way to lay out a room.
 - **The name and the list disagree:** the number at the name stands, and the difference is a question.
 - **Two rooms open into each other** are checked against both areas added up; with one of them not given, the space is not checked.
-- **The words are data** (`room_words.json`): a new word is a new entry, no code.
+- **The words are data** (`room_words.json`). Where the AI was asked, no word makes a text a room's name; the words still read the rows of the sheet's room list, say which names take no printed size (a lift, a shower, a stair), and find the names code reads that the AI denies or was not asked about, which are questions. No word is added for a new sheet.
 - **Limits.** A row of the room list that no name on the plan matches is kept in the output, not asked about; one number with two areas in the list
-  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. An odd word or a short form with no area and no number stays unsure or unread (P284). Width x length is
+  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. Width x length is
   proved on cases drawn by code only: no counted plan prints one for a room.
 
 ## 4. Parts of a building
@@ -1225,6 +1298,7 @@ flowchart LR
     held["walls held"] --> k{{"places K on a held wall:<br/>a curve that shuts in it,<br/>or a break in both faces"}}
     sw --> k
     ink["the page as seen:<br/>is the face drawn here?"] --> k
+    held --> two_j["two jambs a door apart,<br/>and a sign the wall is not whole:<br/>door_openings.py"] -- "no place<br/>there yet" --> k
     k --> ai["the AI, by id: single, pair, sliding,<br/>no door, outside, lift, not a door,<br/>cannot tell"]
     sch["door schedule:<br/>headings name the numbers"] --> size["size, with every doubt"]
     sch -- "a heading that names a leaf or<br/>a hole, and words we do not know" --> col["the AI, by id: that size,<br/>neither, cannot tell"]
@@ -1293,7 +1367,49 @@ flowchart LR
 - **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
   the ground floor's sheet laid on the first floor, 17%.
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
-- **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); a pocket door (P298). A tag with no door is listed, never dropped.
+- **Not found this way:** a door in a wall we do not hold (P440); a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); two jambs with no sign between them (P292, below). A tag with no door is listed, never dropped.
+
+<a id="between-two-jambs"></a>
+#### An opening between two jambs (built, W1.328)
+
+**Why.** A swing and a clean break are two ways to draw a door; a door part open, shut, sliding or in a pocket is drawn in others. One rule covers them all: **an opening is two jambs a door's width apart. What stands there is evidence, and one sign is enough.**
+No list of door kinds, and no tag: a door placed at its tag was tried and stopped (W1.315). Why this way: [ADR 0144](../../decisions/0144-an-opening-is-two-jambs-and-a-sign.md).
+
+```mermaid
+flowchart LR
+    w["a held inside wall"] --> j["jambs: lines square to it<br/>from face to face, but for<br/>a panel's slot"]
+    x["not jambs: grid and dimension<br/>lines, a label's ground"] -. "left out" .-> j
+    j --> o{"two jambs that follow<br/>each other, a door apart:<br/>is there a sign?"}
+    o -- "a face is not drawn" --> k["a place K"]
+    o -- "a panel ends in it" --> k
+    o -- "a leaf stands at a jamb" --> k
+    o -- "filled beside it, empty in it" --> k
+    o -- none --> n["a piece of wall:<br/>no place"]
+    k --> ai["the AI says what it is;<br/>code measures jamb to jamb"]
+```
+
+- **Where it stands.** After the swings and the breaks (`with_openings`, `door_openings.py`). A place they found stays as it was. Only breaks less than half as wide as the opening they lie in give way to it: a line down the middle of a wide opening parts it in two.
+- **A jamb.** Lines within 10 degrees of square to the wall, within 50 mm of each other along it, that together reach from face to face; they may stop 30 mm past a face (a frame stands proud).
+  A slot of at most 80 mm, and at most 0.7 of the wall, may be open: a panel runs through it. The wall's own ends count.
+  A line that runs on past both faces, whole or in dashes, is a grid's or a dimension's, unless a piece of it stops at a face (a wall that meets this one). A box drawn with its diagonal, wider than 0.2 m, is a label's ground laid over the wall.
+- **Width:** 0.45 to 3.1 m, jamb to jamb: one narrow leaf, to two of the widest with their frame.
+- **The signs.** One is enough, none is a must:
+  - *A face is not drawn* over a fifth or more of the opening, as seen on the page.
+  - *A panel ends in it:* a thin bar (12 to 70 mm) inside the wall and along it comes in past a jamb and ends there. The longer part lies in its pocket; so the pocket itself is no second opening.
+  - *A leaf stands at a jamb:* a line 0.75 to 1.1 times the opening's width, at any angle, from a jamb off the wall. Its far end is free, or meets only short lines: the bar's end, or its curve, however short.
+    A line that lies on the leaf itself, either way round, is the leaf drawn again and no other line: a PDF may draw a line twice (W1.344). Not a line of a held wall, nor the leaf of a swing found already.
+  - *Filled beside it, empty in it:* hatch or fill on both sides, none between. This finds a threshold drawn along both faces.
+- **After that nothing is new:** the same labels, tags, sizes and doubts as a break ([above](#inside-doors)). With no tag, a door here is a question.
+- **Not found:** a doorway with both faces drawn through, no leaf, no panel and no fill in the wall. It looks like a piece of wall between two studs (P292). Outside walls are left alone.
+- **Two jamb rules.** [Windows and outside doors](#outside-openings) have a jamb rule of their own (`openings.py`), looser on purpose: there every stretch goes to the AI, here only one with a sign. The two are not joined (P580):
+
+  | A jamb | Here, inside walls | Outside walls |
+  |---|---|---|
+  | off square, at most | 10 degrees | 30 degrees |
+  | lines taken together | 50 mm | 60 mm |
+  | how much of the wall's thickness | face to face, but for a panel's slot | half |
+  | past both faces, no jamb | 30 mm, unless a piece stops at a face | 150 mm |
+- What it found on five known houses: [results](../results/inside.md#result-of-openings-between-two-jambs).
 
 <a id="three-things-agree"></a>
 #### Rejected: sure when leaf, hole and plan agree (W1.263)
@@ -1394,6 +1510,85 @@ proves little. Only two firms' real schedules have been read.
 
 Result: [80% on four of the five floors it was built on](../results/inside.md#result-of-inside-doors), [53% / 59% on eight others](../results/inside.md#result-of-inside-doors-on-five-more-jobs), [77% / 80% with dashed swings](../results/inside.md#result-of-the-dashed-swings), no longer blind. The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
 
+<a id="roofs"></a>
+## 7. Roofs (built, W1.330, prototype step)
+
+**The AI's choice of a roof's sides is never sure by itself.** On six known houses it missed two of its four marks ([the numbers](../results/roofs.md)): lengths by kind held on 3 of 6, and one reading drew a small roof short with no question.
+So every slope, area and length that rests on its picks is `assumed`, with one question a roof: "Is this the roof?". It becomes sure only by a person's yes, or by the person's own picks (`offer_roof(..., person=True)`). The checks and the measuring are the same either way.
+
+Two earlier tries stopped too ([28 Dec](../results/night-28-dec.md)). Both failed on lines, not on the idea: a side drawn as several short pieces did not close, and a side had no id. This mends those two.
+
+```mermaid
+flowchart TD
+    rp["roof plan"] --> j["pieces that run on in one another:<br/>one line, one id (L)"]
+    j --> c["even rows of tiles or boards:<br/>set apart, still with ids"]
+    se["sections, elevations"] --> v["lines at a roof's angle,<br/>measured (V)"]
+    all["every sheet given"] --> pr["pitches in print (P)"]
+    c --> ai{{"the AI, by id: the outline;<br/>each slope's sides, their kinds,<br/>and the P or V that shows its pitch"}}
+    v --> ai
+    pr --> ai
+    ai --> k["code: a corner is where two sides<br/>cross; corners that are one point<br/>are knitted"]
+    k --> p["code: the pitch, printed first,<br/>then measured, then from the<br/>slope across a hip or valley"]
+    p --> b[("BIM model:<br/>add_roof, add_roof_part,<br/>close_roof")]
+    b -- "Refused: which rule, where<br/>(3 rounds at most)" --> ai
+    b --> q["one question a roof:<br/>is this the roof?<br/>and what else is in doubt"]
+    q --> h{{"a person: yes,<br/>or their own picks"}}
+    h -- "read again, now sure" --> k
+```
+
+| Step | Rule | Code |
+|---|---|---|
+| **One side, one line** | the longest piece leads; others join when both their ends lie on its line and the gap is no more than a dash. Pieces that meet end to end and hardly turn are one line too: a wavy tile edge. A line in an even row is a tile course, unless another way's line ends on its end: the last course is often the eaves | `roof_lines.py` |
+| **What the AI may say** | ids, part kinds and side kinds from [the closed sets](bim-model-roof.md#what-it-holds). `L3+L4` is one side: two pieces that run on, or the two edges of a band, whose middle line counts | `roof_sides.py` |
+| **Corners** | where two sides in a row cross as whole lines. A line may run on at most 1.5 m past its end to get there; further, or two sides that run the same way: a side is missing, and it is said which. What a chimney or a dormer hides of the way does not count: a hip runs on under it | `roof_sides.py` |
+| **A side with no line** | the AI says `missing`, with its kind. Code closes the shape straight across between the free ends beside it; the part is `assumed`, with the question on the shape. Two in a row are said back, never closed. **A missing side hides nothing else** (W1.341): a roof with one is always closed with a question, and such a close runs no check of the cover or the shared sides; so the reader asks both itself, each apart, and says back what they refuse | `roof_sides.py`, `roof_offer.py` |
+| **A part that is not held** | it hides nothing else either (W1.347): the reader asks both checks of the whole roof, each apart, also when a part was refused or has no outline. What such a part does to them is [below](#roof-part-not-held) | `roof_offer.py` (`_gap`, `_alone`) |
+| **Where the roof is short** | a gap in the cover, its size and place, is said back to the AI and put into the one question on the shape, for the person, on every roof. A trial on a copy finds it first | `roof_offer.py` (`offer_roof`) |
+| **Knitting** | hips and a ridge as drawn seldom cross in exactly one point. Corners of different parts within 0.15 m are one, nearest first; a corner that near another part's side is laid on it. Never two corners of one part, and never onto a line the part itself has: what one part shows apart is apart | `roof_sides.py` |
+| **Ridge or top** | one drawn line can be a ridge and then the edge of a flat. Code cuts it where another part has a corner on it; a flat across makes the piece `top`, a slope `ridge` | `roof_offer.py` |
+| **Pitch** | printed words first (`dimensioned`), else the line measured on a section or an elevation (`scaled`). An angle needs no scale. Two that differ by over 1 degree: `assumed`, one question with both. Neither: worked out over a hip or a valley ([below](#roof-pitch-over-a-hip)); else `missing`, a question. Never a usual pitch. Each slope's source says which, with the sheet | `pitches.py`, `roof_offer.py` |
+| **Slopes that do not meet** | two sure pitches that cannot both be right along a shared hip or valley (over 2 degrees): every slope in such a clash is `assumed`, one question. Code cannot tell which is wrong. A pitch worked out from one of them is as doubtful | `roof_offer.py` |
+| **What stays in doubt** | one question on the shape, for the whole roof: "Is this the roof?" for the AI's picks, always, naming the parts to look at first; for a person's picks only where a side is missing or a check fails. Where the slopes do not cover the outline it says so, with size and place, and it names every part that is not held. One on dormers whose own roof is not read, or is refused: such a dormer is `assumed`, and so is the slope it takes area off. Then the pitches. Every total that rests on a doubt says `assumed` or `missing` | `roof_offer.py` |
+| **What was left out, listed** | every tile course set aside, by id; every line inside a slope that no part uses (`loose_lines`). `check` shows the loose lines to the AI; the courses are in the pictures of `look` (`plan-courses`) and in what `read` writes. They raise no question of their own | `roof_sides.py`, `proto/w1330/roof.py` |
+
+<a id="roof-pitch-over-a-hip"></a>
+**A pitch worked out over a hip or a valley.** Two flat slopes rise the same along the line where they meet, so the line's direction on plan and one pitch give the other
+([the sum](bim-model-roof.md#roof-checks)). The eaves need not be at one level for that. What it needs is that the drawn line is where the two slopes truly meet. Code takes that as sure (`calculated`)
+only where the line starts at the corner of both slopes' eaves, which also puts both eaves at one level there. Anywhere else the pitch is `assumed`, with a question. Worked out from a guess, it is the same guess, also when the doubt is found later.
+
+<a id="roof-part-not-held"></a>
+**A part that is not held, and the checks of the whole roof** (W1.347). One fault is said once, and it hides no other.
+
+```mermaid
+flowchart LR
+    n["a part the AI named<br/>that is not held"] --> o{"has it an outline?"}
+    o -- "yes: the BIM model<br/>refused it" --> c["it counts as if it lay there:<br/>its own gap is not said again"]
+    o -- "no, or it is said to be on<br/>a dormer it is not on" --> m["the gap is said once:<br/>all or part of this may be S1"]
+    c --> k["cover, and shared sides:<br/>what is still wrong is another fault"]
+    m --> k
+    k --> ai["said back to the AI"]
+    k -- "a gap in the cover" --> q["in the person's question"]
+    n -- "which part, and its size" --> q
+```
+
+- **The person is told of each part that is not held, once**, after any gap: which part, its area on plan if it has an outline, and that it is not held in the roof. A part the gap may be is named there already. The roof held is short by these parts too, and after
+  the third round nobody else would say so. To the AI nothing is added: the refusal is said back at the part. Only where a gap counts a refused part do the AI's words say so. A roof where every part is held has neither.
+- **Two slopes that do not agree on a side** (`sides-shared`): a side is not said when it is alone only because the slope across it is not held. A wrong side kind, a wrong pitch or a lost line of that slope is said already, at the slope itself, and "give both the same kind" could send the AI to mend its neighbour instead.
+  The side is asked about again once the slope is held. A side between two held slopes is always said; so is one beside a slope left out, unless a part with no outline may be that slope. Code stands in, for that one check, a neighbour that agrees; nothing of it enters the BIM model.
+- **A part with no outline may not be the whole gap.** Code cannot tell it from a slope left out beside it, so it says "all or part".
+- **A loop of the outline that cannot be made:** slopes that then lie outside the outline are said once, with "this may be a loop of the outline that could not be made".
+- **Not seen:** a slope left out where a refused part, with a side picked too far, already lies. It shows once that part is right.
+
+- **Known gaps:** a slope whose only level side is a foot on a flat roof is refused, and asked about (P450). An outline and its slopes that are drawn short alike pass every check: nothing sets the outline beside the walls or another sheet yet, so only the person who is asked can see it (P451).
+- **The person's yes is not wired:** `roof.py show` draws the picks on the plan, but nothing yet takes the answer or lets a person pick (P457).
+- **A curved roof is not measured as curved.** The AI may give it as a flat (a barrel dormer): it is then held with its area on plan, so its area is short. No question of its own says so: the person asked "Is this the roof?" must look for them (P456).
+- **An elevation shows a pitch only end on.** Seen from any other side the same slope looks steeper or is not seen as a line at all. Code cannot tell; the AI picks, and `slopes-meet` and the second sheet check it.
+- **No digit of the AI's enters.** Its answer is ids and words; the pictures and the check are in `proto/w1330/` (`roof.py`, `prompts/roof.v2.md`, `score.py`).
+- **Not read:** picture pages, a roof drawn on an elevation as a shaded picture (its pitch is then a question), altered houses. Dots shorter than 1 mm with no longer piece among them make no line.
+- **What the draft needs next** (not built): the slope area, and the lengths by kind, from `roof_totals`; each carries its basis and its question (P455).
+
+Tests: `tests/test_roof_reader.py`, a hipped house drawn by code: sides in 1, 3, 12 and 17 pieces, a wave, a band, tile courses, lines that stop short, hips that miss each other, a hip under a chimney, a missing side alone and with each slope left out, two in a row, the AI's picks beside a person's, a dormer with and without its own slopes, a thin strip beside a ridge, a ridge that becomes a flat's edge, each wrong pick, each way to a pitch; each slope refused in three ways, alone and with each other slope left out; each slope with no outline; a part on a dormer it is not on; a loop of the outline that cannot be made.
+
 ## The run report
 
 **Purpose:** a number from the BIM model is only as good as what is not in it. In the prototype a refused opening
@@ -1458,7 +1653,7 @@ what the small cases must hold. A real job follows in the same step ([the five s
 | 6 | gap candidates | a wall that is all sliding door; an open car port side | the gap wall offered with assumed faces and its opening; the open side listed |
 | 7 | the drawing list by code: boxes, title blocks, the crop | title blocks; two drawings on one sheet; a later revision | the list equals the hand-given one of step 1 |
 | 8 | the answer shape for every id kind in `labels.py`; the checker's doubtful rules | nothing new | refused answers: a digit, an unknown id, a label from another kind's set |
-| 9 | the scale check. **Needs dimension marks and the scale vote (route stages 2 and 3), not built** | printed dimensions; a sheet printed at twice its stated scale | the wrong stated scale caught; a scale from the plan's width accepted only on a standard scale |
+| 9 | the scale check: **built** for one drawing in its box ([as built](#page-scale), W1.335); `from the plan` is not | printed dimensions; a sheet printed at twice its stated scale | the wrong stated scale caught; a scale from the plan's width accepted only on a standard scale |
 | 10 | the AI in the loop (`tools/expert_run.py`, prepare and apply), then picture pages and pages with no readable text | the same sheets printed as pictures, and with lettering as outlines | two runs give the same accepted ids |
 | 11 | the same real jobs the prototype ran | | the reader's walls against the walls the prototype accepted, wall by wall; a wall the finders miss is a finder gap with a real case |
 
@@ -1470,7 +1665,7 @@ written before the code. Every case is a made-up building; no firm's name, title
 | Step | Named cases from the real jobs, in made-up form |
 |---|---|
 | 1. drawing list | a sheet with two drawings; a combined set beside its single sheets; a later revision of one sheet; a box with no text; two plans that both say "first floor"; a hand sketch not to scale beside the real plan (must not compete) |
-| 2. scale | "stated one scale, drawn at twice the size"; an elevation with no text, scaled from the plan's width; the same where the ratio lands on no standard scale (must be no scale); a printed scale with no mark to check it (must be `stated`, with its question); a job where no plan has a scale (must measure nothing and ask for one dimension) |
+| 2. scale | "stated one scale, drawn at twice the size"; an elevation with no text, scaled from the plan's width; the same where the ratio lands on no standard scale (must be no scale); a printed scale with no mark to check it (must be `stated`, with no question, and said to be not checked); a job where no plan has a scale (must measure nothing and ask for one dimension) |
 | 3. walls | "first floor set back over a garage"; "upper outline longer than the ground one"; "a wall that is all sliding door" (faces must be assumed, with a question; one opening over the whole wall); "the same between a thick and a thin wall" (must not be offered; its length listed); "an open car port side"; "an open corner" (two gap walls); "pier nibs on the ring"; "a party wall on the ring" (held, listed); "an existing wall kept"; an upper plan that cannot be placed |
 | 4. parts | "a wing taller than the block's ground storey"; "a store beside a three-storey block"; "a wall that runs along two parts"; "a room over a passage" (a part with no ground storey); "two wings" (code numbers them); "two blocks, floors a step apart" (must end as a question) |
 | 5. heights | "levels printed to another datum on one sheet"; "lettering drawn as outlines"; "the elevation is a picture" (heights must be missing); "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a wing whose floor is tied to the block's on no drawing" (floor level missing; walls keep their areas; the floor still closes); "two printed heights that disagree" (must be missing); "a printed height against a measured one" (the printed one, with a question); "a flat-roofed part with a parapet" (accepted); "rooms in the roof behind a low knee wall"; "a masonry gable through a roof storey" (listed, not measured); "a garage door foot below the floor"; a second `split at` on one part (must be a question) |
@@ -1542,19 +1737,20 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, and the windows and outside doors)
+## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
 
 | Planned | What |
 |---|---|
 | `bim/reader/job/drawing_list.py` | step 1: boxes, the crop, the list's checks; title-block readers as plug-ins beside it |
-| `bim/reader/job/scale_check.py` | step 2 |
+| `bim/reader/scale.py`, `bim/reader/job/scale_check.py` | step 2: a drawing's printed scales, and their proof, **built** (W1.335); `from the plan` is not |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/curved.py` | step 3: a curved wall measured on two drawn arcs, as short straight walls, **built** (W1.336); tests in `tests/test_curved.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
-| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245, W1.336, W1.349); tests in `tests/test_open_lines.py` |
+| `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); tests in `tests/test_ring_shut.py` |
+| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245, W1.336); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
@@ -1562,8 +1758,10 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, and of a void in a space, **built** (W1.265, W1.336); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
+| `bim/reader/job/door_openings.py` | inside doors drawn without a usual swing: two jambs and a sign, **built** (W1.328); tests in `tests/test_door_openings.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
+| `bim/reader/job/roof_lines.py`, `roof_sides.py`, `pitches.py`, `roof_offer.py` | [roofs](#roofs): lines, corners, pitch, what is offered, **built** (W1.330); tests in `tests/test_roof_reader.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`, `opening_sheet.py`, `opening_words.json` | step 6, windows and outside doors: the places in a held outside wall, whose tag it is, the size the schedule or a card prints, a page's words and rules, the words as data, **built** (W1.318, W1.325); tests in `tests/test_outside_openings.py` |

@@ -1,60 +1,106 @@
-"""The sheet's printed scale, read from its text (drawing reader, step 1). Plain code, no model.
-Flow doc: architecture/design/bim-reader.md; the paper size: bim-reader-job.md, "A printed scale holds for its paper".
+"""The scales a sheet prints, each with its id, its place and its own paper size. Plain code on words, no AI.
+Flow doc: architecture/design/bim-reader.md; which one is a drawing's, and its proof: bim-reader-job.md, "The scale of every drawing", and
+`bim/reader/job/scale_check.py`.
 
-A missing or unclear scale is a question, never a guess (AGENTS.md rule 4): `scale_of` returns None and says why.
+What is printed is what somebody says. It is never a drawing's scale by itself (AGENTS.md rule 4).
 """
 from __future__ import annotations
 
 import re
-from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
 
-SCALE_RE = re.compile(r"(?<![\d.])1\s*:\s*(\d{1,4})(?![\d.])")
-SCALES = {1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 1250, 2500}
+Pt = tuple[float, float]
+
+SCALES = {1, 2, 5, 10, 20, 25, 50, 75, 100, 125, 200, 250, 500, 1000, 1250, 2500}
 PAPER_MM = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}
 SAME_PAPER = 0.05                       # of each side: room for a trim or crop marks; the next A size is 41% bigger
+LABEL_MM = 40.0                         # a title block's "Scale" stands this near its "1/50"
+
+NUMBER = r"(\d{1,2},\d{3}|\d{1,4})"
+COLON = re.compile(rf"(?<![\d.])(?<!\d:)1\s*:\s*{NUMBER}(?![\d:]|[.,]\d|\s*[ap]\.?m\b)", re.IGNORECASE)
+OTHER = re.compile(rf"(?<![\d./\-])(?<!\d:)1\s*[/\-]\s*{NUMBER}(?![\d:]|[.,/\-]\d)")          # "1/50", "1-50": a scale only where the sheet says it is one
+MORE = re.compile(rf"\s*(?:/|,|&|\+|\band\b|\bor\b)\s*{NUMBER}(?![\d:]|[.,/]\d)", re.IGNORECASE)      # "1:50/100"
+SAYS = re.compile(r"\bscales?\b", re.IGNORECASE)
+LABEL = re.compile(r"(?:drawing\s+|dwg\s+)?scales?\b[^\d]*(?:A[0-4]\W*)?", re.IGNORECASE)
+FALLS = r"\b(?:(?:cross)?falls?|gradients?|slop(?:e|es|ing)|ramps?|pitch(?:ed)?)\b"
+FALL = re.compile(FALLS, re.IGNORECASE)
+IS_FALL = re.compile(rf"{FALLS}(?:\s+(?:of|at|to|max|min)\b\.?)*[\s:=]*1\s*[:/]|1\s*[:/]\s*\d+(?:\s+(?:max|min)\b\.?)?\s*{FALLS}", re.IGNORECASE)      # "falls to 1:50", "1:50 min fall"
+TITLE = re.compile(r"\b(?:plans?|sections?|elevations?|scales?)\b", re.IGNORECASE)
+TITLE_MM = 12.0                         # a drawing's title stands this near its scale
+AT_SIZE = re.compile(r"\(\s*(A[0-4])\s*\)|@\s*\(?\s*(?:iso\s*)?(A[0-4])(?![\w-])|\b(?:at|on)\s+(A[0-4])(?![\w-])|(?<=[/,&])\s*(A[0-4])(?![\w-])", re.IGNORECASE)
 SIZE_BOX = r"(?:(?:sheet|paper|page|original)\s+size\s*:?|\bsize\s*:)"
-PAPER_RE = re.compile(rf"(?:@|\b(?:scales?|1\s*:\s*\d{{1,4}})\s*:?\s*(?:at|on)\b|{SIZE_BOX})[\s(]*(A[0-4])(?![\w-]|[./]\d)|(?<![\w-])(A[0-4])\s+(?:sheet|paper)\b", re.IGNORECASE)
+PAPER_RE = re.compile(rf"(?:@|\b(?:scales?|1\s*[:/]\s*\d{{1,4}})\s*:?\s*(?:at|on)\b|{SIZE_BOX})[\s(]*(A[0-4])(?![\w-]|[./]\d)|(?<![\w-])(A[0-4])\s+(?:sheet|paper)\b", re.IGNORECASE)
 
 
-def scale_of(texts: list[str], page_scales: list[int] | None = None) -> tuple[int | None, str]:
-    """The sheet's scale from its text. Returns (scale, how). One scale printed: that one. Several: the one the
-    title block says ('Scale 1:50'), else None. None: a question, never a guess."""
-    found = [int(m.group(1)) for t in texts for m in SCALE_RE.finditer(t) if int(m.group(1)) in SCALES]
-    found += page_scales or []
-    if not found:
-        return None, "no scale printed"
-    c = Counter(found)
-    if len(c) == 1:
-        return found[0], f"printed 1:{found[0]}"
-    joined = " ".join(texts)
-    m = re.search(r"scale[^0-9]{0,15}1\s*:\s*(\d{1,4})", joined, re.IGNORECASE)
-    if m and int(m.group(1)) in SCALES:
-        return int(m.group(1)), f"title block 1:{m.group(1)} (also printed: {sorted(c)})"
-    return None, f"several scales printed: {sorted(c)}"
+@dataclass(frozen=True)
+class Printed:
+    """One scale as printed: "1:50 @ A1 / 1:100 @ A3" is two, each with its paper."""
+    id: str
+    scale: int
+    paper: str | None
+    at: Pt                              # paper mm, the page as displayed
+    titled: bool = True                 # beside the name of a drawing, a paper or the word "scale"; False: a bare "1:100", which may be a fall
+
+    def __str__(self) -> str:
+        return f"1:{self.scale}" + (f" @ {self.paper}" if self.paper else "")
 
 
-def paper_sizes(texts: list[str]) -> list[str]:
+def printed_scales(words: Sequence[tuple[str, Pt]]) -> list[Printed]:
+    """Every scale in the sheet's lines of text, each line with its middle. Not a date, a fraction, a time or a fall."""
+    labels = [at for t, at in words if LABEL.fullmatch(t.strip())]
+    titles = [at for t, at in words if TITLE.search(t)]
+    out: list[Printed] = []
+    for text, at in words:
+        said = bool(SAYS.search(text) or AT_SIZE.search(text)) or any(abs(at[0] - x) <= LABEL_MM and abs(at[1] - y) <= LABEL_MM / 2 for x, y in labels)
+        if FALL.search(text) and not SAYS.search(text) and (IS_FALL.search(text) or not TITLE.search(text)):       # "Pitched roof plan 1:100" is a title
+            continue
+        found = _in_line(text, said)
+        papers = [next(filter(None, m.groups())).upper() for m in AT_SIZE.finditer(text)]
+        if len(papers) != len(found):
+            papers = papers * len(found) if len(papers) == 1 else [None] * len(found)
+        titled = bool(AT_SIZE.search(text)) or any(abs(at[0] - x) <= LABEL_MM and abs(at[1] - y) <= TITLE_MM for x, y in titles)
+        out += [Printed(f"S{len(out) + i}", s, p, at, titled) for i, (s, p) in enumerate(zip(found, papers, strict=True), 1)]
+    return out
+
+
+def _in_line(text: str, said: bool) -> list[int]:
+    got: dict[int, int] = {}                                  # where it stands in the line: the scale
+    for rule in (COLON, OTHER) if said else (COLON,):
+        for m in rule.finditer(text):
+            got[m.start()], end = _number(m), m.end()
+            while (said or text[end:].lstrip().startswith("/")) and (more := MORE.match(text, end)):          # a comma may start other words
+                got[more.start(1)], end = _number(more), more.end()
+    return [got[k] for k in sorted(got) if got[k] in SCALES]
+
+
+def _number(m: re.Match) -> int:
+    return int(m.group(1).replace(",", ""))
+
+
+def paper_sizes(texts: Sequence[str]) -> list[str]:
     """The paper sizes the sheet prints: beside a scale or a size word, or alone on a line where the sheet has a "size:" box."""
     boxed = any(re.fullmatch(SIZE_BOX, t.strip(), re.IGNORECASE) for t in texts)
     return sorted({(a or b).upper() for a, b in PAPER_RE.findall(" ".join(texts))} | ({t.strip() for t in texts} & set(PAPER_MM) if boxed else set()))
 
 
-def page_scale(texts: list[str], page_mm: tuple[float, float], told: float | None = None) -> tuple[float | None, str]:
-    """The page's own scale, and how: `scale_of`, where the page is the paper it is printed for. `told`: the user's setting. None: a question.
-    Words after "; " are what a person must know of a scale that is used."""
-    (scale, how), sizes, sides = scale_of(texts), paper_sizes(texts), sorted(page_mm, reverse=True)
-    if scale is None:
-        return None, how
-    long, short = [p / q for p, q in zip(PAPER_MM[sizes[0]], sides, strict=True)] if len(sizes) == 1 else (1, 1)
+def on_paper(scale: float, paper: str, page_mm: tuple[float, float]) -> float | None:
+    """What a scale printed for `paper` is on this page: itself where the page is that size, else worked out. None: the page has another shape."""
+    long, short = [p / q for p, q in zip(PAPER_MM[paper], sorted(page_mm, reverse=True), strict=True)]
     if max(abs(long - 1), abs(short - 1)) <= SAME_PAPER:
-        if told and told != scale:
-            return None, f"The settings say 1:{told:g}, the sheet has {how}. Which one is it?"
-        return scale, how if len(sizes) == 1 else f"{how}; paper size not checked: {' and '.join(sizes) or 'none'} printed"
+        return scale
+    if abs(long / short - 1) > SAME_PAPER:
+        return None
+    return standard(scale * (long + short) / 2, 0.02) or round(scale * (long + short) / 2, 1)
+
+
+def standard(ratio: float, within: float) -> int | None:
+    """The usual scale this near the ratio."""
+    best = min(SCALES, key=lambda s: abs(ratio / s - 1))
+    return best if abs(ratio / best - 1) <= within else None
+
+
+def paper_name(page_mm: tuple[float, float]) -> str:
+    sides = sorted(page_mm, reverse=True)
     name = next((f"{n}, " for n, s in PAPER_MM.items() if all(abs(a / b - 1) <= SAME_PAPER for a, b in zip(s, sides, strict=True))), "")
-    both = "the scale is printed for {} paper, {} x {} mm, and this page is {}{:.0f} x {:.0f} mm".format(sizes[0], *PAPER_MM[sizes[0]], name, *sides)
-    real, shape = scale * (long + short) / 2, abs(long / short - 1) <= SAME_PAPER
-    real = next((s for s in sorted(SCALES) if abs(real - s) <= 0.02 * s), round(real, 1))
-    if told and (not shape or abs(told - real) <= 0.01 * real):        # a page of another shape: only the user can say
-        return told, f"{how}; measured at 1:{told:g} by the settings{'' if shape else ', paper size not checked'}: {both}"
-    ask = f"That makes it 1:{real:g}. Is it? Then give \"scale\": {real:g} in the settings" if shape else "The page's own scale cannot be worked out. Give it as \"scale\" in the settings"
-    return None, (f"The settings say 1:{told:g}, but the sheet has " if told else "") + f"{how}: {both}. {ask}, or give the {sizes[0]} sheet."
+    return "{}{:.0f} x {:.0f} mm".format(name, *sides)

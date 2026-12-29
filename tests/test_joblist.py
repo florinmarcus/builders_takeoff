@@ -782,6 +782,8 @@ def test_the_houses_scale_must_be_the_one_the_reading_was_measured_at(tmp_path: 
     assert notes() == [f"P-1, page 1 ({G}, {F}), scale from HOUSE.json; the reading keeps none to check it by"]      # no found.json: said, never silent, and once a sheet
     assert notes(50, "printed 1:50") == []
     assert notes(50, "printed 1:50; paper size not checked: none printed") == [f"P-1, page 1 ({G}, {F}), scale printed 1:50; paper size not checked: none printed"]
+    for how in ("printed 1:50; not checked by any dimension or scale bar", "printed 1:50, 1:50 by the scale bar; by the scale bar only: it stands away from the drawing"):
+        assert notes(50, how) == [f"P-1, page 1 ({G}, {F}), scale {how}"]                                # W1.335: a scale nobody proved
     with pytest.raises(SystemExit, match="1:50.*1:100"):
         notes(100, "printed 1:100")
 

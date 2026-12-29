@@ -1,8 +1,8 @@
 """Scratch (W1.232): a fresh AI session names what code cannot: what stands in a gap, a room's ceiling.
 
-    python proto/w1232/label.py CONFIG.json RUN_DIR gaps|rooms [--model opus] [--before RUN_DIR]
+    python proto/w1232/label.py CONFIG.json RUN_DIR names|gaps|rooms [--model opus] [--before RUN_DIR]
 
-`gaps` first, then build.py again, then `rooms`, then build.py. Ids and words only, never a number. words.json keeps,
+`names` before the first build.py (W1.337): what each text on the plan is the name of; once a reading, into names.json. Then `gaps`, then build.py again, then `rooms`, then build.py. Ids and words only, never a number. words.json keeps,
 beside each word, the place it was given for: build.py refuses a word whose id has moved. `--before`: after a look again
 (W1.242), a gap or a space that has not moved keeps the word it had, and only the others are asked about.
 """
@@ -18,8 +18,11 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "w1228"), str(Path(__file__).resolve().parents[2])]
+from find import page_texts, tiles
 from measure import text_lines
 from trace_walls import PROMPTS, ask, wrong
+
+from bim.reader.job.room_names import HOME, NONE, ROOM, UNSURE, asked
 
 GAPS = (PROMPTS / "gaps.v2.md").read_text()             # v1: up to W1.246, worded for one plan of B-002; v2: W1.249
 
@@ -75,14 +78,29 @@ def kept(run: Path | None, now: list[dict], what: str) -> dict:
     return {x["id"]: said[y["id"]] for x in now for y in old[what] if same(x, y) and y["id"] in said}
 
 
+def name_texts(cfg: dict, run: Path, model: str) -> None:
+    """What each text on the plan is the name of, by id: the pictures show where it stands, the list gives its words."""
+    (run / "pictures0").mkdir(exist_ok=True)                  # the plain drawing: no id of ours may cover a text
+    tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], run / "pictures0")
+    texts = asked(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
+    styles = {s: f"S{i}" for i, s in enumerate(dict.fromkeys(t.style for _, t in texts), 1)}
+    listed = "\n".join(f"- {i} {json.dumps(t.text, ensure_ascii=False)} at ({(t.box[0] + t.box[2]) * 5:.0f}, {(t.box[1] + t.box[3]) * 5:.0f}), {styles[t.style]}" for i, t in texts)
+    got = ask(run, (PROMPTS / "room_text.v1.md").read_text() + listed, model, "name_words",
+              lambda y: wrong(y.get("T", {}), (i for i, _ in texts), {ROOM, HOME, NONE, UNSURE}))["T"] if texts else {}
+    (run / "names.json").write_text(json.dumps([{"id": i, "text": t.text, "box": t.box, "said": got[i]} for i, t in texts], indent=1))
+    print(f"{len(texts)} texts asked about: { {w: list(got.values()).count(w) for w in (ROOM, HOME, NONE, UNSURE)} }")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("config", type=Path)
     ap.add_argument("run", type=Path)
-    ap.add_argument("what", choices=["gaps", "rooms"])
+    ap.add_argument("what", choices=["names", "gaps", "rooms"])
     ap.add_argument("--model", default="opus")
     ap.add_argument("--before", type=Path)
     a = ap.parse_args()
+    if a.what == "names":
+        return name_texts(json.loads(a.config.read_text()), a.run, a.model)
     left = json.loads((a.run / "gaps.json").read_text())
     k = json.loads((a.run / "found.json").read_text())["scale"] / 1000
     path = a.run / "words.json"

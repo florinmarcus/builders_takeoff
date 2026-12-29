@@ -22,7 +22,7 @@ from bim.reader.candidates import (
 )
 from bim.reader.finders import FINDERS
 from bim.reader.habits import REGISTRY, run_seam
-from bim.reader.scale import scale_of
+from bim.reader.job.scale_check import drawing_scale
 from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 
@@ -154,7 +154,10 @@ def main(config: Path, out: Path) -> None:
     page = pymupdf.open(plan)[n]
     show = displayed(page)
     vec = read_vectors(plan, n)
-    scale, how = scale_of(vec.texts)
+    known = drawing_scale(plan, n, cfg.get("plan_box_mm"), cfg.get("scale"), cfg.get("scale_id"))
+    scale, how = known.scale, known.how
+    if scale is None:
+        raise SystemExit(f"Stopped, nothing measured. {how}")
     d = Drawing(vec, scale, style_profile(vec, scale), read_pixels(plan))
     d, _, _ = run_seam("A", d, d, REGISTRY)
     found = [c for f in FINDERS for c in f.find(d)]

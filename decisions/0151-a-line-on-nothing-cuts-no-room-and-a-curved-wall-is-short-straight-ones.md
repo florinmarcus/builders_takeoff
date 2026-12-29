@@ -29,7 +29,7 @@ Until now only a printed area could take a line of ours away, and most sheets pr
 ## Not chosen
 
 - **An area printed for one side keeps the line** (W1.336's first form). It may be printed for a part of an open room; it does not build a wall.
-- **No width at all: no gap without a door parts a room.** It is Florin's rule too, but sliding doors are not found yet, and three houses have one in a 0.90 m gap (P612). Until then a line of 2 m or less stays.
+- **No width at all: no gap without a door parts a room.** It is Florin's rule too, but a sliding door is lost where a reading stops the wall at its opening, and three houses have one in a 0.90 m gap (P612). Until then a line of 2 m or less stays.
 - **Ask the AI "one room or two?"** Tried twice before and dropped (W1.251, W1.252).
 - **Any text, or any door swing, keeps the line.** The texts are door tags and notes, the swing is the room's own entrance: 7 of the 9 mended rooms would be cut again.
 - **A list of names or of houses** that decides what joins: each review of W1.251 found a text missing from such a list. Any text without a place keeps the line.

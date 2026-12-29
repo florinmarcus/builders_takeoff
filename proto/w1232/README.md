@@ -4,10 +4,11 @@ Every room and door result is run here. Its design page: [drawing reader, a whol
 Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#build-order), brief
 [W1.232](../../requirements/briefs/W1.232.md). No firm content here: paths and page names come from a config outside git.
 
-1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI. It stops with a question where the scale is printed for another paper
-   size than the page's; `"scale"` in the config then gives the page's own (W1.310, [the rule](../../architecture/design/bim-reader-job.md#page-scale)).
+1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI. It takes the plan's own scale, proved on its lines
+   where it can be; a lone printed scale, or one only a far-off scale bar says, is used and said to be not checked; else it stops with a question. The config answers: `"scale_id"` picks one of the printed scales, `"scale"` gives one (W1.335, [the rule](../../architecture/design/bim-reader-job.md#page-scale)).
 2. `trace_walls.py`: a fresh AI session says what each H is and traces the walls and piers the strips do not give whole (W1.242: each strip is
    shaded from end to end in `pictures1`). A strip it does not label is not offered; the run lists it. The prompts are in `prompts/`, one file a version; `trace_walls.v1.md` is the wording up to W1.241.
+   Then `label.py CONFIG RUN names` (W1.337): what each text on the plan is the name of, by id, once a reading, into `names.json`, with `prompts/room_text.v1.md`; the looks again copy it. Without it code reads the names alone.
 3. `build.py`: measures each trace on the page's drawn lines, each face on one line (W1.239, `bim/reader/job/faces.py`), settles pieces and traces (W1.237), offers the walls, finds the empty spaces, ends the open lines and marks the rooms that rest on one (W1.244, W1.245, `bim/reader/job/open_lines.py`), offers the
    rooms, runs the floor check. Writes every wall and room one by one (`answers.json`).
 4. `label.py`: a fresh AI session names each gap, then each room's ceiling, by id. `build.py` runs again after each.
@@ -17,7 +18,7 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    `RUN/again` stays the same reading without them. The gap prompt is now `prompts/gaps.v2.md`; v1 was worded for one plan.
 7. `doors.py` (W1.254): the inside doors, after the rooms. Its steps: [inside doors](../../architecture/design/bim-reader-job.md#inside-doors). A schedule's heading that code does not know is asked about once, by id, with `prompts/door_columns.v1.md`; the answer is `columns.json` (W1.316).
 8. `openings.py` (W1.318): the windows and outside doors, after the last `build.py`; needs the held outside walls only. [Its rules](../../architecture/design/bim-reader-job.md#outside-openings). Then once a job, also one of a single floor, `openings.py --storeys OUT OUT ...`: a tag on two floors' plans is a question, and so are, by name, the schedule's rows on no plan read (`job_questions`, the same in each file). A sheet with two plans needs `"other_plans_mm": [[x0, y0, x1, y1]]` in the config.
-9. `stairs.py` (W1.326): the stairs of one floor, by itself: no other step reads its result. `find` (the places, the pictures), `ask` (two blind looks a place), `measure`. Its config and its design: [stairs](../../architecture/design/bim-reader-job.md#stairs).
+9. `stairs.py` (W1.326): the stairs of one floor, by itself: no other step reads its result, and none may yet: it failed on new houses (W1.340). `find` (the places, the pictures), `ask` (two blind looks a place), `measure`. Its config and its design: [stairs](../../architecture/design/bim-reader-job.md#stairs).
 10. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
 
 `cases.py`: one small made-up case for each slip met on the real plan.

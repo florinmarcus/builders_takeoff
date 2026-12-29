@@ -97,7 +97,7 @@ every number, plus the ids left out and why. It is printed as "at least", never 
 | partition by type and status: length; area one side, gross and net; area of both faces, net | axis length; the mean face from `wall_areas`; face a plus face b | `int_wall.*`; 2.7.1; section 20 for framed ones |
 | lining by type: length; area gross and net | `length` x `height`; less the host's openings where they fall inside the lining | `wall_finish.stud_lining_finish`, `plasterboard_board`; 3.1.1; section 20 |
 | doors by leaf size, leaf, fire rating and status | a count. With no printed leaf size: by printed hole size; with neither, one size group, "not printed", its measured widths beside it. Still split by leaf, fire, status and storey | `int_door.*`; 2.8.1; section 24 |
-| floor and ceiling area by room | area inside the outline less inner loops, less [the holes](#a-hole-in-a-floor) in it (floor) or above it (ceiling); the printed area where the outline is missing or disagrees. Ceiling only when `flat`, its basis no better than that of what told us so; a stair or void has neither; the rest are listed | `floor_finish.*`; 3.2.1; section 28. `ceiling.*`, `false_ceiling.*`; 3.3.1, 3.3.2; sections 20, 28, 29, 30 |
+| floor and ceiling area by room | area inside the outline less inner loops, less [the holes](#a-hole-in-a-floor) in it (floor) or above it (ceiling); the printed area where the outline is missing, or is assumed and [the print is at most twice the outline](#a-print-larger-than-its-space). Ceiling only when `flat`, its basis no better than that of what told us so; a stair or void has neither; the rest are listed | `floor_finish.*`; 3.2.1; section 28. `ceiling.*`, `false_ceiling.*`; 3.3.1, 3.3.2; sections 20, 28, 29, 30 |
 | wall finish by room, split by what is behind it: lining, or wall by status (new, existing, not said) and inside or outside | each edge x the lower of the ceiling and its wall's or lining's head; above a low lining the strip is its host's; less openings on those edges up to that height. An existing wall whose height is missing is taken to reach the ceiling, `assumed`, with its question. Reveals not included, and said | `wall_finish.*`; 3.1.1; sections 28, 29 |
 | skirting by room | the same edges' length less the width of every opening that reaches the floor | `floor_finish.*_skirting_m`; 3.2.1; section 22 |
 
@@ -219,7 +219,7 @@ flowchart LR
 | `holes-overlap` | two holes of a storey share under 0.01 m2 | - | one hole read from two sheets |
 | `hole-under` | the storey below is held, of the same part, and its floor is lower (a level not read waits) | - | the storey above; the storey itself |
 
-A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it yet (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
+A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet: the stairs failed on new houses (W1.340, P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)
@@ -301,8 +301,13 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `room-hides-wall` | room | no held wall or lining body lies inside the outline without an edge naming it | two rooms offered as one across a partition |
 | `room-label` | room | `label_at` lies inside the outline; the label is in no other room; two names or none carry `names_question` | a WC's name in the corridor's outline |
 | `rooms-overlap` | room | two outlines share under 0.01 m2 | the same room twice |
-| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's) | 12.0 m2 measured, 15.2 printed: a wall missed |
+| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's; [where it is larger than the outline, only as assumed](#a-print-larger-than-its-space)) | 12.0 m2 measured, 15.2 printed: a wall missed |
 | `room-height` | room | 1.8 to 6.0 m, not over its storey's height | a 24.0 m ceiling (a scale or unit slip) |
+
+<a id="a-print-larger-than-its-space"></a>
+**A print larger than its space (W1.337).** Where the outline is assumed the floor is the printed area. If that is more than 5% larger than the outline, the
+floor's number is `assumed` and carries the outline's question. If it is more than twice the outline (`PRINT_MOST`), more than half of it lies elsewhere: the floor is
+then the outline's own area, assumed.
 
 After three refusals on `room-area` alone, the room is held with its outline `assumed` and a question that gives both
 areas. So its finishes are kept, marked. An area may be printed to another rule than ours: the first job's refusals are
