@@ -787,6 +787,15 @@ def test_the_first_sheet_warns_only_of_what_the_answers_left_open_and_the_questi
         q["cause"] for q in got["questions"]]
 
 
+def test_the_first_sheet_warns_of_a_room_that_was_lost(tmp_path: Path):
+    house, setting, saved = drawn_house(tmp_path)
+    a = {**d.ground(), "not_held": [{"id": "RG9", "what": "room", "names": ["Store"], "rule": "x", "message": "It lies over another."}]}
+    setting["storeys"][0]["readings"] = [[saved("lost.json", a), r[1]] for r in setting["storeys"][0]["readings"]]
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    warned = [w for q in json.loads((tmp_path / "out" / "list.json").read_text())["questions"] for w in q["warnings"]]      # what the first sheet prints
+    assert any(w.startswith("The totals of its storey may be too low.") and "Store" in w for w in warned)
+
+
 def test_a_failed_floor_check_stands_on_the_first_sheet_and_on_the_totals(tmp_path: Path):
     house, setting, saved = drawn_house(tmp_path)
     a = d.ground()
