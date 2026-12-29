@@ -17,7 +17,7 @@ Such a door lost its printed height, because the BIM model holds no door taller 
 ## Decision
 
 1. The assumed wall gives way: no height, no area, and one question a storey that names each such door with both heights.
-2. Printed is the hole's height, or else the leaf's. A hole's height we worked out from a leaf (50 mm more) is a guess too, and moves no wall that both sides speak for.
+2. Printed is the hole's height, or else the leaf's, also where the door has a question on it (its size is then held as `assumed`). A hole's height we worked out from a leaf (50 mm more) is a guess too, and moves no wall that both sides speak for.
 3. A wall whose own height is read on a sheet stays: two numbers read, and neither gives way by itself. The door is asked about, as before.
 
 ## Not chosen
@@ -27,4 +27,5 @@ Such a door lost its printed height, because the BIM model holds no door taller 
 
 ## Consequences
 
-A few walls that had an area have none until someone answers. Their doors come off the linings.
+- A doubted door whose printed hole is exactly its printed leaf and 50 mm looks like one we worked out, and goes by its leaf.
+- A few walls that had an area have none until someone answers. Their doors come off the linings.

@@ -295,9 +295,15 @@ def leaf_only(n, wall, place):
     return d.door(n, wall, place, hole_h=[2.09, "assumed"])
 
 
+def doubted(n, wall, place):
+    """Both heights are printed, 2.100 and 2.040 m, and the schedule leaves the door in doubt: the reader holds each as assumed."""
+    return d.door(n, wall, place, hole_h=[2.1, "assumed"], leaf_h=[2.04, "assumed"], doubts=["the schedule is not sure of it"])
+
+
 @pytest.mark.parametrize(("doors", "ceiling", "named"), [
     (DOOR, 2.08, ("D1", 2.1, 2.08)), (DOOR, 2.09, None),                                             # 10 mm is within what fits
     (d.doors(leaf_only(1, "P", (5.05, 3.0))), 2.02, ("D1", 2.04, 2.02)),                             # the printed leaf alone is taller
+    (d.doors(doubted(1, "P", (5.05, 3.0))), 2.0, ("D1", 2.1, 2.0)), (d.doors(doubted(1, "P", (5.05, 3.0))), 2.09, None),       # printed, with a question on it: printed still
     (d.doors(d.door(1, "P", (5.05, 3.0), mark=None)), 2.08, ("with no tag", 2.1, 2.08))])
 def test_a_wall_known_on_both_sides_waits_where_a_printed_door_is_taller_and_the_door_keeps_its_size(doors, ceiling, named):
     # P, 6.0 m, holds the door; U and V, 2.05 + 2.05 m, hold none and keep the ceiling's height

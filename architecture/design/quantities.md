@@ -151,7 +151,7 @@ flowchart TD
 - **One side known** (W1.364, [ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed): the rooms along one side all have one flat height, and a room on the other has none (a hall open above, a
   garage, a cupboard, a space with no name). The wall takes that height, assumed, with a question that names its group, both sides and the height. The room with none keeps no lining. A side known only in part is not known.
 - **A printed door is a better witness than an assumed wall** (W1.380, [ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed): a door more than 10 mm taller than the ceiling its wall would take shows that the wall goes higher. The wall
-  waits with no area, the door keeps its size and comes off the linings on both sides, and one question a storey names each such door. The hole's printed height counts, or else the printed leaf's. A hole's height we worked out (leaf and 50 mm) counts
+  waits with no area, the door keeps its size and comes off the linings on both sides, and one question a storey names each such door. The hole's printed height counts, or else the printed leaf's, also of a door with a question on it. A hole's height we worked out (leaf and 50 mm) counts
   only in a wall known on one side; in a wall known on both, that door loses its height, as before: neither number is printed. A wall whose own height is read on a sheet never waits for a door.
   A space found again [without a false wall](questions.md#a-wall-that-is-none) speaks with each of its parts: one that slopes or has another height makes the wall wait.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.

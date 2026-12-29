@@ -26,6 +26,7 @@ from bim.bimmodel import (
     WallIn,
 )
 from bim.bimmodel import geometry as g
+from bim.bimmodel.leaf import FRAME_M
 from bim.bimmodel import quantities as qty
 from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
@@ -351,9 +352,11 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
 
 
 def _door_high(d: dict, guess: bool) -> float:
-    """How high a door says its wall is at least: its hole's height, or else its leaf's, as printed. `guess`: a hole's height we worked out will do too. 0: it says nothing."""
-    read = [x for x in (d.get("hole_h"), d.get("leaf_h")) if x and x[0]]
-    return next((x[0] for x in read if x[1] != Basis.ASSUMED.value or guess), 0.0)
+    """How high a door says its wall is at least: its hole's height, or else its leaf's, as printed, also under a doubt (then its basis is `assumed`). `guess`: a hole's
+    height we worked out, the leaf's and the frame, will do too. 0: it says nothing."""
+    hole, leaf = ((d.get(k) or [None])[0] for k in ("hole_h", "leaf_h"))
+    worked_out = hole and leaf and d["hole_h"][1] == Basis.ASSUMED.value and abs(hole - leaf - FRAME_M) <= rules.EPS
+    return (leaf if worked_out and not guess else hole or leaf) or 0.0
 
 
 def _thick(w: dict) -> float:
