@@ -73,7 +73,7 @@ def closes(a: dict, st: str) -> dict:
     for w in a["walls"].values():
         r = m.add_wall(WallIn(storey=st, face_a=tuple(map(tuple, w["face_a"])), face_b=tuple(map(tuple, w["face_b"])),
                               external=w["external"], source=src, basis=Basis.SCALED, status="existing", height=none,
-                              own_wall=True))
+                              own_wall=True, grid_step=w.get("grid_step_m")))
         if not r.accepted:
             return {"closed": False, "why": f"a held wall was refused when offered again: {r.rule}"}
     r = m.close_storey(st)
