@@ -1,0 +1,67 @@
+{
+  "tree": "a3c135086f785e7e8be3f0dc7d9be38b9e11d402",
+  "head": "52a5b5743727f5c1bd11ed0b67f1d35b0979c1e8",
+  "base": "ef8f22911d51eca086a930164d90b6db914722cd",
+  "branch": "claude/bim-w1.310",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T06:24:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.310.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/scale.py",
+        "tests/test_bim_scale.py",
+        "tests/test_joblist.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.9,
+      "tokens": {
+        "input": 145365,
+        "output": 4346
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "decisions/0133-a-printed-scale-holds-for-its-paper.md",
+        "proto/w1232/README.md",
+        "proto/w1232/find.py",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.310.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.8,
+      "tokens": {
+        "input": 105926,
+        "output": 3442
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 55.8,
+  "tokens": {
+    "input": 251291,
+    "output": 7788
+  }
+}

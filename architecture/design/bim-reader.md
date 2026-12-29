@@ -51,7 +51,7 @@ Where the drawing reader sits in the top-down flow (job, page, drawing, BIM mode
 | Level | ADR 0094 says | Built today |
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
-| Page | code finds the drawing boxes and their scales | scale from the sheet's text; one drawing per sheet assumed |
+| Page | code finds the drawing boxes and their scales | scale from the sheet's text, checked against the page's paper size in the rough rooms reading only ([the rule](bim-reader-job.md#page-scale), W1.310; the other ways: P369); one drawing per sheet assumed |
 | Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls: four finders, the AI's labels; inside doors and room names, by the rough rooms reading |
 | BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | yes: every wall, room and inside door is offered to the BIM model validator ([bim model](bim-model.md)); no IFC file is written from it yet (P221) |
 
@@ -190,7 +190,7 @@ Rules, fixed before the code (17 Dec):
 | Rule | Value | Why |
 |---|---|---|
 | Lines | every straight line of the page, from `l`, `re` and `qu` path items, in paper mm (a curve is flattened into lines by the printer) | the PDF holds vectors |
-| Scale | from the sheet's text (`bim.reader.scale.scale_of`); none or unclear: the drawing stops, a question | rule 4: no guessed scale |
+| Scale | from the sheet's text (`bim.reader.scale.scale_of`); none or unclear: the drawing stops, a question. Whether the page is the paper that scale is printed for: `page_scale` in the same file, not called here yet (P369) | rule 4: no guessed scale |
 | The drawing stops | no scale ("no scale on the drawing"), no title ("no drawing title": never a made-up name), no hatched wall or none on the outer hull ("no external walls found"): one question for the storey, the trace written, nothing offered | rule 4; code guidelines: no silent defaults |
 | Hatched shape | a closed 4-sided outline (a rectangle, corners square within 0.5 degrees) holding 3 or more lines at 45 or 135 degrees (within 2 degrees) whose ends lie inside it (within 0.1 paper mm) | walls are hatched, never filled ([drawing survey](drawing-survey.md)) |
 | One wall | hatched shapes parallel (0.5 degrees) whose two long sides lie on the same two lines (within 10 mm): one wall from the first shape's start to the last's end | a wall is cut into pieces by its openings |

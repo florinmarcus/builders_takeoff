@@ -162,6 +162,8 @@ Which questions, in what order, and what an answer does: [questions.md](question
 | `split` | one line; or two rooms, parted by a straight line from a corner; an area printed for the whole is checked against their sum |
 | `ceiling` | flat; or sloping: its area is a question |
 
+- **The scale** in HOUSE.json must be the one each reading was measured at, or no list is made. A scale taken from the user's setting, or a paper size
+  nothing could check, stands on the first sheet ([the rule](bim-reader-job.md#page-scale)).
 - An answer goes into an answers file, never the list; one command makes all again: `proto/w1272/house.py HOUSE.json OUT ANSWERS.json`.
 - A name that two rooms have stops the run, as does an unknown storey.
 - One that changes nothing says so. Kept outside git: the answer and its date. **Never who.**
