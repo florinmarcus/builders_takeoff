@@ -17,16 +17,19 @@ def dim(x):
 
 
 def wall(p, q, t=0.3, storey="00", **more):
-    """A wall on the middle line p to q, its ends mitred square."""
+    """A wall on the middle line p to q, the outside on its right, its ends mitred for a corner that turns left."""
     ux, uy = ((q[0] - p[0]) / math.dist(p, q), (q[1] - p[1]) / math.dist(p, q))
-    h, nx, ny = t / 2, -uy, ux
+    h, nx, ny = t / 2, uy, -ux
     a = ((p[0] - ux * h + nx * h, p[1] - uy * h + ny * h), (q[0] + ux * h + nx * h, q[1] + uy * h + ny * h))
     b = ((p[0] + ux * h - nx * h, p[1] + uy * h - ny * h), (q[0] - ux * h - nx * h, q[1] - uy * h - ny * h))
     return WallIn(storey=storey, face_a=a, face_b=b, external=True, source=SRC, basis=Basis.SCALED, **more)
 
 
 def ring(points, storey="00", **more):
-    return [wall(p, points[(i + 1) % len(points)], storey=storey, **more) for i, p in enumerate(points)]
+    """The walls of a ring; one given clockwise has each wall drawn the other way, so that the outside stays on its right."""
+    pairs = [(p, points[(i + 1) % len(points)]) for i, p in enumerate(points)]
+    left = sum(p[0] * q[1] - p[1] * q[0] for p, q in pairs) > 0
+    return [wall(p, q, storey=storey, **more) if left else wall(q, p, storey=storey, **more) for p, q in pairs]
 
 
 def model_of(*walls, storeys=(("00", 0.0, 2.7),), close=True):
@@ -106,7 +109,7 @@ def test_a_gable_is_left_out_with_its_length_and_place():
     got = qty.outer_wall_areas(model_of(*walls), "00")
     assert [(x.id, x.why) for x in got.gross.left_out] == [("W2", "a gable: no rectangle; 8.00 m of wall under it")]
     assert got.gross.total.number == pytest.approx(28 * 2.7)
-    assert sorted(got.walls[1].face) == pytest.approx([(9.85, -0.15), (9.85, 7.85)])
+    assert [c for p in sorted(got.walls[1].face) for c in p] == pytest.approx([9.85, -0.15, 9.85, 7.85])
 
 
 def opening(wid, offset, width, height, sill=0.0, kind="window"):

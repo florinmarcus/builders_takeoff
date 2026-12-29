@@ -768,6 +768,7 @@ every refusal, and stable ids.
 | `wall-foot`, a wall's foot below the floor level, a garage door below the floor (a made-up 6 m garage wall), the face from foot to head; a storey added below afterwards, with a foot given or missing | `test_foot_` |
 | `thickness-judged` | `test_judged_` |
 | quantities: face areas, centre line, outer girth | `test_quantity_` |
+| the outer face of a closed floor (W1.331) | `tests/test_outer_face.py` |
 | parts of a building: `parts-apart`, `floor-levels`, a stack for each part, one floor closed across parts (a 10 x 8 m two-storey block with a 4 x 3 m wing 3.1 m high) | `test_parts_` |
 | `lining-is-wall` across parts, at the close, walls added in either order | `test_lining_is_wall_is_judged_across_parts` |
 | openings: `wall-unknown`, `size-judged`, `arched-head`, `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`; net wall areas and opening totals by hand on the block and wing, openings on both storeys; an opening on a face longer than the axis (a made-up bay face, a door near a corner, a wall cut the same way at both ends) | `test_opening_` |
