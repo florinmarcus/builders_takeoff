@@ -239,6 +239,19 @@ def test_an_open_line_along_a_wall_names_the_wall_and_stays_open_past_it():
     assert offer(model, q, told).accepted
 
 
+def test_an_edge_with_no_length_goes_and_the_room_is_taken():
+    """Two walls' corners rounded to the grid leave a scrap, which `room-closed` refuses with the whole room."""
+    model, q = held(*ring(2, 2))
+    region, = empty_regions(model.walls.values(), [])
+    loop, = region.loops
+    scrap = replace(loop[1], end=loop[1].start)
+    broken = (loop[0], scrap, *loop[1:])
+    assert offer(model, q, (broken,)).rule == "room-closed"
+    mended = along_walls((broken,), list(model.walls.values()))
+    assert mended == (loop,)
+    assert offer(model, q, mended).accepted
+
+
 def test_edges_that_lie_along_no_wall_are_left_as_they_are():
     model, _ = held(*ring(3, 3), NIB)
     walls = list(model.walls.values())

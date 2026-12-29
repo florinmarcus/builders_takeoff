@@ -61,6 +61,22 @@ def test_an_opening_in_the_curved_wall_is_no_end_of_it():
     assert math.dist(got.walls[0][0][0], got.walls[-1][0][1]) == pytest.approx(math.dist(on(2.5, 0), on(2.5, 90)), abs=0.1)
 
 
+@pytest.mark.parametrize("a0", [5, 230])
+def test_a_wall_round_three_quarters_of_a_circle_stops_where_its_arcs_do(a0):
+    """Past the far side of the circle from the trace the angles wrap round: no wall is held over the open quarter."""
+    drawn = [*arc(2.5, 0, 270), *arc(2.7, 0, 270)]
+    got, = curved({"T1": trace(2.5, 0.2, a0, a0 + 35)}, drawn, SCALE)
+    ends = sorted([got.walls[0][0][0], got.walls[-1][0][1]])
+    for end, want in zip(ends, sorted([on(2.5, 0), on(2.5, 270)]), strict=True):
+        assert end == pytest.approx(want, abs=0.02)
+    assert sum(g.length(a) for a, _ in got.walls) * SCALE / 1000 == pytest.approx(2.5 * math.pi * 1.5, rel=0.01)
+
+
+def test_a_wall_all_round_a_circle_goes_round_once():
+    got, = curved({"T1": trace(2.5, 0.2, 5, 40)}, [*arc(2.5, 0, 360), *arc(2.7, 0, 360)], SCALE)
+    assert sum(g.length(a) for a, _ in got.walls) * SCALE / 1000 == pytest.approx(5 * math.pi, rel=0.01)
+
+
 @pytest.mark.parametrize(("drawn", "why"), [
     ([], "nothing drawn"),
     (arc(2.5, 0, 90), "one arc is no wall"),

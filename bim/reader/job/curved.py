@@ -133,18 +133,26 @@ class _Arcs:
         return [sum(x) / len(x) for x in out]
 
     def cover(self, r: float, at: float, gap: float = 0.0) -> list[Span]:
-        """The angles drawn at this radius, from `at` on; holes up to `gap` mm long are no holes."""
-        return _union((self.span(s, at) for q, s in self.on if abs(q - r) <= self.join), gap / r)
+        """The angles drawn at this radius, from `at` on; holes up to `gap` mm long are no holes. Each piece is there once more a whole
+        turn before and after, so that an arc runs on past the far side of the circle."""
+        spans = [self.span(s, at) for q, s in self.on if abs(q - r) <= self.join]
+        return _union(((a + turn, b + turn) for turn in (-2 * math.pi, 0.0, 2 * math.pi) for a, b in spans), gap / r)
 
     def angle(self, p: Pt) -> float:
         return math.atan2(p[1] - self.centre[1], p[0] - self.centre[0])
 
     def span(self, s: Line, at: float) -> Span:
-        a, b = ((self.angle(p) - at + math.pi) % (2 * math.pi) - math.pi for p in s)
+        """The short way round from end to end."""
+        a = _turned(self.angle(s[0]) - at)
+        b = a + _turned(self.angle(s[1]) - self.angle(s[0]))
         return (min(a, b), max(a, b))
 
     def point(self, r: float, angle: float) -> Pt:
         return (self.centre[0] + r * math.cos(angle), self.centre[1] + r * math.sin(angle))
+
+
+def _turned(angle: float) -> float:
+    return (angle + math.pi) % (2 * math.pi) - math.pi
 
 
 def _pairs(c: Pt, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[_Pair]:
@@ -181,7 +189,7 @@ def _beside(face: Line, arcs: _Arcs) -> list[tuple[float, float]]:
 
 def _pieces(pair: _Pair, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> tuple[tuple[Line, Line], ...]:
     """The wall from end to end of what both arcs draw beside the traces, over the openings between them, cut into equal straight pieces."""
-    at = arcs.angle(g.midpoint(*traces[pair.traces[0]][0]))  # angles are counted from the first trace, so that none wraps round
+    at = arcs.angle(g.midpoint(*traces[pair.traces[0]][0]))  # angles are counted from the first trace
     ra, rb = pair.radii
     x, y = (arcs.cover(r, at, END_MM) for r in pair.radii)
     both = [(max(a, c), min(b, d)) for a, b in x for c, d in y if min(b, d) > max(a, c)]
@@ -190,6 +198,8 @@ def _pieces(pair: _Pair, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], m
     if not on:
         return ()
     s0, s1 = min(s[0] for s in on), max(s[1] for s in on)
+    if s1 - s0 >= 2 * math.pi - 1e-6:                         # all the way round: once
+        s0, s1 = -math.pi, math.pi
     n = max(1, math.ceil((s1 - s0) / (2 * math.acos(1 - SAG_M * mm / max(ra, rb)))))
     cuts = [at + s0 + (s1 - s0) * k / n for k in range(n + 1)]
     return tuple(((arcs.point(ra, p), arcs.point(ra, q)), (arcs.point(rb, p), arcs.point(rb, q))) for p, q in pairwise(cuts))
@@ -220,8 +230,12 @@ def _turn(s: Line, t: Line) -> float:
 
 
 def _circle(pts: Sequence[Pt]) -> Pt | None:
-    """The centre of the circle through the first, the middle and the last point, when all the others lie on it."""
-    p, d, e = pts[0], g.sub(pts[len(pts) // 2], pts[0]), g.sub(pts[-1], pts[0])
+    """The centre of the circle through the first, the middle and the last point, when all the others lie on it. Drawn all the way round, or
+    nearly, the last is back at the first: then through the points a third and two thirds along."""
+    p, q, r = pts[0], pts[len(pts) // 2], pts[-1]
+    if 2 * math.dist(p, r) < math.dist(p, q):
+        q, r = pts[len(pts) // 3], pts[2 * len(pts) // 3]
+    d, e = g.sub(q, p), g.sub(r, p)
     k = 2 * g.cross(d, e)
     if abs(k) < 1e-9:
         return None
