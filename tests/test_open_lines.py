@@ -12,11 +12,11 @@ from bim.bimmodel.regions import ClosingLine, Pier, empty_regions, free_ends, re
 from bim.reader.job.doors import Swing
 from bim.reader.job.open_lines import (
     Printed,
+    Seen,
     Split,
     along_walls,
     not_held,
     open_lines,
-    sign_at,
     splits,
 )
 
@@ -166,46 +166,64 @@ def test_an_open_line_across_two_spaces_parts_each_by_the_opening_it_has_there(o
     assert sorted(areas(done)) == [2.85, 12.0]
 
 
+def faces(x0, x1, y0, y1):
+    return (((x0, y0), (x1, y0)), ((x0, y1), (x1, y1))) if x1 - x0 > y1 - y0 else (((x0, y0), (x0, y1)), ((x1, y0), (x1, y1)))
+
+
+def shuts(hinge, shut, r=0.8):
+    return Swing(hinge, r, (shut, (hinge[0], hinge[1] + r)), ())
+
+
 @pytest.mark.parametrize("names", [((2, 0.5, 4.61), (2, 2.5, 4.3)), ((2, 0.5, None),)])
-def test_a_line_with_a_sign_of_a_wall_on_it_stays_and_is_named(names):
-    """W1.349: over 2 m and called open; or beside a space with no name. Something the reader saw there is no wall held."""
+@pytest.mark.parametrize(("signs", "why"), [
+    (Seen({"L1": faces(1, 2, 1.45, 1.65)}, (), 0.08), "L1"),                         # a wall along the line
+    (Seen({"L1": faces(1.5, 2.9, 1.7, 1.8), "L2": faces(1.4, 1.5, 0, 3)}, (), 0.08), "L2"),     # one that crosses it from wall to wall
+    (Seen({}, (shuts((1, 1.5), (1.8, 1.5)),), 0.08), "a door")])
+def test_a_line_with_a_wall_seen_or_a_door_on_it_stays_and_is_named(names, signs, why):
+    """W1.349: over 2 m and called open; or beside a space with no name."""
     model, _ = held(*ring(3, 3), (0, 0.9, 1.5, 1.6))
-    walls, lines = list(model.walls.values()), opened(model)
-    done = open_lines(walls, lines, (), print_at(*names), seen=lambda s: "a wall was traced there")
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at(*names), seen=signs)
     assert areas(done) == [4.61, 4.3] and done.gone == ()
-    assert [(k.line.id, k.why) for k in done.kept] == [("G1", "a wall was traced there")]
-    assert open_lines(walls, lines, (), print_at(*names), seen=lambda s: None).kept == ()
+    kept, = done.kept
+    assert (kept.line.id, kept.sides) == ("G1", (0, 1)) and why in kept.why
+
+
+@pytest.mark.parametrize("signs", [
+    Seen({"L1": faces(1, 2, 1.8, 1.9)}, (), 0.08),                                   # a wall beside the line
+    Seen({"L1": faces(1.5, 1.6, 1.55, 2.6)}, (), 0.08),                              # it stands on the line and ends free: F-005's landing
+    Seen({}, (shuts((1, 1.5), (1, 0.7)), shuts((1, 0.9), (1.8, 0.9))), 0.08)])       # doors that shut another way, or elsewhere
+def test_a_wall_or_a_door_that_parts_nothing_there_is_no_sign(signs):
+    model, _ = held(*ring(3, 3), (0, 0.9, 1.5, 1.6))
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 4.61), (2, 2.5, 4.3)), seen=signs)
+    assert areas(done) == [8.91] and done.kept == ()
+
+
+@pytest.mark.parametrize("seen", [True, False])
+def test_two_rooms_and_the_hall_below_them_whose_wall_was_refused_do_not_become_one(seen):
+    """P-011's ground floor: the wall between the rooms and the hall was seen and refused, so the ends of the wall between the rooms and of a stub look on
+    across the hall. The refused wall stands at the ends of both lines, square to them, and lies along neither."""
+    model, _ = held(*ring(6, 6), (3, 3.1, 3.65, 6), (0, 1.0, 3.5, 3.65))
+    walls = list(model.walls.values())
+    lines = [ClosingLine((3.05, 3.65), (3.05, 0), "open", "G2")]
+    names = print_at((1.5, 5, None), (4.5, 5, 17.3), (1.5, 1, None))
+    done = open_lines(walls, lines, (), names, seen=Seen({
+        "L1": (((1.0, 3.65), (6, 3.65)), ((1.0, 3.507), (6, 3.49)))} if seen else {}, (), 0.08))
+    assert len(done.regions) == (2 if seen else 1) and len(done.kept) == seen
 
 
 def test_two_spaces_with_a_sign_on_one_of_their_lines_stay_two():
-    """Two ways round a wall that stands free, each over 2 m; a sign on one of them."""
+    """Two ways round a wall that stands free, each over 2 m; a door on one of them."""
     model, _ = held(*ring(7, 3), (3.0, 4.0, 1.5, 1.6))
-    walls, lines = list(model.walls.values()), opened(model)
-    assert len(lines) == 2
-    left = open_lines(walls, lines, (), print_at((2, 0.5, None), (2, 2.5, None)), seen=lambda s: "a door" if s[0][0] < 3.5 and s[1][0] < 3.5 else None)
-    assert len(left.regions) == 2 and len(left.kept) == 1
-    assert len(open_lines(walls, lines, (), print_at((2, 0.5, None), (2, 2.5, None))).regions) == 1
-
-
-@pytest.mark.parametrize(("body", "there"), [
-    (((1, 1.45), (2, 1.45), (2, 1.65), (1, 1.65)), True),            # along it
-    (((2, 1.0), (2.1, 1.0), (2.1, 2.0), (2, 2.0)), True),            # across it
-    (((3.05, 0), (3.2, 0), (3.2, 3), (3.05, 3)), True),              # where it ends
-    (((1, 1.8), (2, 1.8), (2, 1.9), (1, 1.9)), False)])              # beside it
-def test_a_wall_seen_and_not_held_is_a_sign_where_the_line_meets_it(body, there):
-    assert (sign_at(((0.9, 1.55), (3, 1.55)), {"L1": body}, (), 0.08) is not None) is there
+    walls, lines, names = list(model.walls.values()), opened(model), print_at((2, 0.5, None), (2, 2.5, None))
+    left = open_lines(walls, lines, (), names, seen=Seen({}, (shuts((1, 1.5), (1.8, 1.5)),), 0.08))
+    assert len(lines) == 2 and len(left.regions) == 2 and len(left.kept) == 1
+    assert len(open_lines(walls, lines, (), names).regions) == 1
 
 
 def test_a_wall_seen_twice_is_no_wall_that_is_not_held():
     model, _ = held((0, 3, 1.5, 1.6))
-    faces = {"double": (((0.1, 1.49), (3.1, 1.49)), ((0.1, 1.61), (3.1, 1.61))), "runs on": (((2.5, 1.5), (5, 1.5)), ((2.5, 1.6), (5, 1.6)))}
-    assert list(not_held(faces, list(model.walls.values()))) == ["runs on"]
-
-
-@pytest.mark.parametrize(("hinge", "shut", "there"), [((1, 1.5), (1.8, 1.5), True), ((1, 1.5), (1, 0.7), False), ((1, 0.9), (1.8, 0.9), False)])
-def test_a_door_that_shuts_along_the_line_is_a_sign(hinge, shut, there):
-    leaf = Swing(hinge, 0.8, (shut, (hinge[0], hinge[1] + 0.8)), ())
-    assert (sign_at(((0.9, 1.55), (3, 1.55)), {}, [leaf], 0.08) is not None) is there
+    seen = {"double": faces(0.1, 3.1, 1.49, 1.61), "runs on": faces(2.5, 5, 1.5, 1.6)}
+    assert list(not_held(seen, list(model.walls.values()))) == ["runs on"]
 
 
 def test_an_open_space_never_runs_out_through_a_missing_wall():

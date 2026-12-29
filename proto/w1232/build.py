@@ -50,10 +50,10 @@ from bim.reader.job.left_open import left_open
 from bim.reader.job.open_lines import not_held as walls_not_held
 from bim.reader.job.open_lines import (
     Printed,
+    Seen,
     along_walls,
     fits,
     open_lines,
-    sign_at,
     splits,
 )
 from bim.reader.job.ring import shut as shut_ring
@@ -397,9 +397,10 @@ def main(config: Path, run: Path) -> None:
     # W1.349: but it stays, and is asked about, where a wall was seen that is not held, or a door is drawn
     drawn = sheet.lines(found["scale"])
     leaves = swings(drawn)
-    unheld = walls_not_held({**{i: (w.face_a, w.face_b) for i, w in refused}, **{
+    as_read = {s.id: (s.face_a, s.face_b) for s in settled}        # before any end was moved
+    unheld = walls_not_held({**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused}, **{
         t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}, list(walls.values()))
-    opened = open_lines(list(walls.values()), closing, piers, says, screens, lambda s: sign_at(s, unheld, leaves, END_MM * k))
+    opened = open_lines(list(walls.values()), closing, piers, says, screens, Seen(unheld, leaves, END_MM * k))
     regions = opened.regions
     outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
     # W1.337: a text the AI cannot tell is the name, with a question, of a space that prints no other

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Basis, Edge, Line, Pt, Wall
@@ -51,6 +51,15 @@ class Split:
 
 
 @dataclass(frozen=True)
+class Seen:
+    """What the reading saw and the BIM model does not hold: walls, each by its two faces, face b running as face a does; the doors' curves; and how `near`,
+    in metres, a place of a wall seen is known."""
+    walls: Mapping[str, tuple[Line, Line]] = field(default_factory=dict)
+    doors: Sequence[Swing] = ()
+    near: float = 0.0
+
+
+@dataclass(frozen=True)
 class Kept:
     """A line that would go, but for a sign of a wall or a door on it. `sides`: the two spaces, by place in the list; `why`: the sign."""
     line: ClosingLine
@@ -69,9 +78,10 @@ class Opened:
 
 def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Sequence[Pier],
                printed: Callable[[Region], Printed], standing: Sequence[ClosingLine] = (),
-               seen: Callable[[Line], str | None] = lambda _: None) -> Opened:
+               seen: Seen | None = None) -> Opened:
     """The spaces between the walls, once each line of ours that cuts a room is taken away there. `lines`: drawn by code from a wall's
-    end; `standing`: those that something on the paper stands for, never taken. `seen`: the sign of a wall or a door on a stretch, if any.
+    end; `standing`: those that something on the paper stands for, never taken. `seen`: signs that
+    a line stands where a wall or a door is (W1.349).
     First what the sheet proves: the room alone does not fit its printed area, it and a nameless piece together do, and neither has
     another it would fit with. Then what no print settles (W1.336, W1.349): `_loose`."""
     lines, standing, gone, joined = list(lines), list(standing), [], []
@@ -89,7 +99,7 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
         proven, kept = sure is not None, []
         if sure is None:
-            sure, kept = _loose(regions, said, walls, lines, seen)
+            sure, kept = _loose(regions, said, walls, lines, standing, piers, seen or Seen())
         if sure is None:
             return Opened(tuple(regions), tuple(gone), tuple(joined), tuple(kept))
         cut = [s for _, s in _shared(regions[sure[0]], regions[sure[1]], lines)]
@@ -102,7 +112,7 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
 
 
 def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[Wall], lines: Sequence[ClosingLine],
-           seen: Callable[[Line], str | None]) -> tuple[tuple[int, int] | None, list[Kept]]:
+           standing: Sequence[ClosingLine], piers: Sequence[Pier], seen: Seen) -> tuple[tuple[int, int] | None, list[Kept]]:
     """Two spaces with nothing between them but a line of ours that closes no opening in a wall; and the lines that part two such spaces only
     because a wall or a door was seen on one of them (W1.349). Where the AI calls it open and what the two share of it is wider than any
     door, it never parts them, whatever is printed on either side (W1.349): a space ends at walls. Any other line goes only where no area
@@ -118,27 +128,67 @@ def _loose(regions: Sequence[Region], said: Sequence[Printed], walls: Sequence[W
             n in pair and short & set(pair) - {n} for n in nameless for pair in beside)
         if not free and not any(c.kind == "open" and math.dist(*s) > DOORS_M + FIT_M for c, s in shared):
             continue
-        signs = [Kept(c, (i, k), why) for c, s in shared if (why := seen(s))]
+        cut = [s for _, s in _shared(regions[i], regions[k], lines)]
+        left = [piece for c in lines for piece in _without(c, cut)]
+
+        def without(more: Sequence[Pier], left=left) -> list[Region]:
+            return empty_regions(walls, [*left, *standing], [*piers, *more])
+        signs = [Kept(c, (i, k), why) for c, s in shared if (why := _sign((i, k), s, regions, seen, without))]
         if not signs:
             return (i, k), []
         kept += signs
     return None, kept
 
 
-def sign_at(stretch: Line, walls: Mapping[str, Sequence[Pt]], doors: Sequence[Swing], near: float) -> str | None:
-    """The sign on this stretch that something parts its two sides: one of these `walls`, seen and not held, each with its corners, lies on
-    it, crosses it or stands at its end, within `near`; or a door's leaf shuts along it."""
-    for i, body in walls.items():
-        if g.point_in(g.midpoint(*stretch), [body]) or min(g.segment_distance(stretch, (p, body[(n + 1) % len(body)])) for n, p in enumerate(body)) <= near:
-            return f"{i}, a wall the reading saw, stands there and is not held"
+def _sign(pair: tuple[int, int], stretch: Line, regions: Sequence[Region], seen: Seen, without: Callable[[Sequence[Pier]], list[Region]]) -> str | None:
+    """The sign on this stretch that something parts its two sides: a wall seen and not held that lies along it, or that meets it and would
+    part the two, once joined, if it stood; or a door's leaf that shuts along it. `without`: the spaces with these two joined, and more
+    bodies among them. A wall that meets the line and ends free parts nothing: that is no sign."""
+    for i, (a, b) in seen.walls.items():
+        middle = g.midpoint(a[0], b[0]), g.midpoint(a[1], b[1])
+        body = [*a, *b[::-1]]
+        n = g.length(stretch)
+        on = [t for t in ((m + 0.5) / LOOKS for m in range(LOOKS)) if _off(_point(stretch, n * t), body) <= seen.near]
+        if on and g.angle_between_deg(stretch, middle) <= ALONG_DEG and len(on) * n / LOOKS > 2 * seen.near:
+            return f"{i}, a wall the reading saw, lies there and is not held"
+        if _off_line(stretch, body) <= seen.near and _parts(pair, regions, _longer(a, b, seen.near), seen.near, without):
+            return f"{i}, a wall the reading saw, ends or crosses there, parts this space and is not held"
     if any(g.angle_between_deg(stretch, (d.hinge, shut)) <= ALONG_DEG and max(g.distance_to_segment(p, stretch) for p in (d.hinge, shut)) <= DOOR_OFF_M
-           for d in doors for shut in d.ends):
+           for d in seen.doors for shut in d.ends):
         return "a door is drawn that shuts there"
     return None
 
 
-def not_held(seen: Mapping[str, tuple[Line, Line]], held: Sequence[Wall]) -> dict[str, tuple[Pt, ...]]:
-    """The corners of the walls `seen`, each by its two faces, that are not in the BIM model; one that lies for half its length or more in walls
+def _parts(pair: tuple[int, int], regions: Sequence[Region], body: tuple[Pt, ...], near: float, without: Callable[[Sequence[Pier]], list[Region]]) -> bool:
+    """Does the space these two make fall apart, if this wall stood in it? What is thinner than `near` is a slit beside a wall, no space."""
+    inside = _middle(regions[pair[0]])
+    whole = next((r for r in without(()) if g.point_in(inside, r.points)), None)
+    if whole is None:
+        return False
+    pieces = [r for r in without((Pier("seen", body),)) if 2 * r.area > near * sum(g.length((e.start, e.end)) for loop in r.loops for e in loop)]
+    return sum(g.point_in(_middle(r), whole.points) for r in pieces) > 1
+
+
+def _middle(r: Region) -> Pt:
+    return g.area_where([r.points], all)[1]
+
+
+def _longer(a: Line, b: Line, by: float) -> tuple[Pt, ...]:
+    """The corners of a wall run on at both ends: where a wall seen ends is known no better."""
+    a, b = ((_point(f, -by), _point(f, g.length(f) + by)) for f in (a, b))
+    return (*a, *b[::-1])
+
+
+def _off(p: Pt, body: Sequence[Pt]) -> float:
+    return 0.0 if g.point_in(p, [body]) else min(g.distance_to_segment(p, (q, body[(n + 1) % len(body)])) for n, q in enumerate(body))
+
+
+def _off_line(s: Line, body: Sequence[Pt]) -> float:
+    return min(_off(g.midpoint(*s), body), *(g.segment_distance(s, (q, body[(n + 1) % len(body)])) for n, q in enumerate(body)))
+
+
+def not_held(seen: Mapping[str, tuple[Line, Line]], held: Sequence[Wall]) -> dict[str, tuple[Line, Line]]:
+    """The walls `seen`, each by its two faces, that are not in the BIM model; one that lies for half its length or more in walls
     that are held is one of those, seen twice, and no wall of its own."""
     bodies = [[(*w.face_a, *w.face_b[::-1])] for w in held]
     out = {}
@@ -146,7 +196,7 @@ def not_held(seen: Mapping[str, tuple[Line, Line]], held: Sequence[Wall]) -> dic
         middle = g.midpoint(a[0], b[0]), g.midpoint(a[1], b[1])
         looks = [_point(middle, g.length(middle) * (n + 0.5) / LOOKS) for n in range(LOOKS)]
         if 2 * sum(any(g.point_in(p, body) for body in bodies) for p in looks) < LOOKS:
-            out[i] = (*a, *b[::-1])
+            out[i] = a, b
     return out
 
 
@@ -286,4 +336,4 @@ def _point(line: Line, t: float) -> Pt:
     return (line[0][0] + d[0] / n * t, line[0][1] + d[1] / n * t)
 
 
-__all__ = ["DOORS_M", "across", "Kept", "Opened", "Printed", "Split", "along_walls", "in_a_wall", "not_held", "open_lines", "sign_at", "splits"]
+__all__ = ["DOORS_M", "across", "Kept", "Opened", "Printed", "Seen", "Split", "along_walls", "in_a_wall", "not_held", "open_lines", "splits"]
