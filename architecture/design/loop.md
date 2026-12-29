@@ -93,7 +93,8 @@ flowchart TD
     end
     rd -- yes --> dp
     c --> te
-    ev -- "a step fails, or worse" --> look{"Florin looks at the failing cases,<br/>one picture at a time:<br/>whose error is it?"}
+    ev -- "a step fails, or worse,<br/>and it can be mended: back" --> c
+    ev -- "a mark set beforehand is missed<br/>on real floors, and would stop the piece" --> look{"Florin looks at the failing cases,<br/>one picture at a time:<br/>whose error is it?"}
     look -- "ours: back, or stop" --> c
     look -- "the count, the mark or the rule:<br/>put that right, count again" --> ev
     ev -- "verdict, or not run and why" --> cm
@@ -138,7 +139,8 @@ fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alon
   | 3 | three floors from three jobs: one with the problem, two without |
   | 4 | all known floors, `python -m evals.reader_compare`, two readings a side |
   | 5 | a job never seen: milestones only |
-- <a id="florin-looks-first"></a>**A missed mark goes to Florin before the piece is stopped** ([ADR 0156](../../decisions/0156-florin-looks-before-a-missed-mark-stops-a-piece.md)). The developer sends the
+- <a id="florin-looks-first"></a>**A missed mark goes to Florin before the piece is stopped** ([ADR 0156](../../decisions/0156-florin-looks-before-a-missed-mark-stops-a-piece.md)). Only a mark on real floors, missed after the mending the brief allows; a made-up drawing that
+  fails goes straight back to the code. The developer sends the
   manager the failing cases, worst first, at most ten: sheet and page, the place on the paper, what the count says, what we say, the cause. The manager shows them to Florin one at a
   time: the plain drawing first, then the count's answer and ours. Florin's answer is a human label: it says whether the error is ours, the count's, the mark's or the rule's. A count found wrong is
   put right before anything is counted again; the mark is never moved to fit the result, and verdicts already given stay. The branch waits, other work goes on. Never a holdout or a blind set.
