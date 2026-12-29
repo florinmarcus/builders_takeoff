@@ -266,19 +266,15 @@ def main(config: Path, run: Path) -> None:
     new_walls = {p.id for p in pieces}
     # W1.266: an outside wall drawn in layers, each found as a strip of its own, is one wall. As found: a layer is not cut by the layer beside it
     layers = layered(*([Strip(s["id"], tuple(map(up, a)), tuple(map(up, b))) for s, a, b, outside in strips if outside is side] for side in (True, False)))
-    as_found = {}                                             # W1.349: a strip refused as it is, by its faces on the paper: the cut below may have run one of them far off, or left none
+    as_found = {}                                             # W1.349: each strip by its faces on the paper: the cut below may run one of them far off, or leave none
     for s, a, b, outside in strips:
-        paper = tuple(map(up, a)), tuple(map(up, b))
+        as_found[s["id"]] = tuple(map(up, a)), tuple(map(up, b))
         a, b = square_cut(a, b, [list(map(down, body_of(w))) for w in trial.walls.values()])
         strip = Strip(s["id"], tuple(map(up, a)), tuple(map(up, b)))
         how[strip.id] = ("found", (f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces on "
                          f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
         tried(trial, strip.face_a, strip.face_b, outside)
-        if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted:
-            pieces.append(strip)
-        else:
-            alone.append(strip)
-            as_found[strip.id] = paper
+        (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted else alone).append(strip)
     sheet, bent = read_door_sheet(Path(cfg["plan"])), []
     for t in trace["walls"]:
         now = settle(pieces, traces)

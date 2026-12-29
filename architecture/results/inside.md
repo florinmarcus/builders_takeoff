@@ -1097,7 +1097,7 @@ All floors are known floors: **nothing here is blind.** The figures come from an
 <a id="result-of-w1349"></a>
 ### Result of open lines past a printed area (W1.349, 29 Dec 2026)
 
-**In the first run the rule joined two floors that were parted before: one right, one wrong. The wrong one gave the rule its sign of a wall. The run with that sign in it is still to come.**
+**In the first run the rule joined two floors that were parted before: one right, one wrong. The wrong one gave the rule its sign of a wall. With its signs the rule joins the right one only, and parts one place more: the mouth of a stair.**
 [Design](../design/bim-reader-job.md#open-lines). The 32 saved readings of 22 known floors (22 saved, 10 fresh), built again with no new AI answer: W1.336's last code against the first form of W1.349's rule, without the signs of a wall or a door. No sealed truth was used.
 
 | Mark of the [brief](../../requirements/briefs/W1.349.md) | First run |
@@ -1110,7 +1110,22 @@ All floors are known floors: **nothing here is blind.** The figures come from an
 | the list's questions | 310 before, 309 after |
 
 - **Of the 43 stretches taken with no print to prove it, 40 are W1.336's own;** three are new: one on P-003, two on P-011. Two of the 40, on F-005's first floor, also touch a refused wall. One runs straight across a landing, so it was right to go: that is why a refused wall counts only where it lies along the line or would part the space.
-- **Not run yet:** the rule with its signs, which now also hold where a print fits two spaces together, on `main` with W1.337's names. By drawn cases P-011's shape stays apart and F-005's joins. The sealed score is the tester's.
+
+**The last run, with the signs** (the same 32 readings, and 11 second readings that must only run through; on `main` as it was with W1.337's names, before the last merge of `main`):
+
+| Mark | Against W1.336's last code |
+|---|---|
+| spaces that join | P-003's ground floor, house D, 29.83 m2: right. P-011's ground floor stays apart: right |
+| spaces that part | one, in a fresh reading of F-005's first floor: 45.01 m2 becomes 44.00 and 1.01, at the mouth of a stair, by a refused wall that ends in it. Not wrong in itself, assumed and asked |
+| any other area moved by the rule | none |
+| a leak outside, or through a missing wall | none new |
+| the reading's questions | 347 before, 336 after |
+
+- **Three faults the runs found, and mended.** (1) Our own cut of a found strip, at a wall nearly parallel to it, ran one face about 500 m off or left it no length. The first parted a landing on P-011 (24.49 m2) with a wall that stands 1.6 m away; the second stopped
+  the run on three floors. A refused strip now counts as it lies on the paper; the cut itself is W1.371. (2) The round end of a bath was taken for a door and parted an ensuite on F-005 (10.88 m2). (3) A first mend of the 500 m missed P-011's strip, which the BIM model takes when it is
+  tried alone: the replay said so, and that shape is now a drawn case too.
+- **The sign of a door has kept no true wall yet** on these floors: the bath was the only place it spoke. It stays for the wall nobody read, by a drawn case only.
+- **Looked at by eye, no truth used.** The sealed score is the tester's, on the head that goes in.
 
 ## Result of the walls, measured (W1.268)
 <a id="result-of-the-walls"></a>

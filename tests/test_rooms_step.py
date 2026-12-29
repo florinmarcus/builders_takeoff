@@ -161,6 +161,7 @@ def test_an_open_line_with_a_wall_seen_or_a_door_on_it_joins_nothing_and_asks(tm
 BODY = level(1.8, 2.1, 5.9, 9.4)
 SKEWED = {                                                                    # its faces lean by 2 mm, and one end of it stands in BODY
     "run away": (((5.6, 2.102), (8.0, 2.0998)), ((5.6, 2.202), (8.0, 2.2022))),
+    "run away, and taken when tried alone": (((5.6, 2.10025), (8.0, 2.09975)), ((5.6, 2.2), (8.0, 2.2005))),      # refused later, by the wall it now crosses
     "nothing left": (((6.5, 2.102), (8.0, 2.0985)), ((6.5, 2.0985), (8.0, 2.102)))}
 
 
