@@ -45,8 +45,8 @@ flowchart LR
 
 1. **One known house, F-007, which the code was built on:** 10 of the 12 largest lines were checked blind by a second reader, and all 10 are within 10%; two of
    them repeat floor areas. The 2 ceiling lines were not checked blind. **Two rooms failed the 5% mark: the hall and the snug.**
-2. **Two new buildings, 11 of 19 rooms within 5%.** The semi: 11 of 14. The other: 0 of 5, as its sheet was read at half size and nothing warned (since W1.310 the run stops there).
-3. **Four altered buildings, 23 of 50 rooms**, with W1.299's wall limit, which is not on `main`. **Not usable: we say "not yet".**
+2. **Two new buildings, 11 of 19 rooms of 1 m2 and over within 5%.** The semi: 11 of 14. The other: 0 of 5, as its sheet was read at half size and nothing warned (since W1.310 the run stops there).
+3. **Four altered buildings, 23 of 50 rooms** (rooms of 1 m2 and over: 3 of 12, 13 of 18, 5 of 12, 2 of 8), with W1.299's wall limit, which is not on `main`. **Not usable: we say "not yet".**
 4. **On those six, every wrong room on the list had a doubt of its own.** Rooms only: the half-size list also has wrong wall lengths and a wrong door width, with no word of it. And rooms can be missing from the list.
 5. **No claim** on the count of windows, on scans, flats, time saved or prices. No person has checked any of this: both sides of every comparison are an AI's.
 
@@ -140,6 +140,7 @@ Today's reader with W1.299's upper limit, frozen, on the four sealed floors; the
 - **Every wrong room on the list has a doubt of its own. 18 rooms have no line at all**; for nearly all of them a question gives the place and the size, but no room name.
 - Inside doors: 23 of 35 found, 5 more asked about, 7 missed in silence.
 - **Over all six buildings, 34 of 69 rooms:** new 11 of 19, altered 23 of 50. By this rule the semi has 11 of 14; by R27's own rule it had 12 of 13. Both are right: they count joined and small spaces another way.
+  In the same way the old house has 3 of 12 here, and 3 of 15 in R39's count, which takes its three spaces under 1 m2 too. So the altered are 3 of 12, 13 of 18, 5 of 12 and 2 of 8.
 
 **Read at half size.** The last sheet prints 1:50 at A1, and the page is A3. The reader took 1:50, so every length was half, and nothing warned. When the same readings were put through with that one scale, two rooms came on the
 list at a quarter of their area, and the floor check said "ok". Run again at the right scale, a look at the cause and no score: 5 and 6 spaces held in the two readings, 4 of 4 doors, and the floor check passes.
