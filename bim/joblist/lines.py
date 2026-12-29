@@ -11,8 +11,19 @@ from bim.bimmodel import Basis, BimModel, Edge, Opening, Room, Source, Value
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
+from bim.joblist import openings as op
 from bim.joblist import places as pl
-from bim.joblist.doubts import AREAS, DOORS, DOORWAY, KINDS, ROOM, WALLS, Doubt
+from bim.joblist.doubts import (
+    AREAS,
+    DOORS,
+    DOORWAY,
+    KINDS,
+    OUTSIDE_WAY,
+    ROOM,
+    WALLS,
+    WINDOW,
+    Doubt,
+)
 from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
@@ -88,7 +99,7 @@ def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple
 
 def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     """Every line, storey by storey, then the house's totals, each with the doubts that reach it. No `rule`: every hole comes off."""
-    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_doorways(h, st), *_walls(h, st))])
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_windows(h, st), *_doorways(h, st), *_walls(h, st))])
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
@@ -203,14 +214,16 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         if walls := room_walls(h, r.id):
             line(ROOM_WALLS, Value(walls.gross - walls.off, Basis.BY_EYE), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
                  f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, read by eye, {_less(walls)}"
-                 + ("; windows are not read, so none is taken off" if any(m.walls[i].external for i in _along(r)) else ""))
+                 + _names(h, walls) + _one_look(h, walls.doors) + ("; windows are not read, so none is taken off" if st not in h.looked and any(m.walls[i].external for i in _along(r)) else ""))
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)
         if v.number is None or v.number < NO_LENGTH or (none and not none.waits):
             continue                                          # said on the "not measured" page
         aside = aside or none is not None
+        if v.basis is Basis.CALCULATED and h.once & set(doors):
+            v = replace(v, basis=Basis.BY_EYE)
         line(PERIMETER, v, "m", (r.id, *_along(r), *doors), [m.openings[i].source for i in doors],
-             f"round the room along its walls, less {len(doors)} door opening(s)" + (f"; for now in no total, until question {none.number} is answered" if none else ""), aside=aside)
+             f"round the room along its walls, less {len(doors)} door opening(s)" + _one_look(h, doors) + (f"; for now in no total, until question {none.number} is answered" if none else ""), aside=aside)
     return [x for item in out for x in out[item]]
 
 
@@ -228,16 +241,16 @@ def skirting(h: Held, room: str) -> tuple[Value, tuple[str, ...]]:
     return Value(sum(g.length((e.start, e.end)) for e in drawn) - sum(off.values()) - bare, r.outline_basis), tuple(off)
 
 
-def _sides(h: Held, room: str) -> tuple[list[Edge], dict[str, float]]:
-    """The sides of a room with something drawn on them, no glass screen; and each door and open way, with the length it takes off them."""
+def _sides(h: Held, room: str, windows: bool = False) -> tuple[list[Edge], dict[str, float]]:
+    """The sides of a room with something drawn on them, no glass screen; and each door and open way, with the length it takes off them. `windows`: those too."""
     m, r = h.model, h.model.rooms[room]
     return ([e for loop in r.loops for e in loop if e.kind not in pl.BARE and (r.storey, e.id) not in h.screens],
-            {o.id: x[room] for o in m.openings.values() if o.storey == r.storey and o.kind != "window" and room in (x := pl.doorway(m, o))})
+            {o.id: x[room] for o in m.openings.values() if o.storey == r.storey and (windows or o.kind != "window") and room in (x := pl.doorway(m, o))})
 
 
 @dataclass(frozen=True)
 class Walls:
-    """The area of some walls, m2: all of it, what the doors and open ways of known size take off, and all of those, with the ones left in."""
+    """The area of some walls, m2: all of it, what the openings of known size take off, and all of those, with the ones left in."""
     gross: float
     off: float
     doors: tuple[str, ...]
@@ -250,7 +263,7 @@ def room_walls(h: Held, room: str) -> Walls | None:
     high = r.height.number
     if high is None or r.ceiling not in FLAT or qty.ceiling_area(m, room).number < SCRAP_M2:
         return None
-    drawn, off = _sides(h, room)
+    drawn, off = _sides(h, room, windows=True)
     left = _unsized(m, off)
     tops = [min(high, (e.kind in ("wall", "end") and m.walls[e.id].height.number) or high) for e in drawn]
     return Walls(sum(g.length((e.start, e.end)) * top for e, top in zip(drawn, tops, strict=True)),
@@ -272,14 +285,42 @@ def _less(x: Walls) -> str:
     return f"less {x.off:.2f} m2 for {len(x.doors) - len(x.left_in)} opening(s)" + (f", and less {len(x.left_in)} opening(s) of unknown size, still in it" if x.left_in else "")
 
 
+def _names(h: Held, x: Walls) -> str:
+    """The openings in outside walls that are still in the area, by name."""
+    left = [op.called(h, i) for i in x.left_in if i in h.outside]
+    return f"; not taken off, with no height we could use: {', '.join(left)}" if left else ""
+
+
+def _one_look(h: Held, openings: Iterable[str]) -> str:
+    """What a line says that rests on an opening found once: the two readings do not check it."""
+    n = len(h.once & set(openings))
+    return f"; {n} of its openings {'was' if n == 1 else 'were'} looked for once: one reading, not two" if n else ""
+
+
 def _doors(h: Held, st: str) -> list[Line]:
     """Doors with one leaf, size and fire rating are one line. The size is the leaf's; an outside door's is its hole's."""
+    return _counted(h, st, (INSIDE_DOOR, OUTSIDE_DOOR), [o for o in h.model.openings.values() if o.storey == st and o.kind == "door"])
+
+
+def _windows(h: Held, st: str) -> list[Line]:
+    """The windows and open ways in the outside walls, as the doors: by size, with their tags."""
+    return _counted(h, st, (WINDOW, OUTSIDE_WAY), [h.model.openings[i] for i in h.outside if h.model.openings[i].storey == st and h.model.openings[i].kind != "door"])
+
+
+def _counted(h: Held, st: str, items: tuple[str, str], openings: Sequence[Opening]) -> list[Line]:
+    """`openings` counted by size, those in doubt apart; the second of `items` for an outside door, or an open way."""
     m, groups = h.model, {}
-    for o in (o for o in m.openings.values() if o.storey == st and o.kind == "door"):
-        item = OUTSIDE_DOOR if m.walls[o.wall].external else INSIDE_DOOR
-        groups.setdefault((item == OUTSIDE_DOOR, door_size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
-    return [Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, len(doors), "nr", Basis.CALCULATED, tuple(o.id for o in doors), _once(o.source for o in doors),
-                 "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])]
+    for o in openings:
+        second = o.kind == "opening" or (o.kind == "door" and m.walls[o.wall].external)
+        groups.setdefault((second, opening_size(h, o), any(o.id in d.about for d in h.doubts)), []).append(o)
+    return [Line(st, items[second], size, len(of), "nr", Basis.BY_EYE if h.once & {o.id for o in of} else Basis.CALCULATED, tuple(o.id for o in of), _once(o.source for o in of),
+                 "counted" + (f": {', '.join(o.mark for o in of)}" if all(o.mark for o in of) else "") + _one_look(h, [o.id for o in of]), doubt=doubt) for (second, size, doubt), of in sorted(groups.items(), key=lambda x: x[0])]
+
+
+def opening_size(h: Held, o: Opening) -> str:
+    """`door_size`; one from the openings' step with no whole size stands by its tag, or its place."""
+    size = door_size(replace(o, height=h.printed.get(o.id, o.height)))
+    return f"{op.called(h, o.id)}: {size}" if o.id in h.outside and o.leaf_size is None and None in (o.width.number, h.printed.get(o.id, o.height).number) else size
 
 
 def _doorways(h: Held, st: str) -> list[Line]:
@@ -343,5 +384,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "OUTSIDE_WAY", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]

@@ -87,16 +87,46 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
-| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them; those of W1.318's step, and its windows, are not on the list yet (P412) |
+| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those [the openings' step](#windows) found go the same way |
+| Windows; open ways in an outside wall | the same, by the size of the hole, [where they were read](#windows). One with no size is a line of its own, by its tag, or by its place |
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
-| Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them |
+| Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows where they were read. One with no size read stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
 Only questions: a stair or void, a space under 0.25 m2.
+
+<a id="windows"></a>
+### Windows and outside doors on the list (W1.368)
+
+[The openings' step](bim-reader-job.md#outside-openings) looks once at each plan and saves what it finds in the outside walls (`openings.json`). `bim/joblist/openings.py` puts that into the BIM model. With no such file the list is as it was, and says that windows are not read.
+
+```mermaid
+flowchart LR
+    f[("openings.json")] --> same{"the same place,<br/>or the same loose tag?"}
+    d[("doors.json:<br/>doors in outside walls")] --> same
+    same -- "in both: one opening,<br/>the doubts of both" --> w{"an outside wall held<br/>at its place?"}
+    same -- "in openings.json only" --> w
+    same -- "in doors.json only" --> old["held as before, and asked:<br/>the openings' step found none here"]
+    w -- yes --> add["add_opening:<br/>BIM model validator"]
+    w -- no --> lost["not counted: a question,<br/>with its tag and place"]
+    add -- "too tall for its wall" --> noh["held without its height; its line<br/>keeps the size; asked"]
+    add -- "refused" --> lost
+    add --> line["a line by kind, tag and size"]
+    add -- "width and height known" --> off["off the walls of<br/>the rooms it opens to"]
+    noh --> named["left in the wall area,<br/>by name, and asked"]
+    add -- "no height" --> named
+```
+
+- **One look, both readings.** The step runs once a floor, on the first reading's walls. Like a thing read by eye it is given to both readings, and each opening goes on the outside wall that stands at its place, whatever that wall is called. A reading with a file of its own keeps it.
+  So the two readings do not check it: a line that rests on an opening only this step found is marked as read by eye, says "looked for once", and is never clear. A second look is parked (P700).
+- **Found by both steps:** the openings' step says what it is and where. A side of the size it did not read off a schedule is taken from the other step, where that has it. Two printed sizes over 10 mm apart, or a door in one and a window in the other: a question.
+- **What comes off:** the hole's width by its height, up to the ceiling, off each room it opens to. An outside door and an open way also come off the skirting, as every outside door does; a window never does. The outside walls' own area is another piece (W1.363).
+- **One cause, one question:** a cause that several openings share is asked once, with all of them. No height read is one question a storey.
+- **Never dropped:** what is not held (a curtain wall, ends not found, no wall there), a tag at no opening, and the questions of the storey and of the job each stand as a doubt. Roof lights are counted by their tags only: they are named on the "not measured" page, with sills and lintels.
 
 **A stair we did not find** (W1.305). Of several storeys, one where no space labelled a stair is held as one (a riser, a lift or a void is none) still has one somewhere, counted as floor. Its doubt goes where the drawing says it can be:
 
@@ -145,7 +175,7 @@ flowchart TD
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
-- **Known limits**: windows and outside doors are read ([W1.318](bim-reader-job.md#outside-openings), `proto/w1232/openings.py`) but not yet taken off here (P412), so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling stop at the ceiling (P344);
+- **Known limits**: where [the openings' step](#windows) was not run, a room's outside walls still hold their windows (the line says so); the walls beside a hole in the ceiling stop at the ceiling (P344);
   a room found and not held says nothing, so the wall beside it goes by its other side.
 
 <a id="read-by-eye-from-another-sheet"></a>
@@ -212,13 +242,14 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_windows.py`: windows and outside doors, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/openings.py` | windows, outside doors and open ways, from `openings.json` |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |

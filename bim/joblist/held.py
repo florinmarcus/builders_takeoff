@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
@@ -24,16 +24,17 @@ from bim.bimmodel import (
     Under,
     Value,
     WallIn,
+    rules,
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
-from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.hole_rules import hole_in_storey
 from bim.bimmodel.regions import Pier
 from bim.bimmodel.room_rules import AREA_PCT, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
+from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
@@ -47,6 +48,7 @@ HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
+NO_OPENING = "our look for openings in the outside walls found none here"
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
 NOT_SURE = "Our reading was not sure of the size of this room. Does it look right?"
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
@@ -62,6 +64,7 @@ class Reading:
     sheet: str
     page: int = 1
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
+    openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -81,6 +84,11 @@ class Held:
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
+    outside: dict[str, str] = field(default_factory=dict)     # an opening held from `Reading.openings`: what it is, as that step says
+    once: set[str] = field(default_factory=set)               # those of them only that one look found
+    printed: dict[str, Value] = field(default_factory=dict)   # an opening taller than its wall, held without a height: the height it has
+    looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
+    roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
@@ -217,7 +225,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
     for x in (x for x in a.get("glass", ()) if x["what"] == "glass screen"):
         h.screens.add((st, x["id"]))
         h.lost(st, "screen")
-    _doors(h, r, none, status)
+    same = _doors(h, r, none, status)
+    if r.openings is not None:
+        op.hold(h, r, none, status, same, CHECKS)
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(h, x, r, low)
     if low:
@@ -514,7 +524,8 @@ def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
             h.open_up.remove((r.storey, room.id, None))
 
 
-def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
+def _doors(h: Held, r: Reading, none: Value, status: str) -> op.Same:
+    """The doors the inside doors' step saved. Those the openings' step has too are left to it, and returned."""
     st, m, doors = r.storey, h.model, r.doors
     parted = r.answers.get("parted", {})
 
@@ -533,8 +544,23 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         basis = "assumed" if why else "schedule"
         return {"id": f"tag {d['mark']}", "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
                 "mark": d["mark"], "source": "place from the plan; size of the hole from the door schedule by its tag", **more, "by_schedule": why, "doubts": [*more.get("doubts", []), *why]}
-    found = [*doors["doors"], *(printed(d, d["wall"], outside=True) for d in doors["outside"] if d.get("mark"))]
-    for d in doors.get("loose_tags", ()):                     # tagged, and at no one place: held by the outside wall it stands at, as a question
+
+    def out(d: dict) -> bool:
+        return bool(d.get("outside") or r.answers["walls"].get(eye.wall_at(parted, d["wall"], d["at"]), {}).get("external"))
+    same = op.pair(r, [*(d for d in doors["doors"] if out(d)), *(printed(d, d["wall"], outside=True) for d in doors["outside"] if d.get("mark")),
+                       *(printed(d, "", loose=True, doubts=[LOOSE]) for d in doors.get("loose_tags", ()))])
+    ours = [(d["id"], d["at"]) for d in same.doors.values()]
+
+    def left(of: Iterable[dict], name: Callable[[dict], str] = lambda d: d["id"]) -> list[dict]:
+        return [d for d in of if (name(d), d.get("at")) not in ours]
+
+    def tag(d: dict) -> str:
+        return f"tag {d.get('mark')}"
+    outside = left((d for d in doors["outside"] if d.get("mark")), tag)
+    found = [*left(doors["doors"]), *(printed(d, d["wall"], outside=True) for d in outside)]
+    if r.openings is not None:
+        found = [d if not out(d) or op.stands(r, d["at"]) else {**d, "doubts": [*d["doubts"], NO_OPENING]} for d in found]
+    for d in left(doors.get("loose_tags", ()), tag):          # tagged, and at no one place: held by the outside wall it stands at, as a question
         near = min(((i, w) for (s, i), k in h.ids.items() if s == st and (w := m.walls.get(k))), key=lambda x: g.distance_to_segment(tuple(d["at"]), (x[1].start, x[1].end)), default=None)
         if near and near[1].external and g.distance_to_segment(tuple(d["at"]), (near[1].start, near[1].end)) <= TAG_M:
             found.append(printed(d, near[0], doubts=[LOOSE]))
@@ -585,13 +611,13 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             h.note(st, "schedule", x, about=about)
     for d in doors.get("not_held", ()):
         lost("inside_door_lost", f"Door {d['mark'] or 'with no tag'} was found and could not be held, so it is not counted: {d.get('message') or d.get('rule')}", d)
-    for d in doors["outside"]:                                # a break with no tag and no swing is a window: "not measured" says windows are not read
-        if not d.get("mark") and doors.get("places", {}).get(d["id"], {}).get("leaves"):
+    for d in doors["outside"]:                                # a break with no tag and no swing is a window: `openings.py`, where they were looked for
+        if not d.get("mark") and doors.get("places", {}).get(d["id"], {}).get("leaves") and not op.stands(r, d["at"]):
             lost("outside_door_lost", "What may be a door's swing is drawn at an outside wall, with no door tag by it. Is there an outside door? It is not counted.", d)
     for i, what in doors.get("said", {}).items():             # what the AI saw in an inside wall that is no inside door
         if what == "lift door":
             lost("lift_door", "", doors.get("places", {}).get(i, {}))
-        elif what == "outside door or window":
+        elif what == "outside door or window" and not ((at := doors.get("places", {}).get(i, {}).get("at")) and op.stands(r, at)):
             lost("door_lost", "What may be an outside door or a window stands in a wall with rooms on both sides. It is not counted. What is it?", doors.get("places", {}).get(i, {}))
     for d in doors.get("loose_swings", ()):                   # the AI says its door is not in the wall code gave it, and no other place has it
         asked = [*(x.at for x in h.doubts if x.storey == st and x.kind.endswith("door_lost") and x.at), *(t["at"] for t in doors.get("loose_tags", ()))]
@@ -599,6 +625,7 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             lost("inside_door_lost", "A door's swing is drawn here, and it does not shut in the wall we tried. Is there a door here? It is not counted.", d)
     for mark in (x for x in doors.get("tags_with_no_door", ()) if x not in {d["mark"] for d in doors.get("loose_tags", ())}):       # it has no place on this sheet
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
+    return same
 
 
 def _named(cause: str, r: Reading) -> str:

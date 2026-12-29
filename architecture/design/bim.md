@@ -408,7 +408,7 @@ black wall shape".
 - Built (W1.232): rooms between the walls held, their checks, floor and ceiling area by room, and the floor check
   ([inside the building](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds)); fed by the rough rooms reading (`proto/w1232/`).
 - Built (W1.254), a prototype step: inside doors, their size, tag and count ([as built](bim-reader-job.md#inside-doors)).
-- Built (W1.318, W1.325), a prototype step: windows and outside doors from the plan and the schedule ([as built](bim-reader-job.md#outside-openings)); on no list yet (P412).
+- Built (W1.318, W1.325), a prototype step: windows and outside doors from the plan and the schedule ([as built](bim-reader-job.md#outside-openings)); [counted on the list](quantities.md#windows) (W1.368).
 - Designed, not built: linings ([inside the building](bim-model-inside.md), W1.227).
 - Not built yet, no design doc: the NRM quantities from the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
