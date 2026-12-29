@@ -1,0 +1,55 @@
+{
+  "tree": "1535c5b6b763293dff07a533b796094c938a4665",
+  "head": "1203e826738b197107a6181cecbfe2b17b73c6bb",
+  "base": "976cb4f0d3b49155b47384ab1dc924eeff071c61",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T17:34:21Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "The docs do not agree on what happens when Florin says the error is the mark's or the rule's. The diagram says 'the count, the mark or the rule: put that right, count again'. The new bullet and ADR 0156 say only how to fix a wrong count, and that the mark is never moved to fit the result. evals-standard.md rule 5 also says the eval and decision rule are never moved after the change. A manager cannot tell whether a missed mark may be changed and the same piece counted again, which would let the piece pass a mark set after its result.",
+      "fix": "Say in one sentence what happens for each of 'the mark' and 'the rule' (say whether that means the measuring rule or the decision rule), and make the diagram, the bullet and ADR 0156 (new in this change) say the same. For example: a wrong count or measuring rule is put right and both sides are counted again. The mark and decision rule are not changed for this piece: the verdict stands, and a better mark goes in the next brief. If Florin may change them, say that only Florin does so, that it is recorded with the reason, and that this is the exception to evals-standard.md rule 5."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/loop.md",
+        "decisions/0144-an-opening-is-two-jambs-and-a-sign.md",
+        "decisions/0146-the-ring-is-cut-another-way-the-check-stays.md",
+        "decisions/0156-florin-looks-before-a-missed-mark-stops-a-piece.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "The docs do not agree on what happens when Florin says the error is the mark's or the rule's. The diagram says 'the count, the mark or the rule: put that right, count again'. The new bullet and ADR 0156 say only how to fix a wrong count, and that the mark is never moved to fit the result. evals-standard.md rule 5 also says the eval and decision rule are never moved after the change. A manager cannot tell whether a missed mark may be changed and the same piece counted again, which would let the piece pass a mark set after its result.",
+          "fix": "Say in one sentence what happens for each of 'the mark' and 'the rule' (say whether that means the measuring rule or the decision rule), and make the diagram, the bullet and ADR 0156 (new in this change) say the same. For example: a wrong count or measuring rule is put right and both sides are counted again. The mark and decision rule are not changed for this piece: the verdict stands, and a better mark goes in the next brief. If Florin may change them, say that only Florin does so, that it is recorded with the reason, and that this is the exception to evals-standard.md rule 5."
+        }
+      ],
+      "seconds": 22.8,
+      "tokens": {
+        "input": 54579,
+        "output": 3301
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 22.9,
+  "tokens": {
+    "input": 54579,
+    "output": 3301
+  }
+}
