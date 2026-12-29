@@ -622,7 +622,7 @@ def from_levels(words, beside=(), rest="", less="S1.L1"):
 
 @pytest.mark.parametrize("words", [
     "Ceiling level 2.400", "FCL 2.400", "Ground floor ceiling 2.400", "Soffit 2.400", "SOFFIT LEVEL +2.400", "U/S of first floor 2.400", "u/s first floor +2.400", "2.400 underside of the floor above", "UNDERSIDE OF ROOF 2.400",
-    "U.S. of roof 2.400", "under side of flat roof 2.400", "2.400 u/s floor over", "u/s ceiling 2.400", "first floor soffit 2.400"])
+    "U.S. of roof 2.400", "under side of flat roof 2.400", "2.400 u/s floor over", "u/s ceiling 2.400", "first floor soffit 2.400", "soffit of first floor 2.400", "U/S of roof at 2.400m AOD", "u/s next floor level 2.400"])
 def test_a_level_its_words_call_a_ceiling_a_soffit_or_an_underside_is_the_top_of_a_room(words):
     got = from_levels(words)
     assert [h.metres for h in got.heights] == [2.4] and got.assumed == got.asked == []
@@ -637,7 +637,8 @@ def test_a_storeys_height_from_a_level_needs_the_ceilings_word_too():
 
 @pytest.mark.parametrize("words, beside", [
     ("+2.400", ()), ("Level 2.400", ()), ("2.400 AOD", ()), ("top of upstand 2.400", ()), ("toe 2.400", ()), ("Copings 2.400", ()), ("Zorb 2.400", ()), ("u/s of rooflight 2.400", ()), ("U/S roof light 2.400", ()),
-    ("u/s of duct 2.400", ()), ("top of upstand 2.400", ("Ceiling",)), ("T.O.W. +2.400", ("Ceiling",)), ("T/W 2.400", ("Ceiling",)), ("T 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
+    ("u/s of duct 2.400", ()), ("U/S of roof upstand 2.400", ()), ("u/s of floor duct 2.400", ()), ("underside of roof fascia 2.400", ()), ("duct soffit 2.400", ()), ("ceiling void 2.400", ()), ("Soffit FFL 2.400", ()), ("soffit of upstand 2.400", ()), ("soffit vent 2.400", ()), ("u/s roof-fascia 2.400", ()),
+    ("+2.400", ("u/s of roof upstand",)), ("top of upstand 2.400", ("Ceiling",)), ("T.O.W. +2.400", ("Ceiling",)), ("T/W 2.400", ("Ceiling",)), ("T 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
 def test_a_level_no_word_calls_a_ceiling_is_assumed_and_asked_with_both_levels_as_printed(words, beside):
     got = from_levels(words, beside, rest="K1")
     assert got.heights == [] and got.rest is None and [(h.rooms, h.metres, h.basis) for h in got.assumed] == [(("RM1",), 2.4, Basis.ASSUMED)]

@@ -129,7 +129,8 @@ flowchart TD
 
 <a id="a-ceilings-level"></a>
 **A ceiling's level** (`names_ceiling`, W1.351). A dimension runs to something that is drawn; a level can be anything's. So a level less a level is a sure height only where the upper level's own words say it is a ceiling, a soffit,
-or the underside of a floor or a roof. What is not said to be one is not one: there is no list of things to rule out.
+or the underside of a floor or a roof. Every word with it has to be one we know
+(`KNOWN`: of, the, finished, first, floor, above ...): "U/S of roof upstand" and "duct soffit" are asked about. There is no list of things to rule out.
 
 | The upper level's words | What comes out |
 |---|---|
@@ -140,7 +141,7 @@ or the underside of a floor or a roof. What is not said to be one is not one: th
 
 - **Where the layers under it are taken off** (`height less thicknesses`), the upper level is what they hang from. So the same holds with other words: it is sure where they say a floor, a slab, a joist, a rafter, a truss, a purlin, a roof, or a ceiling, and
   nothing we do not know: "SSL 2.650" is, "toe of floor 2.400" and "+2.400" are assumed and asked.
-- **Limit:** "soffit" alone may be the eaves' soffit outside; "CL" may be a cover's level. Both count as a ceiling's.
+- **Limit:** a room's name with the ceiling's word ("Kitchen ceiling 2.400") is asked about too: a question more, never a wrong height. "Soffit" alone may be the eaves' soffit outside; "CL" may be a cover's level. Both count as a ceiling's.
 
 An answer with a word outside the closed sets stops the run, also when it is settled later from disk.
 
