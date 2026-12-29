@@ -1,0 +1,74 @@
+{
+  "tree": "2af6b235bacbe9b7768088ab6d1038feb7185986",
+  "head": "a0654f01625779be7abc1f054a52c74423cf74cb",
+  "base": "f877556c66505f80c170fef32d5b07d3be9024fd",
+  "branch": "claude/bim-w1.316",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T11:02:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.316.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_tags.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_door_schedule_notes.py",
+        "tests/test_inside_doors.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 69.0,
+      "tokens": {
+        "input": 264117,
+        "output": 9824
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0139-the-ai-says-what-an-unknown-heading-holds.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/prompts/door_columns.v1.md",
+        "proto/w1316/compare_schedules.py",
+        "requirements/briefs/W1.316.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 173060,
+        "output": 4633
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 101.9,
+  "tokens": {
+    "input": 437177,
+    "output": 14457
+  }
+}
