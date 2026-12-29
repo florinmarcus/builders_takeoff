@@ -22,7 +22,8 @@ the rooms look said "sloping or stepped", and a blind judge found the printed he
 1. Where both blind looks of the heights step pick one printed number, no sum, for a room that the look at the rooms calls not flat, the height stands. Height and flat ceiling are `assumed`.
 2. One question a room says both: the height printed, and the drop or slope seen. The inside walls beside it that go by that height carry it too.
 3. Where the heights step says sloping or stepped, or has no sure height, the word stands as before. So does an answer, or a section that draws the slope.
-4. No list of bulkheads or pockets is kept.
+4. A space that an answer made of two (ADR 0142) goes by its parts: flat only where each has that one printed height. A drop joined to a slope, or to another height, is held as seen.
+5. No list of bulkheads or pockets is kept.
 
 ## Consequences
 
