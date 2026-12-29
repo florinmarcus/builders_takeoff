@@ -102,7 +102,7 @@ becomes a question.
 | W1.312 | The reader stops with "not supported": pictures, by code ([brief](briefs/W1.312.md)) | developer | done (29 Dec): PR #235 |
 | W1.315 | A door the schedule names and the plan shows no swing for, offered at its tag (after W1.314) | developer | stopped by its own mark (29 Dec): 4 of 7 marked places offered, 5 were needed; PR #237 closed, not merged |
 | W1.317 | The draft take-off, laid out for an estimator | developer | stopped (29 Dec) at two "fix first"; W1.322 in its place |
-| W1.318 | Windows and outside doors, found in the outside walls and not by counting tags | developer | stopped (29 Dec) at two "fix first"; W1.325 in its place |
+| W1.318 | Windows and outside doors from the plan into the BIM model, by place (ADR 0141) ([brief](briefs/W1.318.md)) | developer | stopped (29 Dec) at two "fix first": 148 of 156 openings held in a wall with the right tag on five known houses, 8 only listed; W1.325 carries it on |
 | W1.319 | "No, that is no wall" takes the wall out (P325); the floor in a doorway (P382) ([brief](briefs/W1.319.md)) | developer | stopped (29 Dec) at two "fix first"; W1.327 carries it on |
 | W1.320 | The stair and its opening, found on the plan (P321) | developer | stopped by its own mark (29 Dec): 20 of 23 flights found, 12 of 18 outlines within 10%, twice; W1.326 tries another way |
 | W1.321 | [Blind test](../architecture/results/blind-test.md) of the drawing reader on eight unseen new houses, beside the five known ones, code frozen | reviewer | done (29 Dec): **fitted to the known houses**, 38% of rooms right against 68%; the scale alone cost four houses |
@@ -123,7 +123,7 @@ becomes a question.
 | W1.336 | Rooms joined, split or cut at an open line | developer | started (29 Dec) |
 | W1.337 | Room names not read, a whole home's label taken as a room, a wall refused for 11 mm | developer | started (29 Dec) |
 | W1.338 | The blind test on a results page; what we measure for any result, net and gross, found by `where.py` | manager | done (29 Dec): PR #244 |
-| W1.339 | W1.325's windows and outside doors brought to main | developer | started (29 Dec) |
+| W1.339 | W1.325's windows and outside doors brought to main, and every page that still called them not built put right ([brief](briefs/W1.339.md)) | developer | PR #249 (29 Dec): 151 of 156 held on five known houses, 10 asked, [the numbers](../architecture/results/outside-and-openings.md#windows-and-outside-doors-second-half-w1325); on no list yet (P412); nothing proven on a new house |
 | W1.340 | Stairs tried on houses not used for them, then taken off the rooms' floors (P430) | developer | started (29 Dec) |
 | W1.341 | W1.330's roof brought to main, its design page put right against the code ([brief](briefs/W1.341.md)) | developer | this change (29 Dec) |
 | W1.342 | The pages say where we are after the stairs | manager | this change (29 Dec) |
