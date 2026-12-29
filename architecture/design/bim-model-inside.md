@@ -275,7 +275,7 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `type-unknown` | wall, lining | the T id is held, and its `use` fits: partition for a wall, lining for a lining | a partition given a lining's type |
 | `type-unanswered` | a new inside wall, a lining | no type carries a question | a new partition, no type, no question |
 | `status-unanswered` | inside wall; an opening in one | no status carries a question | an inside wall offered with neither |
-| `thickness` (changed) | wall | new outside 100 to 600 mm, as today (also when status is not said); new inside, or inside not said, 50 to 600; existing 50 to 1000 | a new 40 mm partition; a new outside wall 75 mm thick |
+| `thickness` (changed) | wall | new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000. Status not said: as new, or as existing when a question held asks it (W1.299, waits for Florin); an inside wall with no status always has that question | a new 40 mm partition; a new outside wall 75 mm thick |
 | `type-thickness` | wall, lining, when both numbers are there | measured and type thickness within 25 mm (one drawn line at 1:100). A lining's `depth` may be more (a gap), not less | a 200 mm wall tagged as a 100 mm type |
 | `inside-height` | inside wall | it gives its own height, or `missing` with a question; never the storey's. The ceiling's, `assumed`, only as [said above](#the-objects-and-their-fields) | an inside wall with no height field |
 | `wall-taller` (built) | wall | as today | a 3.4 m partition in a 3.0 m storey |

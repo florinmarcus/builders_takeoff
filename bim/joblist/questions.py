@@ -70,6 +70,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
+    "not_new": ("This wall is thicker or thinner than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, something else"))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),

@@ -83,6 +83,6 @@ becomes a question.
 | W4.14 | The build of a calibrated take-off takes a person's check ([brief](briefs/W4.14.md)) | developer | done (28 Dec): PR #220 |
 | W4.15 | Three answers of Florin in the designs: the scope is asked once and saved, heights by eye on any house, big doubts first (ADR 0130 to 0132) | developer | done (28 Dec): PR #224 |
 | W1.298 | The questions asked by money, small ones shown as marks (P340) | developer | building (28 Dec): its first run stopped at a mark, 16.3 places asked a floor, the mark was 4; not merged |
-| W1.299 | One limit for a wall whose status nobody has said (P347): [tried twice, stopped twice](../architecture/results/outside-and-openings.md) | developer | waits for Florin (28 Dec): take it with its questions? |
+| W1.299 | One limit for a wall whose status nobody has said (P347): [tried twice, stopped twice](../architecture/results/outside-and-openings.md) | developer | stopped by its own limit; the code is ready, open only on Florin's yes (29 Dec): take it with its questions? |
 | W1.300 | Windows and outside doors, from the drawings to the list: a design on paper | manager | running (28 Dec) |
 | W1.301 | The night's results, second half: [windows, outside walls, wall areas, naming drawings](../architecture/results/outside-and-openings.md) | developer | this change (28 Dec) |

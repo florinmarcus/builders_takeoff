@@ -39,6 +39,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
+| a wall thicker or thinner than a new one can be (W1.299) | 50 to 1,000 mm is held while nobody has said new or existing; over 600 mm, or an outside wall under 100, it is asked about by itself: is it a wall? | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |

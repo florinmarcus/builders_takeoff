@@ -279,6 +279,26 @@ def test_check2_refuses_thickness_out_of_range(t):
     assert r.numbers["min"] == 0.100 and r.numbers["max"] == 0.600
 
 
+@pytest.mark.parametrize(("external", "new"), [(True, (0.100, 0.600)), (False, (0.050, 0.600))])
+def test_check2_a_wall_whose_status_is_asked_about_may_be_as_thick_as_an_old_one(external, new):
+    m = BimModel()                                            # W1.299: the question may be answered either way, so the range allows both
+    m.add_storey(StoreyIn("00", *[Value(None, Basis.MISSING, m.ask("no level", "00", ("00",)).id)] * 2, SRC))
+    q, high = m.ask("is all of this new work?", "00", ("00",)).id, Value(None, Basis.MISSING, m.ask("no height", "00", ("00",)).id)
+    typed_ = None if external else m.ask("no type", "00", ("00",)).id
+    def offered(t, y, question=q, status=None):
+        return WallIn(**{**wall((0, y), (10, y), t=t, external=external, height=high).__dict__, "status": status, "status_question": question, "type_question": typed_})
+    for n, t in enumerate((0.050, 0.700, 1.000)):
+        assert isinstance(m.add_wall(offered(t, 5.0 * n)), Accepted)
+    for t in (0.049, 1.001):                                  # what neither answer could make right
+        r = refuse(m, add(offered(t, 30)), "thickness")
+        assert (r.numbers["min"], r.numbers["max"]) == (0.050, 1.000)
+    r = refuse(m, add(offered(0.7, 30, status="new")), "thickness")                      # said to be new: a question beside it changes nothing
+    assert (r.numbers["min"], r.numbers["max"]) == new
+    if external:                                              # nobody asked, or a question the BIM model does not hold: as a new one, so the first reader is as it was
+        for question in (None, "Q99"):
+            assert refuse(m, add(offered(0.7, 30, question=question)), "thickness").numbers["max"] == 0.600
+
+
 # ---- check 3: measured length = printed dimension within 1% --------------------------------------------------
 
 @pytest.mark.parametrize("printed", [10.0, 10.09, 9.91])
@@ -1820,11 +1840,12 @@ def test_thickness_range_follows_where_the_wall_is(status, external, t, fits):
         assert refuse(m, add(w), "thickness").numbers["thickness"] == pytest.approx(t)
 
 
-def test_thickness_an_inside_wall_not_said_is_50_to_600_mm():
+def test_thickness_an_inside_wall_asked_about_is_50_to_1000_mm():
     m = new()
     q = m.ask("status not told by the drawing", "00", ("C1",)).id
     assert isinstance(m.add_wall(inside((2, 4), (6, 4), 0.05, status=None, status_question=q)), Accepted)
-    refuse(m, add(inside((2, 6), (6, 6), 0.7, status=None, status_question=q)), "thickness")
+    assert isinstance(m.add_wall(inside((2, 6), (6, 6), 0.7, status=None, status_question=q)), Accepted)
+    refuse(m, add(inside((2, 9), (6, 9), 1.01, status=None, status_question=q)), "thickness")
 
 
 @pytest.mark.parametrize("t", [0.075, 0.1, 0.125])

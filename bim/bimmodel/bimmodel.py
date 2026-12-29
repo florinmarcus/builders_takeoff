@@ -150,7 +150,7 @@ class BimModel:
             return Refused("bad-geometry", "The wall's axis is shorter than 10 mm.", {"length": g.length(axis)},
                            near(axis), "Measure the wall's ends again.")
         given_t = _number(w.thickness)
-        limits = rules.thickness_range(w)
+        limits = rules.thickness_range(w, questions)
         type_t = _number(self._wall_types[w.type].thickness) if w.type is not None else None
         refused = (rules.faces_parallel(face_a, face_b, near) or rules.thickness(t, limits, axis, near)
                    or (given_t is not None and rules.thickness(given_t, limits, axis, near))
