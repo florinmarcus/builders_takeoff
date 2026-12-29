@@ -67,4 +67,4 @@ There is one question a roof beside the pitch. **Marks b) and c) stay missed.** 
 
 **Played again after a mend in the code** (W1.341, the same twelve answers): a side marked `missing` no longer keeps the checks of the whole roof from running. No held number, basis or question moved in 12 of 12, and nothing new is said back.
 It shows the mend breaks nothing here, not that it helps: 2 of the 12 have a side marked `missing` (F-005 and F-008, one reading each, on flats), and neither has a slope left out. That is proven on drawn roofs only.
-F-012 takes the way that is still open, in both readings: a part is refused, and the rest of the roof is then not checked ([P562](../../requirements/parking-lot.md)).
+F-012 took a way that was still open then, in both readings: a part is refused, and the rest of the roof was not checked. W1.347 mends that in the code, proven on drawn roofs.
