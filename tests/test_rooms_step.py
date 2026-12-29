@@ -117,7 +117,7 @@ def test_the_area_of_a_home_is_checked_against_the_floors_spaces(tmp_path, home,
 def test_a_print_larger_than_a_space_already_in_doubt_is_asked_about(tmp_path):
     got = read(tmp_path, SIDES | WHOLE, words=[("26 m2", (2, 0.42)), ("ZORBERY", (2, 3))], said={"Bedroom": "room", "ZORBERY": "cannot tell"})
     room, = got["rooms"].values()
-    assert (room["floor_m2"], room["floor_basis"]) == (26, "assumed")
+    assert (room["floor_m2"], room["floor_basis"], room["printed_m2"]) == (pytest.approx(20, abs=0.05), "assumed", 26)
     assert [q["elements"] for q in got["questions"] if "more area than the space has" in q["cause"]] == [[room["region"]]]
     assert sum("ZORBERY" in q["cause"] for q in got["questions"]) == 1
 
@@ -128,11 +128,11 @@ def test_a_thing_no_one_takes_for_a_name_raises_no_doubt(tmp_path):
     assert (room["names"], room["outline_basis"]) == (["Bedroom"], "calculated")
 
 
-@pytest.mark.parametrize(("area", "floor", "source"), [("26 m2", 26, "the area the sheet gives"), ("91.5 m2", 20, "area inside the walls")])
-def test_a_floor_larger_than_its_space_says_where_it_comes_from_and_asks(tmp_path, area, floor, source):
+@pytest.mark.parametrize("area", ["14 m2", "26 m2", "91.5 m2"])
+def test_a_print_that_does_not_fit_is_asked_about_and_the_floor_is_our_outline(tmp_path, area):
     got = read(tmp_path, SIDES | WHOLE, words=[(area, (2, 0.42))], said={"Bedroom": "room"})
     room, = got["rooms"].values()
-    assert room["floor_m2"] == pytest.approx(floor, abs=0.05) and room["floor_basis"] == "assumed" and source in room["floor_from"]
+    assert room["floor_m2"] == pytest.approx(20, abs=0.05) and room["floor_basis"] == "assumed" and "area inside the walls" in room["floor_from"]
     assert [q for q in got["questions"] if room["region"] in q["elements"] and area.split()[0] in q["cause"]]
 
 
