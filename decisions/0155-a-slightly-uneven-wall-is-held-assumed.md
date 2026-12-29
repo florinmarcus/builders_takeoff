@@ -8,8 +8,8 @@ The question put to Florin, word for word: "Can we keep slightly uneven walls at
 
 ## Context
 
-Check 6 refused every wall whose thickness at its two ends differs by more than 5 mm. On F-005 walls uneven by a few millimetres more were refused, and the rooms and the doors beside them were lost
-with them. The first number was a guess, set before any drawing was read. P370 had parked the change: the rule is Florin's.
+Check 6 refused every wall whose thickness at its two ends differs by more than 5 mm. On F-005 first floor walls in two places, uneven by a few millimetres more, were refused, and one door in them was
+lost with them. The first number was a guess, set before any drawing was read. P370 had parked the change: the rule is Florin's.
 
 ## Decision
 
