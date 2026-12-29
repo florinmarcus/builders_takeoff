@@ -4,7 +4,11 @@ Date: 2026-12-29. Status: **accepted** (Florin, 29 Dec 2026, passed on by the ma
 Brief: [W1.346](../requirements/briefs/W1.346.md). Design: [a slightly uneven wall](../architecture/design/bim-model.md#a-slightly-uneven-wall).
 
 The question put to Florin, word for word: "Can we keep slightly uneven walls at their average thickness, marked as assumed?" The answer: yes.
-**The question names no numbers.** The limits below, 10% and 25 mm, are a guess set by the manager in the brief, before the code and after F-005 was seen. Another limit is a new decision.
+The message that carried it gave the rule with its numbers: "I'd like us to keep the wall if the difference is small: up to 10% of its thickness, and never more than 25 mm. On a 100 mm wall that's 10 mm; on a
+300 mm wall it's 25 mm. We'd use the average thickness, mark it as assumed and ask about it. Anything more uneven is still refused." (Passed on by the manager.)
+
+**Where the numbers come from:** the 10% and the 25 mm were the manager's proposal, a guess with no measured basis, made after F-005 was seen. Florin said yes to the rule with them in it. Another limit is a new
+decision.
 
 ## Context
 
