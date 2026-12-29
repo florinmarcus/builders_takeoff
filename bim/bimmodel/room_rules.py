@@ -27,6 +27,7 @@ FIT_M = 0.010                # ends that meet; an edge on its face; a wall body 
 TOUCH_M = 1e-6               # room-closed: two edges that are not neighbours never come this close
 OVERLAP_M2 = 0.01            # rooms-overlap: two outlines share less than this
 AREA_PCT = 5.0               # room-area: outline against printed
+PRINT_MOST = 2.0             # a print over this many times the space measures more of somewhere else than of the space
 ROOM_H_M = (1.8, 6.0)        # room-height: floor to ceiling
 
 

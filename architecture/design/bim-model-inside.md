@@ -301,8 +301,13 @@ edge that names a lining is refused until linings are built. Built (W1.254): `st
 | `room-hides-wall` | room | no held wall or lining body lies inside the outline without an edge naming it | two rooms offered as one across a partition |
 | `room-label` | room | `label_at` lies inside the outline; the label is in no other room; two names or none carry `names_question` | a WC's name in the corridor's outline |
 | `rooms-overlap` | room | two outlines share under 0.01 m2 | the same room twice |
-| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's) | 12.0 m2 measured, 15.2 printed: a wall missed |
+| `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's; [where it is larger than the outline, only as assumed](#a-print-larger-than-its-space)) | 12.0 m2 measured, 15.2 printed: a wall missed |
 | `room-height` | room | 1.8 to 6.0 m, not over its storey's height | a 24.0 m ceiling (a scale or unit slip) |
+
+<a id="a-print-larger-than-its-space"></a>
+**A print larger than its space (W1.337).** Where the outline is assumed the floor is the printed area. If that is more than 5% larger than the outline, the
+floor's number is `assumed` and carries the outline's question. If it is more than twice the outline (`PRINT_MOST`), more than half of it lies elsewhere: the floor is
+then the outline's own area, assumed.
 
 After three refusals on `room-area` alone, the room is held with its outline `assumed` and a question that gives both
 areas. So its finishes are kept, marked. An area may be printed to another rule than ours: the first job's refusals are

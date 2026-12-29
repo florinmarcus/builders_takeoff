@@ -14,6 +14,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import rules
 from bim.bimmodel.bimmodel import BimModel
 from bim.bimmodel.elements import OPENING_KINDS, UNANSWERED, Basis, Pt, Source, Value
+from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -266,7 +267,8 @@ class RoomTotals:
 def floor_area(model: BimModel, rid: str) -> Value:
     """The room's floor, m2: the area inside its outline less the holes cut in it; the printed area where the outline is missing, or
     assumed with no hole in it (a print does not say whether the hole is counted). Assumed, with the question, when the outline or
-    a wall it runs along is assumed and nothing is printed."""
+    a wall it runs along is assumed and nothing is printed. A print larger than the outline by more than 5% is assumed too, with the outline's question;
+    one over twice the outline is not the room's: the outline stands (bim-model-inside.md, "A print larger than its space")."""
     return _area_less(model, rid, holes_in_floor(model, rid))
 
 
@@ -302,7 +304,11 @@ def _area_less(model: BimModel, rid: str, off: dict[str, float]) -> Value:
     along = dict.fromkeys(e.id for loop in r.loops for e in loop if e.kind in ("wall", "end"))
     outline = _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(walls[i]))], lambda: r.outline_area)
     if outline.basis in UNANSWERED and not off and r.printed_area is not None and r.printed_area.number is not None:
-        return r.printed_area
+        printed = r.printed_area.number
+        if not r.loops or printed <= r.outline_area * (1 + AREA_PCT / 100):
+            return r.printed_area
+        if printed <= r.outline_area * PRINT_MOST:
+            return Value(printed, Basis.ASSUMED, outline.question)
     cut = [Value(0.0, h.basis, h.question) for h in holes]
     if any(h.storey not in r.storeys for h in holes):         # over a ceiling: the place on this plan counts too
         cut += [Value(0.0, h.under.basis, h.under.question) for h in holes]
