@@ -118,14 +118,19 @@ def test_a_stair_a_scrap_and_a_refused_wall_are_questions_never_lines():
     assert text("stair") in causes and any("could not be held" in c for c in causes)
 
 
-@pytest.mark.parametrize("thick", [0.075, 0.7])
-def test_a_wall_too_thick_or_thin_to_be_new_is_held_with_the_room_beside_it(thick):
-    a = d.thick_east(thick)                                   # the plan does not say new or existing: it may be either (W1.299)
+def test_a_wall_too_thick_to_be_new_is_held_with_the_room_beside_it():
+    a = d.thick_east(thick := 0.7)                            # the plan does not say new or existing: it may be either (W1.299)
     held = h.hold(readings(ground=a))
     assert held.refused == [] and any(w.thickness == pytest.approx(thick) and w.status is None for w in held.model.walls.values())
     assert get(li.lines(held), G, li.FLOOR, "Garage").quantity == pytest.approx(17.4)
     said = [x.text for x in held.doubts if x.kind == "not_new"]
-    assert said == [text("not_new", f"{thick:.3f}", "more" if thick > 0.6 else "less")] and said[0] in [q.cause for q in held.model.questions.values()]
+    assert said == [text("not_new", f"{thick:.3f}")] and said[0] in [q.cause for q in held.model.questions.values()]
+
+
+def test_an_outside_strip_too_thin_to_be_new_closes_no_room():
+    held = h.hold(readings(ground=d.thick_east(0.075)))       # a roof's edge, a door's threshold: it once closed a room that was none (W1.299)
+    assert [x for x in li.lines(held) if x.storey == G and x.item == li.FLOOR and x.what == "Garage"] == []
+    assert {x.kind for x in held.doubts} >= {"outside_wall_lost", "room_lost"} and "not_new" not in {x.kind for x in held.doubts}
 
 
 def test_a_wall_as_thick_as_a_new_one_may_be_is_not_asked_about():
@@ -350,6 +355,7 @@ FOUND = {                                 # what a reading can hold, and what it
     "a door's swing at an outside wall with no tag": ("outside", {**OUT, "mark": None, "hole": None}),
     "a tag by an outside wall": ("loose_tags", {**FAR, "at": [6.5, -0.5]}),
     "a tag by no wall": ("loose_tags", FAR),
+    "a swing the AI says is in another wall": ("loose_swings", {"id": "K1", "at": [5.05, 3.0]}),
     "a tag on a sheet that does not fit": ("tags_with_no_door", "D9"),
     "a lift's door in an inside wall": ("said", "lift door"),
     "an outside door or a window with rooms on both sides": ("said", "outside door or window"),
@@ -364,7 +370,7 @@ FOUND = {                                 # what a reading can hold, and what it
 
 def read(place, *things):
     """All a person can read of the list when the upper storey's reading holds these things: its lines, questions and "not measured"."""
-    a, doors, seen = d.upper(), {**d.doors(), "not_held": [], "tags_with_no_door": [], "places": {"K1": {"leaves": 1}}, "said": {}}, []
+    a, doors, seen = d.upper(), {**d.doors(), "not_held": [], "tags_with_no_door": [], "loose_swings": [], "places": {"K1": {"leaves": 1}}, "said": {}}, []
     a["glass"] = []
     for n, x in enumerate(things):
         if place in ("walls", "rooms"):

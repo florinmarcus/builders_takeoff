@@ -28,7 +28,7 @@ One column of the table of doubts, `doubts.KINDS`:
 | `who` | What it is | Examples |
 |---|---|---|
 | `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, skirting beside a hole |
-| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick or too thin to be a new one (W1.299), a space in no room, two readings apart |
+| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
 What is ours is never asked. It stands on the "not measured" page. Which kinds of work are in the job is asked before the list, once, and saved (not built): [discovery](discovery.md).

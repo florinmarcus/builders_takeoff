@@ -104,6 +104,37 @@ def test_only_the_table_says_what_a_kind_changes(kind):
         assert now.clear is (x.item not in (*k.changes, *k.adds) or not k.guess)      # one that waits for an answer is told by its number
 
 
+# Said apart from the code: the kinds that stand on no line, and why. A new kind that names no line fails here.
+NO_LINE = {"status": "asked once, of the whole job", "finish": "asked once, of the whole job", "no_effect": "it asks nothing"}
+NEEDS_HEIGHT = {"level", "stair"}                             # they doubt the room walls alone, which have no line until a height is given
+
+
+def lost(held):
+    """The kinds held that stand on no line and on no total. Every doubt on a line is one held, on its own storey's lines or a total, of a kind that names the line's item."""
+    got = li.lines(held)
+    for x in got:
+        for doubt in (*x.doubts, *x.own):
+            k = KINDS[doubt.kind]
+            assert doubt in held.doubts and x.item in (*k.changes, *k.adds, *k.named_on) and (x.storey in (doubt.storey, li.HOUSE))
+    return {doubt.kind for doubt in held.doubts if not any(doubt in (*x.doubts, *x.own) for x in got)}
+
+
+@pytest.mark.parametrize("kind", sorted(KINDS))
+def test_every_kind_of_doubt_stands_on_a_line_or_a_total(kind):
+    held = rich(eye.Height(2.4, SEEN))
+    held.doubts += [Doubt(kind, st, f"Hm, {st}?") for st in (G, F)]
+    on = {st for st in (G, F) for x in li.lines(held) if any(y.text == f"Hm, {st}?" for y in (*x.doubts, *x.own))}
+    assert on == (set() if kind in NO_LINE else {G, F})
+    assert lost(held) <= set(NO_LINE)
+
+
+def test_a_glass_screen_on_a_storey_with_no_inside_wall_is_named_on_the_outside_walls():
+    a = changed(glass=[{"id": "S1", "what": "glass screen"}])
+    a["walls"] = {i: w for i, w in a["walls"].items() if w["external"]}
+    held = one(a)
+    assert "screen" in kinds(held) and "screen" not in lost(held)
+
+
 @pytest.mark.parametrize(("cause", "kind"), [
     ("G1, an open line: where does it stand?", "joined"), ("a side of the outline is a line code drew: what stands there?", "side"), ("G1, a wall's end that stands open, no wall ahead: what stands there?", "open_end"),
     ("an empty space of 3.20 m2 at (3.00, 2.00) is no room: a shaft?", "space"), ("about 4.3 m2 at (1.00, 2.00) is held as no room; is a wall missed there?", "space"),
@@ -188,6 +219,7 @@ LOST = {"mark": "D9", "hole": [1.0, 2.1]}
     ({"doors": [], "outside": [], "said": {"D7": "lift door"}, "places": {"D7": {"wall": "P", "at": [5.05, 3.0]}}}, set()),
     ({"doors": [], "outside": [], "said": {"D7": "outside door or window"}, "places": {"D7": {"wall": "P", "at": [5.05, 3.0]}}}, set()),
     ({"doors": [], "outside": [], "loose_tags": [{**LOST, "at": [5.05, 3.0]}]}, set()),
+    ({"doors": [], "outside": [], "loose_swings": [{"id": "K1", "at": [5.05, 3.0]}]}, set()),
     (d.doors(d.door(1, "Z", (5.05, 3.0))), set()),
     (d.doors(d.door(1, "P", (5.05, 3.0), 9.0)), set()),
     (d.doors(NO_WIDTH), {(li.INSIDE_DOOR, "single leaf width not read, 2040 mm high")}),
@@ -196,6 +228,28 @@ LOST = {"mark": "D9", "hole": [1.0, 2.1]}
 def test_a_door_that_may_be_there_doubts_the_skirting_on_both_sides(doors, more):
     want = {x for x in BOTH_SIDES if NO_WIDTH not in doors["doors"] or x[1] == ALL}   # with no width the two rooms have no skirting line at all
     assert in_doubt(one(doors=doors)) == want | more
+
+
+@pytest.mark.parametrize(("more", "asked"), [
+    ({}, 1),
+    ({"loose_tags": [{**LOST, "at": [5.05, 3.7]}]}, 0),                                    # its tag asks already
+    ({"loose_tags": [{**LOST, "at": [5.05, 3.8]}]}, 1),                                    # another door's tag, over 0.75 m off
+    ({"not_held": [{"id": "D7", "mark": "D7", "wall": "P", "at": [5.05, 3.3], "rule": "x"}]}, 0),
+    ({"said": {"K2": "outside door or window"}, "places": {"K2": {"wall": "P", "at": [5.05, 2.6]}}}, 0),
+    ({"doors": [d.door(1, "P", (5.05, 3.5), 0.8, doubts=["two tags"])]}, 1),               # a door held beside it, itself in doubt, asks nothing about this one
+    ({"loose_swings": [{"id": "K1", "at": [5.05, 3.0]}, {"id": "K1", "at": [5.05, 3.4]}]}, 1),
+    ({"loose_swings": [{"id": "K1", "at": [5.05, 3.0]}, {"id": "K2", "at": [5.05, 4.5]}]}, 2)])
+def test_a_swing_in_no_wall_is_asked_once_and_not_where_a_lost_door_is_asked_about(more, asked):
+    held = one(doors={**d.doors(), "loose_swings": [{"id": "K1", "at": [5.05, 3.0]}], **more})
+    got = [x for x in held.doubts if "swing is drawn here" in x.text]
+    assert len(got) == asked and all(x.kind == "inside_door_lost" and len(x.about) == 2 for x in got)
+    assert not got or got[0].at == (5.05, 3.0)
+
+
+@pytest.mark.parametrize(("y", "asked"), [(3.6, 0), (3.8, 1)])
+def test_a_swing_near_a_tag_held_as_a_door_in_an_outside_wall_is_not_asked_twice(y, asked):
+    held = one(doors=d.doors(loose=[{**LOST, "at": [8.9, 3.0]}]) | {"loose_swings": [{"id": "K1", "at": [8.9, y]}]})
+    assert len(held.model.openings) == 1 and sum("swing is drawn here" in x.text for x in held.doubts) == asked
 
 
 @pytest.mark.parametrize("doors", [
@@ -360,7 +414,7 @@ PART = (ask(4, ak.SPLIT, "one", "two", rooms=((G, "Kitchen"),), corner=(2.1, 3.9
     (lambda: one(seen=[eye.Bay("Attic", (1.5, -0.3), 1.6, 1.0, 0.5, SEEN)]), ["outside_wall_lost"]),
     (lambda: one(seen=[eye.Ceiling(("Attic",), "flat", SEEN)]), ["no_effect"])])
 def test_what_kind_each_finding_is(held, want):
-    assert kinds(held()) == want
+    assert kinds(held()) == want and lost(held()) <= {*NO_LINE, *NEEDS_HEIGHT}
 
 
 # ---- a door comes off every side its hole faces -------------------------------------------------------------
@@ -666,7 +720,7 @@ def test_nothing_in_both_readings_agrees():
 
 # ---- a house with a finding of most kinds on each storey -------------------------------------------------------
 
-def rich():
+def rich(*seen):
     """Two storeys with a finding of most kinds on each, drawn on one origin: what stands above and what stands below have the same places."""
     def storey(a, name, mark):
         a = printed(a, ("Lift", 6.5, 3.0), ("Store", 6.5, 4.0), ("Stair", 12.0, 3.0))
@@ -675,7 +729,7 @@ def rich():
         a["questions"] = asked("G1, a wall's end that stands open: what stands there?", "P")
         doors = d.doors(d.door(1, "P", (5.05, 1.0), mark=f"{mark}1", fire="FD30"), d.door(2, "P", (5.05, 3.0), 0.8, mark=None, leaf_w=None, hole_w=[0.8, "scaled"], hole_h=[None, "missing"], doubts=["no tag"]),
                         d.door(3, "Z", (5.05, 5.0), mark=f"{mark}3"), outside=[{"id": "K1", "wall": "S", "at": [2.5, -0.15], "hole": [1.0, 2.1], "mark": f"{mark}4"}], loose=[{"mark": f"{mark}5", "at": [8.9, 3.0], "hole": [2.4, 2.1]}])
-        return h.Reading(name, a, doors, 50, "P-1", seen=(eye.Ceiling(("Garage",), "flat", SEEN),) if name == G else (eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0)),))
+        return h.Reading(name, a, doors, 50, "P-1", seen=(*seen, eye.Ceiling(("Garage",), "flat", SEEN) if name == G else eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))))
     return h.hold([storey(d.ground(), G, "G"), storey(d.upper(), F, "F")], (ask(5, ak.CEILING, "flat", "flat", rooms=((G, "Utility"),)), ask(3, ak.APART, "apart", rooms=((F, "Bathroom"),))))
 
 
@@ -703,8 +757,21 @@ def test_the_words_of_each_line():
     assert got[F, FLOORS, ALL] == (24.0, f"the 1 rooms added up; 24.00 m2 was partly read by eye; {waits}; more may be there")
     assert got[li.HOUSE, FLOORS, ALL] == (70.99, f"the 4 rooms added up; 21.40 m2 is a question; 24.00 m2 was partly read by eye; {waits}; {theirs}")
     assert {k[2]: v for k, v in got.items() if k[0] == F and k[1] in (li.INSIDE_DOOR, li.OUTSIDE_DOOR)} == {
-        "opening 800 mm wide, height not printed, as drawn: no size printed": (1, "counted"), "single leaf 826 x 2040 mm, fire rating FD30": (1, "counted: F1"),
+        "opening 800 mm wide, height not read, as drawn: no printed size read": (1, "counted"), "single leaf 826 x 2040 mm, fire rating FD30": (1, "counted: F1"),
         "opening 1000 x 2100 mm, as the schedule prints it": (1, "counted: F4"), "opening 2400 x 2100 mm, as the schedule prints it": (1, "counted: F5")}
+
+
+@pytest.mark.parametrize(("more", "what", "why"), [
+    ({"hole_w": [0.94, "assumed"], "hole_h": [2.2, "assumed"], "mark": "D1", "doubts": ["the column prints a number we do not read"]}, "opening 940 x 2200 mm, as the schedule prints it, in doubt", "the column prints a number we do not read"),
+    ({"hole_w": [0.94, "assumed"], "hole_h": [None, "missing"], "mark": "D1", "doubts": ["its height is not read"]}, "opening 940 mm wide, height not read, as the schedule prints it, in doubt", "its height is not read"),
+    ({"hole_w": [0.94, "schedule"], "hole_h": [2.2, "schedule"], "mark": "D1"}, "opening 940 x 2200 mm, as the schedule prints it", None),
+    ({"hole_w": [0.94, "scaled"], "hole_h": [None, "missing"], "mark": "D1", "doubts": ["the schedule row prints no size that can be read"]}, "opening 940 mm wide, height not read, as drawn: no printed size read", "the schedule row prints no size that can be read"),
+    ({"hole_w": [0.94, "scaled"], "hole_h": [None, "missing"], "mark": None, "doubts": ["no size is printed for it"]}, "opening 940 mm wide, height not read, as drawn: no printed size read", "we read no printed size for it"),
+    ({"hole_w": [0.94, "assumed"], "hole_h": [None, "missing"], "mark": None}, "opening 940 mm wide, height not read, as drawn: no printed size read", "its size is our guess"),
+    ({"hole_w": [None, "missing"], "hole_h": [None, "missing"], "mark": None}, "opening width not read, no printed size read", "was not read")])
+def test_a_doors_line_says_where_its_size_is_from_and_why_it_is_in_doubt(more, what, why):
+    x = next(x for x in li.lines(one(doors=d.doors(d.door(1, "P", (5.05, 3.0), leaf_w=None, leaf_h=None, **more)))) if x.item == li.INSIDE_DOOR)
+    assert (x.what, x.quantity) == (what, 1) and (why is None) == (not x.questions) and (not why or any(why in q for q in x.questions))
 
 
 def test_each_room_and_door_of_a_reading_pairs_with_itself():
@@ -785,6 +852,7 @@ def test_what_always_holds_on_a_house_drawn_at_random(seed):
     held, turned = (h.hold([h.Reading(st, a, doors, 50, "P-1") for st, a, doors, *_ in drawn], x) for x in (asks, asks[::-1]))
     got = li.lines(held)
     assert held.refused == [] and got == li.lines(turned)
+    assert lost(held) <= {*NO_LINE, *NEEDS_HEIGHT}
     assert all(x.quantity > 0 for x in got) and li.with_totals(got) == got
     assert not any(x.clear and any(z.moves(x.item) for z in (*x.doubts, *x.own)) for x in got)
     for st, a, doors, info, off, unsure, inside in drawn:

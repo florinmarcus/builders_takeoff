@@ -42,7 +42,7 @@ PARALLEL_DEG = 0.5           # rules 4 and 6
 STEADY_M = 0.005             # rule 6: thickness at the two ends
 THICK_M = (0.100, 0.600)     # rule 2: a new outside wall, or one whose status nobody has said or asked about
 THICK_INSIDE_M = (0.050, 0.600)     # rule 2: a new inside wall, or one of that kind (W1.228)
-THICK_EXISTING_M = (0.050, 1.000)   # rule 2: an existing wall, inside or outside (W1.228), or one whose status is asked about (W1.299)
+THICK_EXISTING_M = (0.050, 1.000)   # rule 2: an existing wall, inside or outside (W1.228); its upper limit also where the status is asked about (W1.299)
 TYPE_THICK_M = 0.025         # type-thickness: one drawn line at 1:100
 BESIDE_GAP_M = 0.150         # lining-is-wall: body to body
 OWN_WALL_GAP_M = 0.010       # lining-is-wall: up to this gap `own_wall` does not help
@@ -373,10 +373,11 @@ def new_range(external: bool) -> tuple[float, float]:
 
 def thickness_range(w: WallIn, questions: Collection[str]) -> tuple[float, float]:
     """(2) The range depends on where the wall is and on its status: thin stud partitions and thick old walls are
-    real. A status that is asked about may be answered either way, so the range allows both (W1.299)."""
-    if w.status == "existing" or (w.status is None and w.status_question in questions):
+    real. While its status is asked about, a wall may be as thick as an old one, but no thinner than a new one (W1.299)."""
+    if w.status == "existing":
         return THICK_EXISTING_M
-    return new_range(w.external)
+    lo, hi = new_range(w.external)
+    return lo, THICK_EXISTING_M[1] if w.status is None and w.status_question in questions else hi
 
 
 def thickness(t: float, limits: tuple[float, float], axis: Line, near: Near) -> Refused | None:

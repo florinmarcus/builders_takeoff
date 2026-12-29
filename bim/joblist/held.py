@@ -39,10 +39,12 @@ from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
 TAG_M, NEAR_M = 1.2, 0.4                  # a door's tag stands this near its wall, as `door_tags.REACH_M`; a room this near a place found is beside it
+ASKED_M = 0.75                            # a lost door asked about this near a swing is asked about there
 WORDS = ((re.compile(r"\blift\b", re.IGNORECASE), "lift_in"), (re.compile(r"\bstairs?\b|\bstaircase\b", re.IGNORECASE), "stair_in"), (re.compile(r"\bvoid\b", re.IGNORECASE), "void_in"))
 HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
-CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands"}
+CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
+          "no size is printed for it": "we read no printed size for it"}
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
 
 
@@ -189,9 +191,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool) -> Reading:
             continue
         if not w["external"]:
             h.high[now] = high[i][1]
-        (lo, hi), thick = rules.new_range(w["external"]), m.walls[now].thickness
-        if not lo - rules.EPS <= thick <= hi + rules.EPS:
-            h.note(st, "not_new", f"{thick:.3f}", "more" if thick > hi else "less", about=(now,))
+        if (thick := m.walls[now].thickness) > rules.new_range(w["external"])[1] + rules.EPS:
+            h.note(st, "not_new", f"{thick:.3f}", about=(now,))
     if inside := [w.id for w in m.walls.values() if w.storey == st and not w.external]:
         h.note(st, "type", about=inside)
         if head:
@@ -532,6 +533,10 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             lost("lift_door", "", doors.get("places", {}).get(i, {}))
         elif what == "outside door or window":
             lost("door_lost", "What may be an outside door or a window stands in a wall with rooms on both sides. It is not counted. What is it?", doors.get("places", {}).get(i, {}))
+    for d in doors.get("loose_swings", ()):                   # the AI says its door is not in the wall code gave it, and no other place has it
+        asked = [*(x.at for x in h.doubts if x.storey == st and x.kind.endswith("door_lost") and x.at), *(t["at"] for t in doors.get("loose_tags", ()))]
+        if all(math.dist(p, d["at"]) > ASKED_M for p in asked):
+            lost("inside_door_lost", "A door's swing is drawn here, and it does not shut in the wall we tried. Is there a door here? It is not counted.", d)
     for mark in (x for x in doors.get("tags_with_no_door", ()) if x not in {d["mark"] for d in doors.get("loose_tags", ())}):       # it has no place on this sheet
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
 

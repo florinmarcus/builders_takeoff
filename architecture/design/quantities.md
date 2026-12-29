@@ -39,17 +39,26 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
-| a wall thicker or thinner than a new one can be (W1.299) | 50 to 1,000 mm is held while nobody has said new or existing; over 600 mm, or an outside wall under 100, it is asked about by itself: is it a wall? | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
+| a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides |
-| a door or swing found, not held; a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
+| a door or swing found, not held; a swing the AI says is no door in the wall code gave it, with no place standing where else it may shut (once, where no lost door or loose tag is asked about within 0.75 m); a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
 | the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |
 | the two readings differ | over 2% apart and by enough to matter, or in one only | that line |
 
 **The one rule.** `Line.basis` alone decides a state: a line is a question when a doubt that can change its item reaches it, and "said" when answers settled them all. `lines._reached` says which
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
 **Clear** does not mean checked.
+
+**No doubt is lost (W1.308).** Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. By design on none:
+
+| Kind | Why |
+|---|---|
+| is it all new, which finishes | asked [once, for the whole job](questions.md#the-order) |
+| something given that had no effect | it tells us, and asks nothing |
+| a stair's size, a storey's heights, while no height is given | no room wall area is there to doubt: both are needs on the "not measured" page |
+| a question of the reading about a space held as a stair | that space has no line. **A known gap** (P359): the words are seen by nobody |
 
 **A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
 takes its storeys' too. A room listed apart is in no total, only named; its doors and walls stay in their counts, and the line says so.
@@ -67,7 +76,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it. With an area printed and a side in doubt: the printed one, a question, both areas on the line |
 | Ceiling area, the same | less the holes in the floor above; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
-| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own |
+| Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Outside doors | counted by the hole the schedule prints for the tag |
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
@@ -174,7 +183,7 @@ doors in, so the line says how much came off. Less their openings is NRM 2 secti
 
 ## Tests
 
-`tests/test_joblist_doubts.py`: each doubt; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
+`tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
 `tests/test_joblist_heights.py`: wall areas, each sum by hand.
 
 ## Code map

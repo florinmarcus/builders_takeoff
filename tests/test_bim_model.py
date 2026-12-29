@@ -281,17 +281,17 @@ def test_check2_refuses_thickness_out_of_range(t):
 
 @pytest.mark.parametrize(("external", "new"), [(True, (0.100, 0.600)), (False, (0.050, 0.600))])
 def test_check2_a_wall_whose_status_is_asked_about_may_be_as_thick_as_an_old_one(external, new):
-    m = BimModel()                                            # W1.299: the question may be answered either way, so the range allows both
+    m = BimModel()                                            # W1.299: it may turn out to be an old one
     m.add_storey(StoreyIn("00", *[Value(None, Basis.MISSING, m.ask("no level", "00", ("00",)).id)] * 2, SRC))
     q, high = m.ask("is all of this new work?", "00", ("00",)).id, Value(None, Basis.MISSING, m.ask("no height", "00", ("00",)).id)
     typed_ = None if external else m.ask("no type", "00", ("00",)).id
     def offered(t, y, question=q, status=None):
         return WallIn(**{**wall((0, y), (10, y), t=t, external=external, height=high).__dict__, "status": status, "status_question": question, "type_question": typed_})
-    for n, t in enumerate((0.050, 0.700, 1.000)):
+    for n, t in enumerate((new[0], 0.700, 1.000)):
         assert isinstance(m.add_wall(offered(t, 5.0 * n)), Accepted)
-    for t in (0.049, 1.001):                                  # what neither answer could make right
+    for t in (new[0] - 0.001, 1.001):                         # no thinner than a new one: a thin strip closes rooms that are none
         r = refuse(m, add(offered(t, 30)), "thickness")
-        assert (r.numbers["min"], r.numbers["max"]) == (0.050, 1.000)
+        assert (r.numbers["min"], r.numbers["max"]) == (new[0], 1.000)
     r = refuse(m, add(offered(0.7, 30, status="new")), "thickness")                      # said to be new: a question beside it changes nothing
     assert (r.numbers["min"], r.numbers["max"]) == new
     if external:                                              # nobody asked, or a question the BIM model does not hold: as a new one, so the first reader is as it was
