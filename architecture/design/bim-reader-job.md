@@ -349,6 +349,10 @@ flowchart TD
 How often the extent holds the whole drawing (every printed length, 95% of its ink, at most 5% of a neighbour's), with the box drawn 0 to 25 mm too small on each side by chance: 55 of 59 known floor plans, 147 of 165 sections,
 elevations and roofs. Known drawings only. Where it falls short, a title or a loose edge is left out; two elevations and sections took a neighbour in. It takes 0.8 s at most, and only where the box proves nothing.
 
+**Result, 29 Dec 2026**, drawings all known, so it proves no new house: 255 drawings, 0 wrong and none lost; 1,120 boxes moved 5 to 20 mm (the door check left out), 0 wrong where the code before had 3, none lost, 1 more
+right. The four boxes of the blind test that were tried read 1:100; two of them were asked about before. **How it came about:** the first version lost two right plans of the 1,120, and let a neighbour's two lengths in on a drawn case. Both were
+mended by rules that stood already and name no house. The one who built it knew the four blind boxes.
+
 
 ### Wall labels
 
