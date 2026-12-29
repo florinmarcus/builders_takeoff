@@ -226,6 +226,17 @@ def test_not_a_door_leaves_the_tag_a_question_as_before(tmp_path):
     assert got["doors"] == got["loose_swings"] == [] and [t["mark"] for t in got["loose_tags"]] == got["tags_with_no_door"] == ["D7"]
 
 
+@pytest.mark.parametrize("framed", [False, True])
+def test_an_open_way_is_held_between_a_frame_and_never_where_it_was_laid_at_the_tag(tmp_path, framed):
+    """Laid, it has no width anyone measured. Either way it is no door, so the tag stays a question."""
+    plan(tmp_path, *FRAME * framed)
+    r, _, folder = run(tmp_path, "doors", {"K": {"T1": {"what": "opening with no door"}}})
+    assert r.returncode == 0, r.stderr
+    got = doors(folder)
+    assert [(x["kind"], x["mark"], x["hole_w"][1]) for x in got["doors"]] == [("opening", None, "scaled")] * framed and got["not_held"] == []
+    assert [t["mark"] for t in got["loose_tags"]] == got["tags_with_no_door"] == ["D7"]
+
+
 def test_one_mark_at_two_places_called_doors_is_held_at_neither(tmp_path):
     plan(tmp_path, words=[("D7", (1.0, 1.75)), ("D7", (4.0, 1.75))])
     r, _, folder = run(tmp_path, "doors", {"K": {"T1": {"what": "single door"}, "T2": {"what": "single door"}}})
