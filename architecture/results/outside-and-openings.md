@@ -92,7 +92,11 @@ tester's own second working, not our calibrated line, which says no basis.**
 
 ## One wall limit: a wall whose status nobody has said may be up to 1,000 mm thick (P347)
 
-- **The gain held both times:** lines within 10% go from 1 to 6 of 11 on F-005 and from 1 of 4 to 4 of 5 on F-009; no line of the six houses gets worse by a band.
-- **First try, stopped:** of 11 places newly held 2 are no walls (a door's threshold and a stair, on F-005), and nothing said so. The mark allowed 1 in 10.
-- **Second try, stopped:** each such wall is asked about by itself: 11 questions, the 2 false walls among them. But F-009's attic gets 4 new questions, the limit was 3.
-- **Open, for Florin:** take it as it is, with those questions? **Cannot show:** a gain on a new house; the effect was first seen on these same two.
+- **What is ready now, not merged:** such a wall may be up to 1,000 mm thick and no thinner than a new one (100 mm outside, 50 inside); over 600 mm it is asked about: is it a wall?
+  - Gain: lines within 10% go from 1 to 5 of 11 on F-005 and from 1 of 4 to 4 of 5 on F-009. No line of the six houses is worse by a band than without it.
+  - Cost: 10 questions, 9 on real walls; F-009's attic still gets 4, the limit was 3.
+  - F-005's ground floor area stays 11% short: 14.9 m2 of its hall are not held, and are asked about. With thinner walls let in it was 6% short, by luck: a door's threshold passed for a wall.
+  - An old house nobody had seen, now spent: 2 to 14 of 15 rooms on the list, 3 of them right, the other 11 each with a doubt; 18 places asked "is it a wall?", 10 and 8 a floor.
+- **History, first try, stopped** (50 to 1,000 mm; 1 to 6 of 11 on F-005, F-009 as now): of 11 places newly held 2 are no walls (a door's threshold and a stair, on F-005), and nothing said so. The mark allowed 1 in 10.
+- **History, second try, stopped** (the same limits and gain): each such wall is asked about by itself: 11 questions, the 2 false walls among them. But F-009's attic gets 4 new questions, the limit was 3.
+- **Open, for Florin:** take it as it is, with those questions? **Cannot show:** lines within 10% on a new house; the gain in bands was first seen on these same two.
