@@ -23,7 +23,7 @@ OTHER = re.compile(rf"(?<![\d./\-])(?<!\d:)1\s*[/\-]\s*{NUMBER}(?![\d:]|[.,/\-]\
 MORE = re.compile(rf"\s*(?:/|,|&|\+|\band\b|\bor\b)\s*{NUMBER}(?![\d:]|[.,/]\d)", re.IGNORECASE)      # "1:50/100"
 SAYS = re.compile(r"\bscales?\b", re.IGNORECASE)
 LABEL = re.compile(r"(?:drawing\s+|dwg\s+)?scales?\b[^\d]*(?:A[0-4]\W*)?", re.IGNORECASE)
-FALLS = r"\b(?:(?:cross)?falls?|gradients?|slop(?:e|es|ing)|ramps?|pitch(?:ed)?)\b"
+FALLS = r"(?<![^\W\d_])(?:(?:cross)?falls?|gradients?|slop(?:e|es|ing)|ramps?|pitch(?:ed)?)(?![^\W\d_])"          # also glued to its number: "1:100FALLS"
 FALL = re.compile(FALLS, re.IGNORECASE)
 IS_FALL = re.compile(rf"{FALLS}(?:\s+(?:of|at|to|max|min)\b\.?)*[\s:=]*1\s*[:/]|1\s*[:/]\s*\d+(?:\s+(?:max|min)\b\.?)?\s*{FALLS}", re.IGNORECASE)      # "falls to 1:50", "1:50 min fall"
 TITLE = re.compile(r"\b(?:plans?|sections?|elevations?|scales?)\b", re.IGNORECASE)
