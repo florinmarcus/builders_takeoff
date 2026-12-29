@@ -452,12 +452,13 @@ def main(config: Path, run: Path) -> None:
     for a in check.asks:
         ask(a.cause, *a.ids)
 
+    is_a = {x["id"]: x["is"] for x in rg}
     out = {"walls": {i: {**held[i], "external": w.external, "status": w.status,
                          "type": model.wall_types[w.type].mark if w.type else None, "length_m": w.length,
                          "thickness_m": w.thickness, "axis": [w.start, w.end], "face_a": w.face_a, "face_b": w.face_b,
                          "source": w.source.how} for i, w in model.walls.items()},
            "piers": [{"id": p.id, "corners": p.corners, "how_found": "a thicker stretch of an outside wall" if "/more" in p.id else "traced"} for p in piers],
-           "rooms": {i: {"region": rooms[i], "is": words["RG"].get(rooms[i], {}).get("is"), "names": r.names, "outline_m2": r.outline_area,
+           "rooms": {i: {"region": rooms[i], "is": is_a[rooms[i]], "names": r.names, "outline_m2": r.outline_area,
                          "outline_basis": r.outline_basis.value,
                          "printed_m2": r.printed_area.number if r.printed_area else None,
                          "printed_from": area_from[rooms[i]],

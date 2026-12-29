@@ -105,6 +105,24 @@ def test_two_walls_set_apart_with_an_inside_wall_at_the_joint_get_a_short_return
     assert min(p[1] for p in body(got.others[0])) == pytest.approx(0.5)
 
 
+def test_one_inside_wall_at_two_joints_gives_two_returns():
+    # drawn: a 12 x 9 m house, front and back both set back by 0.2 m at x = 5, where one inside wall runs from front to back. Outer face still 42 m
+    walls = [across("F", 0, 5, 0, 0.3), across("B", 5, 12, 0.2, 0.5), upright("E", 0.5, 8.5, 11.7, 12), WEST, across("N1", 0, 5, 8.7, 9), across("N2", 5, 12, 8.5, 8.8)]
+    got = shut(walls, [upright("P", 0.3, 8.7, 4.7, 5)])
+    held(got, 42, 11.7 * 8.7 - 2 * 0.2 * 7)
+    assert sorted(w.id for w in got.outside.walls if w.id.startswith("P/")) == ["P/out", "P/out2"]
+    assert sorted(p[1] for p in body(got.others[0])) == pytest.approx([0.5, 0.5, 8.5, 8.5])
+
+
+def test_an_outside_wall_that_runs_on_at_both_ends_gives_two_pieces():
+    # drawn: a plan like an H on its side: the middle's back wall runs on into both wings, 1 m each. Outer face 2 x (12 + 9) + 2 x 3 = 48 m
+    walls = [SOUTH, WEST, upright("E", 0.3, 8.7, 11.7, 12), across("N1", 0, 4, 8.7, 9), across("N2", 8, 12, 8.7, 9),
+             upright("A", 5.7, 8.7, 3.7, 4), upright("C", 5.7, 8.7, 8, 8.3), across("M", 2.7, 9.3, 5.7, 6)]
+    got = shut(walls)
+    held(got, 48, 11.7 * 8.7 - 4.3 * 3)
+    assert sorted(w.id for w in got.inside) == ["M/in", "M/in2"]
+
+
 @pytest.mark.parametrize("thick, length", [
     (across("M", 4, 6, 0, 0.55), 42),                         # thicker on the inside: the outside does not know it
     (across("M", 4, 6, -0.12, 0.3), 42)])                     # on the outside: held as a pier, in no outer length, and listed as such

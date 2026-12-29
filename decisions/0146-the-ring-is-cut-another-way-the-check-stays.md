@@ -25,6 +25,8 @@ corner, or a wall gets thicker on a stretch, so its middle line steps. In both t
 5. The outer face's area runs from corner to corner of the outer face; where the thickness changes the return goes with the thicker wall. A wall with no top read has no area, and is named.
 6. Where outside walls shut an empty pocket beside the house, the ring passes it by. Its walls are not held, and one question names them each time. A room word, a door or a space the AI knows keeps the pocket.
 
+Points 3 and 6 depart from the brief as first written (faces stay on their drawn lines; two causes at most). The manager agreed to both on 29 Dec 2026, and the brief says so.
+
 ## Consequences
 
 - One face of a thicker stretch is held off its drawn line, on the line of the wall beside it. The pier keeps the rooms as drawn.

@@ -5,7 +5,7 @@ only when the BIM model's own `walls-close` then finds one ring; else every wall
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from types import SimpleNamespace
 
@@ -116,6 +116,7 @@ def _another_way(walls: list[Strip], others: Sequence[Strip], plain: Outside, em
             return None
         if j.along:
             short = _return(now[j.a[0]], now[j.b[0]], rest[j.along])
+            short = replace(short, id=_free_id(short.id, now))
             now[short.id] = short
             met += [(j.a, (short.id, 0)), (j.b, (short.id, 1))]
             changes.append(Change("two outside walls set apart: a short return on the inside wall's own faces", short.id, _long(short), j.along))
@@ -125,7 +126,7 @@ def _another_way(walls: list[Strip], others: Sequence[Strip], plain: Outside, em
             end, across = j.past, j.b if j.past == j.a else j.a
             piece = _beyond(level[end[0]], end[1], level[across[0]])
             if piece:
-                inside.append(piece)
+                inside.append(replace(piece, id=_free_id(piece.id, [x.id for x in inside])))
                 changes.append(Change("runs on inside the ring: cut at the corner, the rest is an inside wall", end[0], _long(piece), across[0]))
     for a, b in met:
         before = now[a[0]], now[b[0]]
@@ -201,6 +202,7 @@ def _joints(now: dict[str, Strip], others: Sequence[Strip]) -> list[_Joint] | No
     for find in (_touching, _running_on, lambda w, k, o, j: _set_apart(w, k, o, j, others)):
         ends = sorted(free)
         found = [x for n, (i, k) in enumerate(ends) for (m, j) in ends[n + 1:] if i != m and (x := find(now[i], k, now[m], j))]
+        found = [x for x in found if not any(_nearer(y, x, now) for y in found)]
         used = [e for x in found for e in (x.a, x.b)]
         if len(used) != len(set(used)):
             return None
@@ -290,6 +292,15 @@ def _running_on(w: Strip, k: int, o: Strip, j: int) -> _Joint | None:
     return None
 
 
+def _nearer(y: _Joint, x: _Joint, now: dict[str, Strip]) -> bool:
+    """The same end at the same wall, which runs on past it both ways: y leaves the shorter piece."""
+    if not (x.past and y.past) or x.past[0] != y.past[0] or x.past == y.past or {x.a, x.b} - {x.past} != {y.a, y.b} - {y.past}:
+        return False
+    axis = _axis(now[x.past[0]])
+    at = _cross(_axis(now[x.a[0]]), _axis(now[x.b[0]]))
+    return math.dist(axis[y.past[1]], at) < math.dist(axis[x.past[1]], at)
+
+
 def _set_apart(w: Strip, k: int, o: Strip, j: int, others: Sequence[Strip]) -> _Joint | None:
     """Two walls that run the same way and touch, both faces stepping, with one inside wall that both ends touch."""
     if g.angle_between_deg(_axis(w), _axis(o)) > BESIDE_DEG or g.segment_distance(_cap(w, k), _cap(o, j)) > JOIN_M:
@@ -309,6 +320,11 @@ def _beyond(s: Strip, n: int, across: Strip) -> Strip | None:
     a, b = [tuple(f[k] if k == n else _cross(f, side) for k in (0, 1)) for f in _faces(s)]
     piece = Strip(s.id + "/in", a, b)
     return piece if min(g.length(a), g.length(b)) >= MIN_FACE_M and _same_way(piece, s) else None
+
+
+def _free_id(i: str, taken: Collection[str]) -> str:
+    """The id, or with a number behind it when the same wall gave a piece already."""
+    return next(x for x in (i, *(f"{i}{n}" for n in range(2, len(taken) + 3))) if x not in taken)
 
 
 def _cut_back(x: Strip, corner: Pt, over: Strip) -> Strip | None:

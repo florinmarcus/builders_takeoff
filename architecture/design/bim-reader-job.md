@@ -598,7 +598,7 @@ flowchart TD
 
 - **All or nothing.** The new cuts stand only when the whole ring then closes. A floor that stays open has the walls, the rooms and the open ends it had before.
 - **`walls-close` and its 10 mm do not change,** and nothing is closed over a hole: each corner is still made of two ends that touch, or of one end that touches a wall that runs on.
-- **The corner belongs to the outside walls.** The walls cover the same ground as before; only whose it is changes. A stretch cut off keeps the name of its wall with `/in`, a short return that of the inside wall with `/out`.
+- **The corner belongs to the outside walls.** The walls cover the same ground as before; only whose it is changes. A stretch cut off keeps the name of its wall with `/in`, a short return that of the inside wall with `/out` (`/in2`, `/out2` for a second one).
 - **Only what goes on inside the ring is cut off.** A nib or a garden wall that runs on outside looks the same at the corner, so this is asked once the ring is known: is the piece inside it? If not, the ring stays open.
 - **A thicker stretch is a wall and a pier** when it is shorter than the wall in line with it (a projection: a chimney breast's back, a boxing, a bay's plinth). Its straight face stays on its drawn line; the face that steps is laid on the line of the wall beside it, and the strip between is held
   as a [pier](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds), so the rooms keep their shape. An outside wall that was read up to that face runs on through the pier. It is the one place where a face leaves its own drawn line, for the line of the next wall. **What it costs:** the wall's thickness there is the thinner one, and a projection on the
@@ -614,7 +614,7 @@ flowchart TD
 - the ring then closes by `walls-close`, as above.
 
 The walls round it are then not held, and each is listed under "not held". **One question every time** names them, their length, the pocket's area and its place. No code finds a fitting: a basin in a pocket with no name is seen by the AI's word alone (P460).
-A space after a pocket left out gets a new number, so the AI's words are found again by their place.
+A space after a pocket left out gets a new number, so the AI's words are found again by their place. Asked again after that, the AI is not shown the pocket: it then counts as said nothing, and comes back.
 
 <a id="open-lines"></a>
 ### Open lines and edges along a wall (built, W1.244, W1.245)

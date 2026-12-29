@@ -205,6 +205,7 @@ def test_a_pocket_beside_the_house_is_left_out_with_a_question_once_the_ai_has_n
     got = read(tmp_path / "two", strips, said=said)
     assert got["outside"]["closed"] and got["outside"]["pockets_left_out"][0]["walls"] == ["P1", "P2", "P3"]
     room, = got["rooms"].values()
+    assert room["is"] == "room"                                         # RG2 in the first pass, RG1 now: the word goes with the place
     assert room["names"] == ["Bedroom"] and room["outline_m2"] == pytest.approx(20)
     assert sorted(x["id"] for x in got["not_held"]) == ["P1", "P2", "P3"]
     asked, = [q for q in got["questions"] if "beside the house" in q["cause"]]
