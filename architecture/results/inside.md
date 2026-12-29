@@ -972,6 +972,51 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 - **The bay window** of F-007's first floor is still not asked about (P303): its wall is now held whole, right across the bay.
 - **AI calls** in the final readings: 4 for gaps and spaces, none for doors.
 
+<a id="result-of-w1336"></a>
+### Result of lines on nothing and curved walls (W1.336, 29 Dec 2026)
+
+**On our own check, 9 (saved) and 8 (fresh) of the 18 wrong rooms we have a figure for are now within 5% by these two rules, and one more in the fresh reading by chance; none was. Whether the marks hold is not known yet: another session, which holds the sealed truths, scores all 206 rooms.**
+[Open lines](../design/bim-reader-job.md#open-lines), [curved walls](../design/bim-reader-job.md#curved-walls), [ADR 0151](../../decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md).
+All floors are known floors: **nothing here is blind.** The figures come from an AI measurer's count, checked by no person.
+
+**What stood on the paper at the 26 wrong rooms** (seven houses; a second fresh look at ten agreed)
+
+| Cause | Rooms | Houses | This change |
+|---|---|---|---|
+| a line of ours where nothing is drawn | 10 | 4 | mended: such a line goes, and the room is asked about |
+| a curved wall, traced and not held | 9 | 2 | mended: held as short straight walls |
+| held walls that stop a slit short of each other | 4 | 2 | left (P510) |
+| a front not held: a lift, a sliding front | 2 | 2 | left |
+| the edge of a stair | 1 | 1 | left (W1.326) |
+
+**The 18 rooms with a figure, ours in m2.** Before: a reading by the old code. Saved: the same reading, built again. Fresh: a new reading from nothing, its last half built again by the last code.
+
+| Room | Count | Before | Saved | Fresh |
+|---|---|---|---|---|
+| F-005 room 1 | 100.8 | 59.4 | **101.7** | **101.7** |
+| F-005 room 2 | 5.0 | 4.6 | **5.1** | **5.1** |
+| F-005 room 3 | 11.2 | 5.4 | **10.9** | **11.1** |
+| F-005 room 4 | 18.8 | 14.2 | **18.9** | **18.9** |
+| F-005 room 5 | 9.5 | 8.9 | **9.4** | **9.4** |
+| F-005 room 6 | 1.7 | run together | **1.73** | 1.84 |
+| F-005 room 7 | 20.9 | cut | 22.4 | 22.4 |
+| F-005 room 8, a stair in it | 30.2 | 14.9 | 35.6 | 35.5 |
+| F-005 rooms 9 and 10, a stair in each | 30.8, 22.5 | cut | 44.4, 27.5 | 45.0, 27.5 |
+| F-009 room 1 | 27.7 | 29.3 | **27.7** | **27.7** |
+| F-009 room 2 | 24.3 | 20.5 | **24.3** | **24.3** |
+| F-009 room 3, a void in it | 44.6 | 27.6 | 63.5 | 63.5 |
+| F-011 room 1 | 19.1 | 14.6 | **19.1** | **19.1** |
+| F-012 room 1, a lift beside it | 28.1 | 30.3 | 30.3 | **27.7** |
+| P-009, P-011: three small rooms | - | wrong | not mended | not mended |
+
+- **The rooms with a stair or a void in them are whole now, and too large:** the count leaves out the stair or the void, ours does not (W1.326, P512). F-009's room 3 is held as sure, with no question on the room.
+- **F-012's room 1 is not our doing.** In the fresh reading the AI traced the lift's front as a wall. In the saved one, asked twice more, it called it a glass screen once and not the other time. Chance, no rule.
+- **Rooms that were run together:** four on F-009 each stand alone, in both. A pair on F-005 does in the fresh reading only. A pair on F-011 is still one.
+- **Questions** go down or stay on every floor: F-009's first floor from 16 to 10, F-005's ground floor from 14 to 9.
+- **Every other named room** of the 22 floors keeps its area in the saved readings built again. One space with no name on P-011, in three pieces before, is one of 24.5, its stair and its void in it, and asked about.
+- **Three faults found by looking, and mended.** Two spaces behind one long line both lost it, so a room ran into the next (P-011). The two walls of a round space were held as one, across both ways in (F-009). Two nibs 8 mm out of line kept their lines, and there the search for a printed area could run for ever. Each has a drawn case.
+- **Not run:** a second fresh reading by us; the 206 rooms against the sealed truths.
+
 ## Result of the walls, measured (W1.268)
 <a id="result-of-the-walls"></a>
 
