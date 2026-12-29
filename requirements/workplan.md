@@ -127,3 +127,4 @@ becomes a question.
 | W1.340 | Stairs tried on houses not used for them, then taken off the rooms' floors (P430) | developer | started (29 Dec) |
 | W1.341 | W1.330's roof brought to main | developer | started (29 Dec) |
 | W1.342 | The pages say where we are after the stairs | manager | this change (29 Dec) |
+| W1.344 | W1.328's inside doors brought to main: a leaf drawn twice is one leaf, and the wall's own ends as jambs are tested ([brief](briefs/W1.344.md)) | developer | this change (29 Dec) |

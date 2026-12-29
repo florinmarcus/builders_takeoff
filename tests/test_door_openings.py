@@ -58,6 +58,16 @@ def test_an_opening_is_offered_however_its_door_is_drawn(drawn):
     assert found(drawn) == HERE
 
 
+@pytest.mark.parametrize("drawn", [
+    THROUGH + [((0.9, 0), (0.9, 0.1))] + leaf(90, at=(0.87, 0.1)),
+    THROUGH + [((5.1, 0), (5.1, 0.1))] + leaf(90, at=(5.13, 0.1)),
+], ids=["the start", "the end"])
+def test_the_walls_own_end_is_a_jamb(drawn):
+    """The one jamb drawn stands 0.9 m from an end of the wall: a door in the corner of a room."""
+    lo = 0.0 if drawn[2][0][0] < 3 else 5.1
+    assert found(drawn) == [("opening", lo, round(lo + 0.9, 1))]
+
+
 NO_DOOR = {
     "a wall between two studs": THROUGH + JAMBS,
     "a radiator on the wall": THROUGH + bar(2.0, 2.9, 0.12, 0.2),
@@ -118,3 +128,35 @@ def test_an_outside_wall_is_left_alone():
 def test_the_leaf_of_a_swing_found_beside_it_is_no_sign():
     drawn = THROUGH + JAMBS + arc((2.0, 0.15), 0.84, 90, 180) + leaf(90, at=(2.0, 0.15))
     assert [(c.how, round(c.start, 1), round(c.end, 1)) for c in places(drawn)] == [("swing", 1.2, 2.0)]
+
+
+def reverse(lines):
+    return [(q, p) for p, q in lines]
+
+
+def nudged(lines):
+    """Drawn again a hair beside itself, as a file with two layers does."""
+    return [((p[0] + 0.001, p[1] + 0.001), (q[0] + 0.001, q[1] + 0.001)) for p, q in lines]
+
+
+AGAIN = {"the same way": list, "the other way": reverse, "the same way, a hair beside": nudged, "the other way, a hair beside": lambda x: nudged(reverse(x))}
+
+
+@pytest.mark.parametrize("again", AGAIN.values(), ids=AGAIN)
+@pytest.mark.parametrize("name", [*DOORS, *NO_DOOR])
+def test_every_line_drawn_twice_changes_nothing(name, again):
+    """A PDF may draw a line twice, and the second time from its other end."""
+    drawn = {**DOORS, **NO_DOOR}[name]
+    assert found(drawn + again(drawn)) == (HERE if name in DOORS else [])
+
+
+def test_a_leaf_drawn_again_in_pieces_is_one_leaf():
+    (hinge, tip), = leaf(90)
+    middle = g.midpoint(hinge, tip)
+    assert found(THROUGH + JAMBS + leaf(90) + [(tip, middle), (middle, hinge)]) == HERE
+
+
+def test_a_line_that_runs_on_past_the_leaf_is_another_line():
+    """It lies along the leaf but not on it: the line of something larger."""
+    (hinge, tip), = leaf(90)
+    assert found(THROUGH + JAMBS + leaf(90) + [(tip, (tip[0], tip[1] + 1.5))]) == []

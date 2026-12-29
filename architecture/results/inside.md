@@ -859,7 +859,7 @@ The count was made first and sealed (hash `b6a6f906`): one fresh AI session a fl
 | b) no door lost | 0 / 0 | met |
 | c) no door, yet held with no question: at most 1 | 0 / 0 (with a question: 0 / 0 too) | met |
 | d) asked, as doors held with a question: at most 11 more | 69 to 77 / 71 to 79: +8 / +8 | met |
-| d) asked, as places put to the AI: at most 11 more | 117 to 145 / 116 to 143: +28 / +27 | **missed** |
+| places put to the AI (at most 11 more, if d) is read so) | 117 to 145 / 116 to 143: +28 / +27 | for information |
 
 **Net and gross** ([what we measure](../design/evals-standard.md#what-we-measure)), in doors, reading 1 / 2; as a share of the count:
 
@@ -873,8 +873,9 @@ The count was made first and sealed (hash `b6a6f906`): one fresh AI session a fl
 
 A miss counts as asked about when its tag or its swing is listed as one with no door, within 1.5 m of it. The silent ones after the change: two on F-009, one on F-012, and in reading 1 one of F-005 that is listed as an outside door.
 
-- **Why the second half of a) is missed:** 8 / 6 doors stand where no wall is held, so no door rule can offer a place (P440). Where the wall is held, 11 of 12 are found in both readings.
-- **The brief does not say who is asked in d).** Both readings of it are given. All the questions to the estimator at the doors, loose swings and tags included, go from 103 to 106 / 105 to 108.
+- **Why the second half of a) is missed:** 7 / 5 doors stand where no wall is held, so no door rule can offer a place (P440). Where the wall is held, 11 of 13 are found (85%), in both readings.
+  (Corrected by W1.328 after its branch ended: it first said 8 / 6, and 11 of 12. The marks do not move.)
+- **The brief does not say who is asked in d).** Both readings of it are given; the manager ruled that doors held with a question count, so d) is met and the places are for information. All the questions to the estimator at the doors, loose swings and tags included, go from 103 to 106 / 105 to 108.
 - **The 11 new doors all carry a question but one**, a pocket door of F-011 that is in the count. F-011 gains seven: its pocket doors are drawn with the wall's faces running through.
 - **The other new places** (19 / 18) the AI called no door. None was held.
 
@@ -882,11 +883,15 @@ A miss counts as asked about when its tag or its swing is listed as one with no 
 
 | Door | Reading | Cause |
 |---|---|---|
-| F-005 first floor, two; ground floor, one | 1 and 2 | no wall held there |
+| F-005 first floor, two | 1 and 2 | no wall held there |
+| F-005 ground floor, one, a pair | 1 and 2 | its wall is held; its two leaves were each offered in a short wall beside it, so the AI said "not a door" (P299) |
 | F-005 first floor, one; ground floor, one | 1 only | no wall held there; reading 2 holds the wall, and finds the door |
 | F-009 first floor, one; ground floor, one | 1 and 2 | no wall held there |
 | F-012 ground floor, one | 1 and 2 | no wall held there |
 | F-005 first floor, one, drawn part open | 1 and 2 | the place is offered; the AI called it an open way (P441) |
+
+- **Looked at again by fresh eyes:** the 20 doors missed before and 10 found ones are all doors; 10 of 10 places put in as a trap were refused.
+- **Two jambs with no sign:** 106 / 105 stretches on the ten floors, and no counted door we miss is one of them.
 
 **What it does not show.** No door on these houses slides along a wall's face, and none is a straight leaf with no arc: those are proved on drawn cases only. Two sizes of F-005 disagree with the print (1.29 m drawn against 0.75; 2.76 against 1.2, a double): both are held with a question.
 

@@ -192,12 +192,14 @@ def _panel(a: float, b: float, lines: Sequence[Local], thick: float) -> bool:
 
 
 def _leaf(a: float, b: float, hung: Sequence[Local], about: Sequence[Local], thick: float) -> bool:
-    """A leaf as long as the opening is wide, hung at a jamb and standing off the wall: a line with a free end, or a thin bar with its end closed."""
+    """A leaf as long as the opening is wide, hung at a jamb and standing off the wall: a line with a free end, or a thin bar with its end closed.
+    What lies on the leaf itself is the leaf drawn again, whichever way round, and no other line."""
     for p, q in hung:
         if LEAF[0] * (b - a) <= math.dist(p, q) <= LEAF[1] * (b - a):
             for s, e in ((p, q), (q, p)):
                 if min(abs(s[0] - a), abs(s[0] - b)) <= BESIDE_M and abs(s[1]) <= thick / 2 + PAST_M < abs(e[1]):
-                    on = [(x, y) for z in about if z != (p, q) for x, y in (z, z[::-1]) if math.dist(x, e) <= SAME_M]
+                    others = [z for z in about if not all(g.distance_to_segment(v, (p, q)) <= SAME_M for v in z)]
+                    on = [(x, y) for z in others for x, y in (z, z[::-1]) if math.dist(x, e) <= SAME_M]
                     if all(math.dist(x, y) <= JOINED_M for x, y in on):
                         return True
     return False

@@ -1184,7 +1184,8 @@ flowchart LR
 - **The signs.** One is enough, none is a must:
   - *A face is not drawn* over a fifth or more of the opening, as seen on the page.
   - *A panel ends in it:* a thin bar (12 to 70 mm) inside the wall and along it comes in past a jamb and ends there. The longer part lies in its pocket; so the pocket itself is no second opening.
-  - *A leaf stands at a jamb:* a line 0.75 to 1.1 times the opening's width, at any angle, from a jamb off the wall. Its far end is free, or meets only short lines: the bar's end, or its curve, however short. Not a line of a held wall, nor the leaf of a swing found already.
+  - *A leaf stands at a jamb:* a line 0.75 to 1.1 times the opening's width, at any angle, from a jamb off the wall. Its far end is free, or meets only short lines: the bar's end, or its curve, however short.
+    A line that lies on the leaf itself, either way round, is the leaf drawn again and no other line: a PDF may draw a line twice (W1.344). Not a line of a held wall, nor the leaf of a swing found already.
   - *Filled beside it, empty in it:* hatch or fill on both sides, none between. This finds a threshold drawn along both faces.
 - **After that nothing is new:** the same labels, tags, sizes and doubts as a break ([above](#inside-doors)). With no tag, a door here is a question.
 - **Not found:** a doorway with both faces drawn through, no leaf, no panel and no fill in the wall. It looks like a piece of wall between two studs (P292). Outside walls are left alone.
