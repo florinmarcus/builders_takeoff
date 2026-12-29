@@ -123,7 +123,10 @@ flowchart TD
     low -- yes --> keep["nothing comes off"]
     low -- no --> room{"does it stand in<br/>a room of the list?"}
     room -- "no: in its own walls" --> keep
-    room -- yes --> sure{"sure of it and of its outline;<br/>the only one found on this floor;<br/>a sure stair on the floor below?"}
+    room -- yes --> off{"does a hole there<br/>cover it already?"}
+    off -- "half of it or more,<br/>read by eye" --> keep
+    off -- "a part of it" --> ask
+    off -- no --> sure{"sure of it and of its outline;<br/>the only one found on this floor;<br/>a sure stair on the floor below?"}
     sure -- "no" --> ask["nothing comes off;<br/>a question names the room:<br/>it may hold a stair, and why"]
     sure -- "yes" --> val{"validator:<br/>add_hole"}
     val -- "refused" --> ask
@@ -133,6 +136,7 @@ flowchart TD
 - **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `held._stairs` offers the hole. `Reading.stairs` is None where the stairs step did not run on this floor or the one below: then nothing changes.
 - **No place between the floors is used.** Each opening is read on its own floor's plan. So it opens no ceiling below: that one keeps the question it had.
 - **More than one found on a floor: a question, however many stand below.** Runs are not joined into a staircase yet (P555). On F-008's top floor two runs would come off as two holes and leave the landing in; or one of the two may go up from here.
+- **One stair is asked about once.** Its word printed in the same room, or a stair that ran into the room when a wall was taken out, adds no second question (`Held.stair_told`).
 - **What comes off** is the stair as drawn on that plan, all its steps, landing and well. The real opening may be larger: a plan may draw only the last steps (P722).
 - Small holes stay in by [the standard](measuring.md#holes), as any other. The skirting beside the hole is asked about, as before.
 

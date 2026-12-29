@@ -8,9 +8,11 @@ from pathlib import Path
 
 import joblist_house as d
 import pytest
+from test_joblist_no_wall import by_stair
 
-from bim.bimmodel import Basis
+from bim.bimmodel import Basis, Source
 from bim.joblist import answers as an
+from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import nrm
@@ -142,3 +144,50 @@ def test_the_stairs_step_saves_the_stair_and_its_well_as_one():
     import stairs as step
     found = [Found((0, 0, 1, 1), None, True, False, ("no row",))]
     assert seen(json.loads(json.dumps(step.saved(found)))) == (Seen(box(0, 0, 1, 1), True, False, ("no row",)),)
+
+
+def printed(x, y):
+    """The word Stairs printed on the landing at this place, and taken for no room's name."""
+    u = d.upper()
+    u["unsure_texts"] = [{"text": "Stairs", "box": [*d.at(x - 0.05, y + 0.1), *d.at(x + 0.05, y)]}]
+    return u
+
+
+@pytest.mark.parametrize("at", [(0.45, 1.5), (3.0, 4.0)])
+def test_one_stair_is_asked_about_once_where_its_word_is_printed_too(at):
+    held = house((STRAIGHT,), upper=printed(*at))
+    assert [k for k in kinds(held) if "stair" in k] == ["stair_off"] and floor(held).quantity == pytest.approx(27.3)
+    asked(house((Seen(STRAIGHT.outline, True, False),), upper=printed(*at)), "may hold a stair")
+
+
+def by_eye_too(monkeypatch, shape, stair=STRAIGHT):
+    monkeypatch.setattr(h.eye, "outline", lambda x, loop: shape)
+    seen_ = (eye.Hole("Landing", (1.0, 1.0), Source("S-1", 1, "read by eye: drawn by the test"), (0.0, 0.0)),)
+    return h.hold([h.Reading(G, d.ground(), d.doors(), 50, "P-1", stairs=BELOW), h.Reading(F, d.upper(), d.doors(), 50, "P-2", stairs=(stair,), seen=seen_)])
+
+
+@pytest.mark.parametrize("sure", [True, False])
+def test_an_opening_read_by_eye_is_not_taken_off_again_nor_asked_about(monkeypatch, sure):
+    held = by_eye_too(monkeypatch, box(0, 0, 1.0, 3.0), Seen(STRAIGHT.outline, True, sure))
+    assert floor(held).quantity == pytest.approx(27.0) and not {"stair_off", "stair_in"} & set(kinds(held))
+    assert not any("is taken off this floor" in q.cause for q in held.model.questions.values())
+
+
+def test_a_stair_partly_in_another_hole_is_a_question_that_says_so(monkeypatch):
+    held = by_eye_too(monkeypatch, box(0, 2.0, 0.9, 2.0))                             # shares 0.9 of its 2.7 m2
+    q, = (x for x in held.doubts if x.kind == "stair_in" and x.storey == F)
+    assert floor(held).quantity == pytest.approx(28.2) and "part of it is off already" in q.text and "stair_off" not in kinds(held)
+    assert not any("is taken off this floor" in x.cause for x in held.model.questions.values())
+
+
+def test_a_refused_opening_leaves_no_question_that_says_it_is_off():
+    held = house((Seen(box(-1.0, 0, 1.9, 3.0), True, True),))
+    assert not any("is taken off this floor" in x.cause for x in held.model.questions.values())
+
+
+@pytest.mark.parametrize(("stairs", "want"), [((STRAIGHT,), "stair_off"), ((Seen(STRAIGHT.outline, True, False),), "stair_in"), ((), "stair_in"), (None, "stair_in")])
+def test_a_stair_that_ran_into_the_landing_when_a_wall_was_taken_out_is_asked_about_once(stairs, want):
+    r = (h.Reading(G, d.ground(), d.doors(), 50, "P-1", stairs=BELOW), h.Reading(F, by_stair(), d.doors(), 50, "P-2", stairs=stairs))
+    held = an.work((r, r), (), (), {f"not_new|{F}|Z": "no"}).both[0]
+    assert [k for k in kinds(held) if "stair" in k] == [want]
+    assert floor(held).quantity == pytest.approx(27.3 if want == "stair_off" else 30.0)

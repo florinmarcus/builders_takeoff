@@ -29,9 +29,9 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
-from bim.bimmodel.hole_rules import hole_in_storey
+from bim.bimmodel.hole_rules import bad_hole_geometry, hole_in_storey
 from bim.bimmodel.regions import Pier
-from bim.bimmodel.room_rules import AREA_PCT, ROOM_H_M
+from bim.bimmodel.room_rules import AREA_PCT, OVERLAP_M2, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
@@ -83,6 +83,8 @@ class Held:
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
+    stair_parts: list[tuple[str, str]] = field(default_factory=list)                 # (storey, room held) a stair ran into when a wall was taken out, not asked about yet
+    stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `_stairs` took off or asked about
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
         """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's."""
@@ -221,7 +223,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool) 
         _hole(h, x, r, low)
     if low:
         _open_spaces(h, r, low, top)
-        _stairs(h, r, low)
+    _stairs(h, r, low)
     _printed(h, r, stacked)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
@@ -392,7 +394,10 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
             h.open_up.append((st, got, None))
         else:                                                 # a stair, a lift or a void that ran into this space when a wall was taken out
             for p in (p for p in x.get("parts", {}).values() if p["ceiling"] == "none"):
-                h.note(st, *(("stair_in",) if p["is"] == "stair" else ("reader",)), about=(got,), said=None if p["is"] == "stair" else NO_FLOOR)
+                if p["is"] == "stair" and r.stairs is not None:
+                    h.stair_parts.append((st, got))           # `_stairs` asks, or takes it off
+                else:
+                    h.note(st, *(("stair_in",) if p["is"] == "stair" else ("reader",)), about=(got,), said=None if p["is"] == "stair" else NO_FLOOR)
                 h.open_up.append((st, got, None))
         for n, sets in rooms_of.items():
             for k in (0, 1):
@@ -453,7 +458,7 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
             words.setdefault(t, []).append(room.id if room else None)
         elif kind and room is None:
             h.lost(st, "hole_lost", f'"{t}"')
-        elif kind and is_listed(room) and not any(x.storey == st and g.point_in(p, [list(x.outline)]) for x in m.holes.values()):
+        elif kind and is_listed(room) and not (kind == "stair_in" and room.id in h.stair_told) and not any(x.storey == st and g.point_in(p, [list(x.outline)]) for x in m.holes.values()):
             h.note(st, kind, about=(room.id,))
         else:
             continue
@@ -463,7 +468,7 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
         h.note(st, "words", ", ".join(f'"{t}"' for t in words), about=[i for on in words.values() for i in on if i])
     is_ = {h.ids.get((st, y)): x["is"] for y, x in r.answers["rooms"].items()}
     if stacked and not any(is_.get(x.id) == "stair" and x.ceiling == "none" and x.outline_area >= SCRAP_M2 for x in rooms):
-        known, listed = {i for d in h.doubts if d.kind in ("stair_in", "stair_off") and d.storey == st for i in d.about}, [x for x in rooms if is_listed(x)]
+        known, listed = h.stair_told | {i for d in h.doubts if d.kind == "stair_in" and d.storey == st for i in d.about}, [x for x in rooms if is_listed(x)]
         where = [x.id for x in listed if x.id in known or is_.get(x.id) == "stair" or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
         if listed and not where:
             h.note(st, "no_stair")
@@ -509,31 +514,38 @@ def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
             h.open_up.remove((r.storey, room.id, None))
 
 
-def _stairs(h: Held, r: Reading, low: Reading) -> None:
+def _stairs(h: Held, r: Reading, low: Reading | None) -> None:
     """The opening of each stair that comes up through this floor: a hole, assumed and asked about. One that makes none is a question on the rooms it stands in. A stair in its own
-    walls stands in no room of the list, so nothing comes off for it."""
-    if r.stairs is None or low.stairs is None:
-        return
+    walls stands in no room of the list, so nothing comes off for it. One stair is asked about once: `Held.stair_told`."""
     st, m, not_off = r.storey, h.model, {}
-    listed = {x.id: x.points for x in m.rooms.values() if x.storey == st and is_listed(x)}
-    for s in r.stairs:
-        if not (about := sr.rooms_of(s, listed)):
-            continue
-        why = sr.why_not(s, r.stairs, low.stairs)
-        if not why:
-            said = text("stair_off", f"{g.shoelace_area(list(s.outline)):.2f}")
-            hole = HoleIn(st, s.outline, Source(r.sheet, r.page, "the stair as drawn on this plan"), Basis.ASSUMED)
-            got = hole_in_storey(hole, [x for x in m.rooms.values() if x.storey == st], [w for w in m.walls.values() if w.storey == st])      # asked first, so that a refusal leaves no question behind
-            got = got or m.add_hole(replace(hole, question=h.question(said, st, *about)))
-            if got.accepted:
-                h.note(st, "stair_off", said=said, about=about)
+    ran_into = [i for s, i in h.stair_parts if s == st]
+    if r.stairs is not None and low and low.stairs is not None:
+        listed = {x.id: x.points for x in m.rooms.values() if x.storey == st and is_listed(x)}
+        for s in r.stairs:
+            if not (about := sr.rooms_of(s, listed)):
+                continue
+            there = [x for x in m.holes.values() if x.storey == st and g.shared_area([list(s.outline)], [list(x.outline)]) >= OVERLAP_M2 - rules.EPS]
+            if any(x.basis is Basis.BY_EYE and g.shared_area([list(s.outline)], [list(x.outline)]) >= sr.SAME * g.shoelace_area(list(s.outline)) for x in there):
+                h.stair_told.update(about)                    # read by eye with its two printed sizes: the opening itself, off already
+                continue
+            why = "a part of it is off already, with another hole" if there else sr.why_not(s, r.stairs, low.stairs)
+            if not why:
+                hole = HoleIn(st, s.outline, Source(r.sheet, r.page, "the stair as drawn on this plan"), Basis.ASSUMED)
+                if no := bad_hole_geometry(hole) or hole_in_storey(hole, [x for x in m.rooms.values() if x.storey == st], [w for w in m.walls.values() if w.storey == st]):
+                    why = f"its opening could not be held: {no.message}"                  # asked here first: the BIM model keeps no question about a hole it refuses
+            if not why:
+                said = text("stair_off", f"{g.shoelace_area(list(s.outline)):.2f}")
+                h.answer(m.add_hole(replace(hole, question=h.note(st, "stair_off", said=said, about=about))), st, "stair")
+                h.stair_told.update(about)
                 h.open_up.extend((st, i, None) for i in about)
                 continue
-            why = f"its opening could not be held: {got.message}"
-        not_off.setdefault(about, []).append(why)
+            not_off.setdefault(about, []).append(why)
     for about, whys in not_off.items():
-        h.note(st, "stair_in", about=about, said=f"This area may hold a stair, and nothing is taken off for it, so the area may be too big. {'. '.join(w[0].upper() + w[1:] for w in dict.fromkeys(whys)).rstrip('.')}.")
+        h.note(st, "stair_in", about=about, said=f"This area may hold a stair, and we did not take it off, so the area may be too big. {'. '.join(w[0].upper() + w[1:] for w in dict.fromkeys(whys)).rstrip('.')}.")
+        h.stair_told.update(about)
         h.open_up.extend((st, i, None) for i in about)
+    for i in (i for i in ran_into if i not in h.stair_told):
+        h.note(st, "stair_in", about=(i,))
 
 
 def _doors(h: Held, r: Reading, none: Value, status: str) -> None:

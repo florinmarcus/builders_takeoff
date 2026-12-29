@@ -9,6 +9,8 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Pt
 from bim.joblist.places import UNDER_M2
 
+SAME = 0.5                                # a hole read by eye that covers this much of a stair is its opening
+
 
 @dataclass(frozen=True)
 class Seen:

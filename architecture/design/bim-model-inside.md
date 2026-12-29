@@ -192,6 +192,7 @@ A stairwell, a lift or a void cuts the floor of one storey and opens the ceiling
 flowchart LR
     sp["a space with no floor, its word<br/>printed in it: a lift, a void,<br/>a stair on the top storey"] --> h
     eye["read by eye:<br/>two printed sizes"] --> h
+    st["a stair as drawn on the floor it comes up to:<br/>one sure stair, and a sure one on the floor below;<br/>assumed and asked, no storey below named"] --> h
     h["HoleIn: storey, outline,<br/>source, basis, question<br/>under: storey below + shift"] -- "add_hole, after the rooms" --> c{"hole-in-storey<br/>holes-overlap<br/>hole-under"}
     c -- "fails" --> r["Refused"]
     c -- "passes" --> held[("holes, ids H1 ...")]
@@ -219,7 +220,7 @@ flowchart LR
 | `holes-overlap` | two holes of a storey share under 0.01 m2 | - | one hole read from two sheets |
 | `hole-under` | the storey below is held, of the same part, and its floor is lower (a level not read waits) | - | the storey above; the storey itself |
 
-A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet: the stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
+A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes the stair's opening off the floor above, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)

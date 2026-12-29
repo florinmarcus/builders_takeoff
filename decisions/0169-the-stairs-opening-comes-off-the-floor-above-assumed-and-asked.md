@@ -18,7 +18,7 @@ Upper halls and landings carried the stair's opening as floor. The code that fin
 1. One exception: the opening in the floor above. It is always assumed and always asked about, also where the stair is sure.
 2. It is read on that floor's own plan. No place between the floors is used, as how two floors stand on each other is not proved.
 3. It comes off only where the stair is the only one found there and is sure, and the floor below holds a sure stair. Anything else is a question.
-4. The room a stair stands in, or under one, keeps its floor.
+4. A room under a stair, or one a stair stands in at its foot, keeps its floor. The opening comes off the floor above only.
 
 ## Consequences
 
