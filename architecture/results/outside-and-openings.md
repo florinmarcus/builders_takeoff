@@ -184,7 +184,7 @@ sealed before any of the new code ran on a real floor. **Known houses only: the 
 - **The other marks hold.** b) within 5% where it closes: all 13 readings, no false closing. c) nothing lost without a word, as below. d) the outer face of drawn buildings by hand sums, exact (`tests/test_outer_face.py`).
 - **No real outside wall has an area yet:** nobody reads where it stops at the top (P350).
 - **What moved.** No room is lost or changes its area. Every place code offers for an inside door stands where it stood.
-- **Windows and outside doors** (W1.339, in `main` since): the places code offers were compared too, not the AI's words. None is lost but those on the pieces cut off; seven to a reading at most change, all at a corner that was cut. One is
+- **Windows and outside doors** (W1.339, in `main` since): the places code offers were compared too, not the AI's words. None is lost but those on the pieces cut off; four to a reading at most change, all at a corner that was cut. One is
   a leaf of a door: on F-005 ground its place is 0.85 m wide where it was 0.90, in both readings, because the wall it stands in now runs on into the corner.
 - **What is short on F-009:** the ring runs straight past the jambs of an outdoor fireplace and an end pier, 3.4 of the 4.5 m missing on the ground floor (P462); projections on the outside are listed, not in the length (P463).
 - **Built and taken out: a pocket beside the house.** On F-011's first floor a porch's parapet, seen from above, gives two ways round. A rule that passed by an empty pocket closed that floor in both readings (8 / 7), within 0.1%. It helped
