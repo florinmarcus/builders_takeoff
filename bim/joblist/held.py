@@ -370,8 +370,8 @@ def _outside_heights(h: Held, r: Reading, up: Reading | None, highs: dict[str, e
     doors += [(x["wall"], x["at"], x["hole"][1]) for x in r.doors["outside"] if x.get("mark") and x.get("hole")]
     parted, loose = a.get("parted", {}), [x["hole"][1] for x in r.doors.get("loose_tags", ()) if x.get("hole")]
     own, rise = next((x for x in r.seen if isinstance(x, eye.Top)), None), _rise(h, r, up)
-    over = _over(h, a, up) if rise and not own else None
-    why = ("The sheets print levels, and we could not tell which are this storey's" if r.printed.levels_unsure else "No height up to a floor above was read") if not rise else "No storey stands over them" if over else "We could not lay the storey above over this one"
+    over = _over(h, a, up) if rise and up and not own else None
+    why = ("The sheets print levels, and we could not tell which are this storey's" if r.printed.levels_unsure else "No height up to a floor above was read") if not rise else "No storey stands over them" if over or not up else "We could not lay the storey above over this one"
     rooms = [({e["id"] for loop in x["loops"] for e in loop if e["kind"] == "wall"}, highs.get(_region(x)) if _ceiling(r, h.asks, i)[0] in FLAT else None)
              for i, x in a["rooms"].items() if x["ceiling"] != "none" and x["outline_m2"] >= SCRAP_M2]
     q, out = h.question(text("outside_top"), r.storey) if not own and any(x and x.number for _, x in rooms) else None, {}

@@ -180,7 +180,7 @@ flowchart TD
   lengths have already. That is the usual case: on over half of the real floors read the ring is open. Both lines say how many metres, by height.
 - **Which stretch.** `places.bare` walks each face of the wall and looks for a wall or a room of the storey above, up to 0.3 m to either side; the edge is found to the millimetre. A stretch without one that is shorter than the wall is thick is only a corner, and goes with the rest.
   The BIM model holds one height a wall. A wall with two stretches is held to the floor above, and what stops lower is in `Held.steps`, worked out from the same two outlines (`qty.Step`).
-- **Levels of two sheets are never subtracted**: each drawing may count from its own zero. A height from floor to floor under 2.0 or over 6.0 m is not used, and said.
+- **Levels of two sheets are never subtracted**: each drawing may count from its own zero. A height from floor to floor under 2.0 or over 6.0 m is not used, and said. One on the top storey goes into no number: no storey stands over its walls.
 - **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used.
 - **A door taller than the height we have** says that the height is wrong for its wall: that wall waits, and the door keeps its size.
 - **Gables are never guessed.** The lines say that no gable above that height is in them; a wall the BIM model holds as a gable is left out by name, with its length.
