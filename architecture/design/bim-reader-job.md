@@ -318,6 +318,38 @@ ground one).
 resolver merges and ranks, the drawing expert labels every candidate by id, code measures, exactly as on one sheet.
 There is one drawing expert conversation for the job, so what it learns on the ground plan holds for the upper plans.
 
+<a id="drawings-extent"></a>
+### The drawing's own extent (built, W1.374)
+
+**Purpose:** a box drawn tight on the walls leaves out the dimensions, the title and the bar that prove the scale. So where the lines in the box prove none, the scale step looks at the whole drawing the
+box was drawn round. **Only the scale step does**: rooms, walls and texts are read in the person's box, as before (P731). Code: `bim/reader/job/extent.py`; asked by `drawing_scale`.
+
+```mermaid
+flowchart TD
+    box["the box a person drew"] --> p{"do its own lines prove a scale,<br/>or hold drawings of two?"}
+    p -- "a proof" --> use["decided on the box, as ever"]
+    p -- "two scales" --> ask["one question: which id?"]
+    p -- "neither" --> ink["the page's ink in cells of 1 mm,<br/>the sheet's frame left out"]
+    ink --> g["groups, by the white round them:<br/>gaps of 2 to 30 mm, each tried"]
+    g --> like{"the group most like the box:<br/>do they share over 40%?"}
+    like -- no --> use
+    like -- yes --> both["the group and the box together"]
+    both --> t{"drawings of two scales in it?"}
+    t -- yes --> ask
+    t -- no --> dec["decided on the extent;<br/>`looked` says which box it was"]
+```
+
+- **No gap is right for every sheet**, so all are tried and the person's box says which group is meant. Groups whose boxes overlap are also tried as one. The answer is never smaller than the person's box.
+- **Three lengths** inside the extent prove a scale as they do inside a box. **Two alone** must still run beside the person's box, one each way: an extent may reach into the next drawing.
+- **Two scales in one box ask**: two titles that give two scales on this page, or two printed scales with two long lengths each (2 m, 20 mm of paper). Short numbers fit another scale by chance and do not count.
+  It holds for the box a person drew too. Where a person has answered, their box is the drawing, and their answer stands as [above](#page-scale).
+- **Doors** are counted in the person's box, as before.
+- **Written down:** `DrawingScale.looked`, and `scale_looked_mm` in a reading's `found.json` and `measured.json`, paper mm.
+
+How often the extent holds the whole drawing (every printed length, 95% of its ink, at most 5% of a neighbour's), with the box drawn 0 to 25 mm too small on each side by chance: 55 of 59 known floor plans, 147 of 165 sections,
+elevations and roofs. Known drawings only. Where it falls short, a title or a loose edge is left out; two elevations and sections took a neighbour in. It takes 0.8 s at most, and only where the box proves nothing.
+
+
 ### Wall labels
 
 | Label | Offered to the BIM model validator | In the run report |

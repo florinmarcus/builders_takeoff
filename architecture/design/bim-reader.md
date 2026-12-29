@@ -31,7 +31,7 @@ flowchart LR
     bld --> walls[("6. bim.reader.write.write_walls<br/>walls.json + walls.ifc")]
 ```
 
-Code: `bim/reader/job/scale_check.py` (step 1; `bim/reader/scale.py` reads the printed scales; the fall of a roof or a ramp, "1:100FALLS", is none; its proof reads lengths written "10.5m" too), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
+Code: `bim/reader/job/scale_check.py` (step 1; `bim/reader/scale.py` reads the printed scales; the fall of a roof or a ramp, "1:100FALLS", is none; its proof reads lengths written "10.5m" too, and looks as far as the drawing reaches, `bim/reader/job/extent.py`), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
 (step 6).
 
 Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, openings) is designed, not
@@ -51,7 +51,7 @@ Where the drawing reader sits in the top-down flow (job, page, drawing, BIM mode
 | Level | ADR 0094 says | Built today |
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
-| Page | code finds the drawing boxes and their scales | each plan's own scale among those printed, proved on its lines ([the rule](bim-reader-job.md#page-scale), W1.335); finding the boxes is not built: a box is given, or the page is one drawing |
+| Page | code finds the drawing boxes and their scales | each plan's own scale among those printed, proved on its lines ([the rule](bim-reader-job.md#page-scale), W1.335); finding the boxes is not built: a box is given, or the page is one drawing. The scale step alone looks past a box drawn too tight, to [the drawing's own extent](bim-reader-job.md#drawings-extent) (W1.374) |
 | Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls: four finders, the AI's labels; inside doors, windows, outside doors and room names, by the rough rooms reading |
 | BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | yes: every wall, room, inside door, window and outside door is offered to the BIM model validator ([bim model](bim-model.md)); no IFC file is written from it yet (P221) |
 
