@@ -638,7 +638,7 @@ def test_a_storeys_height_from_a_level_needs_the_ceilings_word_too():
 @pytest.mark.parametrize("words, beside", [
     ("+2.400", ()), ("Level 2.400", ()), ("2.400 AOD", ()), ("top of upstand 2.400", ()), ("toe 2.400", ()), ("Copings 2.400", ()), ("Zorb 2.400", ()), ("u/s of rooflight 2.400", ()), ("U/S roof light 2.400", ()),
     ("u/s of duct 2.400", ()), ("U/S of roof upstand 2.400", ()), ("u/s of floor duct 2.400", ()), ("underside of roof fascia 2.400", ()), ("duct soffit 2.400", ()), ("ceiling void 2.400", ()), ("Soffit FFL 2.400", ()), ("soffit of upstand 2.400", ()), ("soffit vent 2.400", ()), ("u/s roof-fascia 2.400", ()),
-    ("+2.400", ("u/s of roof upstand",)), ("top of upstand 2.400", ("Ceiling",)), ("T.O.W. +2.400", ("Ceiling",)), ("T/W 2.400", ("Ceiling",)), ("T 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
+    ("+2.400", ("u/s of roof upstand",)), ("+2.400", ("top of upstand", "Ceiling")), ("+2.400", ("Ceiling", "top of upstand")), ("Level 2.400", ("Soffit", "toe")), ("top of upstand 2.400", ("Ceiling",)), ("T.O.W. +2.400", ("Ceiling",)), ("T/W 2.400", ("Ceiling",)), ("T 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
 def test_a_level_no_word_calls_a_ceiling_is_assumed_and_asked_with_both_levels_as_printed(words, beside):
     got = from_levels(words, beside, rest="K1")
     assert got.heights == [] and got.rest is None and [(h.rooms, h.metres, h.basis) for h in got.assumed] == [(("RM1",), 2.4, Basis.ASSUMED)]
@@ -666,14 +666,14 @@ def less_a_lining(words, beside=()):
 
 @pytest.mark.parametrize("words, beside", [
     ("SSL 2.400", ()), ("FFL 2.400", ()), ("First floor 2.400", ()), ("Finished first floor level 2.400", ()), ("top of concrete slab 2.400", ()), ("T.O.S. +2.400", ()), ("u/s of joists 2.400", ()), ("underside of roof 2.400", ()), ("U/S rafters 2.400", ()),
-    ("Soffit of slab 2.400", ()), ("FCL 2.400", ()), ("+2.400", ("SSL",)), ("Level 2.400", ("First floor",))])
+    ("Soffit of slab 2.400", ()), ("FCL 2.400", ()), ("+2.400", ("SSL",)), ("+2.400", ("toe 2.650", "level", "SSL")), ("Level 2.400", ("First floor",))])
 def test_a_level_less_its_layers_is_sure_where_words_say_what_the_layers_come_off(words, beside):
     got = less_a_lining(words, beside)
     assert [h.metres for h in got.heights] == [2.385] and got.asked == []
 
 
 @pytest.mark.parametrize("words, beside", [
-    ("+2.400", ()), ("toe 2.400", ()), ("top of upstand 2.400", ()), ("T.O.W. 2.400", ()), ("toe of floor 2.400", ()), ("slab upstand 2.400", ()), ("top of upstand 2.400", ("SSL",)), ("+2.400", ("SSL 2.650",)), ("+2.400", ("toe",)), ("eaves 2.400", ()), ("top 2.400", ())])
+    ("+2.400", ()), ("toe 2.400", ()), ("top of upstand 2.400", ()), ("T.O.W. 2.400", ()), ("toe of floor 2.400", ()), ("slab upstand 2.400", ()), ("top of upstand 2.400", ("SSL",)), ("+2.400", ("SSL 2.650",)), ("+2.400", ("toe",)), ("+2.400", ("toe", "SSL")), ("+2.400", ("SSL", "toe")), ("eaves 2.400", ()), ("top 2.400", ())])
 def test_a_level_less_its_layers_is_asked_about_where_no_word_says_what_they_come_off(words, beside):
     got = less_a_lining(words, beside)
     assert got.heights == [] and [(h.metres, h.basis) for h in got.assumed] == [(2.385, Basis.ASSUMED)]

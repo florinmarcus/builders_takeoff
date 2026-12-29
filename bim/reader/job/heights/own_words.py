@@ -100,11 +100,14 @@ def names_what_layers_hang_from(x: PrintedNumber) -> bool:
 
 
 def _only_says(x: PrintedNumber, thing: re.Pattern, known: re.Pattern) -> bool:
-    """The level's words name the thing, and every other word of them is one we know."""
+    """The level's words name the thing, and every other word of them is one we know. Where they name nothing, every text beside it that names something has to say so: nobody can say which of two is its label."""
     def says(text: str) -> bool:
         own = [n.own.replace(HERE, " ") for n in _named(text, x.metres, A_LIMIT)]
         return all(thing.search(w) and not _letters(thing.sub(" ", known.sub(" ", w))) for w in own)
-    return says(x.text) or (not _letters(x.text) and any(_is_about(b, x.metres) and not _limited_in(b, x.metres) and says(b) for b in x.beside))
+    if _letters(x.text):
+        return says(x.text)
+    labels = [b for b in x.beside if _is_about(b, x.metres) and _letters(b)]
+    return bool(labels) and all(says(b) and not _limited_in(b, x.metres) for b in labels)
 
 
 def _letters(words: str) -> bool:

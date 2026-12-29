@@ -135,7 +135,8 @@ or the underside of a floor or a roof. Every word with it has to be one we know
 | The upper level's words | What comes out |
 |---|---|
 | its own say ceiling, soffit, or underside of the floor, storey or roof ("U/S of first floor 2.400") | sure, by the rules of this page |
-| its own name nothing ("+2.400", "Level 2.400"), and words beside it with no other number say it | sure, the same |
+| its own name nothing ("+2.400", "Level 2.400"), and every text beside it that names something, with no other number, says it | sure, the same |
+| two texts beside it, and one names something else ("top of upstand" and "Ceiling"), near or far | `assumed`, and asked: nobody can say which is its label |
 | its own name something we do not know ("top of upstand 2.400", a room's name), or no word says anything | `assumed`, and asked |
 | another thing's, a floor's or a storey's: a floor's level less a floor's level is floor to floor | refused, as above |
 
