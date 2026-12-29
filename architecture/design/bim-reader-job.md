@@ -400,7 +400,8 @@ flowchart TD
 - **The numbers are those we had:** 1.2 mm on paper from a rough face and more than half of it drawn (`faces.py`), 50 to 600 mm thick (`THICK_INSIDE_M`), an opening up to a trace's end reach (`END_MM`) is
   no hole in an arc. New: 4 pieces, 20 degrees, 0.05 mm off the circle, 0.5 m round at the least (a basin or a handrail is tighter): [rules register](rules-register.md).
 - **Limits.** A wall the AI does not trace is not looked for. A wall whose faces are no two circles round one centre is not found (an oval, a wall that swells). A round corner of a straight wall is under four
-  pieces or under half a metre: it stays the straight walls' corner. The length of a curved wall is the sum of its pieces' middle lines, under 0.2% short.
+  pieces or under half a metre: it stays the straight walls' corner. The length of a curved wall is the sum of its pieces' middle lines, under 0.2% short. The BIM model cannot say that they are one wall:
+  the list gives metres, one line for each thickness, so it reads as one there; a count of walls would be wrong (P513).
 
 <a id="one-wall-of-layers"></a>
 ### One wall of several layers (built, W1.266, W1.267)
@@ -542,7 +543,7 @@ flowchart TD
 - **Limit.** A gap with no word at all is asked about only where a wall stands within 50 mm ahead.
 
 <a id="second-space"></a>
-### Signs of a second space (built, W1.265)
+### Signs of a second space, and of a void (built, W1.265, W1.336)
 
 A WC behind a thin screen, or a stair beyond a store, once stood inside a room held as sure, with nobody told: no wall is held between the two, and the second one has no name. This step asks. It parts nothing and adds no wall. Used today by the rough
 [rooms reading](../results/inside.md#result-of-a-second-space), as the last thing before the rooms are offered. No AI call.
@@ -567,6 +568,25 @@ flowchart TD
 - **A space with no name, or with two,** is a question already, so no sign is asked about there.
 - **Weighed, not built: a line as thick as a screen with no door in it.** It would ask about 20 / 23 of the 263 / 267 sure rooms with one name on the known floors.
 - **Limits.** A framed shower screen, 15 mm or more, with a hinged door asks too. Not seen: a second space with a folding or sliding door, one with a front drawn as a single line, a front that turns a corner or ends on nothing; a flight that does not reach from side to side, as in an open hall; a break line alone. Boards as wide as a tread look like a flight.
+
+**A void inside a room (W1.336).** A landing round a void has the right walls and too much floor. So a space with a void in it is never held as sure:
+
+```mermaid
+flowchart TD
+    space["a space, with a name or not"] --> word{"the word 'void'<br/>printed inside it?"}
+    word -- yes --> self{"is the space the void itself:<br/>its only name, or nameless<br/>and the AI calls it a void?"}
+    word -- no --> cross{"a crossed box over 1 m2<br/>drawn inside it?"}
+    cross -- yes --> self
+    cross -- no --> none["nothing"]
+    self -- yes --> none
+    self -- no --> ask["held as assumed; one question: part of this<br/>space looks like a void, is there floor there?"]
+```
+
+- **A crossed box** is two lines of one length that cross at their middles, within 10 mm. 1 m2 is the size up to which a [hole stays in the floor](measuring.md#holes); kitchen machines are drawn crossed too, and are under it. On 22 known floors
+  only the word was the sign: **the crossed box rests on drawn cases alone.** A crossed shower tray or bed over 1 m2 would ask.
+- **It asks for a printed area that fits too,** and it says nothing of how large the void is: nothing comes off. That is [the stairs' and the holes' work](#stairs) (P431).
+- **The word is asked about once:** it no longer stands among the texts that may be a room's name. The [list](quantities.md) has its own question for a void in a room (`void_in`) and leaves this one out. There the room's outline is not in doubt, for its walls are as measured.
+- **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces. "Void over" on the floor below asks too, though the floor is there.
 
 <a id="stairs"></a>
 ### Stairs and their openings (built, W1.326; no reading calls it yet)
@@ -715,6 +735,9 @@ flowchart TD
 - **Two names, one space.** A kitchen and a living room with no wall between them are one space by its walls and keep both names, as [measured](measuring.md) for open plan rooms.
 - **A nameless space beside a room short of its printed area stays apart:** it may be that room's.
 - **Only the stretch two spaces share goes.** A long line may have one space on this side and two behind it, one of them with its area printed: the stretch beside that one stays.
+- **Weighed, not built: more that would keep a line.** Any text at all in the nameless space, or a door that swings in it. Together they undo 7 of the 9 rooms mended on known floors, for what they read there is door tags, notes and the room's own
+  entrance door. Every joined space is assumed and asked about, so a wrong join is never silent. Fittings are not looked for.
+- **2 m.** On known floors the openings that stand in a wall are 0.88 to 1.56 m wide on four houses; the next ones are 2.43 m and more, on two. **A known limit:** a cupboard with no name behind an opening of 2.1 m becomes part of the room, assumed and asked about.
 - **The danger:** where the reader missed a wall, the line was the only thing between two rooms, and now they are one. So nothing joined this way is ever held as sure, and the question says where to look.
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
 - **Where an area is printed, only it can take a line away.** A line between two named rooms with an area printed for either stays,
@@ -1530,7 +1553,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
 | `bim/reader/job/stair_lines.py`, `stair_labels.py`, `stair_offer.py` | step 3: the lines at a place with their ids, a stair measured off the lines the AI names, and its opening offered to the BIM model, **built, called by no reading** (W1.326); run by `proto/w1232/stairs.py`; tests in `tests/test_stair_labels.py`, `tests/test_stair_offer.py` |
-| `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
+| `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, and of a void in a space, **built** (W1.265, W1.336); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |

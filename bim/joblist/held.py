@@ -37,6 +37,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
+from bim.reader.job.second_space import CROSS
 
 SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
@@ -357,7 +358,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         both = x.get("printed_whole", (None, 0))
         if both[0] and abs(both[1] - both[0]) / both[0] * 100 > AREA_PCT:
             about.append(("two_parts", text("two_parts", *(f"{v:.2f}" for v in both))))
-        known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else Basis(x["outline_basis"])
+        # assumed for a void in it alone: its walls are as sure as measured, and `_printed` asks about the void
+        walls = Basis.CALCULATED if any(v["alone"] and v["space"] == region[i] for v in a.get("voids", ())) else Basis(x["outline_basis"])
+        known = Basis.ASSUMED if any(kind == "side" for kind, _ in about) else walls
         unsure = by.text if by else None
         if known is Basis.ASSUMED and not (by and by.waits):
             unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
@@ -439,7 +442,8 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     """The texts with no place in a room's name, and the stair that must be somewhere. A word inside a hole held is taken off already."""
     st, m, words = r.storey, h.model, {}
     rooms = [x for x in m.rooms.values() if x.storey == st]
-    for t, p in _texts(r):
+    boxes = [("void", tuple(v["at"])) for v in r.answers.get("voids", ()) if v["what"] == CROSS]
+    for t, p in (*_texts(r), *boxes):
         room = next((x for x in rooms if g.point_in(p, x.points)), None)
         kind = next((k for find, k in WORDS if find.search(t)), None)
         if kind is None and not (room and not room.names):

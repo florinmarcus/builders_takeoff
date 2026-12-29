@@ -18,6 +18,7 @@ from bim.joblist import needs, nrm
 from bim.joblist import places as pl
 from bim.joblist.compare import changed, compare, pair_rooms
 from bim.joblist.doubts import Doubt, text
+from bim.reader.job.second_space import CROSS, WORD
 from tests import joblist_house as d
 
 SEEN = Source("S-1", 1, "read by eye: a section")
@@ -172,6 +173,21 @@ def test_a_void_printed_in_a_room_is_asked_about():
     a["unsure_texts"] = [{"text": "Void", "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
     x = get(lines(readings(upper=a))[1], F, li.FLOOR, "Bathroom")
     assert not x.clear and text("void_in") in x.questions
+
+
+@pytest.mark.parametrize("word", [True, False])
+def test_a_void_the_reading_asks_about_is_asked_once_on_the_list(word):
+    """W1.336: the reading holds the room as assumed for the void alone; the list has its own question for it, and the walls are not in doubt."""
+    a = d.upper()
+    if word:
+        a["unsure_texts"] = [{"text": "Void", "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
+    a["rooms"]["R2"]["outline_basis"] = "assumed"
+    a["voids"] = [{"space": a["rooms"]["R2"]["region"], "what": WORD if word else CROSS, "at": [6.5, 3.0], "alone": True}]
+    a["questions"].append({"id": "Q99", "cause": "RG2 (Bathroom), 17.40 m2: a void. Part of this space looks like a void: is there floor there?", "elements": [a["rooms"]["R2"]["region"]]})
+    m, got = lines(readings(upper=a))
+    x = get(got, F, li.FLOOR, "Bathroom")
+    assert not x.clear and [q for q in x.questions if "void" in q] == [text("void_in")] and text("side") not in x.questions
+    assert next(r for r in m.rooms.values() if r.names == ("Bathroom",)).outline_basis.value == "calculated"
 
 
 def test_the_stair_is_not_looked_for_in_a_house_of_one_storey():
