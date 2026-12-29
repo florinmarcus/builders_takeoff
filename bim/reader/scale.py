@@ -18,8 +18,8 @@ SAME_PAPER = 0.05                       # of each side: room for a trim or crop 
 LABEL_MM = 40.0                         # a title block's "Scale" stands this near its "1/50"
 
 NUMBER = r"(\d{1,2},\d{3}|\d{1,4})"
-COLON = re.compile(rf"(?<![\d.:/])1\s*:\s*{NUMBER}(?![\d:]|[.,]\d|\s*[ap]\.?m\b)", re.IGNORECASE)
-OTHER = re.compile(rf"(?<![\d.:/\-])1\s*[/\-]\s*{NUMBER}(?![\d:]|[.,/\-]\d)")          # "1/50", "1-50": a scale only where the sheet says it is one
+COLON = re.compile(rf"(?<![\d.])(?<!\d:)1\s*:\s*{NUMBER}(?![\d:]|[.,]\d|\s*[ap]\.?m\b)", re.IGNORECASE)
+OTHER = re.compile(rf"(?<![\d./\-])(?<!\d:)1\s*[/\-]\s*{NUMBER}(?![\d:]|[.,/\-]\d)")          # "1/50", "1-50": a scale only where the sheet says it is one
 MORE = re.compile(rf"\s*(?:/|,|&|\+|\band\b|\bor\b)\s*{NUMBER}(?![\d:]|[.,/]\d)", re.IGNORECASE)      # "1:50/100"
 SAYS = re.compile(r"\bscales?\b", re.IGNORECASE)
 LABEL = re.compile(r"(?:drawing\s+|dwg\s+)?scales?\b[^\d]*(?:A[0-4]\W*)?", re.IGNORECASE)
