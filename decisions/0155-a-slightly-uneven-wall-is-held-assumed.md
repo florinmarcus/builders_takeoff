@@ -4,6 +4,7 @@ Date: 2026-12-29. Status: **accepted** (Florin, 29 Dec 2026, passed on by the ma
 Brief: [W1.346](../requirements/briefs/W1.346.md). Design: [a slightly uneven wall](../architecture/design/bim-model.md#a-slightly-uneven-wall).
 
 The question put to Florin, word for word: "Can we keep slightly uneven walls at their average thickness, marked as assumed?" The answer: yes.
+**The question names no numbers.** The limits below, 10% and 25 mm, are a guess set by the manager in the brief, before the code and after F-005 was seen. Another limit is a new decision.
 
 ## Context
 
