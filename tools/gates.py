@@ -1528,11 +1528,13 @@ WORK_SHAPE = ("its first message must say on a line of its own `Work: measuring,
 
 
 def measuring_change(ref: str) -> bool:
-    """Whether ref changes the measuring code against main, since it left main. No merge base (a shallow clone): the
-    history is fetched once, and then a failure blocks."""
+    """Whether ref changes the measuring code against main, since it left main. No merge base (a cloud session's clone
+    may hold one branch, a few commits deep): main and the history are fetched once, and then a failure blocks."""
     span = f"refs/remotes/origin/main...{ref}"
-    if _rc("merge-base", "refs/remotes/origin/main", ref) and _git("rev-parse", "--is-shallow-repository").strip() == "true":
-        _git("fetch", "-q", "--unshallow", "origin")
+    if _rc("merge-base", "refs/remotes/origin/main", ref):
+        if _git("rev-parse", "--is-shallow-repository").strip() == "true":
+            _git("fetch", "-q", "--unshallow", "origin")
+        _git("fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
     try:
         return any(p.startswith(MEASURING) for p in names("diff", "--no-renames", "--name-only", span, check=True))
     except RuntimeError as e:

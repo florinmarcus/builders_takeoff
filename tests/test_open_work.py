@@ -113,6 +113,21 @@ def test_an_old_branch_picked_up_again_needs_a_place(repo):
     assert "limit is 4" in gates.push_slot_problem("claude/bim-w1.6")
 
 
+@pytest.mark.parametrize(("path", "refused"), [("docs.md", False), ("bim/a.py", True)])
+def test_a_clone_of_one_branch_one_commit_deep_is_judged_the_same(repo, tmp_path, monkeypatch, path, refused):
+    full(repo)
+    branch(repo, "claude/new-w1.5", path="notes.md")
+    clone = tmp_path / "clone"
+    url = (tmp_path / "origin.git").as_uri()
+    subprocess.run(["git", "clone", "-q", "--depth", "1", "--single-branch", "-b", "claude/new-w1.5", url, str(clone)], check=True)
+    g(clone, "config", "user.email", "t@example.com")
+    g(clone, "config", "user.name", "t")
+    (clone / path).write_text("changed")
+    g(clone, "commit", "-q", "-am", "W1.5: change")
+    monkeypatch.setattr(gates, "ROOT", clone)
+    assert bool(gates.push_slot_problem("claude/new-w1.5")) == refused
+
+
 def test_github_out_of_reach_blocks(repo):
     branch(repo, "claude/bim-w1.5", up=False)
     g(repo, "remote", "set-url", "origin", str(repo / "nowhere"))
