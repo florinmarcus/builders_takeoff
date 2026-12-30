@@ -265,6 +265,40 @@ def test_a_height_holds_for_the_new_room_only_where_both_parts_had_it(low, high,
     assert f"ceiling|{G}|R1+R2" in {s.place for q in now.open for s in q.spots}              # seen flat over one part only
 
 
+@pytest.mark.parametrize(("parts", "waits"), [
+    ([("Bedroom", 2.4, None), ("Study", 2.7, None)], True),                             # two heights in the one space
+    ([("Bedroom", None, None), ("Study", 2.7, None)], True),                            # one part has another height than the bathroom
+    ([("Bedroom", None, "sloping or stepped"), ("Study", None, "flat")], True),         # one part slopes
+    ([("Bedroom", None, None), ("Study", 2.4, None)], False),                           # nothing speaks against the bathroom's 2.4
+    ([("Bedroom", None, None), ("Study", None, None)], False),
+])
+def test_a_space_found_again_hides_no_slope_and_no_other_height_from_the_wall_beside_it(parts, waits):
+    """The bathroom is 2.4 m. The wall between it and the space of the two parts goes by its side alone only where no part says otherwise (W1.364)."""
+    seen = [eye.Height(2.4, SEEN, ("Bathroom",))]
+    for name, high, ceiling in parts:
+        seen += ([eye.Height(high, SEEN, (name,))] if high else []) + ([eye.Ceiling((name,), ceiling, SEEN)] if ceiling else [])
+    now = run(read(across(("Bedroom",), ("Study",)), seen=seen), said=NO)
+    assert ([x.quantity for x in now.lines if x.item == li.WALL_GROSS] == []) == waits and ("wall_side" in {q.id for q in now.open}) != waits
+    assert ("wall_wait" in {q.id for q in now.open}) == waits
+
+
+@pytest.mark.parametrize(("words", "bedroom", "study", "goes"), [        # a printed height against a drop or slope seen (W1.366)
+    (("sloping or stepped",) * 2, (2.4, True), (2.4, True), "drop"),      # each part has it: the whole has it
+    (("sloping or stepped",) * 2, (2.4, True), (2.7, True), "slopes"),    # two heights: no height for the whole, and the drop seen is not lost
+    (("sloping or stepped",) * 2, (2.4, True), (2.4, False), "slopes"),   # the study's is the storey's, printed for no room: its slope stands, and so the whole's
+    (("sloping or stepped",) * 2, (2.4, True), (None, False), "slopes"),
+    (("sloping or stepped", "flat"), (2.4, True), (2.4, True), "drop"),
+])
+def test_a_drop_seen_in_one_part_is_never_lost_in_the_space_found_again(words, bedroom, study, goes):
+    a = across(("Bedroom",), ("Study",))
+    for i, word in zip(("R1", "R2"), words, strict=True):
+        a["rooms"][i]["ceiling"] = word
+    seen = [eye.Height(m, SEEN, (name,), printed=(name,) if both else ()) for name, (m, both) in (("Bedroom", bedroom), ("Study", study)) if m]
+    now = run(read(a, seen=seen), said=NO)
+    about = {x.kind for x in now.both[0].doubts if x.kind in ("drop", "slopes", "ceiling") and any("Bedroom" in now.both[0].model.rooms[i].names for i in x.about if i in now.both[0].model.rooms)}
+    assert about == {goes} and any(x.item == li.ROOM_WALLS and "Bedroom" in x.what for x in now.lines) is (goes == "drop")
+
+
 def test_what_was_said_of_one_part_is_not_said_of_the_whole():
     said = {f"ceiling|{G}|R1": "flat", f"ceiling|{G}|R3": "flat"}
     now = run(read(across()), said=NO | said)

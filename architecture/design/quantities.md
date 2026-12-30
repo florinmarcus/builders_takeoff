@@ -39,12 +39,16 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
-| the same, and some walls wait for a height | the rooms beside a wall differ in height, one has none, or one slopes | the same; the length stands, and carries the question |
+| the same, and some walls wait for a height | the rooms beside a wall differ in height, none is known whole, or one slopes | the same; the length stands, and carries the question |
+| a door printed taller than the ceiling beside its wall (W1.380) | the wall goes up to the head of that door, for now | both areas of the inside walls that hold such a door |
+| a printed height, and a drop or slope seen (W1.366) | both blind looks of the heights step give one printed height for a room that the look at the rooms calls not flat | that room's ceiling and walls, and the walls beside it, inside and outside, that go by it |
+| a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | where the outside wall stops: taken to the ceiling, all of it or a stretch (W1.363) | no level above was read; an extension with one storey | both areas of the storey's outside walls |
 | an outside wall with no height; windows, which nobody handed us | | both areas; the net one |
 | a height nobody gave, a ceiling known to slope, a stair; a printed height that [finds no storey or room by name](#from-the-heights-step), or that only a part of an open space has (W1.376) | | the total of the room walls: more may be there |
 | a height by hand and another from the heights step | the one by hand is used | nothing: both are said on the line |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
+| a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
 | a wall [a hair outside its range](bim-model.md#inside-the-drawings-own-noise), held as assumed (W1.354) | 49.7 mm where 50 is the least, on a grid of 0.5 mm. The same question as the uneven walls' | as for an uneven wall |
@@ -116,7 +120,7 @@ the totals. A note about a stair, or the name of a cupboard under one, printed i
 
 <a id="wall-areas"></a>
 
-## Wall areas (W1.293, W1.295)
+## Wall areas (W1.293, W1.295, W1.364, W1.380)
 
 A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
 On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
@@ -128,27 +132,46 @@ flowchart TD
     of -- "floor to ceiling:<br/>a storey, or rooms named" --> room["RoomIn.height<br/>a room's own wins"]
     of -- "the inside walls'<br/>own height" --> wall["WallIn.height"]
     room -- "no wall height given" --> each{"wall by wall: the rooms<br/>on its two sides?"}
-    each -- "all one height,<br/>all flat" --> wall2["WallIn.height, assumed"]
-    each -- "they differ, one has none,<br/>or one slopes" --> wait["this wall waits: no area,<br/>named on 'not measured'"]
+    each -- "all one height,<br/>all flat" --> tall{"a door printed in it<br/>taller than that ceiling?"}
+    each -- "one side has one, all flat;<br/>the other side has none" --> tall
+    tall -- no --> wall2["WallIn.height, the ceiling's,<br/>assumed"]
+    tall -- yes --> storey{"taller than<br/>the storey too?"}
+    storey -- no --> wall3["WallIn.height, up to the<br/>head of the tallest door,<br/>assumed"]
+    storey -- yes --> wait
+    storey --> ask4["one question a storey:<br/>the tallest such door<br/>of each wall"]
+    wall2 -- "one side only" --> ask3["its own question: the group,<br/>both sides, the height"]
+    each -- "they differ, one slopes,<br/>or no side is known" --> wait["this wall waits: no area,<br/>named on 'not measured'"]
     wall2 --> ask["one question a storey: do<br/>the walls stop at the ceiling?"]
     wait --> ask
     room --> rw["room wall area"]
     wall --> iw["inside wall area"]
     wall2 --> iw
+    wall3 --> iw
 ```
 
 - **The one assumption**: an inside wall with no printed height of its own stops at the ceiling ([ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)). Marked as assumed, one question a storey.
 - **Walls wait one by one** ([ADR 0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md)). A side with no listed room (a shaft, a stair, the outside) says nothing; a wall with none on either side goes by all
   the rooms of its storey. The area line holds the walls with a height, and says how many metres of its group wait: the two add up to the length line.
+- **One side known** (W1.364, [ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed): the rooms along one side all have one flat height, and a room on the other has none (a hall open above, a
+  garage, a cupboard, a space with no name). The wall takes that height, assumed, with a question that names its group, both sides and the height. The room with none keeps no lining. A side known only in part is not known.
+  A space found again [without a false wall](questions.md#a-wall-that-is-none) speaks with each of its parts: one that slopes or has another height makes the wall wait.
+- **A wall is at least as high as the tallest door printed in it** (W1.380, [ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Where that is over the ceiling the wall would take, on both sides or on one, the wall
+  goes up to the door's head, assumed, and one question a storey names the tallest such door of each wall, with both heights. The door keeps its size. The rooms' linings stay at their own ceiling. Printed is the hole's height, or else the leaf's, also of a door with a question
+  on it. A hole's height we worked out (leaf and 50 mm) is no print: where only that is over the ceiling, the wall stays and the door is asked about. The wall waits only where the door is higher than the storey: from floor to floor where a sheet
+  prints that height or both levels, by hand or [in the heights step's file](#from-the-heights-step), else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
+- **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind
+  looks of the [heights step](heights.md#5-handed-on) picked one printed number for that room. The height stands and the ceiling is held as flat, both assumed, with one question a room that says both signs (`held._drops`).
+  A sum, one look, or a height given only for the storey does not do this; a section that draws the slope, or a ceiling question written by hand for the job (`asks.py`), wins. A "no" to the question this rule asks is written down, and the lines stay as they are, a question. A bulkhead's own sides are not measured.
+  A space found again [without a false wall](questions.md#a-wall-that-is-none) whose parts were all seen to slope goes so only where each has that one height; else the slope stands. Where one part is flat and the heights differ, the space has no height, and the ordinary question asks if it is flat.
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
-- **Known limits**: windows and outside doors are read ([W1.318](bim-reader-job.md#outside-openings), `proto/w1232/openings.py`) but not yet taken off here (P412), so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling stop at the ceiling (P344);
-  a room found and not held says nothing, so the wall beside it goes by its other side.
+- **Known limits**: windows and outside doors are read ([W1.318](bim-reader-job.md#outside-openings), `proto/w1232/openings.py`) but not yet taken off here (P412), so a room's outside walls still hold them (the line says so); the walls beside a hole in the ceiling, and those of a cupboard under a stair, go to the ceiling (P344);
+  a room found and not held says nothing, so the wall beside it goes by its other side; **a slope makes a wall wait only where it reaches the list**: with [the heights step's file](#from-the-heights-step) it does (W1.376); a room no look called sloping leaves its wall to the other side's flat height, assumed and asked.
 
 <a id="outside-wall-area"></a>
 
@@ -163,7 +186,7 @@ flowchart TD
     b -- yes --> f{"floor to floor read, or this<br/>storey's level and the next one's<br/>on one sheet?"}
     f -- yes --> ff["floor to floor"]
     f -- no --> c
-    b -- "no; or their places on<br/>each other are not known" --> c{"floor to ceiling given for<br/>the rooms beside the wall?"}
+    b -- "no; or their places on<br/>each other are not known" --> c{"floor to ceiling given for<br/>the rooms beside the wall? No<br/>listed room beside it: for<br/>any room of the storey?"}
     c -- yes --> ce["the highest of them,<br/>assumed"]
     c -- no --> none["this wall waits; with no<br/>wall left: no line"]
     ce --> ask["one question a storey: where does<br/>the outside wall stop, at the plate,<br/>the soffit or the parapet?"]
@@ -181,8 +204,10 @@ flowchart TD
 - **Which stretch.** `places.bare` walks each face of the wall and looks for a wall or a room of the storey above, up to 0.3 m to either side; the edge is found to the millimetre. A stretch without one that is shorter than the wall is thick is only a corner, and goes with the rest.
   The BIM model holds one height a wall. A wall with two stretches is held to the floor above, and what stops lower is in `Held.steps`, worked out from the same two outlines (`qty.Step`).
 - **Levels of two sheets are never subtracted**: each drawing may count from its own zero. A height from floor to floor under 2.0 or over 6.0 m is not used, and said. One on the top storey goes into no number: no storey stands over its walls.
-- **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used.
-- **A door taller than the height we have** says that the height is wrong for its wall: that wall waits, and the door keeps its size.
+- **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used. **With no listed room beside it** (a stair, a void, or a space not held) the wall goes to the highest ceiling
+  of the storey's rooms: no more than a likely height, so it is assumed and under the same question.
+- **A wall or a door held as assumed** keeps its area assumed, whatever is answered about the height.
+- **A door taller than the height we have** says that the height is wrong for its wall: that wall waits, and the door keeps its size. A door an answer took out says nothing of its wall.
 - **Gables are never guessed.** The lines say that no gable above that height is in them; a wall the BIM model holds as a gable is left out by name, with its length.
 - **A wall that waits** is said on both lines, in metres, with a doubt: "at least", never the whole.
 - **Windows** are not handed to the list yet (P412). Those held come off; the net line always carries the doubt that others may be there. So today no net line is clear.
@@ -195,8 +220,9 @@ flowchart TD
 ## Read by eye from another sheet
 
 What a look at another sheet finds goes in through the validator as `Basis.BY_EYE`, with the sheet, page and what
-was seen. It is a known exception to principle 3. **Heights, of a room or a storey, floor levels with them: allowed by Florin on any house**, each with its sheet and page ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md),
-[ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)). **The rest (holes, bays, ceilings): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
+was seen. It is a known exception to principle 3. **Heights: allowed by Florin on any house**, each with its sheet and page ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **Floor levels, and heights from floor to floor, on any house: decided by the manager, waiting for Florin**
+([ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)). **The rest (holes, bays, ceilings): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
+What [the heights step](#from-the-heights-step) finds is not read by eye: its heights, levels and sloping ceilings go on any house's list, the ceilings by the manager's decision ([ADR 0173](../../decisions/0173-the-heights-step-feeds-the-list-by-code.md)).
 
 `Level`: a storey's floor level. `Rise`: its printed height from floor to floor. `Top`: [the outside walls' own height](#outside-wall-area). `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.

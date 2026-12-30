@@ -81,8 +81,8 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # x and y the outside walls' area with and less their openings.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect - height_lost +h height_parts +h height_unsure hgnxy height_two hgnxy height_none hgnxy level_unsure xy two_heights - two_levels -
-    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergnxy+fcsh unfilled +fc no_ring erxy open_end wegnshxy not_new fcshwergndxy wall_head gn wall_wait gn outside_top xy outside_wait xy outside_windows y inside_wall_lost fcsh+wgn
+    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgnxy
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergnxy+fcsh unfilled +fc no_ring erxy open_end wegnshxy not_new fcshwergndxy wall_head gn wall_wait gn wall_side gn wall_door gn outside_top xy outside_wait xy outside_windows y inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+erxy wall_out fcsh reader fcshwergndxy door iosnhdy schedule iosnhdy way snhy no_width iosnhdy inside_door_lost snh+id outside_door_lost snh+oy door_lost snh+iody door_out snh lift_door snh
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergndxy second fcshiowergndxy only_second fcshiowergndxy looked fcshiowergndxy"""
@@ -872,3 +872,14 @@ def test_what_always_holds_on_a_house_drawn_at_random(seed):
         assert not any(rooms[k].clear for k, bad in unsure.items() if bad and k in rooms)
         if a["not_held"]:
             assert not any(rooms[ALL, item].clear for item in (FLOORS, li.CEILING, SKIRT) if (ALL, item) in rooms)
+
+
+def test_a_wall_taken_to_run_on_through_an_opening_is_held_as_assumed_and_asked_about():
+    """W1.356: the reading saved it as assumed, with its question. The list holds it so, never as measured."""
+    cause, a = "a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", d.ground()
+    a["walls"]["V"] |= {"basis": "assumed", "question": "Q1"}
+    held = one(changed(walls=a["walls"], questions=asked(cause, "V")))
+    wall = held.model.walls[held.ids[G, "V"]]
+    assert wall.basis is Basis.ASSUMED and held.model.questions[wall.question].cause.lower() == cause.lower()
+    assert [x.about for x in held.doubts if x.text.lower() == cause.lower()] == [(wall.id,)]
+    assert {w.basis for w in held.model.walls.values() if w.id != wall.id} == {Basis.SCALED}

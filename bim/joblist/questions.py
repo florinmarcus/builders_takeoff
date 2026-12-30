@@ -27,6 +27,9 @@ THEN = {                                  # what the code does with an answer, a
 }
 
 
+TOUCHES = {DROPS: "openings", NO_WALL: "walls", SHORTER: "rooms", NAMES: "rooms"}         # what an answer takes off or changes: given for one thing (W1.388)
+
+
 @dataclass(frozen=True)
 class Takes:
     """A choice that can carry a height, metres: "key=2.550"."""
@@ -86,6 +89,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "all_hole": ("Is the floor of this space all open, with nothing to walk on?", (C("yes", "Yes, no floor here", SETTLES), C("no", "No, there is some floor"))),
     "all_open": ("Is there any ceiling to do here, such as under a stair?", (C("no", "No ceiling here", SETTLES), C("yes", "Yes, there is some"))),
     "ceiling": ("Is the ceiling flat here?", (C("flat", "Yes, flat", SETTLES), C("slopes", "No, it slopes or steps"))),
+    "drop": ("A ceiling height is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket?", (C("yes", "Yes, the rest is flat", SETTLES), C("no", "No, the ceiling slopes or steps"))),
     "two_parts": ("The printed area and our two parts do not agree. Which is right?", (C("ours", "Our two parts", SETTLES), C("printed", "The printed area"))),
     "at_hole": ("Is there skirting beside the hole in the floor?", (C("yes", "Yes, all along it", SETTLES), C("no", "No: a stair string, or nothing", SHORTER))),
     "at_screen": ("Does skirting run along this glass screen?", (C("no", "No", SETTLES), C("yes", "Yes, along it"))),
@@ -97,6 +101,8 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
+    "wall_side": ("We read a ceiling height on one side of these inside walls only. Do they stop at that ceiling?", (C("yes", "Yes, at that ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
+    "wall_door": ("A door in these inside walls is taller than the ceiling we read beside it. Which is right?", (C("wall", "The wall goes on above that ceiling"), C("ceiling", "The ceiling is higher than we read"), C("door", "The door is lower than we read"))),
     "outside_top": ("Where do the outside walls stop at the top?", (C("so", "As high as we took them", SETTLES), C("plate", "At the wall plate or the soffit, and that is another height"), C("parapet", "At a parapet"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
@@ -117,6 +123,11 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
 TAKEN = (C("so", "As high as we took them", SETTLES), C("other", "Another height", takes=ROOM))
 ASSUMED = re.compile(r": [\d.]+ m is assumed, ")            # the heights step's own words
 PRINTED = re.compile(r'The sheet prints "(.*)" there\.$')
+
+
+def touches(kind: str) -> str | None:
+    """What an answer to this kind may take off or change: "openings", "walls" or "rooms"; none where every answer only settles or is written down."""
+    return next((TOUCHES[c.does] for c in ASKED.get(kind, ("", ()))[1] if c.does in TOUCHES), None)
 
 
 def choices(d: Doubt) -> tuple[Choice, ...]:
@@ -156,6 +167,17 @@ ONCE = ("status", "finish", "type")                  # asked of the whole house
 WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top", "level_unsure")                        # or of a storey
 
 
+AT = re.compile(r"(?<=\S) at -?\d+\.\d\d;-?\d+\.\d\d$")                               # the end of `held.tag_id`, where a tag stands twice
+
+
+def fits_two(old: str, offered: Sequence[str]) -> bool:
+    """Whether a place saved before is of a tag that stands at more than one door now: `tag D9`, where `tag D9 at 2.00;-0.15` is asked about; or the id held that one of
+    the two had for a name, as its own was the other's (before W1.388)."""
+    def was(p: str) -> str:
+        return "".join(f"(?:{re.escape(x[:AT.search(x).start()])}|O\\d+)" if AT.search(x) else re.escape(x) for x in re.split(r"([|,])", p))
+    return any(re.fullmatch(was(p), old) for p in offered if any(AT.search(x) for x in re.split(r"[|,]", p)))
+
+
 def pick(options: Sequence[Choice], key: str) -> Choice:
     """The choice an answer names, with the height it carries. An answer that is no choice, or whose number can be no height, is an error."""
     key, carries, number = key.partition("=")
@@ -177,4 +199,4 @@ def _high(c: Choice | None, key: str, number: str) -> Choice:
     return replace(c, key=f"{key}={number}", words=f"{c.words}: {metres:.3f} m {c.takes.way}", does=HEIGHT, metres=metres)
 
 
-__all__ = ["ASKED", "DROPS", "HEIGHT", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "UNKNOWN", "Choice", "bare", "choices", "is_asked", "pick", "place", "reached"]
+__all__ = ["ASKED", "DROPS", "HEIGHT", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "TOUCHES", "UNKNOWN", "Choice", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]

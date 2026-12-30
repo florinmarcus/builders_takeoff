@@ -211,7 +211,7 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
@@ -236,7 +236,11 @@ paper) and `bim/reader/job/scale_check.py` (`drawing_scale`, `decide`).
 
 ```mermaid
 flowchart TD
-    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next?"}
+    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> tw{"drawings of two scales<br/>in the box, and nobody<br/>has answered?"}
+    tw -- yes --> id
+    tw -- no --> ex["the box; where it proves nothing,<br/>the drawing's own extent"]
+    ex -. "two scales in the extent" .-> id
+    ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
     d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
     d -- no --> p{"a pasted picture?"}
@@ -255,8 +259,15 @@ flowchart TD
     o -- "scale_sure" --> g2["used: given, with all<br/>that speaks against it"]
 ```
 
+- **First, where to look** (W1.374): a box that holds drawings of two scales asks, though one of them has more dimensions. A box that proves nothing is looked past, to [the drawing's own extent](#drawings-extent); all below
+  then holds for that.
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
   any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
+  A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
+  where three so measured prove nothing, the lines are measured as they are drawn, as before.
+  The level finders do neither (W1.360).
+- **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
+  length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
   A bar against the printed scale is a question.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
@@ -312,6 +323,44 @@ ground one).
 **The same front half, once per floor plan.** Each floor plan box is a `Drawing`. Every finder runs on it, the
 resolver merges and ranks, the drawing expert labels every candidate by id, code measures, exactly as on one sheet.
 There is one drawing expert conversation for the job, so what it learns on the ground plan holds for the upper plans.
+
+<a id="drawings-extent"></a>
+### The drawing's own extent (built, W1.374)
+
+**Purpose:** a box drawn tight on the walls leaves out the dimensions, the title and the bar that prove the scale. So where the lines in the box prove none, the scale step looks at the whole drawing the
+box was drawn round. **Only the scale step does**: rooms, walls and texts are read in the person's box, as before (P731). Code: `bim/reader/job/extent.py`; asked by `drawing_scale`.
+
+```mermaid
+flowchart TD
+    box["the box a person drew"] --> p{"do its own lines prove a scale,<br/>or hold drawings of two?"}
+    p -- "a proof" --> use["decided on the box, as ever"]
+    p -- "two scales" --> ask["one question: which id?"]
+    p -- "neither" --> ink["the page's ink in cells of 1 mm,<br/>the sheet's frame left out"]
+    ink --> g["groups, by the white round them:<br/>gaps of 2 to 30 mm, each tried"]
+    g --> like{"the group most like the box:<br/>do they share over 40%?"}
+    like -- no --> use
+    like -- yes --> both["the group and the box together"]
+    both --> t{"drawings of two scales in it?"}
+    t -- yes --> ask
+    t -- no --> dec["decided on the extent;<br/>`looked` says which box it was"]
+```
+
+- **No gap is right for every sheet**, so all are tried and the person's box says which group is meant. Groups whose boxes overlap are also tried as one. The answer is never smaller than the person's box.
+- **Three lengths** inside the extent prove a scale as they do inside a box. **Two alone** must still run beside the person's box, one each way: an extent may reach into the next drawing.
+- **Two scales in one box ask**: two titles that give two scales on this page, or two printed scales with two long lengths each (2 m, 20 mm of paper). Short numbers fit another scale by chance and do not count.
+  It holds for the box a person drew too. Where a person has answered, their box is the drawing, and their answer stands as [above](#page-scale).
+- **Doors** are counted in the person's box, as before.
+- **Written down:** `DrawingScale.looked`, and `scale_looked_mm` in a reading's `found.json` and `measured.json`, paper mm.
+
+How often the extent holds the whole drawing (every printed length, 95% of its ink, at most 5% of a neighbour's), with the box drawn 0 to 25 mm too small on each side by chance: 55 of 59 known floor plans, 147 of 165 sections,
+elevations and roofs. Known drawings only. Where it falls short, a title or a loose edge is left out; two elevations and sections took a neighbour in. It takes 0.8 s at most, and only where the box proves nothing.
+
+**Result, 29 Dec 2026**, drawings all known, so it proves no new house: 255 drawings, 0 wrong and none lost; 1,120 boxes moved 5 to 20 mm (the door check left out), 0 wrong where the code before had 3, none lost, 1 more
+right. The four boxes of the blind test that were tried read 1:100; two of them were asked about before. **How it came about:** the first version lost two right plans of the 1,120, and let a neighbour's two lengths in on a drawn case. Both were
+mended by rules that stood already and name no house. The one who built it knew the four blind boxes.
+**On 29 plans of 13 houses**, looked up and scored by another session: 29 have the right scale (27 before), none is lost; P-010's second floor and P-017's ground floor are the two found. Their rooms were read again, the worse of two readings: over the 13 houses the
+floor area is 9.8% off gross and -0.6% net (11.6% and -2.4% before), P-010 15.9% and -10.0% (28.2% and -22.3%), P-017 0.3% and +0.3% (it had stopped). A mend on two known houses, no proof on new ones.
+
 
 ### Wall labels
 
@@ -546,6 +595,35 @@ flowchart TD
 - **A new wall held with its type keeps its end:** it is asked about. Drawn cases only: none of the 18 saved readings holds one.
 - **No check and no tolerance changed.** Every wall is still offered and may be refused.
 - **Limits.** A corner where each wall misses the other's line, by a slit both ways, is met by neither end and stays open. A pier no wall holds is not run on to.
+
+<a id="on-through-an-opening"></a>
+#### A wall runs on through its opening (built, W1.356)
+
+**Why.** A trace may stop at a door. Then no wall is held there, and a door needs a wall to stand in: such a door was lost every time (14 of 14). The AI has often said already, of the gap at that end, "wall line through an opening". Code then runs the wall on.
+It is the rule above with one difference: the label, and only the label, allows a wider gap.
+
+```mermaid
+flowchart TD
+    end1["an inside wall's end that touches nothing;<br/>its gap is labelled 'wall line through an opening'"] --> wide{"how far is the first thing<br/>straight ahead of its faces?"}
+    wide -- "under 0.45 m" --> as["as before: a line code draws,<br/>and a question"]
+    wide -- "over 3.1 m" --> ask["not run on: a question"]
+    wide -- "0.45 to 3.1 m" --> what{"what is it?"}
+    what -- "the end of a stretch in line,<br/>as thick within 10 mm" --> run["the stretch between: a wall of its own,<br/>each face on its own line,<br/>assumed, 'through an opening'"]
+    what -- "the side of a wall that crosses<br/>its whole end" --> run
+    what -- "a stretch beside its line, a third wall,<br/>a wall that stops part way" --> ask
+    run --> gate["BIM model validator"]
+    gate -- "refused" --> as
+    gate -- "held" --> place["a place for a door,<br/>like any other"]
+```
+
+- **A wall of its own.** A wall has one basis for all its points. The measured wall stays `scaled`; only the stretch between is `assumed`, with one question a storey. Its source names the opening and the gap.
+- **No room is parted in silence.** The gap's line parted the two rooms before, and its question made them assumed. The stretch takes the line's place, and both rooms stay assumed with the same question.
+- **0.45 to 3.1 m** is the width of [an opening between two jambs](#between-two-jambs) (`WIDE_M`), not a new number.
+- **What stands there is not decided here.** The stretch is empty from end to end, so the door step offers a place in it, and the AI says what it is. "Opening with no door" holds the opening without a door.
+- **Why so**: [ADR 0171](../../decisions/0171-a-wall-runs-on-through-an-opening-by-its-label.md).
+- **Inside walls only.** The outside ring has [its own rule](#the-ring-shut). So a porch's arches, in outside walls, are never run through.
+- **The gap back.** Where the end ahead stands free too and its gap leads back, its label must be the same; else it is a question.
+- **How far it is proven.** Form "a wall that crosses": one floor of one new house (ten sliding doors), in one of two readings. Form "a stretch in line": drawn cases only. [Results](../results/inside.md#result-of-a-wall-through-its-opening).
 
 <a id="gaps-left-open"></a>
 ### Gaps left open (built, W1.250)
@@ -825,16 +903,20 @@ flowchart TD
 - **An answer is refused whole** when it names an unknown id or a word outside the set, or leaves out an id asked about. **It is asked for once more** (W1.309), one rule for every step that asks the AI here: the first look, gaps, spaces, look
   again, [glass screens](#glass-screens), [doors](#inside-doors) (`trace_walls.py`, `ask`). The same prompt goes again, with the reason and the ids under it. Refused again, the step stops and names them; there is never a third
   call. Nothing is guessed and no wrong id is dropped. The first answer stays in the run's files as `NAME_refused.json` and `NAME_refused_raw.json`, and the run prints "asked twice".
-  A found strip the first look does not label is not offered, and the run lists it (P285). An answer that is no JSON stops the step at once. This shows the rule:
+  A found strip the first look does not label is not offered, and the run lists it (P285). This shows the rule:
 
 ```mermaid
 flowchart LR
-    q["the prompt,<br/>and the ids"] --> one["answer 1"] --> c1{"every id once, none unknown,<br/>words from the set?"}
+    q["the prompt,<br/>and the ids"] --> one["answer 1"] --> c1{"one JSON object?<br/>every id once, none unknown,<br/>words from the set?"}
     c1 -- yes --> on["the step goes on"]
     c1 -- "no: kept as<br/>NAME_refused" --> two["the same prompt, and why<br/>it was refused: answer 2"] --> c2{"the same check"}
     c2 -- yes --> on
-    c2 -- no --> stop["the step stops,<br/>and names the ids"]
+    c2 -- no --> stop["the step stops,<br/>and says why"]
 ```
+
+- **An answer that cannot be read is a refused answer** (W1.362): no JSON object, one cut off, more than one, or a brace after it; so is a call that fails, runs over its time or gives nothing. It uses the one second call there is.
+  **Of two objects code never takes one**: the AI may have corrected itself, and which it means is not for code to say. Words with no brace round one object are let be. What came stays as `NAME_refused_raw.json`, and
+  `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
 - **The prompts** are files with a version: `proto/w1232/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
@@ -1732,7 +1814,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
-| `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
+| `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246), or through an opening by its label (W1.356); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
 | `bim/reader/job/ring.py` | step 3: an open ring cut another way at its corners and thicker stretches, kept only when `walls-close` accepts it, **built** (W1.331); tests in `tests/test_ring_shut.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
