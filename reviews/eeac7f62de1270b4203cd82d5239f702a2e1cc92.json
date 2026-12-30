@@ -1,0 +1,105 @@
+{
+  "tree": "eeac7f62de1270b4203cd82d5239f702a2e1cc92",
+  "head": "950f5a93b351463508a6dc174778c8b4ff579eb2",
+  "base": "ed59dc4a341fd0ac37bf22fd080475840dfbac6d",
+  "branch": "claude/docs-night-2-30-dec",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:10:59Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.470.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.470.md",
+      "kind": "remark",
+      "problem": "The brief says \"The ceiling follows only if the person says it does\" and asks for drawn cases with the ceiling said and not said. The question in scope has only three answers (none, all, a number of m2), so a developer must guess how the person says it.",
+      "fix": "State how the ceiling is asked, for example a second yes or no on the same question at stop 2. Say that no reply means no ceiling is added."
+    },
+    {
+      "file": "requirements/briefs/W1.470.md",
+      "kind": "remark",
+      "problem": "The brief gives the basis as \"given by a person\". The BIM model's basis for an answer is `said by the estimator` (`bim/bimmodel/elements.py:30`), which needs a question in the BIM model that holds an answer. \"given by a person\" is the wording `bim/run/run.py` prints for a scale. A developer cannot tell whether to reuse the basis or add one.",
+      "fix": "Name the BIM model basis to use (`said by the estimator`, with its answered question). Say that \"given by a person at gate 2\" is only the wording in the draft, or say that a new basis is wanted."
+    },
+    {
+      "file": "requirements/briefs/W1.470.md",
+      "kind": "remark",
+      "problem": "The brief says only \"None\" removes the space from the \"Not counted\" list and clears the doubt on the total. It does not say what happens to the listing and the doubt after \"all\" or a number smaller than the space.",
+      "fix": "Say whether, after \"all\" or a number, the space and any remainder leave the \"Not counted\" list and whether the doubt on the total goes."
+    },
+    {
+      "file": "architecture/results/first-real-run.md",
+      "kind": "remark",
+      "problem": "The second run's table shows P-011 first floor moving from 97.93 to 97.82 m2. The \"Why\" cell only says the stair stands in a space that is not counted, which does not explain the 0.11 m2 drop.",
+      "fix": "Write that the 0.11 m2 change is not explained (the AI was asked afresh and the code changed), or give its cause."
+    },
+    {
+      "file": "architecture/results/first-real-run.md",
+      "kind": "remark",
+      "problem": "Finding 5 is sent to W1.472, which has no brief here, and no other file outside the review records names it. The faults could be dropped.",
+      "fix": "Add a W1.472 row to requirements/workplan.md, or a parking-lot row, listing these three faults."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/first-real-run.md",
+        "requirements/briefs/W1.470.md",
+        "requirements/briefs/W1.471.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.470.md",
+          "kind": "remark",
+          "problem": "The brief says \"The ceiling follows only if the person says it does\" and asks for drawn cases with the ceiling said and not said. The question in scope has only three answers (none, all, a number of m2), so a developer must guess how the person says it.",
+          "fix": "State how the ceiling is asked, for example a second yes or no on the same question at stop 2. Say that no reply means no ceiling is added."
+        },
+        {
+          "file": "requirements/briefs/W1.470.md",
+          "kind": "remark",
+          "problem": "The brief gives the basis as \"given by a person\". The BIM model's basis for an answer is `said by the estimator` (`bim/bimmodel/elements.py:30`), which needs a question in the BIM model that holds an answer. \"given by a person\" is the wording `bim/run/run.py` prints for a scale. A developer cannot tell whether to reuse the basis or add one.",
+          "fix": "Name the BIM model basis to use (`said by the estimator`, with its answered question). Say that \"given by a person at gate 2\" is only the wording in the draft, or say that a new basis is wanted."
+        },
+        {
+          "file": "requirements/briefs/W1.470.md",
+          "kind": "remark",
+          "problem": "The brief says only \"None\" removes the space from the \"Not counted\" list and clears the doubt on the total. It does not say what happens to the listing and the doubt after \"all\" or a number smaller than the space.",
+          "fix": "Say whether, after \"all\" or a number, the space and any remainder leave the \"Not counted\" list and whether the doubt on the total goes."
+        },
+        {
+          "file": "architecture/results/first-real-run.md",
+          "kind": "remark",
+          "problem": "The second run's table shows P-011 first floor moving from 97.93 to 97.82 m2. The \"Why\" cell only says the stair stands in a space that is not counted, which does not explain the 0.11 m2 drop.",
+          "fix": "Write that the 0.11 m2 change is not explained (the AI was asked afresh and the code changed), or give its cause."
+        },
+        {
+          "file": "architecture/results/first-real-run.md",
+          "kind": "remark",
+          "problem": "Finding 5 is sent to W1.472, which has no brief here, and no other file outside the review records names it. The faults could be dropped.",
+          "fix": "Add a W1.472 row to requirements/workplan.md, or a parking-lot row, listing these three faults."
+        }
+      ],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 87158,
+        "output": 4926
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 31.7,
+  "tokens": {
+    "input": 87158,
+    "output": 4926
+  }
+}
