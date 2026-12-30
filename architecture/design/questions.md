@@ -63,6 +63,26 @@ goes by one. `answers.work` first holds the house with no answers, and names eac
 reading's rooms, doors and walls take the name of the first's in the same spot. Every later run looks an element up by that name (`Work.held`), and a doubt
 at a point of the plan keeps the place it had there. This is the one way from a doubt or an answer to an element.
 
+<a id="windows"></a>
+**Windows, and what the look at the openings could not hold** (W1.389, [windows on the list](quantities.md#windows)). One look a storey is given to both readings, so its names are the same in both:
+
+```mermaid
+flowchart LR
+    look["one look at a storey's<br/>openings, saved"] --> w["a window held:<br/>the look's own name"]
+    look --> l["not held, or a tag<br/>at no opening"]
+    w --> both["the same name in<br/>both readings and in every run"]
+    l --> tag["known by its tag and place, or<br/>the look's name for it (`Doubt.who`)"]
+    tag --> same["one place, whatever<br/>stopped each reading"]
+    both --> ans["one answer<br/>serves both"]
+    same --> ans
+```
+
+- **A window is never marked as the second reading's own** (`answers._second`), as a door or a wall is that it alone has: the look found it, not the reading. Held in the first reading and not in the second, it is asked about in the first's table (`openings.windows_apart`).
+- **What was not held is told by who it is, not by our words** (`questions.place`, `bare`). The two readings may refuse it for different reasons, and it is still one thing and one question.
+- **Two different looks at one storey stop the run** (P892): with two, one name could mean two windows.
+- **Six questions**: `window`, `window_lost`, `opening_lost`, asked place by place; `no_height`, once a storey for all windows with no height; `windows_asked` and `openings_asked`, what the look leaves open on a storey. "No window there", "yes, there is one" and a size are
+  written down: **no answer takes a window off, adds one or gives it a size yet**, and both answers to `no_height` are written down too. "Yes, that window", "there is none" and "they are right" settle.
+
 **Too small to matter.** Two readings apart are asked about when they are over 2% apart **and** by over 0.05 m2 or 0.05 m (`compare.LEAST`). Two walls may be
 10 mm off and still meet ([bim model](bim-model.md)). 10 mm on each side of a space of 2.5 m2 is about 0.06 m2, and there 2% is 0.05; on the four sides of
 a room it is 0.04 m of length. Under that a difference is within what the drawing can say. Counts have no such amount. An answer given to one still holds.
@@ -150,6 +170,21 @@ flowchart TD
 
 **Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
 
+<a id="does-not-come-back"></a>
+
+**What an answer took out of one reading does not come back from the other** (W1.426). The two readings are compared again after an answer, and there the one thing looks as if one reading had never had it.
+So each door that went, by itself or with its wall, is kept with its storey, tag and place (`Held.taken`, filled by `answers._doors_out`), and the steps that compare ask that list:
+
+```mermaid
+flowchart LR
+    no["'no door there', or<br/>'that is no wall'"] --> t["the doors that went:<br/>storey, tag, place"]
+    t --> tag["its tag at no opening:<br/>not asked about<br/>(`openings.py`)"]
+    t --> door["went with its wall, and the other<br/>reading holds a door there:<br/>not 'did not find it'<br/>(`compare.doors_apart`)"]
+```
+
+- **No doubt is lost.** A door said not to be there has its answer. One that went with its wall is still asked about, by the reading it stood in, and one the first reading still holds stays in doubt, in words that say why.
+- A door that went with its wall is the one the other reading holds within 300 mm of it and half that wall's thickness: a thin true wall may stand anywhere in a thick false one. With another tag it is another door, and is asked about.
+
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
 which, but for one to [a tag that stands at two doors](#one-thing); one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.
@@ -178,6 +213,7 @@ never published. No server, no outside link (the page's own rule forbids any), n
 run without a browser, gives a file that `house.py` reads. How it looks was checked by eye at phone and PC width.
 `tests/test_joblist_answers.py`: each effect on a house drawn by code; houses drawn at random, asked until nothing is open: no place twice, none
 that is settled, no answer lost, no other door moved, nothing changed by "I don't know", the replay of all answers is the full list, of none today's.
+`tests/test_joblist_windows.py`: windows, their names in both readings and what an answer does to them.
 `tests/test_joblist_no_wall.py`: a false wall across a room, beside a stair, between two named rooms, and one whose removal opens the house, each sum by hand; houses drawn at random with a false wall
 in them, taken out, are the same as the house drawn without.
 

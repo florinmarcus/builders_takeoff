@@ -1,0 +1,156 @@
+{
+  "tree": "146c370011c9ea30116c768ed91af6209db7b4b7",
+  "head": "0a7509e16c6a22facf795fd097f0a3df7d3552a1",
+  "base": "3ee35aa20eb4daeced9e628516a23a8ab820707b",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T03:54:36Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.426.md",
+    "requirements/briefs/W1.389.md",
+    "requirements/briefs/W1.387.md",
+    "requirements/briefs/W1.374.md",
+    "requirements/briefs/W1.407.md",
+    "requirements/briefs/W1.399.md",
+    "requirements/briefs/W1.401.md",
+    "requirements/briefs/W1.355.md",
+    "requirements/briefs/W1.386.md",
+    "requirements/briefs/W1.377.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.386.md",
+      "problem": "The frozen follow-up (P860) says to score the \"doubt\" sign again with the script unchanged, and the brief identifies that script only by its sha256. The script is \"not in git\" and no page says where it is kept. A fresh session cannot get this input, so it cannot apply the frozen mark, and the script can be lost once the session holding it is archived.",
+      "fix": "Keep the exact scored script where a later session can reach it, and name that place in W1.386.md beside the sha256. Use git if it holds no firm data (ids and numbers only), otherwise the private storage. If it is already gone, say so, and freeze the sign's exact definition in place of the hash."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/lone_door_rules.py",
+        "bim/bimmodel/quantities.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/openings.py",
+        "bim/joblist/questions.py",
+        "bim/reader/job/lone_doors.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 60.1,
+      "tokens": {
+        "input": 524915,
+        "output": 8315
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_heights.py",
+        "tests/test_joblist_no_wall.py",
+        "tests/test_joblist_windows.py",
+        "tests/test_lone_doors.py",
+        "tests/test_rooms_pictures.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.5,
+      "tokens": {
+        "input": 89624,
+        "output": 1615
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0174-a-door-drawn-with-no-wall-held-still-counts.md",
+        "decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/find.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.6,
+      "tokens": {
+        "input": 244239,
+        "output": 6503
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1232/near_look.py",
+        "proto/w1232/prompts/door_alone.v1.md",
+        "proto/w1272/house.py",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.355.md",
+        "requirements/briefs/W1.377.md",
+        "requirements/briefs/W1.386.md",
+        "requirements/briefs/W1.387.md",
+        "requirements/briefs/W1.399.md",
+        "requirements/briefs/W1.401.md",
+        "requirements/briefs/W1.407.md",
+        "requirements/briefs/W1.426.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.386.md",
+          "problem": "The frozen follow-up (P860) says to score the \"doubt\" sign again with the script unchanged, and the brief identifies that script only by its sha256. The script is \"not in git\" and no page says where it is kept. A fresh session cannot get this input, so it cannot apply the frozen mark, and the script can be lost once the session holding it is archived.",
+          "fix": "Keep the exact scored script where a later session can reach it, and name that place in W1.386.md beside the sha256. Use git if it holds no firm data (ids and numbers only), otherwise the private storage. If it is already gone, say so, and freeze the sign's exact definition in place of the hash."
+        }
+      ],
+      "seconds": 60.4,
+      "tokens": {
+        "input": 552946,
+        "output": 8505
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 178.8,
+  "tokens": {
+    "input": 1411724,
+    "output": 24938
+  }
+}
