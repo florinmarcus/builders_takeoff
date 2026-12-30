@@ -8,9 +8,10 @@ from dataclasses import dataclass, replace
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
 INSIDE_DOOR, OUTSIDE_DOOR, DOORWAY = "Inside door", "Outside door", "Floor in the doorways"
 INSIDE_WALL, OUTSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outside wall, length along the middle", "Outside wall, length round the outside"
+ROOF_WALL = "Wall to the roof space, length along the middle"
 ROOM_WALLS, WALL_GROSS, WALL_NET = "Room wall area, less its doors", "Inside wall, area of one side, openings left in", "Inside wall, area of one side, less its openings"
 WINDOW = "Window"
-ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND)      # rooms have totals; doors and walls have none
+ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND, ROOF_WALL)      # rooms have totals; doors and walls have none
 AREAS = (WALL_GROSS, WALL_NET)
 ANY_WALL, BESIDE = (*WALLS, *AREAS), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
 A_DOOR = (*DOORS, DOORWAY)                # what a door adds to
@@ -72,10 +73,12 @@ KINDS = {
     "unfilled": K("The rooms and walls held on the {} do not fill it: {} m2 inside the outside walls, {} m2 held. A room or a wall is missing, or held twice.", adds=(FLOOR, CEILING), who=US,
                   warns="The floor and ceiling totals of a storey are in doubt."),
     # the walls
-    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND)),
+    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND, ROOF_WALL)),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
                      "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),
-    "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
+    "wall_behind": K("What is behind this stretch of outside wall, {} m long: open air, or the roof space? {} Until this is answered it is counted as outside wall, so that length may be too long.",
+                     (OUTSIDE_WALL, ROUND), adds=(ROOF_WALL,), named_on=(OUTSIDE_DOOR,)),
+    "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, ROOF_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those with a flat ceiling height to go by are taken to it. The others wait, with no area: no such height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
@@ -170,4 +173,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOF_WALL", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]

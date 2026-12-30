@@ -39,7 +39,8 @@ flowchart TD
 | Inside wall, length | along its middle | nothing | 14, 20 | an open end: a question |
 | Inside wall, area | the length, by the height [to where it really stops](#inside-walls) | two lines: nothing; and openings of known size | 14 masonry, 20 framed | the ceiling's height, assumed, with a question |
 | Wall finish: room walls | the skirting's sides, floor to ceiling | the doors, and the windows [where they were read](quantities.md#windows) | 28; 29 paint | no height given, or a slope: no area, and said |
-| Outside wall | length along the middle, and round the outside. Its outer face: from corner to corner of the outer face, from the ground line or the floor to the wall's read top, a gable left out by name ([W1.331](bim-model.md#the-outer-face-w1331)); not on the list yet | nothing | 14 if masonry | where it stops at the top: open (P350) |
+| Outside wall | length along the middle, and round the outside. Its outer face: from corner to corner of the outer face, from the ground line or the floor to the wall's read top, a gable left out by name ([W1.331](bim-model.md#the-outer-face-w1331)); not on the list yet | nothing; but stretches held as [walls to the roof space](roof-space.md) come off both lengths (W1.408, where that step was run) | 14 if masonry | where it stops at the top: open (P350) |
+| Wall to the roof space (W1.408) | [length along the middle](roof-space.md#on-the-list) | nothing | 14 if brick or block, 20 if framed | no area: no height of it is read. A stretch not sure stays in the outside wall, with a question |
 | Door | counted, by leaf, size and fire rating; an outside door by its hole | - | 24 | the size as drawn, and said |
 | Window | counted, by the size of its hole, [where they were read](quantities.md#windows) | - | 23 | a line of its own, by its tag or place, and asked; not read at all: "not measured" |
 

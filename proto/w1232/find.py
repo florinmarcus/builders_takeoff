@@ -109,10 +109,10 @@ def around(a, b) -> list:
     return [a[0], a[1], *((b[1], b[0]) if same else b)]
 
 
-def tiles(plan: Path, box, tags, dest: Path, prefix="plan", drawings=(), shades=(), places=()) -> None:
+def tiles(plan: Path, box, tags, dest: Path, prefix="plan", drawings=(), shades=(), places=(), page: int = 0) -> None:
     """The plan in overlapping pictures, a faint blue grid every 10 mm of paper with its numbers, ids in purple. `shades`:
-    areas filled so the drawing shows through; `places`: ids in a yellow box."""
-    page = pymupdf.open(plan)[0]
+    areas filled so the drawing shows through; `places`: ids in a yellow box; `page`: which page of the PDF, from 0."""
+    page = pymupdf.open(plan)[page]
     un = page.derotation_matrix
     # one shape for all that is drawn together (W1.387): each time a page is written to, the whole of it is read through first
     filled = page.new_shape()

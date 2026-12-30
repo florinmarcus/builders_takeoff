@@ -70,6 +70,34 @@ def outer_girth(model: BimModel, storey: str) -> Value:
     return _of(inputs, lambda: _perimeter([p for pair in _outer(loop, _thick(walls, loop)) for p in dict.fromkeys(pair)]))
 
 
+def to_roof_space(model: BimModel, storey: str) -> tuple[float, float]:
+    """How much of the storey's outside walls has the roof space behind it, metres: along the middle, and of the outer face (roof-space.md). A closed storey is
+    measured on its loop, as `centre_line` and `outer_girth` are: a stretch that runs to its wall's end runs to the corner. Else along the walls' axes."""
+    walls = model.walls
+    of = [b for b in model.backings.values() if b.behind == "roof space" and walls[b.wall].storey == storey]
+    if not model.is_closed(storey):
+        long = sum(b.end - b.start for b in of)
+        return long, long
+    loop = model.loop(storey)
+    outer = _outer(loop, _thick(walls, loop))
+    middle = face = 0.0
+    for i, (p, wid) in enumerate(loop):
+        n = (i + 1) % len(loop)
+        q, w = loop[n][0], walls[wid]
+        d = g.sub(q, p)
+        long = math.hypot(*d)
+        u = d[0] / long, d[1] / long
+        way = g.dot(g.sub(w.end, w.start), u) / w.length      # 1 or -1, but for the least turn
+        at, ends = g.dot(g.sub(w.start, p), u), tuple(g.dot(g.sub(x, p), u) for x in (outer[i][1], outer[n][0]))
+        for b in (b for b in of if b.wall == wid):
+            lo = -math.inf if b.start <= rules.EPS else b.start
+            hi = math.inf if b.end >= w.length - rules.EPS else b.end
+            lo, hi = sorted((at + way * lo, at + way * hi))
+            middle += max(0.0, min(hi, long) - max(lo, 0.0))
+            face += max(0.0, min(hi, ends[1]) - max(lo, ends[0]))
+    return middle, face
+
+
 # ---- openings and net wall areas (W1.216) ------------------------------------------------------------------
 
 @dataclass(frozen=True)

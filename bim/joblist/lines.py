@@ -34,7 +34,7 @@ from bim.joblist.doubts import (
 )
 from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
 
-(FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
+(FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND, ROOF_WALL), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
 NO_LENGTH = 0.005                         # m: less than this is no skirting at all
 WEAKEST = (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID)
@@ -305,7 +305,7 @@ def _doors(h: Held, st: str) -> list[Line]:
     """Doors with one leaf, size and fire rating are one line. The size is the leaf's; an outside door's is its hole's."""
     m, groups = h.model, {}
     for o in (o for o in m.openings.values() if o.storey == st and o.kind == "door"):
-        item = OUTSIDE_DOOR if m.walls[o.wall].external else INSIDE_DOOR
+        item = OUTSIDE_DOOR if pl.is_outside(m, o) else INSIDE_DOOR
         groups.setdefault((item == OUTSIDE_DOOR, door_size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
     return [Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, len(doors), "nr", Basis.CALCULATED, tuple(o.id for o in doors), _once(o.source for o in doors),
                  "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])] + _lone_doors(h, st)
@@ -340,7 +340,7 @@ def window_size(h: Held, o: Opening) -> str:
 def _doorways(h: Held, st: str) -> list[Line]:
     """The floor under the inside doors, face to face of their walls. It is in no room and no total: which room's finish runs through is on no sheet we read."""
     m = h.model
-    doors = [o for o in m.openings.values() if o.storey == st and o.kind == "door" and not m.walls[o.wall].external]
+    doors = [o for o in m.openings.values() if o.storey == st and o.kind == "door" and not pl.is_outside(m, o)]
     wide = [o for o in doors if o.width.number is not None]
     if not wide:
         return []                                             # no inside door, or none with a width: said on the "not measured" page
@@ -370,9 +370,9 @@ def _walls(h: Held, st: str) -> list[Line]:
     m = h.model
     walls, out = [w for w in m.walls.values() if w.storey == st], []
 
-    def line(item: str, what: str, of, number: float, how: str) -> None:
+    def line(item: str, what: str, of, number: float, how: str, seen: tuple[Source, ...] = ()) -> None:
         t = sorted(round(w.thickness * 1000) for w in of)
-        out.append(Line(st, item, what, number, "m", next((b for b in WEAKEST if any(w.basis is b for w in of)), Basis.CALCULATED), tuple(w.id for w in of), _once(w.source for w in of),
+        out.append(Line(st, item, what, number, "m", next((b for b in WEAKEST if any(w.basis is b for w in of) or (seen and b is Basis.BY_EYE)), Basis.CALCULATED), tuple(w.id for w in of), _once((*(w.source for w in of), *seen)),
                         f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")))
     for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
         if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
@@ -386,12 +386,25 @@ def _walls(h: Held, st: str) -> list[Line]:
                 for item, number, said, doors in ((WALL_GROSS, area.gross, "openings not taken off", ()), (WALL_NET, area.gross - area.off, _less(area), area.doors)):
                     out.append(Line(st, item, out[-1].what, number, "m2", Basis.BY_EYE, (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said))
     outside = [w for w in walls if w.external]
+    back = [b for b in m.backings.values() if m.walls[b.wall].storey == st and b.behind != "not said"]
+    seen, (roof, face) = _once(b.source for b in back), qty.to_roof_space(m, st)
+    behind = [m.walls[i] for i in dict.fromkeys(b.wall for b in back if b.behind == "roof space")]
+    eye = "read by eye, in two looks at the plan by one AI" + ("" if st in h.laid else "; this storey could not be laid on the one below, so nothing there was held against it")
+    less = f", less {roof:.2f} m with the roof space behind it" if behind else ""
+    said = f"{less}; what is behind them is {eye}" if back else ""
+
+    def left(of) -> list:                                     # the walls with some length that is not to the roof space
+        return [w for w in of if sum(b.end - b.start for b in back if b.wall == w.id and b.behind == "roof space") < w.length - NO_LENGTH]
     if outside and m.is_closed(st):
         ring = [m.walls[i] for i in dict.fromkeys(i for _, i in m.loop(st))]
-        line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number, "round the ring of outside walls, along the middle")
-        line(ROUND, "all", ring, qty.outer_girth(m, st).number, "round the outside face of the ring of outside walls")
-    elif outside:
-        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in outside), "the outside walls read, added up: they do not all meet")
+        if ring := left(ring):
+            line(OUTSIDE_WALL, "all", ring, qty.centre_line(m, st).number - roof, "round the ring of outside walls, along the middle" + said, seen)
+            line(ROUND, "all", ring, qty.outer_girth(m, st).number - face,
+                 "round the outside face of the ring of outside walls" + (f", less {face:.2f} m with the roof space behind it: the outer faces left, added up, and no closed ring; what is behind them is {eye}" if behind else said), seen)
+    elif outside := left(outside):
+        line(OUTSIDE_WALL, "all", outside, sum(w.length for w in m.walls.values() if w.storey == st and w.external) - roof, "the outside walls read, added up: they do not all meet" + said, seen)
+    if behind:
+        line(ROOF_WALL, "all", behind, roof, f"the stretches of the walls round this storey that have the roof space behind them, along the middle, {eye}; no height of them was read", seen)
     return out
 
 
@@ -399,5 +412,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOF_WALL", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]
