@@ -41,6 +41,7 @@ flowchart LR
 | `bim/bimmodel/room_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/hole_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/roof_*.py` | `architecture/design/bim-model-roof.md` |
+| `bim/bimmodel/ceiling_cut.py` | `architecture/design/bim-model-ceiling.md` |
 | `proto/w1330/` | `architecture/design/bim-reader-job.md` |
 | `bim/bimmodel/regions.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |

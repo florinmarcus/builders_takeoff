@@ -13,7 +13,7 @@ is always valid (ADR 0094 decision 5). Stages 4 to 6 of [the life cycle of one e
 > [ADR 0096](../../decisions/0096-architecture-on-top-designs-hold-the-how.md). W1.228 adds wall types, and a type, a
 > status and an own height on inside walls: their fields, checks and quantities are on
 > [inside the building](bim-model-inside.md); this page names them where they join the add contract. W1.232 adds rooms and
-> their checks, on the same page. W1.330 adds roofs: [their own page](bim-model-roof.md).
+> their checks, on the same page. W1.330 adds roofs: [their own page](bim-model-roof.md). W1.424 cuts a sloping ceiling, not held here yet: [its page](bim-model-ceiling.md).
 
 One validator for this state, owned by the BIM model ([ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md)).
 No AI, no file, no network: domain code only ([code guidelines](code-guidelines.md), layer "Domain").
