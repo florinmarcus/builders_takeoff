@@ -1,0 +1,90 @@
+{
+  "tree": "9d4f0dc0b593f17fd3a18dac7edc2b7424757637",
+  "head": "18d52076cf9f86385936004ae99541c4b6a5b649",
+  "base": "0a8cb29702cfe5738a6410756542a33f2cd4b303",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T20:15:18Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "The labelling step ends in \"mend the reference\" but not how. A \"neither\" answer gives only one or two words and \"can't tell\" gives nothing, so there is no new number for that room. The step also does not point to the existing rule for a person's check (architecture/design/golden-set.md, \"A person checked it\"). That rule needs a record with all six fields and Florin's own words before `calibrated/` is written, counts the line apart, and lets an outline look support only floor and ceiling m2.",
+      "fix": "Add: \"neither\" or \"can't tell\" leaves the room with no reference and marked as a question until it is measured again; never fill in a number from the words. A change to the calibrated take-off follows golden-set.md, \"A person checked it\", and is made only for what an outline look can show."
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "A fresh session cannot set up the labelling without guessing. It does not say which two measures make outline A and B, or what \"in dispute\" is measured between (with rule 5 keeping the firm's take-offs and the ideal and drawings-only sets out of reach). It does not say who builds the pages, or where the pictures, key and answers are stored. The only storage sentence sits under the trial's \"After\" paragraph, and ADR 0160 says outlines and pictures stay in the firm's storage and git holds numbers only.",
+      "fix": "Name the two sources of the outlines and the m2 difference used to rank rooms, using only sets a session may read. Name who prepares the pages. State that pictures, outlines, key and answers stay in private or the firm's storage, are never published to an outside page, and that git gets counts and numbers only."
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "\"Score everything again\" follows a mend of rooms picked mostly because they are in dispute, so rooms where both outlines agree and are wrong stay unmended apart from the few mixed in. The text does not require the old and new scores side by side, although ADR 0160 says results counted again are \"shown both ways\": a better score from a better reference is not a better reader.",
+      "fix": "Add: show every re-scored result with the old reference and the new one, net and gross, say how many rooms were mended, and do not report the difference as a better reader."
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "The whole-house pass is said to give \"a score we can quote for a house\", but an eye on room outlines checks only those outlines. It does not check walls, doors, heights or other lines, or a room that neither outline shows, so the score could be quoted as the accuracy of the house's take-off.",
+      "fix": "Say it is a score of room outlines (floor and ceiling area) only, not of the house's take-off. Show Florin each floor plan too, so a room missing from both measures is marked and counted."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md",
+        "requirements/trial-guide.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "The labelling step ends in \"mend the reference\" but not how. A \"neither\" answer gives only one or two words and \"can't tell\" gives nothing, so there is no new number for that room. The step also does not point to the existing rule for a person's check (architecture/design/golden-set.md, \"A person checked it\"). That rule needs a record with all six fields and Florin's own words before `calibrated/` is written, counts the line apart, and lets an outline look support only floor and ceiling m2.",
+          "fix": "Add: \"neither\" or \"can't tell\" leaves the room with no reference and marked as a question until it is measured again; never fill in a number from the words. A change to the calibrated take-off follows golden-set.md, \"A person checked it\", and is made only for what an outline look can show."
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "A fresh session cannot set up the labelling without guessing. It does not say which two measures make outline A and B, or what \"in dispute\" is measured between (with rule 5 keeping the firm's take-offs and the ideal and drawings-only sets out of reach). It does not say who builds the pages, or where the pictures, key and answers are stored. The only storage sentence sits under the trial's \"After\" paragraph, and ADR 0160 says outlines and pictures stay in the firm's storage and git holds numbers only.",
+          "fix": "Name the two sources of the outlines and the m2 difference used to rank rooms, using only sets a session may read. Name who prepares the pages. State that pictures, outlines, key and answers stay in private or the firm's storage, are never published to an outside page, and that git gets counts and numbers only."
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "\"Score everything again\" follows a mend of rooms picked mostly because they are in dispute, so rooms where both outlines agree and are wrong stay unmended apart from the few mixed in. The text does not require the old and new scores side by side, although ADR 0160 says results counted again are \"shown both ways\": a better score from a better reference is not a better reader.",
+          "fix": "Add: show every re-scored result with the old reference and the new one, net and gross, say how many rooms were mended, and do not report the difference as a better reader."
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "The whole-house pass is said to give \"a score we can quote for a house\", but an eye on room outlines checks only those outlines. It does not check walls, doors, heights or other lines, or a room that neither outline shows, so the score could be quoted as the accuracy of the house's take-off.",
+          "fix": "Say it is a score of room outlines (floor and ceiling area) only, not of the house's take-off. Show Florin each floor plan too, so a room missing from both measures is marked and counted."
+        }
+      ],
+      "seconds": 37.8,
+      "tokens": {
+        "input": 157132,
+        "output": 5424
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 37.8,
+  "tokens": {
+    "input": 157132,
+    "output": 5424
+  }
+}
