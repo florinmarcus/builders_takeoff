@@ -7,6 +7,7 @@ wall: the west room is 3.0 x 4.0, the east room 2.9 x 4.0. Every refusal leaves 
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import replace
 
 import pytest
@@ -574,6 +575,46 @@ def test_regions_a_line_that_divides_nothing_is_left_out():
                                                ClosingLine((0, 2), (1, 2), "open")])
     assert sorted(round(r.area, 6) for r in regions) == [11.6, 12.0]
     assert all(e.kind == "wall" for r in regions for loop in r.loops for e in loop)
+
+
+def test_regions_of_many_things_only_lines_near_each_other_are_tried(monkeypatch):
+    """400 small squares, each a space of its own: only each square's own sides meet (W1.420; every line against every other was 1.3 million pairs)."""
+    from bim.bimmodel import regions
+    tried, meet = [], regions._meet
+    monkeypatch.setattr(regions, "_meet", lambda *a: tried.append(1) or meet(*a))
+    squares = [[(i, j), (i + 0.5, j), (i + 0.5, j + 0.5), (i, j + 0.5)] for i in range(20) for j in range(20)]
+    found = empty_regions([], [ClosingLine(a, b, "other") for q in squares for a, b in zip(q, q[1:] + q[:1], strict=True)])
+    assert len(found) == 400 and {r.area for r in found} == {0.25} and len(tried) == 1600
+
+
+def _plan(seed: int):
+    """Walls, piers, straight lines and rounds, anywhere on 5 x 4 m, some on the grid's own steps and some between them."""
+    pick = random.Random(seed)
+    lines = []
+    for _ in range(pick.randint(5, 40)):
+        x, y, n, way, fine = pick.uniform(0, 5), pick.uniform(0, 4), pick.uniform(0.1, 5), pick.choice([0, math.pi / 2, pick.uniform(0, 3)]), pick.choice([1, 2, 3, 6])
+        lines.append(tuple((round(p, fine), round(q, fine)) for p, q in ((x, y), (x + n * math.cos(way), y + n * math.sin(way)))))
+    for _ in range(pick.randint(0, 4)):
+        x, y, r, n = pick.uniform(0, 5), pick.uniform(0, 4), pick.uniform(0.05, 1), pick.choice([4, 8, 24])
+        ring = [(x + r * math.cos(2 * math.pi * i / n), y + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+        lines += zip(ring, ring[1:] + ring[:1], strict=True)
+    piers = []
+    for i in range(pick.randint(0, 5)):
+        x, y, a, b = pick.uniform(0, 4), pick.uniform(0, 3), pick.uniform(0.1, 1), pick.uniform(0.1, 1)
+        piers.append(Pier(f"P{i}", ((x, y), (x + a, y), (x + a, y + b), (x, y + b))))
+    return [ClosingLine(a, b, "other", f"L{i}") for i, (a, b) in enumerate(lines) if a != b], piers
+
+
+@pytest.mark.parametrize("seed", range(40))
+def test_regions_are_the_slow_ways_to_the_last_digit(seed, monkeypatch):
+    from bim.bimmodel import regions
+    from tests.slow_regions import Judge
+    judge = Judge()
+    monkeypatch.setattr(regions, "_regions", judge)
+    lines, piers = _plan(seed)
+    empty_regions([], lines, piers)
+    open_spaces([], piers)
+    assert judge.searches >= 1 and not judge.wrong
 
 
 def test_regions_a_pier_against_a_wall_and_a_column_are_other_edges():

@@ -156,7 +156,7 @@ def _regions(bodies, segments: Sequence[tuple[XPt, XPt]], lines: Sequence[Closin
     while True:
         loops, loop_of = _trace(halves)
         outer = [i for i, loop in enumerate(loops) if _twice_area(loop) > 0]
-        home = {i: i if i in outer else _around(loops, i, outer) for i in range(len(loops))}
+        home = _homes(loops, outer)
         idle = [(a, b) for (a, b), tag in halves.items()
                 if tag[0] == "line" and home[loop_of[(a, b)]] == home[loop_of[(b, a)]]]
         if not idle:
@@ -164,8 +164,12 @@ def _regions(bodies, segments: Sequence[tuple[XPt, XPt]], lines: Sequence[Closin
         for half in idle:                                 # the same space on both sides: it divides nothing
             del halves[half]
     out = []
+    inner: dict[int, list[int]] = defaultdict(list)
+    for j in range(len(loops)):
+        if home[j] != j:
+            inner[home[j]].append(j)
     for i in outer:
-        mine = [loops[i]] + [loops[j] for j in range(len(loops)) if j != i and j not in outer and home[j] == i]
+        mine = [loops[i]] + [loops[j] for j in inner[i]]
         area = float(sum(_twice_area(loop) for loop in mine)) / 2
         round_ = sum(math.dist(_float(a), _float(b)) for loop in mine for a, b, _ in loop)
         if 2 * area > JOIN_M * round_:
@@ -285,14 +289,11 @@ def _halves(bodies, lines) -> dict[tuple[XPt, XPt], Tag]:
     segs = [(p, pts[(i + 1) % len(pts)], None) for pts, _ in bodies for i, p in enumerate(pts)]
     segs += [(p, q, k) for k, (p, q) in enumerate(lines)]
     segs = [s for s in segs if s[0] != s[1]]
-    boxes = [_box(p, q) for p, q, _ in segs]
     cuts: list[set[XPt]] = [{p, q} for p, q, _ in segs]
-    for i, (p, q, _) in enumerate(segs):
-        for j in range(i):
-            if not _apart(boxes[i], boxes[j]):
-                for x in _meet(p, q, *segs[j][:2]):
-                    cuts[i].add(x)
-                    cuts[j].add(x)
+    for i, j in _near(segs):
+        for x in _meet(*segs[i][:2], *segs[j][:2]):
+            cuts[i].add(x)
+            cuts[j].add(x)
     solids = [(_box(*pts), pts, tags) for pts, tags in bodies]
     out: dict[tuple[XPt, XPt], Tag] = {}
     for (p, q, line), at in zip(segs, cuts, strict=True):
@@ -311,14 +312,27 @@ def _halves(bodies, lines) -> dict[tuple[XPt, XPt], Tag]:
     return out
 
 
+def _near(segs) -> Iterable[tuple[int, int]]:
+    """The pairs whose boxes touch, from left to right over the plan, as a plan may hold thousands of lines. Ends stand on the grid, so in whole steps of it they are exact."""
+    boxes = [tuple(int(v * GRID) for v in _box(p, q)) for p, q, _ in segs]
+    open_: list[int] = []
+    for i in sorted(range(len(segs)), key=lambda i: boxes[i][0]):
+        x, low, _, high = boxes[i]
+        open_ = [j for j in open_ if boxes[j][2] >= x]
+        yield from ((i, j) for j in open_ if boxes[j][1] <= high and low <= boxes[j][3])
+        open_.append(i)
+
+
 def _meet(p: XPt, q: XPt, r: XPt, s: XPt) -> list[XPt]:
     """Where two segments meet: a point, or the ends of the stretch they share."""
-    d, e, w = _sub(q, p), _sub(s, r), _sub(r, p)
-    den = _cross(d, e)
+    (ax, ay), (bx, by), (cx, cy), (ex, ey) = ((int(x[0] * GRID), int(x[1] * GRID)) for x in (p, q, r, s))         # all on the grid, so whole numbers, and exact
+    dx, dy, fx, fy, wx, wy = bx - ax, by - ay, ex - cx, ey - cy, cx - ax, cy - ay
+    den, t, u = dx * fy - dy * fx, wx * fy - wy * fx, wx * dy - wy * dx
     if den != 0:
-        t, u = _cross(w, e) / den, _cross(w, d) / den
-        return [(p[0] + d[0] * t, p[1] + d[1] * t)] if 0 <= t <= 1 and 0 <= u <= 1 else []
-    if _cross(w, d) != 0:
+        if den < 0:
+            den, t, u = -den, -t, -u
+        return [(Fraction(ax * den + dx * t, GRID * den), Fraction(ay * den + dy * t, GRID * den))] if 0 <= t <= den and 0 <= u <= den else []
+    if u != 0:
         return []
 
     def on(x: XPt, a: XPt, b: XPt) -> bool:
@@ -353,9 +367,13 @@ def _trace(halves: dict[tuple[XPt, XPt], Tag]):
     for a, b in halves:
         out_of[a].append(b)
 
+    ways: dict[tuple[XPt, XPt], float] = {}
+
     def heading(a: XPt, b: XPt) -> float:
-        d = _sub(b, a)
-        return math.atan2(float(d[1]), float(d[0]))
+        if (a, b) not in ways:
+            d = _sub(b, a)
+            ways[a, b] = math.atan2(float(d[1]), float(d[0]))
+        return ways[a, b]
     loops: list[list[tuple[XPt, XPt, Tag]]] = []
     loop_of: dict[tuple[XPt, XPt], int] = {}
     for first in halves:
@@ -377,16 +395,24 @@ def _twice_area(loop) -> Fraction:
     return sum((_cross(a, b) for a, b, _ in loop), Fraction(0))
 
 
-def _around(loops, i: int, outer: list[int]) -> int:
-    """The outline a loop lies in: the smallest with its first corner inside; -1 for the space outside every wall."""
-    inside = []
-    corners = [a for a, _, _ in loops[i]]
-    for j in outer:
-        ring = [a for a, _, _ in loops[j]]
-        free = next((p for p in corners if p not in ring), None)
-        if free is not None and g.point_in(free, [ring]):  # type: ignore[arg-type, list-item]
-            inside.append((_twice_area(loops[j]), j))
-    return min(inside)[1] if inside else -1
+def _homes(loops, outer: list[int]) -> dict[int, int]:
+    """The outline each loop lies in: itself, or the smallest with its first corner inside; -1 for the space outside every wall."""
+    rings = [(_twice_area(loops[j]), j, ring := [a for a, _, _ in loops[j]], _box(*ring)) for j in outer]
+    rings.sort(key=lambda x: x[:2])
+    out = {j: j for j in outer}
+    for i in (i for i in range(len(loops)) if i not in out):
+        corners = [a for a, _, _ in loops[i]]
+        x0, y0, x1, y1 = _box(*corners)
+        out[i] = -1
+        for _, j, ring, (left, low, right, high) in rings:
+            if x1 < left or x0 > right or y1 < low or y0 > high:
+                continue
+            on = set(ring)
+            free = next((p for p in corners if p not in on), None)
+            if free is not None and g.point_in(free, [ring]):  # type: ignore[arg-type, list-item]
+                out[i] = j
+                break
+    return dict(sorted(out.items()))
 
 
 def _edges(loop, lines: Sequence[ClosingLine]) -> tuple[Edge, ...]:
