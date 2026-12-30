@@ -16,25 +16,27 @@ CLEAR_M2 = 1.0                            # more of the space than this beside i
 IN_WALL_M = 0.3                           # the middle of a wall of 600 mm, the thickest new one, is this far from its room
 
 
-def with_rooms(rooms: dict[str, dict], doors: Iterable[dict], stairs: Sequence[Seen] | None, texts: Sequence[tuple[str, Pt]], scrap: float) -> dict[str, dict]:
+def with_rooms(rooms: dict[str, dict], doors: Iterable[dict], stairs: Sequence[Seen] | None, texts: Sequence[tuple[str, Pt]], crosses: Sequence[Pt],
+               scrap: float) -> dict[str, dict]:
     """The reading's rooms, each such space held as a room with a ceiling not said, and `walked`: its label and what says so. `doors`: the inside doors read. `stairs`:
-    what the stairs step found; None: it did not run. `texts`: those printed that are in no name, each with its place. Under `scrap` m2 it is no room."""
+    what the stairs step found; None: it did not run. `texts`: those printed that are in no name, each with its place; `crosses`: the middle of each crossed box saved. Under `scrap` m2 it is no room."""
     swings = [tuple(d["at"]) for d in doors if d.get("how") == "swing"]
     out = {}
     for i, x in rooms.items():
-        why = _why(x, swings, stairs, texts) if x["ceiling"] == "none" and x["is"] in LABELS and x["outline_m2"] >= scrap else ""
+        why = _why(x, swings, stairs, [*(p for t, p in texts if says_no_floor(t)), *crosses]) if x["ceiling"] == "none" and x["is"] in LABELS and x["outline_m2"] >= scrap else ""
         out[i] = {**x, "ceiling": "not said", "walked": (x["is"], why)} if why else x
     return out
 
 
-def _why(x: dict, swings: Sequence[Pt], stairs: Sequence[Seen] | None, texts: Sequence[tuple[str, Pt]]) -> str:
-    """What says that a person walks into this space; empty: nothing does. A lift has a door of its own, so there only the name tells."""
+def _why(x: dict, swings: Sequence[Pt], stairs: Sequence[Seen] | None, voids: Sequence[Pt]) -> str:
+    """What says that a person walks into this space; empty: nothing does. A lift has a door of its own, so there only the name tells.
+    `voids`: where the sheet says or draws that there is no floor; a door does not overrule that."""
     if name := next((n for n in x["names"] if not names_no_room(n)), None):
         return f'"{name}" is printed in it'
     if x["names"] or x["is"] == "lift" or stairs is None or not any(_beside(at, x) for at in swings):
         return ""
     space = [[tuple(e["from"]) for e in loop] for loop in x["loops"]]
-    if any(says_no_floor(t) and g.point_in(p, space) for t, p in texts):
+    if any(g.point_in(p, space) for p in voids):
         return ""
     flights = [f for s in stairs if s.is_stair and g.shared_area(space, f := [list(s.outline)]) > UNDER_M2]
     if x["is"] == "stair" and not flights:

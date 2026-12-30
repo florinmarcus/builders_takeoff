@@ -44,6 +44,7 @@ from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
 from bim.joblist.walked_into import with_rooms
 from bim.reader.job.open_lines import along_walls
+from bim.reader.job.second_space import CROSS
 
 SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
@@ -228,7 +229,9 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
 
 def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, tallest: float) -> Reading:
     st, m = r.storey, h.model
-    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], [d for d in r.doors["doors"] if (st, d["id"]) not in h.without], r.stairs, _texts(r), SCRAP_M2)})
+    crosses = [tuple(v["at"]) for v in r.answers.get("voids", ()) if v["what"] == CROSS]
+    left = [d for d in r.doors["doors"] if (st, d["id"]) not in h.without]
+    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], left, r.stairs, _texts(r), crosses, SCRAP_M2)})
     _one_room_a_name(r, h.asks)
     highs, own = _heights(h, r)
     r = _drops(r, h.asks, highs)

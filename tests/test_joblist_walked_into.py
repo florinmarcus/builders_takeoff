@@ -8,6 +8,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
 from bim.joblist.stairs import Seen
+from bim.reader.job.second_space import CROSS
 from tests import joblist_house as d
 
 G, F = "Ground floor", "First floor"
@@ -130,6 +131,15 @@ def test_a_door_does_not_overrule_a_word_on_the_sheet_that_says_there_is_no_floo
     assert east(held)[0] == {} and [x.m2 for x in nc.not_counted(held)] == [pytest.approx(EAST)]
     if (label, word) == ("void", "Void"):                     # and the ceiling under it is still open
         assert not [x for x in li.lines(held) if (x.storey, x.item, x.what) == (G, li.CEILING, "Garage")]
+
+
+@pytest.mark.parametrize("label", ["void", "stair"])
+def test_a_door_does_not_overrule_a_crossed_box_drawn_in_it_and_a_name_does(label):
+    def crossed(*names, at=(7.4, 5.0)):
+        return upper(label, *names) | {"voids": [{"space": "RG2", "what": CROSS, "at": list(at)}]}
+    held = house(crossed(), swing(), stairs=(FLIGHT,))
+    assert east(held)[0] == {} and [x.m2 for x in nc.not_counted(held)] == [pytest.approx(EAST)]
+    assert east(house(crossed("Study"), swing(), stairs=(FLIGHT,)))[0] != {} != east(house(crossed(at=(2.0, 3.0)), swing(), stairs=(FLIGHT,)))[0]
 
 
 @pytest.mark.parametrize("word", ["Stairs", "UP", "13 risers", "Oak boards", "Loft hatch", "Open to above", "Void above", "See note below", "Floor finish: oak"])
