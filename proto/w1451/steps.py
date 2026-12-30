@@ -36,6 +36,18 @@ ASKS = ("trace_walls", "label", "look_again", "glass", "doors")          # those
 ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
 
 
+# The scale finder speaks to whoever writes a settings file; at gate 2 a person writes an answer, and its words are other ones (`bim/run/gates.py`).
+AS_ANSWER = (('"scale_sure"', '"sure"'), ('its id as "scale_id"', 'that scale as "scale"'), ("to the settings", "to your answer"), ("in the settings", "in your answer"), ("by the settings", "by a person"),
+             ("The settings say", "A person said"), ("; the settings say", "; a person said"))
+
+
+def plain(how: str) -> str:
+    """What the scale finder says, in the words the answer file takes."""
+    for a, b in AS_ANSWER:
+        how = how.replace(a, b)
+    return how
+
+
 class Scripts:
     """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it."""
 
@@ -76,7 +88,7 @@ class Scripts:
                 got = {"scale": s.scale, "how": s.how, "done": [], "failed": ""}
                 _save(log, got)
             if got["scale"] is None:
-                return Read(None, got["how"])
+                return Read(None, plain(got["how"]))
             steps = self._steps(f, at, plan)
         for n, (name, *args) in enumerate(steps, 1):
             step = f"{n:02} {name}"
@@ -97,9 +109,9 @@ class Scripts:
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                return Read(got["scale"], got["how"], got["failed"])
+                return Read(got["scale"], plain(got["how"]), got["failed"])
         with PDF:
-            return Read(got["scale"], got["how"], seen=pictures.longest(plan, f.box_mm, got["scale"]))
+            return Read(got["scale"], plain(got["how"]), seen=pictures.longest(plan, f.box_mm, got["scale"], got["how"]))
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""

@@ -24,8 +24,8 @@ FILES = {"Ground floor": "ground.pdf", "First floor": "first.pdf", "Second floor
 TIMES = {"shown": "2026-03-02T09:00:00+00:00", "answered": "2026-03-02T09:02:00+00:00", "pauses": []}
 
 
-def sheet(path: Path, name: str, rooms: tuple[str, str], tag: str, scale: int = 50, printed: str | None = "1:50", sizes: bool = True, number: str = "P-101") -> None:
-    """One floor plan. `printed`: the scale the sheet says; `sizes`: whether it prints dimensions."""
+def sheet(path: Path, name: str, rooms: tuple[str, str], tag: str, scale: int = 50, printed: str | None = "1:50", sizes: bool = True, number: str = "P-101", note: str = "") -> None:
+    """One floor plan. `printed`: the scale the sheet says; `sizes`: whether it prints dimensions; `note`: a number that is no size of the line it stands by."""
     import pymupdf
     page = (pdf := pymupdf.open()).new_page(width=420 * PT, height=297 * PT)
 
@@ -54,6 +54,11 @@ def sheet(path: Path, name: str, rooms: tuple[str, str], tag: str, scale: int = 
             for x in stops:
                 line((x - 0.04, y - 0.04), (x + 0.04, y + 0.04))
             words(((stops[0] + stops[1]) / 2 - 0.2, y + 0.05), f"{(stops[1] - stops[0]) * 1000:.0f}", 7)
+    if note:                                                  # over a cut line of 1.5 m with a tick at each end
+        line((1.0, 1.0), (2.5, 1.0))
+        for x in (1.0, 2.5):
+            line((x - 0.04, 0.96), (x + 0.04, 1.04))
+        words((1.6, 1.05), note, 7)
     page.insert_text((300 * PT, 250 * PT), f"{name} plan", fontsize=10)
     page.insert_text((300 * PT, 256 * PT), number, fontsize=8)
     if printed:
