@@ -1,0 +1,101 @@
+{
+  "tree": "c20d5056ac17fd310b4b430f9617c008654294ea",
+  "head": "64b7b970d320f2e756dd174e9c2f618ea0b35cca",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/bim-w1.451",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T15:23:36Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.451.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/gates.py",
+      "kind": "remark",
+      "problem": "The module and run.md say an answer word the gate does not know, a person's name among them, is refused. Nested objects are not checked. A pause such as {\"from\":..,\"to\":..,\"by\":\"<name>\"} passes, and `Clock.add` copies the pause list unchanged into clock.json. Extra keys in a `ceilings`, `schedules` or `plans` page object are also accepted.",
+      "fix": "In `_known`, also require each pause to be an object holding only `from` and `to`. In `_floor.page`, refuse any key other than `file` and `page`. Add a refusal case for each in the gate tests."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/__init__.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "bim/run/work.py",
+        "tests/run_house.py",
+        "tests/test_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/gates.py",
+          "kind": "remark",
+          "problem": "The module and run.md say an answer word the gate does not know, a person's name among them, is refused. Nested objects are not checked. A pause such as {\"from\":..,\"to\":..,\"by\":\"<name>\"} passes, and `Clock.add` copies the pause list unchanged into clock.json. Extra keys in a `ceilings`, `schedules` or `plans` page object are also accepted.",
+          "fix": "In `_known`, also require each pause to be an object holding only `from` and `to`. In `_floor.page`, refuse any key other than `file` and `page`. Add a refusal case for each in the gate tests."
+        }
+      ],
+      "seconds": 120.4,
+      "tokens": {
+        "input": 300969,
+        "output": 16610
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.2,
+      "tokens": {
+        "input": 65537,
+        "output": 1634
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 82.9,
+      "tokens": {
+        "input": 381972,
+        "output": 11439
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 216.6,
+  "tokens": {
+    "input": 748478,
+    "output": 29683
+  }
+}

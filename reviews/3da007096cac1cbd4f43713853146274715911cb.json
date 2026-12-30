@@ -1,0 +1,91 @@
+{
+  "tree": "3da007096cac1cbd4f43713853146274715911cb",
+  "head": "eb6fc04791cbe8174d41938cd725497a31d3cdb3",
+  "base": "efb9d65fb01a6bdee820d4c06fb8932c3329e58f",
+  "branch": "claude/bim-w1.451",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T16:40:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.451.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/status.py",
+      "kind": "remark",
+      "problem": "The change adds a status file (status.jsonl, the `Status` class and the facts told from `go`, `_read` and `_go`). Nothing under \"In scope\" in brief W1.451 asks for it, and the brief puts \"a screen\", the reader the file is meant for, out of scope. run.md and ADR 0213 describe it, but the brief the work is judged against does not.",
+      "fix": "Have the manager add the status file to the \"In scope\" list of requirements/briefs/W1.451.md with its source (Florin's point, ADR 0213), or move it to its own item and brief."
+    },
+    {
+      "file": "requirements/briefs/W1.451.md",
+      "kind": "remark",
+      "problem": "The change adds a status file, run.md rule 7, a \"Gate 1 to come\" section and ADR 0213, which redesigns gate 1. The W1.451 brief asks for none of these and lists \"a screen\" and \"the front door\" as out of scope. ADR 0213 says the points came from Florin through the manager, but the brief does not record them.",
+      "fix": "Have the manager add the status file and the recording of Florin's two points (ADR 0213, proposed, not built) to the In scope list of the W1.451 brief. The other way is to move them to a brief with their own item ID."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "bim/run/status.py",
+        "tests/run_house.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/status.py",
+          "kind": "remark",
+          "problem": "The change adds a status file (status.jsonl, the `Status` class and the facts told from `go`, `_read` and `_go`). Nothing under \"In scope\" in brief W1.451 asks for it, and the brief puts \"a screen\", the reader the file is meant for, out of scope. run.md and ADR 0213 describe it, but the brief the work is judged against does not.",
+          "fix": "Have the manager add the status file to the \"In scope\" list of requirements/briefs/W1.451.md with its source (Florin's point, ADR 0213), or move it to its own item and brief."
+        }
+      ],
+      "seconds": 31.4,
+      "tokens": {
+        "input": 185287,
+        "output": 4507
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "decisions/0213-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.451.md",
+          "kind": "remark",
+          "problem": "The change adds a status file, run.md rule 7, a \"Gate 1 to come\" section and ADR 0213, which redesigns gate 1. The W1.451 brief asks for none of these and lists \"a screen\" and \"the front door\" as out of scope. ADR 0213 says the points came from Florin through the manager, but the brief does not record them.",
+          "fix": "Have the manager add the status file and the recording of Florin's two points (ADR 0213, proposed, not built) to the In scope list of the W1.451 brief. The other way is to move them to a brief with their own item ID."
+        }
+      ],
+      "seconds": 30.8,
+      "tokens": {
+        "input": 148129,
+        "output": 4551
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 62.3,
+  "tokens": {
+    "input": 333416,
+    "output": 9058
+  }
+}

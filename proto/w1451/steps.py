@@ -1,0 +1,186 @@
+"""Today's scripts handed to the single run (design: architecture/design/run.md): the rooms reading of `proto/w1232/` and the list's checks of `proto/w1272/`, as they are."""
+from __future__ import annotations
+
+import contextlib
+import hashlib
+import io
+import json
+import subprocess
+import sys
+import threading
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+
+import pymupdf
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT)]
+from bim.draft import takeoff as dr
+from bim.draft import workbook
+from bim.joblist.answers import Answer
+from bim.joblist.held import Reading
+from bim.reader.job.scale_check import drawing_scale
+from bim.reader.not_supported import NotSupported, check
+from bim.run.gates import Floor, Page, Refused
+from bim.run.money import Asked
+from bim.run.run import Read, slug
+from bim.run.status import DONE, FAILED, STARTED
+from proto.w1272 import house
+from proto.w1451 import pictures
+
+READER = ROOT / "proto" / "w1232"
+PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
+ASKS = ("trace_walls", "label", "look_again", "glass", "doors")          # those that ask the AI, by its name
+
+
+ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
+
+
+class Scripts:
+    """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it."""
+
+    def __init__(self, folder: Path, model: str | None = None) -> None:
+        self.folder, self.model = folder, model
+
+    def pages(self) -> list[Page]:
+        out = []
+        for path in sorted(p for p in self.folder.rglob("*") if p.is_file() and p.suffix.lower() == ".pdf"):
+            with pymupdf.open(path) as pdf:
+                out += [Page(path.relative_to(self.folder).as_posix(), n) for n in range(1, len(pdf) + 1)]
+        return out
+
+    def show_pages(self, to: Path) -> None:
+        pictures.pages(self.folder, self.pages(), to)
+
+    def key(self, f: Floor) -> str:
+        """The mark of all a reading stands on."""
+        def sheet(p: Page | None) -> list | None:
+            return [hashlib.sha256((self.folder / p.file).read_bytes()).hexdigest(), p.page] if p else None
+        on = [sheet(f.plan), f.box_mm, f.name, f.number, f.scale, f.sure, sheet(f.ceilings), *([sheet(p) for p in of] for of in (f.schedules, f.plans))]
+        return hashlib.sha256(json.dumps(on).encode()).hexdigest()[:10]
+
+    # ---- one floor ---------------------------------------------------------------------------------------------------------------------------
+
+    def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read:
+        at.mkdir(parents=True, exist_ok=True)
+        log = at / "steps.json"
+        with PDF:
+            plan = self._one(f.plan, at / "plan.pdf")
+            try:
+                check(plan, 0, list(f.box_mm))
+            except NotSupported as e:
+                return Read(None, "", str(e))
+            got = json.loads(log.read_text()) if log.exists() else {}
+            if "how" not in got:
+                s = drawing_scale(plan, 0, f.box_mm, f.scale, None, sure=f.sure)
+                got = {"scale": s.scale, "how": s.how, "done": [], "failed": ""}
+                _save(log, got)
+            if got["scale"] is None:
+                return Read(None, got["how"])
+            steps = self._steps(f, at, plan)
+        for n, (name, *args) in enumerate(steps, 1):
+            step = f"{n:02} {name}"
+            if step in got["done"]:
+                continue
+            if not got["failed"]:
+                print(f"{f.name}: {step}", flush=True)
+                tell(step, STARTED)
+                r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
+                (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
+                if r.returncode:
+                    got["failed"] = f"step {step}: {(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
+                else:
+                    got["done"].append(step)
+                _save(log, got)
+                if got["failed"]:
+                    tell(step, FAILED, why=got["failed"])
+                else:
+                    tell(step, DONE)
+            if got["failed"]:
+                return Read(got["scale"], got["how"], got["failed"])
+        with PDF:
+            return Read(got["scale"], got["how"], seen=pictures.longest(plan, f.box_mm, got["scale"]))
+
+    def again(self, name: str, at: Path) -> int:
+        """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""
+        n = 0
+        for log in (at / slug(name)).glob("*/steps.json"):
+            got = json.loads(log.read_text())
+            if got["failed"]:
+                _save(log, {**got, "failed": ""})
+                n += 1
+        return n
+
+    def _one(self, p: Page, to: Path) -> Path:
+        """One page as a file of its own: the scripts read the first page of a file."""
+        if not to.exists():
+            to.parent.mkdir(parents=True, exist_ok=True)
+            with pymupdf.open(self.folder / p.file) as pdf:
+                pdf.select([p.page - 1])
+                pdf.save(new := to.with_suffix(".new"))
+            new.replace(to)                                   # whole or not at all, as `_save`
+        return to
+
+    def _steps(self, f: Floor, at: Path, plan: Path) -> list[list[str]]:
+        """The order of `proto/w1232/README.md`: the first look, the second look, the glass, the doors."""
+        if not (at / "config.json").exists():
+            blank = at / "no ceiling plan.pdf"
+            if not f.ceilings:
+                pdf = pymupdf.open()
+                pdf.new_page()
+                pdf.save(blank)
+            _save(at / "new_walls.json", {"types": {}, "walls": {}})
+            _save(at / "sheets.json", {k: [str(self._one(p, at / f"{k} {n}.pdf")) for n, p in enumerate(of, 1)] for k, of in (("schedules", f.schedules), ("plans", f.plans))})
+            _save(at / "config.json", {"plan": str(plan), "ceilings": str(self._one(f.ceilings, at / "ceilings.pdf") if f.ceilings else blank), "new_walls": str(at / "new_walls.json"), "plan_number": f.number,
+                                       "ceilings_number": "given at gate 1" if f.ceilings else "none", "storey": f.name, "plan_box_mm": list(f.box_mm), "not_covered": [],
+                                       **({"scale": f.scale, "scale_sure": f.sure} if f.scale else {})})
+        c, first = str(at / "config.json"), at / "run"
+        again, glass = first / "again", first / "again" / "glass"
+
+        def rounds(run: Path, *before: str) -> list[list[str]]:
+            return [["build", c, str(run)], ["label", c, str(run), "gaps", *before], ["build", c, str(run)], ["label", c, str(run), "rooms", *before], ["build", c, str(run)]]
+        return [["find", c, str(first)], ["trace_walls", str(first)], ["label", c, str(first), "names"], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
+                ["glass", c, str(again)], ["build", c, str(glass)], ["label", c, str(glass), "rooms", "--before", str(again)], ["build", c, str(glass)],
+                ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")]]
+
+    # ---- the readings, the list, the draft ---------------------------------------------------------------------------------------------------
+
+    def _storey(self, f: Floor, at: Path, scale: float) -> dict:
+        r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
+        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], "sheet": f.number, "page": f.plan.page}
+
+    def reading(self, f: Floor, at: Path) -> Reading:
+        return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text())["scale"])]}, 0)[0]
+
+    def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None:
+        pictures.floor(at / "plan.pdf", f, self.reading(f, at) if got.scale else None, got.seen, to)
+
+    def show_doubt(self, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
+        pictures.doubt(self.folder, x, floors, to)
+
+    def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[Answer], to: Path) -> list[str]:
+        """The checks of `house.py` on these floors, its list and what it printed saved beside each other. Returns those that did not pass."""
+        to.mkdir(parents=True, exist_ok=True)
+        _save(to / "house.json", {"job": self.folder.name, "notes": [ONCE], "storeys": [self._storey(*x) for x in floors]})
+        _save(to / "answers.json", {"answers": [{"question": a.question, "spots": dict(a.spots)} for a in answers]})
+        said = io.StringIO()
+        try:
+            with contextlib.redirect_stdout(said):
+                house.main(to / "house.json", to, to / "answers.json")
+        except SystemExit as e:
+            raise Refused(str(e)) from e
+        finally:
+            (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}")
+        return json.loads((to / "list.json").read_text())["missed_marks"]
+
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path:
+        to.mkdir(parents=True, exist_ok=True)
+        job = self.folder.resolve().name
+        return workbook.write(d, job, to / f"{job} draft take-off.xlsx", notes)
+
+
+def _save(path: Path, what: object) -> None:
+    """Whole or not at all: a run stopped halfway through writing finds the file it had."""
+    new = path.with_suffix(".new")
+    new.write_text(json.dumps(what, indent=1))
+    new.replace(path)

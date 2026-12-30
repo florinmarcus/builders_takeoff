@@ -9,7 +9,7 @@ them**. "Covered" means that the same functions, tests or decision stand in the 
 |---|---|---|---|
 | 1 | w1.431-joined | rooms, wall ends, curved walls, a stair taken off the floor it is drawn on | in work, W1.452 |
 | 2 | w1.424-step2 (with PR 288), w1.437-window-heights | a ceiling cut by its lines, a height for each piece; window and door heights off an elevation | in work, one PR; nothing on the list uses them yet |
-| 3 | w1.404-stair-and-void **or** w1.358-named-spaces | a landing or hall the AI calls a stair is floor again: 5 to 7% of the floor on five known houses, by the branch's own page. Two rules for one fault: one is taken. From 358 also the line that says how many m2 are set aside | that it is said: W1.461, in work. That it is counted: after the tester's score |
+| 3 | w1.404-stair-and-void **or** w1.358-named-spaces | a landing or hall the AI calls a stair is floor again: 5 to 7% of the floor on five known houses, by the branch's own page. Two rules for one fault: one is taken. From 358 also the line that says how many m2 are set aside | that it is said: W1.461, in work. That it is counted: W1.462, by the rule of 404, after the tester's score |
 | 4 | w1.446-schedule-sheets | code finds the door and window schedules | unfinished, one known fault |
 | 5 | w1.447-outside-doors | one set of outside doors | no clash with `main` |
 | 6 | w1.421-floors-over, w1.353-storeys-laid | an attic, and any upper floor, laid over the floor below | unfinished |
