@@ -18,14 +18,14 @@ def test_a_face_drawn_in_pieces_is_one_line_through_them_all():
     """One short piece leans a little; run on over the whole wall it made the wall's thickness run by 8 mm."""
     page = drawn((10, 0, 10, 60), (10, 80, 10, 160), (12.8, 0, 12.8, 20), (12.82, 60, 12.86, 100),
                  (12.8, 120, 12.8, 160), (10, 0, 12.8, 0), (10, 160, 12.8, 160))
-    [faces], _ = traced({"face_a": [100, 0, 100, 1600], "face_b": [128, 0, 128, 1600]}, page, [], 50)
+    [faces], _, _ = traced({"face_a": [100, 0, 100, 1600], "face_b": [128, 0, 128, 1600]}, page, [], 50)
     a, b = faces
     assert abs(math.dist(a[0], b[0]) - math.dist(a[1], b[1])) * 50 < 5
 
 
 def test_a_wall_that_is_nearly_all_door_is_measured_on_its_stubs():
     page = drawn((0, 10, 2.5, 10), (0, 12, 1.6, 12), (0, 0, 0, 30), (20, 0, 20, 30))
-    [faces], note = traced({"face_a": [0, 100, 200, 100], "face_b": [0, 120, 200, 120]}, page, [], 50)
+    [faces], note, _ = traced({"face_a": [0, 100, 200, 100], "face_b": [0, 120, 200, 120]}, page, [], 50)
     assert note == ""
     assert math.dist(*faces[0]) == 20.0
 
@@ -44,8 +44,16 @@ def test_a_pier_beside_a_wall_that_leans_leaves_no_slit():
 
 def test_an_end_stops_at_a_line_square_across_not_at_a_hatch_line():
     page = drawn((0, 10, 50, 10), (0, 14, 50, 14), (0.4, 0, 0.4, 30), (50, 0, 50, 30), (-8, 20, 8, 4))
-    [faces], _ = traced({"face_a": [0, 100, 500, 100], "face_b": [0, 140, 500, 140]}, page, [], 50)
+    [faces], _, _ = traced({"face_a": [0, 100, 500, 100], "face_b": [0, 140, 500, 140]}, page, [], 50)
     assert faces[0][0] == (0.4, 10) and faces[1][0] == (0.4, 14)
+
+
+def test_a_stub_shorter_than_the_reach_is_not_cut_to_nothing_at_its_other_end():
+    """Both of its ends look at the one line drawn across there (W1.336)."""
+    page = drawn((10, 20, 10, 22), (12.8, 20, 12.8, 22), (0, 20, 40, 20))
+    [faces], note, _ = traced({"face_a": [100, 200, 100, 214], "face_b": [128, 200, 128, 208]}, page, [], 50)
+    assert min(math.dist(*f) for f in faces) > 0.7
+    assert note.startswith("1 end")
 
 
 def answers(asks, gaps=()):

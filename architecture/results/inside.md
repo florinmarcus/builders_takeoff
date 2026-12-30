@@ -1046,6 +1046,87 @@ The 37 saved readings built again by code; the AI was asked only about gaps and 
 - **The bay window** of F-007's first floor is still not asked about (P303): its wall is now held whole, right across the bay.
 - **AI calls** in the final readings: 4 for gaps and spaces, none for doors.
 
+<a id="result-of-w1336"></a>
+### Result of lines on nothing and curved walls (W1.336, 29 Dec 2026)
+
+**On our own check, 9 (saved) and 8 (fresh) of the 18 wrong rooms we have a figure for are now within 5% by these two rules, and one more in the fresh reading by chance; none was. Whether the marks hold is not known yet: another session, which holds the sealed truths, scores all 206 rooms.**
+[Open lines](../design/bim-reader-job.md#open-lines), [curved walls](../design/bim-reader-job.md#curved-walls), [ADR 0151](../../decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md).
+All floors are known floors: **nothing here is blind.** The figures come from an AI measurer's count, checked by no person.
+**These are the figures of W1.336's last code.** Two rules came after it: an open line over 2 m parts nothing, whatever is printed, and a sign of a wall or a door keeps a line. What they change is [below](#result-of-w1349).
+
+**What stood on the paper at the 26 wrong rooms** (seven houses; a second fresh look at ten agreed)
+
+| Cause | Rooms | Houses | This change |
+|---|---|---|---|
+| a line of ours where nothing is drawn | 10 | 4 | mended: such a line goes, and the room is asked about |
+| a curved wall, traced and not held | 9 | 2 | mended: held as short straight walls |
+| held walls that stop a slit short of each other | 4 | 2 | left (P510) |
+| a front not held: a lift, a sliding front | 2 | 2 | left |
+| the edge of a stair | 1 | 1 | left (W1.326) |
+
+**The 18 rooms with a figure, ours in m2.** (The count's own column: a figure left out, see the private copy.) Before: a reading by the old code. Saved: the same reading, built again. Fresh: a new reading from nothing, its last half built again by the last code.
+
+| Room | Before | Saved | Fresh |
+|---|---|---|---|
+| F-005 room 1 | 59.4 | **101.7** | **101.7** |
+| F-005 room 2 | 4.6 | **5.1** | **5.1** |
+| F-005 room 3 | 5.4 | **10.9** | **11.1** |
+| F-005 room 4 | 14.2 | **18.9** | **18.9** |
+| F-005 room 5 | 8.9 | **9.4** | **9.4** |
+| F-005 room 6 | run together | **1.73** | 1.84 |
+| F-005 room 7 | cut | 22.4 | 22.4 |
+| F-005 room 8, a stair in it | 14.9 | 35.6 | 35.5 |
+| F-005 rooms 9 and 10, a stair in each | cut | 44.4, 27.5 | 45.0, 27.5 |
+| F-009 room 1 | 29.3 | **27.7** | **27.7** |
+| F-009 room 2 | 20.5 | **24.3** | **24.3** |
+| F-009 room 3, a void in it | 27.6 | 63.5 | 63.5 |
+| F-011 room 1 | 14.6 | **19.1** | **19.1** |
+| F-012 room 1, a lift beside it | 30.3 | 30.3 | **27.7** |
+| P-009, P-011: three small rooms | wrong | not mended | not mended |
+
+- **The rooms with a stair or a void in them are whole now, and too large:** the count leaves out the stair or the void, ours does not (W1.326, P512).
+- **A room with a void in it is never sure now.** F-009's room 3 was held as sure and well over (a figure left out, see the private copy), with no question on it; so was a landing on F-011 in the fresh reading. Both now ask whether there is floor in the void. By the word on the sheet each time; no
+  crossed box on these floors asks. Against the same code without the void's question that is one question more on F-011's first floor, and none more on any other of the 32 readings.
+- **F-012's room 1 is not our doing.** In the fresh reading the AI traced the lift's front as a wall. In the saved one, asked twice more, it called it a glass screen once and not the other time. Chance, no rule.
+- **Rooms that were run together:** four on F-009 each stand alone, in both. A pair on F-005 does in the fresh reading only. A pair on F-011 is still one.
+- **Questions**, against the old code and before the void's question was added: down or the same on every floor, F-009's first floor from 16 to 10, F-005's ground floor from 14 to 9. With it, F-011's first floor may have one more than by the old code.
+- **Every other named room** of the 22 floors keeps its area in the saved readings built again. One space with no name on P-011, in three pieces before, is one of 24.5, its stair and its void in it, and asked about.
+- **Three faults found by looking, and mended.** Two spaces behind one long line both lost it, so a room ran into the next (P-011). The two walls of a round space were held as one, across both ways in (F-009). Two nibs 8 mm out of line kept their lines, and there the search for a printed area could run for ever. Each has a drawn case.
+- **Not run:** a second fresh reading by us; the 206 rooms against the sealed truths.
+
+<a id="result-of-w1349"></a>
+### Result of open lines past a printed area (W1.349, 29 Dec 2026)
+
+**In the first run the rule joined two floors that were parted before: one right, one wrong. The wrong one gave the rule its sign of a wall. With its signs the rule joins the right one only, and parts one place more: the mouth of a stair.**
+[Design](../design/bim-reader-job.md#open-lines). The 32 saved readings of 22 known floors (22 saved, 10 fresh), built again with no new AI answer: W1.336's last code against the first form of W1.349's rule, without the signs of a wall or a door. No sealed truth was used.
+
+| Mark of the [brief](../../requirements/briefs/W1.349.md) | First run |
+|---|---|
+| spaces that join | P-003's ground floor, house D: 7.78 and 22.05 m2 become 29.83, four rooms; the print for them together: a figure left out, see the private copy. Right, by Florin. P-011's ground floor: 11.29, 20.76 and 14.08 m2 become 46.13. **Wrong:** a wall traced there was refused |
+| any other area moved | none |
+| a leak outside, or through a missing wall | none outside; P-011's join is one through a wall not held |
+| sure, with no question but the ceiling height | 196 before, 195 after. How many of them are wrong is not known here: the truths are sealed |
+| the reading's questions | 347 before, 352 after: a joined space is now asked about even where another line of it already is. At most two more on a floor |
+| the list's questions | 310 before, 309 after |
+
+- **Of the 43 stretches taken with no print to prove it, 40 are W1.336's own;** three are new: one on P-003, two on P-011. Two of the 40, on F-005's first floor, also touch a refused wall. One runs straight across a landing, so it was right to go: that is why a refused wall counts only where it lies along the line or would part the space.
+
+**The last run, with the signs** (the same 32 readings, and 11 second readings that must only run through; on `main` as it was with W1.337's names, before the last merge of `main`):
+
+| Mark | Against W1.336's last code |
+|---|---|
+| spaces that join | P-003's ground floor, house D, 29.83 m2: right. P-011's ground floor stays apart: right |
+| spaces that part | one, in a fresh reading of F-005's first floor: 45.01 m2 becomes 44.00 and 1.01, at the mouth of a stair, by a refused wall that ends in it. Not wrong in itself, assumed and asked |
+| any other area moved by the rule | none |
+| a leak outside, or through a missing wall | none new |
+| the reading's questions | 347 before, 336 after |
+
+- **Three faults the runs found, and mended.** (1) Our own cut of a found strip, at a wall nearly parallel to it, ran one face about 500 m off or left it no length. The first parted a landing on P-011 (24.49 m2) with a wall that stands 1.6 m away; the second stopped
+  the run on three floors. A refused strip now counts as it lies on the paper. The cut itself is left: on 43 readings every strip it spoils stands in a wall that is held (P617). (2) The round end of a bath was taken for a door and parted an ensuite on F-005 (10.88 m2). (3) A first mend of the 500 m missed P-011's strip, which the BIM model takes when it is
+  tried alone: the replay said so, and that shape is now a drawn case too.
+- **The sign of a door has kept no true wall yet** on these floors: the bath was the only place it spoke. It stays for the wall nobody read, by a drawn case only.
+- **Looked at by eye, no truth used.** The sealed score is the tester's, on the head that goes in.
+
 ## Result of the walls, measured (W1.268)
 <a id="result-of-the-walls"></a>
 
@@ -1376,3 +1457,40 @@ A new house may hold a cause not seen here.
 
 **The words.** The prompt and the lines offered did not change. The 11 floors of W1.340 ran on its saved words. W1.326's words were lost, so its 14 floors got 80 new blind looks (20 places, two looks, two readings), made once, none refused. No place needed a look for this change.
 **Not run:** the opening against the validator on these houses, the rooms, the nine-house score. No score of a take-off can change: nothing calls this code.
+
+<a id="result-of-the-stairs-opening"></a>
+
+## Result of a stair off its room (W1.372, W1.393)
+
+29 Dec 2026. **Not proven: the floor areas are not scored yet** (mark b, the tester's). [Design](../design/quantities.md#stair-opening). Below, the stairs step's outlines with the saved looks of W1.345, m2, reading 1; reading 2 is the same but for F-007 1st (3.16). No rooms were at hand, so which of the sure ones the BIM model holds, and which lie over two rooms and are asked, is not known.
+
+| Floor | Comes off | Asked: starts here, runs on past its break line | Asked: starts here, no break line found | Asked: not sure |
+|---|---|---|---|---|
+| F-005 ground, 1st, 2nd | 1st 4.53; 2nd 4.73 | ground 4.80 | - | 1st 4.72 |
+| F-007 ground, 1st | 1st 3.12 | - | - | ground 2.84 |
+| F-008 ground, 1st, 2nd | 1st 1.50, 1.50, 1.25; 2nd 1.50, 1.00 | ground 2.50 | ground 1.50, 1.50 | - |
+| F-009 ground, 1st, 2nd | ground 2.72; 1st 3.51; 2nd 3.99 | 1st 3.76 | - | - |
+| F-011 ground, 1st, 2nd | 2nd 3.35 | 1st 6.10 | - | ground 2.30; 1st 2.79 |
+| F-012 ground, 1st, 2nd | 1st 2.27, 2.43; 2nd 3.42 | - | ground 1.86 | ground 0.90, steps by a pool |
+| P-003 ground, 1st | 1st 3.92, 3.78, 3.92, 3.78 | - | ground 3.78 | ground 3.96, 3.90, 3.67 |
+| P-009, P-011, P-012 ground, 1st | 1st 1.73, 5.81, 1.91 | P-011 ground 6.16; P-012 ground 2.48 | P-009 ground 1.78 | - |
+
+- **Of the 41 outlines in the table, 22 come off and 19 are asked,** the steps by a pool on F-012 among the asked. (Until W1.452 this line said 40 and 18, which the table does not add up to.) Of the ground floors only F-009's comes off by itself. The outlines of F-005, P-011 and P-012 ground, taken whole, would have been too much: seen on their pictures (now cut there, W1.416 below).
+- No two outlines on one floor lie over one another, so nothing is taken twice.
+- **F-005's first floor** has an open space of about 8 m2 (a rough look, not a measure) inside the curved balustrade beside the stair: in no outline, so still floor. The question says that such a space is not in it (P431).
+- **F-008** is drawn in runs: a landing between two of them stays in the floor.
+- The outlines are the steps as drawn. Against the sealed ones the sure are within 10%, the worst on P-003 ([W1.345](#result-of-the-stairs-mended)).
+
+**W1.416, 30 Dec: cut at the break line.** The same 25 floors and saved looks; both readings alike. The floor areas by room are not scored. Asked: 19 before, as in the table above, 14 after; none that came off before moved.
+
+| Stair | Whole, m2 | Up to its line, m2 | By hand, m2 | Off by |
+|---|---|---|---|---|
+| F-005 ground, curved | 4.80 | 3.27 | 3.26 | 0% |
+| F-008 ground | 2.50 | 1.05 | 1.10, to the far line of its two | -5% |
+| F-009 1st, a store past the line | 3.76 | 1.72 | 1.73 | -1% |
+| P-011 ground, in a U | 6.16 | 1.83 | 1.82 | 1% |
+| P-012 ground, winders | 2.48 | 1.89 | 1.90 | -1% |
+
+- By hand: the middle length of the solid steps by their width, by the developer, who had seen the code's number. On the pictures all five stand on the solid side.
+- The other three that start here and run on (F-005 1st, F-007 ground, F-011 1st) are not sure of their outline and stay asked. F-011's arriving stair with a break line stays asked too: its numbers fall towards the line.
+- All known houses; nothing here is proof on a new one.

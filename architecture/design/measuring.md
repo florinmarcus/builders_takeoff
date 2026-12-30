@@ -31,7 +31,7 @@ flowchart TD
 | Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
 | Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
-| Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
+| Stair | not measured yet; its space is in no floor or ceiling. Where it starts: the drawn steps, first riser to the break line. Where it arrives: the whole opening, to the top riser and the room side of the rail. [What code does today](quantities.md#stair-opening) falls short of both by the strings and rails | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |
 | Void | no floor; no ceiling in the room under it | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
 | Hole in a floor | [its outline](bim-model-inside.md#a-hole-in-a-floor) | - | 3.2.1, 28: [by size and place](#holes) | nothing comes off, and a question |
@@ -63,7 +63,7 @@ flowchart TD
 
 - **Our readings**, where the standard's words leave it open: a hole within 10 mm of a side of the room is at its edge (two walls that near each other meet, too); a hole that lies in two rooms
   is judged by its whole size, never by each room's share, and is at the edge of both.
-- **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes. Never from the word "Lift" alone.
+- **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes; or a stair as drawn in the room, on any storey, always assumed and asked about ([W1.372](quantities.md#stair-opening)). Never from the word "Lift" alone.
 - **The ceiling under a space with no floor** comes off only where the sheet itself prints what the space is (void, lift, stair) inside its outline. The AI's label alone will not do: it calls
   a dead space between two walls a void too. With no word nothing comes off, and the question stays: [the whole rule](bim-model-inside.md#a-hole-in-a-floor).
 - **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. No reading offers one yet ([design](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed)).

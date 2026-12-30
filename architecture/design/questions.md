@@ -91,6 +91,8 @@ a room it is 0.04 m of length. Under that a difference is within what the drawin
 
 **A stair, a lift or a void printed inside a room** is asked about only while we hold no outline and no size for it. The ceiling under a stair or a shaft may still be asked about when the outline is known,
 where it is not sure that it opens downwards ([which ones](bim-model-inside.md#a-hole-in-a-floor)). The question is what is there, never how to measure it: [that is the standard's](measuring.md#holes).
+**One exception (W1.372, W1.393):** [a stair drawn in the room](quantities.md#stair-opening), as the stairs step gives it, is taken off and asked about every time, one question for all rooms and stairs that touch, with every area ([who is asked what](quantities.md#stair-opening)).
+For `stair_off`, "Yes, about as marked" settles it, and "No, or not all of it" is written down and the line stays a question. With a stair not sure beside a sure one it is `stair_more`: "No, what is off is right, and all" settles it, and "Yes, there is more" leaves the line a question.
 
 ## The order
 
