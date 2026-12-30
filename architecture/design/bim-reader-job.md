@@ -1911,7 +1911,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
-| `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
+| `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320), what a space has beside its flights (W1.404); tests in `tests/test_stairs.py` |
 | `bim/reader/job/stair_lines.py`, `stair_labels.py`, `stair_offer.py` | step 3: the lines at a place with their ids, a stair measured off the lines the AI names, and its opening offered to the BIM model, **built, called by no reading** (W1.326); run by `proto/w1232/stairs.py`; tests in `tests/test_stair_labels.py`, `tests/test_stair_offer.py` |
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |

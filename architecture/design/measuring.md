@@ -31,9 +31,9 @@ flowchart TD
 | Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
 | Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
-| Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
+| Stair | not measured yet; its space is in no floor, and [its ceiling](#over-a-well) is counted where the well ends | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |
-| Void | no floor; no ceiling in the room under it | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
+| Void | no floor; no ceiling in the room under it; [its own ceiling](#over-a-well) where the well ends | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
 | Hole in a floor | [its outline](bim-model-inside.md#a-hole-in-a-floor) | - | 3.2.1, 28: [by size and place](#holes) | nothing comes off, and a question |
 | Skirting | the sides of the room along walls and boxings | doors and open ways; none on glass screens and open sides | 22 if timber, else 28 | a door of no known width: no line, the room is named |
 | Inside wall, length | along its middle | nothing | 14, 20 | an open end: a question |
@@ -88,6 +88,32 @@ flowchart LR
 - Outside doors are not in it. A storey where no door has a width has no line; "not measured" says so.
 - **Where:** `lines._doorways`.
 
+<a id="over-a-well"></a>
+## The ceiling over a stair or a void
+
+The ceiling over a stair or a void is a ceiling. It is counted once, whole, on the storey where the well ends. A room below that is open to the floor above has no ceiling under the opening; the rest of its ceiling is counted.
+
+The manager's rule of 30 Dec 2026 (W1.404). It uses the same sections as every ceiling: 3.2.1 and 28.
+
+```mermaid
+flowchart TD
+    s["a stair or a void<br/>on this storey"] --> b{"is the storey below open there too,<br/>or a hole taken off its ceiling?<br/>(the lowest storey: yes)"}
+    b -- no --> ask["a question: in no line"]
+    b -- yes --> a{"is a storey read above?"}
+    a -- no --> all["its ceiling is counted here, whole"]
+    a -- "yes, and we cannot lay it over this one,<br/>or do not know which part of it is open" --> ask
+    a -- yes --> part["counted here, less what is open above.<br/>That part is counted higher up"]
+```
+
+- **A void** is one only where the sheet prints it, as for [holes](#holes): a dead space the AI calls a void is asked about.
+- **A stair** needs a stair read on the storey above, there or elsewhere. With none, we missed the place where it comes up: a question.
+- **A stair on the top storey read, with nothing open below it,** may go on up to an attic, and the room below still has its ceiling in the list. Counted here too it would be there twice: a question.
+- **Under 10% left over,** or under 0.25 m2, is two outlines drawn a little apart, and no ceiling. Our own number.
+- **A lift or a shaft** has none, and none is asked for.
+- **Proven on drawn cases only.** On five known houses six such spaces are left, in ten readings, and all six are asked about: no number moved.
+- **A stair inside [a room of the list](quantities.md#walked-into)** is in that room's ceiling already, whole.
+- **Where:** `held._wells`; tests in `tests/test_joblist_wells.py`.
+
 ## When a room is a room
 
 This is ours: NRM measures floors, ceilings and finishes and does not say what a room is. How code finds one: [rooms](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds).
@@ -98,7 +124,8 @@ This is ours: NRM measures floors, ceilings and finishes and does not say what a
 | closed, no name | held, with a question: a cupboard, a shaft, or a name we did not read? |
 | two names, and no wall between them | one room with both names, and a question |
 | open to the outside through a gap wider than 10 mm, with no line that may close it | not held: listed as found, not closed |
-| a stair or a void | no room of the list: no floor, no ceiling |
+| a stair or a void | no room of the list: no floor; [its ceiling](#over-a-well) once |
+| a stair, a void or a lift with a room's name in it, or a door and floor beside its flight | [a room](quantities.md#walked-into), with a question: how much of it is open? |
 | under 0.25 m2 | no room, only a question |
 
 ## Inside walls

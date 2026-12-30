@@ -65,6 +65,7 @@ from bim.reader.job.room_names import (
 from bim.reader.job.room_names import asked as texts_asked
 from bim.reader.job.screens import one_side_unnamed
 from bim.reader.job.settle import Strip, settle
+from bim.reader.job.stairs import clear_of
 from bim.reader.sheet_vectors import read_vectors
 
 FACE_MM = 1.2                   # a pier's side snaps to a drawn line this close on paper
@@ -504,12 +505,20 @@ def main(config: Path, run: Path) -> None:
     for a in check.asks:
         ask(a.cause, *a.ids)
 
+    def clear(region: str, r, drawn) -> dict:
+        """What a stair or a void has beside its drawn flight. A void with no flight in it is clear all over; a stair with none found is not known (W1.404)."""
+        label = words["RG"].get(region, {}).get("is")
+        if label not in ("stair", "void"):
+            return {}
+        left = clear_of([[e.start for e in loop] for loop in r.loops], drawn)
+        return {"clear_m2": r.outline_area if left is None and label == "void" else left}
+
     out = {"walls": {i: {**held[i], "external": w.external, "status": w.status,
                          "type": model.wall_types[w.type].mark if w.type else None, "length_m": w.length,
                          "thickness_m": w.thickness, "basis": w.basis.value, "question": w.question, "grid_step_m": w.grid_step, "axis": [w.start, w.end], "face_a": w.face_a, "face_b": w.face_b,
                          "source": w.source.how} for i, w in model.walls.items()},
            "piers": [{"id": p.id, "corners": p.corners, "how_found": "a thicker stretch of an outside wall" if "/more" in p.id else "traced"} for p in piers],
-           "rooms": {i: {"region": rooms[i], "is": words["RG"].get(rooms[i], {}).get("is"), "names": r.names, "outline_m2": r.outline_area,
+           "rooms": {i: {"region": rooms[i], **clear(rooms[i], r, drawn), "is": words["RG"].get(rooms[i], {}).get("is"), "names": r.names, "outline_m2": r.outline_area,
                          "outline_basis": r.outline_basis.value,
                          "printed_m2": r.printed_area.number if r.printed_area else None,
                          "printed_from": area_from[rooms[i]],

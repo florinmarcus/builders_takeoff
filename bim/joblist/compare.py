@@ -5,7 +5,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
-from bim.bimmodel import Basis, BimModel, Opening
+from bim.bimmodel import Basis, BimModel, Opening, Room
 from bim.bimmodel import geometry as g
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
@@ -18,7 +18,7 @@ from bim.joblist.doubts import (
     Doubt,
     text,
 )
-from bim.joblist.held import Held, is_listed
+from bim.joblist.held import SCRAP_M2, Held, is_listed
 from bim.joblist.lines import (
     HOUSE,
     TOTAL,
@@ -75,8 +75,11 @@ def differ_place(x: Line, name: Callable[[str], str]) -> str:
 def pair_rooms(a: BimModel, b: BimModel, listed: bool = True) -> dict[str, str]:
     """The second reading's rooms and doors: the first reading's in the same place. Not only the `listed` ones: stairs and scraps too."""
     out = {}
-    for s in (r for r in b.rooms.values() if is_listed(r) or not listed):
-        for r in (r for r in a.rooms.values() if r.storey == s.storey and (is_listed(r) or not listed)):
+
+    def alike(r: Room, s: Room) -> bool:                      # a stair or a void may have a line too, of the ceiling over it (W1.404)
+        return not listed or (is_listed(r) == is_listed(s) and min(r.outline_area or 0.0, s.outline_area or 0.0) >= SCRAP_M2)
+    for s in b.rooms.values():
+        for r in (r for r in a.rooms.values() if r.storey == s.storey and alike(r, s)):
             shared = g.shared_area(r.points, s.points)
             if shared > SHARED * r.outline_area and shared > SHARED * s.outline_area:
                 out[s.id] = r.id

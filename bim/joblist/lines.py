@@ -198,6 +198,10 @@ def no_skirting(h: Held, room: str) -> ak.Ask | None:
 
 def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
     m, out = h.model, {item: [] for item in ROOM}
+    for i, (label, off) in ((i, x) for i, x in h.wells.items() if m.rooms[i].storey == st):         # no floor, and a ceiling (W1.404)
+        r, v = m.rooms[i], qty.ceiling_area(m, i)
+        out[CEILING].append(Line(st, CEILING, f"Over the {label}", r.outline_area - off, "m2", v.basis, (i,), (r.source,),
+                                 "area inside the walls, scaled" + (f", less {off:.2f} m2 that goes on up" if off else "") + f"; the {label} ends on this storey; taken as flat", i))
     for r in (r for r in m.rooms.values() if r.storey == st and is_listed(r)):
         aside = any(q.kind == ak.APART and q.choice == "apart" and r.id in h.asked[q.number][0] for q in h.asks)
         eyed = tuple(m.walls[i].source for i in _along(r) if m.walls[i].basis is Basis.BY_EYE)

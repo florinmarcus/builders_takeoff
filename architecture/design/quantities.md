@@ -125,7 +125,7 @@ for nothing; an attic whose ceilings nobody read as sloping, and that is not sma
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
-Only questions: a stair or void, a space under 0.25 m2.
+Only questions: a stair or void [nobody walks into](#walked-into), a space under 0.25 m2. A stair or a void has [a ceiling](measuring.md#over-a-well) all the same, where its well ends.
 
 <a id="windows"></a>
 
@@ -215,6 +215,30 @@ flowchart TD
 - The m2 in the question is no part of its place: two readings that differ only in it ask once, and an answer still fits.
 - Where to look: a point inside the room, where the list refused it. For one the reading could not hold, the place it saved, else where the room's name is printed, if once; else no place is shown.
 - The question on the lost wall gives the BIM model's reason. It does not say that the refused thing closes the room (P1111).
+
+<a id="walked-into"></a>
+**A room read as a stair or a void** (W1.404). The AI gives a space one label. A landing with its stair or void in it was so labelled a stair, and its floor and ceiling left the list, its bedrooms too where no wall
+was found between them. A person who walks into a space stands on a floor, so code looks for the two signs of that. One list only: the words of a stair, a lift and a void.
+
+```mermaid
+flowchart TD
+    s["a space labelled<br/>stair, void or lift"] --> n{"a name printed in it<br/>that is not an opening's,<br/>a shaft's or a stair's own?"}
+    n -- yes --> room["a room: floor and ceiling listed, assumed,<br/>with one question: how much of it<br/>is the stair, or open?"]
+    n -- "only their own" --> stay
+    n -- "no name at all" --> d{"not a lift, a door swings on it,<br/>and over 1 m2 of it is<br/>beside the drawn flight?"}
+    d -- yes --> room
+    d -- "no, or no flight found" --> stay["as before: in no floor<br/>or ceiling, and asked"]
+```
+
+- **What a room's name is** (`room_names.names_no_room`). A printed word is a room's name only if it says what the space is used for. A word for an opening or a shaft (void, light well, lift, riser, stairwell, "open to below") is none: there the AI's label stands. The words are data, `no_floor` in `room_words.json`.
+  - The last word known decides: "Lift lobby", "Stair hall" and "Riser cupboard" are rooms; "Plant riser", "Hall void" and "Lift shaft" are none.
+  - What stands under or over it is another space: "Void over hall" is a void, "Store under stairs" a store.
+  - Two names, "Landing / void": a room if one of them is. They stay one space, by its walls. No word known: held as a room, and asked.
+  - A light well has no ceiling on the list either: only a stair or a printed void has one where it ends ([over a well](measuring.md#over-a-well)).
+- **The door** is found by its place in a wall of the space, not by the room numbers saved with it: those may be from another run. An open way is no door here, nor is a door an answer took off.
+- **The flight** is what `stairs.clear_of` finds drawn; the reading saves what is left as `clear_m2`. A stair with no flight found stays a stair. A void with none is clear all over.
+- **Nothing is taken off,** here or from the ceiling below, where the whole space was taken off before if the sheet prints its word: over and asked is better than under and silent.
+- **Limits.** A stair with a door, no name and no flight found stays out, asked (5.0 m2 on one known floor). A label "shaft" stays out whatever is printed (P1001).
 
 <a id="wall-areas"></a>
 
@@ -341,7 +365,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_wells.py`: [the ceiling over a well](measuring.md#over-a-well). `tests/test_joblist_walked.py`: [a room read as a stair or a void](#walked-into). `tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 

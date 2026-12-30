@@ -32,7 +32,7 @@ from bim.joblist.held import Held, Reading, Taken, hold
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
 WALL_M = 0.3                              # two walls this near each other, end for end, are one
 SAME = 0.005
-OUTLINED = dict.fromkeys(("stair_in", "lift_in", "void_in"), qty.holes_in_floor) | {"open_above": qty.holes_in_ceiling}      # what a hole with a known outline settles
+OUTLINED = dict.fromkeys(("stair_in", "lift_in", "void_in", "part_open"), qty.holes_in_floor) | {"open_above": qty.holes_in_ceiling}      # what a hole with a known outline settles
 BANDS = (10, 25, 50)                      # percent
 
 

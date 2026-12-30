@@ -16,6 +16,9 @@ from pathlib import Path
 from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
 WORDS = json.loads((Path(__file__).parent / "room_words.json").read_text())
+PARTS = re.compile(r"\s*(?:[/&+,\n]|\band\b)\s*", re.IGNORECASE)          # two names of one space: "Landing / void"
+ASIDE = re.compile(r"\b(?:under|over|above|below|beside|to)\b", re.IGNORECASE)              # "Void over kitchen" is a void, "Store under stairs" a store
+OPEN = re.compile(r"open$", re.IGNORECASE)          # what is left of "Open to below" and "Open over hall"
 LEADING = 0.7                 # lines of one label: the white between them is at most this part of the taller line
 ALIGN = 0.9                   # and they share their middle or their left edge within this part of it
 ROW = 0.5                     # texts of one row of a list overlap by this part of the lower one
@@ -379,6 +382,18 @@ def _is_room(name: str) -> bool:
     return bool({*_words(name)} & {*WORDS["room"]}) and not _blocked(name)
 
 
+def names_no_room(name: str) -> bool:
+    """Whether a printed name is an opening's, a shaft's or a stair's own ("Light well", "Void over hall", "Plant riser"), and says of no part of the space what it is
+    used for. The last word known decides, as in "Lift lobby"; with none known it may be a room's. What stands under or over it is another space."""
+    parts = [ASIDE.split(p)[0].strip() or p for p in PARTS.split(name) if p.strip()]
+    return bool(parts) and all(_no_floor(p) for p in parts)
+
+
+def _no_floor(part: str) -> bool:
+    known = [w for w in _words(part) if w in WORDS["no_floor"] or w in WORDS["room"]]
+    return bool(known) and known[-1] in WORDS["no_floor"] or bool(OPEN.match(part))
+
+
 def _blocked(name: str) -> bool:
     words = {*_words(name)}
     return bool(words & {*WORDS["not_room"]}) or (_ends_in_plan(name) and bool(words & {*WORDS["title"]}))
@@ -409,4 +424,4 @@ def _inside(t: Text, box) -> bool:
     return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
-__all__ = ["HOME", "NONE", "ROOM", "UNSURE", "Listed", "Printed", "RoomName", "Text", "area_to_check", "asked", "fits_no_room", "room_list", "room_names", "rooms_among"]
+__all__ = ["HOME", "NONE", "ROOM", "UNSURE", "Listed", "Printed", "RoomName", "Text", "area_to_check", "asked", "fits_no_room", "names_no_room", "room_list", "room_names", "rooms_among"]

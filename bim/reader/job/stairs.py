@@ -32,6 +32,7 @@ CORNER_M = 0.06               # a winder's end this near the square corner's sid
 LANE_DEG = 80.0               # turned lines at a stair's end that add up to less than this are a cut line or an arrow
 WINDER_DEG = 60.0             # turned more than this in one step: a landing, no winder
 RAIL_M = (0.045, 0.35)        # a line this far from a lone riser, along it: a wall or a handrail, so it is no riser
+NEAR_M = 0.3                  # a flight's lines may run on this far past the walls round it
 RISERS = 36                   # Approved Document K: a stair of more has a turn in it
 WORD = re.compile(r"\b(stairs?|staircase|steps|risers?|up|down|dn)\b|\bst\.? ?\d", re.IGNORECASE)
 
@@ -135,6 +136,16 @@ def find(drawn: Sequence[Line], words: Sequence[Word] = ()) -> list[Stair]:
         s = Stair(tuple(treads), tuple(steps), tuple(outline), tuple(well))
         out.append(Stair(s.treads, s.steps, s.outline, s.well, _signs(s, drawn, words), _against(s, sheet)))
     return [s for i, s in enumerate(out) if not any(sum(_holds(o, t) for t in s.treads) * 2 > len(s.treads) for o in out[:i])]
+
+
+def clear_of(space: g.Shape, drawn: Sequence[Line]) -> float | None:
+    """How much of a space no drawn flight takes, m2; none when no flight is found in it (W1.404)."""
+    xs, ys = ([p[k] for p in space[0]] for k in (0, 1))
+    lo, hi = (min(xs) - NEAR_M, min(ys) - NEAR_M), (max(xs) + NEAR_M, max(ys) + NEAR_M)
+    here = [s for s in drawn if all(a <= c <= b for p in s for a, c, b in zip(lo, p, hi, strict=True))]
+    taken = [g.shared_area(space, [list(s.outline)]) for s in find(here) if sum(g.point_in(g.midpoint(*t), space) for t in s.treads) * 2 > len(s.treads)]
+    whole = g.shoelace_area(list(space[0])) - sum(g.shoelace_area(list(hole)) for hole in space[1:])
+    return max(0.0, whole - sum(taken)) if taken else None
 
 
 def joined(drawn: Sequence[Line]) -> tuple[list[Line], int]:
