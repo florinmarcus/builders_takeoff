@@ -132,7 +132,7 @@ def is_asked(d: Doubt) -> bool:
 
 def place(d: Doubt, name) -> str:
     """The place a doubt is about, as every run and both readings call it. `name`: an element held to its lasting name."""
-    if d.who and d.asks.endswith("_lost"):
+    if d.who and (d.asks.endswith("_lost") or d.asks == "wall_behind"):
         return "|".join((d.asks, d.storey, d.who))
     ways = [i for i in d.about if i.startswith("O")]
     on = [] if d.asks in (*WHOLE, "schedule") else sorted({name(i) for i in ways or d.about})

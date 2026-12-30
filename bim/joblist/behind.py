@@ -2,7 +2,7 @@
 Code cuts and measures; the looks only say a word for an id; what they say is used where both agree and nothing drawn speaks against it."""
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 from typing import TYPE_CHECKING
@@ -96,19 +96,19 @@ def hold(h: Held, r: Reading, low: str) -> None:
     for x in stretches(m, st):
         rooms.setdefault(x.wall, []).append(x)
     for w in (w for w in m.walls.values() if w.storey == st and w.external):
-        for a, b, looks in _parts(w, r.behind["stretches"].values()):
+        for a, b, looks, name in _parts(w, r.behind["stretches"]):
             word, why = _said(m, r, w, a, b, looks, shift, low)
             room = max(rooms[w.id], key=lambda x: min(b, x.end) - max(a, x.start)).room
-            q = h.note(st, "wall_behind", f"{b - a:.1f}", why, about=[i for i in (w.id, room) if i]) if word == NOT_SAID else None
+            q = h.note(st, "wall_behind", f"{b - a:.1f}", why, about=[i for i in (w.id, room) if i], who=name or "at {:.1f};{:.1f}".format(*point(w, (a + b) / 2))) if word == NOT_SAID else None
             got = m.add_backing(BackingIn(w.id, a, b, word, Source(r.sheet, r.page, "read by eye: two looks at what is behind the outside walls"), Basis.MISSING if q else Basis.BY_EYE, q))
             if not got.accepted:
                 h.refused.append(f"{st} {w.id}: {got.rule}: {got.message}")
 
 
-def _parts(w: Wall, saved) -> list[tuple[float, float, tuple[str, ...]]]:
-    """The wall end to end in the looks' stretches: (from, to, the words). A gap or an end too short to matter goes to its neighbour; a longer one had no look."""
+def _parts(w: Wall, saved: Mapping[str, dict]) -> list[tuple[float, float, tuple[str, ...], str]]:
+    """The wall end to end in the looks' stretches: (from, to, the words, the look's name for it, which is the same in both readings). A gap or an end too short to matter goes to its neighbour; a longer one had no look."""
     met = []
-    for x in saved:
+    for name, x in saved.items():
         line = tuple(map(tuple, (x["from"], x["to"])))
         d, u = g.sub(line[1], line[0]), g.sub(w.end, w.start)
         if abs(g.cross(d, u)) > ALONG * g.length(line) * w.length or max(g.distance_to_line(p, (w.start, w.end)) for p in line) > SAME_LINE_M:
@@ -116,20 +116,20 @@ def _parts(w: Wall, saved) -> list[tuple[float, float, tuple[str, ...]]]:
         a, b = sorted(_along(w, p) for p in line)
         a, b = max(a, 0.0), min(b, w.length)
         if b - a > STEP_M:
-            met.append((a, b, tuple(x["looks"])))
+            met.append((a, b, tuple(x["looks"]), name))
     out, now = [], 0.0
-    for a, b, looks in sorted(met):
+    for a, b, looks, name in sorted(met):
         if a - now >= LEAST_M:
-            out.append([now, a, ()])
+            out.append([now, a, (), ""])
         elif out:
             out[-1][1] = a = max(now, a)
         else:
             a = 0.0
         if b > a:
-            out.append([a, b, looks])
+            out.append([a, b, looks, name])
             now = b
     if w.length - now >= LEAST_M or not out:
-        out.append([now, w.length, ()])
+        out.append([now, w.length, (), ""])
     out[-1][1] = w.length
     return [tuple(x) for x in out]
 

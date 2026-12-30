@@ -235,6 +235,32 @@ def test_each_stretch_is_answered_by_itself(said, settled):
     assert len(left) == (1 if settled else 2)
 
 
+def twice():
+    """A store stands in the middle of the bedroom's south side, so the bedroom is beside that wall at two places."""
+    a = floor(-3.0, 1.0, 9.0, 6.0)
+    a["walls"] |= {n: {**d.wall(p, q), "id": n} for n, p, q in (("P", ((2.0, 1.0), (2.0, 3.0)), ((2.1, 1.0), (2.1, 2.9))), ("Q", ((4.0, 3.0), (4.0, 1.0)), ((3.9, 2.9), (3.9, 1.0))),
+                                                              ("V", ((2.0, 3.0), (4.0, 3.0)), ((2.1, 2.9), (3.9, 2.9))))}
+    big = d.room("RG1", ["Bedroom"], d.loop(((-3.0, 1.0), "wall", "S", "b"), ((2.0, 1.0), "wall", "P", "a"), ((2.0, 3.0), "wall", "V", "a"), ((4.0, 3.0), "wall", "Q", "a"),
+                                            ((4.0, 1.0), "wall", "S", "b"), ((9.0, 1.0), "wall", "E", "b"), ((9.0, 6.0), "wall", "N", "b"), ((-3.0, 6.0), "wall", "W", "b")), 56.0)
+    small = d.room("RG2", ["Store"], d.loop(((2.1, 1.0), "wall", "S", "b"), ((3.9, 1.0), "wall", "Q", "b"), ((3.9, 2.9), "wall", "V", "b"), ((2.1, 2.9), "wall", "P", "b")), 3.42)
+    return d.storey(a["walls"], {"R1": big, "R2": small}, [("Bedroom", (0.0, 4.5)), ("Store", (3.0, 2.0))])
+
+
+@pytest.mark.parametrize("bare", [False, True])
+def test_two_stretches_of_one_wall_beside_one_room_or_none_are_two_places(bare):
+    """An answer to one says nothing of the other."""
+    up = twice()
+    if bare:                                                  # the bedroom could not be held: no room beside the wall, at both ends
+        del up["rooms"]["R1"]
+    rs = looked(readings(up, low=floor(-9.0, -9.0, 20.0, 20.0)), {("S", 1): UNSURE, ("S", 3): UNSURE})
+    base = an.work((rs, rs), (), (), None)
+    [q] = [q for q in base.questions if q.id == KIND]
+    assert len({s.place for s in q.spots}) == len(q.spots) == 2
+    now = an.work((rs, rs), (), (), {q.spots[0].place: "air"})
+    x = next(x for x in now.lines if (x.storey, x.item) == (F, li.OUTSIDE_WALL))
+    assert [s.settled for q in now.questions if q.id == KIND for s in q.spots].count(False) == 1 and any(y.kind == KIND and y.moves(x.item) for y in x.doubts)
+
+
 def test_no_area_is_given_and_the_list_says_why():
     held, now = got(looked(readings(floor(*SMALL)), {"S": ROOF}))
     assert now[li.ROOF_WALL].unit == "m" and any(x.name == "Walls to the roof space, area" and x.storey == F for x in needs.left_out(held))

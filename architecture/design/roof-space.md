@@ -77,7 +77,8 @@ Thickness, the number of lines across and dashed lines are **not** used: on the 
 | `behind-on-outside` | a stretch of a wall that does not shut its floor |
 | `behind-in-wall` | one that runs past its wall's ends, or over another stretch |
 | `behind-window` | `roof space` where a window is held |
-| `behind-not-said` | `not said` with no question |
+| `behind-not-said` | `not said` with a basis other than `missing`, or a word that was said with the basis `missing` |
+| `basis-unanswered` | `not said` with no question held |
 
 A wall with no `Backing` is as today. So every saved BIM model stays valid, and every list without this step stays as it is.
 
@@ -90,7 +91,7 @@ A wall with no `Backing` is as today. So every saved BIM model stays valid, and 
 | Outside door | any door in an outside wall | one in a stretch to roof space is an inside door, with its floor in the doorways |
 | Rooms, skirting, room walls, windows | | not changed |
 
-The one question a floor (W1.400) is asked only where this step did not run. Where it ran, each stretch not said is a question of its own, `wall_behind`: "open air" settles it; "the roof space" is written down and moves no number yet (P1032).
+The one question a floor (W1.400) is asked only where this step did not run. Where it ran, each stretch not said is a question of its own, `wall_behind`, placed by the stretch's name in the saved looks: "open air" settles it; "the roof space" is written down and moves no number yet (P1032).
 A second reading takes the same looks by place, as it does for windows. A part of a wall that no look covers is asked about too.
 
 **Known limits.** Where every wall of a floor is to the roof space it has no outside wall line, and the "not measured" page then says that none was found. Two looks by one AI can be wrong together.
@@ -112,6 +113,11 @@ Fixed here, before the code. This step alone is run, on saved readings, so the w
 ## Tests
 
 `tests/test_bim_behind.py` (the rules and the lengths), `tests/test_joblist_behind.py` (from two looks to the list), `tests/test_behind_step.py` (the step, no AI). Drawn cases, invented sizes: a wall with a room and then a loft beside it; a floor set back over a wider one; a wall with a window; two looks that differ; a floor that cannot be laid; a loft door; a ring that does not close; a longer wall in the second reading; a reading with no such file. **Not drawn:** a dormer in a long low wall; only the real floors show what the looks say of one.
+
+## Not approved yet: the lengths rest on something read by eye
+
+Only heights read by eye are approved for every house ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)); all else is on trial for the F-007 list ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
+This step moves two lengths on such a reading. So it runs for its marks only, and goes into no firm's list before Florin says yes. With no `behind` in HOUSE.json nothing of it runs.
 
 ## Settled by the manager (30 Dec 2026)
 

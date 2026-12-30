@@ -14,6 +14,9 @@ Asking in the prompt that traces the walls would make every reading new, and nee
 2. A step of its own asks the second, by id, on walls already held, and only on floors that may stand inside the roof.
 3. Two blind looks. A number moves only where both agree and no sign of the drawing speaks against them. All else stays in the outside length and is asked about.
 
+4. **It waits for Florin.** What the looks say is read by eye, and moves two lengths. That goes beyond [ADR 0121](0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4 (a trial for F-007 only), and
+   [ADR 0131](0131-heights-read-by-eye-on-any-house.md), which lifted it for heights alone. Until his yes the step runs for its marks and for no firm's list.
+
 ## Consequences
 
 - Old readings are used as they are; the step is judged by itself.

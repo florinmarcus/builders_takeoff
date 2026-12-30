@@ -102,7 +102,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 
 <a id="roof-space"></a>
 
-**Walls to the roof space** (W1.400, [ADR 0189](../../decisions/0189-a-floor-that-may-stand-in-the-roof-is-asked-about.md)). Under a sloping roof the rooms often stop at a wall with the roof space behind it. The reading calls it outside, and so do we: the BIM model has no other word yet.
+**Walls to the roof space** (W1.400, [ADR 0189](../../decisions/0189-a-floor-that-may-stand-in-the-roof-is-asked-about.md)). Under a sloping roof the rooms often stop at a wall with the roof space behind it. The reading calls it outside, for it shuts its floor, and so does the BIM model (`Wall.external`). What is behind it is a word of its own, a [`Backing`](roof-space.md), held only where somebody looked.
 No sign on the wall itself parts it from a real outside wall that stands in from the one below, so the **floor** is asked about, once (`held._roof_behind`). No number moves. Which wall it is, two looks say [where that step was run](roof-space.md) (W1.408): then the lengths move, and this question is not asked.
 
 ```mermaid

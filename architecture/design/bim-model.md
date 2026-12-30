@@ -109,6 +109,7 @@ classDiagram
         rooms: dict id to Room
         openings: dict id to Opening
         holes: dict id to Hole
+        backings: dict id to Backing
         roofs: dict name to Roof
         roof_parts: dict id to RoofPart
         dimensions: dict id to DimensionString
@@ -181,6 +182,7 @@ together (one floor, several parts) share one origin and one pair of axes.
 | `OpeningIn` | `wall` (the id of a wall held), `kind` (`window`, `door`, or `opening`: a hole with neither), `offset`, `sill`, `width`, `height` (each a `Value`, metres), `source`, `size_judged` (yes when the AI judged the size from a picture), `shape` (`rectangle` or `arched`), `shape_question` (id or none); `mark`, `leaf`, `leaf_size`, `fire`, `status`, `status_question` (W1.254, [inside the building](bim-model-inside.md#the-objects-and-their-fields)) | a window, a door or a plain hole in a wall ([openings in walls](#openings-in-walls-w1216)). `offset` runs along the wall's axis from `Wall.start` to the opening's near edge (below 0 on a face that runs past the axis at an outside corner); `sill` is the opening's foot above its storey's floor level (0 for a door at floor level; below 0 down to the wall's foot) |
 | `RoomIn` | `storey`, `with_parts`, `names`, `label_at`, `loops` (each a ring of `Edge`s), `outline_basis`, `height`, `ceiling`, `printed_area`, its questions, `source` | a room between the walls held (W1.232, [inside the building](bim-model-inside.md#the-objects-and-their-fields)); added after every wall of its floor |
 | `HoleIn` | `storey`, `outline`, `source`, `basis`, `question`, `under` | a hole in the floor of that storey, after its rooms (W1.272, [inside the building](bim-model-inside.md#a-hole-in-a-floor)) |
+| `BackingIn` | `wall`, `start`, `end`, `behind`, `source`, `basis`, `question` | what is behind a stretch of an outside wall, added last, also after its storey is closed (W1.408, [its page](roof-space.md#in-the-bim-model)) |
 | `DimensionString` | `storey`, `overall` (a `Value`, metres), `chain` (the parts, `Value`s in metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
 | `Value` | `number` (or none), `basis`, `question` (id or none) | every number the drawing reader offers (ADR 0097). `missing` has no number; every other basis has a finite one |
 | `ask(cause, storey, ids)` | a cause in words, the storey, the element or candidate ids | one question per cause and storey: asking again answers the same `Q<n>` and adds the new ids, in order, once each |
@@ -195,7 +197,7 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 
 | Answer | Fields |
 |---|---|
-| `Accepted` | `id`: `T<n>` for a wall type, `W<n>` for a wall, `O<n>` for an opening, `R<n>` for a room, `H<n>` for a hole, `S<n>` for a part of a roof, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for an added or closed storey, the roof's name for an added or closed roof |
+| `Accepted` | `id`: `T<n>` for a wall type, `W<n>` for a wall, `O<n>` for an opening, `R<n>` for a room, `H<n>` for a hole, `B<n>` for what is behind a stretch of a wall, `S<n>` for a part of a roof, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for an added or closed storey, the roof's name for an added or closed roof |
 | `Refused` | `rule` (an id below), `message` (one plain sentence), `numbers` (name to value, metres or m2 or degrees), `nearby` (ids of elements within 1 m, nearest first, at most 5), `hint` (what to look at again) |
 
 - **Unchanged after a refusal.** A refused add leaves every element, id counter and storey state as before
@@ -259,7 +261,7 @@ classDiagram
   `basis-unanswered`. `read by eye` is a look at a sheet that no code measured: its element's source says so.
   It is a known exception to [principle 3](../ARCHITECTURE.md#principles). **For storey and room heights Florin allows it on any house**, each with its sheet, page and printed words
   ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **All else read by eye is not approved**: on trial for the one F-007 list only
-  ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4). A room's ceiling may come from another
+  ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4). What is behind an outside wall (`BackingIn`) is such a look too, [run for its marks only until Florin says yes](roof-space.md). A room's ceiling may come from another
   sheet or from an answer: `RoomIn.ceiling_told` (basis, source, question). In a worked-out number the weakest basis wins: missing, assumed, read by eye,
   said, then calculated. Used by the list of a whole job (W1.281).
 - **Levels before areas.** Storey levels, eaves and ridge are elements, read by code from the level marks on
@@ -831,7 +833,7 @@ every refusal, and stable ids.
 
 | Box | File |
 |---|---|
-| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `LeafSize`, `DimensionString`, `RoomIn`, `Told`, `HoleIn`, `Under`, `Hole`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
+| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallTypeIn`, `WallIn`, `OpeningIn`, `LeafSize`, `DimensionString`, `RoomIn`, `Told`, `HoleIn`, `Under`, `Hole`, `BackingIn`, `Backing`, `Edge`, `WallType`, `Wall`, `Opening`, `Room`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
 | quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals, the outer face of a closed floor; partitions by type, floor and ceiling area by room (`Covered`), whether a room's floor is the sheet's print ([its rule](bim-model-inside.md#a-print-larger-than-its-space), W1.337), inside doors by size | `bim/bimmodel/quantities.py` |
 | the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
