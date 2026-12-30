@@ -317,6 +317,27 @@ class Hole(HoleIn):
         return [(x + self.under.shift[0], y + self.under.shift[1]) for x, y in self.outline] if self.under else []
 
 
+BEHIND = ("open air", "roof space", "not said")
+
+
+@dataclass(frozen=True)
+class BackingIn:
+    """What is on the other side of a stretch of an outside wall (W1.408; roof-space.md). `start` and `end`: metres along the wall's axis. A wall
+    with none is as before: nobody asked. It changes nothing of the wall itself, which shuts its floor either way."""
+    wall: str
+    start: float
+    end: float
+    behind: str                                  # one of BEHIND
+    source: Source
+    basis: Basis                                 # not said: missing, with its question
+    question: str | None = None
+
+
+@dataclass(frozen=True)
+class Backing(BackingIn):
+    id: str = ""
+
+
 @dataclass(frozen=True)
 class Accepted:
     id: str

@@ -103,7 +103,7 @@ def doors_apart(a: Held, b: Held) -> None:
     for o in [o for o in b.model.openings.values() if o.kind == "door"]:
         ours = a.model.openings.get(pairs.get(o.id, ""))
         if ours is None or ours.kind != "door":
-            a.lost(o.storey, "outside_door_lost" if b.model.walls[o.wall].external else "inside_door_lost",
+            a.lost(o.storey, "outside_door_lost" if pl.is_outside(b.model, o) else "inside_door_lost",
                    f"Our second reading found {f'door {o.mark}' if o.mark else 'a door with no tag'} here, {door_size(o)}, and the first did not. It is not counted.",
                    about=[pairs[r] for r in pl.doorway(b.model, o) if r in pairs], at=pl.middle(b.model, o))
 
@@ -114,9 +114,9 @@ def _other_door(a: BimModel, x: Opening, b: BimModel, y: Opening | None) -> str:
         return "did not find it"
     if y.kind != "door":
         return "has an open way there, with no door in it"
-    other = b.walls[y.wall].external
+    other = pl.is_outside(b, y)
     return " and ".join([*[f"gives it {f'tag {y.mark}' if y.mark else 'no tag'}"] * (x.mark != y.mark), *[f"has it as {door_size(y)}"] * (door_size(x) != door_size(y)),
-                         *[f"has it in an {'outside' if other else 'inside'} wall"] * (a.walls[x.wall].external != other)])
+                         *[f"has it in an {'outside' if other else 'inside'} wall"] * (pl.is_outside(a, x) != other)])
 
 
 def doorways_apart(a: BimModel, b: BimModel, pairs: Mapping[str, str]) -> dict[str, tuple[float, float]]:
@@ -134,9 +134,9 @@ def doorways_apart(a: BimModel, b: BimModel, pairs: Mapping[str, str]) -> dict[s
             if wide and other:
                 ours += wide * a.walls[x.wall].thickness
                 second += (other if _asked_width(x) == _asked_width(y) else wide) * b.walls[y.wall].thickness
-            elif wide and not here and not b.walls[y.wall].external:
+            elif wide and not here and not pl.is_outside(b, y):
                 ours += wide * a.walls[x.wall].thickness      # no width read, and so no line there to carry that question
-            elif other and a.walls[x.wall].external:
+            elif other and pl.is_outside(a, x):
                 second += other * b.walls[y.wall].thickness   # its question is on the outside door, and does not reach this line
         out[st] = ours, second
     return out
@@ -144,7 +144,7 @@ def doorways_apart(a: BimModel, b: BimModel, pairs: Mapping[str, str]) -> dict[s
 
 def _width(m: BimModel, o: Opening) -> float | None:
     """The hole's width of an inside door, where it is known."""
-    return o.width.number if o.kind == "door" and not m.walls[o.wall].external else None
+    return o.width.number if o.kind == "door" and not pl.is_outside(m, o) else None
 
 
 def _asked_width(o: Opening) -> float | None:

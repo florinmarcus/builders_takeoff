@@ -34,6 +34,7 @@ from bim.bimmodel.hole_rules import hole_in_storey
 from bim.bimmodel.regions import Pier
 from bim.bimmodel.room_rules import AREA_PCT, ROOM_H_M
 from bim.joblist import asks as ak
+from bim.joblist import behind as bh
 from bim.joblist import by_eye as eye
 from bim.joblist import openings as op
 from bim.joblist import places as pl
@@ -66,6 +67,7 @@ class Reading:
     page: int = 1
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
+    behind: dict | None = None                                # as `proto/w1408/behind.py` saves the looks; None: nobody looked behind its outside walls
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -88,6 +90,7 @@ class Held:
     windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
+    laid: set[str] = field(default_factory=set)               # the storeys looked behind that lie on the one below by their corners: its checks ran
     roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
     other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
@@ -251,7 +254,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         _hole(h, x, r, low)
     if low:
         _open_spaces(h, r, low, top)
-        _roof_behind(h, r, low)
+        if r.behind is None:
+            _roof_behind(h, r, low)
     _printed(h, r, stacked)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
@@ -260,6 +264,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
             h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}")
+    if low and r.behind is not None:
+        bh.hold(h, r, low.storey)
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r

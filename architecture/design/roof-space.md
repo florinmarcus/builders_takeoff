@@ -1,6 +1,6 @@
 # What is behind an outside wall: open air, or the roof space (W1.408)
 
-**Status: designed, not built. The manager reads this page before any code.** The question it takes over is built: [walls to the roof space](quantities.md#roof-space) (W1.400).
+**Status: built, not used yet: its marks are not run.** The manager read the design and said go (30 Dec 2026). The question it takes over is built: [walls to the roof space](quantities.md#roof-space) (W1.400).
 
 **Purpose:** on a floor that may stand inside the roof, say of each stretch of outside wall what is on its other side, so that the list counts as outside wall only what meets open air.
 
@@ -32,6 +32,8 @@ flowchart TD
     ask --> list
 ```
 
+**Two looks that agree are no proof.** They are two sessions of one AI, and can be wrong together. So what they agree on is held as `read by eye`, never as measured, and is never clear on the list by itself.
+
 Principle 3: code finds the stretches and measures them, the AI labels by id. It gives no place and no number. No prompt that exists is changed, no wall is read again, and a floor with no sign costs nothing.
 
 ## The stretches
@@ -60,12 +62,15 @@ Tiles drawn right behind a wall say little: they are drawn behind a low wall at 
 | roof space | the floor below is laid under this one with enough corners, and the stretch stands over an outside wall of it, 0.3 m or less off | asked |
 | open air | the same laying, the stretch is 1 m or longer, over 0.5 m in from the wall below with a room under its outer side, and no window is in it | asked |
 | either | the floor cannot be laid on the one below (`places.shift_down` gives none) | those two checks do not run, **and the line says so** |
+| one look only, or none at a part of a wall | | asked |
+
+**How often the floor below helps, counted on the saved readings:** the product lays none of the four F attics on the floor below (1 to 3 corners agree, it needs 4) and says a wrong place on none of them. It lays P-012's floor, by 7 corners. So on the F attics only the window check stands beside the two looks.
 
 Thickness, the number of lines across and dashed lines are **not** used: on the 13 floors counted each one also speaks against real outside walls.
 
 ## In the BIM model
 
-`Backing`: wall, from, to (metres along it), `open air | roof space | not said`, basis, question, source. Added through the validator, last, after the storey is closed. It refuses:
+`Backing`: wall, from, to (metres along it), `open air | roof space | not said`, basis, question, source. Added through the validator, last, after the storey is closed (`BimModel.add_backing`). It refuses:
 
 | Rule | Refused |
 |---|---|
@@ -81,40 +86,45 @@ A wall with no `Backing` is as today. So every saved BIM model stays valid, and 
 | Line | Now | With this step |
 |---|---|---|
 | Outside wall, along the middle; round the outside | the whole ring | the same less the stretches to roof space. **Those not said stay in it, in doubt** |
-| **Wall to roof space, lined one side** | none | new: length. Its area only where a height of that wall was read: the rooms' height is not its height |
-| Outside door | any door in an outside wall | one in a stretch to roof space is an inside door |
+| **Wall to the roof space** | none | new: length along the middle. No height of these walls is read yet, so its area stands on the "not measured" page: the rooms' height is not its height |
+| Outside door | any door in an outside wall | one in a stretch to roof space is an inside door, with its floor in the doorways |
 | Rooms, skirting, room walls, windows | | not changed |
 
-The one question a floor (W1.400) is asked only where this step did not run. Where it ran, each stretch not said is a place of that question.
+The one question a floor (W1.400) is asked only where this step did not run. Where it ran, each stretch not said is a question of its own, `wall_behind`: "open air" settles it; "the roof space" is written down and moves no number yet (P1032).
+A second reading takes the same looks by place, as it does for windows. A part of a wall that no look covers is asked about too.
+
+**Known limits.** Where every wall of a floor is to the roof space it has no outside wall line, and the "not measured" page then says that none was found. Two looks by one AI can be wrong together.
 
 ## Marks and evaluation
 
 Fixed here, before the code. This step alone is run, on saved readings, so the walls are the same before and after.
 
 - **Who has the problem:** 5 of the 13 known floors that stand above another: F-005, F-009, F-011, F-012 (floor 2) and P-012 (floor 1); 227 m of outside wall, about 167 m low and about 14 m to a loft or beside a stair, by one look by eye.
-- **Beside what:** a list by eye of what is behind each stretch, made by a session that built none of this and sees no answer of the step. It is no truth; where it says "cannot tell", the metres are left out and told.
+- **Beside what:** on the four F floors, a measured reference that keeps low walls apart from outside walls. It is made blind and held by the tester, who scores b) and c) against it; the builder never sees it. On P-012: a list by eye, made by a session that built none of this and sees no answer of the step.
 - a) 0 numbers move on the floors where the step does not run, and 0 but the outside lengths, the new line and the doors where it does.
 - b) **Never silent:** no more than 2% of the metres on the 5 floors held as sure and wrong, both ways added up, and on no floor over 1 m of **real outside wall** taken off.
 - c) At least 80% of the metres to roof space are held as that. The rest is asked, and counted.
 - d) P-012 is the trap: it has real outside walls on most of its sides. All of them stay.
+- **Told apart, no mark:** b) for the floors where the laying checks ran, and for those where they did not. That shows whether these checks matter.
 - **Decision rule:** b) or d) missed: it is not used, and the question of W1.400 stays. Only c) missed: used, for what it is sure of.
 - **Known:** all five. **Fresh:** none here; two attics nobody has looked at before it goes to a firm (P1030).
 
-## Tests to write first
+## Tests
 
-Drawn cases, invented sizes: a wall with a room and then a loft beside it; a dormer (front, two cheeks) in a long low wall; a gable end; a floor set back over a wider one; a low wall with a window; two looks that differ; a floor that cannot be laid; a loft door; a ring that does not close; a reading with no such file: the list is byte for byte the same.
+`tests/test_bim_behind.py` (the rules and the lengths), `tests/test_joblist_behind.py` (from two looks to the list), `tests/test_behind_step.py` (the step, no AI). Drawn cases, invented sizes: a wall with a room and then a loft beside it; a floor set back over a wider one; a wall with a window; two looks that differ; a floor that cannot be laid; a loft door; a ring that does not close; a longer wall in the second reading; a reading with no such file. **Not drawn:** a dormer in a long low wall; only the real floors show what the looks say of one.
 
-## What is not settled
+## Settled by the manager (30 Dec 2026)
 
-1. **The ring's length round the outside** with stretches taken off is no ring any more. I propose the sum of the outer faces left, and that the line says so.
-2. **Two looks or one?** Two cost one more call for each attic. One look would move a big number that nothing checks. I propose two.
-3. **A stair wall with a loft behind it** (two seen) is `roof space` here: same wall, same lining.
+- Two looks, not one.
+- With stretches taken off, "round the outside" is the sum of the outer faces left, and the line says that it is no closed ring.
+- A stair wall with a loft behind it is `roof space`: the same wall, the same lining.
 
-## Code map (planned)
+## Code map
 
 | File | What |
 |---|---|
-| `proto/w1408/behind.py`, `prompts/behind.v1.md` | the stretches, the two looks, `behind.json` a floor |
-| `bim/bimmodel/elements.py`, `rules.py`, `bimmodel.py` | `Backing`, its four rules, `add_backing` |
-| `bim/joblist/behind.py` | from the file into the BIM model, with the checks |
-| `bim/joblist/lines.py`, `held.py` | the lines above |
+| `proto/w1408/behind.py`, `prompts/behind.v1.md` | the pictures and the two looks; `behind.json` a floor, named by HOUSE.json's "behind" |
+| `bim/bimmodel/elements.py`, `behind_rules.py`, `bimmodel.py` | `Backing`, its four rules, `add_backing` |
+| `bim/bimmodel/quantities.py` | `to_roof_space`: how much of the ring, along the middle and of the outer face |
+| `bim/joblist/behind.py` | the stretches; from the file into the BIM model, with the checks |
+| `bim/joblist/lines.py`, `held.py`, `places.py` | the lines above; `is_outside`: which doors lead out |

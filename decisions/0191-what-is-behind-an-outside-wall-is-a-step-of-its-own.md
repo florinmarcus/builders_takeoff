@@ -1,6 +1,6 @@
 # 0191. What is behind an outside wall is a step of its own, on walls already held
 
-Date: 2026-12-30. Status: **proposed** (the shape is the manager's; not built, and Florin has not been asked).
+Date: 2026-12-30. Status: **proposed** (the shape is the manager's; Florin has not been asked).
 Design: [what is behind an outside wall](../architecture/design/roof-space.md). Before it: [ADR 0189](0189-a-floor-that-may-stand-in-the-roof-is-asked-about.md).
 
 ## Context
