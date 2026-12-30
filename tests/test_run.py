@@ -388,3 +388,9 @@ def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, 
     why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: None).failed
     assert why == scripts.failed["Ground floor"] and err.splitlines()[-1] in why and why.endswith("go on from that step, type: go Ground floor")
     assert ("a fault in the program" in why and "will not mend" in why and "Once that is mended, to go on" in why) == ours
+
+
+def test_the_command_is_written_for_the_shell_it_is_typed_in():
+    from proto.w1451.run import typed
+    assert typed(["C:\\Program Files\\py.exe", "run.py", "O'Neil", "--read-again", "First floor"], windows=True) == "& 'C:\\Program Files\\py.exe' 'run.py' 'O''Neil' '--read-again' 'First floor'  # in PowerShell"
+    assert typed(["/usr/bin/python", "run.py", "First floor"], windows=False) == "/usr/bin/python run.py 'First floor'"
