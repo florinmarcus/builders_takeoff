@@ -19,7 +19,6 @@ from bim.joblist import answers as an
 from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist.doubts import KINDS
-from proto.w1272 import house as command
 
 ITEMS = {"gross": li.OUTSIDE_GROSS, "net": li.OUTSIDE_NET}
 BY_M, NEAR_M = 0.3, 0.4                   # this near a wall's body it is that wall's; this near a place it is that opening's
@@ -54,6 +53,7 @@ def way(h, st: str, at, wide: float, unsized) -> str:
 
 
 def count(house: dict) -> list[dict]:
+    from proto.w1272 import house as command              # it reads drawings: the tests of `way` need no package for that
     pair = command.pair(house)
     w, out = an.work(pair, command.questions(house, {}), command.looks(house)), []
     for n, (h, readings) in enumerate(zip(w.both, pair, strict=True), 1):
