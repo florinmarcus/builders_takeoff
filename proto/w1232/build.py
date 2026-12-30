@@ -35,6 +35,7 @@ from bim.bimmodel import (
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.body_ring import BodyRing
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
 from bim.bimmodel.room_rules import AREA_PCT
@@ -496,6 +497,9 @@ def main(config: Path, run: Path) -> None:
     if homes and abs(sum(homes) - floor_m2) > sum(homes) * AREA_PCT / 100:
         ask(f"the homes or the storey print {' + '.join(f'{a:g}' for a in homes)} = {sum(homes):g} m2 and this floor's spaces come to {floor_m2:.1f} m2: do they hold more than this floor?", st)
     closed = model.close_storey(st)                           # after the rooms: a closed storey takes no more
+    by_bodies = model.ring_by_bodies(st) if not closed.accepted and closed.rule == "walls-close" else None
+    if isinstance(by_bodies, BodyRing):                       # W1.398: they touch all round, not end to end
+        closed = model.close_storey(st, by_bodies=ask("the outside walls do not close end to end, but they touch all round: is that the way round the house?", st))
     if not closed.accepted:
         ask("the outside walls do not close: " + closed.message, *(x.end[0] for x in ring.loose) or (st,))
     check = floor_check(model, st, names_read=[(n.name, up(n.at)) for n in names], piers=piers,

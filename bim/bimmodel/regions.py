@@ -89,6 +89,15 @@ def empty_regions(walls: Iterable[Wall], lines: Sequence[ClosingLine] = (), pier
     return _regions(_bodies(walls, piers), [_line(c, solids) for c in lines], lines)
 
 
+def outside_edges(walls: Iterable[Wall]) -> list[tuple[Edge, ...]]:
+    """The way round everything that hangs together, seen from outside: a loop for each group of bodies that touch, each edge
+    naming the wall face or end it lies on. What stands inside another group's closed space is none."""
+    halves = _halves(_bodies(list(walls), ()), [])
+    loops, _ = _trace(halves)
+    outer = [i for i, loop in enumerate(loops) if _twice_area(loop) > 0]
+    return [_edges(loop, ()) for i, loop in enumerate(loops) if i not in outer and _around(loops, i, outer) == -1]
+
+
 def open_spaces(walls: Iterable[Wall], piers: Sequence[Pier] = ()) -> list[Region]:
     """The spaces that would be closed but for one or a few gaps, inside the building or not. Code draws the tightest line
     round everything held, as a string pulled round it: what it closes off is open. Each such space is then cut at the
@@ -407,4 +416,4 @@ def _runs_on(before, piece) -> bool:
 
 
 __all__ = ["ClosingLine", "FreeEnd", "Pier", "Region", "body_of", "empty_regions", "free_ends", "open_spaces",
-           "region_at"]
+           "outside_edges", "region_at"]

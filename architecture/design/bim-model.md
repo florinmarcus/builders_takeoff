@@ -101,7 +101,8 @@ classDiagram
         add_dimensions(DimensionString) Result
         ask(cause, storey, ids) Result
         answer(question, words) Result
-        close_storey(storey, with_parts) Result
+        close_storey(storey, with_parts, by_bodies) Result
+        ring_by_bodies(storey, with_parts) BodyRing or why
         storeys: dict name to StoreyIn
         wall_types: dict id to WallType
         walls: dict id to Wall
@@ -665,7 +666,7 @@ reason at a time, D9).
 | `floor-levels` | - | close storey, for the floor levels that have numbers | the storeys named in one close sit on one floor level | 10 mm | `low`, `high`, `diff` |
 | `no-crossing` | 4 | close storey with other parts | as on add wall, between walls of different storeys named in the close | as on add wall | as on add wall |
 | `lining-is-wall` | - | close storey | as on add wall ([inside the building](bim-model-inside.md#the-checks)), over all the walls of the storeys named in the close | as on add wall | as on add wall (nearby: the partition, then the walls it runs beside) |
-| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
+| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop; or, under a question, [their bodies make one](#a-ring-by-bodies) | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes (of the storeys named) is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
 
 <a id="a-slightly-uneven-wall"></a>
@@ -773,6 +774,40 @@ flowchart TD
     count -- yes --> ok["the loop's corners,<br/>then check 5 on its area"]
 ```
 
+<a id="a-ring-by-bodies"></a>
+
+### A ring by the walls' bodies (level 3, W1.398, proposed)
+
+Status: **built on a branch, not in `main` before Florin says yes** ([ADR 0187](../../decisions/0187-walls-that-touch-all-round-shut-a-floor-under-a-question.md)).
+The check above asks for middle lines that end on one point. A drawing asks less: walls that touch all round shut a house, also where one gets thicker, steps, or stops at the side of the next. So a floor that is shut on the
+sheet stayed open here, and nothing round it was measured. This is a second look, asked only where the first refuses. It is wider in one way and tighter in others: every join must be drawn, and nothing may stand out of the ring.
+
+```mermaid
+flowchart TD
+    first{"walls-close,<br/>as ever"} -- accepts --> old["the ring on middle lines:<br/>nothing changes"]
+    first -- refuses --> q{"is a question given<br/>(by_bodies)?"}
+    q -- no --> refused["Refused, walls-close"]
+    q -- yes --> run["two outside walls stop at one inside wall<br/>in their corner: the first runs on, 30 mm or<br/>less; else the inside wall's piece stands in"]
+    run --> cut["the bodies as drawn, a gap of 10 mm<br/>or less is a join: which spaces do they shut?"]
+    cut --> n{"how many?"}
+    n -- none --> refused
+    n -- "a second over a tenth<br/>of the first" --> refused
+    n -- "a second, 1 m2 or more" --> porch["held as outside, its own walls<br/>with it, and asked"]
+    n -- "a smaller one" --> pocket["part of the house: the wall<br/>round it is in no ring"]
+    n -- one --> look
+    porch --> look
+    pocket --> look
+    look{"one way round, no wall standing out by over 50 mm,<br/>no inside wall showing by over 30 mm,<br/>every two neighbours touching by 50 mm or more?"}
+    look -- no --> refused
+    look -- yes --> ring["the ring: along the outer faces.<br/>Its lengths are assumed, on one question a storey"]
+```
+
+- **Who asks.** `BimModel.ring_by_bodies` says whether there is one, and changes nothing. The caller asks a question and gives its id to `close_storey(..., by_bodies=...)`; with none, `basis-unanswered`. The refusal is `walls-close`, its hint says why the bodies make none.
+- **Lengths** (`BodyRing`): `outer`, along the outer faces and ends that show, from the outer edge itself; `middle`, half way between that and the way round inside; `area`, the mean of the two. `quantities` reads them, `assumed`.
+- **`loop`** then gives corners on the outer faces, not on middle lines. The floor check uses it to say what is inside.
+- **How exact.** Joins are closed with a 0.3 mm overlap, so a length may be a few millimetres long.
+- **Not told apart.** A false wall that stands in the ring's own line, or a bay left out, shuts as well as the true one. That is why the length is always a question, and why [two readings are laid beside each other](quantities.md#round-the-house).
+
 ### Choices made here (open to the manager)
 
 - **Faces in, not an axis.** Check 6 needs two faces to test; an axis and a thickness would pass it by construction.
@@ -806,7 +841,7 @@ every refusal, and stable ids.
 | `printed-length` (3) | `test_check3_` |
 | `no-crossing` (4) | `test_check4_` |
 | `chain-sum` (7) | `test_check7_` |
-| `walls-close` (1) | `test_check1_` |
+| `walls-close` (1) | `test_check1_`; by bodies (W1.398): `tests/test_body_ring.py` |
 | `footprint-area` (5) | `test_check5_` |
 | `storey-unknown`, `storey-twice`, `storey-height`, `storeys-stack` | `test_storey_` |
 | `wall-height`, `wall-taller`, a wall's height | `test_height_` |
@@ -836,5 +871,6 @@ every refusal, and stable ids.
 | roofs: what is held, and the adds (`RoofAdds`, a part of `BimModel`) | `bim/bimmodel/roof_elements.py`, `bim/bimmodel/roof_adds.py` |
 | roofs: slope areas, side lengths, totals | `bim/bimmodel/roof_quantities.py` |
 | rooms: the empty regions between walls; the floor check | `bim/bimmodel/regions.py`, `bim/bimmodel/floor_check.py` |
+| the ring by the walls' bodies (W1.398) | `bim/bimmodel/body_ring.py` |
 | plain geometry: distances, angles, crossings | `bim/bimmodel/geometry.py` |
 | the public names | `bim/bimmodel/__init__.py` |

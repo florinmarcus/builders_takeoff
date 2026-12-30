@@ -74,6 +74,9 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "no_rooms": ("We hold no room on this storey. Does it have any?", (C("nothing", "No, none", SETTLES), C("there", "Yes"))),
     "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
+    "ring_bodies": ("Do the outside walls go round the house as marked?", (C("yes", "Yes, all round", SETTLES), C("no", "No, one is missing, or is no outside wall"))),
+    "beside": ("Is this shut space outside the house, such as an open porch?", (C("out", "Yes, it is outside", SETTLES), C("in", "No, it is part of the house"))),
+    "rings_apart": ("Our two readings go round the house in different ways. Which one follows the plan?", (C("first", "The first", SETTLES), C("second", "The second", OTHER), C("neither", "Neither"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
     "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
@@ -136,7 +139,7 @@ def bare(words: str) -> str:
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "ring_bodies", "no_rooms", "wall_head", "wall_wait")                        # or of a storey
 
 
 AT = re.compile(r"(?<=\S) at -?\d+\.\d\d;-?\d+\.\d\d$")                               # the end of `held.tag_id`, where a tag stands twice

@@ -23,6 +23,7 @@ from bim.joblist.compare import (
     doors_apart,
     doorways_apart,
     pair_rooms,
+    rings_apart,
     same_shape,
 )
 from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
@@ -360,7 +361,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         d, c = _put(d, chosen, said)
         return d, c is not None and c.does == qs.OTHER
     lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pairs := pair_rooms(*(h.model for h in both)), put, lambda i: names[0][i][1] if i in names[0] else i,
-                                doorways_apart(*(h.model for h in both), pairs))
+                                doorways_apart(*(h.model for h in both), pairs), rings_apart(*(h.model for h in both), lambda i: li.called(both[0], both[0].model.rooms[i])))
     for x in seen:
         lines = _looked(both[0], names[0], lines, x, said)
     return Work(both, asks, said, tuple(seen), names, lines, rows, extra)

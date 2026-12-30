@@ -93,8 +93,8 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them |
-| Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
-| Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
+| Outside walls, length | along the middle of the closed ring; with a [ring by bodies](bim-model.md#a-ring-by-bodies), half way between outside and inside, assumed; with no ring, the walls added up |
+| Outside walls, round the outside | the ring moved out by half the thickness; with a ring by bodies, along the outer faces, assumed; with no ring, not measured |
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
@@ -207,6 +207,10 @@ Which questions, in what order, and what an answer does: [questions.md](question
 apart ([and by enough](questions.md#one-cause-one-question)), in one only, or in doubt in the second reading makes it a question. The list prints reading 1.
 **Doors are compared one by one**, never by how many: each with the one in its place, within 0.3 m. In one reading only, or with another tag, size or fire rating, is a
 doubt on that door.
+
+<a id="round-the-house"></a>
+**Round the house** (`compare.rings_apart`, W1.398, proposed). A ring that is shut and wrong looks as sure as a right one: a bay left out shuts too. So where both readings shut a storey and their outer lengths are over 1% apart, one question stands on both
+lines of the outside walls, names both lengths, and says where the two ways part: at which side of the plan, by which room, and how long each way is there. It takes the place of the plain "our readings differ" on those lines. One reading only: nothing tells, and the ring's own question stands alone.
 
 **The floor in the doorways** is asked about by itself only for what no question on a door explains (`compare.doorways_apart`, W1.327). An answered doubt on a door silences no other cause:
 

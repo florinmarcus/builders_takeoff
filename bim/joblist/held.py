@@ -242,7 +242,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     if low:
         _open_spaces(h, r, low, top)
     _printed(h, r, stacked)
-    if not m.close_storey(st).accepted:
+    if not _closed(h, st):
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
         h.note(st, "unfilled", said=f"The floor check did not run on the {st}: its outside walls do not close. So nothing shows that its rooms and walls fill it, and a room may be missing.")
     else:
@@ -252,6 +252,23 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r
+
+
+def _closed(h: Held, st: str) -> bool:
+    """The storey closed, by its walls' ends; else by their bodies, under a question (W1.398)."""
+    m = h.model
+    if m.close_storey(st).accepted:
+        return True
+    ring = m.ring_by_bodies(st)
+    if isinstance(ring, str):
+        return False
+    asked = h.note(st, "ring_bodies", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
+    if not m.close_storey(st, by_bodies=asked).accepted:
+        h.doubts.pop()
+        return False
+    for x in ring.beside:
+        h.note(st, "beside", f"{x.area:.1f} m2", about=x.walls, at=x.at)
+    return True
 
 
 def _texts(r: Reading) -> list[tuple[str, tuple[float, float]]]:

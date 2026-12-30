@@ -7,13 +7,16 @@ from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis, BimModel, Opening
 from bim.bimmodel import geometry as g
+from bim.bimmodel import quantities as qty
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
     A_DOOR,
     DOORS,
     DOORWAY,
+    OUTSIDE_WALL,
     PERIMETER,
     ROOM,
+    ROUND,
     Doubt,
     text,
 )
@@ -33,6 +36,9 @@ from bim.joblist.questions import DONT_KNOW, bare
 SAME = 0.02                               # of the first reading's quantity
 LEAST = {"m2": 0.05, "m": 0.05}           # and at least this much: 10 mm, as far as two walls may be off and still meet, on each side of a space (questions.md)
 DOOR_M = 0.3                              # two doors this near each other are one
+RING = 0.01                               # two readings' lengths round a storey further apart than this: asked (W1.398, a guess)
+RING_OFF_M, RING_LEAST_M, RING_STEP_M = 0.05, 0.3, 0.1        # they part where one lies this far off the other, for at least this long, looked at in such steps
+RING_NEAR_M, RING_PLACES = 0.5, 3         # two stretches as near as this are one place; so many places are named
 SHARED = 0.5                              # two outlines are one room when they share over this much of each
 
 
@@ -118,6 +124,90 @@ def _other_door(a: BimModel, x: Opening, b: BimModel, y: Opening | None) -> str:
                          *[f"has it in an {'outside' if other else 'inside'} wall"] * (a.walls[x.wall].external != other)])
 
 
+@dataclass(frozen=True)
+class RingsApart:
+    """The two readings' ways round one storey, too far apart to be both right."""
+    first: float
+    second: float
+    where: str
+    walls: tuple[str, ...]                # the first reading's, where they part
+    at: tuple[float, float]
+
+
+def rings_apart(a: BimModel, b: BimModel, called: Callable[[str], str] = str) -> dict[str, RingsApart]:
+    """By storey closed in both readings: their outer lengths where these are over 1% apart, and where the two ways part. A reading whose ring is shut and wrong
+    looks as sure as a right one; this is what tells (W1.398). `called`: a room's name."""
+    out = {}
+    for st in (st for st in a.storeys if a.is_closed(st) and st in b.storeys and b.is_closed(st)):
+        one, two = (qty.outer_girth(m, st).number for m in (a, b))
+        if one is None or two is None or abs(one - two) <= RING * one:
+            continue
+        ways = [qty.outer_outline(m, st) for m in (a, b)]
+        runs, others = _parting(ways[0], ways[1]), _parting(ways[1], ways[0])
+        places = []                                           # (first's length there, second's, a point)
+        for long, p in runs:
+            near = min(others, key=lambda x: math.dist(x[1], p), default=None)
+            if near and math.dist(near[1], p) <= max(long, near[0]) / 2 + RING_NEAR_M:
+                others.remove(near)
+                places.append((long, near[0], p))
+            else:
+                places.append((long, 0.0, p))
+        places = sorted([*places, *((0.0, long, p) for long, p in others)], key=lambda x: -abs(x[0] - x[1])) or [(0.0, 0.0, ways[0][0])]
+        ids = [i for *_, p in places for i in _wall_near(a, st, p)]
+
+        where = [f"at the {_part_of([q for w in ways for q in w], p)} of the plan{_beside(a, st, p, called)}: {x:.2f} m and {y:.2f} m" for x, y, p in places[:RING_PLACES]]
+        out[st] = RingsApart(one, two, f"The first goes {one:.2f} m round, the second {two:.2f} m. They part {'; '.join(where)}{', and at smaller places' if len(places) > RING_PLACES else ''}.", tuple(dict.fromkeys(ids)), places[0][2])
+    return out
+
+
+def _part_of(of: Sequence[tuple[float, float]], p: tuple[float, float]) -> str:
+    """Which part of the plan a place is in, by thirds."""
+    words = []
+    for k, names in ((1, ("bottom", "top")), (0, ("left", "right"))):
+        low, high = min(q[k] for q in of), max(q[k] for q in of)
+        words += [names[0]] * (p[k] < low + (high - low) / 3) + [names[1]] * (p[k] > high - (high - low) / 3)
+    return " ".join(words) or "middle"
+
+
+def _beside(m: BimModel, st: str, p: tuple[float, float], called: Callable[[str], str]) -> str:
+    """The nearest room with a name."""
+    rooms = [r for r in m.rooms.values() if r.storey == st and r.loops and r.names]
+    r = min(rooms, key=lambda r: min(g.distance_to_segment(p, (e.start, e.end)) for loop in r.loops for e in loop), default=None)
+    return f", by {called(r.id)}" if r else ""
+
+
+def _parting(way: Sequence[tuple[float, float]], other: Sequence[tuple[float, float]]) -> list[tuple[float, tuple[float, float]]]:
+    """The stretches of one way round that lie off the other: the length of each, and its middle point."""
+    steps = []
+    for p, q in zip(way, [*way[1:], way[0]], strict=True):
+        n = max(1, math.ceil(math.dist(p, q) / RING_STEP_M))
+        for k in range(n):
+            a, b = (tuple(u + (v - u) * (k + d) / n for u, v in zip(p, q, strict=True)) for d in (0, 1))
+            m = g.midpoint(a, b)
+            steps.append((math.dist(a, b), m, min(g.distance_to_segment(m, s) for s in zip(other, [*other[1:], other[0]], strict=True)) > RING_OFF_M))
+    if all(off for *_, off in steps):
+        return [(sum(d for d, *_ in steps), steps[0][1])]
+    first = next(n for n, (*_, off) in enumerate(steps) if not off)
+    out, run = [], []
+    for step in (*steps[first:], *steps[:first], (0.0, steps[first][1], False)):
+        if step[2]:
+            run.append(step)
+        elif run:
+            long, so_far = sum(d for d, *_ in run), 0.0
+            for d, m, _ in run:
+                so_far += d
+                if so_far >= long / 2:
+                    break
+            out.append((long, m))
+            run = []
+    return [x for x in out if x[0] > RING_LEAST_M]
+
+
+def _wall_near(m: BimModel, st: str, p: tuple[float, float]) -> tuple[str, ...]:
+    walls = [w for w in m.walls.values() if w.storey == st and w.external]
+    return (min(walls, key=lambda w: g.distance_to_segment(p, (w.start, w.end))).id,) if walls else ()
+
+
 def doorways_apart(a: BimModel, b: BimModel, pairs: Mapping[str, str]) -> dict[str, tuple[float, float]]:
     """By storey, the floor in the doorways as each reading has it, without what a question on a door explains (`doors_apart`): a door in one reading only, and
     the width of one whose width is asked about. What is left is the walls' thickness, or a hole read wider that nobody asks about at its door."""
@@ -157,10 +247,10 @@ def as_it_is(d: Doubt) -> tuple[Doubt, bool]:
 
 
 def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put: Callable[[Doubt], tuple[Doubt, bool]] = as_it_is,
-            name: Callable[[str], str] = str, doorways: Mapping[str, tuple[float, float]] | None = None) -> tuple[list[Line], list[Row], list[Line]]:
+            name: Callable[[str], str] = str, doorways: Mapping[str, tuple[float, float]] | None = None, rings: Mapping[str, RingsApart] | None = None) -> tuple[list[Line], list[Row], list[Line]]:
     """The first reading's lines with all that speaks against them in the second; the rows compared; the second's lines the first lacks. `put`: the answer on
     a doubt, and whether it chose the second reading's number; `name`: a room's lasting name;
-    `doorways`: what `doorways_apart` found.
+    `doorways`: what `doorways_apart` found; `rings`: what `rings_apart` found: one question for both lengths of the outside walls.
     Doors get no doubt here for being apart: `doors_apart` has put it on each door before."""
     ours, theirs = _sizes(keyed(one)), _sizes(keyed(two, lambda r: rooms.get(r, f"other {r}")))
     rows = [Row(x, theirs.get(k[:3]), ours[k[:3]], (doorways or {}).get(x.storey) if x.item == DOORWAY else None) for k, x in keyed(one).items()]
@@ -169,8 +259,9 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     decided: list[Row] = []
     differ: list[tuple[Row, Doubt]] = []
     for r in sorted(rows, key=lambda r: r.line.what == TOTAL):        # a total last: what an answer decided in its rooms is no difference of its own
+        ring = (rings or {}).get(r.line.storey) if r.line.item in (OUTSIDE_WALL, ROUND) and r.other else None
         x, where = r.line, name(r.line.room) if r.line.room else f"{r.line.item}, {r.line.what}"
-        d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
+        d, second = put(Doubt("rings_apart", x.storey, text("rings_apart", ring.where), ring.walls, found=_found(r), place=f"rings_apart|{x.storey}", at=ring.at)) if ring else put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
             x.item not in DOORS and (not r.agrees or r.slight)) else (None, False)
         if d and (not r.slight or d.answer not in ("", DONT_KNOW.words)) and not (x.what == TOTAL and _rest_agrees(r, decided)):       # a slight one is not asked about; an answer to it holds
             if second and (r.other is None or x.what == TOTAL):
@@ -262,4 +353,4 @@ def changed(before: Sequence[Line], after: Sequence[Line], rooms: dict[str, str]
     return out + [(x, None) for x in was.values()]
 
 
-__all__ = ["Row", "changed", "compare", "differ_place", "doors_apart", "doorways_apart", "only_second", "pair_rooms", "same_shape"]
+__all__ = ["Row", "changed", "compare", "differ_place", "doors_apart", "doorways_apart", "only_second", "pair_rooms", "rings_apart", "same_shape"]

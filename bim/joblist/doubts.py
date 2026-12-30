@@ -71,6 +71,9 @@ KINDS = {
                   warns="The floor and ceiling totals of a storey are in doubt."),
     # the walls
     "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND)),
+    "ring_bodies": K("The outside walls touch all round the house, but not end to end, so the length round it is measured along their faces, and assumed. Do they go round the house as marked?", (OUTSIDE_WALL, ROUND)),
+    "beside": K("A shut space stands beside the house, such as an open porch. We take it as outside, and the walls round it alone are in no length. Is it outside? It holds {}.", (OUTSIDE_WALL, ROUND), ROOM),
+    "rings_apart": K("Our two readings of the outside walls are more than 1% apart round the house. Which follows the plan? {}", (OUTSIDE_WALL, ROUND)),
     "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
