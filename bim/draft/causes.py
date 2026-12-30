@@ -26,7 +26,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
     "space": "about {0} m2 between walls is in no room", "unfilled": "rooms and walls are not shown to fill the storey",
     "no_ring": "the outside walls do not all meet", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
-    "wall_wait": "some inside walls wait for a height", "wall_side": "a height on one side of a wall only", "wall_door": "a door taller than the ceiling beside its wall", "outside_top": "where the outside walls stop at the top is assumed", "outside_wait": "some outside walls wait for a height", "outside_windows": "windows are not looked for, so not taken off",
+    "wall_wait": "some inside walls wait for a height", "wall_side": "a height on one side of a wall only", "wall_two": "an inside wall beside two ceiling heights or a slope", "wall_door": "a door taller than the ceiling beside its wall", "outside_top": "where the outside walls stop at the top is assumed", "outside_wait": "some outside walls wait for a height", "outside_windows": "windows are not looked for, so not taken off",
     "inside_wall_lost": "a wall was found and could not be held", "outside_wall_lost": "an outside wall was found and could not be held",
     "reader": "our reading was not sure here",
     "door": "a door to check: {0}", "schedule": "sizes the door schedule leaves in doubt", "way": "an open way to check: {0}", "no_width": "the width of a door was not read",

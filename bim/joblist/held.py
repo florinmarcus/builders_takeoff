@@ -363,7 +363,8 @@ def _region(x: dict) -> str:
 def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.Height | None, none: Value, tallest: float) -> tuple[dict[str, tuple[Value, tuple[Source, ...]]], str, dict[tuple[str, str], list[str]]]:
     """The height of each inside wall of the reading with its sheets, the kind of question the storey's raise, and the walls with a question of their own, by its kind and words.
     Their own where a sheet prints it; else that of the listed rooms on its two sides, assumed, where they have one and are flat; or of one side, where nothing is
-    known of the other (ADR 0164); else none. With no listed room on either side: that of all the storey's. Such a wall goes up to the head of a taller door printed in it
+    known of the other (ADR 0164); or the highest flat ceiling beside it, where two heights or a slope stand there (ADR 0188); else none. With no listed room on either
+    side: that of all the storey's, where it is one. Such a wall goes up to the head of a taller door printed in it
     (ADR 0177), and has none where that is over the storey, `tallest`."""
     walls, sides = [i for i, w in r.answers["walls"].items() if not w["external"]], {}
     if own and own.number:
@@ -376,9 +377,11 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
     for d in (d for d in r.doors["doors"] if (r.storey, d["id"]) not in h.without):
         doors.setdefault(d["wall"], []).append(d)
     lifted: dict[str, str] = {}                               # a wall with a door taller than its ceiling: that door, in words
+    least: dict[str, str] = {}                                # a wall beside two heights or a slope, with a flat height: what stands there, in words
     out: dict[str, tuple[float, tuple[Source, ...], str] | None] = {}
     for i, w in ((i, r.answers["walls"][i]) for i in walls):
-        beside = [(e["face"], *room) for room in rooms for loop in room[0]["loops"] for e in loop if (e["kind"], e["id"]) == ("wall", i)] or [(None, *room) for room in rooms]
+        touch = [(e["face"], *room) for room in rooms for loop in room[0]["loops"] for e in loop if (e["kind"], e["id"]) == ("wall", i)]
+        beside = touch or [(None, *room) for room in rooms]
         known, blank, flat = [x for x in beside if x[3]], [x for x in beside if not x[3]], all(x[2] for x in beside)
         heights = {y.number for *_, y in known}
         out[i], one = None, next(iter(heights)) if flat and len(heights) == 1 else None
@@ -386,21 +389,28 @@ def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.He
             whole = {x[0] for x in known} - {x[0] for x in blank}
             other = any(word not in (*FLAT, "none") or n not in (None, one) for x in beside for word, n in _parts(r, h.asks, highs, x[1]))
             one = one if whole and not other else None
+        tops = sorted({y.number for *_, level, y in known if level}) if touch else []
+        if mixed := bool(tops) and (len(tops) > 1 or not flat):   # it closes each of those rooms, so it goes up to the highest at least
+            one = tops[-1]
         door, head = max(((x, _door_head(x, one)) for x in doors.get(i, ())), key=lambda x: x[1], default=(None, 0.0)) if one else (None, 0.0)
         if head:
             over = head > tallest + rules.EPS
             then = f", and higher than the storey, {tallest:.3f} m: the wall has no area yet" if over else ": the wall goes up to the door for now"
-            lifted[i] = f"door {door['mark'] or 'with no tag'}, {head:.3f} m, under a ceiling of {one:.3f} m{' read on one side only' if blank else ''}{then}"
+            lifted[i] = f"door {door['mark'] or 'with no tag'}, {head:.3f} m, under a ceiling of {one:.3f} m{', the highest beside it' if mixed else ' read on one side only' if blank else ''}{then}"
             one = None if over else head
         if one:
-            words = f"{pl.wall_group(_thick(w))}, between {_called(blank)} with no height, and {_called(known)}, {one:.3f} m" if blank and not head else ""
+            words = f"{pl.wall_group(_thick(w))}, between {_called(blank)} with no height, and {_called(known)}, {one:.3f} m" if blank and not head and not mixed else ""
             out[i] = one, tuple(dict.fromkeys(y.source for *_, y in known)), words
             if words:
                 sides.setdefault(("wall_side", words), []).append(i)
+            if mixed and not head:
+                least[i] = f"{pl.wall_group(_thick(w))}, beside {' and '.join(f'{x:.3f}' for x in tops)} m{'' if flat else ' and a slope'}, up to {one:.3f} m"
     kind = "wall_head" if all(out.values()) else "wall_wait"
     q = h.question(text(kind), r.storey)
     if lifted:                                                # one question a storey, whatever the number of doors
         sides["wall_door", "; ".join(lifted.values())] = list(lifted)
+    if least:
+        sides["wall_two", "; ".join(dict.fromkeys(least.values()))] = list(least)
     own_q = {i: h.question(text(*of), r.storey) for of, on in sides.items() for i in on}
     return {i: (Value(x[0], Basis.ASSUMED, own_q.get(i, q)), x[1]) if x else (Value(None, Basis.MISSING, own_q.get(i, q)), ()) for i, x in out.items()}, kind, sides
 

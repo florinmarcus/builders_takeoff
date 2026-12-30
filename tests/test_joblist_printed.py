@@ -70,12 +70,12 @@ def test_a_house_goes_from_the_steps_file_to_its_wall_lines():
     assert x.basis is Basis.BY_EYE and not x.clear and "2.700 m high, from floor to floor, read by code" in x.how      # the levels were never scored
 
 
-def test_a_ceiling_that_slopes_goes_on_its_line_and_its_walls_wait():
+def test_a_ceiling_that_slopes_goes_on_its_line_and_the_wall_beside_it_up_to_the_flat_one():
     held = one(ground(heights=[h(2.4, "Kitchen", "Dining Room", "Utility")], sloping=["Garage"]))
     assert held.model.rooms[next(i for i, r in held.model.rooms.items() if r.names == ("Garage",))].ceiling == "sloping or stepped"
     x = get(li.lines(held), G, li.CEILING, "Garage")
     assert x.basis is Basis.ASSUMED and any("not flat" in q for q in x.questions) and any("two looks" in s.how for s in x.sources)
-    assert (li.ROOM_WALLS, "Garage") not in areas(held) and areas(held)[li.WALL_GROSS, BAND] == pytest.approx(4.1 * 2.4)       # the 6.0 m wall beside the garage waits
+    assert (li.ROOM_WALLS, "Garage") not in areas(held) and areas(held)[li.WALL_GROSS, BAND] == pytest.approx(10.1 * 2.4)      # the 6.0 m wall beside the garage goes up to the kitchen's, at least (W1.399)
 
 
 def test_each_height_keeps_its_sheet_its_page_and_its_basis():
