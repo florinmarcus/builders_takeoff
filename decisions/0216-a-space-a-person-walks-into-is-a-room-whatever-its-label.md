@@ -9,7 +9,7 @@ The AI gives each space one label. A landing with a stair in it may be labelled 
 
 ## Decision
 
-1. The label is kept, and code decides. A space labelled a stair, a void or a lift is a room when a room's name is printed in it; or, but for a lift, when no name is printed, a door swings on it and over 1 m2 of it lies beside the drawn stair.
+1. The label is kept, and code decides. A space labelled a stair, a void or a lift is a room when a room's name is printed in it; or, but for a lift, when no name is printed, and no word that says there is no floor, a door swings on it and over 1 m2 of it lies beside the drawn stair.
 2. It is assumed and asked about, always.
 3. The drawn stair is what the stairs step found, and it comes off the floor by the rule every room has ([ADR 0169](0169-a-stair-comes-off-the-floor-it-is-drawn-on-assumed-and-asked.md)). No second finder runs.
 4. Where the drawn stair is not known, the door says nothing and the space stays out, named.

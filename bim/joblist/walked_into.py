@@ -3,6 +3,7 @@ stair or a void"). The label is kept; the printed name, the door and the drawn f
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable, Sequence
 
 from bim.bimmodel import geometry as g
@@ -15,25 +16,29 @@ LABELS = ("stair", "void", "lift")        # what the AI may call it; a shaft sta
 CLEAR_M2 = 1.0                            # more of the space than this beside its drawn flight: a person can stand there
 IN_WALL_M = 0.3                           # the middle of a wall of 600 mm, the thickest new one, is this far from its room
 
+NO_FLOOR = re.compile(r"\b(?:voids?|lifts?|shafts?|light[- ]?wells?)\b|\bopen (?:to|over)\b", re.IGNORECASE)          # printed in a space with no name: the sheet says it, so a door does not overrule it
 
-def with_rooms(rooms: dict[str, dict], doors: Iterable[dict], stairs: Sequence[Seen] | None, scrap: float) -> dict[str, dict]:
+
+def with_rooms(rooms: dict[str, dict], doors: Iterable[dict], stairs: Sequence[Seen] | None, texts: Sequence[tuple[str, Pt]], scrap: float) -> dict[str, dict]:
     """The reading's rooms, each such space held as a room with a ceiling not said, and `walked`: its label and what says so. `doors`: the inside doors read. `stairs`:
-    what the stairs step found; None: it did not run. Under `scrap` m2 it is no room."""
+    what the stairs step found; None: it did not run. `texts`: those printed that are in no name, each with its place. Under `scrap` m2 it is no room."""
     swings = [tuple(d["at"]) for d in doors if d.get("how") == "swing"]
     out = {}
     for i, x in rooms.items():
-        why = _why(x, swings, stairs) if x["ceiling"] == "none" and x["is"] in LABELS and x["outline_m2"] >= scrap else ""
+        why = _why(x, swings, stairs, texts) if x["ceiling"] == "none" and x["is"] in LABELS and x["outline_m2"] >= scrap else ""
         out[i] = {**x, "ceiling": "not said", "walked": (x["is"], why)} if why else x
     return out
 
 
-def _why(x: dict, swings: Sequence[Pt], stairs: Sequence[Seen] | None) -> str:
+def _why(x: dict, swings: Sequence[Pt], stairs: Sequence[Seen] | None, texts: Sequence[tuple[str, Pt]]) -> str:
     """What says that a person walks into this space; empty: nothing does. A lift has a door of its own, so there only the name tells."""
     if name := next((n for n in x["names"] if not names_no_room(n)), None):
         return f'"{name}" is printed in it'
     if x["names"] or x["is"] == "lift" or stairs is None or not any(_beside(at, x) for at in swings):
         return ""
     space = [[tuple(e["from"]) for e in loop] for loop in x["loops"]]
+    if any(NO_FLOOR.search(t) and g.point_in(p, space) for t, p in texts):
+        return ""
     flights = [f for s in stairs if s.is_stair and g.shared_area(space, f := [list(s.outline)]) > UNDER_M2]
     if x["is"] == "stair" and not flights:
         return ""                                             # the flight was not found, so what is beside it is not known

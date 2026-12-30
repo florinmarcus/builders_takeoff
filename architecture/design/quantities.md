@@ -160,7 +160,7 @@ flowchart TD
     s["a space of 0.25 m2 or more,<br/>labelled stair, void or lift"] --> n{"a name printed in it that is<br/>not an opening's, a shaft's<br/>or the stair's own?"}
     n -- yes --> room["a room of the list, assumed, with<br/>one question: is there floor all over it?"]
     n -- "only their own" --> stay
-    n -- "no name at all" --> d{"not a lift, a door swings on it,<br/>and over 1 m2 of it is<br/>beside the drawn stair?"}
+    n -- "no name at all" --> d{"not a lift, no word there says void,<br/>shaft or open to below, a door<br/>swings on it, and over 1 m2 of it is<br/>beside the drawn stair?"}
     d -- yes --> room
     d -- "no, or not known" --> stay["as before: on no line,<br/>and said to be left out"]
     room --> f["a stair drawn in it comes off<br/>its floor once, as in any room"]
@@ -168,7 +168,7 @@ flowchart TD
 
 - **What a room's name is** (`room_names.names_no_room`). The last word known decides: "Lift lobby", "Stair hall" and "Riser cupboard" are rooms; "Plant riser", "Stair core" and "Lift shaft" are none. What stands under or over it is another space: "Void over hall" is a void, "Store under stairs" a store. A room said to be below or above is on another floor: "Dining below" is written on the void over it. "Area" says nothing: "Void area" is a void.
   Of two names, "Landing / void", one that is a room's is enough. A part with no word known says nothing beside another: "Lift 1 & 2", "M&E riser". With none known at all it may be a room's, but for a number, a code, or a word that never is one ("Flat roof"). The words are data, `no_floor` in `room_words.json`.
-- **The door** is found by its place in a wall of the space, not by the room numbers saved with it. An open way is no door here, nor is a door an answer took off.
+- **The door** is found by its place in a wall of the space, not by the room numbers saved with it. An open way is no door here, nor is a door an answer took off. A door does not overrule the sheet: where void, lift, shaft, light well or "open to" is printed in a space with no name, it stays out. The stair's own words (stairs, up, risers) leave it to the drawn stair.
 - **The drawn stair** is what the [stairs step](bim-reader-job.md#stairs) found (`Reading.stairs`), sure or not. In a space labelled a stair where it found none, or where it did not run, what is beside it is not known: the space stays out. A void with none in it is clear all over, where the step ran.
 - **What comes off** goes by [the rule for any room](#stair-opening): a stair we are sure of, once. One we are not sure of stays in, asked: over and asked is better than under. So a landing whose stair fills over three quarters of it is listed whole (P1145).
 - **The question** (`walked`) names the label and the sign. The word of that same label printed in the space asks nothing more; another one does: "Void" on a landing labelled a stair.

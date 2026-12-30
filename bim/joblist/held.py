@@ -228,7 +228,7 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
 
 def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, tallest: float) -> Reading:
     st, m = r.storey, h.model
-    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], [d for d in r.doors["doors"] if (st, d["id"]) not in h.without], r.stairs, SCRAP_M2)})
+    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], [d for d in r.doors["doors"] if (st, d["id"]) not in h.without], r.stairs, _texts(r), SCRAP_M2)})
     _one_room_a_name(r, h.asks)
     highs, own = _heights(h, r)
     r = _drops(r, h.asks, highs)
