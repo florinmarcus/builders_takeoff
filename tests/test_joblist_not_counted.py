@@ -52,7 +52,7 @@ def gaps(draft):
 
 @pytest.mark.parametrize(("names", "called", "why"), [
     ((), "a space with no name read, 30.00 m2", "no word is printed there. It may be a hall, a landing or a room with floor."),
-    (("Hall",), "Hall, 30.00 m2", 'only "Hall" is printed there. It may be a hall'),
+    (("Riser",), "Riser, 30.00 m2", 'only "Riser" is printed there. It may be a hall'),
     (("Stairs",), "Stairs, 30.00 m2", 'the sheet prints "Stairs" there.')])
 def test_a_space_taken_for_a_stair_is_named_with_its_floor_its_size_and_why_and_the_totals_are_in_doubt(names, called, why):
     got = drafted(read(as_stair(d.upper(), names=names)))

@@ -55,6 +55,7 @@ KINDS = {
     "no_stair": K("No stair was found on this storey, and nothing shows where it is, so none is taken off these areas. Which room is it in?", adds=ROOM),
     "lift_in": K("A lift is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "void_in": K("A void is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
+    "walked": K("Our reading took this space for a {}, with no floor. We count it as a room, as {}. Is there floor all over it, but for a stair that another question says is off?", ROOM),
     "hole_lost": K("The sheet prints {} where we hold no room. How much floor and ceiling should come off for it?", ROOM),
     "floor_hole": K("Not taken off the floor: {}", (FLOOR, PERIMETER), warns="A hole in a floor is still in our numbers, so the totals are too high."),
     "open_above": K("The floor above may be open over this space, for a stair, a lift or a void, and nothing is taken off this ceiling for it. How much is open?", (CEILING,)),
