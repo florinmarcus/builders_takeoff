@@ -260,6 +260,19 @@ def test_two_readings_with_the_door_one_way_and_the_other_have_the_same_door():
     assert any("Our second reading found a door here with no wall held" in x.text for x in run(with_alone(), one).both[0].doubts)
 
 
+@pytest.mark.parametrize("turned", [False, True])
+def test_no_door_there_takes_it_out_of_both_readings_when_one_has_it_in_a_wall(turned):
+    lone_here = alone(at=(5.05, 4.0), shut=[[4.65, 4.0], [5.45, 4.0]])
+    both = (with_alone(lone_here), with_alone(inside=(IN_WALL, {**d.door(2, "P", (5.05, 4.0)), "mark": None, "doubts": ["no swing is drawn and no tag stands by it"]})))
+    both = both[::-1] if turned else both
+    base = run(*both)
+    place, = {x.place for x in base.both[0].doubts if x.kind in ("lone_door", "door") and any(i in base.both[0].model.lone_doors or base.both[0].model.openings[i].offset.number > 2 for i in x.about if i[0] == "O")}
+    out = run(*both, said={place: "no"})
+    for h_ in out.both:
+        assert not h_.model.lone_doors and len(h_.model.openings) == 1
+    assert not [x.text for x in out.both[0].doubts if x.kind.endswith("door_lost")]
+
+
 def test_a_saved_run_from_before_reads_as_it_did():
     got = h.hold(read(doors=d.doors(IN_WALL)))
     assert not got.model.lone_doors and [x.quantity for x in li.lines(got) if x.storey == G and x.item == li.INSIDE_DOOR] == [1]
