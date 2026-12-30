@@ -281,7 +281,8 @@ flowchart TD
 | none printed | `height_none` | how high? Where one is assumed: is it as high as we took it? |
 | levels not sure (no room) | `level_unsure` | does a sheet print them? Where the outside walls are asked about already, that question says it instead |
 
-- **One question a cause** for the house; its places are the rooms, those with the same words together. A room the step asks about twice, as an open space of two names, has one.
+- **One question a cause** for the house, and its places are the rooms: ten rooms with no height printed are one question with ten places. Rooms of one cause and one reason have the same words, so a line names them once. **Each place answers for its own room**;
+  the page offers "same answer here and in the next places". A room the step asks about twice, as an open space of two names, is one place.
 - **It is not asked under the storey's one question as well** ([below](#no-height-one-question)). That is for what no other question names.
 - **What it reaches**: the walls of that room, and the inside and outside walls that go by its height. The next room keeps its own state. Where no wall area is listed at all, it stands on the room's floor line, so that it is still asked.
 - **An assumed height is never better than assumed** until its question is answered; then the line is "read by eye", never clear. A space with a sure and an assumed name of one height is assumed.
@@ -302,7 +303,7 @@ flowchart TD
 ```
 
 - **Every room and wall that waits is named**: the rooms, the inside walls, and the outside walls where the storey has no height at all. Where it has some, `wall_wait` asks about the inside walls. `outside_wait` only says which outside walls wait, and asks nothing (P900).
-- **A storey with no height at all asks once.** What the heights step calls "not printed" goes into this question. One with numbers to pick from (`height_unsure`, `height_two`, `height_parts`) stays its own; if such questions hold every room, the first of them names the walls too.
+- **A storey with no height at all asks once.** What the heights step calls "not printed" goes into this question. One with numbers to pick from (`height_unsure`, `height_two`, `height_parts`) stays its own; if such questions hold every room, each names the walls beside its room too, and the first of them a wall beside none.
 - **It stands on** the length lines of the walls, which stay as sure as they were, and on every area that has a number there. "Not measured" says beside which rooms the inside walls stand, in metres.
 - **A storey with no room held** is asked too, but takes no number: there is no room to give it to. The same where every room has its height and only outside walls wait, as under a sloping ceiling.
 

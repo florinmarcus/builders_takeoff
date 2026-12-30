@@ -231,21 +231,21 @@ class _Rooms:
         return out
 
     def _ask(self, asked: Mapping[str, Mapping[Asked, tuple[At, ...]]]) -> dict[str, str]:
-        """One question a room, by its first cause; the rooms with the same of them together. Its words, by room."""
-        by: dict[tuple[Asked, ...], tuple[list[str], list[At]]] = {}
-        for i, of in asked.items():
-            if i not in self.by_hand:
-                on = by.setdefault(tuple(of), ([], []))
-                on[0].append(i)
-                on[1].extend(a for rooms in of.values() for a in rooms)
+        """One place a room, under one question a cause; rooms of one cause and one reason have the same words, which name the parts of a space only where one of them
+        is not like the others. The words, by room."""
         out: dict[str, str] = {}
-        for of, (rooms, called) in by.items():
-            kind = WORDS[of[0].cause][0]
-            each = [(q, [a for a in called if a in q.rooms]) for q in of]
-            words = ". ".join(_words(q, on) for q, on in each)
-            self.said.append(Said(kind, f"{words}. What is it?", tuple(rooms), f"{_all(called)}|{'; '.join(q.says for q in of)}"))
-            out |= dict.fromkeys(rooms, self.said[-1].words)
+        for i, of in asked.items():
+            if i in self.by_hand:
+                continue
+            (q, rooms), *more = of.items()
+            alone = not more and len(rooms) >= len(self.names[i])
+            out[i] = ". ".join(_words(x, () if alone else on) for x, on in of.items()) + ". What is it?"
+            self.said.append(Said(WORDS[q.cause][0], out[i], (i,), f"{'+'.join(map(_lasting, dict.fromkeys(a for on in of.values() for a in on)))}|{'; '.join(x.says for x in of)}"))
         return out
+
+
+def _lasting(a: At) -> str:
+    return _called(a) + (f" at {a.place[0]:.2f};{a.place[1]:.2f}" if a.place else "")
 
 
 def _called(a: At) -> str:
@@ -257,7 +257,7 @@ def _all(rooms: Sequence[At]) -> str:
 
 
 def _words(q: Asked, rooms: Sequence[At]) -> str:
-    return WORDS[q.cause][1].format(_all(rooms)) + (f": {q.says}" if q.says else "")
+    return WORDS[q.cause][1].format(_all(rooms) if rooms else "this room") + (f": {q.says}" if q.says else "")
 
 
 __all__ = ["Asked", "At", "Joined", "Said", "Storey", "join", "storeys", "two_levels"]

@@ -96,7 +96,11 @@ def test_a_question_with_numbers_to_pick_from_stays_and_the_walls_go_with_the_ot
     held = hd.hold(reading(ground(asked=[Asked(NOT_SURE, ("Garage",), "2.4 or 2.5")])))
     assert sorted(k for k, _ in said(held, "height_unsure", "level")) == ["height_unsure", "level"] and named(held) == waits(held)
     alone = hd.hold(reading(ground(asked=[Asked(NOT_SURE, ALL_G, "2.4 or 2.5")])))
-    assert [k for k, _ in said(alone, "height_unsure", "level")] == ["height_unsure"] and named(alone) == waits(alone)      # every room is in it: so are the walls
+    assert {k for k, _ in said(alone, "height_unsure", "level")} == {"height_unsure"} and named(alone) == waits(alone)      # every room is in it: so are the walls
+    m = alone.model                                           # each wall in the places of the rooms beside it, and in no other
+    for x in (x for x in alone.doubts if x.kind == "height_unsure"):
+        room, = (i for i in x.about if i in m.rooms)
+        assert {i for i in x.about if i in m.walls} == {e.id for loop in m.rooms[room].loops for e in loop if e.kind == "wall"}
     assert [q.id for q in run(reading(ground(asked=[Asked(NOT_SURE, ALL_G, "2.4 or 2.5")]))).open].count("height_unsure") == 1
 
 
@@ -146,4 +150,4 @@ def test_on_floors_drawn_at_random_nothing_waits_that_no_question_names(seed):
 
 def test_an_assumed_height_of_the_step_is_still_its_own_question():
     held = hd.hold(reading(ground(assumed=[h(2.4, *ALL_G, basis=Basis.ASSUMED)], asked=[Asked(NOT_PRINTED, ALL_G, "taken")])))
-    assert [k for k, _ in said(held, "height_none", "level")] == ["height_none"] and not waits(held)
+    assert {k for k, _ in said(held, "height_none", "level")} == {"height_none"} and not waits(held)
