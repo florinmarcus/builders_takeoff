@@ -1312,6 +1312,23 @@ Reading 1 / reading 2; houses not named do not change. Net is too many less too 
 
 **What it does not show.** Fresh houses: none. P-010's loft is not read, so its two doors stay missed. How often the AI's words differ from one look to the next was not measured.
 
+<a id="result-of-the-door-in-front"></a>
+## Result of the sides at the door's ends (W1.402)
+
+30 Dec 2026. **Verdict: better on one known house; nothing else moves; not proven on fresh ones.** Seen on three pairs, on two sheets of known houses, before the rule was written. Brief [W1.402](../../requirements/briefs/W1.402.md); [design](../design/bim-reader-job.md#a-door-with-no-wall).
+
+The doors step ran before and after on the saved readings, with the AI's saved words: 46 floors, two readings of 10 known and 13 open planning floors.
+
+| | Before | After |
+|---|---|---|
+| Doors asked about as in front of an opening (both readings) | 6 | 4 |
+| Doors held by themselves (both readings) | 5 | 7 |
+| Floors with any other difference | | 0 |
+
+The one door that moves is F-012's store pair, 2.63 m across the utility: held at its place in both readings, assumed, with its question. The two pairs that do hang in front are asked about as before.
+
+**In the count:** not scored yet. The tester counts F-012's doors afresh, net and gross.
+
 <a id="result-of-the-stairs-mended"></a>
 ## Result of the stairs after the second mend (W1.345)
 

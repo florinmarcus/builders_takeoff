@@ -51,7 +51,7 @@ def lone(found: Sequence[Swing], drawn: Sequence[Line], walls: Sequence[Host], s
 
 
 def in_front(d: Drawn, held: Mapping[str, tuple[str, Line]], walls: Sequence[Host], drawn: Sequence[Line]) -> tuple[str, float] | None:
-    """The opening we hold that this door hangs in front of, the passage between them closed at both sides, and how far off its wall's middle line.
+    """The opening we hold that this door hangs in front of, the passage between them closed at both ends of its shut leaf, and how far off its wall's middle line.
     `held`: the id of each opening's wall, and the opening along it. Of two, the nearer."""
     by, got = {w.id: w for w in walls}, []
     for i, (wall, hole) in held.items():
@@ -65,8 +65,8 @@ def in_front(d: Drawn, held: Mapping[str, tuple[str, Line]], walls: Sequence[Hos
         if g.angle_between_deg(d.shut, w.axis) > IN_LINE_DEG or abs(far) <= half + BESIDE_M:
             continue
         leaf, gap = [sorted(g.dot(g.sub(p, a), along) for p in x) for x in (d.shut, hole)]
-        lo, hi, wide = max(leaf[0], gap[0]), min(leaf[1], gap[1]), [leaf[1] - leaf[0], gap[1] - gap[0]]
-        if hi - lo < min(wide) / 2:
+        lo, hi = max(leaf[0], gap[0]), min(leaf[1], gap[1])
+        if hi - lo < min(leaf[1] - leaf[0], gap[1] - gap[0]) / 2:
             continue
         at = (a[0] + along[0] * (lo + hi) / 2, a[1] + along[1] * (lo + hi) / 2)
         if any(o.id != wall and g.crossing_point((at, (at[0] + off[0] * far, at[1] + off[1] * far)), o.axis) for o in walls):
@@ -74,8 +74,7 @@ def in_front(d: Drawn, held: Mapping[str, tuple[str, Line]], walls: Sequence[Hos
         lines = [((g.dot(g.sub(p, a), along), g.dot(g.sub(p, a), off)), (g.dot(g.sub(q, a), along), g.dot(g.sub(q, a), off))) for p, q in drawn if g.length((p, q)) > 0
                  and abs(g.angle_between_deg((p, q), w.axis) - 90) <= IN_LINE_DEG]
         way = math.copysign(1, far)
-        if all(_closed([sorted((p[1] * way, q[1] * way)) for p, q in lines if x0 <= (p[0] + q[0]) / 2 <= x1], half, abs(far))
-               for x0, x1 in ((min(leaf[0], gap[0]) - max(wide) / 2, lo + BESIDE_M), (hi - BESIDE_M, max(leaf[1], gap[1]) + max(wide) / 2))):
+        if all(_closed([sorted((p[1] * way, q[1] * way)) for p, q in lines if abs((p[0] + q[0]) / 2 - end) <= BESIDE_M], half, abs(far)) for end in leaf):
             got.append((i, abs(far)))
     return min(got, key=lambda x: x[1], default=None)
 

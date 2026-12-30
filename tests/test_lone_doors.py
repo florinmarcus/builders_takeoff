@@ -111,8 +111,24 @@ def test_across_a_corridor_with_open_sides_it_is_another_door():
     assert faces([*PAIR, *sides(0.95, 2.65, 0.0, 0.4)]) is None                         # half the way
 
 
-def test_in_a_small_lobby_a_door_at_each_end_is_asked_about():
-    assert faces([*swing(1.4, 1.2), *sides(0.95, 2.45, 0.0, 1.2)], ((1.3, -0.05), (2.1, -0.05)), y=1.2)[0] == "K1"
+def test_a_lobby_wider_than_its_doors_holds_both_doors():
+    assert faces([*swing(1.4, 1.2), *sides(0.95, 2.45, 0.0, 1.2)], ((1.3, -0.05), (2.1, -0.05)), y=1.2) is None
+
+
+def test_a_lobby_as_wide_as_its_door_is_asked_about():
+    assert faces([*swing(1.4, 1.2), *sides(1.35, 2.25, 0.0, 1.2)], ((1.3, -0.05), (2.1, -0.05)), y=1.2)[0] == "K1"
+
+
+@pytest.mark.parametrize(("off", "front"), [(0.08, True), (0.11, True), (0.14, False), (0.24, False)])
+def test_the_sides_stand_at_the_ends_of_the_leaf_or_it_is_another_door(off, front):
+    assert (faces([*PAIR, *sides(1 - off, 2.6 + off)]) is not None) == front
+    assert (faces([*PAIR, *sides(0.95, 2.6 + off)]) is not None) == front              # one side is enough to part them
+
+
+def test_a_pair_across_a_room_lined_with_units_is_another_door():
+    """Units 0.6 m deep at both sides, their ends and a wall's face well off the leaves."""
+    units = [((x, 0.1 + 0.6 * n), (x, 0.7 + 0.6 * n)) for x in (0.7, 3.0) for n in range(5)]
+    assert faces([*swing(1, 2.6), *swing(2.6, 2.6, way=-1), *units, *sides(0.4, 3.3, 0.0, 2.6)], y=2.6) is None
 
 
 def test_two_doors_side_by_side_are_two():
