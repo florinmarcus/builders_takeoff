@@ -281,7 +281,8 @@ flowchart TD
 | none printed | `height_none` | how high? Where one is assumed: is it as high as we took it? |
 | levels not sure (no room) | `level_unsure` | does a sheet print them? Where the outside walls are asked about already, that question says it instead |
 
-- **One question a cause** for the house; its places are the rooms, those with the same words together. A room the step asks about twice, as an open space of two names, has one.
+- **One question a cause** for the house, and its places are the rooms: ten rooms with no height printed are one question with ten places. Rooms of one cause and one reason have the same words, so a line names them once. **Each place answers for its own room**;
+  the page offers "same answer here and in the next places". A room the step asks about twice, as an open space of two names, is one place.
 - **It is not asked under "what heights does this storey have?" as well.** That stays for rooms nobody said anything of.
 - **What it reaches**: the walls of that room, and the inside and outside walls that go by its height. The next room keeps its own state. Where no wall area is listed at all, it stands on the room's floor line, so that it is still asked.
 - **An assumed height is never better than assumed** until its question is answered; then the line is "read by eye", never clear. A space with a sure and an assumed name of one height is assumed.

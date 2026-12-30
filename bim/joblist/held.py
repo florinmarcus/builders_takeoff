@@ -248,13 +248,16 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
             h.note(st, "outside_top", f"About {long:.1f} m of them are taken to stop at the ceiling. {low_why}.", about=short)
     _rooms(h, r, highs, none)
     asked = set()                                             # the rooms whose height the heights step asks about
+    beside_wall: dict[str, set[str]] = {}                     # a wall beside no listed room goes by all of them
+    for i, wall in ((x.id, e.id) for x in m.rooms.values() if x.storey == st and is_listed(x) for loop in x.loops for e in loop if e.kind == "wall"):
+        beside_wall.setdefault(wall, set()).add(i)
     for x in code.said:
         on = [got for (s, k), got in h.ids.items() if s == st and got in m.rooms and set(x.rooms) & set(k.split("/")[0].split("+"))]
         if KINDS[x.kind].by_room or x.kind == "height_parts":
             asked |= set(on)
         if KINDS[x.kind].by_room:
             guess = {s for i in on if m.rooms[i].height.basis is Basis.ASSUMED for s in h.high[i]}
-            on += [i for i, w in m.walls.items() if w.storey == st and guess & set(h.high.get(i, ()))]
+            on += [i for i, w in m.walls.items() if w.storey == st and guess & set(h.high.get(i, ())) and ((near := beside_wall.get(i)) is None or near & set(on))]
         h.note(st, x.kind, about=on, said=x.words)
         h.doubts[-1] = replace(h.doubts[-1], place=x.place and f"{x.kind}|{st}|{x.place}")
     if r.printed.levels_unsure and not any(d.kind == "outside_top" and d.storey == st for d in h.doubts) and not any(h.tops[i] in (FROM_FLOOR, FROM_TOP) for i, w in m.walls.items() if i in h.tops and w.storey == st):
@@ -342,7 +345,7 @@ def _heights_again(a: dict, highs: dict[str, eye.Height]) -> dict[str, eye.Heigh
     for x in (x for x in a["rooms"].values() if "parts" in x):
         of = [highs.get(p["region"]) for p in x["parts"].values()] or [whole]
         if all(of) and len({y.number for y in of}) == 1:
-            out[_region(x)] = of[0]
+            out[_region(x)] = min(of, key=lambda y: (y.basis is not Basis.ASSUMED, y.basis is Basis.SAID))       # no better than its least sure part
     return out
 
 
