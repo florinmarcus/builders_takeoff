@@ -220,7 +220,7 @@ flowchart TD
 ## Read by eye from another sheet
 
 What a look at another sheet finds goes in through the validator as `Basis.BY_EYE`, with the sheet, page and what
-was seen. It is a known exception to principle 3. **Heights: allowed by Florin on any house**, each with its sheet and page ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **Floor levels on any house: decided by the manager, waiting for Florin**
+was seen. It is a known exception to principle 3. **Heights: allowed by Florin on any house**, each with its sheet and page ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **Floor levels, and heights from floor to floor, on any house: decided by the manager, waiting for Florin**
 ([ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)). **The rest (holes, bays, ceilings): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
 
 `Level`: a storey's floor level. `Rise`: its printed height from floor to floor. `Top`: [the outside walls' own height](#outside-wall-area). `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into

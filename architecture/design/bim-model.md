@@ -256,8 +256,9 @@ classDiagram
 - **Answers and what is read by eye** (W1.272). `BimModel.answer(question, words)` keeps the estimator's answer on its question: never who
   said it, and one answer a question (another: build again). A number with basis `said by the estimator` names a question that holds an answer, else
   `basis-unanswered`. `read by eye` is a look at a sheet that no code measured: its element's source says so.
-  It is a known exception to [principle 3](../ARCHITECTURE.md#principles). **For storey and room heights Florin allows it on any house**, each with its sheet, page and printed words
-  ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **All else read by eye is not approved**: on trial for the one F-007 list only
+  It is a known exception to [principle 3](../ARCHITECTURE.md#principles). **Heights: allowed by Florin on any house**, each with its sheet, page and printed words
+  ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **Floor levels, and heights from floor to floor, on any house: decided by the manager, waiting for Florin**
+  ([ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)). **The rest (holes, bays, ceilings): a trial for the F-007 list only, not approved**
   ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4). A room's ceiling may come from another
   sheet or from an answer: `RoomIn.ceiling_told` (basis, source, question). In a worked-out number the weakest basis wins: missing, assumed, read by eye,
   said, then calculated. Used by the list of a whole job (W1.281).
