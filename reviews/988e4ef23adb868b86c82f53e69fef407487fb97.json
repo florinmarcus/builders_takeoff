@@ -1,0 +1,70 @@
+{
+  "tree": "988e4ef23adb868b86c82f53e69fef407487fb97",
+  "head": "d77d4459ebaac0fe0a931a8c4c22793f47991280",
+  "base": "52e3456a6173a3d34eb8b77e6c755e68c902f19b",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T05:00:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.417.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/regions.py",
+        "bim/joblist/held.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/no_wall.py",
+        "bim/joblist/questions.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_lost_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 53.5,
+      "tokens": {
+        "input": 595079,
+        "output": 7453
+      },
+      "turns": 24
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0197-a-room-outlives-a-wall-that-is-not-held.md",
+        "requirements/briefs/W1.417.md",
+        "requirements/briefs/W1.425.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 147272,
+        "output": 4836
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 86.4,
+  "tokens": {
+    "input": 742351,
+    "output": 12289
+  }
+}
