@@ -23,6 +23,7 @@ from bim.reader.job.door_sheet import read_words_and_rules
 from bim.reader.job.opening_sheet import read_printed
 from bim.reader.job.opening_tags import tags_on
 from bim.reader.job.schedule_sheets import (
+    Bands,
     Page,
     Sheet,
     find,
@@ -30,6 +31,7 @@ from bim.reader.job.schedule_sheets import (
     one_of_each,
     read_found,
     read_sheet,
+    rest_of,
 )
 
 ROUND_MM = 30.0               # a tag of the plan is printed no further outside its box
@@ -66,7 +68,17 @@ def _good(file: str) -> list[Page]:
 def by_hand(more: Mapping) -> dict[str, list] | None:
     """The words and rules of every page a person listed, file by file, when nothing was searched for: they are read as before there was a search (W1.446), as one
     sheet. None where the finder's list is given: then its rules hold, for the sheets listed by hand too."""
-    return None if more.get("found") else {f: list(read_words_and_rules(Path(f))) for f in dict.fromkeys(more.get("schedules", []))}
+    if more.get("found"):
+        return None
+    out: dict[str, list] = {}
+    for f in dict.fromkeys(more.get("schedules", [])):
+        out[_named(f, out)] = list(read_words_and_rules(Path(f)))
+    return out
+
+
+def _named(file: str, had: Mapping) -> str:
+    """A file's name; its whole path where another file has that name."""
+    return Path(file).name if Path(file).name not in had else _whole(file)
 
 
 def _found(more: Mapping) -> dict:
@@ -74,28 +86,73 @@ def _found(more: Mapping) -> dict:
 
 
 def sheets_of(more: Mapping) -> list[Sheet]:
-    """The sheets listed by hand, then those found; the same sheet once."""
-    hand = [read_sheet(p) for f in dict.fromkeys(more.get("schedules", [])) for p in _good(f)]
-    copies: dict[str, dict[int, tuple[str, ...]]] = {}                    # by file and page: where else the same sheet is, as the finder says
-    for s in _found(more).get("sheets", []):
-        copies.setdefault(s["file"], {})[s["page"]] = tuple(s["copies"])
-    seen = {(s.file, s.page) for s in hand}
-    found = [replace(read_found(p), copies=of[p.number]) for f, of in copies.items() for p in pages_of(f, set(of)) if (f, p.number) not in seen]
-    return one_of_each(s for s in [*hand, *found] if s.rows)
+    """The sheets listed by hand, then those found, and the pages that only doubt a tag; the same sheet once."""
+    return one_of_each(s for s, _ in _sheets(more) if s.rows)
 
 
-def door_files(more: Mapping) -> dict[str, list]:
-    """The words and rules of each file with door schedules, by its name: those listed by hand, then those found that print anything new."""
+def besides(more: Mapping, bands: Bands) -> list[Sheet]:
+    """The same, for the inside doors: without the rows the door schedules' reader has read, wherever the same sheet is. `bands`: by file as listed, and page."""
+    bands = {(_whole(f), n): b for (f, n), b in bands.items()}
+    every = _sheets(more)
+    pages = {(_whole(p.file), p.number): p for _, p in every}
+    home = {(_whole(f), n): s for s in one_of_each(s for s, _ in every) for f, n in s.places}
+    out = []
+    for s, p in every:
+        of = [(_whole(f), n) for x in (s, home[_whole(s.file), s.page]) for f, n in x.places]
+        read = next((x for x in of if x in bands), None)                       # here first, else the copy that was read as a door schedule
+        if read:
+            p = pages.get(read) or next(iter(pages_of(read[0], {read[1]})), p)
+            rest = rest_of(p, bands[read])
+            s = replace(rest, rows={k: r for k, r in rest.rows.items() if k in s.rows})
+        out.append(s)
+    return one_of_each(s for s in out if s.rows)
+
+
+def _whole(file: str) -> str:
+    return str(Path(file).absolute())
+
+
+def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
+    out = [(read_sheet(p), p) for f in dict.fromkeys(more.get("schedules", [])) for p in _good(f)]
+    seen = {(_whole(p.file), p.number) for _, p in out}
+    for f in dict.fromkeys(p.file for _, p in out):
+        if gone := [str(p.number) for _, p in out if p.file == f and not (p.words or p.rules)]:
+            print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or prices, or lies in a quotation")
+    for kind in ("sheets", "doubted"):
+        listed: dict[str, dict[int, dict]] = {}
+        for x in _found(more).get(kind, []):
+            listed.setdefault(x["file"], {})[x["page"]] = x
+        for f, of in listed.items():
+            for p in pages_of(f, set(of)):
+                if (_whole(f), p.number) not in seen:
+                    s = replace(read_found(p), copies=tuple((c[0], c[1]) for c in of[p.number]["copies"]))
+                    if kind == "doubted":
+                        s = replace(s, rows={k: r for k, r in s.rows.items() if r.mark in of[p.number]["tags"]})
+                    out.append((s, p))
+    return out
+
+
+def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
+    """The words and rules of each file with door schedules, by its name: those listed by hand, then those found that print anything new; where each file is; and where
+    the rows stand in a file left out because it prints the same rows."""
     out: dict[str, list] = {}
+    where: dict[str, str] = {}
+    same: Bands = {}
     had = []
     hand = list(dict.fromkeys(more.get("schedules", [])))
     for f in dict.fromkeys([*hand, *_found(more).get("doors", [])]):
+        if _whole(f) in map(_whole, where.values()):
+            continue
         pages = [(p.words, p.rules) for p in _good(f)]
-        rows = ds.read_pages(pages)
+        taken: list[list[ds.Box]] = []
+        rows = ds.read_pages(pages, taken=taken)
         if f in hand or rows not in had:
-            out[Path(f).name if Path(f).name not in out else f] = pages
+            name = _named(f, out)
+            out[name], where[name] = pages, f
             had.append(rows)
-    return out
+        else:
+            same |= {(f, n): boxes for n, boxes in enumerate(taken, 1) if boxes}
+    return out, where, same
 
 
 def plan_tags(config: Path) -> set[str]:
@@ -120,6 +177,7 @@ def main(out: Path, floors: list[Path], files: list[str]) -> None:
     said = [*got.said(), *([f"{NEVER} names what is not there: {'; '.join(gone)}. Is the name right?"] if gone else []), *([f"not opened, as {NEVER} says: {'; '.join(shut)}"] if shut else []), *(f"the plan of {json.loads(Path(c).read_text())['storey']} prints no tag: a schedule of its openings cannot be told" for c, t in tags.items() if not t)]
     out.write_text(json.dumps({
         "sheets": [{"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.sheets],
+        "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.doubted],
         "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1))
     print("\n".join(said))
 

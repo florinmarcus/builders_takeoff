@@ -57,23 +57,23 @@ class _Table:
 
 
 def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None,
-               marks: list[tuple[str, ...]] | None = None, choose: bool = True) -> dict[str, Row]:
+               taken: list[list[Box]] | None = None, choose: bool = True) -> dict[str, Row]:
     """Every ruled table that is a door schedule on the pages of one file, in order: words and straight rules as displayed, mm, y down. The first
     table of a page goes on from the last of the page before when its columns stand at the same places and it says nothing else of itself: then
     the headings printed there hold for it too. `asked` is filled with each column whose heading names a leaf or a hole, a size, and words we do not know,
-    by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole". `marks` gets each page's marks: a page read alone may
-    give none, as the headings or the word "door" stand on the page before. `choose`: of two sizes that differ the smaller or the first is held, in doubt; false: none
+    by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole". `taken` gets, for each page, where the rows
+    read there stand: a page read alone may give none, as the headings or the word "door" stand on the page before. `choose`: of two sizes that differ the smaller or the first is held, in doubt; false: none
     is (W1.446, for the sheets the finder lists)."""
     rows: list[Row] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
-        had = len(rows)
+        at: list[Box] = []
         for n, t in enumerate(_tables(rules)):
-            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose)), key=lambda x: x[0])
+            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at)), key=lambda x: x[0])
         going = last[1]
-        if marks is not None:
-            marks.append(tuple(dict.fromkeys(r.mark for r in rows[had:])))
+        if taken is not None:
+            taken.append(at)
     return together(rows, choose)
 
 
@@ -234,8 +234,8 @@ def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
 
 
 def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None,
-          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None, choose: bool = True) -> _Going | None:
-    """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page. Several tables may
+          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None, choose: bool = True, taken: list[Box] | None = None) -> _Going | None:
+    """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page; `taken` gets where each stands. Several tables may
     stand one under the other in the same columns: a new heading, or a title between the rows, starts afresh. `before`: the last table before."""
     mine = [w for w in words if t.xs[0] - 1 <= _mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - HEAD_MM <= _mid(w)[1] <= t.ys[-1]]
     title = _lines([w for w in mine if _mid(w)[1] < t.ys[0]])
@@ -271,6 +271,8 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
                     other = other or "the row stands overleaf, and its mark or one above it is not written as those before"
                 forms |= frozenset() if on else {form}
                 rows.append(_row(cells, columns, mark, two_rows, [x for x in (told, other, unmarked) if x and x != "windows"], told == "windows", choose))
+                if taken is not None:
+                    taken.append((t.xs[0], ya, t.xs[-1], yb))
                 unmarked = ""
                 for cell, c in zip(cells, columns, strict=True):
                     if asked is not None and c.ask and _number_in(cell):
@@ -388,6 +390,9 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
         doubts.append("a printed size is wider than it is high: which side is which is not told")
     if windows and not leaves:
         doubts.append("the schedule holds windows too, and the row prints no leaf")
+    if not choose and not two and any(len({h for p in pairs if len(p) > n and (h := p[n][1]) is not None}) > 1 for n in range(2)):          # the same width, and another height
+        two = True
+        doubts.append("two columns print different sizes for one thing")
     if none := two and not choose:
         hole_w, hole_h, leaves = None, None, ()
     return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, next(iter(said - {"not told"}), "not told"), fire,

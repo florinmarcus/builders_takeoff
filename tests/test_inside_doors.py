@@ -657,6 +657,14 @@ def pair_row(head, width, hole=None):
     return read_schedule(*table(heads, [cells, ["D2", *cells[1:]]], wide=70))["D1"]
 
 
+def test_two_leaf_columns_that_differ_in_height_alone_hold_no_size_on_the_finders_list():
+    from bim.reader.job.door_schedule import read_pages
+    from tests.test_outside_openings import table
+    words, rules = table([["Door ref", "Leaf size", "Door leaf size"], ["D1", "826 x 2040", "826 x 1981"]])
+    row = read_pages([([*words, ("Door", (1, -4, 5, -2)), ("schedule", (6, -4, 14, -2))], rules)], choose=False)["D1"]
+    assert row.leaves == () and not row.chosen and "two columns" in row.unread
+
+
 @pytest.mark.parametrize("width", ["1480", "740"])
 def test_a_heading_that_does_not_say_one_leaf_or_both_is_a_question(width):
     s = printed_size(pair_row("Door Leaf Width", width), 2, None)

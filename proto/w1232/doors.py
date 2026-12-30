@@ -25,7 +25,7 @@ from label import units
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from find import around, tiles
 from near_look import look
-from schedules import by_hand, door_files, sheets_of
+from schedules import besides, by_hand, door_files
 from trace_walls import PROMPTS, ask, wrong
 
 from bim.bimmodel import (
@@ -65,7 +65,6 @@ from bim.reader.job.door_tags import (
 from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
 from bim.reader.job.lone_doors import COUNTED, in_front, lone
 from bim.reader.job.lone_doors import inside as on_plan
-from bim.reader.job.opening_tags import key
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.job.schedule_sheets import by_file, other_sizes, pick_door, read_doors
 from bim.reader.job.sheet_fit import fit
@@ -222,10 +221,11 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
 
     # the tags: on this sheet first, then on the others that line up with it
     listed = by_hand(more)                                   # none: the finder's list is given, and its rules hold
-    schedules, cards = (door_files(more), sheets_of(more)) if listed is None else ({Path(f).name: x for f, x in listed.items()}, [])
+    schedules, where, same = door_files(more) if listed is None else (listed, {}, {})
     kinds, column_calls = columns(schedules, new, model, saved, keep)
     calls += column_calls
-    by_name, own = read_doors(schedules, kinds, choose=listed is not None)
+    by_name, bands = read_doors(schedules, kinds, choose=listed is not None)
+    cards = besides(more, same | {(where[f], n): b for (f, n), b in bands.items()}) if listed is None else []
     printed, rows = by_file(by_name if listed is None else {"": together(r for x in by_name.values() for r in x.values())})
     x0, y0, x1, y1 = cfg["plan_box_mm"]
     tags = [Tag(t.mark, (t.at[0] * k, -t.at[1] * k), own=True) for t in tags_on(page.words, rows) if x0 <= t.at[0] <= x1 and y0 <= t.at[1] <= y1]
@@ -273,7 +273,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             s = printed_size(its, leaves, *wide)
         why = list(doubts(what, c.leaves, c.broken, mark, second_sheet=second, rooms=agree or "", size=s,
                           no_tag=given.doubts.get(i, "no tag stands by it" if rows else "")))
-        if its and (other := other_sizes(mark, its, cards, *wide, read=own.get(key(mark), ()))):
+        if its and (other := other_sizes(mark, its, cards, *wide)):
             why.append(other)
         ids = [m.ask(d, st, (i, c.wall)).id for d in why]
         start, end = c.hole or (c.start, c.end)

@@ -119,4 +119,3 @@ def test_a_card_s_doubt_goes_with_the_inside_door_it_is_of(cell, says):
     card = Sheet(card.file, 1, {"ID01": next(iter(card.rows.values()))})
     got = other_sizes("ID01", door(), [card], 0.83, None)
     assert (says in got and "cards.pdf, page 1" in got) if says else not got
-    assert not other_sizes("ID01", door(), [card], 0.83, None, read=["cards.pdf, page 1"])   # its own door schedule, read by the doors' reader already

@@ -115,7 +115,16 @@ def test_a_schedule_beside_a_table_of_rooms_is_taken_and_the_rooms_are_not():
 
 def test_the_same_sheet_in_a_joined_set_is_one_sheet_with_both_places():
     got = find([page(ONE), page(ONE, "set.pdf", 7)], {"Q01"})
-    assert names(got) == ["a.pdf, page 1"] and got.sheets[0].copies == ("set.pdf, page 7",)
+    assert names(got) == ["a.pdf, page 1"] and got.sheets[0].copies == (("set.pdf", 7),)
+
+
+@pytest.mark.parametrize(("rows", "says"), [([HEAD, ["Q-01", "TBC"]], "TBC"), ([HEAD, ["Q-01", "1110 by site"]], "not read"), ([[*HEAD, "Notes"], ["Q-01", "", "Existing"]], "")])
+def test_a_page_with_a_doubt_or_a_status_and_no_size_is_no_schedule_sheet_and_is_not_lost(rows, says):
+    got = find([page(ONE), page([*rows, ["Z-09", "TBC", *[""] * (len(rows[0]) - 2)]], "b.pdf")], {"Q01"})
+    assert names(got) == ["a.pdf, page 1"] and [(s.name, set(s.rows)) for s in got.doubted] == [("b.pdf, page 1", {"Q01"})]
+    assert any("b.pdf, page 1" in x and "Q-01" in x and "no size" in x for x in got.said())
+    size = pick("Q01", [*got.sheets, *got.doubted], (1.1, 1.12)).row
+    assert any("b.pdf" in d and says in d for d in size.doubts) if says else size.status == ("Existing",)
 
 
 def test_one_other_size_and_it_is_another_sheet():

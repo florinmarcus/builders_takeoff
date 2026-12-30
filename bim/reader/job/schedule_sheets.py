@@ -48,16 +48,20 @@ class Page:
 
 @dataclass(frozen=True)
 class Sheet:
-    """A page that prints sizes. `title`: "inside" or "outside", when a heading of it says which doors it is for. `copies`: the pages that print the same."""
+    """A page that prints sizes. `title`: "inside" or "outside", when a heading of it says which doors it is for. `copies`: the pages that print the same, by file and number."""
     file: str
     page: int
     rows: Mapping[str, Row]
     title: str = ""
-    copies: tuple[str, ...] = ()
+    copies: tuple[tuple[str, int], ...] = ()
 
     @property
     def name(self) -> str:
         return _at(self.file, self.page)
+
+    @property
+    def places(self) -> tuple[tuple[str, int], ...]:
+        return (self.file, self.page), *self.copies
 
 
 @dataclass(frozen=True)
@@ -67,6 +71,7 @@ class Found:
     not_ours: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = ()          # pages that print the same sizes, and their tags, none of them on a plan read
     priced: tuple[str, ...] = ()                                 # pages left out: they print a price, or lie in a quotation
     something_else: tuple[tuple[str, tuple[str, ...]], ...] = ()  # a page, and tags of ours that a table of rooms, finishes and such prints a size for there: not taken
+    doubted: tuple[Sheet, ...] = ()                              # no schedule sheet: a page that prints a doubt or a word of status for a tag of ours, and no size; its rows for our tags
     looked: int = 0
     no_words: int = 0
 
@@ -77,6 +82,7 @@ class Found:
         out = [f"{len(self.sheets)} schedule sheet{'' if len(self.sheets) == 1 else 's'} found on {pages}" if self.sheets else f"no schedule found on {pages}"]
         out += [f"{'; '.join(names)}: sizes for {', '.join(tags)}, and none of them is on a plan read: is it of something else, or is a plan missing?" for names, tags in self.not_ours]
         out += [f"{name}: a table of something else (rooms, finishes and such) prints sizes for {', '.join(tags)}: not taken; is that right?" for name, tags in self.something_else]
+        out += [f"{'; '.join(_at(*x) for x in s.places)}: no size for {', '.join(r.mark for r in s.rows.values())}, and a doubt or a word of status, which goes with the size" for s in self.doubted]
         return out + ([f"{len(self.priced)} page{'' if len(self.priced) == 1 else 's'} left out, for a price printed there or because of a quotation: {'; '.join(self.priced)}"] if self.priced else [])
 
 
@@ -131,7 +137,7 @@ def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
     """`tags`: the keys of the tags on every plan of the job. The pages of one file come one after the other, and only one file is held at a time."""
     sheets: list[Sheet] = []
     others: list[Sheet] = []
-    doors, priced, aside, looked, blind = [], [], [], 0, 0
+    doors, priced, aside, doubted, looked, blind = [], [], [], [], 0, 0
     for file, its in groupby(pages, key=lambda p: p.file):
         here = list(its)
         looked += len(here)
@@ -148,10 +154,12 @@ def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
                 sheets.append(s)
             elif sized:
                 others.append(replace(s, rows={k: r for k, r in s.rows.items() if _sized(r)}))
+            if s not in sheets and (said := {k: r for k, r in s.rows.items() if key(r.mark) in tags and (r.doubts or r.status)}):
+                doubted.append(replace(s, rows=said))
         if any(key(m) in tags for m in ds.read_pages((p.words, p.rules) for p in good)):
             doors.append(file)
-    not_ours = tuple(((s.name, *s.copies), tuple(r.mark for r in s.rows.values())) for s in one_of_each(others))
-    return Found(tuple(one_of_each(sheets)), tuple(doors), not_ours, tuple(priced), tuple(aside), looked, blind)
+    not_ours = tuple((tuple(_at(*x) for x in s.places), tuple(r.mark for r in s.rows.values())) for s in one_of_each(others))
+    return Found(tuple(one_of_each(sheets)), tuple(doors), not_ours, tuple(priced), tuple(aside), tuple(one_of_each(doubted)), looked, blind)
 
 
 def _at(file: str, number: int) -> str:
@@ -214,7 +222,7 @@ def one_of_each(sheets: Iterable[Sheet]) -> list[Sheet]:
     for s in sheets:
         same = frozenset((k, frozenset((x.of, x.width, x.height, x.known) for x in (*r.sizes, *r.aside)), r.doubts, r.status) for k, r in s.rows.items())
         old = out.get(same)
-        out[same] = s if old is None else replace(old, copies=(*old.copies, *([s.name] if s.name != old.name else []), *s.copies))
+        out[same] = s if old is None else replace(old, copies=tuple(x for x in dict.fromkeys((*old.places, *s.places)) if x != (old.file, old.page)))
     return list(out.values())
 
 
@@ -314,10 +322,10 @@ def _holds(r: ds.Row) -> bool:
     return bool(r.leaves) or r.hole_w is not None or r.hole_h is not None
 
 
-def other_sizes(mark: str, row: ds.Row, sheets: Iterable[Sheet], drawn: float | None, gap: float | None, read: Collection[str] = ()) -> str:
+def other_sizes(mark: str, row: ds.Row, sheets: Iterable[Sheet], drawn: float | None, gap: float | None) -> str:
     """The question when a card or a table that is no door schedule prints another size for this inside door, one that fits it as drawn too, or puts it in doubt.
-    "" when none does. A size that does not fit is another opening's: an outside door may have the same tag. `read`: the pages whose door schedule prints this
-    mark, by name: their doubts are in the row already."""
+    "" when none does. A size that does not fit is another opening's: an outside door may have the same tag. `sheets`: without the rows the door schedule's reader
+    has read (`rest_of`), whose doubts are in this row already."""
     least, most = (drawn, drawn + ROOM_M) if drawn is not None else (gap, gap) if gap is not None else (None, None)
     holes = [_Option("the door schedule", row.hole_w, row.hole_h)] if row.hole_w is not None or row.hole_h is not None else []
     own = [_Option("the door schedule", *x) for x in row.leaves]
@@ -329,7 +337,7 @@ def other_sizes(mark: str, row: ds.Row, sheets: Iterable[Sheet], drawn: float | 
         options = _options(s, r)
         fit = [o for o in options if o.width is None or least is None or least * (1 - OFF) <= o.width <= most * (1 + OFF)]
         out += [o.says() for o in fit if not _of_this_door(o, holes, own)]
-        if (fit or not options) and not {s.name, *s.copies} & set(read):
+        if fit or not options:
             doubts += unsure([(s.name, r)])
     if not out:
         return "; ".join(dict.fromkeys(doubts))
@@ -364,18 +372,24 @@ def by_file(files: Mapping[str, Mapping[str, ds.Row]]) -> tuple[dict[str, dict[s
     return out, every
 
 
-def read_doors(files: Mapping[str, Sequence[tuple[Sequence[ds.Word], Sequence[Line]]]], kinds: Mapping[str, Mapping[str, str]], choose: bool = False) -> tuple[dict[str, dict[str, ds.Row]], dict[str, set[str]]]:
-    """The door schedules of each file, and for each mark, by its key, the pages whose door schedule prints it: the cards' reader reads those pages too, and what
-    puts a size in doubt there is in the door's row already. `kinds`: what the AI said of each file's headings; `choose`: as in `read_pages`."""
+Bands = dict[tuple[str, int], list[ds.Box]]
+
+
+def read_doors(files: Mapping[str, Sequence[tuple[Sequence[ds.Word], Sequence[Line]]]], kinds: Mapping[str, Mapping[str, str]], choose: bool = False) -> tuple[dict[str, dict[str, ds.Row]], Bands]:
+    """The door schedules of each file; and by file and page, where the rows read there stand: the cards' reader reads those pages too (`rest_of`).
+    `kinds`: what the AI said of each file's headings; `choose`: as in `read_pages`."""
     out: dict[str, dict[str, ds.Row]] = {}
-    pages: dict[str, set[str]] = defaultdict(set)
+    bands: Bands = {}
     for f, its in files.items():
-        marks: list[tuple[str, ...]] = []
-        out[f] = ds.read_pages(its, kinds.get(f), marks=marks, choose=choose)
-        for n, here in enumerate(marks, 1):
-            for m in here:
-                pages[key(m)].add(_at(f, n))
-    return out, dict(pages)
+        taken: list[list[ds.Box]] = []
+        out[f] = ds.read_pages(its, kinds.get(f), taken=taken, choose=choose)
+        bands |= {(f, n): boxes for n, boxes in enumerate(taken, 1) if boxes}
+    return out, bands
+
+
+def rest_of(page: Page, boxes: Sequence[ds.Box]) -> Sheet:
+    """What a page prints besides the door schedule's rows that stand there: a card or another table may put a door's size in doubt on the same page."""
+    return read_found(_words_in(page, boxes, False))
 
 
 def _choose(mark: str, options: Sequence[_Option], drawn: tuple[float, float] | None, side: str) -> tuple[Sequence[_Option], str, str]:
@@ -418,4 +432,4 @@ def _best(options: Sequence[_Option]) -> _Option:
     return max(options, key=lambda o: (o.said is not None and o.said.of == HOLE, (o.width is not None) + (o.height is not None), o.said is not None and o.said.known))
 
 
-__all__ = ["Found", "Page", "Picked", "Sheet", "all_rows", "by_file", "find", "left_out", "one_of_each", "other_sizes", "pick", "pick_door", "read_doors", "read_found", "read_sheet"]
+__all__ = ["Found", "Page", "Picked", "Sheet", "all_rows", "by_file", "find", "left_out", "one_of_each", "other_sizes", "pick", "pick_door", "read_doors", "read_found", "read_sheet", "rest_of"]
