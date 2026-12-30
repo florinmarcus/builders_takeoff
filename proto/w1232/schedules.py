@@ -71,9 +71,17 @@ def by_hand(more: Mapping) -> dict[str, list] | None:
     if more.get("found"):
         return None
     out: dict[str, list] = {}
-    for f in dict.fromkeys(more.get("schedules", [])):
+    for f in _open(more):
         out[_named(f, out)] = list(read_words_and_rules(Path(f)))
     return out
+
+
+def _open(more: Mapping) -> list[str]:
+    """The files listed by hand, once, without those nobody may open: these are named."""
+    files = list(dict.fromkeys(more.get("schedules", [])))
+    for f in filter(closed, files):
+        print(f"{f}: not opened, as {NEVER} says")
+    return [f for f in files if not closed(f)]
 
 
 def _named(file: str, had: Mapping) -> str:
@@ -113,7 +121,7 @@ def _whole(file: str) -> str:
 
 
 def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
-    out = [(read_sheet(p), p) for f in dict.fromkeys(more.get("schedules", [])) for p in _good(f)]
+    out = [(read_sheet(p), p) for f in _open(more) for p in _good(f)]
     seen = {(_whole(p.file), p.number) for _, p in out}
     for f in dict.fromkeys(p.file for _, p in out):
         if gone := [str(p.number) for _, p in out if p.file == f and not (p.words or p.rules)]:

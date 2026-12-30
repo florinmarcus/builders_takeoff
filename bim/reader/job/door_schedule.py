@@ -393,9 +393,11 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
     if not choose and not two and any(len({h for p in pairs if len(p) > n and (h := p[n][1]) is not None}) > 1 for n in range(2)):          # the same width, and another height
         two = True
         doubts.append("two columns print different sizes for one thing")
+    told = said - {"not told"}
+    leaf_is = "not told" if len(told) > 1 and not choose else next(iter(told), "not told")
     if none := two and not choose:
         hole_w, hole_h, leaves = None, None, ()
-    return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, next(iter(said - {"not told"}), "not told"), fire,
+    return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, leaf_is, fire,
                "; ".join(dict.fromkeys(doubts)), tuple(dict.fromkeys(notes)), not none)
 
 

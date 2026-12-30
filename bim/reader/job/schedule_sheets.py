@@ -82,7 +82,7 @@ class Found:
         out = [f"{len(self.sheets)} schedule sheet{'' if len(self.sheets) == 1 else 's'} found on {pages}" if self.sheets else f"no schedule found on {pages}"]
         out += [f"{'; '.join(names)}: sizes for {', '.join(tags)}, and none of them is on a plan read: is it of something else, or is a plan missing?" for names, tags in self.not_ours]
         out += [f"{name}: a table of something else (rooms, finishes and such) prints sizes for {', '.join(tags)}: not taken; is that right?" for name, tags in self.something_else]
-        out += [f"{'; '.join(_at(*x) for x in s.places)}: no size for {', '.join(r.mark for r in s.rows.values())}, and a doubt or a word of status, which goes with the size" for s in self.doubted]
+        out += [f"{'; '.join(_at(*x) for x in s.places)}: no size we can read for {', '.join(r.mark for r in s.rows.values())}, and a doubt or a word of status, which goes with the size" for s in self.doubted]
         return out + ([f"{len(self.priced)} page{'' if len(self.priced) == 1 else 's'} left out, for a price printed there or because of a quotation: {'; '.join(self.priced)}"] if self.priced else [])
 
 
@@ -153,7 +153,7 @@ def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
                 sheets.append(s)
             elif sized:
                 others.append(replace(s, rows={k: r for k, r in s.rows.items() if _sized(r)}))
-            if s not in sheets and (said := {k: r for k, r in s.rows.items() if key(r.mark) in tags and (r.doubts or r.status)}):
+            if s not in sheets and (said := {k: r for k, r in s.rows.items() if key(r.mark) in tags and (r.status or unsure([(s.name, r)]))}):
                 doubted.append(replace(s, rows=said))
         if any(key(m) in tags for m in ds.read_pages((p.words, p.rules) for p in good)):
             doors.append(file)

@@ -128,6 +128,23 @@ def test_a_page_with_a_doubt_or_a_status_and_no_size_is_no_schedule_sheet_and_is
     assert any("b.pdf" in d and says in d for d in size.doubts) if says else size.status == ("Existing",)
 
 
+def test_a_page_that_prints_one_side_under_words_not_known_is_not_lost():
+    got = find([page(ONE), page([["Ref", "S.O. width nib"], ["Q-01", "1500"], ["Z-09", "900"]], "b.pdf")], {"Q01"})
+    assert names(got) == ["a.pdf, page 1"] and [set(s.rows) for s in got.doubted] == [{"Q01"}]
+    assert any("b.pdf" in d for d in pick("Q01", [*got.sheets, *got.doubted], (1.1, 1.12)).row.doubts)
+
+
+def test_a_file_nobody_may_open_is_not_read_from_a_list_by_hand_either(tmp_path, capsys):
+    pytest.importorskip("pymupdf")
+    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
+    from schedules import by_hand, sheets_of
+    (tmp_path / "shut.pdf").write_text("no pdf at all: to open it would fail")
+    (tmp_path / "never_open.txt").write_text("shut.pdf")
+    (tmp_path / "found.json").write_text("{}")
+    assert by_hand({"schedules": [str(tmp_path / "shut.pdf")]}) == {} and "shut.pdf" in capsys.readouterr().out
+    assert sheets_of({"schedules": [str(tmp_path / "shut.pdf")], "found": str(tmp_path / "found.json")}) == [] and "shut.pdf" in capsys.readouterr().out
+
+
 def test_one_other_size_and_it_is_another_sheet():
     assert len(find([page(ONE), page([HEAD, ["Q-01", "1110 x 2130"], ["Q-02", "900 x 1250"]], "b.pdf")], {"Q01"}).sheets) == 2
 

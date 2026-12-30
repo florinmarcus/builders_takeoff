@@ -25,7 +25,7 @@ from label import units
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from find import around, tiles
 from near_look import look
-from schedules import besides, by_hand, door_files
+from schedules import NEVER, besides, by_hand, closed, door_files
 from trace_walls import PROMPTS, ask, wrong
 
 from bim.bimmodel import (
@@ -235,6 +235,9 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     def labels(words, by):
         return [(t, ((b[0] + b[2]) / 2 * by, -(b[1] + b[3]) / 2 * by)) for t, b in words]
     for f in more.get("plans", []):
+        if closed(f):
+            fits.append({"ok": False, "why": f"not opened, as {NEVER} says", "tags": 0})
+            continue
         s, known = read_door_sheet(Path(f)), drawing_scale(f)
         by = known.scale
         on = [t for t in tags_on(s.words, rows) if t.mark not in here]
