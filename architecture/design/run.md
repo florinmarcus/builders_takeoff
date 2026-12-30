@@ -18,8 +18,10 @@ flowchart LR
 | Gate | A person sees | A person answers | With no answer |
 |---|---|---|---|
 | 1. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
-| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
+| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
+
+A file name too long for its page at gate 1 loses first the words that all of the job's files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
 
 ### What the picture of gate 2 may claim
 
@@ -35,7 +37,8 @@ flowchart TD
 ```
 
 - The question says the same as the picture (`scale_check`). By a scale bar, or by nothing: no printed size checks it.
-- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted".
+- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them. The draft does not name them yet (W1.461), so the question does not promise it.
+- **"The longest we could read"**, not "the longest": a longer size may be printed that no code read (W1.465).
 - **The words are those the answer takes.** The scale finder speaks of a settings file ("scale_sure"); the question says "sure". At gate 3 a question whose answer a floor plan cannot show says where to look, as for a flat ceiling the section.
 
 The estimator's check of the draft is not a gate of the run: the draft is the end of it, always a draft.

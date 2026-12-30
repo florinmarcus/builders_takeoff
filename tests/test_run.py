@@ -172,8 +172,12 @@ def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, mon
     """PyMuPDF is for one thread at a time. The scripts are left out: only what the run itself does with a PDF counts here."""
     import time
 
+    from bim.joblist.held import Reading
     from bim.run.gates import Floor, Page
     from proto.w1451 import steps
+    from tests import joblist_house as j
+    up = j.upper()
+    up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
     job, inside, most = Job(tmp_path, ("Ground floor", "First floor")), [], []
 
     def alone(real):
@@ -190,12 +194,13 @@ def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, mon
     monkeypatch.setattr(steps, "drawing_scale", alone(steps.drawing_scale))
     monkeypatch.setattr(steps.pictures, "longest", alone(steps.pictures.longest))
     monkeypatch.setattr(steps.Scripts, "_one", alone(steps.Scripts._one))
+    monkeypatch.setattr(steps.Scripts, "reading", alone(lambda self, f, at: Reading(f.name, up, j.doors(), 50, "P")))
     monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
     scripts = steps.Scripts(job.home / "in")
     floors = [Floor(n, Page(FILES[n], 1), tuple(h.BOX), "P", schedules=(Page("doors.pdf", 1),)) for n in job.floors]
     with ThreadPoolExecutor(2) as pool:
         got = list(pool.map(lambda f: scripts.read(f, tmp_path / f.name, lambda *a, **k: None), floors))
-    assert [x.scale for x in got] == [50, 50] and all(x.seen["printed_m"] == 8.6 for x in got)
+    assert [x.scale for x in got] == [50, 50] and all(x.seen["printed_m"] == 8.6 and x.seen["not_counted"] == ["Stairs, 30.00 m2"] for x in got)
     assert len(most) >= 10 and max(most) == 1
 
 
@@ -238,7 +243,7 @@ def test_a_notes_number_by_a_line_is_never_set_beside_what_we_measure(tmp_path, 
     assert got.scale == 50 and ("not checked by any dimension" in got.how) == (not sizes)
     seen = pictures.longest(tmp_path / "a.pdf", h.BOX, got.scale, got.how)
     if sizes:
-        assert (seen["printed_m"], seen["measured_m"]) == (8.6, pytest.approx(8.6, abs=0.01)) and "3 printed dimensions" in seen["scale_check"]
+        assert (seen["printed_m"], seen["measured_m"]) == (8.6, pytest.approx(8.6, abs=0.01)) and seen["scale_check"] == "The scale fits 3 printed dimensions; the longest we could read is marked."
     else:
         assert seen == {"printed_m": None, "measured_m": None, "line_mm": None, "scale_check": "No printed size checks this scale."}
 
@@ -287,9 +292,43 @@ def test_gate_1_keeps_a_long_file_name_over_its_own_page_and_gives_each_page_a_l
     for n in names:
         h.sheet(tmp_path / n, "Ground floor", ROOMS["Ground floor"], "D1")
     for n in names:
-        said = pictures._short("1. ", n, ", page 1: 420 x 297 mm")
-        assert pymupdf.get_text_length(said, "hebo", 9) <= pictures.WIDE and said.startswith("1. a very") and f"{n[-5:]}, page 1" in said
+        said = pictures._short("1. ", n, ", page 1: 420 x 297 mm", names)
+        assert pymupdf.get_text_length(said, "hebo", 9) <= pictures.WIDE and said.startswith("1. ") and f"{n[-5]}" in said.removesuffix(", page 1: 420 x 297 mm")[2:]
     (tmp_path / "gate1").mkdir()
     pictures.pages(tmp_path, [Page(n, 1) for n in names], tmp_path / "gate1" / "picture.png")
     each = sorted((tmp_path / "gate1" / "pages").glob("*.png"))
     assert [x.name for x in each] == ["01.png", "02.png"] and pymupdf.Pixmap(each[0]).width == pictures.PAGE
+
+
+# ---- the words of gates 1 and 2 (W1.465) --------------------------------------------------------------------------------------------------------
+
+def test_a_shortened_file_name_keeps_the_words_that_tell_two_sheets_apart():
+    from proto.w1451 import pictures
+    names = [f"24-0000 Application for a made up house, issued for planning, {state} {floor} floor plan, drawn for the applicant at the same address {n}.pdf"
+             for n, (state, floor) in enumerate(((s, f) for s in ("existing", "proposed") for f in ("ground", "first", "second")), 7000001)]
+    after = ", page 1: 420 x 297 mm"
+    said = [pictures._short("12. ", n, after, names) for n in names]
+    for n, x in zip(names, said, strict=True):
+        assert all(w in x for w in ("existing", "proposed", "ground", "first", "second") if w in n), x
+        assert pictures.pymupdf.get_text_length(x, "hebo", 9) <= pictures.WIDE
+    assert len(set(said)) == len(names)
+    assert pictures._short("1. ", "ground.pdf", after, ["ground.pdf", "first.pdf"]) == f"1. ground.pdf{after}"                    # it fits: nothing is cut
+
+
+def test_a_file_name_is_cut_to_its_page_whatever_it_is():
+    from proto.w1451 import pictures
+    for names in (["x" * 300 + ".pdf"], ["a plan of the house " * 12 + ".pdf"], ["w " * 150 + ".pdf", "w " * 150 + "w.pdf"]):
+        for n in names:
+            assert pictures.pymupdf.get_text_length(pictures._short("1. ", n, ", page 1: 420 x 297 mm", names), "hebo", 9) <= pictures.WIDE
+
+
+def test_the_spaces_that_are_not_counted_are_named_with_their_size():
+    from bim.joblist.held import Reading
+    from proto.w1451 import steps
+    from tests import joblist_house as j
+    up = j.upper()
+    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == []
+    up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
+    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
+    up["rooms"]["R1"]["names"] = []
+    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]

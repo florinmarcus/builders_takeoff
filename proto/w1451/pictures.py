@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from pathlib import Path
 
 import pymupdf
@@ -21,6 +21,7 @@ PT = 72 / 25.4
 RED, BLUE, GREEN, ORANGE, GREY = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0), (0.35, 0.35, 0.4)
 SIDE = 1400                               # points: the longest side of a plan's picture
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
+WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
 PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
@@ -77,7 +78,7 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
         here = pymupdf.Rect(x, y, x + r.width * zoom, y + r.height * zoom)
         page.insert_image(here, stream=png)
         page.draw_rect(here, color=(0.4, 0.4, 0.4), width=0.6)
-        page.insert_text((x, y - 14), _short(f"{n + 1}. ", p.file, f", page {p.page}: {r.width / PT:.0f} x {r.height / PT:.0f} mm"), fontname="hebo", fontsize=9)
+        page.insert_text((x, y - 14), _short(f"{n + 1}. ", p.file, f", page {p.page}: {r.width / PT:.0f} x {r.height / PT:.0f} mm", {q.file for q in of}), fontname="hebo", fontsize=9)
         for long, way in ((r.width / PT, 0), (r.height / PT, 1)):
             step = 50 if long <= 600 else 100
             for v in range(0, int(long) + 1, step):
@@ -94,16 +95,47 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
         _grid(folder / p.file, p.page - 1, r).save(each / f"{n:02}.png")
 
 
-def _short(before: str, name: str, after: str) -> str:
-    """A long file name loses its middle, so that it stays over its own page."""
-    def wide(x: str) -> float:
-        return pymupdf.get_text_length(before + x + after, "hebo", 9)
-    keep = len(name)
-    out = name
-    while wide(out) > WIDE and keep > 2:
+def _short(before: str, name: str, after: str, names: Collection[str]) -> str:
+    """A long file name, cut so that it stays over its own page. The words that all of the job's files (`names`) hold go first and together, then those that most of them hold: what is left tells two sheets apart.
+    No word goes that would leave only what another file's name holds too."""
+    def fits(x: str) -> bool:
+        return pymupdf.get_text_length(before + x + after, "hebo", 9) <= WIDE
+    at = list(WORD.finditer(name))
+    words, others = _words(name), [_words(x) for x in set(names) - {name}]
+    rivals = [x for x in others if not _in_order(words, x)]
+    kept, out = set(range(len(at))), name
+    shared = {i for i in kept if others and all(words[i] in x for x in others)}
+    one_by_one = sorted(kept - shared, key=lambda i: (-sum(words[i] in x for x in others), -len(words[i]), i))
+    for go in (shared, *({i} for i in one_by_one)):
+        if fits(out):
+            break
+        less = kept - go
+        if less and not any(_in_order([words[k] for k in sorted(less)], x) for x in rivals):
+            kept, out = less, _cut(name, at, less)
+    whole, keep = out, len(out)                               # one very long word, or many that all count: the middle goes
+    while not fits(out) and keep > 2:
         keep -= 1
-        out = f"{name[:(keep + 1) // 2]}...{name[len(name) - keep // 2:]}"
+        out = f"{whole[:(keep + 1) // 2]}...{whole[len(whole) - keep // 2:]}"
     return before + out + after
+
+
+def _words(name: str) -> list[str]:
+    return [x.casefold() for x in WORD.findall(name)]
+
+
+def _in_order(some: Sequence[str], of: Sequence[str]) -> bool:
+    """Whether `of` holds all these words, in this order."""
+    left = iter(of)
+    return all(x in left for x in some)
+
+
+def _cut(name: str, at: Sequence[re.Match], kept: set[int]) -> str:
+    """The name with only these of its words, and "..." where one or more went."""
+    out, end = "", 0
+    for n in sorted(kept):
+        out += (name[end:at[n].start()] if n == 0 or n - 1 in kept else "...") + at[n][0]
+        end = at[n].end()
+    return out + (name[end:] if len(at) - 1 in kept else "...")
 
 
 def _grid(pdf: Path, page: int, r: pymupdf.Rect) -> Sheet:
@@ -133,7 +165,7 @@ def longest(plan: Path, box: Sequence[float], scale: float, how: str) -> dict:
     _, axis, m = max(marks, key=lambda x: x[:2])
     off = m.text.centre[1 - axis]
     line = [[m.lo, off], [m.hi, off]] if axis == ACROSS else [[off, m.lo], [off, m.hi]]
-    return {"printed_m": m.metres, "measured_m": round((m.hi - m.lo) * scale / 1000, 3), "line_mm": line, "scale_check": f"The scale fits {by[1]}; the longest is marked."}
+    return {"printed_m": m.metres, "measured_m": round((m.hi - m.lo) * scale / 1000, 3), "line_mm": line, "scale_check": f"The scale fits {by[1]}; the longest we could read is marked."}
 
 
 def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path) -> None:

@@ -508,3 +508,10 @@ def test_the_draft_holds_every_line_of_the_list_worked_out_by_hand_and_no_other(
     order = {id(x): n for n, x in enumerate(hand)}
     mine = sorted((x.line for x in done.draft.lines), key=lambda x: next(order[id(y)] for y in hand if y.key == x.key))
     assert mine == [x for x in hand if x.item in work.kept(())] and len(mine) >= 15
+
+
+def test_gate_2_asks_with_the_spaces_it_leaves_out():
+    from bim.run.run import _right
+    assert _right([]) == "Is the scale right, and does the outline follow the walls?"
+    assert _right(["Stairs, 30.00 m2", "Void, 2.10 m2"]) == ('Is the scale right, and does the outline follow the walls? Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. '
+                                                             '"yes" goes on without them.')
