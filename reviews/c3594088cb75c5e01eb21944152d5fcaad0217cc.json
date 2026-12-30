@@ -1,0 +1,78 @@
+{
+  "tree": "c3594088cb75c5e01eb21944152d5fcaad0217cc",
+  "head": "86e196cd0910f725aedd9153682186e3ed000fbc",
+  "base": "7df7296a88914f303a85182dacc622879e1430aa",
+  "branch": "claude/bim-w1.335",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T23:46:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.374.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The main scale rule (#page-scale, the flowchart and its bullets) was not updated and no longer matches the code. It says 3 or more dimensions, or 2 long ones, give \"used: checked\". `drawing_scale` now first asks one question where the drawn box holds two scales (two titles, or two printed scales with 2 long lengths each), even if one scale has more lengths behind it. Where the box proves nothing, it also decides on the drawing's own extent. Someone reading only the main rule would build or expect the old behaviour.",
+      "fix": "In the #page-scale flowchart, add the two steps before the dimension decision, for a drawn box with nobody's answer: two scales lead to one question (scale_id); no proof in the box leads to deciding on the drawing's own extent. Or add one bullet there saying both, with a link to #drawings-extent."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/extent.py",
+        "bim/reader/job/level_finders/dimensions.py",
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 54.1,
+      "tokens": {
+        "input": 146649,
+        "output": 7246
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/rules-register.md",
+        "decisions/0172-the-scale-is-looked-for-as-far-as-the-drawing-reaches.md",
+        "proto/w1228/measure.py",
+        "proto/w1232/find.py",
+        "requirements/briefs/W1.374.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The main scale rule (#page-scale, the flowchart and its bullets) was not updated and no longer matches the code. It says 3 or more dimensions, or 2 long ones, give \"used: checked\". `drawing_scale` now first asks one question where the drawn box holds two scales (two titles, or two printed scales with 2 long lengths each), even if one scale has more lengths behind it. Where the box proves nothing, it also decides on the drawing's own extent. Someone reading only the main rule would build or expect the old behaviour.",
+          "fix": "In the #page-scale flowchart, add the two steps before the dimension decision, for a drawn box with nobody's answer: two scales lead to one question (scale_id); no proof in the box leads to deciding on the drawing's own extent. Or add one bullet there saying both, with a link to #drawings-extent."
+        }
+      ],
+      "seconds": 41.0,
+      "tokens": {
+        "input": 175555,
+        "output": 5777
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 95.2,
+  "tokens": {
+    "input": 322204,
+    "output": 13023
+  }
+}

@@ -236,7 +236,11 @@ paper) and `bim/reader/job/scale_check.py` (`drawing_scale`, `decide`).
 
 ```mermaid
 flowchart TD
-    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
+    v["voices: the scale by the drawing's title,<br/>else every scale on the sheet; the settings"] --> tw{"drawings of two scales<br/>in the box, and nobody<br/>has answered?"}
+    tw -- yes --> id
+    tw -- no --> ex["the box; where it proves nothing,<br/>the drawing's own extent"]
+    ex -. "two scales in the extent" .-> id
+    ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
     d -- "yes, against the voices" --> q["no scale: one question,<br/>naming both"]
     d -- no --> p{"a pasted picture?"}
@@ -255,6 +259,8 @@ flowchart TD
     o -- "scale_sure" --> g2["used: given, with all<br/>that speaks against it"]
 ```
 
+- **First, where to look** (W1.374): a box that holds drawings of two scales asks, though one of them has more dimensions. A box that proves nothing is looked past, to [the drawing's own extent](#drawings-extent); all below
+  then holds for that.
 - **Dimensions** come from the level finders' `dimension_marks`, in paper mm. **How many:** three or more, of two lengths or more, each within 1% of its line (or 0.15 mm), and at least twice as many as fit
   any other scale. One typed-over or rounded number does not count against the rest. All short by one same piece (arrow heads, up to 5 mm) still count.
   A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
@@ -317,6 +323,44 @@ ground one).
 **The same front half, once per floor plan.** Each floor plan box is a `Drawing`. Every finder runs on it, the
 resolver merges and ranks, the drawing expert labels every candidate by id, code measures, exactly as on one sheet.
 There is one drawing expert conversation for the job, so what it learns on the ground plan holds for the upper plans.
+
+<a id="drawings-extent"></a>
+### The drawing's own extent (built, W1.374)
+
+**Purpose:** a box drawn tight on the walls leaves out the dimensions, the title and the bar that prove the scale. So where the lines in the box prove none, the scale step looks at the whole drawing the
+box was drawn round. **Only the scale step does**: rooms, walls and texts are read in the person's box, as before (P731). Code: `bim/reader/job/extent.py`; asked by `drawing_scale`.
+
+```mermaid
+flowchart TD
+    box["the box a person drew"] --> p{"do its own lines prove a scale,<br/>or hold drawings of two?"}
+    p -- "a proof" --> use["decided on the box, as ever"]
+    p -- "two scales" --> ask["one question: which id?"]
+    p -- "neither" --> ink["the page's ink in cells of 1 mm,<br/>the sheet's frame left out"]
+    ink --> g["groups, by the white round them:<br/>gaps of 2 to 30 mm, each tried"]
+    g --> like{"the group most like the box:<br/>do they share over 40%?"}
+    like -- no --> use
+    like -- yes --> both["the group and the box together"]
+    both --> t{"drawings of two scales in it?"}
+    t -- yes --> ask
+    t -- no --> dec["decided on the extent;<br/>`looked` says which box it was"]
+```
+
+- **No gap is right for every sheet**, so all are tried and the person's box says which group is meant. Groups whose boxes overlap are also tried as one. The answer is never smaller than the person's box.
+- **Three lengths** inside the extent prove a scale as they do inside a box. **Two alone** must still run beside the person's box, one each way: an extent may reach into the next drawing.
+- **Two scales in one box ask**: two titles that give two scales on this page, or two printed scales with two long lengths each (2 m, 20 mm of paper). Short numbers fit another scale by chance and do not count.
+  It holds for the box a person drew too. Where a person has answered, their box is the drawing, and their answer stands as [above](#page-scale).
+- **Doors** are counted in the person's box, as before.
+- **Written down:** `DrawingScale.looked`, and `scale_looked_mm` in a reading's `found.json` and `measured.json`, paper mm.
+
+How often the extent holds the whole drawing (every printed length, 95% of its ink, at most 5% of a neighbour's), with the box drawn 0 to 25 mm too small on each side by chance: 55 of 59 known floor plans, 147 of 165 sections,
+elevations and roofs. Known drawings only. Where it falls short, a title or a loose edge is left out; two elevations and sections took a neighbour in. It takes 0.8 s at most, and only where the box proves nothing.
+
+**Result, 29 Dec 2026**, drawings all known, so it proves no new house: 255 drawings, 0 wrong and none lost; 1,120 boxes moved 5 to 20 mm (the door check left out), 0 wrong where the code before had 3, none lost, 1 more
+right. The four boxes of the blind test that were tried read 1:100; two of them were asked about before. **How it came about:** the first version lost two right plans of the 1,120, and let a neighbour's two lengths in on a drawn case. Both were
+mended by rules that stood already and name no house. The one who built it knew the four blind boxes.
+**On 29 plans of 13 houses**, looked up and scored by another session: 29 have the right scale (27 before), none is lost; P-010's second floor and P-017's ground floor are the two found. Their rooms were read again, the worse of two readings: over the 13 houses the
+floor area is 9.8% off gross and -0.6% net (11.6% and -2.4% before), P-010 15.9% and -10.0% (28.2% and -22.3%), P-017 0.3% and +0.3% (it had stopped). A mend on two known houses, no proof on new ones.
+
 
 ### Wall labels
 
@@ -949,7 +993,7 @@ flowchart TD
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
 - **A printed area that cannot be the space's (W1.337)** is not used as its area: one over **twice** the space (`PRINT_MOST`), since then more than half of what it
   measures lies somewhere else; or one that does not fit its space (5%) and fits all the floor's spaces together. The space is held as measured, assumed, with a question that gives both.
-- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. It is the floor's number, but only as assumed, with a question that says it is larger than the space
+- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. The floor's number is still our outline, assumed, with a question that gives both
   ([floor area](bim-model-inside.md#the-quantities)).
 - **The label of a home or a storey** names no room. The homes' areas are added up and compared with all the floor's spaces; more than 5% apart is one question, since a home may have more than one floor.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
@@ -1339,6 +1383,7 @@ flowchart LR
 
 - **The curve** (`doors.py`). Short lines joined end to end, all turning one way, on one circle 0.35 to 1.4 m in radius and open 50 to 200 degrees. A true curve is cut into short pieces first
   (`door_sheet.py`), so both are found alike. A part hidden by another leaf is bridged, up to 0.15 m.
+- **Looked up by place (W1.387).** The pieces that carry a curve on are looked for in the squares of 0.1 m its circle passes through, not among every line of the sheet; the dashes that carry on from a dash are worked out once. This changes the time only, never what is found.
 - **A curve drawn dashed (W1.260).** The dashes are joined first; then every test above applies, as for a whole curve.
   - A dash is a piece, or a few joined end to end, 6 to 300 mm long, free at both ends: no other line ends there.
   - The next dash is the nearest one ahead, within 0.15 m, in line with the last and on the circle of those before it. So a line that crosses, or a second swing, does not lead it astray.
