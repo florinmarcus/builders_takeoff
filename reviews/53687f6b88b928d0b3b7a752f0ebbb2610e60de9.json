@@ -1,0 +1,44 @@
+{
+  "tree": "53687f6b88b928d0b3b7a752f0ebbb2610e60de9",
+  "head": "041a900901c808d8d0cda0c7710e1f31abc14a50",
+  "base": "03abdfa95ca93d90b948440f96b72c2582989488",
+  "branch": "claude/pages-w1.439",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T08:31:32Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.439.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/testing.md",
+        "decisions/0209-what-counts-as-missing-or-wrong-in-a-score.md",
+        "requirements/briefs/W1.439.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.3,
+      "tokens": {
+        "input": 105830,
+        "output": 3301
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 26.3,
+  "tokens": {
+    "input": 105830,
+    "output": 3301
+  }
+}
