@@ -92,7 +92,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if not pages:
         raise Refused("there is no PDF page in the folder")
     first = home / "gate1"
-    gates.ask(first, {"gate": 1, "text": "Which page is which floor, and which of this work is yours?", "pages": [vars(p) for p in pages], "kinds of work": list(work.NAMES),
+    gates.ask(first, {"gate": 1, "text": "Which page is which floor, and which of this work is yours?", "pages": [{**vars(p), "larger": f"pages/{n:02}.png"} for n, p in enumerate(pages, 1)], "kinds of work": list(work.NAMES),
                       "covered by the run": [w.name for w in work.WORKS if w.items]}, steps.show_pages)
     if (got := gates.answered(first)) is None:
         return Stop(1, (first,))

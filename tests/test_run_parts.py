@@ -294,6 +294,14 @@ def ask_of(kind, item, quantity, room_m2, places=1):
     return SimpleNamespace(both=[SimpleNamespace(model=model)], lines=[SimpleNamespace(item=item, quantity=quantity, what="x")], open=[SimpleNamespace(id=kind, text=kind, spots=spots)])
 
 
+def test_a_doubt_is_put_in_words_a_person_can_act_on():
+    flat, wall = (ask_of(kind, li.FLOOR, 9, 9) for kind in ("ceiling", "reader"))
+    wall.open[0].spots[0].text = "R2 is 16.50 m2 between its walls and 18.20 m2 printed: a wall that is none, or in the wrong place?"
+    said = {x.question: x for x in money.doubts([flat, wall], work.kept(()))}
+    assert "This is a floor plan" in said["ceiling"].text and "look at the section" in said["ceiling"].text
+    assert said["reader"].says == ("R2 is 16.50 m2 between its walls and 18.20 m2 printed: we may have drawn a wall that is not there, or put one in the wrong place.",)
+
+
 def test_the_biggest_money_is_asked_first_and_a_small_doubt_never():
     items = work.kept(())
     works = [ask_of("open_plan", li.FLOOR, 90, 90), ask_of("joined", li.FLOOR, 10, 10), ask_of("side", li.FLOOR, 1, 1.5), ask_of("outside_wall_lost", li.CEILING, 1, 9), ask_of("ceiling", li.CEILING, 99, 40),

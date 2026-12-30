@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -10,15 +11,17 @@ import pymupdf
 from bim.joblist import held
 from bim.joblist import places as pl
 from bim.joblist.held import Reading
-from bim.reader.job.level_finders.dimensions import dimension_marks
-from bim.reader.job.level_finders.runs import ACROSS, UP
+from bim.reader.job import scale_check as finder
+from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.run.gates import Floor, Page
 from bim.run.money import Asked
 
 PT = 72 / 25.4
-RED, BLUE, GREEN, ORANGE = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0)
+RED, BLUE, GREEN, ORANGE, GREY = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0), (0.35, 0.35, 0.4)
 SIDE = 1400                               # points: the longest side of a plan's picture
+PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
+PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
 
@@ -26,9 +29,9 @@ MOST_PX = 6000
 class Sheet:
     """A plan's box as a picture to draw on, in paper mm of the sheet as it is shown."""
 
-    def __init__(self, pdf: Path, page: int, box: Sequence[float]) -> None:
+    def __init__(self, pdf: Path, page: int, box: Sequence[float], side: float = SIDE) -> None:
         self.box, (x0, y0, x1, y1) = box, [v * PT for v in box]
-        self.zoom = SIDE / max(x1 - x0, y1 - y0)
+        self.zoom = side / max(x1 - x0, y1 - y0)
         with pymupdf.open(pdf) as doc:
             here = pymupdf.Rect(x0, y0, x1, y1) & doc[page].rect                             # a box may go past the edge of the page
             pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=here)
@@ -74,7 +77,7 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
         here = pymupdf.Rect(x, y, x + r.width * zoom, y + r.height * zoom)
         page.insert_image(here, stream=png)
         page.draw_rect(here, color=(0.4, 0.4, 0.4), width=0.6)
-        page.insert_text((x, y - 14), f"{p.file}, page {p.page}: {r.width / PT:.0f} x {r.height / PT:.0f} mm", fontname="hebo", fontsize=9)
+        page.insert_text((x, y - 14), _short(f"{n + 1}. ", p.file, f", page {p.page}: {r.width / PT:.0f} x {r.height / PT:.0f} mm"), fontname="hebo", fontsize=9)
         for long, way in ((r.width / PT, 0), (r.height / PT, 1)):
             step = 50 if long <= 600 else 100
             for v in range(0, int(long) + 1, step):
@@ -84,18 +87,53 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
                 page.insert_text(a - ((21, -2) if way else (4, 6)), str(v), fontsize=6, color=BLUE)
     z = min(3.0, MOST_PX / max(page.rect.width, page.rect.height))
     page.get_pixmap(matrix=pymupdf.Matrix(z, z), alpha=False).save(to)
+    (each := to.parent / "pages").mkdir(exist_ok=True)
+    for old in each.glob("*.png"):
+        old.unlink()
+    for n, (p, r, *_) in enumerate(tiles, 1):
+        _grid(folder / p.file, p.page - 1, r).save(each / f"{n:02}.png")
 
 
-def longest(plan: Path, box: Sequence[float], scale: float) -> dict:
-    """The longest printed size of the drawing, in metres, and what we measure for it at this scale. Its line, in paper mm, for the picture."""
-    sheet = read_level_sheet(plan, 0, tuple(box), None, "")
-    marks = [(m.metres, axis, m) for axis in (ACROSS, UP) for m in dimension_marks(sheet, axis)]
+def _short(before: str, name: str, after: str) -> str:
+    """A long file name loses its middle, so that it stays over its own page."""
+    def wide(x: str) -> float:
+        return pymupdf.get_text_length(before + x + after, "hebo", 9)
+    keep = len(name)
+    out = name
+    while wide(out) > WIDE and keep > 2:
+        keep -= 1
+        out = f"{name[:(keep + 1) // 2]}...{name[len(name) - keep // 2:]}"
+    return before + out + after
+
+
+def _grid(pdf: Path, page: int, r: pymupdf.Rect) -> Sheet:
+    """One page large, with its mm of paper as a grid: a plan's box is read off it, left, top, right, bottom."""
+    wide, high = r.width / PT, r.height / PT
+    s = Sheet(pdf, page, (0, 0, wide, high), PAGE)
+    for way, long in enumerate((wide, high)):
+        for v in range(FINE, int(long) + 1, FINE):
+            a, b = ((v, 0), (v, high)) if way == 0 else ((0, v), (wide, v))
+            s.on.draw_line(s.at(*a), s.at(*b), color=BLUE, width=1.6 if v % LABEL == 0 else 0.6, stroke_opacity=0.5 if v % LABEL == 0 else 0.25)
+        for v in range(LABEL, int(long) + 1, LABEL):
+            for off in (0, *range(4 * LABEL + LABEL // 2, int((high, wide)[way]) + 1, 4 * LABEL)):              # again across the page, between two lines so that no two numbers meet
+                s.words(s.at(*((v, off) if way == 0 else (off, v))), f"{'xy'[way]} {v}", BLUE, 18)
+    return s
+
+
+def longest(plan: Path, box: Sequence[float], scale: float, how: str) -> dict:
+    """The longest printed size that the scale finder took as proof of this scale, in metres, what we measure for it, and its line in paper mm. `how`: the finder's own words.
+    Any other number by a line may be a note, a level or a step: it is never set beside a measurement of ours."""
+    none = {"printed_m": None, "measured_m": None, "line_mm": None}
+    if not (by := PROVED.search(how)):
+        return {**none, "scale_check": "No printed size checks this scale."}
+    near = finder._cut_to(read_level_sheet(plan, 0, None, None, ""), tuple(box))
+    marks = [(m.metres, axis, m) for of in finder._lengths(near) for axis, m in of if finder._fits(m, [scale])]
     if not marks:
-        return {"printed_m": None, "measured_m": None, "line_mm": None}
+        return {**none, "scale_check": f"The scale fits {by[1]}, but none of them can be marked here."}
     _, axis, m = max(marks, key=lambda x: x[:2])
     off = m.text.centre[1 - axis]
     line = [[m.lo, off], [m.hi, off]] if axis == ACROSS else [[off, m.lo], [off, m.hi]]
-    return {"printed_m": m.metres, "measured_m": round((m.hi - m.lo) * scale / 1000, 3), "line_mm": line}
+    return {"printed_m": m.metres, "measured_m": round((m.hi - m.lo) * scale / 1000, 3), "line_mm": line, "scale_check": f"The scale fits {by[1]}; the longest is marked."}
 
 
 def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path) -> None:
@@ -105,11 +143,11 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
         _outline(s, held.hold([reading]).model, f.name, reading.scale, fill=True)
         if seen.get("line_mm"):
             a, b = (s.at(*p) for p in seen["line_mm"])
-            s.on.draw_line(a, b, color=RED, width=3)
-            # below the line: the printed number itself must stay in sight
+            # the printed number itself must stay in sight: the line lets it through, and our words stand below
+            s.on.draw_line(a, b, color=RED, width=5, stroke_opacity=0.35)
             s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
         else:
-            s.words(s.at(*f.box_mm[:2]), "no printed size was found to check the scale by", RED)
+            s.words(s.at(*f.box_mm[:2]), seen["scale_check"], RED)
     s.save(to)
 
 
@@ -117,7 +155,10 @@ def _outline(s: Sheet, model, storey: str, scale: float, fill: bool) -> None:
     def at(p: Sequence[float]) -> pymupdf.Point:
         return s.at(p[0] * 1000 / scale, -p[1] * 1000 / scale)
     for r in (r for r in model.rooms.values() if r.storey == storey and fill):
-        s.shape([[at(p) for p in loop] for loop in r.points], GREEN)
+        listed = held.is_listed(r)
+        s.shape([[at(p) for p in loop] for loop in r.points], GREEN if listed else GREY, full=0.16 if listed else 0.4)
+        if not listed:
+            s.words(_middle(r, at), "not counted", GREY, 16)
     for w in (w for w in model.walls.values() if w.storey == storey):
         s.on.draw_line(at(w.start), at(w.end), color=BLUE if w.external else RED, width=3 if fill else 1.2, stroke_opacity=0.8)
 
