@@ -29,6 +29,7 @@ from trace_walls import PROMPTS, ask, wrong
 from bim.bimmodel import Basis, BimModel, OpeningIn, Source, StoreyIn, Value, WallIn
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.rules import UNEVEN
 from bim.reader.job.door_offer import (
     DOORS,
     OPEN,
@@ -67,10 +68,12 @@ def held_again(a: dict, st: str) -> tuple[BimModel, dict[str, str]]:
         "status": "the plan does not say whether a door is new or existing", "sill": "doors taken to stand on the floor",
         "head": "door height not printed", "frame": "a hole's height taken as its leaf's and 50 mm for the frame"}.items()}
     m.add_storey(StoreyIn(st, Value(None, Basis.MISSING, ask_["storey"]), Value(None, Basis.MISSING, ask_["storey"]), src))
+    causes = {x["id"]: x["cause"] for x in a.get("questions", ()) if x["cause"] != UNEVEN}       # an uneven wall the BIM model marks itself
     for i, w in a["walls"].items():
+        taken = causes.get(w.get("question"))                 # W1.356: a wall taken to run on through an opening
         r = m.add_wall(WallIn(storey=st, face_a=tuple(map(tuple, w["face_a"])), face_b=tuple(map(tuple, w["face_b"])), external=w["external"], source=src,
-                              basis=Basis.SCALED, status=w["status"] or "existing", height=Value(None, Basis.MISSING, ask_["wall"]), own_wall=True,
-                              type_question=ask_["wall"]))
+                              basis=Basis.ASSUMED if taken else Basis.SCALED, question=m.ask(taken, st, (i,)).id if taken else None, status=w["status"] or "existing", height=Value(None, Basis.MISSING, ask_["wall"]), own_wall=True,
+                              type_question=ask_["wall"], grid_step=w.get("grid_step_m")))
         if not r.accepted or r.id != i:
             raise SystemExit(f"wall {i} is not held as it was: {r}")
     return m, ask_

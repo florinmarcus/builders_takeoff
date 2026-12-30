@@ -31,7 +31,7 @@ flowchart LR
     bld --> walls[("6. bim.reader.write.write_walls<br/>walls.json + walls.ifc")]
 ```
 
-Code: `bim/reader/job/scale_check.py` (step 1; `bim/reader/scale.py` reads the printed scales), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
+Code: `bim/reader/job/scale_check.py` (step 1; `bim/reader/scale.py` reads the printed scales; the fall of a roof or a ramp, "1:100FALLS", is none; its proof reads lengths written "10.5m" too), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
 (step 6).
 
 Reading a whole job (every floor plan, elevation, section and schedule; parts, heights, openings) is designed, not
@@ -708,7 +708,7 @@ What it says:
   close by; a wall end does not.
 - **Openings split the wall** (F-008): an existing wall drawn as two thin lines with an insulation pattern is found
   only between windows; the pieces are numbered one by one. A clean wall with windows already joins into one wall
-  (pieces on the same faces merge), so the real cause is not reproduced yet (parking lot P233).
+  (pieces on the same faces merge), so the real cause is not reproduced yet (parking lot P631).
 - Also seen, not part of this trace: F-007 reads the first-floor plan (the pages stage is not built); F-013 has no
   scale.
 
@@ -736,7 +736,7 @@ the kerb outside the building. The drawing habit behind each loss, read on the s
 | two plans on one sheet, their walls lined up | the resolver merges both plans' walls into one band: measured wrong (accepted, but across both plans) | F-007 | `second_plan`: **red** |
 | a kerb or site line outside the building | the outer ring goes round the kerb: the kerb is offered and accepted, the wall falls inside | F-008 | `site_line`: **red** in the hatch style |
 | a floor or material pattern of short dashes | noise that pushes the ring out | F-008 | `floor_pattern`: fixed (W1.173); one corner pair left (expected fail) |
-| openings splitting the wall into pieces whose faces differ (P233) | offered as pieces, refused or not closing | F-008 | a clean wall with windows passes: **not reproduced** |
+| openings splitting the wall into pieces whose faces differ (P631) | offered as pieces, refused or not closing | F-008 | a clean wall with windows passes: **not reproduced** |
 | bay windows and short returns, walls as thin double lines | not offered | F-007, F-009 | none yet: not traced to a step |
 | the AI and the checker disagree on a real wall | labelled wrong | F-008, F-009, F-011 | AI mode (the AI is right on every Duplex flavour so far; its missed-here is not) |
 

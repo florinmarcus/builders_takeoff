@@ -10,8 +10,15 @@ from bim.bimmodel import geometry as g
 BESIDE_M = 0.3                            # how far off a wall's face the room a hole opens to may start
 SAME_PLACE_M, CORNERS = 0.025, 4          # two storeys are laid over each other when this many corners of their outside walls agree this well
 UNDER_M2 = 0.05                           # two outlines that share less only touch
+BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
 IN_M = 0.03                               # this far in from a wall, a hole that runs along it has begun
 BARE = ("open", "assumed")                # a side with nothing drawn on it: no skirting
+
+
+def wall_group(thick: float) -> str:
+    """The group of the list an inside wall stands in, by its thickness in metres."""
+    lo, hi = next(x for x in pairwise((*BANDS_MM, 1e9)) if x[0] <= round(thick * 1000, 6) < x[1])
+    return f"{lo} mm thick and over" if hi == 1e9 else f"{lo} to {hi} mm thick" if lo else f"under {hi} mm thick"
 
 
 def rooms_near(m: BimModel, st: str, at: Sequence[float], reach: float) -> tuple[str, ...]:
@@ -109,4 +116,4 @@ def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     return found
 
 
-__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "under"]
+__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "under", "wall_group"]

@@ -184,6 +184,16 @@ def test_one_answer_for_all_the_places_left_of_a_question(job, tmp_path: Path):
     assert got["box"] == 0                                    # the last place has none after it
 
 
+def test_the_tick_for_all_places_left_carries_no_answer_that_takes_a_door_off(job, tmp_path: Path):
+    """W1.388: a doubtful door on each floor. "Yes" goes to both; "No door there" to the one on the screen, and the next is asked."""
+    text, data = made(job[0], tmp_path / "out")
+    (first, second), pick = [p["place"] for p in next(q for q in data["questions"] if q["id"] == "door")["places"]], firsts(data)
+    for key, both in (("no", False), ("yes", True)):
+        got = pressed(text, pick | {second: "size"}, f"""const box = () => find(all.main, e => e.type === "checkbox")[0];
+            press("Start"); while (place() !== {json.dumps(first)}) answer(); box().checked = true; choose({json.dumps(key)}); on();""")
+        assert in_file(got)[first] == key and in_file(got)[second] == (key if both else "size") and (second in got["asked"]) != both
+
+
 def test_a_page_closed_half_way_goes_on_where_it_stopped(job, tmp_path: Path):
     text, data = made(job[0], tmp_path / "out")
     pick, order = firsts(data), list(firsts(data))

@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from bim.bimmodel import Basis, BimModel, Source, StoreyIn, Value, WallIn
+from bim.bimmodel import Basis, BimModel, Source, StoreyIn, Value, WallIn, rules
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
@@ -125,6 +125,50 @@ def test_a_wall_too_thick_to_be_new_is_held_with_the_room_beside_it():
     assert get(li.lines(held), G, li.FLOOR, "Garage").quantity == pytest.approx(17.4)
     said = [x.text for x in held.doubts if x.kind == "not_new"]
     assert said == [text("not_new", f"{thick:.3f}")] and said[0] in [q.cause for q in held.model.questions.values()]
+
+
+def uneven_east(by=0.008):
+    """The ground floor, its outside wall by the garage `by` metres thicker at one end, and what the reading saved of it."""
+    a = d.ground()
+    (x, y), far = a["walls"]["E"]["face_a"]
+    a["walls"]["E"]["face_a"] = [[x + by, y], far]
+    if by:
+        a["questions"].append({"id": "Q9", "cause": rules.UNEVEN, "elements": ["E"]})
+    return a
+
+
+def test_a_slightly_uneven_wall_is_one_question_on_the_wall_and_the_room_beside_it():
+    was, now = [li.lines(h.hold(readings(ground=uneven_east(by)))) for by in (0, 0.008)]
+    held = h.hold(readings(ground=uneven_east()))
+    assert [q.cause for q in held.model.questions.values()].count(rules.UNEVEN) == 1 == sum(x.text == rules.UNEVEN for x in held.doubts)
+    here = {(x.item, x.what) for x in now if x.storey == G and rules.UNEVEN in x.questions}
+    assert {(li.FLOOR, "Garage"), (li.PERIMETER, "Garage"), (li.OUTSIDE_WALL, "all"), (li.ROUND, "all"), (li.FLOOR, li.TOTAL)} <= here
+    assert not any(what in ("Utility", "Kitchen + Dining Room (one open space)") for _, what in here)                 # the rooms the wall is no side of
+    assert get(was, G, li.FLOOR, "Garage").clear and not get(now, G, li.FLOOR, "Garage").clear
+    assert all(x.clear or x.questions or x.waits or x.basis is Basis.BY_EYE for x in now)                             # no line in doubt is silent
+
+
+def test_an_uneven_wall_is_asked_about_though_the_reading_saved_no_question():
+    a = uneven_east()
+    a["questions"] = []
+    held = h.hold(readings(ground=a))
+    assert rules.UNEVEN in get(li.lines(held), G, li.FLOOR, "Garage").questions
+
+
+def test_a_wall_thinner_than_the_least_by_its_sheets_grid_is_held_and_asked_about():
+    a = d.ground()                                            # W1.354: the saved reading carries the grid's step with the wall
+    i, w = next((i, w) for i, w in a["walls"].items() if not w["external"])
+    (x0, y0), (x1, y1) = w["face_a"]
+    n, t = math.dist((x0, y0), (x1, y1)), 0.0497
+    nx, ny = -(y1 - y0) / n * t, (x1 - x0) / n * t
+    if math.dist((x0 + nx, y0 + ny), w["face_b"][0]) > math.dist((x0 - nx, y0 - ny), w["face_b"][0]):
+        nx, ny = -nx, -ny
+    w["face_b"], w["grid_step_m"] = [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny]], 0.0005
+    a["rooms"] = {}
+    held = h.hold(readings(ground=a))
+    now = held.model.walls[held.ids[G, i]]
+    assert now.thickness == pytest.approx(t) and held.model.questions[now.question].cause == rules.UNEVEN
+    assert sum(x.text == rules.UNEVEN for x in held.doubts) == 1
 
 
 def test_an_outside_strip_too_thin_to_be_new_closes_no_room():

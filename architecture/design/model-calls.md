@@ -43,4 +43,4 @@ sceptical peer: blind to the expert's labels, one fresh subagent per tile, no me
 ## The rough rooms reading: a prototype that calls `claude -p` itself
 
 The scripts of `proto/w1232/` start a fresh headless session for each question (`trace_walls.py`, `ask`), not through `ai/`. The
-answer is a file, checked by the script; a refused answer is asked for once more, and refused again stops the step ([the rule](bim-reader-job.md#two-looks)). How it runs: [its README](../../proto/w1232/README.md).
+answer is a file, checked by the script; an answer that is refused, or cannot be read as one JSON object, is asked for once more; a second fault stops the step ([the rule](bim-reader-job.md#two-looks)). How it runs: [its README](../../proto/w1232/README.md).
