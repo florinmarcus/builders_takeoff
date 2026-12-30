@@ -51,6 +51,10 @@ Both as a share of the true amount. One room 5 m2 too large and one 5 m2 too sma
 6. Known and new houses apart: much worse on new ones is overfitting, and only a blind test can show it. A house we could not read counts as all missed, never left out.
 7. Two spaces run together: one row against the sum of its rooms, and beside it the m2 that stand in the wrong room.
 8. Our own outline is scored, never a printed area we copied, and scored [against our own measure](#what-we-compare-with).
+9. A thing with no number counts as wrong by its whole size: every score of a wall, an opening or a ceiling shows this column too, so a gap never looks like a good result.
+10. Rooms are scored twice: the floor lines of the list, which is the headline because it is what the firm would get, and the reader's own rooms. Real floor counts whether or not a name is printed on it: a hall with no line on the list is missed by its whole size. A cavity, a dead space or a shaft is no floor.
+11. A hole of 1 m2 or less left in a floor or a ceiling, where [the rule](measuring.md#holes) says it stays in, is no error. A space that is not a room by our rules, given a floor on the list, is an error of its whole size.
+12. A net wall area is three numbers, always together: the wall before openings, the openings, and the net. Too little wall and too little taken off hide each other: on the ground storeys of two known houses the wall was 18 to 25% too small and most openings were not taken off, and the net looked good.
 
 <a id="what-we-compare-with"></a>
 **What we compare with: our own independent measure, never the number printed on the drawing** ([ADR 0160](../../decisions/0160-our-own-measure-is-the-reference-not-the-print.md)).
