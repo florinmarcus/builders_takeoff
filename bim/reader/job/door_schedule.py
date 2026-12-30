@@ -45,6 +45,7 @@ class Row:
     fire: str                             # as printed; "none"; "not said"
     unread: str
     notes: tuple[str, ...] = ()
+    chosen: bool = True                   # false: sizes are printed that differ, and none is held, for nobody chose between them
 
 
 @dataclass(frozen=True)
@@ -55,28 +56,52 @@ class _Table:
     flat: tuple[tuple[float, float, float], ...] = ()          # and every level one: (y, from, to)
 
 
-def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None) -> dict[str, Row]:
+def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None,
+               marks: list[tuple[str, ...]] | None = None, choose: bool = True) -> dict[str, Row]:
     """Every ruled table that is a door schedule on the pages of one file, in order: words and straight rules as displayed, mm, y down. The first
     table of a page goes on from the last of the page before when its columns stand at the same places and it says nothing else of itself: then
     the headings printed there hold for it too. `asked` is filled with each column whose heading names a leaf or a hole, a size, and words we do not know,
-    by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole"."""
+    by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole". `marks` gets each page's marks: a page read alone may
+    give none, as the headings or the word "door" stand on the page before. `choose`: of two sizes that differ the smaller or the first is held, in doubt; false: none
+    is (W1.446, for the sheets the finder lists)."""
     rows: list[Row] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
+        had = len(rows)
         for n, t in enumerate(_tables(rules)):
-            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked)), key=lambda x: x[0])
+            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose)), key=lambda x: x[0])
         going = last[1]
-    return together(rows)
+        if marks is not None:
+            marks.append(tuple(dict.fromkeys(r.mark for r in rows[had:])))
+    return together(rows, choose)
 
 
-def together(rows: Iterable[Row]) -> dict[str, Row]:
-    """Rows of one or more schedules by their mark. A mark with two different rows is not trusted."""
-    out: dict[str, Row] = {}
+TWICE = "the schedule prints this mark twice, with two different rows"
+
+
+def together(rows: Iterable[Row], choose: bool = True) -> dict[str, Row]:
+    """Rows of one or more schedules by their mark. A mark with two different rows is not trusted: the first is held, in doubt; `choose` false: what they differ in is not held."""
+    if choose:
+        out: dict[str, Row] = {}
+        for r in rows:
+            old = out.get(r.mark)
+            out[r.mark] = r if old is None or old == r else replace(old, unread=TWICE)
+        return out
+    every: dict[str, list[Row]] = defaultdict(list)
     for r in rows:
-        old = out.get(r.mark)
-        out[r.mark] = r if old is None or old == r else replace(old, unread="the schedule prints this mark twice, with two different rows")
-    return out
+        every[r.mark].append(r)
+    return {m: x[0] if len(set(x)) == 1 else replace(said_by_all(x), unread="; ".join(dict.fromkeys((TWICE, *(r.unread for r in x if r.unread)))), notes=tuple(dict.fromkeys(n for r in x for n in r.notes)))
+            for m, x in every.items()}
+
+
+def said_by_all(rows: Sequence[Row], sizes: bool = True) -> Row:
+    """One row for several of one mark. What they differ in is not said, for nobody chose between them: no size, no rooms, no fire mark. `sizes`: false, no size at all."""
+    rooms, fire = ({v for r in rows if (v := getattr(r, of)) not in ((), "not said")} for of in ("rooms", "fire"))
+    out = replace(rows[0], rooms=rooms.pop() if len(rooms) == 1 else (), fire=fire.pop() if len(fire) == 1 else "not said")
+    if sizes and len({(r.hole_w, r.hole_h, r.leaves, r.leaf_is) for r in rows}) == 1:
+        return out
+    return replace(out, hole_w=None, hole_h=None, leaves=(), leaf_is="not told", chosen=not any(r.leaves or r.hole_w is not None or r.hole_h is not None or not r.chosen for r in rows))
 
 
 # ---- the table ----------------------------------------------------------------------------------------------
@@ -209,7 +234,7 @@ def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
 
 
 def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None,
-          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None) -> _Going | None:
+          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None, choose: bool = True) -> _Going | None:
     """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page. Several tables may
     stand one under the other in the same columns: a new heading, or a title between the rows, starts afresh. `before`: the last table before."""
     mine = [w for w in words if t.xs[0] - 1 <= _mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - HEAD_MM <= _mid(w)[1] <= t.ys[-1]]
@@ -245,7 +270,7 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
                 if on and form not in forms:
                     other = other or "the row stands overleaf, and its mark or one above it is not written as those before"
                 forms |= frozenset() if on else {form}
-                rows.append(_row(cells, columns, mark, two_rows, [x for x in (told, other, unmarked) if x and x != "windows"], told == "windows"))
+                rows.append(_row(cells, columns, mark, two_rows, [x for x in (told, other, unmarked) if x and x != "windows"], told == "windows", choose))
                 unmarked = ""
                 for cell, c in zip(cells, columns, strict=True):
                     if asked is not None and c.ask and _number_in(cell):
@@ -309,7 +334,7 @@ def _schedule(columns: Sequence[_Column], mark: int, title: Sequence[str]) -> st
     return "windows" if windows else ""
 
 
-def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: bool, why: Sequence[str], windows: bool) -> Row:
+def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: bool, why: Sequence[str], windows: bool, choose: bool) -> Row:
     seen: dict[tuple[str, str], set[float]] = defaultdict(set)
     pairs: set[tuple[tuple[float, float], ...]] = set()
     said: set[str] = set()
@@ -354,16 +379,19 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
         pairs.add(((min(seen["leaf", "width"]), min(seen["leaf", "height"], default=None)),))
     leaves = min(pairs, key=lambda p: (len(p), p[0][0]), default=())
     hole_w, hole_h = (min(seen["hole", s], default=None) for s in ("width", "height"))
+    two = len({tuple(w for w, _ in p) for p in pairs}) > 1 or any(len(v) > 1 for v in seen.values())
     if two_rows:
         doubts.append("the headings stand in two rows")
-    if len({tuple(w for w, _ in p) for p in pairs}) > 1 or any(len(v) > 1 for v in seen.values()) or len(said - {"not told"}) > 1:
+    if two or len(said - {"not told"}) > 1:
         doubts.append("two columns print different sizes for one thing")
     if any(h is not None and w > h for w, h in (*leaves, (hole_w or 0, hole_h))):
         doubts.append("a printed size is wider than it is high: which side is which is not told")
     if windows and not leaves:
         doubts.append("the schedule holds windows too, and the row prints no leaf")
+    if none := two and not choose:
+        hole_w, hole_h, leaves = None, None, ()
     return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, next(iter(said - {"not told"}), "not told"), fire,
-               "; ".join(dict.fromkeys(doubts)), tuple(dict.fromkeys(notes)))
+               "; ".join(dict.fromkeys(doubts)), tuple(dict.fromkeys(notes)), not none)
 
 
 @dataclass(frozen=True)

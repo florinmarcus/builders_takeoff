@@ -6,7 +6,7 @@ wall right through, clipped or painted over.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Iterator, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
@@ -83,6 +83,27 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
     import pymupdf
 
     pg = pymupdf.open(pdf)[page]
+    drawn, rules, areas, words, dashed = _printed(pg)
+    pm = pg.get_pixmap(matrix=pymupdf.Matrix(PX_MM * MM, PX_MM * MM), colorspace=pymupdf.csGRAY, alpha=False)
+    pixels = np.frombuffer(pm.samples, np.uint8).reshape(pm.height, pm.stride)[:, :pm.width]
+    return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels, frozenset(areas), frozenset(dashed))
+
+
+def read_words_and_rules(pdf: Path, pages: Collection[int] | None = None) -> Iterator[tuple[tuple[Word, ...], tuple[Line, ...]]]:
+    """Each page of a file as its table readers take it, with nothing drawn to pixels: for looking through a whole job (W1.415). `pages`: only these, from 0."""
+    import pymupdf
+
+    with pymupdf.open(pdf) as doc:
+        for n in range(doc.page_count) if pages is None else sorted(pages):
+            pg = doc[n]
+            _, rules, _, words, _ = _printed(pg)
+            yield tuple(words), tuple(s for s in rules if _long(s))
+
+
+def _printed(pg) -> tuple[list[Line], list[Line], list[Line], list[Word], list[Line]]:
+    """A page's lines, its straight ones, the sides of its painted areas, its words, and its lines drawn in dashes: paper mm as displayed, y down."""
+    import pymupdf
+
     turn = pg.rotation_matrix
 
     def show(p) -> Pt:
@@ -116,9 +137,7 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
     for w in pg.get_text("words"):
         (x0, y0), (x1, y1) = show(w[:2]), show(w[2:4])
         words.append((w[4], (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))))
-    pm = pg.get_pixmap(matrix=pymupdf.Matrix(PX_MM * MM, PX_MM * MM), colorspace=pymupdf.csGRAY, alpha=False)
-    pixels = np.frombuffer(pm.samples, np.uint8).reshape(pm.height, pm.stride)[:, :pm.width]
-    return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels, frozenset(areas), frozenset(dashed))
+    return drawn, rules, areas, words, dashed
 
 
 def read_door_sheets(pdf: Path) -> list[DoorSheet]:
@@ -152,4 +171,4 @@ def _middle(ps: Sequence[Pt]) -> list[Line]:
     return []
 
 
-__all__ = ["DoorSheet", "read_door_sheet", "read_door_sheets"]
+__all__ = ["DoorSheet", "read_door_sheet", "read_door_sheets", "read_words_and_rules"]
