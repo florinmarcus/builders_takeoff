@@ -51,6 +51,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
+| a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
@@ -102,6 +103,25 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
+
+<a id="roof-space"></a>
+
+**Walls to the roof space** (W1.400, [ADR 0189](../../decisions/0189-a-floor-that-may-stand-in-the-roof-is-asked-about.md)). Under a sloping roof the rooms often stop at a wall with the roof space behind it. The reading calls it outside, and so do we: the BIM model has no other word yet.
+No sign on the wall itself parts it from a real outside wall that stands in from the one below, so the **floor** is asked about, once (`held._roof_behind`). No number moves. Which wall it is comes later (W1.408).
+
+```mermaid
+flowchart LR
+    f["a storey above<br/>another one"] --> a{"a listed room whose ceiling<br/>was seen or said to<br/>slope or step?"}
+    a -- yes --> q["one question: do some side walls<br/>have the roof space behind them?"]
+    a -- no --> b{"over 1 m smaller than the<br/>storey below, along its longest<br/>outside wall AND across it?"}
+    b -- yes --> q
+    b -- no --> n["not asked: also a storey<br/>set back one way only"]
+    q -- "no" --> s["the lengths stand,<br/>on that word"]
+    q -- "yes, or<br/>don't know" --> k["the same lengths,<br/>still in doubt"]
+```
+
+The sizes are over the outside faces of the outside walls, so the two plans need not be laid on each other. A slope counts also where the ceiling is held flat for its printed height (W1.366), and where one part of a space found again [without a wall](questions.md#a-wall-that-is-none) has it. **Known limits:** a real floor set back both ways under a flat roof is asked about
+for nothing; an attic whose ceilings nobody read as sloping, and that is not smaller both ways, is not asked about; nor is the lowest floor in the list, or one read alone. A store under the roof that lies inside the ring of outside walls may be asked about for nothing too: the walls to it are inside walls already (P983). **The 1 m was picked on 13 floors already seen: a fit, not a proof.** On 3 fresh upper floors, by a tester's eye, 2 were asked about rightly and 1 was rightly not; the slope asked both, and the 1 m asked about none, so it is still not proven (P982).
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
@@ -292,7 +312,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
