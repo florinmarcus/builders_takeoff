@@ -85,7 +85,8 @@ takes its storeys' too. A room listed apart is in no total, only named; its door
 
 `places.py`: rooms, doors and storeys meet by where they stand, never by a wall's id. A door comes off **each side of a room its hole faces**: one
 room on both sides loses it twice; a wall read as two leaves makes no difference. Two storeys are laid over each other by the move that puts most
-corners of the outside walls on one another; too few, or two moves as good: a question.
+corners of the outside walls on one another. Too few, or two moves as good: [by the lines drawn on both plans](bim-reader-job.md#a-storey-laid-over-the-one-below-w1421), where the reading
+compared them. By those alone it is assumed, with one question; by neither, or where the two differ, nothing comes off and the question names both plans.
 
 ## What each line is
 

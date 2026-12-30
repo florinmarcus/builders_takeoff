@@ -87,6 +87,13 @@ class Reading:
 
 
 @dataclass
+class Over:
+    """How a storey's plan lies over the one below (W1.421). `shift`: what to add to a place on it; None: not laid. `asks`: what is asked about it."""
+    shift: tuple[float, float] | None
+    asks: str | None = None
+
+
+@dataclass
 class Held:
     model: BimModel = field(default_factory=BimModel)
     asks: tuple[ak.Ask, ...] = ()                             # by number, with their answers
@@ -108,6 +115,8 @@ class Held:
     other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found
     lost_rooms: dict[tuple[str, str], str] = field(default_factory=dict)             # (storey, the doubt's words) of each room found and not held: what it is called, with its m2
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
+
+    over: dict[str, Over] = field(default_factory=dict)       # a storey with one below: how it lies over it
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
         """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
@@ -162,6 +171,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
         if lost := sorted({st for st, _ in (*x.rooms, *x.units)} - {r.storey for r in readings}):
             raise ValueError(f"question {x.number}: no storey {', '.join(lost)}")
         h.asked[x.number] = set(), set()
+    readings = [_compared(r, low) for low, r in pairwise((None, *readings))]
     done: list[Reading] = []                                  # as held, bays and splits put in
     for r in readings:
         done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1], _storey_high(readings, r)))
@@ -200,11 +210,15 @@ def _room_as_held(h: Held, r: Room) -> None:
 def _open_above(h: Held, done: Sequence[Reading]) -> None:
     """What a stair, a lift or a void on one storey may take off the ceilings of the storey below."""
     for low, r in pairwise(done):
-        shift = pl.shift_down(h.model, r.storey, low.storey)
+        shift, asks = h.over[r.storey].shift, h.over[r.storey].asks
+        on = [x.id for x in h.model.rooms.values() if x.storey == low.storey and any(h.model.holes[i].storey == r.storey for i in qty.holes_in_ceiling(h.model, x.id))]
         for _, room, at in (x for x in h.open_up if x[0] == r.storey):
             below = [i for i in pl.under(h.model, shift, low.storey, h.model.rooms.get(room), at) if h.is_listed(i)]
             if below or shift is None or (room, at) == (None, None):
-                h.note(low.storey, "open_above", about=below)
+                h.note(low.storey, "open_above", about=below, said=asks if shift is None else None)
+                on += below
+        if shift and asks and on:
+            h.note(low.storey, "laid", about=sorted(set(on)), said=asks)
 
 
 def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, tallest: float) -> Reading:
@@ -275,6 +289,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     _lone_doors(h, r)
     if r.openings is not None:
         op.hold(h, r, none, status)
+    if low:
+        h.over[st] = _over(h, r, low)
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(h, x, r, low)
     if low:
@@ -634,14 +650,39 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
             h.open_up.append((st, i, None))
 
 
+def _compared(r: Reading, low: Reading | None) -> Reading:
+    """The reading, its move over the floor below kept only if it was worked out over that very plan as read. Asked before a bay, a cut or an answer changes the walls below."""
+    over = r.answers.get("over")
+    if not over or low and over.get("below_walls") == pl.walls_mark(low.answers):
+        return r
+    return replace(r, answers={**r.answers, "over": {"shift": None, "signs": [], "why": "the drawn lines were compared with another plan, or an older reading of it"}})
+
+
+def _over(h: Held, r: Reading, low: Reading) -> Over:
+    """By the outside walls held on both, and by the drawn lines the reading compared, where it did. Drawn lines alone lay it, and it is asked; both, and apart, lay nothing."""
+    shift, alone, why = pl.settled(r.answers.get("over"), pl.shift_down(h.model, r.storey, low.storey))
+    plans = f"the plan of the {r.storey} ({r.sheet}, page {r.page})", f"the plan of the {low.storey} ({low.sheet}, page {low.page})"
+    if shift is None:
+        return Over(None, text("open_above") + f" We could not lay {plans[0]} over {plans[1]}: {why}." if why else None)
+    return Over(shift, text("laid", *plans) if alone else None)
+
+
+def _under(h: Held, r: Reading, low: Reading | None) -> Under | None:
+    """What a hole in this storey's floor opens below; None where its plan is not laid over the other."""
+    over = h.over[r.storey] if low else None
+    if over is None or over.shift is None:
+        return None
+    return Under(low.storey, over.shift, Basis.ASSUMED if over.asks else Basis.CALCULATED, h.question(over.asks, low.storey) if over.asks else None)
+
+
 def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
     """A hole read by eye into the BIM model. What cannot be held, or not placed over the storey below, is a question on the rooms it cuts."""
     st, m = r.storey, h.model
     here = [i for i in _find(r, x.room) if (st, i) in h.ids]
     shape = eye.outline(x, _shape(r.answers["rooms"][here[0]])[0]) if here else None
-    shift = pl.shift_down(m, st, low.storey) if low else None
+    under = _under(h, r, low)
     size = f"{x.source.drawing}, page {x.source.page}, prints an opening {x.sides[0] * 1000:.0f} x {x.sides[1] * 1000:.0f} mm ({x.sides[0] * x.sides[1]:.2f} m2) in the floor "
-    hole = HoleIn(st, shape, x.source, Basis.BY_EYE, under=Under(low.storey, shift, Basis.CALCULATED) if shift else None) if shape else None
+    hole = HoleIn(st, shape, x.source, Basis.BY_EYE, under=under) if shape else None
     walls = [w for w in m.walls.values() if w.storey == st]
     out = hole_in_storey(hole, [m.rooms[h.ids[st, here[0]]]], walls) if hole else None      # the validator lets it lie in any room; this one is named for one
     got = m.add_hole(hole) if hole and not out else None
@@ -649,7 +690,7 @@ def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
     if not held:
         why = f"it does not lie in that room: {out.numbers['outside']:.2f} m2 of it is beyond the walls round it" if out else "we could not place it in the room" if got is None else f"it could not be held: {got.message}"
         h.note(st, "floor_hole", f"{size}here, read by eye, and {why}", about=[h.ids[st, i] for i in here])
-    if low and not (held and shift):
+    if low and not (held and under):
         h.note(low.storey, "ceiling_hole", f"{size}above this space, read by eye. The part under it has no ceiling.",
                about=[h.ids[low.storey, i] for ref in x.below for i in _find(low, ref) if (low.storey, i) in h.ids])
 
@@ -658,15 +699,15 @@ def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
     """A space with no floor is a hole over the storey below, by its own outline: a lift, a void, or a stair on the top storey, where the sheet prints that word in it. The label
     alone will not do: it calls a dead space between two walls a void too. A stair with a storey above may only go up, and a shaft may start here: those, one with no known place
     below, and one whose outline is a guess, stay a question."""
-    m, shift = h.model, pl.shift_down(h.model, r.storey, low.storey)
+    m, under = h.model, _under(h, r, low)
     for i, x in r.answers["rooms"].items():
         room = m.rooms.get(h.ids.get((r.storey, i), ""))
-        if shift is None or room is None or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or (x["is"] == "stair" and not top):
+        if under is None or room is None or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or (x["is"] == "stair" and not top):
             continue
         printed = [*x["names"], *(t for t, p in _texts(r) if g.point_in(p, room.points))]
         if not any(kind == f"{x['is']}_in" and find.search(t) for find, kind in WORDS for t in printed):
             continue
-        if m.add_hole(HoleIn(r.storey, tuple(room.points[0]), room.source, room.outline_basis, room.outline_question, Under(low.storey, shift, Basis.CALCULATED))).accepted:
+        if m.add_hole(HoleIn(r.storey, tuple(room.points[0]), room.source, room.outline_basis, room.outline_question, under)).accepted:
             h.open_up.remove((r.storey, room.id, None))
 
 

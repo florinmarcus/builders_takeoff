@@ -56,6 +56,7 @@ KINDS = {
     "hole_lost": K("The sheet prints {} where we hold no room. How much floor and ceiling should come off for it?", ROOM),
     "floor_hole": K("Not taken off the floor: {}", (FLOOR, PERIMETER), warns="A hole in a floor is still in our numbers, so the totals are too high."),
     "open_above": K("The floor above may be open over this space, for a stair, a lift or a void, and nothing is taken off this ceiling for it. How much is open?", (CEILING,)),
+    "laid": K("We laid {} over {} by the lines drawn alike on both, and nothing else shows it. Do the stair, lift or void above stand over the right part of this ceiling?", (CEILING,), (CEILING,)),
     "ceiling_hole": K("Not taken off the ceiling: {}", (CEILING,)),
     "all_hole": K("The floor of this space is all hole, so no floor is measured. Is that right?", (FLOOR,)),
     "all_open": K("The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?", (CEILING,), (ROOM_WALLS,), who=ESTIMATOR),

@@ -18,7 +18,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "no_effect": "something given that we could not use",
     "scrap": "a very small space, left out", "side": "one side of the room is a line our code drew", "joined": "no wall is drawn between two spaces", "stair_beside": "the stair may run on into it",
     "stair_in": "a stair is not taken off", "no_stair": "no stair was found, so none is taken off", "lift_in": "a lift is not taken off", "void_in": "a void is not taken off",
-    "hole_lost": "the sheet prints {0} where we hold no room", "floor_hole": "a hole in the floor is not taken off", "open_above": "the floor above may be open", "ceiling_hole": "a hole in the ceiling is not taken off",
+    "hole_lost": "the sheet prints {0} where we hold no room", "floor_hole": "a hole in the floor is not taken off", "open_above": "the floor above may be open", "ceiling_hole": "a hole in the ceiling is not taken off", "laid": "one plan is laid over the other by drawn lines alone",
     "all_hole": "its floor is all hole", "all_open": "the floor above is all open", "ceiling": "the ceiling is taken as flat", "slopes": "the ceiling slopes", "drop": "{0} m is printed to the ceiling, and a drop or a slope is seen",
     "two_parts": "the sheet prints {0} m2 for this open space, and its two parts measure {1} m2 together", "at_hole": "about {0} m of it is beside a hole in the floor",
     "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",

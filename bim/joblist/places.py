@@ -1,7 +1,9 @@
 """What stands beside, under or along what, by place and not by id (design: architecture/design/quantities.md, "By place"). Metres; reads the BIM model only."""
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+import hashlib
+import math
+from collections.abc import Iterable, Mapping, Sequence
 from itertools import pairwise
 
 from bim.bimmodel import BimModel, Opening, Room, Wall
@@ -10,6 +12,7 @@ from bim.bimmodel import rules
 
 BESIDE_M = 0.3                            # how far off a wall's face the room a hole opens to may start
 SAME_PLACE_M, CORNERS = 0.025, 4          # two storeys are laid over each other when this many corners of their outside walls agree this well
+AGREE_M = 0.05                            # the move their corners give and the one their drawn lines give are the same when this near
 UNDER_M2 = 0.05                           # two outlines that share less only touch
 BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
 ROOF_M = 1.0                              # a storey this much smaller than the one below, both ways, may stand inside the roof
@@ -120,6 +123,23 @@ def smaller_both_ways(m: BimModel, st: str, low: str) -> bool:
     return all(size(below, way) - size(here, way) > ROOF_M + rules.EPS for way in (u, (-u[1], u[0])))
 
 
+def walls_mark(answers: Mapping) -> str:
+    """A mark of the walls a reading saved, to the mm: two readings with one mark are of one plan at one place. A plan's name is not enough: two storeys may stand on one sheet."""
+    faces = sorted(tuple(round(v * 1000) for p in w[f] for v in p) for w in answers["walls"].values() for f in ("face_a", "face_b"))
+    return hashlib.sha256(repr(faces).encode()).hexdigest()[:16]
+
+
+def settled(over: Mapping | None, corners: tuple[float, float] | None) -> tuple[tuple[float, float] | None, bool, str]:
+    """The move two storeys are laid over each other by: from their corners, and from their drawn lines where the reading compared those (`over`, as
+    `proto/w1232/over.py` saves it). With it, whether one sign of the drawing alone says so; with none, why. Both, and apart: neither (W1.421)."""
+    saved = tuple(over["shift"]) if over and over["shift"] else None
+    if saved and corners and math.dist(saved, corners) > AGREE_M:
+        return None, False, "their drawn lines and their outside walls do not say the same"
+    if corners:
+        return corners, False, ""
+    return saved, bool(saved) and len(over["signs"]) == 1, "" if saved or not over else over["why"]
+
+
 def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     """How much of the room's walls runs along holes in its floor."""
     found = 0.0
@@ -134,4 +154,4 @@ def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     return found
 
 
-__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]
+__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "settled", "shift_down", "smaller_both_ways", "under", "wall_group", "walls_mark"]

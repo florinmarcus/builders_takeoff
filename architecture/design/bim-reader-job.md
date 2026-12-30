@@ -13,7 +13,7 @@ their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as b
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `laid_over.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -1053,6 +1053,42 @@ flowchart LR
   close (`floor-levels`, parking lot P247). The walls are held and give face areas; that floor has no centre line
   and no outer girth; one question. See question 4 for Florin.
 
+### A storey laid over the one below (W1.421)
+
+What is open in a floor is open in the ceiling below, so the list must know how one plan lies over the other. It goes by the corners of the
+outside walls. An attic has its own dwarf walls, which share too few corners with the walls below. There, the lines drawn on both plans say it.
+
+```mermaid
+flowchart LR
+    up["the upper plan's lines"] --> one["dashes joined<br/>into whole lines"]
+    low["the lower plan's lines"] --> in["only those inside its<br/>outside walls, 0.6 m round"] --> one
+    one --> vote["each line drawn alike on both<br/>votes for the move that lays it on its twin;<br/>one drawn many times counts little"]
+    vote --> ok{"6 or more, twice the next best,<br/>and over 2 m apart both ways?"}
+    ok -- yes --> laid["laid: the move and its signs,<br/>saved with the reading"]
+    ok -- no --> not["not laid, and why"]
+    laid --> same{"the list: is the floor below<br/>the very plan it was compared with?"}
+    not --> same
+    same -- "no: the move is left out" --> list{"do the<br/>corners say so too?"}
+    same -- yes --> list
+    list -- "corners, or two signs" --> use["the hole opens the ceiling below"]
+    list -- "drawn lines alone" --> ask["the same, assumed:<br/>one question naming both plans"]
+    list -- "neither, or they differ" --> none["nothing comes off:<br/>one question naming both plans"]
+```
+
+- **Only the house votes.** A frame, a title block, a site or a grid may stand at the same place on two sheets while the house does not.
+- **One thing alone lays nothing.** The lines that agree lie more than 2 m apart both ways: one stair or one bath is not enough.
+- **Words back a move and never make one:** a word printed once on each plan, within 5 cm. A note is moved freely on its sheet.
+- **At two scales, or turned: not laid.**
+- **Only over the plan it was compared with.** The move is saved with a mark of the walls of the plan below, and the list checks it before any answer changes a wall. A job set up with a storey left out,
+  a plan below read anew since, or a move with no mark: the move is left out, the corners may still lay it, else it is asked. A name would not do: two storeys may stand on one sheet.
+- **Known limit.** 6 was set once on known houses, between the most a wrong move weighed there (5.0) and the least a right one did (7.2). Of 428
+  pairs of plans of different houses none is laid, but one weighs 6.0 and is stopped only by the 2 m.
+- **Scored by the tester** against a sealed measuring, 13 pairs of plans, both readings alike: 8 right within 5 cm, 5 not laid, 0 wrong (one of the 5, a first floor, is still laid by its corners in the list). Fresh, 3 of them: 2 right, 1 not laid. Known: 6 right, 4 not laid.
+  **Of the 7 real attics 4 are asked**, each because too few lines are drawn alike on both plans (P1150).
+- **What it brings today: no ceiling area.** One attic's stair is over spaces with no ceiling already; the other's was not read as a stair (P1151).
+
+Run by `proto/w1232/over.py`, after the last build of both storeys. [ADR 0200](../../decisions/0200-an-attic-is-laid-by-the-lines-both-plans-draw.md).
+
 ## 5. Heights
 
 **Purpose:** floor levels, storey heights and wall heads for each part, from the elevations and sections. With only
@@ -1921,6 +1957,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/roof_lines.py`, `roof_sides.py`, `pitches.py`, `roof_offer.py` | [roofs](#roofs): lines, corners, pitch, what is offered, **built** (W1.330); tests in `tests/test_roof_reader.py` |
+| `bim/reader/job/laid_over.py` | step 4: [how one plan lies over the one below](#a-storey-laid-over-the-one-below-w1421), by the lines drawn on both, **built** (W1.421); run by `proto/w1232/over.py`; tests in `tests/test_laid_over.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/heights/` | step 5: ceiling heights and storey levels, **built** (W1.332): [heights.md](heights.md); tests in `tests/test_heights.py` |

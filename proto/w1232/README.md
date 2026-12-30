@@ -22,7 +22,8 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    A door drawn with no wall held is shown close up, once, by id (`near_look.py`, `prompts/door_alone.v1.md`; the answer is `near.json`, the pictures are in `near/`; W1.377).
 8. `openings.py` (W1.318): the windows and outside doors, after the last `build.py`; needs the held outside walls only. [Its rules](../../architecture/design/bim-reader-job.md#outside-openings). Then once a job, also one of a single floor, `openings.py --storeys OUT OUT ...`: a tag on two floors' plans is a question, and so are, by name, the schedule's rows on no plan read (`job_questions`, the same in each file). A sheet with two plans needs `"other_plans_mm": [[x0, y0, x1, y1]]` in the config.
 9. `stairs.py` (W1.326): the stairs of one floor, by itself: no other step reads its result, and none may before a new blind test: it failed on new houses (W1.340) and was mended on those (W1.345). `find` (the places, the pictures), `ask` (two blind looks a place), `measure`. Its config and its design: [stairs](../../architecture/design/bim-reader-job.md#stairs).
-10. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
+10. `over.py` (W1.421): after the last `build.py` of a storey and of the one below: how the one plan lies over the other, into `answers.json`, for the list. Again when the one below is built again. [Its rule](../../architecture/design/bim-reader-job.md#a-storey-laid-over-the-one-below-w1421).
+11. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
 
 `cases.py`: one small made-up case for each slip met on the real plan.
 
