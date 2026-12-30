@@ -22,6 +22,8 @@ ALIKE_M, ALIKE = 0.01, 0.1   # two gaps are alike within this, or this share of 
 WIDEST_MM = 7.0              # on paper: a wider gap is no dash's
 BREAK_M = 0.5                # a break in a line that goes on: a tag, or its circle, stands on it. It is not drawn there, but it is one line
 ON_M = 0.01                  # as far off a line as its own pieces, and the box's four corners from where they should be, twice
+BEND_M = 0.002               # one straight line is drawn no further off itself
+TRIES = 16                   # so many places along a bent row are tried, two by two, for the straight lines in it
 TURN_DEG = 1.0               # two lines that run one way
 SHARE_SIDE, SHARE_CROSS = 0.75, 0.6           # so much of each side, and of each diagonal, is drawn
 SQUARE_M = 0.5               # squares to find the lines near a line in
@@ -68,17 +70,45 @@ class _Ink:
         self.pieces = _Lines(pieces)
         near = [s for s in stair_lines.rows(pieces, NEAR_M) if math.dist(*s) >= SHORT_M]
         long = stair_lines.rows(near, BREAK_M, through=True)
+        long += [x for s in long for x in self._straight(s)]
         on = [self.pieces.on(*s, TOUCH_M) for s in long]
         own = [_dash(x, widest) for x in on]
         styles = sorted({round(x, 3) for x in own if x})
         runs, self.gaps = [], []
-        for s, x, gap in zip(long, on, own, strict=True):
-            for (lo, hi), g_ in _joined(x, [gap] if gap else styles):        # too few dashes to say: as another line of the sheet is dashed
-                if hi - lo >= SHORT_M:
-                    runs.append((_at(s, lo), _at(s, hi)))
+        for s, gap in zip(long, own, strict=True):
+            n = math.dist(*s)
+            more = _at(s, -2 * n), _at(s, 3 * n)                                 # its own dashes may go on past its end: another row, of marks at a slant, took them
+            for (lo, hi), g_ in _joined(self.pieces.on(*more, TOUCH_M), [gap] if gap else styles):        # too few dashes to say: as another line of the sheet is dashed
+                if hi - lo >= SHORT_M and lo < 3 * n and hi > 2 * n:
+                    runs.append((_at(more, lo), _at(more, hi)))
                     self.gaps.append(g_)
         self.runs = _Lines(runs)
         self.long = _Lines([s for s in long if math.dist(*s) >= 0.75 * diagonal])       # the only use of these is as a diagonal
+
+    def _straight(self, s: Line) -> list[Line]:
+        """Where not all that lies under a row is on one straight line: the two lines that most of it is on. Marks of something else, at a slant, may lie in a row with a part of a
+        side, and pull the row off it."""
+        n = math.dist(*s)
+        u = np.array([(s[1][0] - s[0][0]) / n, (s[1][1] - s[0][1]) / n])
+        v, some = np.array([-u[1], u[0]]), self.pieces.near(*s)
+        some = some[np.abs(self.pieces.u[some] @ v) <= math.sin(math.radians(SLANT_DEG))]        # no end of a line that only meets it
+        d = np.concatenate([self.pieces.a[some], self.pieces.b[some]]) - s[0]
+        at = np.stack([d @ u, d @ v], axis=1)
+        at = at[(at[:, 0] >= -ON_M) & (at[:, 0] <= n + ON_M) & (np.abs(at[:, 1]) <= ON_M)]
+        at, out = at[np.argsort(at[:, 0])], []
+        while len(at) >= 2 * TIMES and len(out) < 2 and (out or np.abs(at[:, 1]).max() > BEND_M):
+            few = at[np.linspace(0, len(at) - 1, min(len(at), TRIES)).astype(int)]
+            i, j = np.triu_indices(len(few), 1)
+            i, j = (k[few[j, 0] - few[i, 0] >= SHORT_M] for k in (i, j))
+            if not len(i):
+                break
+            way = (few[j, 1] - few[i, 1]) / (few[j, 0] - few[i, 0])
+            on = np.abs(at[:, 1] - few[i, 1][:, None] - way[:, None] * (at[:, 0] - few[i, 0][:, None])) <= BEND_M / 2
+            best = on[int(np.argmax(on.sum(axis=1)))]
+            a, b = (np.array(s[0]) + p[0] * u + p[1] * v for p in (at[best][0], at[best][-1]))
+            out.append(((float(a[0]), float(a[1])), (float(b[0]), float(b[1]))))
+            at = at[~best]
+        return [x for x in out if math.dist(*x) >= SHORT_M]
 
     def share(self, a: Pt, b: Pt) -> float:
         """How much of the line from a to b is drawn, a dash's gaps counted as drawn."""

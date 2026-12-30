@@ -73,10 +73,11 @@ flowchart TD
 
 - **How wide a gap is, the line says itself.** No number is picked: 150 mm for every sheet missed one known house, and a wider one for all lost a cross on another. A short side holds one or two gaps only, so it takes a gap that a longer line of the sheet shows three times. Gaps are alike within 10 mm or a tenth.
 - **The short chords of a curve are no ink of a straight line**: a round thing that touches a side would fill a part of a gap, and the gaps would no longer be alike.
+- **Marks beside a side, on a slant.** By chance the marks of a plant lie on one line with a part of a side, and that row takes the side's dashes. So a row that bends by over 2 mm also gives the two straight lines most of it is on, and a line goes on past its row's end for as long as its own dashes do. Marks in line with a side, past its corner, still make a plain box of it too long, and it is lost; a crossed one is not.
 - **Two boxes nearer to each other than a gap** stay two, as the space between them is not that gap. Where it is, by chance, the same, they are read as one line, and a plain box may be lost; a crossed one is not. Of plain boxes with three sides in common the smallest stays.
 - **Dashed** says that a line has more than two and a half stretches on average: a whole line with a tag on it has two.
 - **The sides of a crossed box** may be longer lines of the plan: a wall's face, the side of the next box. A plain box's sides must stop at its corners.
-- **What it costs:** 15 to 20 seconds on a made-up sheet of 58,000 lines; the most of it goes into joining pieces that lie on one line, the rest into trying pairs of long lines as diagonals.
+- **What it costs:** 20 to 25 seconds on a made-up sheet of 58,000 lines; the most of it goes into joining pieces that lie on one line, the rest into trying pairs of long lines as diagonals.
 - **A void's own sign stays as it was**: two whole lines, over 1 m2 (`second_space.crosses`). With dashed crosses in it, every roof light would be asked about as a void.
 - **Not found:** corners that are not square; an oval; a dashed cross with no sides; a dashed box on a sheet where no line shows its gap three times. Each side is 0.25 m or more.
 

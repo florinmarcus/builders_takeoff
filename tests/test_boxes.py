@@ -6,9 +6,11 @@ import math
 
 import pytest
 
-from bim.bimmodel import geometry as g
-from bim.reader.job.boxes import DASHED, WHOLE, boxes
-from bim.reader.job.second_space import crosses
+pytest.importorskip("numpy")
+
+from bim.bimmodel import geometry as g  # noqa: E402
+from bim.reader.job.boxes import DASHED, WHOLE, boxes  # noqa: E402
+from bim.reader.job.second_space import crosses  # noqa: E402
 
 BOX = (2.0, 1.0, 3.4, 2.1)                 # 1.4 x 1.1 m
 
@@ -253,6 +255,21 @@ def test_two_boxes_nearer_to_each_other_than_a_gap_stay_two(crossed, apart, on, 
 
 def test_a_wider_gap_than_any_dash_has_on_paper_is_no_dash():
     assert boxes(on_sheet(100, 200, 120, 120, crossed=False, on=9, off=8), 0.3, 50) == []
+
+
+@pytest.mark.parametrize("crossed", [True, False])
+@pytest.mark.parametrize("end", [0.6, 0.85, 1.0])
+@pytest.mark.parametrize("deg", [1, 2, 3])
+def test_marks_on_a_slant_take_no_dashes_of_a_side(deg, end, crossed):
+    """A plant drawn by one side of the box: some of its marks lie by chance on a line that runs into the side."""
+    t = math.radians(deg)
+    marks = [((end - r * math.cos(t), r * math.sin(t)), (end - (r + 0.03) * math.cos(t), (r + 0.03) * math.sin(t))) for r in (0.02, 0.12, 0.22, 0.32)]
+    got = boxes(on_sheet(0, 0, 28, 28, crossed=crossed, on=0.26, off=0.16) + marks, 0.3, 50)
+    assert sizes(b for b in got if bool(b.cross) == crossed) == [(1.4, 1.4)]
+
+
+def test_a_dashed_cross_with_no_sides_is_nothing():
+    assert boxes(cross(*BOX, draw=dashes), 0.3, 100) == [] and [b.sides for b in boxes(cross(*BOX), 0.3, 100)] == [None]
 
 
 def test_round_things_that_touch_a_side_do_not_break_its_dashes():
