@@ -208,7 +208,7 @@ flowchart TD
     o --> v
     v -- yes --> q["the room is held; the question<br/>on a lost wall is about it too"]
     v -- no --> l
-    r["a room the reading<br/>could not hold"] --> l["asked: its name, its m2 as read, why;<br/>and named under 'not measured'"]
+    r["a room the reading<br/>could not hold"] --> l["asked: its name, its m2 as read, why;<br/>and named under 'not measured'<br/>till a person says it is none"]
 ```
 
 - **A space with no name, along over 10 mm of a refused outside wall, is not held**: a roof's edge or a door's threshold once closed a room that was none (W1.299). It is asked about with its m2.

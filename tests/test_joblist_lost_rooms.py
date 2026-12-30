@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from bim.joblist import answers as an
 from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
@@ -94,3 +95,17 @@ def test_a_room_not_held_is_asked_about_by_its_name_its_size_and_why_and_named_a
     assert [x.at for x in lost(one)] == [pytest.approx((12.0, 1.0)), None, (20.0, 1.0)]                     # where its name is printed, when the reading saves no place
     places = [[qs.place(x, str) for x in lost(y)] for y in (one, two)]
     assert places[0] == places[1] and len(set(places[0])) == 3                          # a hair more in the second reading: the same three questions
+
+
+@pytest.mark.parametrize(("said", "still"), [("nothing", False), ("there", True), ("unknown", True), (None, True)])
+def test_a_room_the_estimator_says_is_none_is_no_longer_named_as_not_measured(said, still):
+    a = d.ground()
+    a["not_held"] = [{"id": f"RG{n}", "what": "room", "names": names, "outline_m2": 3.0 + n, "rule": "room-closed", "message": ""} for n, names in ((7, ["Larder"]), (8, []))]
+    pair = (readings(ground=a),) * 2
+    places = [s.place for q in an.work(pair).questions if q.id == "room_lost" for s in q.spots]
+    assert len(places) == 2
+    larder, = (x for x in places if "Larder" in x)
+    nameless, = (x for x in places if x != larder)
+    for place, called, other in ((larder, "Larder", "no name read"), (nameless, "no name read", "Larder")):
+        rooms = named(an.work(pair, said={place: said} if said else None).both[0])
+        assert any(called in x for x in rooms) is still and any(other in x for x in rooms)                  # an answer on one says nothing of the other
