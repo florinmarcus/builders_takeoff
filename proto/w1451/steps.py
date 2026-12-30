@@ -18,7 +18,8 @@ sys.path[:0] = [str(ROOT)]
 from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
-from bim.joblist.held import Reading, hold, is_listed
+from bim.joblist.held import Reading, hold
+from bim.joblist.not_counted import named, not_counted
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
@@ -46,12 +47,6 @@ def plain(how: str) -> str:
     for a, b in AS_ANSWER:
         how = how.replace(a, b)
     return how
-
-
-def not_counted(reading: Reading) -> list[str]:
-    """Each space of this floor that no line of the list counts, with its size: a stair, a void, a scrap, or a room that the BIM model refused."""
-    h = hold([reading])
-    return [*(f"{' + '.join(r.names) or 'a space with no name read'}, {r.outline_area or 0:.2f} m2" for r in h.model.rooms.values() if not is_listed(r)), *h.lost_rooms.values()]
 
 
 class Scripts:
@@ -117,7 +112,7 @@ class Scripts:
             if got["failed"]:
                 return Read(got["scale"], plain(got["how"]), got["failed"])
         with PDF:
-            return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": not_counted(self.reading(f, at))})
+            return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(hold([self.reading(f, at)])))})
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""

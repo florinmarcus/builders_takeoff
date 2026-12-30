@@ -68,11 +68,10 @@ def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], left_out: Ite
 
 
 def bears(d: Doubt, items: Collection[str]) -> bool:
-    """Whether a doubt has a place in this draft: it can reach a line of these items, or it can reach none of any kind and is said of the whole job. A stair is
-    said too: its space is in no floor and no ceiling."""
+    """Whether a doubt has a place in this draft: it can reach a line of these items, or it can reach none of any kind and is said of the whole job."""
     k = KINDS[d.kind]
     on = {*k.changes, *k.adds, *k.named_on}
-    return not on or bool(on & set(items)) or d.kind == "stair" and bool({li.FLOOR, li.CEILING} & set(items))
+    return not on or bool(on & set(items))
 
 
 __all__ = ["NAMES", "NOT_COVERED", "RULED_OUT", "WORKS", "Work", "bears", "kept", "not_measured"]

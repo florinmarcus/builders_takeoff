@@ -338,8 +338,11 @@ def test_the_spaces_that_are_not_counted_are_named_with_their_size():
     from proto.w1451 import steps
     from tests import joblist_house as j
     up = j.upper()
-    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == []
+
+    def left(r):
+        return steps.named(steps.not_counted(steps.hold([r])))
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == []
     up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
-    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
     up["rooms"]["R1"]["names"] = []
-    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]

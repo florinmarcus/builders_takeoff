@@ -13,6 +13,7 @@ from bim.joblist import held, needs
 from bim.joblist import lines as li
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
+from bim.joblist.not_counted import not_counted
 from bim.run import work
 
 NO_FLOOR = "Everything on this floor"
@@ -59,7 +60,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     own: dict[str, li.Line] = {}                              # the whole house's totals: what each part says of its own
     for x in (x for w in done for x in w.lines if x.storey == li.HOUSE and x.item in items):
         own[x.item] = replace(x, own=tuple(dict.fromkeys((*own[x.item].own, *x.own)))) if x.item in own else x
-    lines = li.with_totals([*lines, *own.values()])
+    lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
     if out:                                                   # no total passes for the whole house's
         without = f"without {' and '.join(s.name for s in out)}, not measured"
         lines = [replace(x, how=f"{x.how}; {without}") if x.storey == li.HOUSE else x for x in lines]
