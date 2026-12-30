@@ -830,7 +830,7 @@ flowchart TD
 
 **Do not join it to a reading yet.** On five houses it was not mended on, W1.326's code found 20 of 33 flights and was sure of 4 of 22 outlines, one of them wrong with no question (W1.340, [the test](../results/inside.md#result-of-the-stairs-on-new-houses)). W1.345 mended the causes, on those same houses,
 so its marks ([the numbers](../results/inside.md#result-of-the-stairs-mended)) are of known houses only. A second blind test, on houses not used, comes first (P430).
-**No quantity reads the stairs before a new blind test, with one exception (W1.372): the floor that a stair takes off the room it is drawn in, as it is always assumed and always asked about.** [How](quantities.md#stair-opening).
+**No quantity reads the stairs before a new blind test, with one exception (W1.372): the floor that a stair takes off the room it is drawn in, as it is always assumed and always asked about.** [How](quantities.md#stair-opening). [The single run](run.md#the-stairs-step-w1463) does the step for that one use (W1.463).
 
 Every house of two storeys has a stair, and the floor above it has a hole. Code finds the place, the AI says by id what each line there is, code checks its words against the way a stair repeats, measures the outline, and offers the opening to the BIM model
 ([ADR 0143](../../decisions/0143-the-ai-names-the-lines-of-a-stair.md); as many stairs as rows, each proved by what is drawn: [ADR 0154](../../decisions/0154-every-row-of-treads-is-its-own-stair.md)).

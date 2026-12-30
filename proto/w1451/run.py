@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -34,7 +35,8 @@ def main() -> None:
     if ROOT == home or ROOT in home.parents or folder == home or folder in home.parents:
         raise SystemExit("Stopped: RUN must be outside this repo and outside FOLDER. It will hold the job's drawings.")
     home.mkdir(parents=True, exist_ok=True)
-    steps = Scripts(folder, a.model)
+    same = ["python", str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
+    steps = Scripts(folder, a.model, lambda floor: f"To go on from that step, type: {shlex.join([*same, '--read-again', floor])}")
     if a.read_again and not steps.again(a.read_again, home / "floors"):
         raise SystemExit(f"Stopped: no reading of {a.read_again!r} failed, so there is nothing to read again.")
     status = Status(home / single.STATUS)
@@ -48,6 +50,8 @@ def main() -> None:
             print(f"  {f / gates.QUESTION}: {json.loads((f / gates.QUESTION).read_text())['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
+    for floor, why in steps.failed.items():
+        print(f"\n{floor} is not read: {why}")
     print("\nThe clock:", *json.loads((home / "clock.json").read_text())["says"], sep="\n  ")
     if status.fault:
         print(f"\n{status.fault}")

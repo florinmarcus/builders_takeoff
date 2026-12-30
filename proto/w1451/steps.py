@@ -30,7 +30,7 @@ from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
-ASKS = ("trace_walls", "label", "look_again", "glass", "doors")          # those that ask the AI, by its name
+ASKS = ("trace_walls", "label", "look_again", "glass", "doors", "stairs")          # those that ask the AI, by its name
 
 
 ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
@@ -55,10 +55,11 @@ def not_counted(reading: Reading) -> list[str]:
 
 
 class Scripts:
-    """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it."""
+    """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it. `command`: what to type so that a floor goes on from the step that failed."""
 
-    def __init__(self, folder: Path, model: str | None = None) -> None:
-        self.folder, self.model = folder, model
+    def __init__(self, folder: Path, model: str | None = None, command: Callable[[str], str] = lambda _: "") -> None:
+        self.folder, self.model, self.command = folder, model, command
+        self.failed: dict[str, str] = {}                      # each floor with a step that failed: why, and what to type
 
     def pages(self) -> list[Page]:
         out = []
@@ -95,7 +96,7 @@ class Scripts:
                 _save(log, got)
             if got["scale"] is None:
                 return Read(None, plain(got["how"]))
-            steps = self._steps(f, at, plan)
+            steps = self._steps(f, at, plan, got["scale"])
         for n, (name, *args) in enumerate(steps, 1):
             step = f"{n:02} {name}"
             if step in got["done"]:
@@ -115,7 +116,8 @@ class Scripts:
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                return Read(got["scale"], plain(got["how"]), got["failed"])
+                self.failed[f.name] = f"{got['failed'].rstrip('.')}. {again}" if (again := self.command(f.name)) else got["failed"]
+                return Read(got["scale"], plain(got["how"]), self.failed[f.name])
         with PDF:
             return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": not_counted(self.reading(f, at))})
 
@@ -139,8 +141,8 @@ class Scripts:
             new.replace(to)                                   # whole or not at all, as `_save`
         return to
 
-    def _steps(self, f: Floor, at: Path, plan: Path) -> list[list[str]]:
-        """The order of `proto/w1232/README.md`: the first look, the second look, the glass, the doors."""
+    def _steps(self, f: Floor, at: Path, plan: Path, scale: float) -> list[list[str]]:
+        """The order of `proto/w1232/README.md`: the first look, the second look, the glass, the doors, the stairs."""
         if not (at / "config.json").exists():
             blank = at / "no ceiling plan.pdf"
             if not f.ceilings:
@@ -152,6 +154,11 @@ class Scripts:
             _save(at / "config.json", {"plan": str(plan), "ceilings": str(self._one(f.ceilings, at / "ceilings.pdf") if f.ceilings else blank), "new_walls": str(at / "new_walls.json"), "plan_number": f.number,
                                        "ceilings_number": "given at gate 1" if f.ceilings else "none", "storey": f.name, "plan_box_mm": list(f.box_mm), "not_covered": [],
                                        **({"scale": f.scale, "scale_sure": f.sure} if f.scale else {})})
+        if not (of_stairs := at / "stairs" / "settings.json").exists():             # its own file: the scale here is the one found, and in config.json a scale is one that a person gave
+            of_stairs.parent.mkdir(exist_ok=True)
+            with pymupdf.open(plan) as pdf:
+                r = pdf[0].rect
+            _save(of_stairs, {"pdf": str(plan), "page": 0, "scale": scale, "box": [v * pictures.PT / long for v, long in zip(f.box_mm, (r.width, r.height) * 2, strict=True)]})
         c, first = str(at / "config.json"), at / "run"
         again, glass = first / "again", first / "again" / "glass"
 
@@ -159,13 +166,14 @@ class Scripts:
             return [["build", c, str(run)], ["label", c, str(run), "gaps", *before], ["build", c, str(run)], ["label", c, str(run), "rooms", *before], ["build", c, str(run)]]
         return [["find", c, str(first)], ["trace_walls", str(first)], ["label", c, str(first), "names"], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
                 ["glass", c, str(again)], ["build", c, str(glass)], ["label", c, str(glass), "rooms", "--before", str(again)], ["build", c, str(glass)],
-                ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")]]
+                ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")], *(["stairs", str(of_stairs), str(of_stairs.parent), x] for x in ("find", "ask", "measure"))]
 
     # ---- the readings, the list, the draft ---------------------------------------------------------------------------------------------------
 
     def _storey(self, f: Floor, at: Path, scale: float) -> dict:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
-        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], "sheet": f.number, "page": f.plan.page}
+        stairs = str(at / "stairs" / "stairs.json")
+        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], "stairs": [stairs, stairs], "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text())["scale"])]}, 0)[0]
