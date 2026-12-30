@@ -37,6 +37,8 @@ better ([the eval standard](evals-standard.md)). A guard that passes is never a 
 | walls, by any of these | as its row | the five steps, with two things at step 4: `python -m evals.reader_compare` on rooms and doors, since a wall moves both; and `python proto/w1268/score.py RUN_DIR COUNT.json` on every known floor, before and after, two readings a side |
 | documents, gates, a scorer | the tests | none: say so in one line |
 
+**Before a push, run the tests once without the BIM packages too** (`uv sync`, no `--group bim`, in a second environment): CI and the push gate do, so a test that needs one fails there and not here.
+
 **A change to walls gets no verdict from a tool** (P308): `proto/w1268/score.py` gives lengths for a floor, not items passed or not. Report
 found, missed and extra lengths and whether the outside ring closes, for each floor and job, with every floor that got worse.
 Rooms and doors each get their own verdict; for the walls themselves say "not proven", and the manager decides.
