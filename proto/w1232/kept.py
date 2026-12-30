@@ -12,11 +12,9 @@ import time
 import zlib
 from collections.abc import Callable
 from contextlib import suppress
+from importlib import metadata
 from pathlib import Path
 from typing import TypeVar
-
-import numpy as np
-import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
 CODE = ("bim", "proto/w1228", "proto/w1232")                  # any change in these, code or settings, may change any piece: nothing kept before it is used
@@ -29,7 +27,7 @@ class Kept:
 
     def __init__(self, folder: Path, plan: Path):
         self.folder = folder
-        self.made_from = hashlib.sha256(repr((_code(), platform.python_version(), pymupdf.VersionBind, np.__version__)).encode() + plan.read_bytes()).hexdigest()
+        self.made_from = hashlib.sha256(repr((_code(), _versions())).encode() + plan.read_bytes()).hexdigest()
         for old in folder.glob("*.piece"):
             if _age_days(old) > DAYS:
                 old.unlink(missing_ok=True)
@@ -64,6 +62,11 @@ def _code() -> str:
     for f in sorted(f for part in CODE for f in (ROOT / part).rglob("*") if f.is_file() and "__pycache__" not in f.parts):
         whole.update(str(f.relative_to(ROOT)).encode() + b"\0" + f.read_bytes() + b"\0")
     return whole.hexdigest()
+
+
+def _versions() -> list[str]:
+    """Python and every package installed: a new one may read other lines from the same PDF."""
+    return [platform.python_version(), *sorted(f"{d.metadata['Name']} {d.version}" for d in metadata.distributions())]
 
 
 def _age_days(file: Path) -> float:
