@@ -1,0 +1,65 @@
+{
+  "tree": "6d0897a9879c96914027234ca160eec0312a788e",
+  "head": "c70035e98d87f1ac563e7e246c763c23edfafec5",
+  "base": "10ba9318b7e3b81711e4c98ecfc7e47c401f703d",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:09:00Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "Row E1.13 says only the warning (W1.461) is done tonight, that one of the two saved rules is still to be picked, and that the number changes after a score. requirements/workplan.md:159 still has W1.358 as 'started (29 Dec)': a named landing or hall stays on the floor and ceiling lists, assumed and asked. That work changes the number now. A session cannot tell whether to carry on with W1.358 or stop it.",
+      "fix": "Say in E1.13 what happens to W1.358, for example 'W1.358 paused until after the score'. Change its state in workplan.md to match."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "E1.13 says its number comes 'after a score', but the E1 score, W1.457, is listed as after 'all above', and E1.13 is one of the rows above it. A session cannot tell whether W1.457 waits for E1.13 or E1.13 waits for W1.457.",
+      "fix": "Name the score, for example 'the number after W1.457'. Change W1.457's state to 'all above but E1.13's number'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "Row E1.13 says only the warning (W1.461) is done tonight, that one of the two saved rules is still to be picked, and that the number changes after a score. requirements/workplan.md:159 still has W1.358 as 'started (29 Dec)': a named landing or hall stays on the floor and ceiling lists, assumed and asked. That work changes the number now. A session cannot tell whether to carry on with W1.358 or stop it.",
+          "fix": "Say in E1.13 what happens to W1.358, for example 'W1.358 paused until after the score'. Change its state in workplan.md to match."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "E1.13 says its number comes 'after a score', but the E1 score, W1.457, is listed as after 'all above', and E1.13 is one of the rows above it. A session cannot tell whether W1.457 waits for E1.13 or E1.13 waits for W1.457.",
+          "fix": "Name the score, for example 'the number after W1.457'. Change W1.457's state to 'all above but E1.13's number'."
+        }
+      ],
+      "seconds": 13.9,
+      "tokens": {
+        "input": 63722,
+        "output": 1872
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 13.9,
+  "tokens": {
+    "input": 63722,
+    "output": 1872
+  }
+}

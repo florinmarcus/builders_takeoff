@@ -1,0 +1,39 @@
+{
+  "tree": "c80e249f6bb9e529db48f698af2ce377f94c2498",
+  "head": "4885c93e4bc058b041f818e6e7d3e48e03ffe8ac",
+  "base": "4c12d30553a55af33a17c816e4123034114614f0",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:30:45Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.7,
+      "tokens": {
+        "input": 45681,
+        "output": 1074
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 8.7,
+  "tokens": {
+    "input": 45681,
+    "output": 1074
+  }
+}

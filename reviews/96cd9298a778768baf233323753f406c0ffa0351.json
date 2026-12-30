@@ -1,0 +1,53 @@
+{
+  "tree": "96cd9298a778768baf233323753f406c0ffa0351",
+  "head": "1d663d867cb95fb889a1e0acd339dce62e6d1002",
+  "base": "82235a0b78da3546864b635a60bd10bd89c3f3ac",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T20:37:00Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "wrong number",
+      "problem": "The new E4.7 row states a baseline with no source: over 13 known houses, about half of the listed floor is doubted, 98% of wrong floor is caught, and three in four doubts are for nothing. I searched the repo for these figures and found no results section, script or branch behind them. The row also does not say which reader version was counted (`main` or the joined version), what counts as 'wrong' floor or against which reference, or give figures by house. A session doing E4.7 takes 98% as the floor that 'must not' fall, and cannot reproduce it, so a count made another way would pass or fail wrongly.",
+      "fix": "Add a short section under architecture/results/ with the commit counted, the script or method, the reference, the definition of wrong floor and of a needless doubt, and both numbers by house (ids and numbers only). Link it from the E4.7 row. If the count cannot be traced, mark the three figures in the row as an unverified estimate and say the baseline is to be measured before any work starts."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "wrong number",
+          "problem": "The new E4.7 row states a baseline with no source: over 13 known houses, about half of the listed floor is doubted, 98% of wrong floor is caught, and three in four doubts are for nothing. I searched the repo for these figures and found no results section, script or branch behind them. The row also does not say which reader version was counted (`main` or the joined version), what counts as 'wrong' floor or against which reference, or give figures by house. A session doing E4.7 takes 98% as the floor that 'must not' fall, and cannot reproduce it, so a count made another way would pass or fail wrongly.",
+          "fix": "Add a short section under architecture/results/ with the commit counted, the script or method, the reference, the definition of wrong floor and of a needless doubt, and both numbers by house (ids and numbers only). Link it from the E4.7 row. If the count cannot be traced, mark the three figures in the row as an unverified estimate and say the baseline is to be measured before any work starts."
+        }
+      ],
+      "seconds": 13.9,
+      "tokens": {
+        "input": 68761,
+        "output": 1855
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 13.9,
+  "tokens": {
+    "input": 68761,
+    "output": 1855
+  }
+}
