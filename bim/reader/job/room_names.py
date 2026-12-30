@@ -16,8 +16,9 @@ from pathlib import Path
 from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
 WORDS = json.loads((Path(__file__).parent / "room_words.json").read_text())
-PARTS = re.compile(r"\s*(?:[/&+,\n]|\band\b)\s*", re.IGNORECASE)          # two names of one space: "Landing / void"
+PARTS = re.compile(r"\s*(?:[/&+,\n]|\band\b|\bwith\b)\s*", re.IGNORECASE)          # two names of one space: "Landing / void"
 ASIDE = re.compile(r"\b(?:under|over|above|below|beside|to)\b", re.IGNORECASE)              # what stands after it is another space: "Void over kitchen" is a void, "Store under stairs" a store
+ELSEWHERE = re.compile(r"\b(?:above|below|beneath|over)\W*$", re.IGNORECASE)              # a name that ends so is of a room on another floor: "Dining below"
 OPEN = re.compile(r"open$", re.IGNORECASE)          # what is left of "Open to below" and "Open over hall"
 LEADING = 0.7                 # lines of one label: the white between them is at most this part of the taller line
 ALIGN = 0.9                   # and they share their middle or their left edge within this part of it
@@ -384,13 +385,14 @@ def _is_room(name: str) -> bool:
 
 def names_no_room(name: str) -> bool:
     """Whether a printed name is an opening's, a shaft's or a stair's own ("Light well", "Void over hall", "Plant riser"), and says of no part of the space what it is used
-    for. The last word known decides, as in "Lift lobby". With none known, a word that is no room's settles it ("Flat roof"); else it may be a room's."""
-    parts = [ASIDE.split(p)[0].strip() or p for p in PARTS.split(name) if p.strip()]
-    return bool(parts) and all(_no_floor(p) for p in parts)
+    for. The last word known decides, as in "Lift lobby", but for "area", which says nothing: "Void area". With none known, a word that is no room's settles it ("Flat roof");
+    else it may be a room's. A room below or above is another space: "Dining below" is written on the void over it."""
+    parts = [p for p in PARTS.split(name) if p.strip()]
+    return bool(parts) and all(ELSEWHERE.search(p) or _no_floor(ASIDE.split(p)[0].strip() or p) for p in parts)
 
 
 def _no_floor(part: str) -> bool:
-    known = [w for w in _words(part) if w in WORDS["no_floor"] or w in WORDS["room"]]
+    known = [w for w in _words(part) if w in WORDS["no_floor"] or (w in WORDS["room"] and w != "area")]
     return known[-1] in WORDS["no_floor"] if known else _blocked(part) or bool(OPEN.match(part))
 
 
