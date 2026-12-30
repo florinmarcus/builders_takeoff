@@ -19,7 +19,7 @@ import numpy as np
 import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
-CODE = ("bim", "proto/w1228", "proto/w1232")                  # any change in these may change any piece: nothing kept before it is used
+CODE = ("bim", "proto/w1228", "proto/w1232")                  # any change in these, code or settings, may change any piece: nothing kept before it is used
 DAYS = 2                                                      # a piece nobody asked for in this long is deleted
 T = TypeVar("T")
 
@@ -59,8 +59,9 @@ class Kept:
 
 
 def _code() -> str:
+    """Every file of the reader, its settings (`tolerances.json`) as well as its code."""
     whole = hashlib.sha256()
-    for f in sorted(f for part in CODE for f in (ROOT / part).rglob("*.py")):
+    for f in sorted(f for part in CODE for f in (ROOT / part).rglob("*") if f.is_file() and "__pycache__" not in f.parts):
         whole.update(str(f.relative_to(ROOT)).encode() + b"\0" + f.read_bytes() + b"\0")
     return whole.hexdigest()
 
