@@ -42,6 +42,7 @@ flowchart LR
     drw & cards & out --> pr["prototype sessions<br/>(scratch branch)"] --> proto
     pr -- "the manager,<br/>with Florin's yes" --> lists
     dir["the Planning-harvest Director<br/>(another project)"] --> plan --> blind["checker, then<br/>blind test sessions"]
+    ses["every session,<br/>with Florin's yes"] --> bak[("bt-cloud/backup-*/<br/>what stood only on<br/>their machines")]
     drw --> est["estimator sessions,<br/>blind, printed numbers only"] -- "the manager,<br/>with Florin's yes" --> wt[("bt-cloud/wall-tables/{job}/")]
 ```
 

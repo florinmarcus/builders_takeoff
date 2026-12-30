@@ -116,7 +116,7 @@ Florin corrects it.
 
 - **About three a floor are asked, the biggest money first; the rest are marks on their lines** ([ADR 0132](../../decisions/0132-ask-the-big-doubts-mark-the-small.md)). The order and the cut go by
   money, not by m2 or lines. The person can open a mark and answer it. "I don't know" stays a choice.
-- **In [the single run](run.md) the cut is ten a job at most** ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)), not three a floor. Not built.
+- **In [the single run](run.md) the cut is ten a job at most**, big and medium doubts only ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)), not three a floor. Not built.
 - The size is the mistake's, not only the kind's: 0.2 m of an outside wall is small, a missed outside wall is big.
 - **A default is never hidden**: the line says it is assumed and what was assumed, and the estimator can change it. Its question stays in the BIM model, as
   every assumed number needs one; it is only not put to a person.
