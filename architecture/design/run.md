@@ -88,6 +88,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | `proto/w1272/house.py` lays two readings side by side; the run makes one | It is given the same one twice. That finds no difference **and proves nothing**, so the draft's first sheet says each floor was read once, and the workbook "two readings agree" and the marked plans are not made |
 | The list takes each storey as standing on the one before it. With a floor out in the middle, a void upstairs would come off the wrong ceiling | The floors on each side of a gap are listed apart, and their totals added up after |
 | A floor under one that is not measured: nobody can say what a stair or a void takes off its ceiling | Its ceilings are "in doubt", with that question; so is the ceiling a stair or shaft of the floor beside the gap opens. These are marks: gate 3 does not ask them (P1135) |
+| A floor left alone by a gap passes for a house of one floor, which needs no stair | The list's own rule is asked where the stair may be, as in a taller house, and those lines are "in doubt" (a mark too) |
 | The list says "nothing was found" of a kind of work that is not on it | For a kind the run does not cover it says so instead |
 
 ## The first version

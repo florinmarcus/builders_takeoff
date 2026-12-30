@@ -239,6 +239,23 @@ def test_a_stair_under_a_floor_nobody_measured_leaves_the_ceiling_below_it_in_do
     assert doubted([*of, Storey(S, None, "left out", "P-3")]) and not doubted(of)
 
 
+def test_a_floor_left_alone_by_a_gap_still_asks_where_the_stair_is():
+    a = h.upper()
+    a["rooms"]["R2"] = {**a["rooms"]["R2"], "names": ["Store"]}
+    none = h.copy(a)
+    none["rooms"]["R1"] |= {"names": ["Bedroom"], "is": "room"}
+    own = h.copy(a)
+    own["rooms"]["R1"] |= {"names": ["Stairs"], "is": "stair", "ceiling": "none"}
+
+    def doubted(answers, *more):
+        of = [Storey(G, Reading(G, answers, h.doors(), 50, "P")), *more]
+        lines = [x.line for x in listing.draft(of, listing.works(of, {})).lines if x.line.item == li.FLOOR]
+        return {(d.kind, x.what) for x in lines for d in x.doubts if d.kind in ("stair_in", "no_stair")}
+    gone = Storey(F, None, "left out", "P-2")
+    assert doubted(a, gone) == {("stair_in", "Landing"), ("stair_in", li.TOTAL)} and doubted(none, gone) == {("no_stair", li.TOTAL)}
+    assert doubted(own, gone) == doubted(a) == doubted(none) == set()                        # a stair of its own, and a house of one floor
+
+
 def test_a_line_measured_at_a_persons_scale_is_no_better_than_said_and_so_are_its_totals():
     of = [Storey(n, Reading(n, h.upper(), tagged(k, 1.5), 50, "P"), note=note) for k, n, note in ((1, G, ""), (11, F, "scale 1:50 given by a person at gate 2"))]
     works = listing.works(of, {})

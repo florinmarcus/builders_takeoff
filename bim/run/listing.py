@@ -9,8 +9,8 @@ from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
+from bim.joblist import held, needs
 from bim.joblist import lines as li
-from bim.joblist import needs
 from bim.joblist.held import Reading
 from bim.joblist.needs import NotMeasured
 from bim.run import work
@@ -49,7 +49,8 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     for b, w in zip(blocks(storeys), done, strict=True):
         above = storeys[i + 1] if (i := storeys.index(b[-1])) + 1 < len(storeys) else None
         mine = [x for x in w.lines if x.storey != li.HOUSE]
-        lines += _under_a_gap(w, b, mine) if above else mine
+        mine = _under_a_gap(w, b, mine) if above else mine
+        lines += _stair_somewhere(w, b[0], mine) if len(b) == 1 < len(storeys) else mine
         doubts += w.both[0].doubts
         left += needs.left_out(w.both[0])
     names = [s.name for s in storeys if s.reading]
@@ -69,6 +70,18 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
 def _said(x: li.Line, note: str) -> li.Line:
     """A line measured at a scale a person gave: no better known than said, and its totals with it. A count needs no scale."""
     return replace(x, how=f"{x.how}; {note}", known=Basis.SAID if x.known not in li.WEAKEST and x.unit != "nr" else x.known)
+
+
+def _stair_somewhere(w: an.Work, s: Storey, lines: list[li.Line]) -> list[li.Line]:
+    """A floor listed alone passes for a house of one floor, which needs no stair; this one is of a taller house. The list's own rule is asked where the stair may
+    be, by standing the floor under a copy of itself: a hall that holds it has too much floor and ceiling."""
+    tall = held.hold([s.reading, replace(s.reading, storey=f"above the {s.name}")])
+    own, had = an.own_ids(tall), {(d.kind, d.about) for d in w.both[0].doubts}
+    new = []
+    for d in (d for d in tall.doubts if d.storey == s.name and d.kind in ("no_stair", "stair_in")):
+        d = replace(d, about=w.held(s.name, [own[i][1] for i in d.about]))
+        new += [d] if (d.kind, d.about) not in had else []
+    return li.doubted(lines, lambda x: [d for d in new if x.item in li.ROOM and (x.room in d.about if d.about else x.what == li.TOTAL)])
 
 
 def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:
