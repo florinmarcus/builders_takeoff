@@ -1,0 +1,116 @@
+{
+  "tree": "611a3485a28ca07fe331eb35a62e01018863261d",
+  "head": "c46e0664ad2e7377cefb2eed1d9dc41d1a55a981",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/gates-w1.459",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:24:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.459.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "kind": "crash",
+      "problem": "`push_slot_problem` calls `measuring_change(\"HEAD\")` before anything has fetched main. Take a single-branch clone of a claude/* branch, which is what `git clone --depth N -b <branch>` makes. It has no `refs/remotes/origin/main`. `merge-base` fails, and `fetch --unshallow origin` follows the one-branch refspec, so it still does not create that ref. The diff then fails and raises Block. Every non-saved push from such a clone is refused with \"cannot compare HEAD with main\", including docs-only work that the brief says is never stopped. The existing `not_on_main` tolerates a missing ref.",
+      "fix": "Before comparing HEAD, fetch main with an explicit refspec (`git fetch -q origin +refs/heads/main:refs/remotes/origin/main`, keeping the unshallow step), and block with a clear message only if that fails. Add a test with a `--depth 1 --single-branch` clone of a work branch that pushes a docs-only change."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "The cap can be passed in two pushes. With four pieces open, pushing a fifth item to `claude/saved-w1.5` is always allowed. `open_work` then lists it, so `piece_of(\"claude/bim-w1.5\")` is in `have`. The next push of the normal, mergeable branch goes through, and `session_problem(\"Work: measuring, W1.5\")` passes too. The brief says a fifth measuring branch is refused under any name. The test only tries a sixth item (W1.6) after the saves.",
+      "fix": "In `push_slot_problem` and `session_problem`, grant \"already has its place\" only to pieces within the cap. For example, count pieces held by non-saved branches, or order pieces by first commit and admit only the first OPEN_CAP, while saved branches still count against new work. Add a test: four open, save W1.5, then the push of `claude/bim-w1.5` is refused."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "The diagram in architecture/design/gates.md (\"Open measuring work\") says a first message with no `Work:` line is refused and the refusal names the open pieces. `session_problem` returns only the required line shape and names no pieces.",
+      "fix": "Change the diagram box to \"refused: says what line is needed\"."
+    },
+    {
+      "file": ".claude/settings.json",
+      "kind": "remark",
+      "problem": "The Agent/Task/Workflow/create_session hook now has a 600 s limit, but gates_boot.py's watchdog fires at 1785 s for every `hook` call. If this hook ever runs past 600 s (for example a git call in `open_work` that hangs beyond its own 60 s timeout), Claude Code kills it before the watchdog can block. The session then opens unchecked. gates.md says a killed hook does not block and that gates_boot.py always ends the hook first. The timing test only checks the first PreToolUse matcher. A measuring push is still judged by the push gate.",
+      "fix": "Set this matcher's timeout to 1800, or give the watchdog a deadline below 600 s for this hook and say so in gates.md. Extend the timing test to every PreToolUse entry that runs `gates_boot.py hook`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_open_work.py",
+        "tools/gates.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "kind": "crash",
+          "problem": "`push_slot_problem` calls `measuring_change(\"HEAD\")` before anything has fetched main. Take a single-branch clone of a claude/* branch, which is what `git clone --depth N -b <branch>` makes. It has no `refs/remotes/origin/main`. `merge-base` fails, and `fetch --unshallow origin` follows the one-branch refspec, so it still does not create that ref. The diff then fails and raises Block. Every non-saved push from such a clone is refused with \"cannot compare HEAD with main\", including docs-only work that the brief says is never stopped. The existing `not_on_main` tolerates a missing ref.",
+          "fix": "Before comparing HEAD, fetch main with an explicit refspec (`git fetch -q origin +refs/heads/main:refs/remotes/origin/main`, keeping the unshallow step), and block with a clear message only if that fails. Add a test with a `--depth 1 --single-branch` clone of a work branch that pushes a docs-only change."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "The cap can be passed in two pushes. With four pieces open, pushing a fifth item to `claude/saved-w1.5` is always allowed. `open_work` then lists it, so `piece_of(\"claude/bim-w1.5\")` is in `have`. The next push of the normal, mergeable branch goes through, and `session_problem(\"Work: measuring, W1.5\")` passes too. The brief says a fifth measuring branch is refused under any name. The test only tries a sixth item (W1.6) after the saves.",
+          "fix": "In `push_slot_problem` and `session_problem`, grant \"already has its place\" only to pieces within the cap. For example, count pieces held by non-saved branches, or order pieces by first commit and admit only the first OPEN_CAP, while saved branches still count against new work. Add a test: four open, save W1.5, then the push of `claude/bim-w1.5` is refused."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "The diagram in architecture/design/gates.md (\"Open measuring work\") says a first message with no `Work:` line is refused and the refusal names the open pieces. `session_problem` returns only the required line shape and names no pieces.",
+          "fix": "Change the diagram box to \"refused: says what line is needed\"."
+        }
+      ],
+      "seconds": 53.5,
+      "tokens": {
+        "input": 164499,
+        "output": 8027
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0214-at-most-four-pieces-of-measuring-work-open.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.459.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": ".claude/settings.json",
+          "kind": "remark",
+          "problem": "The Agent/Task/Workflow/create_session hook now has a 600 s limit, but gates_boot.py's watchdog fires at 1785 s for every `hook` call. If this hook ever runs past 600 s (for example a git call in `open_work` that hangs beyond its own 60 s timeout), Claude Code kills it before the watchdog can block. The session then opens unchecked. gates.md says a killed hook does not block and that gates_boot.py always ends the hook first. The timing test only checks the first PreToolUse matcher. A measuring push is still judged by the push gate.",
+          "fix": "Set this matcher's timeout to 1800, or give the watchdog a deadline below 600 s for this hook and say so in gates.md. Extend the timing test to every PreToolUse entry that runs `gates_boot.py hook`."
+        }
+      ],
+      "seconds": 31.4,
+      "tokens": {
+        "input": 186244,
+        "output": 4580
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 85.0,
+  "tokens": {
+    "input": 350743,
+    "output": 12607
+  }
+}
