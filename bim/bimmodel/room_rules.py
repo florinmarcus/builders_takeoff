@@ -6,7 +6,7 @@ not use `regions.py`, which finds rooms, so they can catch its slips.
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Mapping, Sequence
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import (
@@ -29,6 +29,12 @@ OVERLAP_M2 = 0.01            # rooms-overlap: two outlines share less than this
 AREA_PCT = 5.0               # room-area: outline against printed
 PRINT_MOST = 2.0             # a print over this many times the space measures more of somewhere else than of the space
 ROOM_H_M = (1.8, 6.0)        # room-height: floor to ceiling
+
+
+def room_unknown(room: str, rooms: Mapping[str, Room]) -> Refused | None:
+    if room in rooms:
+        return None
+    return Refused("room-unknown", f"Room {room} is not in the BIM model; a hole in a ceiling belongs to a room held.", {}, (), "Add the room first.")
 
 
 def bad_room_geometry(r: RoomIn) -> Refused | None:

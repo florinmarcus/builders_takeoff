@@ -339,6 +339,26 @@ class Hole(HoleIn):
         return [(x + self.under.shift[0], y + self.under.shift[1]) for x, y in self.outline] if self.under else []
 
 
+CEILING_HOLES = ("roof light",)
+
+
+@dataclass(frozen=True)
+class CeilingHoleIn:
+    """A hole in a room's own ceiling that cuts no floor (W1.419; bim-model-inside.md, "A hole in a ceiling"): a roof light. `outline`: its corners in order, on the
+    plan of the room's storey; where the ceiling slopes that is less than its true size, so it is assumed, with a question."""
+    room: str
+    outline: tuple[Pt, ...]
+    source: Source
+    basis: Basis
+    question: str | None = None
+    kind: str = "roof light"
+
+
+@dataclass(frozen=True)
+class CeilingHole(CeilingHoleIn):
+    id: str = ""
+
+
 @dataclass(frozen=True)
 class Accepted:
     id: str

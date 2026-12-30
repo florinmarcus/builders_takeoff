@@ -175,7 +175,8 @@ flowchart TD
   storeys do not close (the finders' last run: 0 of 5 jobs; the prototype: 3 of 5), and
   a fit-out may show only part of a floor. A room needs only the walls round it.
 - **What a region is.** Code lays every wall body on a 0.1 mm grid, cuts all their sides where they meet, and walks
-  round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. Each edge
+  round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. A piece
+  shorter than one step of that grid, as where two walls' corners meet a hair apart, is no edge, and its neighbours meet, while over three pieces are left (W1.417). Each edge
   names the wall and the face, or the end, it lies on.
 - **A pier or a thin glazed screen is not a wall held.** A screen under 50 mm thick would be refused as a wall, so it is
   a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a face or an end of a wall held is
@@ -217,6 +218,36 @@ flowchart LR
 | `hole-in-storey` | the hole lies in the rooms held on its storey and the inside walls between them; so it is never under or beyond an outside wall, also where the outside walls do not close | 10 mm a side | a stairwell through the front wall; a hole before its rooms |
 | `holes-overlap` | two holes of a storey share under 0.01 m2 | - | one hole read from two sheets |
 | `hole-under` | the storey below is held, of the same part, and its floor is lower (a level not read waits) | - | the storey above; the storey itself |
+
+<a id="a-hole-in-a-ceiling"></a>
+### A hole in a ceiling (built, W1.419)
+
+A roof light opens the ceiling of the room it is in and cuts no floor. It belongs to that **room**, so a flat and a sloping ceiling use the same element ([ADR 0198](../../decisions/0198-a-roof-light-is-a-hole-in-its-own-room-s-ceiling.md)).
+
+```mermaid
+flowchart LR
+    h["CeilingHoleIn: room, outline,<br/>source, basis, question,<br/>kind: roof light"] -- "add_ceiling_hole, after the room,<br/>before the storey closes" --> c{"ceiling-hole-slope<br/>ceiling-hole-in-room<br/>ceiling-holes-overlap"}
+    c -- "fails" --> r["Refused: nothing comes off,<br/>whoever offers it asks"]
+    c -- "passes" --> held[("ceiling holes, ids L1 ...")]
+    held --> cl["ceiling_area of its room: less its share,<br/>but not what a hole in the<br/>floor above has opened already"]
+```
+
+- **Over a wall, or into another room's ceiling: refused, never split.** It may be one light read a little off, or a wall misread; which room it is in is a question.
+- **It may run on over a space with no ceiling**, a stair or a void: only its share of its own room comes off.
+- **Over a hole in the floor above:** only what is still ceiling comes off, in whatever order the two were added.
+- **In a room whose ceiling is in none of the BIM model's storey totals** (`rooms_by_storey`: sloping or stepped, none, not said) it is held and counted, and those totals do not move. The list is wider: it has a line for a
+  ceiling not said, taken as flat, and for a sloping or stepped one, by its area on plan and in doubt. Off those lines, and the list's total, the roof light does come.
+- **Where the ceiling slopes** the size on plan is less than the true one: held only as `assumed`, with a question. No pitch is guessed.
+- **Its whole size comes off here**, whatever it is; which small ones stay in is [the measuring standard's](measuring.md#holes). Count and size stay in the BIM model, also under 1 m2.
+- **Not in the IFC file yet**, as holes in a floor are not. **No reading offers one yet**: [roof lights](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed).
+
+| Id | Rule | Tolerance | Must refuse |
+|---|---|---|---|
+| `room-unknown` | its room is held | - | a room not held |
+| `bad-geometry` | as a hole in a floor; `kind` is in the closed list | - | a figure of eight |
+| `ceiling-hole-slope` | in a sloping or stepped ceiling its outline is `assumed` | - | a size off the plan said to be `scaled` |
+| `ceiling-hole-in-room` | it lies in its room, or runs on into a space with no ceiling | 10 mm a side | a box over a partition; a room with no outline |
+| `ceiling-holes-overlap` | two on a storey share under 0.01 m2 | - | one light read twice |
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet: the stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 

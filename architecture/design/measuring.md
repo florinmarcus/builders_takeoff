@@ -48,7 +48,7 @@ Every height is one that is printed on a sheet and read with its page ([wall are
 <a id="holes"></a>
 ## Holes in floors and ceilings (W1.313)
 
-One rule for a stair, a lift and a void, from 3.2.1 and section 28 ([ADR 0137](../../decisions/0137-holes-in-floors-and-ceilings-by-nrm-2.md)):
+One rule for a stair, a lift, a void and, in its own ceiling, a roof light (W1.419), from 3.2.1 and section 28 ([ADR 0137](../../decisions/0137-holes-in-floors-and-ceilings-by-nrm-2.md)):
 
 ```mermaid
 flowchart TD
@@ -66,6 +66,7 @@ flowchart TD
 - **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes. Never from the word "Lift" alone.
 - **The ceiling under a space with no floor** comes off only where the sheet itself prints what the space is (void, lift, stair) inside its outline. The AI's label alone will not do: it calls
   a dead space between two walls a void too. With no word nothing comes off, and the question stays: [the whole rule](bim-model-inside.md#a-hole-in-a-floor).
+- **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. No reading offers one yet ([design](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed)).
 - **Where:** `nrm.HOLES`, handed to `lines.lines`. The BIM model and the plain quantities take every hole off and know no limit.
 
 <a id="doorway"></a>
