@@ -72,7 +72,7 @@ The two night folders were not there yet when this was written: each waits for i
 
 ## Rules to have in mind
 
-- Tonight, until the morning of 31 Dec, the architect decides and merges for Florin. After that it is as AGENTS.md says.
+- For the night of 30 to 31 Dec only, Florin let the architect's session decide and merge in their place, but never a PR that changes `.github/`, gate files, `bim/reader/core/` or `tools/layers.json`: those stay Florin's (AGENTS.md, Branches and S3). It gives no other session anything, and ends in the morning.
 - A missed score holds no merge; a wrong number, lost data, a leak or a crash does. Florin's own eye on pictures is the best measure.
 - Both measurements stay: the known houses, and the full blind one ([ADR 0213](../decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md)).
 - Holdout, never tuned on or read: F-003, F-006, F-010, B-001, B-003. Unseen planning houses: nobody opens any P-0xx but 003, 009, 010, 011, 012, 014, 015 and 017 before the second blind test.
