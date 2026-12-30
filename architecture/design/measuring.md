@@ -121,7 +121,7 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 | "do not scale", beside a scale | the architect's note. The drawing is to scale | measure it like any other ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)) |
 | "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](bim-reader-job.md#2-the-scale-of-every-drawing) |
 
-On a drawing with a scale, a printed size wins over a measured one. The list goes by it today for a door's size, and for a floor with a side in doubt; elsewhere it measures. The scale must still [hold for its paper](bim-reader-job.md#page-scale).
+On a drawing with a scale, the list goes by a printed size for a door; elsewhere it measures. A floor is our own outline wherever the room has one: [a printed area is a check and a note](bim-model-inside.md#a-print-larger-than-its-space). The scale must still [hold for its paper](bim-reader-job.md#page-scale).
 The note makes no question and no doubt, in the list or in the review file (W1.334). A scale that nothing checked is another thing: it is said once for each sheet, on [the first page](draft.md#the-workbook).
 Where nobody knows the scale, no list is made (`proto/w1272/house.py`).
 
