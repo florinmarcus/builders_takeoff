@@ -50,7 +50,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a printed height, and a drop or slope seen (W1.366) | both blind looks of the heights step give one printed height for a room that the look at the rooms calls not flat | that room's ceiling and walls, and the inside walls beside it that go by it |
 | two ceiling heights, or a slope, beside a wall (W1.399) | the wall goes up to the highest flat ceiling beside it: at least that high | both areas of those walls |
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
-| a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
+| a height nobody gave, a ceiling known to slope | | the total of the room walls: more may be there |
+| a space taken for a stair, a lift, a void or a shaft (W1.461) | [a space left out](#spaces-left-out), by a printed word or by the AI's label alone | the floor, ceiling and room wall totals: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
@@ -77,7 +78,7 @@ assumed for two reasons, of which only one can change the floor, shows that one 
 |---|---|
 | is it all new, which finishes | asked [once, for the whole job](questions.md#the-order) |
 | something given that had no effect | it tells us, and asks nothing |
-| a stair's size, a storey's heights, while no height is given | no room wall area is there to doubt: both are needs on the "not measured" page |
+| a storey's heights, while no height is given | no room wall area is there to doubt: they are a need on the "not measured" page |
 | a question of the reading about a space held as a stair | that space has no line. **A known gap** (P359): the words are seen by nobody |
 
 **A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
@@ -127,7 +128,25 @@ for nothing; an attic whose ceilings nobody read as sloping, and that is not sma
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
-Only questions: a stair or void, a space under 0.25 m2.
+<a id="spaces-left-out"></a>
+
+### Spaces left out (W1.461)
+
+A stair, a lift, a void, a scrap under 0.25 m2, and a room the BIM model refused are on no line. One rule, `not_counted.py`, names them for the second stop of [the single run](run.md) and for the list and the draft:
+
+```mermaid
+flowchart LR
+    m[("BIM model held,<br/>and the rooms it refused")] --> r["not_counted.py: each space<br/>on no line, largest first,<br/>scraps as one count"]
+    r --> s["second stop:<br/>names and m2"]
+    r --> t["floor and ceiling totals:<br/>how many spaces, how many m2"]
+    r --> n["'Not measured': each by name,<br/>with floor, m2 and why"]
+```
+
+- **No quantity changes.** The totals say what they leave out and stand in doubt because of it (the doubts `stair`, `scrap`, `room_lost`). `stair` is never asked: no answer could use it yet.
+- **Why** says whether a word printed in the space calls it a stair, or only the AI's label does: then it may be a hall or a landing with floor.
+- **What a person can do** is one sentence, `not_counted.ADD`, the same in both places: add it by hand, less what another room covers, as a refused room may lie over one we hold.
+- Floor a stair was [taken off](#stair-opening) is on its hall's line and is not said here. A scrap or a refused room that a person said is nothing is no longer named.
+- Putting such floor back on the list is W1.462.
 
 <a id="windows"></a>
 
@@ -407,13 +426,14 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_stairs.py`: a stair drawn in a room. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_not_counted.py`: spaces left out. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_stairs.py`: a stair drawn in a room. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/not_counted.py` | [spaces left out](#spaces-left-out) |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
 | `bim/joblist/stairs.py` | [a stair drawn in a room](#stair-opening) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |

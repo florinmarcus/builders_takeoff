@@ -109,7 +109,8 @@ class Held:
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
     roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
     other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found
-    lost_rooms: dict[tuple[str, str], str] = field(default_factory=dict)             # (storey, the doubt's words) of each room found and not held: what it is called, with its m2
+    lost_rooms: dict[tuple[str, str], tuple[str, float | None]] = field(default_factory=dict)             # (storey, the doubt's words) of each room found and not held: what it is called, with its m2, and that m2
+    no_floor: dict[str, str] = field(default_factory=dict)    # a space held with no floor: why we took it for that
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
     stair_parts: list[tuple[str, str]] = field(default_factory=list)                 # (storey, room held) a stair ran into when a wall was taken out, not asked about yet
     stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `_stairs` took off or asked about
@@ -140,7 +141,7 @@ class Held:
     def lost_room(self, st: str, names: Sequence[str], m2: float | None, rule: str | None, why: str, at: tuple[float, float] | None = None) -> None:
         """A room found and not held, whoever refused it: asked about by its name, its size as read and why (W1.417)."""
         called = f"{' + '.join(names) or 'a space with no name read'}{f', {m2:.2f} m2 as read' if m2 else ''}"
-        self.lost_rooms[st, self.lost(st, "room_lost", f"{called}. {WHY.get(rule or '', why)}", at=at)] = called
+        self.lost_rooms[st, self.lost(st, "room_lost", f"{called}. {WHY.get(rule or '', why)}", at=at)] = called, m2
 
     def question(self, words: str, st: str, *on: str) -> str:
         return self.model.ask(words, st, on or (st,)).id
@@ -159,6 +160,16 @@ class Held:
 def is_listed(r: Room) -> bool:
     """A stair or void has no floor; a scrap under 0.25 m2 is no room. Both are questions."""
     return r.ceiling != "none" and (r.outline_area or 0.0) >= SCRAP_M2
+
+
+def _why_no_floor(is_: str, printed: Sequence[str]) -> str:
+    """Why a space is held with no floor: by a word in it, or by the AI's label alone."""
+    what = is_ if is_ in ("stair", "lift", "void", "shaft") else "space"
+    said = [t for t in printed if _hole_word(t) or what != "space" and what in t.casefold()]
+    took = f"We took it for a {what}{' with no floor' if what == 'space' else ''}, and count no floor and no ceiling in it"
+    if said:
+        return f'{took}: the sheet prints "{", ".join(said)}" there.'
+    return f"{took}, though {'only ' + chr(34) + ', '.join(printed) + chr(34) + ' is printed there' if printed else 'no word is printed there'}. It may be a hall, a landing or a room with floor."
 
 
 def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = (), taken: Sequence[Taken] = ()) -> Held:
@@ -559,6 +570,8 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         for kind, said in about:
             h.note(st, kind, about=(got,), said=said)
         if stair:
+            if not scrap:
+                h.no_floor[got] = _why_no_floor(x["is"], [*x["names"], *inside])
             h.open_up.append((st, got, None))
         else:                                                 # a stair, a lift or a void that ran into this space when a wall was taken out
             for p in (p for p in x.get("parts", {}).values() if p["ceiling"] == "none"):

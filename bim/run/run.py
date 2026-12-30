@@ -17,6 +17,7 @@ from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Reading
+from bim.joblist.not_counted import ADD
 from bim.run import gates, listing, money, work
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
@@ -212,7 +213,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
 
 def _right(not_counted: Sequence[str]) -> str:
     asked = "Is the scale right, and does the outline follow the walls?"
-    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them.' if not_counted else asked
+    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {ADD}' if not_counted else asked
 
 
 def _how(f: Floor, got: Read) -> str:

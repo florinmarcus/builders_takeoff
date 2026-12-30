@@ -79,7 +79,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside;
 # h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways, u windows.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
-CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
+CHANGES = """level +h status - finish - type - stair +fch open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
@@ -108,7 +108,7 @@ def test_only_the_table_says_what_a_kind_changes(kind):
 
 # Said apart from the code: the kinds that stand on no line, and why. A new kind that names no line fails here.
 NO_LINE = {"status": "asked once, of the whole job", "finish": "asked once, of the whole job", "no_effect": "it asks nothing"}
-NEEDS_HEIGHT = {"level", "stair"}                             # they doubt the room walls alone, which have no line until a height is given
+NEEDS_HEIGHT = {"level"}                                      # it doubts the room walls alone, which have no line until a height is given
 
 
 def lost(held):
@@ -294,10 +294,11 @@ def test_two_things_lost_in_the_same_words_are_two():
     assert len({x.text for x in held.doubts if x.kind == "inside_wall_lost"}) == 2
 
 
-def test_a_doubt_on_a_space_that_has_no_line_doubts_no_total():
+def test_a_doubt_on_a_space_that_has_no_line_doubts_no_total_but_that_the_space_is_left_out_does():
     a = stair_below()
     a["questions"] = asked("a side of the outline is a line code drew: what stands there?", "RG2")       # a side of the stair, which is in no total anyway
-    assert in_doubt(one(a)) == set()
+    held = one(a)
+    assert in_doubt(held) == {(FLOORS, ALL)} and {x.kind for x in get(li.lines(held), G, li.FLOOR, ALL).own} == {"stair"}                    # W1.461
     dry = (ask(2, ak.SKIRTING, "all", "not wet", rooms=((G, "Garage"),)),)
     assert in_doubt(one(printed(d.ground(), ("Lift", 6.5, 3.0)), asks=dry)) == {(FLOORS, "Garage"), (FLOORS, ALL)}
 
