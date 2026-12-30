@@ -513,8 +513,6 @@ door opening held in it, as far as the opening lies on that face, each part of t
 openings taken off. NRM gives a least size below which a void is not taken off; that limit is not applied here:
 every opening held is deducted. It is an open question, parking lot P248, not a guess.
 
-<a id="the-outer-face-w1331"></a>
-
 <a id="a-door-by-itself"></a>
 ### A door that stands by itself (W1.377)
 
@@ -535,6 +533,7 @@ flowchart LR
 - Its id is taken from the openings' numbers, so a door is "O7" whichever way it is held. An opening with no wall is still refused (`wall-unknown`).
 - **Not checked**: that it stands inside the outside walls (P761). Its rules run when it is added, not when a wall or an opening comes after it: the steps add it last (P764).
 
+<a id="the-outer-face-w1331"></a>
 ### The outer face of the outside walls (W1.331)
 
 Brick and render are measured on the outer face. The mean face is short of it by half a thickness at each outside corner. Once a floor is closed, its loop says which side is
