@@ -253,7 +253,7 @@ def test_a_dormer_with_no_height_leaves_out_only_its_own():
     assert t.gross.number == near(36.96 - 1.5 * 1.2)
     assert t.gross.basis is Basis.CALCULATED
     assert (t.cheeks.number, t.cheeks.basis, t.cheeks.question) == (None, Basis.MISSING, q)
-    assert t.without == (("S4", q),)
+    assert t.without == (("S4", q), ("W1", q))                                # the wall under it is named too
     whole = qty.ceiling_area(m, "R1")
     assert (whole.number, whole.question) == (None, q)
     assert [(s.id, s.under) for s in cq.room_sides(m, NAME) if s.gross.number is None] == [("W1", "S4")]

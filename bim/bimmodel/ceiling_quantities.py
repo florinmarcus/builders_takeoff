@@ -32,8 +32,8 @@ class SideArea:
 @dataclass(frozen=True)
 class CeilingTotals:
     """A room under a sloping ceiling, m2. Slope and flat stay two numbers. `without`: what the numbers leave out, and its question:
-    a part of the ceiling with no height; in a ceiling closed in doubt the room or dormer not wholly read, and each side of the room under what was not;
-    a side with an opening of no size (its net only)."""
+    a part of the ceiling with no height; in a ceiling closed in doubt the room or dormer not wholly read;
+    each side of the room that has, for a piece of it, no height over it; a side with an opening of no size (its net only)."""
     slope: Value
     flat: Value
     gross: Value                         # of the room's sides
@@ -61,7 +61,7 @@ def ceiling_totals(model: BimModel, name: str) -> CeilingTotals:
         *(_total(roof, [getattr(s, what) for s in sides], []) for what in ("gross", "openings", "net")),
         _total(roof, cheeks, [p for p in unknown if p.on]),
         (*((p.id, _bad(p).question) for p in unknown), *((i, roof.closed_with) for i in (ceiling_rules.off_cover(roof, parts) if roof.closed_with else ())),
-         *dict.fromkeys((s.id or s.kind, s.gross.question) for s in sides if s.under is None), *dict.fromkeys((s.id, s.net.question) for s in sides if s.net.number is None and s.gross.number is not None)))
+         *dict.fromkeys((s.id or s.kind, s.gross.question) for s in sides if s.gross.number is None), *dict.fromkeys((s.id, s.net.question) for s in sides if s.net.number is None and s.gross.number is not None)))
 
 
 def ceiling_true_area(model: BimModel, name: str) -> Value:
