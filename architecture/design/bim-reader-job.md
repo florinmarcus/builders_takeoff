@@ -452,7 +452,10 @@ flowchart TD
 - **A window or a door is no step.** The line that stops goes on past it, so the wall stays one.
 - **A step over 25 mm** (`TYPE_THICK_M`) is a pier, a lining or another wall, not a step of this one: no cut.
 - **A short line takes the direction of the longest line of the same face**, when that moves its own ends by no more than 0.02 mm on paper. Run
-  on over a long wall, a short line's rounding would lean.
+  on over a long wall, a short line's rounding would lean. A line drawn from end to end of the face (to 1.6 mm on paper, `END_MM`) is not run on, so it
+  keeps its own direction (W1.373): on a bay's side of 6 mm on paper, a sill's line beside it had turned one face 0.4 degrees off the other.
+- **How far a trace may lean off its line** (`_crosses`): 0.5 degrees, or on a short side 0.1 mm across its length (`GRAIN_MM`). Measured in W1.373 on 2,082 traced faces of 43 saved readings, one house (P-014) left out:
+  99% lean by 0.036 mm or less, 6 faces by more than 0.1, the most 0.142. So the 0.1 mm stays. Only 12 of those faces are slanted, and they lean more (0.06 mm in the middle): too few to set a number of their own (P690).
 - **The plaster of a found strip** (`moved_out`): the strip's face moves out to a line drawn along it within 0.7 mm on paper, when the plaster
   covers at least 40% of the face. On a surveyed plan that line is drawn in pieces, some 2 mm apart, and no one piece covers 40%. So pieces that
   all lie within one 5 mm band count as one place, and the face goes on the longest of them.

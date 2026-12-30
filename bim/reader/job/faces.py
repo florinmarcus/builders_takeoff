@@ -44,11 +44,12 @@ class _Drawn:
     def between(self, s0: float, s1: float) -> float:
         return sum(max(0.0, min(b, s1) - max(a, s0)) for a, b in self.spans)
 
-    def beside(self, longest: _Drawn) -> _Drawn:
+    def beside(self, longest: _Drawn, n: float) -> _Drawn:
         """The lines of one wall are parallel: a line drawn along a part of it takes the longest one's direction, when that
-        moves none of its own ends by more than the drawing's grain. So a short line, run on, does not lean."""
+        moves none of its own ends by more than the drawing's grain. So a short line, run on, does not lean.
+        One drawn from end to end of the face (`n` long) is not run on: it keeps its own direction (W1.373)."""
         s0, s1 = self.spans[0][0], self.spans[-1][1]
-        if abs(longest.lean - self.lean) * (s1 - s0) / 2 > ONE_LINE_MM:
+        if (s0 <= END_MM and n - s1 <= END_MM) or abs(longest.lean - self.lean) * (s1 - s0) / 2 > ONE_LINE_MM:
             return self
         return _Drawn(self.spans, self.t((s0 + s1) / 2) - longest.lean * (s0 + s1) / 2, longest.lean)
 
@@ -202,7 +203,7 @@ def _lines(run: _Run, drawn: Sequence[Line], reach: float) -> list[_Drawn]:
         if not _crosses(lean, spans[-1][1] - spans[0][0]):
             out.append(_Drawn(tuple(spans), at, lean))
     longest = max(out, key=lambda d: d.cover, default=None)
-    return [d.beside(longest) for d in out] if longest else out
+    return [d.beside(longest, run.n) for d in out] if longest else out
 
 
 def _crosses(lean: float, along: float) -> bool:

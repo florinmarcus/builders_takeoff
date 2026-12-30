@@ -119,6 +119,19 @@ def test_a_face_drawn_on_a_short_part_of_a_long_wall_runs_the_way_the_wall_runs(
     assert len(answers(walls)) == 1 and abs(answers(walls)[0] - 600) <= 3
 
 
+def test_a_short_face_drawn_from_end_to_end_keeps_its_own_direction():
+    """W1.373: a bay's side, 0.64 m. Its two faces are parallel to 0.2 degrees; a longer line of the window's sill, 2 mm off on paper, is turned a hair the other way."""
+    own, other, sill = ((0, 0), (6.3, 0.0088)), ((0, 4), (6.4, 4.0302)), ((-0.4, -1.98), (6.8, -2.0114))
+    for drawn in ([own, other], [own, other, sill]):
+        walls = faces(across(0.0, 0, 6.4), across(4.0, 0, 6.4), drawn)
+        assert g.angle_between_deg(walls[0][0], own) < 0.01 and answers(walls) in ([400], [401])
+
+
+@pytest.mark.parametrize("what", [turned(across(0.0, -1, 1), 45), ((0, 0.0), (6.4, 0.24)), ((0, -0.1), (6.4, 0.1))], ids=["a dimension's tick", "a door's leaf nearly shut", "a kitchen unit's side"])
+def test_a_short_line_that_leans_off_a_short_face_is_not_that_face(what):
+    assert faces(across(0.0, 0, 6.4), across(4.0, 0, 6.4), [what, across(4.0, 0, 6.4)]) == []
+
+
 def test_two_stretches_with_a_window_between_are_one_wall():
     """The sill line stands a little further out, only under the window."""
     drawn = [across(0.0, 0, 18), across(0.0, 32, 50), across(3.0, 0, 18), across(3.0, 32, 50), across(-0.3, 18, 32), across(2.6, 18, 32)]
