@@ -166,6 +166,7 @@ flowchart TD
     bim --> list["design/quantities.md<br/>the list of a whole job"]
     list --> asked["design/questions.md<br/>its questions and answers"]
     list --> how["design/measuring.md<br/>how we measure, beside NRM 2"]
+    list --> sth["design/stair-holes.md<br/>the hole beside the steps<br/>(designed)"]
     list --> dr["design/draft.md<br/>the draft take-off"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
@@ -200,6 +201,7 @@ flowchart TD
 | [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
 | [design/questions.md](design/questions.md) | the questions of that list: who can answer which, the order, what each answer does, what it changed, and what fewer questions would have cost (W1.284) |
 | [design/measuring.md](design/measuring.md) | how we measure: where each thing starts and stops, what comes off, the NRM 2 section, what a room is, where we differ from NRM (W1.311) |
+| [design/stair-holes.md](design/stair-holes.md) | the open piece beside a stair, or a void, taken off the floor it is counted in; designed, not built (W1.420) |
 | [design/draft.md](design/draft.md) | the draft take-off: the list by NRM 2 work section, what is not settled, what is not measured, the workbook (W1.317) |
 | [design/evals-standard.md](design/evals-standard.md) | what we measure for any result (net and gross, names apart), and how a change is proved better: five steps, two measures, what fools us, the report |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
