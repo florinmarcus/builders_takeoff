@@ -1,0 +1,139 @@
+{
+  "tree": "ea30f3c7c84755180536d6e5c21a5726f551e1e1",
+  "head": "be0c14c6899b9eadbf0734da18e4698b9db2d20a",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/manager-w1.455",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T17:06:35Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.455.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/where.py",
+      "kind": "remark",
+      "problem": "The brief's 'Done means' 2 says where.py leads to measurements.md from every word for what we measure, but several do not. `floor`, `floors`, `ceiling`, `skirting`, `perimeter`, `doorway`, `roof`, `roofs` and `stairs` are all rows or items in the page's table and are not given DONE. `inside wall height(s)` and `partition(s)` are existing topics that are also left without it.",
+      "fix": "Add these words to the DONE topics. Use `TOPICS[_t] = [*TOPICS.get(_t, []), DONE]` for those with no topic yet. Add a test that each of these words lists the page under 'Start here'."
+    },
+    {
+      "file": "tests/test_measurements.py",
+      "kind": "remark",
+      "problem": "Rule 4 only checks that the 'Missing' cell matches a `](../results/<name>.md` pattern, not that the page exists. A `yes` under 4 that links to a missing results page passes, although measurements.md says the test refuses 'yes under 4 with no results page'.",
+      "fix": "Capture the linked path, require that `root / 'architecture' / 'results' / <name>.md` exists, and add a made-up table with a missing page to the parametrized cases."
+    },
+    {
+      "file": "tests/test_measurements.py",
+      "kind": "remark",
+      "problem": "The two proto guards (a new folder in `proto/`, and product code leaning on `proto`) have no refusing case, so a change that broke their logic would still pass. The string check also misses a dotted module name such as `importlib.import_module(\"proto.w1232.doors\")`, because the regex allows only slash paths.",
+      "fix": "Move each guard's logic into a function that takes a file list or source text, and test it with made-up bad inputs. Extend the regex to match `proto(\\.\\w+)+` as well."
+    },
+    {
+      "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+      "kind": "remark",
+      "problem": "ADR 0213 says it changes the order in ADR 0212, and that the freeze and three gates stand. It also puts stairs and heights first, under 'bring in the finished measurements' (work plan W1.452). ADR 0212 says 'Roofs, stairs and heights wait' and limits the first draft to floors, ceilings, inside walls and inside doors. 0213 does not say whether those two points are lifted, so a fresh session can read either way.",
+      "fix": "ADR 0213 is new in this change, so add one line before the merge. Say that ADR 0212's 'roofs, stairs and heights wait' and its narrow first draft are replaced, or say which of them still stand."
+    },
+    {
+      "file": "architecture/results/fresh-measure.md",
+      "kind": "remark",
+      "problem": "The count says the reference was wrong and the reader right in 15 rooms, and that 15 is 'the least it can be'. For 8 of those rooms the table says the same rule was carried over with no person looking, so they are not checked. ADR 0213 repeats 'at least 15 of 241 rooms ... the tool right' without that caveat.",
+      "fix": "Say that 7 rooms were checked (6 by Florin or their rule, 1 from the sections) and 8 follow from the same rule without a check. Or have a person look at the 8 before calling 15 the lower bound. Carry the same wording into ADR 0213's Context."
+    },
+    {
+      "file": "requirements/briefs/W1.455.md",
+      "kind": "remark",
+      "problem": "Done means 2 says where.py leads to the page from every word for what we measure. The DONE topics in tools/where.py have no entry for floor, ceiling, skirting, roof, stairs, outside wall or single 'wall', although the page's table and its 'How a session works' line name these. A session running `where.py roof` or `where.py floor` is not given the definition of done under Start here.",
+      "fix": "Add topics for floor(s), ceiling(s), skirting, roof(s), stair(s), wall and outside wall(s) that include DONE, and cover them in a test."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_measurements.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/where.py",
+          "kind": "remark",
+          "problem": "The brief's 'Done means' 2 says where.py leads to measurements.md from every word for what we measure, but several do not. `floor`, `floors`, `ceiling`, `skirting`, `perimeter`, `doorway`, `roof`, `roofs` and `stairs` are all rows or items in the page's table and are not given DONE. `inside wall height(s)` and `partition(s)` are existing topics that are also left without it.",
+          "fix": "Add these words to the DONE topics. Use `TOPICS[_t] = [*TOPICS.get(_t, []), DONE]` for those with no topic yet. Add a test that each of these words lists the page under 'Start here'."
+        },
+        {
+          "file": "tests/test_measurements.py",
+          "kind": "remark",
+          "problem": "Rule 4 only checks that the 'Missing' cell matches a `](../results/<name>.md` pattern, not that the page exists. A `yes` under 4 that links to a missing results page passes, although measurements.md says the test refuses 'yes under 4 with no results page'.",
+          "fix": "Capture the linked path, require that `root / 'architecture' / 'results' / <name>.md` exists, and add a made-up table with a missing page to the parametrized cases."
+        },
+        {
+          "file": "tests/test_measurements.py",
+          "kind": "remark",
+          "problem": "The two proto guards (a new folder in `proto/`, and product code leaning on `proto`) have no refusing case, so a change that broke their logic would still pass. The string check also misses a dotted module name such as `importlib.import_module(\"proto.w1232.doors\")`, because the regex allows only slash paths.",
+          "fix": "Move each guard's logic into a function that takes a file list or source text, and test it with made-up bad inputs. Extend the regex to match `proto(\\.\\w+)+` as well."
+        }
+      ],
+      "seconds": 18.4,
+      "tokens": {
+        "input": 54179,
+        "output": 2561
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/gates.md",
+        "architecture/design/measurements.md",
+        "architecture/results/fresh-measure.md",
+        "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.455.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+          "kind": "remark",
+          "problem": "ADR 0213 says it changes the order in ADR 0212, and that the freeze and three gates stand. It also puts stairs and heights first, under 'bring in the finished measurements' (work plan W1.452). ADR 0212 says 'Roofs, stairs and heights wait' and limits the first draft to floors, ceilings, inside walls and inside doors. 0213 does not say whether those two points are lifted, so a fresh session can read either way.",
+          "fix": "ADR 0213 is new in this change, so add one line before the merge. Say that ADR 0212's 'roofs, stairs and heights wait' and its narrow first draft are replaced, or say which of them still stand."
+        },
+        {
+          "file": "architecture/results/fresh-measure.md",
+          "kind": "remark",
+          "problem": "The count says the reference was wrong and the reader right in 15 rooms, and that 15 is 'the least it can be'. For 8 of those rooms the table says the same rule was carried over with no person looking, so they are not checked. ADR 0213 repeats 'at least 15 of 241 rooms ... the tool right' without that caveat.",
+          "fix": "Say that 7 rooms were checked (6 by Florin or their rule, 1 from the sections) and 8 follow from the same rule without a check. Or have a person look at the 8 before calling 15 the lower bound. Carry the same wording into ADR 0213's Context."
+        },
+        {
+          "file": "requirements/briefs/W1.455.md",
+          "kind": "remark",
+          "problem": "Done means 2 says where.py leads to the page from every word for what we measure. The DONE topics in tools/where.py have no entry for floor, ceiling, skirting, roof, stairs, outside wall or single 'wall', although the page's table and its 'How a session works' line name these. A session running `where.py roof` or `where.py floor` is not given the definition of done under Start here.",
+          "fix": "Add topics for floor(s), ceiling(s), skirting, roof(s), stair(s), wall and outside wall(s) that include DONE, and cover them in a test."
+        }
+      ],
+      "seconds": 34.1,
+      "tokens": {
+        "input": 143742,
+        "output": 5152
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 52.6,
+  "tokens": {
+    "input": 197921,
+    "output": 7713
+  }
+}
