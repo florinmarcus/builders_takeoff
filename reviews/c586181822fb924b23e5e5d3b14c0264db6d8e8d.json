@@ -1,0 +1,126 @@
+{
+  "tree": "c586181822fb924b23e5e5d3b14c0264db6d8e8d",
+  "head": "3bb4aeea7f8630aeb0412fbf4003b6e5a2911582",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/manager-w1.455",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T16:56:12Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.455.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/where.py",
+      "kind": "remark",
+      "problem": "The brief's \"Done means\" 2 says where.py leads to measurements.md from every word for what we measure, but several do not. `floor`, `floors`, `ceiling`, `skirting`, `roof`, `roofs`, `stairs`, `doorway` and `wall` are rows or items in the table and get no DONE entry. `inside wall height` and `inside wall heights` are exact phrase topics left out of the loop, so they never reach the page. No test holds this rule.",
+      "fix": "Add those words to TOPICS with DONE, appending to the existing list where the key already exists. Add a test that asserts `where.DONE in where.find(idx, word)[\"Start here\"]` for each word naming a row of the table."
+    },
+    {
+      "file": "tests/test_measurements.py",
+      "kind": "remark",
+      "problem": "test_the_product_never_leans_on_a_prototype lets some uses of proto/ in bim/ through. `importlib.import_module(\"proto.w1232.doors\")` passes, because the string regex wants `proto/` or bare `proto`. `f\"{root}/proto/w1232/openings.py\"` and `\"../proto/w1232\"` also pass, because the constant does not start with `proto`. No made-up case shows that the check refuses anything.",
+      "fix": "Match `proto` as a whole path or module segment, for example `(^|.*/)proto([./][\\w./-]*)?`, skipping docstrings. Move the check into a function and test it on made-up sources: a plain import, an import_module string and an f-string path."
+    },
+    {
+      "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+      "kind": "wrong number",
+      "problem": "The Context says that where the tool and the blind hand measurement differed, \"the expected number was wrong 15 times and the tool right\". No results page or record in architecture/, requirements/ or decisions/ gives this count. No houses, total number of differences or date are stated, so a reader cannot check it, or tell how often the tool was the wrong one. It is used to justify the decision.",
+      "fix": "Link a numbers-only results page giving the F-0xx ids, the number of differences, and how many times each side was wrong. If no such record exists, remove the figure."
+    },
+    {
+      "file": "tools/where.py",
+      "kind": "remark",
+      "problem": "The brief's done-means 2 says where.py leads to the measurements page from every word for what we measure. `floor`, `floors`, `ceiling`, `ceilings`, `skirting`, `roof`, `roofs` and `stairs` have no TOPICS entry that adds DONE, although each has a row in the page's table. A session starting on one of them is not sent to the five rules.",
+      "fix": "Add those words to the TOPICS that include DONE, keeping any existing start files, and add a test that each of them leads to architecture/design/measurements.md."
+    },
+    {
+      "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+      "kind": "remark",
+      "problem": "ADR 0213 says ADR 0212's freeze stands and only the order changes. ADR 0212 point 1 also says \"Roofs, stairs and heights wait\". ADR 0213's first step brings in the finished measurements, which the work plan (W1.452) lists as including stairs and heights. A session cannot tell whether that sentence still holds.",
+      "fix": "State in ADR 0213 that it lifts \"Roofs, stairs and heights wait\" for bringing in work already built, and that no new reading rules are allowed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_measurements.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/where.py",
+          "kind": "remark",
+          "problem": "The brief's \"Done means\" 2 says where.py leads to measurements.md from every word for what we measure, but several do not. `floor`, `floors`, `ceiling`, `skirting`, `roof`, `roofs`, `stairs`, `doorway` and `wall` are rows or items in the table and get no DONE entry. `inside wall height` and `inside wall heights` are exact phrase topics left out of the loop, so they never reach the page. No test holds this rule.",
+          "fix": "Add those words to TOPICS with DONE, appending to the existing list where the key already exists. Add a test that asserts `where.DONE in where.find(idx, word)[\"Start here\"]` for each word naming a row of the table."
+        },
+        {
+          "file": "tests/test_measurements.py",
+          "kind": "remark",
+          "problem": "test_the_product_never_leans_on_a_prototype lets some uses of proto/ in bim/ through. `importlib.import_module(\"proto.w1232.doors\")` passes, because the string regex wants `proto/` or bare `proto`. `f\"{root}/proto/w1232/openings.py\"` and `\"../proto/w1232\"` also pass, because the constant does not start with `proto`. No made-up case shows that the check refuses anything.",
+          "fix": "Match `proto` as a whole path or module segment, for example `(^|.*/)proto([./][\\w./-]*)?`, skipping docstrings. Move the check into a function and test it on made-up sources: a plain import, an import_module string and an f-string path."
+        }
+      ],
+      "seconds": 22.6,
+      "tokens": {
+        "input": 91093,
+        "output": 3313
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/gates.md",
+        "architecture/design/measurements.md",
+        "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.455.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+          "kind": "wrong number",
+          "problem": "The Context says that where the tool and the blind hand measurement differed, \"the expected number was wrong 15 times and the tool right\". No results page or record in architecture/, requirements/ or decisions/ gives this count. No houses, total number of differences or date are stated, so a reader cannot check it, or tell how often the tool was the wrong one. It is used to justify the decision.",
+          "fix": "Link a numbers-only results page giving the F-0xx ids, the number of differences, and how many times each side was wrong. If no such record exists, remove the figure."
+        },
+        {
+          "file": "tools/where.py",
+          "kind": "remark",
+          "problem": "The brief's done-means 2 says where.py leads to the measurements page from every word for what we measure. `floor`, `floors`, `ceiling`, `ceilings`, `skirting`, `roof`, `roofs` and `stairs` have no TOPICS entry that adds DONE, although each has a row in the page's table. A session starting on one of them is not sent to the five rules.",
+          "fix": "Add those words to the TOPICS that include DONE, keeping any existing start files, and add a test that each of them leads to architecture/design/measurements.md."
+        },
+        {
+          "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+          "kind": "remark",
+          "problem": "ADR 0213 says ADR 0212's freeze stands and only the order changes. ADR 0212 point 1 also says \"Roofs, stairs and heights wait\". ADR 0213's first step brings in the finished measurements, which the work plan (W1.452) lists as including stairs and heights. A session cannot tell whether that sentence still holds.",
+          "fix": "State in ADR 0213 that it lifts \"Roofs, stairs and heights wait\" for bringing in work already built, and that no new reading rules are allowed."
+        }
+      ],
+      "seconds": 39.9,
+      "tokens": {
+        "input": 197794,
+        "output": 6068
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 62.6,
+  "tokens": {
+    "input": 288887,
+    "output": 9381
+  }
+}

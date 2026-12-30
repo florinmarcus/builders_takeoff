@@ -129,6 +129,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | The list of a whole job: floors, ceilings, skirting, doors, wall lengths; wall areas where a height was read on a sheet (W1.293); questions, answers, not measured (W1.272) | `bim/joblist/` | [quantities.md](design/quantities.md) | yes, on buildings drawn by code; run on six real jobs beside our calibrated take-offs, no answers given: [bands, house by house](results/first-lists.md#whole-houses-beside-our-calibrated-take-offs-w1294-28-dec-2026) |
 | The questions on that list: who can answer, one at a time, what each answer changed, the job as if we had stopped sooner (W1.284) | `bim/joblist/questions.py`, `answers.py` | [questions.md](design/questions.md) | yes, on buildings drawn by code and one known house, where one person has answered twelve |
 | Draft take-off: the list by NRM 2 work section, each question once, what is not measured, one workbook (W1.317, W1.334) | `bim/draft/` | [draft.md](design/draft.md) | yes, for what the list holds, on buildings drawn by code; run on six real houses before and after W1.334: every quantity the same, no doubt lost but the "do not scale" one, dropped on purpose (P375) |
+| The second measurement: every job measured again, as a person with a ruler would, blind to the tool; it raises doubts and changes no number | none | [measurements.md](design/measurements.md) | no: by hand, house by house |
 | The rest of the quantities | none | none: work plan W1.160 | no |
 | The review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; the draft [does not fit it yet](design/review-file.md#does-the-draft-fit) |
 | Scorer, calibrated take-offs, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [golden-set.md](design/golden-set.md), [tech-golden.md](design/tech-golden.md) | yes |
@@ -167,6 +168,7 @@ flowchart TD
     bm --> bmr["design/bim-model-roof.md<br/>roofs: slopes, sides, checks"]
     bim --> list["design/quantities.md<br/>the list of a whole job"]
     list --> asked["design/questions.md<br/>its questions and answers"]
+    list --> meas["design/measurements.md<br/>when a measurement is done,<br/>measured two ways"]
     list --> how["design/measuring.md<br/>how we measure, beside NRM 2"]
     list --> dr["design/draft.md<br/>the draft take-off"]
     bim --> survey["design/drawing-survey.md"]
@@ -202,6 +204,7 @@ flowchart TD
 | [design/golden-set.md](design/golden-set.md) | how the golden set and our calibrated take-offs are built, checked and changed; for the answer-key builder and the manager |
 | [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
 | [design/questions.md](design/questions.md) | the questions of that list: who can answer which, the order, what each answer does, what it changed, and what fewer questions would have cost (W1.284) |
+| [design/measurements.md](design/measurements.md) | the five rules every measurement keeps, the two ways each job is measured, and where each measurement stands (W1.455); read before any measuring work |
 | [design/measuring.md](design/measuring.md) | how we measure: where each thing starts and stops, what comes off, the NRM 2 section, what a room is, where we differ from NRM (W1.311) |
 | [design/draft.md](design/draft.md) | the draft take-off: the list by NRM 2 work section, what is not settled, what is not measured, the workbook (W1.317) |
 | [design/evals-standard.md](design/evals-standard.md) | what we measure for any result (net and gross, names apart), and how a change is proved better: five steps, two measures, what fools us, the report |
