@@ -93,6 +93,7 @@ classDiagram
         add_wall_type(WallTypeIn) Result
         add_wall(WallIn) Result
         add_opening(OpeningIn) Result
+        add_lone_door(LoneDoorIn) Result
         add_room(RoomIn) Result
         add_hole(HoleIn) Result
         add_roof(RoofIn) Result
@@ -107,6 +108,7 @@ classDiagram
         walls: dict id to Wall
         rooms: dict id to Room
         openings: dict id to Opening
+        lone_doors: dict id to LoneDoor
         holes: dict id to Hole
         roofs: dict name to Roof
         roof_parts: dict id to RoofPart
@@ -511,8 +513,27 @@ door opening held in it, as far as the opening lies on that face, each part of t
 openings taken off. NRM gives a least size below which a void is not taken off; that limit is not applied here:
 every opening held is deducted. It is an open question, parking lot P248, not a guess.
 
-<a id="the-outer-face-w1331"></a>
+<a id="a-door-by-itself"></a>
+### A door that stands by itself (W1.377)
 
+One door is held with no wall: one drawn where we hold none ([ADR 0174](../../decisions/0174-a-door-drawn-with-no-wall-held-still-counts.md)). It is no opening: it has no wall, so nothing can come off a wall for it.
+
+```mermaid
+flowchart LR
+    d["LoneDoorIn<br/>storey, shut: its line on the plan,<br/>width, leaf, mark, question"] -- "add_lone_door" --> c{"source, storey open,<br/>numbers, opening-size,<br/>lone-door-asked"}
+    c --> w{"lone-door-has-wall,<br/>openings-overlap"}
+    c -- "fails" --> r["Refused"]
+    w -- "fails" --> r
+    w -- "passes" --> h[("lone_doors,<br/>ids O...")]
+```
+
+- **`lone-door-asked`**: its width is `assumed`, with a question that was asked. It is never sure.
+- **`lone-door-has-wall`**: no held wall of its storey runs along it: within 10 degrees, both its ends within 0.12 m of the wall's faces. Such a door goes in that wall, by `add_opening`, or it is a question.
+- **`openings-overlap`**: no other door that stands by itself, and no opening in a wall, has its middle within 0.3 m of this one's.
+- Its id is taken from the openings' numbers, so a door is "O7" whichever way it is held. An opening with no wall is still refused (`wall-unknown`).
+- **Not checked**: that it stands inside the outside walls (P761). Its rules run when it is added, not when a wall or an opening comes after it: the steps add it last (P764).
+
+<a id="the-outer-face-w1331"></a>
 ### The outer face of the outside walls (W1.331)
 
 Brick and render are measured on the outer face. The mean face is short of it by half a thickness at each outside corner. Once a floor is closed, its loop says which side is
@@ -660,6 +681,9 @@ reason at a time, D9).
 | `opening-in-wall` | - | add opening, for each of offset and width that has a number | the offset is not before the first face's start nor past the last face's end; the width is not longer than the longest of the axis and the two faces; offset to offset plus width lies whole within the axis or within one face | 10 mm | `wall_length`, `reach_from`, `reach_to` (where the faces start and end along the axis), and those of `offset`, `width`, `end` that have numbers |
 | `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot (the floor level, or `foot_below` it) and not above its head; the height is not taller than the wall's face, foot to head; sill plus height is at or below the wall's head (its own height, else, for an outside wall, its storey's; a missing wall height waits; a missing foot is taken at the deepest `wall-foot` allows on that storey: 1.0 m, or 0 where a storey of the wall's part lies below) | 10 mm | `sill` (below the foot), with `wall_foot` when the wall gives a foot; or `wall_height`, `wall_foot` when given, and those of `sill`, `height`, `head` that have numbers |
 | `openings-overlap` | - | add opening, when offset and width have numbers | it does not overlap another opening in the same wall along the wall and up it; when a sill or height is missing, overlap along the wall alone refuses | more than 10 mm each way | `overlap_along`, `overlap_up` (nearby: the other opening, the wall) |
+| `lone-door-asked` | - | add lone door | its width is `assumed` with a question the BIM model holds ([a door by itself](#a-door-by-itself), W1.377) | - | - |
+| `lone-door-has-wall` | - | add lone door | no held wall of its storey runs along it | within 10 degrees, both ends within 0.12 m of its faces | - (nearby: the wall) |
+| `openings-overlap` | - | add lone door | no other lone door and no opening of its storey has its middle there | 0.3 m | `apart` (nearby: the other) |
 | `chain-sum` | 7 | add dimension string, when every number is there | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
 | `parts-apart` | - | close storey | the storeys named in one close are each named once, and each is of another part | - | - (nearby: the two storeys of one part) |
 | `floor-levels` | - | close storey, for the floor levels that have numbers | the storeys named in one close sit on one floor level | 10 mm | `low`, `high`, `diff` |
@@ -832,7 +856,7 @@ every refusal, and stable ids.
 | quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals, the outer face of a closed floor; partitions by type, floor and ceiling area by room (`Covered`), whether a room's floor is the sheet's print ([its rule](bim-model-inside.md#a-print-larger-than-its-space), W1.337), inside doors by size | `bim/bimmodel/quantities.py` |
 | the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
-| the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py`; on roofs `bim/bimmodel/roof_rules.py` |
+| the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py`; on a door by itself `bim/bimmodel/lone_door_rules.py`, tests in `tests/test_lone_doors.py`; on roofs `bim/bimmodel/roof_rules.py` |
 | roofs: what is held, and the adds (`RoofAdds`, a part of `BimModel`) | `bim/bimmodel/roof_elements.py`, `bim/bimmodel/roof_adds.py` |
 | roofs: slope areas, side lengths, totals | `bim/bimmodel/roof_quantities.py` |
 | rooms: the empty regions between walls; the floor check | `bim/bimmodel/regions.py`, `bim/bimmodel/floor_check.py` |

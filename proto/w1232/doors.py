@@ -5,7 +5,7 @@ what it is; code gives the wall, the place, the tag and the printed size, and of
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "plans": [pdf ...]}: the door schedules, and
 other plans of the same floor that may print the tags. Writes OUT_DIR: words.json (the AI's answer), columns.json (what it says of a schedule's headings
-code does not know, asked only where there is one; W1.316) and doors.json. `--saved`: the answer that is there
+code does not know, asked only where there is one; W1.316), near.json (what it says of a door drawn with no wall held; W1.377) and doors.json. `--saved`: the answer that is there
 already, no AI call. `--keep`: an earlier run of the same reading; its answers stand for the places that have not changed, and the AI is asked about the others only.
 """
 from __future__ import annotations
@@ -24,9 +24,19 @@ from label import units
 
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from find import around, tiles
+from near_look import look
 from trace_walls import PROMPTS, ask, wrong
 
-from bim.bimmodel import Basis, BimModel, OpeningIn, Source, StoreyIn, Value, WallIn
+from bim.bimmodel import (
+    Basis,
+    BimModel,
+    LoneDoorIn,
+    OpeningIn,
+    Source,
+    StoreyIn,
+    Value,
+    WallIn,
+)
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.rules import UNEVEN
@@ -52,6 +62,8 @@ from bim.reader.job.door_tags import (
     tags_on,
 )
 from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
+from bim.reader.job.lone_doors import COUNTED, in_front, lone
+from bim.reader.job.lone_doors import inside as on_plan
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.job.sheet_fit import fit
 
@@ -138,6 +150,23 @@ def noted(rows: dict, mark: str | None, all_: bool = False) -> dict:
     r = rows.get(mark)
     why = [x for x in ((r.unread if all_ else ""), *r.notes) if x] if r else []
     return {"by_schedule": why} if why else {}
+
+
+NO_WALL = "a door is drawn here and we hold no wall: is there a wall?"
+
+
+def with_no_wall(m: BimModel, st: str, src: Source, drawn: dict, said: dict[str, str], tags: dict[str, str], front: dict[str, tuple[str, float]]) -> list[dict]:
+    """Each door drawn with no wall held: an inside door goes into the BIM model by itself, under its question, unless it hangs in front of an opening held (`front`); the rest is only told."""
+    out = []
+    for i, d in drawn.items():
+        row = {"id": i, "at": d.middle, "shut": d.shut, "width_m": d.width, "leaf": "pair" if d.leaves == 2 else "single", "what": said.get(i, "not asked"), "mark": tags.get(i), "held": None}
+        if row["what"] in COUNTED and i in front:
+            row["faces"] = dict(zip(("id", "far_m"), front[i], strict=True))
+        elif row["what"] in COUNTED:
+            r = m.add_lone_door(LoneDoorIn(st, d.shut, Value(d.width, Basis.ASSUMED, m.ask(NO_WALL, st, (i,)).id), replace(src, how="place and width from its leaf as drawn; no wall held"), row["leaf"], row["mark"]))
+            row |= {"held": r.id} if r.accepted else {"rule": r.rule, "message": r.message}
+        out.append(row)
+    return out
 
 
 def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool, keep: Path | None = None) -> None:
@@ -263,24 +292,37 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     no = {i for i in asked if said[i]["what"] == "not a door"}
     stand = [(point_on(hosts[c.wall], c.start), point_on(hosts[c.wall], c.end)) for i, c in places.items() if i not in no and (c.leaves or i in asked or i in given.given)]
     swung = [{"id": i, "at": p} for i in asked if i in no for p in elsewhere(places[i], hosts[places[i].wall], stand)]
+    # a door drawn where no wall is held: a swing with its leaf, and no door of ours there (W1.377)
+    stood = [c for i, c in places.items() if i in outside or said[i]["what"] not in ("not a door", OPEN)]
+    there = [(point_on(hosts[c.wall], c.start), point_on(hosts[c.wall], c.end)) for c in stood]
+    alone = {f"S{n}": d for n, d in enumerate((d for d in lone(curves, drawn, list(hosts.values()), there, [s for c in stood for s in c.curves]) if on_plan(d, cfg["plan_box_mm"], k)), 1)}
+    near, near_calls = look(new, Path(cfg["plan"]), k, alone, model, saved, keep)
+    calls += near_calls
+    openings = {d["id"]: (d["wall"], (point_on(hosts[d["wall"]], places[d["id"]].start), point_on(hosts[d["wall"]], places[d["id"]].end))) for d in doors}
+    front = {i: x for i, d in alone.items() if (x := in_front(d, openings, list(hosts.values()), drawn))}
+    counted = {i: d for i, d in alone.items() if near.get(i) in COUNTED and i not in front}
+    left = at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *given.given.values()})
+    by_itself = with_no_wall(m, st, src, alone, near, give_tags(left, {i: d.middle for i, d in counted.items()}, {i: d.floor for i, d in counted.items()}).given, front)
+    took = {d["mark"] for d in by_itself if d["held"]}
+    swung = [x for x in swung if not any(d["held"] and g.distance_to_segment(x["at"], d["shut"]) <= BESIDE_M[0] for d in by_itself)]       # its question is asked at the door now
     net = {}
     for w in dict.fromkeys(d["wall"] for d in doors):
         n = qty.wall_areas(m, w).net
         net[w] = [{"m2": v.number, "basis": v.basis.value, "question": m.questions[v.question].cause if v.question else None} for v in n]
-    unplaced = [*given.no_door, *not_carried]
+    unplaced = [t for t in (*given.no_door, *not_carried) if t not in took]
     for t in unplaced:
         m.ask(f"tag {t} is on a plan and no door was found by it", st, (t,))
     by_size = [vars(t) | {"sources": len(t.sources), "measured_widths": [v.number for v in t.measured_widths]} for t in qty.inside_doors_by_size(m)]
     out = {"doors": doors, "not_held": not_held, "outside": [{"id": i, "wall": places[i].wall, "at": point_on(hosts[places[i].wall], places[i].middle), "mark": given.given.get(i),
                                                                 "hole": [rows[given.given[i]].hole_w, rows[given.given[i]].hole_h] if i in given.given else None, **noted(rows, given.given.get(i))} for i in outside],
            "loose_tags": [{"mark": t.mark, "at": t.at, "hole": [rows[t.mark].hole_w, rows[t.mark].hole_h], "why": sorted(
-               {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "}), **noted(rows, t.mark)} for t in at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *(given.given.get(i) for i in outside)})],
-           "loose_swings": swung, "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
+               {w for w in given.doubts.values() if f" {t.mark} " in f" {w} "}), **noted(rows, t.mark)} for t in at_no_door(tags, {*(d["mark"] for d in (*doors, *not_held)), *(given.given.get(i) for i in outside), *took})],
+           "alone": by_itself, "loose_swings": swung, "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
            "questions": len(m.questions), "ai_calls": calls, "asked_now": len(fresh) if calls else 0}
     (new / "doors.json").write_text(json.dumps(out, indent=1))
     clean = [d for d in doors if d["kind"] == "door" and not d["doubts"]]
-    print(f"{len(places)} places, {len(outside)} outside; held {len(doors)}, sure {len(clean)}, not held {len(not_held)}; tags {len(tags)}, no door {len(unplaced)}; "
+    print(f"{len(places)} places, {len(outside)} outside, {len(alone)} drawn with no wall ({sum(bool(d['held']) for d in by_itself)} held); held {len(doors)}, sure {len(clean)}, not held {len(not_held)}; tags {len(tags)}, no door {len(unplaced)}; "
           f"fits {[(f['ok'], round(f.get('share', 0), 2)) for f in fits]}; questions {len(m.questions)}")
 
 

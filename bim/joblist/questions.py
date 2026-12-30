@@ -70,15 +70,17 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "two_parts": ("The printed area and our two parts do not agree. Which is right?", (C("ours", "Our two parts", SETTLES), C("printed", "The printed area"))),
     "at_hole": ("Is there skirting beside the hole in the floor?", (C("yes", "Yes, all along it", SETTLES), C("no", "No: a stair string, or nothing", SHORTER))),
     "at_screen": ("Does skirting run along this glass screen?", (C("no", "No", SETTLES), C("yes", "Yes, along it"))),
-    "room_lost": ("We found something here that may be a room, and could not use it. Is there a room we do not list?", (C("nothing", "No, none", SETTLES), C("there", "Yes, there is one"))),
+    "room_lost": ("We read a room here and could not hold it, so it is in no total. Is it a room?", (C("nothing", "No, it is none", SETTLES), C("there", "Yes, it is a room"))),
     "no_rooms": ("We hold no room on this storey. Does it have any?", (C("nothing", "No, none", SETTLES), C("there", "Yes"))),
     "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
+    "roof_behind": ("Do some of the side walls of this storey have the roof space behind them, not open air?", (C("no", "No, all of them are outside walls", SETTLES), C("yes", "Yes, some of them do"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
     "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
     "wall_side": ("We read a ceiling height on one side of these inside walls only. Do they stop at that ceiling?", (C("yes", "Yes, at that ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
+    "wall_two": ("These inside walls stand beside ceilings of two heights, or beside a slope. Where do they stop?", (C("highest", "At the highest flat ceiling beside them", SETTLES), C("above", "Above it, at the floor or the roof"), C("lower", "At the lower ceiling"))),
     "wall_door": ("A door in these inside walls is taller than the ceiling we read beside it. Which is right?", (C("wall", "The wall goes on above that ceiling"), C("ceiling", "The ceiling is higher than we read"), C("door", "The door is lower than we read"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
@@ -86,10 +88,20 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "door": ("Is this door right?", DOOR),
     "schedule": ("The door schedule leaves these sizes in doubt. Are they right as printed?", (C("yes", "Yes, as printed", SETTLES), C("no", "No, they will change"))),
     "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),
+    "window": ("Is this window right?", (C("yes", "Yes, that window", SETTLES), C("size", "A window, but of another size"), C("no", "No window there"))),
+    "no_height": ("We read no height for these windows. Can you tell us their sizes?", (C("have", "Yes, I can give them"), C("out", "They are not in our price"))),
+    "window_lost": ("Is there a window here that we do not list?", (C("no", "No, there is none", SETTLES), C("yes", "Yes, there is one"))),
+    "opening_lost": ("Is there a window or an outside door here that we do not list?", (C("no", "No, there is none", SETTLES), C("yes", "Yes, there is one"))),
+    "windows_asked": ("The sheets leave something open about the windows. Are the ones we list right?", (C("yes", "Yes, they are right", SETTLES), C("no", "No, something is missing or wrong"))),
+    "openings_asked": ("The sheets leave something open about the windows and outside doors. Are the ones we list right?", (C("yes", "Yes, they are right", SETTLES), C("no", "No, something is missing or wrong"))),
     "no_width": ("We could not read how wide this door is. Is there a door here?", (C("yes", "Yes, a door"), C("no", "No door there", DROPS))),
     "inside_door_lost": ("Is there an inside door here that we do not list?", LOST_DOOR),
     "outside_door_lost": ("Is there an outside door here that we do not list?", LOST_DOOR),
     "door_lost": ("Is there a door that we do not list?", LOST_DOOR),
+    "lone_door": ("A door is drawn here and we hold no wall. What is there?", (
+        C("yes", "A door, in a screen or a thin partition", SETTLES), C("wall", "A door, in a wall you do not list"), C("no", "No door there", DROPS))),
+    "door_in_front": ("A door is drawn in front of one we list. Is it the same door?", (C("same", "Yes, it is one door", SETTLES), C("second", "No, there are two doors"))),
+    "door_before_way": ("A door is drawn in front of an opening we list with no door. Is there a door?", (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))),
     "lift_door": ("Is the lift, with its doors, in your price?", (C("no", "No", SETTLES), C("yes", "Yes, it is"))),
     "differ": ("Our two readings are a little apart here. Which one follows the plan?", (C("first", "The first, in blue", SETTLES), C("second", "The second, in red", OTHER), C("neither", "Neither"))),
     "second": ("Only our second reading doubts this. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
@@ -122,21 +134,29 @@ def is_asked(d: Doubt) -> bool:
     return KINDS[d.asks].who != US
 
 
+SIZE = r", \d+\.\d\d m2 as read"                       # a lost room's size in its words: the two readings differ in it, and it is one room
+
+
 def place(d: Doubt, name) -> str:
     """The place a doubt is about, as every run and both readings call it. `name`: an element held to its lasting name."""
+    if d.who and d.asks.endswith("_lost"):
+        return "|".join((d.asks, d.storey, d.who))
     ways = [i for i in d.about if i.startswith("O")]
     on = [] if d.asks in (*WHOLE, "schedule") else sorted({name(i) for i in ways or d.about})
-    said = [re.sub(r"\b[WROH]\d+\b", "", d.text)] if d.asks.endswith("_lost") or d.asks in ("reader", "looked", "only_second", "second") or not on and d.asks not in WHOLE else []
+    said = [re.sub(rf"\b[WROH]\d+\b|{SIZE}", "", d.text)] if d.asks.endswith("_lost") or d.asks in ("reader", "looked", "only_second", "second") or not on and d.asks not in WHOLE else []
     return "|".join((d.asks, "" if d.asks in ONCE else d.storey, ",".join(on), *said))
 
 
-def bare(words: str) -> str:
-    """The words of a doubt without its sizes, the ids held and its count among its like: read a little otherwise, or counted anew after an answer, it is no other doubt."""
-    return re.sub(r"\d+\.\d+|\b[WROH]\d+\b| \(Number \d+ like this\.\)", "", words)
+def bare(d: Doubt) -> str:
+    """The words of a doubt without its sizes, the ids held and its count among its like: read a little otherwise, or counted anew after an answer, it is no other doubt.
+    A tag printed on the sheet may look like an id of ours: it stands apart, in `who`. Of what was not held `who` says it all, whatever stopped each reading."""
+    if d.who and d.asks != "window":
+        return d.who
+    return re.sub(r"\d+\.\d+|\b[WROH]\d+\b| \(Number \d+ like this\.\)", "", d.text) + d.who
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "roof_behind", "no_rooms", "wall_head", "wall_wait", "no_height")                        # or of a storey
 
 
 AT = re.compile(r"(?<=\S) at -?\d+\.\d\d;-?\d+\.\d\d$")                               # the end of `held.tag_id`, where a tag stands twice

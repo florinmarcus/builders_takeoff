@@ -1355,6 +1355,44 @@ Two more readings have one labelled gap each that is not run on, a question each
 
 **What it does not show.** Fresh houses: none, all these floors are known. A stretch in line with another: no inside case among them. The ten doors were found in reading 1 without the rule: what it mends is a trace that stops short.
 
+<a id="result-of-a-door-with-no-wall"></a>
+
+## Result of a door with no wall (W1.377)
+
+29 Dec 2026. **Verdict: better on known and open houses only; not proven on fresh ones.** The rule was tuned on these very houses, so a pass here is weak. Its proof is the second blind test. Brief [W1.377](../../requirements/briefs/W1.377.md); [design](../design/bim-reader-job.md#a-door-with-no-wall).
+The doors step ran on 46 saved readings (ten known floors, thirteen planning floors, two each), before and after. A door counts as found within 0.3 m of our own sealed count.
+
+**Three runs, all told.** The AI was asked in the first; the other two used its words again.
+
+| Run | What was new | Known floors, too many (reading 1 / 2; limit 0) | Marks |
+|---|---|---|---|
+| 1 | the rule as first built | 6 / 7 | missed. The work should have stopped here and did not |
+| 2 | a swing of a door we hold is not looked at again | 1 / 1 | missed: F-012's utility pair counted twice; P-015's gross up from 11 to 22% |
+| 3 | a door in front of an opening we hold is a question | 0 / 0 | met |
+
+| Mark | Needed | Got in run 3 |
+|---|---|---|
+| a) the 7 missed doors, held or asked about | 5 of 7 | 7 of 7. Held: F-005 D3, P-010 D3, P-011 D4. Asked: F-005 D6 (already asked before), F-009 D3, F-012 D2 (at the wrong door, below). Named: F-009 D8, a toilet cubicle's |
+| b) new false inside doors | known 0, planning at most 1 | 0 and 0 |
+| c) doors lost, rooms or walls moved | 0 | 0. On F-005's ground floor the held door also takes its tag off the list of loose tags |
+| d) gross rises on a house | none | none |
+
+Reading 1 / reading 2; houses not named do not change. Net is too many less too few; gross adds them.
+
+| House | Doors | Net before | Net after | Gross before | Gross after |
+|---|---|---|---|---|---|
+| F-005 | 21 | -10 / -5% | -5 / 0% | 10 / 5% | 5 / 0% |
+| F-012 | 19 | -5 / -5% | same | 5 / 5% | same |
+| **Known** | 113 | -4 / -4% | -4 / -3% | 4 / 4% | 4 / 3% |
+| P-010 | 16 | -19 / -19% | -12 / -12% | 19 / 19% | 12 / 12% |
+| P-011 | 14 | 0 / 0% | 0 / +7% | 14 / 14% | 14 / 7% |
+| P-015 | 9 | -11 / -11% | same | 11 / 11% | same |
+| **Planning** | 73 | -5 / -3% | -4 / 0% | 8 / 11% | 7 / 8% |
+
+**What the last rule cost.** Run 2 held F-012's store pair (D2) at its place. In run 3 it is taken to stand in front of the utility's door, 2.63 m across the room, and is asked about there, not counted (P763). It was not mended: that would be tuning on the same case again.
+
+**What it does not show.** Fresh houses: none. P-010's loft is not read, so its two doors stay missed. How often the AI's words differ from one look to the next was not measured.
+
 <a id="result-of-the-stairs-mended"></a>
 ## Result of the stairs after the second mend (W1.345)
 

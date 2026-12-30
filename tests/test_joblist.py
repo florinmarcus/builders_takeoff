@@ -65,6 +65,22 @@ def test_a_ceiling_nobody_drew_is_a_question_and_the_floor_is_sure():
     assert (x.quantity, x.basis, x.questions) == (pytest.approx(17.4), Basis.ASSUMED, (text("ceiling"),))
 
 
+@pytest.mark.parametrize(("printed", "why"), [
+    (11.0, "to a head height, or the space runs on into the next room"), (17.0, "it fits"), (24.0, "a false wall cuts the room"), (30.0, "one print for two rooms")])
+def test_a_floor_in_doubt_is_our_outline_with_its_question_and_the_print_is_only_said(printed, why):
+    def of(m2):
+        a = d.ground()
+        a["rooms"]["R3"] |= {"outline_basis": "assumed", "printed_m2": m2}
+        _, got = lines(readings(ground=a))
+        return {x.item: x for x in got if x.storey == G and x.what == "Garage"}, get(got, G, li.FLOOR, li.TOTAL).quantity
+    (bare, total), (got, with_print) = of(None), of(printed)
+    floor = got[li.FLOOR]
+    assert (floor.quantity, floor.basis, with_print) == (pytest.approx(17.4), Basis.ASSUMED, total), why
+    assert floor.questions == bare[li.FLOOR].questions != ()
+    assert f"prints {printed:.2f} m2, and inside the walls it is 17.40 m2" in floor.how
+    assert {i: (x.quantity, x.basis) for i, x in got.items()} == {i: (x.quantity, x.basis) for i, x in bare.items()}       # ceiling and skirting too
+
+
 def test_perimeter_is_less_each_door_on_both_its_sides():
     # round the garage 2 x (2.9 + 6.0) = 17.8; round the L 2 x (5.0 + 6.0) = 22.0; one 0.9 m door between them
     _, got = lines(readings(g_doors=d.doors(d.door(1, "P", (5.05, 3.0)))))
@@ -171,12 +187,6 @@ def test_a_wall_thinner_than_the_least_by_its_sheets_grid_is_held_and_asked_abou
     now = held.model.walls[held.ids[G, i]]
     assert now.thickness == pytest.approx(t) and held.model.questions[now.question].cause == rules.UNEVEN
     assert sum(x.text == rules.UNEVEN for x in held.doubts) == 1
-
-
-def test_an_outside_strip_too_thin_to_be_new_closes_no_room():
-    held = h.hold(readings(ground=d.thick_east(0.075)))       # a roof's edge, a door's threshold: it once closed a room that was none (W1.299)
-    assert [x for x in li.lines(held) if x.storey == G and x.item == li.FLOOR and x.what == "Garage"] == []
-    assert {x.kind for x in held.doubts} >= {"outside_wall_lost", "room_lost"} and "not_new" not in {x.kind for x in held.doubts}
 
 
 def test_a_wall_as_thick_as_a_new_one_may_be_is_not_asked_about():

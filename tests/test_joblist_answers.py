@@ -14,7 +14,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
-from bim.joblist.doubts import ESTIMATOR, KINDS, PLAN, US, text
+from bim.joblist.doubts import ESTIMATOR, KINDS, PLAN, US, Doubt, text
 from tests import joblist_house as d
 from tests.test_joblist_doubts import (
     ALL,
@@ -158,7 +158,7 @@ def test_an_answer_holds_when_the_ids_in_the_words_of_its_question_move():
     now = run(r, said={lost.place: "yes", f"door|{G}|D1": "no"})
     there, = (s for q in now.questions for s in q.spots if q.id == "inside_door_lost")
     assert "O1" in there.text and (there.place, bool(there.answer)) == (lost.place, True)
-    assert qs.bare("D3 lies on O2, 0.40 m (Number 2 like this.)") == qs.bare("D3 lies on O1, 0.41 m")
+    assert qs.bare(Doubt("reader", G, "D3 lies on O2, 0.40 m (Number 2 like this.)")) == qs.bare(Doubt("reader", G, "D3 lies on O1, 0.41 m"))
 
 
 def test_a_door_one_reading_alone_has_is_asked_about_there_and_an_answer_does_no_more_than_it_says():

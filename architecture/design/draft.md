@@ -40,6 +40,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 
 | Item | NRM 2 section | If not settled: what decides |
 |---|---|---|
+| Window | 23 | |
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
@@ -87,7 +88,7 @@ flowchart LR
 **"The number is our best reading, and at least one open question may change it. Look at those questions before you use it."** It does not say that the number is wrong, nor by how much. A line whose number may be wrong
 never says "No doubt found".
 
-**Proposed, not built (P491): an assumption the whole house shares.** Two questions are of that kind: is each ceiling flat, and do the inside walls stop at the ceiling. (A wall with a height read on one side only is not of that kind: it is a case of its own, Q6.1, on its own lines, W1.364. Nor is a printed height with a drop or slope seen: each of its lines says the height, W1.366; nor a wall taken up to a taller door printed in it: one question a storey, with the doors in its words, W1.380.) Nothing on the plan speaks against the number; one yes from the estimator
+**Proposed, not built (P491): an assumption the whole house shares.** Two questions are of that kind: is each ceiling flat, and do the inside walls stop at the ceiling. (A wall with a height read on one side only is not of that kind: it is a case of its own, Q6.1, on its own lines, W1.364. Nor is a printed height with a drop or slope seen: each of its lines says the height, W1.366; nor a wall taken up to a taller door printed in it: one question a storey, with the doors in its words, W1.380; nor one beside two ceiling heights or a slope: its line says "at least this high", W1.399.) Nothing on the plan speaks against the number; one yes from the estimator
 clears them all. Today such a line says "In doubt", like a door that may not be there.
 
 | Lines of 40 houses drawn at random | |
@@ -118,6 +119,7 @@ flowchart LR
 - **The order: what hangs on it.** Of each item, the share of the whole house's amount that the question can change, added up; then how many lines. Not yet by money, as [principle 9](questions.md#biggest-money-first) wants (P340).
 - A question says who can answer it, its storeys, how many lines it can change and which, how many of those have nothing else in doubt, how much they hold by unit, and where it is only named.
 - **The amount** counts a total only where the question is the total's own, and then not its lines too. It adds floors, ceilings and walls together, and a wall with two area lines twice. So it shows what hangs on a question and is nothing to price from; the sheet says so.
+- A door drawn with no wall held (W1.377) is a line of its own among the inside doors, always "In doubt". One drawn in front of an opening we hold is a question on that opening, and a screen's or a shower's door is under "not measured" ([the list](quantities.md)).
 - A number, Q4 or 28.3, lasts for one draft only.
 
 ## The workbook

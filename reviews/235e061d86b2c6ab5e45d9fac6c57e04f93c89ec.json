@@ -1,0 +1,66 @@
+{
+  "tree": "235e061d86b2c6ab5e45d9fac6c57e04f93c89ec",
+  "head": "e804a63b0819f2247abc9e31ca556a0a2c80319d",
+  "base": "c48a7cbcffa680d5ca336e6ec60c511eb62d2719",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T04:06:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.426.md",
+    "requirements/briefs/W1.389.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/held.py",
+        "bim/joblist/openings.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_windows.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.5,
+      "tokens": {
+        "input": 152809,
+        "output": 5829
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.426.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 228548,
+        "output": 4686
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 76.7,
+  "tokens": {
+    "input": 381357,
+    "output": 10515
+  }
+}

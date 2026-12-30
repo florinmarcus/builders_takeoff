@@ -28,7 +28,7 @@ flowchart TD
 | What | Starts and stops | Comes off | NRM 2 | When the drawing does not say |
 |---|---|---|---|---|
 | Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
-| Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: the printed area, with a question |
+| Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
 | Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
 | Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
@@ -38,10 +38,10 @@ flowchart TD
 | Skirting | the sides of the room along walls and boxings | doors and open ways; none on glass screens and open sides | 22 if timber, else 28 | a door of no known width: no line, the room is named |
 | Inside wall, length | along its middle | nothing | 14, 20 | an open end: a question |
 | Inside wall, area | the length, by the height [to where it really stops](#inside-walls) | two lines: nothing; and openings of known size | 14 masonry, 20 framed | the ceiling's height, assumed, with a question |
-| Wall finish: room walls | the skirting's sides, floor to ceiling | the doors; windows are still in it | 28; 29 paint | no height given, or a slope: no area, and said |
+| Wall finish: room walls | the skirting's sides, floor to ceiling | the doors, and the windows [where they were read](quantities.md#windows) | 28; 29 paint | no height given, or a slope: no area, and said |
 | Outside wall | length along the middle, and round the outside. Its outer face: from corner to corner of the outer face, from the ground line or the floor to the wall's read top, a gable left out by name ([W1.331](bim-model.md#the-outer-face-w1331)); not on the list yet | nothing | 14 if masonry | where it stops at the top: open (P350) |
 | Door | counted, by leaf, size and fire rating; an outside door by its hole | - | 24 | the size as drawn, and said |
-| Window | read by [a prototype step](bim-reader-job.md#outside-openings) (W1.318), not on the list yet (P412) | - | 23: counted | "not measured" |
+| Window | counted, by the size of its hole, [where they were read](quantities.md#windows) | - | 23 | a line of its own, by its tag or place, and asked; not read at all: "not measured" |
 
 Every height is one that is printed on a sheet and read with its page ([wall areas](quantities.md#wall-areas)). None printed: no area.
 
@@ -110,7 +110,7 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 | plaster, paint, tiles | the finished ceiling, or the height given past a hung ceiling | section 28 |
 
 - **The sheet does not say where the studs stop:** the ceiling's height, assumed, with one question a storey ([ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)).
-  A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). A taller door printed in the wall: up to its head, assumed and asked ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). A wall between rooms of two heights still waits ([ADR 0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md), P351).
+  A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). A taller door printed in the wall: up to its head, assumed and asked ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Between ceilings of two heights, or beside a slope: up to the highest flat one, assumed, "at least this high", and asked ([ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md), proposed).
 - **Holes:** in a framed partition, one of 1 m2 or less stays in (section 20). A door stands at the wall's foot, so at the edge of the area: it always comes off (3.2.1, our reading).
 
 <a id="do-not-scale"></a>
@@ -121,7 +121,7 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 | "do not scale", beside a scale | the architect's note. The drawing is to scale | measure it like any other ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)) |
 | "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](bim-reader-job.md#2-the-scale-of-every-drawing) |
 
-On a drawing with a scale, a printed size wins over a measured one. The list goes by it today for a door's size, and for a floor with a side in doubt; elsewhere it measures. The scale must still [hold for its paper](bim-reader-job.md#page-scale).
+On a drawing with a scale, the list goes by a printed size for a door; elsewhere it measures. A floor is our own outline wherever the room has one: [a printed area is a check and a note](bim-model-inside.md#a-print-larger-than-its-space). The scale must still [hold for its paper](bim-reader-job.md#page-scale).
 The note makes no question and no doubt, in the list or in the review file (W1.334). A scale that nothing checked is another thing: it is said once for each sheet, on [the first page](draft.md#the-workbook).
 Where nobody knows the scale, no list is made (`proto/w1272/house.py`).
 
@@ -132,7 +132,7 @@ Listed, not settled. Not in order of size: only the doorway has been measured.
 | | NRM 2 | We, today |
 |---|---|---|
 | Small holes in walls | one of 1 m2 or less inside the area stays in, for framed walls (20) and for wall finishes (28); for masonry the limit is half a square metre (14). One at the edge always comes off (3.2.1) | every hole and opening we know the size of comes off, however small (P248) |
-| Windows in room walls | those over 1 m2 come off (28) | read by a prototype step (W1.318), not yet taken off by the list (P412), so they all stay in; the line says so (P344) |
+| Windows in room walls | those over 1 m2 come off (28) | every one of known size comes off [where they were read](quantities.md#windows), however small (P248); where they were not, they all stay in, and the line says so |
 | Openings of no known size | the rule is by size | stay in; the line says how many |
 | Reveals round openings | the area the finish touches (28), so they count | not measured |
 | Floor in a doorway | the area the finish touches (28), so it counts | [a line of its own](#doorway), in no room and in no total. Under an open way with no door: left out (P422) |

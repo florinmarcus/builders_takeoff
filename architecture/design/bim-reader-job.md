@@ -1096,7 +1096,7 @@ flowchart TD
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
 - **A printed area that cannot be the space's (W1.337)** is not used as its area: one over **twice** the space (`PRINT_MOST`), since then more than half of what it
   measures lies somewhere else; or one that does not fit its space (5%) and fits all the floor's spaces together. The space is held as measured, assumed, with a question that gives both.
-- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. It is the floor's number, but only as assumed, with a question that says it is larger than the space
+- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. The floor's number is still our outline, assumed, with a question that gives both
   ([floor area](bim-model-inside.md#the-quantities)).
 - **The label of a home or a storey** names no room. The homes' areas are added up and compared with all the floor's spaces; more than 5% apart is one question, since a home may have more than one floor.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
@@ -1339,7 +1339,7 @@ to 15 openings a run on no wall at all.
 
 **What of this is built** (W1.318, W1.325, a prototype step on held outside walls): the place and the width from the plan, the size from the schedule by
 its tag, the labels by id from a longer list, the add. Where it differs from the design here, [as built](#outside-openings) holds. **Not built:** the boxes on the elevations,
-so no height or sill from them; arched heads; an opening in a gap wall; the look-again round. No list and no draft shows these openings yet (P412).
+so no height or sill from them; arched heads; an opening in a gap wall; the look-again round. [The list](quantities.md#windows) counts its windows (W1.389), not its outside doors (P890).
 
 This shows the sources and where they meet, as designed: the plan gives the place and the width, the schedule or the elevation
 the rest.
@@ -1538,7 +1538,43 @@ flowchart LR
 - **Another sheet** (`sheet_fit.py`). Labels both sheets print (grid lines, room numbers) propose shifts; the held walls choose. More than half of the wall length must be drawn there, and 1.5 times as much as at any other shift. No fit: its tags are questions. On B-004 the eight right sheets fit at 58% to 76%;
   the ground floor's sheet laid on the first floor, 17%.
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
-- **Not found this way:** a door in a wall we do not hold (P440); a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); two jambs with no sign between them (P292, below). A tag with no door is listed, never dropped.
+- **Not found this way:** a door in a wall we do not hold (P440), unless its swing and leaf are drawn ([a door with no wall](#a-door-with-no-wall)); a swing whose hinge or open leaf stands by another wall that suits it better (P299: asked about when the AI says so, above); two jambs with no sign between them (P292, below). A tag with no door is listed, never dropped.
+
+<a id="a-door-with-no-wall"></a>
+#### A door with no wall (built, W1.377)
+
+**Why.** Every place above is on a held wall. A door drawn in glazing, in a thin screen, in a single line or in a wall we did not trace has none, and was lost. What is drawn as a door is a door ([ADR 0174](../../decisions/0174-a-door-drawn-with-no-wall-held-still-counts.md)).
+
+```mermaid
+flowchart LR
+    sw["a swing on the plan,<br/>its leaf drawn from the hinge"] --> p{"does a door<br/>stand there?"}
+    p -- yes --> no["nothing"]
+    p -- "no place, or its place<br/>is 'not a door'" --> pic["one picture of 3 m,<br/>a red line where it shuts"]
+    pic --> ai["the AI, by id"]
+    ai -- "inside door,<br/>cupboard door" --> f{"does it hang in front of<br/>an opening we hold, the<br/>sides between them closed?"}
+    f -- no --> add["add_lone_door:<br/>place, width; assumed;<br/>one question"]
+    f -- yes --> one["not held: one question<br/>on that opening"]
+    ai -- "outside door,<br/>cannot tell" --> q["a question"]
+    ai -- "screen or<br/>shower door" --> name["said by name"]
+    ai -- "not a door" --> none["as before"]
+    add -- "a held wall runs<br/>along it: refused" --> q
+```
+
+- **The sign** (`lone_doors.py`). A swing whose leaf is drawn: a line as long as its radius, from its hinge to one end of its curve. The leaf shuts at the other end. With a line at both ends, it shuts at the one nearer a held wall. A curve with no leaf is no sign: most are furniture.
+- **A pair**: two such swings that shut against each other in line, within 0.15 m. One door, from hinge to hinge.
+- **A door stands there** when the swing is that of one of our places, one that is not "not a door" and not an opening with no door; a file may draw the leaf shut, and then its line says nothing. Or when such a place runs the same way (within 45 degrees) no more than 0.5 m from the middle of the shut leaf. Some files draw a leaf's curve twice, or hang a pair clear of its wall.
+- **In front of an opening** (`in_front`). A pair may hang at the front line of deep units, with the opening in the wall behind it. Whether that is the opening's door or a second one, as at the two ends of a small lobby, the drawing does not tell code. So the door is not held, nothing we hold changes, and one question stands on the opening: "the same door, or a second one?". All of these must hold, and none is a distance from the wall:
+  1. the shut leaf runs as the opening's wall does, within 10 degrees, and lies clear of its face;
+  2. along the wall it covers at least half of the narrower of the two;
+  3. no other held wall crosses between them;
+  4. at both sides drawn lines square to the wall close the passage, all the way from the leaf to the wall's face, and no further out than half a door's width beyond the two. A corridor is open there: its two doors are two. Its own open leaves can be such lines (P762).
+- **The words**: `inside door`, `outside door`, `screen or shower door`, `cupboard door`, `not a door`, `cannot tell`. A cupboard's door counts, as it does in a wall: a cupboard, a store or a riser built into the house. A wardrobe and a kitchen unit are no door.
+- **What is held**: the shut leaf as drawn, `assumed`, with the question "a door is drawn here and we hold no wall: is there a wall?". No wall is made up.
+- **Its tag**: a tag no other door took, by the same rule of the nearest. Its size is the drawn one still (P760).
+- **Saved** as `alone` in `doors.json`, and the AI's words in `near.json`. A saved run with no `near.json` lists the places as "not asked", and [the list](quantities.md) asks there.
+- **Known fault** (P763): with no limit on how far, a real door across a narrow room lined with units is taken to be in front of the door opposite. One on F-012, 2.63 m away: asked about, not counted.
+- **Not found this way**: a door with no swing (sliding, folding, shut), and one whose leaf is not drawn.
+- [Result](../results/inside.md#result-of-a-door-with-no-wall)
 
 <a id="between-two-jambs"></a>
 #### An opening between two jambs (built, W1.328)
@@ -1930,6 +1966,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, and of a void in a space, **built** (W1.265, W1.336); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |
+| `bim/reader/job/lone_doors.py` | a door drawn with no wall held, and one in front of an opening, **built** (W1.377); its look is `proto/w1232/near_look.py`; tests in `tests/test_lone_doors.py` |
 | `bim/reader/job/door_openings.py` | inside doors drawn without a usual swing: two jambs and a sign, **built** (W1.328); tests in `tests/test_door_openings.py` |
 | `bim/reader/job/door_schedule.py`, `door_words.json`, `door_tags.py`, `sheet_fit.py`, `door_offer.py` | the schedule by its headings, whose tag it is, two sheets lined up, what is offered and every doubt, **built** (W1.254); same tests |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |

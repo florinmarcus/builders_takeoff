@@ -1,0 +1,43 @@
+{
+  "tree": "f5a4391f2b42ffab4587ac7db898ea3b2f9af244",
+  "head": "00faccecb16c735966b6a7f0407f5730d9b9dde8",
+  "base": "39c0660401b358d8c40618b996d9a5084dd2e90c",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T03:34:54Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.399.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/heights.md",
+        "architecture/results/outside-and-openings.md",
+        "requirements/briefs/W1.410.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 100950,
+        "output": 4943
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 34.4,
+  "tokens": {
+    "input": 100950,
+    "output": 4943
+  }
+}

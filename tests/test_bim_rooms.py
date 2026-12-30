@@ -352,26 +352,26 @@ def test_room_area_refuses_more_than_5_percent_off_the_printed():
     held(m, room(printed=12.5))
 
 
-def test_room_area_an_assumed_outline_takes_the_printed_area():
-    m = split()
-    q = m.ask("outline 12.0 m2, printed 15.2 m2", "00", ("Office",)).id
-    held(m, room(printed=15.2, basis=Basis.ASSUMED, outline_question=q))
-    assert qty.floor_area(m, "R1") == Value(15.2, Basis.ASSUMED, q)          # larger than its space: never without the question
-    assert qty.floor_is_printed(m, "R1")
-
-
-@pytest.mark.parametrize(("printed", "floor"), [
-    (11.0, (11.0, Basis.DIMENSIONED)),       # smaller than its space
-    (12.5, (12.5, Basis.DIMENSIONED)),       # fits within 5%
-    (23.9, (23.9, Basis.ASSUMED)),           # up to twice: a false wall may cut the room
-    (24.1, (12.0, Basis.ASSUMED))])          # over twice: another place's area, so the outline's stands
-def test_floor_area_a_print_larger_than_its_space_is_never_sure(printed, floor):
+@pytest.mark.parametrize("printed", [
+    8.0,                                     # to a head height, under a sloping roof
+    11.0, 12.5,                              # near, on either side
+    15.2, 18.5,                              # a stair or a corner of another room in it
+    23.9, 24.1])                             # another place's area
+@pytest.mark.parametrize("area", [qty.floor_area, qty.ceiling_area])
+def test_an_outline_in_doubt_is_the_number_whatever_is_printed(printed, area):
     m = split()
     q = m.ask("which is right?", "00", ("Office",)).id
     held(m, room(printed=printed, basis=Basis.ASSUMED, outline_question=q))
-    got = qty.floor_area(m, "R1")
-    assert (got.number, got.basis) == (pytest.approx(floor[0]), floor[1])
-    assert got.question == (q if floor[1] is Basis.ASSUMED else None)
+    got = area(m, "R1")
+    assert (got.number, got.basis, got.question) == (pytest.approx(12.0), Basis.ASSUMED, q)
+    assert not qty.floor_is_printed(m, "R1")
+
+
+def test_a_room_with_no_outline_has_the_printed_area():
+    m = split()
+    q = m.ask("no outline", "00", ("Store",)).id
+    held(m, room(names=("Store",), label=((1, 3),), loops=(), basis=Basis.MISSING, outline_question=q, printed=5.0))
+    assert qty.floor_area(m, "R1") == Value(5.0, Basis.ASSUMED, q) and qty.floor_is_printed(m, "R1")
 
 
 def test_room_height_is_1_8_to_6_0_and_not_over_its_storey():
@@ -525,6 +525,19 @@ def test_regions_a_wall_standing_free_is_a_second_loop():
     [one] = empty_regions(m.walls.values())
     assert len(one.loops) == 2 and one.area == pytest.approx(23.8)
     held(m, as_room(one))
+
+
+@pytest.mark.parametrize("off", [0.0, 0.000001, 0.000004, 0.00004])
+def test_regions_two_corners_a_hair_apart_leave_no_edge_without_a_length(off):
+    """W1.417: two lengths of one wall, the second a hair out of line with the first: where they meet, the two corners are one point."""
+    def length(y0, y1, x0, x1):
+        return WallIn(storey="00", face_a=((x0, y0), (x1, y1)), face_b=((x0 + 0.3, y0), (x1 + 0.3, y1)), external=True, source=SRC, basis=Basis.SCALED, height=None, status="existing")
+    south, _, north, west = shell()
+    m = new(south, north, west, length(0.0, 2.0, 6.0, 6.0), length(2.0, 4.0, 6.0 + off, 6.0 + 300 * off))
+    one, = empty_regions(m.walls.values())
+    assert len(one.loops[0]) == 5 and all(e.end == n.start for e, n in zip(one.loops[0], one.loops[0][1:] + one.loops[0][:1], strict=True))
+    held(m, as_room(one))
+    assert m.rooms["R1"].outline_area == pytest.approx(24.0 + 300 * off, abs=0.001)
 
 
 @pytest.mark.parametrize("gap,rooms", [(0.0, 2), (0.009, 2), (0.012, 1)])

@@ -1,0 +1,60 @@
+{
+  "tree": "00b31da16eec41c228e449caf411c11da5c61511",
+  "head": "232005f27977a9249a9a492f55cec056461891d3",
+  "base": "b761b7beb3b0a5813f1d13890da3edd2117620f7",
+  "branch": "claude/bim-w1.335",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T02:54:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.387.md",
+    "requirements/briefs/W1.374.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_rooms_pictures.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.3,
+      "tokens": {
+        "input": 53502,
+        "output": 1415
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "proto/w1232/find.py",
+        "requirements/briefs/W1.387.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.9,
+      "tokens": {
+        "input": 79510,
+        "output": 2451
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 30.3,
+  "tokens": {
+    "input": 133012,
+    "output": 3866
+  }
+}

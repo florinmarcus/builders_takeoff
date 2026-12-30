@@ -142,6 +142,61 @@ of three ground floors, made before any result was seen. Areas are of one side.
 - **With the slopes handed on to the list too** (one house at a time may, [heights](../design/heights.md#5-handed-on)): 403 to 504 m, and gross after is 23% and 22%, 42% and 30%, 73% and 32%.
 - **No proof for new houses:** the gain was seen on these houses before the rule was written. The second blind test judges it.
 
+<a id="a-wall-between-two-heights"></a>
+
+## A wall between two heights, or beside a slope (W1.399)
+
+The rule of [ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md) on the same 17 readings, heights and slopes handed on. Before: main `aee2b4f6`. Areas are of one side, all storeys of a reading together; a second reading holds fewer storeys.
+
+| Inside walls, m2 | Gross, before to after | Net, before to after |
+|---|---|---|
+| F-005, reading 1 | 200.7 to 384.8 | 177.6 to 344.1 |
+| F-007, reading 1 | 181.5 to 200.8 | 150.3 to 167.6 |
+| F-007, reading 2 | 72.6 to 92.5 | 58.5 to 76.4 |
+| F-009, reading 1 | 452.0 to 542.6 | 452.0 to 542.6 |
+| F-009, reading 2 | 180.2 to 242.8 | 180.2 to 242.8 |
+| F-011, reading 1 | 272.8 to 321.0 | 233.1 to 275.0 |
+| F-011, reading 2 | 107.0 to 155.3 | 88.5 to 130.3 |
+
+- **50 walls, 171 m, get a height**, the same 50 that were counted before the rule was written. Each is assumed and in a question of its own. One of them goes up to a taller door. No wall that had a height moves, and no lining.
+- **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still a little too low: [by how much](#where-an-inside-wall-stops).
+- **Beside our own measuring** (the tester, 30 Dec 2026): inside walls of three known ground floors, area before openings. A wall with no area counts as wrong, but in the last column. Gross adds every difference; net sets too much against too little. Each cell is before to after. No new house was measured.
+
+  | House, reading | Measured, m2 | Gross, m2 | Gross, % | Net, m2 | Net, % | Gross, %, walls with no area left out |
+  |---|---|---|---|---|---|---|
+  | F-007, 1 | 92.2 | 19.9 to 2.6 | 21.5 to 2.9 | -19.7 to -0.2 | -21.3 to -0.2 | 0.1 to 1.3 |
+  | F-007, 2 | 92.2 | 20.2 to 3.9 | 21.9 to 4.2 | -18.8 to +1.1 | -20.3 to +1.3 | 0.8 to 2.7 |
+  | F-009, 1 | 251.6 | 104.6 to 17.6 | 41.6 to 7.0 | -104.6 to -17.6 | -41.6 to -7.0 | 5.9 to 5.9 |
+  | F-009, 2 | 251.6 | 78.1 to 19.2 | 31.0 to 7.6 | -74.9 to -16.0 | -29.8 to -6.4 | 6.5 to 6.5 |
+  | F-011, 1 | 157.3 | 50.2 to 1.9 | 31.9 to 1.2 | -48.6 to -0.3 | -30.9 to -0.2 | 1.2 to 1.2 |
+  | F-011, 2 | 157.3 | 49.4 to 1.1 | 31.4 to 0.7 | -49.4 to -1.1 | -31.4 to -0.7 | 0.7 to 0.7 |
+
+  - What the rule newly gives an area is 281 m2 over the six readings, each wall in both. It is 2.2 m2 too much there, all of it one F-007 wall under a stair, where the ceiling slopes: 1.1 m2 a reading. So with blanks left out F-007 is a little worse than before.
+  - What stays off on F-009 is mostly a wall we do not hold at all.
+  - **Not measured:** the area after openings. F-009 prints no door sizes, and for the other two it was not set beside a measure.
+- **No proof for new houses:** the rule was written after these were seen.
+
+<a id="where-an-inside-wall-stops"></a>
+
+## Where an inside wall really stops: can it be read? (W1.407, a look)
+
+One session looked once, by eye, at the sheets of five known houses: all 281 inside walls, 758 m, each floor counted once. No code. **The mark, set before the look:** worth building when the sheets settle where the top is for half or more
+of the metres on 3 houses or more. **Missed: 1 house of 5.**
+
+| | F-005 | F-007 | F-009 | F-011 | F-012 | All, m |
+|---|---|---|---|---|---|---|
+| Settled: said, cut by a section, or by a general note | 45% | 82% | 3% | 41% | 27% | 244 |
+| A note that may cover it, not sure | 16% | 0 | 0 | 0 | 0 | 27 |
+| Cut, and the top cannot be told | 13% | 0 | 3% | 1% | 0 | 30 |
+| Nothing on the sheets | 26% | 18% | 94% | 59% | 73% | 458 |
+
+- **No wall whose top is seen in a section stops at the ceiling board** (224 m): each runs on to the joists, the planks, the deck or the roof. The one wall with words of its own stops lower, and there two sheets disagree.
+- **It is mostly little.** From printed levels and floor build-ups, the underside of the structure is 0.02 to 0.10 m above the ceiling we take on F-005, 0 on F-007 with the whole floor zone taken off, and 0.33 m on F-011's ground floor, under a hung ceiling: about 18 m2 there if all its
+  walls run on. On F-011's first floor the printed parts give 0.02 m less than the ceiling, so they do not add up.
+- **Numbers:** floor to floor and a whole build-up are both printed on F-005, F-007 and F-011's ground floor. On F-005's first floor two sheets give floor to floor 0.18 m apart.
+- **Bigger than the tops:** floors with no ceiling height taken. F-012 has none on 118 m of its two lower floors. On F-009's attic and F-011's second floor, 52 m, a height is printed and we take none; whether it is flat there was not looked at.
+- **Limits:** one look, no second blind one; seven marked sections and one detail sheet are not in the sets we hold.
+
 ## Outside walls, by hand: length x printed height, less the openings
 
 **GO by the letter, and weak: 4 of 5 houses are within 10% (mark: net, else gross), but on net alone 3 of 5, one of them in one reading only, and two of the five stand beside the
