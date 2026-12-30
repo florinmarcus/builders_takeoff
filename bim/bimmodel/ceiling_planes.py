@@ -16,8 +16,7 @@ from bim.bimmodel.roof_rules import fall
 
 APART_M = 0.3               # two heights that give a pitch are at least this far apart down the slope
 BESIDE_M = 0.01             # how far to one side of a line to look for the part there
-GAP_M = 0.03                # two parts of a ceiling with no more than this between them are side by side
-REACH_M = 0.02              # a part's side that stops this short of a line still cuts it
+GAP_M = 0.03                # two parts, or a part and a wall, with no more than this between them are side by side
 
 
 def with_pitch(p: RoofPartIn) -> RoofPartIn:
@@ -79,13 +78,17 @@ def surfaces(parts: Sequence[RoofPart]) -> list[RoofPart]:
     return [p for p in parts if p.kind in ("slope", "flat")]
 
 
+def _off(p: RoofPart, at: Pt) -> float:
+    return min(g.distance_to_segment(at, (s.start, s.end)) for s in p.sides)
+
+
 def part_at(parts: Sequence[RoofPart], at: Pt, on: str | None, within: float) -> RoofPart | None:
     """The slope or flat over a place, of the ceiling itself (`on` none) or of one dormer. In a gap the cover check lets by, the nearest one, if it is
     no farther than `within`: a gap never gives a place to another ceiling, or to none."""
     own = [p for p in surfaces(parts) if p.on == on]
     if hit := next((p for p in own if g.point_in(at, [p.points])), None):
         return hit
-    off, near = min(((min(g.distance_to_segment(at, (s.start, s.end)) for s in p.sides), i) for i, p in enumerate(own)), default=(math.inf, None))
+    off, near = min(((_off(p, at), i) for i, p in enumerate(own)), default=(math.inf, None))
     return own[near] if near is not None and off <= within else None
 
 
@@ -96,12 +99,13 @@ def reach(question: str | None) -> float:
 
 
 def seen_in(room: Sequence[Sequence[Pt]], parts: Sequence[RoofPart], within: float):
-    """What one sees looking up at a place in the room: a dormer's own ceiling where there is a dormer. None outside the room, and where no part is
+    """What one sees looking up at a place in the room: a dormer's own ceiling where there is a dormer, also one
+    drawn a little short of the wall. None outside the room, and where no part is
     held `within` that distance."""
     def seen(at: Pt) -> RoofPart | None:
         if not g.point_in(at, room):
             return None
-        dormer = next((d for d in parts if d.kind == "dormer" and g.point_in(at, [d.points])), None)
+        dormer = next((d for d in parts if d.kind == "dormer" and (g.point_in(at, [d.points]) or _off(d, at) <= GAP_M)), None)
         return part_at(parts, at, dormer.id if dormer else None, within)
     return seen
 
@@ -129,10 +133,10 @@ def stretches(line: Line, parts: Sequence[RoofPart], left, right) -> list[Stretc
     for p in parts:
         for s in p.sides:
             m = math.dist(s.start, s.end)
-            e = (g.sub(s.end, s.start)[0] / m * REACH_M, g.sub(s.end, s.start)[1] / m * REACH_M)
+            e = (g.sub(s.end, s.start)[0] / m * GAP_M, g.sub(s.end, s.start)[1] / m * GAP_M)
             hit = g.crossing_point(line, (g.sub(s.start, e), (s.end[0] + e[0], s.end[1] + e[1])))
             for q in (hit, s.start, s.end):
-                if q is not None and g.distance_to_line(q, line) <= REACH_M:
+                if q is not None and g.distance_to_line(q, line) <= GAP_M:
                     ts.add(min(n, max(0.0, g.dot(g.sub(q, line[0]), d))))
     out: list[Stretch] = []
     for a, b in pairwise(sorted(ts)):

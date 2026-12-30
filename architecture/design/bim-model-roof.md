@@ -32,6 +32,8 @@ erDiagram
         string question "the doubt on the outline, or none: set at add_roof"
         bool closed "set at close_roof"
         string closed_with "the question it was closed with, or none: set at close_roof"
+        string room "a ceiling only: whose it is"
+        list cut "a ceiling only: openings that rise above it, each with its question"
     }
     ROOF_PART {
         string id "S1, S2 ..."
@@ -40,6 +42,7 @@ erDiagram
         string on "the dormer it is on, or none"
         string basis "of the outline"
         string question "the doubt on the outline, or none"
+        list heights "a ceiling only: how high it is along a line"
     }
     ROOF_SIDE {
         points start_end "on plan"
@@ -47,7 +50,7 @@ erDiagram
     }
 ```
 
-The roof and each part also keep their `source`, as every add does.
+The roof and each part also keep their `source`, as every add does. What says "a ceiling only": [sloping ceilings](bim-model-ceiling.md#what-it-adds-to-a-roof).
 
 | Side | What it is | Level? | Shared by two slopes? |
 |---|---|---|---|
@@ -72,7 +75,7 @@ The first rule broken is the one refused. Each call has its own order (`roof_add
 | Call | Order |
 |---|---|
 | `add_roof` | `source-missing`, `bad-geometry`, `roof-twice`, `basis-unanswered` |
-| `add_roof_part` | `source-missing`, `roof-unknown`, `roof-closed`, `bad-geometry`, `basis-unanswered`, `roof-part-on`, `slope-pitch`, `slope-level`, `side-kind`, `parts-overlap` |
+| `add_roof_part` | `source-missing`, `roof-unknown`, `roof-closed`, `plane-heights` (a roof's part has [no heights](bim-model-ceiling.md#the-checks)), `bad-geometry`, `basis-unanswered`, `roof-part-on`, `slope-pitch`, `slope-level`, `side-kind`, `parts-overlap` |
 | `close_roof` with no question | `roof-unknown`, `roof-closed`, `roof-cover`, `sides-shared`, `slopes-meet` |
 | `close_roof` with a question | `roof-unknown`, `roof-closed`, `basis-unanswered` (the question must be held), `slopes-meet` |
 

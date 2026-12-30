@@ -315,6 +315,13 @@ def test_a_gap_at_the_wall_in_a_dormers_own_ceiling_does_not_give_the_wall_the_s
     assert [(s.under, s.gross.question) for s in cq.room_sides(m, NAME) if s.gross.number is None] == [("S4", q)]
 
 
+def test_a_dormer_drawn_a_little_short_of_the_wall_still_stands_at_it():
+    """Its outline and its flat both stop 20 mm short: the wall under it is 2.1 m high, and it has no upright side in front."""
+    at = [(1, 0.02), (2.5, 0.02), (2.5, 0.9), (1, 0.9)]
+    t = totals(put(house(), LOW, FLAT, part("dormer", at), part("flat", at, heights=[along(0.9, 2.1)], on="S3")))
+    assert t.gross.number == near(36.96 + 1.35) and t.cheeks.number == near(0.88 * 0.88)
+
+
 def test_a_gap_beside_a_dormers_own_ceiling_takes_no_cheek_away():
     assert totals(put(house(), LOW, FLAT, DORMER, inset(west=1.02))).cheeks.number == near(0.81)
 
@@ -387,6 +394,13 @@ def test_closed_in_doubt_a_dormer_half_read_has_the_cheeks_of_that_half():
     assert m.close_roof(NAME, q).accepted
     t = totals(m)
     assert t.cheeks.number == near(0.405) and ("S3", q) in t.without
+
+
+def test_closed_in_doubt_a_dormer_with_nothing_read_on_it_has_no_cheeks_of_nought():
+    m = put(house(), LOW, FLAT, DORMER, close=False)
+    q = m.ask("gap", "02", ("R1",)).id
+    assert m.close_roof(NAME, q).accepted
+    assert (totals(m).cheeks.number, totals(m).cheeks.basis, totals(m).cheeks.question) == (None, Basis.MISSING, q)
 
 
 def test_closed_in_doubt_an_opening_is_not_judged_against_a_part_not_read():

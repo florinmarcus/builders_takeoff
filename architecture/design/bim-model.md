@@ -821,6 +821,7 @@ every refusal, and stable ids.
 | inside the building (W1.228): wall types, type, status, own height, `lining-is-wall`, length and gross area by type | `test_type_`, `test_status_`, `test_thickness_`, `test_inside_`, `test_lining_is_wall_`, `test_partitions_by_type_` |
 | holes in a floor (W1.272) | `tests/test_bim_holes.py` |
 | roofs (W1.330) | `tests/test_bim_roof.py` |
+| a room's sloping ceiling (W1.412) | `tests/test_bim_ceiling.py` |
 | answers, what is read by eye (W1.272) | `tests/test_bim_answers.py` |
 | rooms (W1.232): the room checks, any order of adds, regions, floor and ceiling area, the floor check | `tests/test_bim_rooms.py` |
 
@@ -832,9 +833,10 @@ every refusal, and stable ids.
 | quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals, the outer face of a closed floor; partitions by type, floor and ceiling area by room (`Covered`), whether a room's floor is the sheet's print ([its rule](bim-model-inside.md#a-print-larger-than-its-space), W1.337), inside doors by size | `bim/bimmodel/quantities.py` |
 | the hole's height from the leaf's, before the add | `bim/bimmodel/leaf.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
-| the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py`; on roofs `bim/bimmodel/roof_rules.py` |
+| the checks, one function per rule id | `bim/bimmodel/rules.py`; on rooms `bim/bimmodel/room_rules.py`; on holes `bim/bimmodel/hole_rules.py`; on roofs `bim/bimmodel/roof_rules.py`; on ceilings `bim/bimmodel/ceiling_rules.py` |
 | roofs: what is held, and the adds (`RoofAdds`, a part of `BimModel`) | `bim/bimmodel/roof_elements.py`, `bim/bimmodel/roof_adds.py` |
 | roofs: slope areas, side lengths, totals | `bim/bimmodel/roof_quantities.py` |
+| sloping ceilings: how high a plane is and what is over a place; their areas and the walls under them | `bim/bimmodel/ceiling_planes.py`; `bim/bimmodel/ceiling_quantities.py` |
 | rooms: the empty regions between walls; the floor check | `bim/bimmodel/regions.py`, `bim/bimmodel/floor_check.py` |
 | plain geometry: distances, angles, crossings | `bim/bimmodel/geometry.py` |
 | the public names | `bim/bimmodel/__init__.py` |

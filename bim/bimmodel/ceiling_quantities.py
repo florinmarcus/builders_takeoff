@@ -59,7 +59,7 @@ def ceiling_totals(model: BimModel, name: str) -> CeilingTotals:
     return CeilingTotals(
         *(_total(roof, [_part_area(model, roof, p) for p in known if p.kind == kind], [p for p in unknown if p.kind == kind], read=any(p.kind == kind for p in parts)) for kind in ("slope", "flat")),
         *(_total(roof, [getattr(s, what) for s in sides], []) for what in ("gross", "openings", "net")),
-        _total(roof, cheeks, [p for p in unknown if p.on]),
+        _total(roof, cheeks, [p for p in unknown if p.on], read=any(p.on for p in parts) or not any(p.kind == "dormer" for p in parts)),
         (*((p.id, _bad(p).question) for p in unknown), *((i, roof.closed_with) for i in (ceiling_rules.off_cover(roof, parts) if roof.closed_with else ())),
          *dict.fromkeys((s.id or s.kind, s.gross.question) for s in sides if s.gross.number is None), *dict.fromkeys((s.id, s.net.question) for s in sides if s.net.number is None and s.gross.number is not None)))
 
@@ -155,12 +155,10 @@ def _cheek(model: BimModel, name: str, p: RoofPart) -> Value:
     for s in dormer.sides:
         for k in pl.stretches((s.start, s.end), parts, beside, beside):
             low = next((q for q in (k.left, k.right) if q is not None and q.on is None), None)
-            if p not in (k.left, k.right):
+            if p not in (k.left, k.right) or not _inside(room, k):              # another part's side, or it stands against the wall
                 continue
             if low is None:
-                if _inside(room, k):
-                    return Value(None, Basis.MISSING, roof.closed_with)          # the ceiling beside it was not read
-                continue                                                         # it stands against the wall
+                return Value(None, Basis.MISSING, roof.closed_with)              # the ceiling beside it was not read
             uses += _part(low)
             if _bad(low):
                 return _bad(low)
@@ -169,9 +167,9 @@ def _cheek(model: BimModel, name: str, p: RoofPart) -> Value:
 
 
 def _inside(room, k: pl.Stretch) -> bool:
-    """Whether the room is on both sides of the stretch."""
+    """Whether the room goes on, on both sides of the stretch."""
     (x, y), d = g.midpoint(k.start, k.end), g.sub(k.end, k.start)
-    n = (d[1] / k.length * pl.BESIDE_M, -d[0] / k.length * pl.BESIDE_M)
+    n = (d[1] / k.length * pl.GAP_M, -d[0] / k.length * pl.GAP_M)
     return g.point_in((x + n[0], y + n[1]), room) and g.point_in((x - n[0], y - n[1]), room)
 
 
@@ -201,7 +199,7 @@ def _part(p: RoofPart) -> list[Value]:
 def _bounded_by(parts: list[RoofPart], k: pl.Stretch) -> list[Value]:
     """The dormers whose outline says where the stretch begins or ends: a doubt on it is a doubt on the stretch."""
     return [Value(0.0, d.basis, d.question) for d in parts if d.kind == "dormer" and any(
-        g.distance_to_segment(q, (s.start, s.end)) <= pl.REACH_M for q in (k.start, k.end) for s in d.sides)]
+        g.distance_to_segment(q, (s.start, s.end)) <= pl.GAP_M for q in (k.start, k.end) for s in d.sides)]
 
 
 def _bad(p: RoofPart) -> Value | None:
