@@ -92,3 +92,28 @@ Both readings added, so most rooms count twice. Right: within 5% or 0.5 m2 of th
   basis, so it was not compared (P345). Cannot show: a proof for F-008, whose line is made from room areas too.
 - **Scope from the sheets: 0 of 170 ruled out** (10 jobs x 17 kinds of work): 139 the sheets speak of, 31 they do not. No sheet says a whole kind is out,
   so a person must be asked. Cannot show: that work the sheets are silent on is out, or in.
+
+<a id="who-was-wrong"></a>
+## Who was wrong, the reference or the reader (30 Dec 2026)
+
+Counted by the tester session from its saved files; no new run. 13 houses, 241 named rooms; right = floor within 5% of the reference.
+
+**The reference was wrong and the reader right: 15 rooms**, on the first blind readings.
+
+| The wrong number | Rooms | Where | Settled by |
+|---|---|---|---|
+| the area printed on the drawing, our reference until 29 Dec | 14 | P-011 4, P-003 4 (one WC in four homes), P-012 2, P-009 2, F-012 2 | Florin looked at the drawing or gave the rule: 6 rooms; the same rule carried over with no person looking: 8 |
+| our own second measure: floor under a dormer left out | 1 | F-005 | the measurer, from the sections. It touched 6 rooms in F-005 and F-011; 3 of them by over 5%, and in 1 the reader had been scored wrong for it |
+
+**The reader was wrong, against today's reference:**
+
+| What was scored | Right in both readings | In one | Wrong or missed in both |
+|---|---|---|---|
+| the reader's rooms, first blind readings | 152 | 5 | 84 |
+| the list, `main` at 2502a614 | 185 | 11 | 45 |
+| the list, the joined version (W1.431, not on `main`) | 211 | 4 | 26 |
+
+- **So the reader was wrong far more often than the reference.** The second measurement is worth having because it finds both kinds.
+- **15 is the least it can be, not a rate.** Nobody looked at each of the 84, 45 or 26, so some may be the reference's fault.
+- The three rows are not one series: the first is the reader's rooms, the others the list.
+- Not counted: unnamed spaces, faults under 5% of a room, and walls, windows, doors and ceilings, where not every difference was laid beside the drawing.

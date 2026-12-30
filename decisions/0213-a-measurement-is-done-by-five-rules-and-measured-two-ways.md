@@ -14,7 +14,7 @@ flowchart LR
 ## Context
 
 By 30 Dec about 65 branches held measurements built as separate experiments. Their scores came from different versions of the code, and the step from a drawing to its rooms was a prototype run by hand. Joining them became a project of its own.
-Beside the tool, a session measured the same houses as a person would, blind to the tool. Where the two differed, the expected number was wrong 15 times and the tool right.
+Beside the tool, a session measured the same houses as a person would, blind to the tool. Laying the two side by side found faults on both sides: in at least 15 of 241 rooms the expected number was wrong and the tool right; far more often the tool was wrong ([the count](../architecture/results/fresh-measure.md#who-was-wrong)).
 
 ## Decision
 
