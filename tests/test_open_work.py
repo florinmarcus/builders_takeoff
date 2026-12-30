@@ -90,6 +90,13 @@ def test_unfinished_work_can_always_be_saved_and_holds_its_place(repo):
     assert "limit is 4" in gates.push_slot_problem("claude/bim-w1.6")
 
 
+@pytest.mark.parametrize(("name", "piece"), [
+    ("claude/bim-w1.4", "W1.4"), ("claude/saved-w1.4-joined", "W1.4"), ("claude/bim-w1.206c", "W1.206c"), ("claude/p12-x", "P12"),
+    ("claude/saved-p12-x", "P12"), ("claude/walls-fix", "walls-fix"), ("claude/saved-walls-fix", "walls-fix")])
+def test_a_branch_and_its_saved_copy_are_one_piece(name, piece):
+    assert gates.piece_of(name) == piece
+
+
 def test_an_open_piece_and_other_work_always_go_on(repo):
     full(repo)
     g(repo, "commit", "-q", "--allow-empty", "-m", "W1.4: more")
@@ -136,6 +143,7 @@ def test_other_work_opens_a_session_when_all_places_are_taken(repo):
     full(repo)
     assert gates.session_problem("You are a developer.\nWork: other, the progress screen\n") is None
     assert "limit is 4" in gates.session_problem("Work: measuring, W1.5")
+    assert "limit is 4" in gates.session_problem("Work: measuring, P12")
     assert gates.session_problem("Work: measuring, W1.4") is None          # a second session on an open piece
 
 

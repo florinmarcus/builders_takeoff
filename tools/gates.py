@@ -1522,7 +1522,7 @@ def saved_record_problems(commits: list[str]) -> list[str]:
 MEASURING = ("bim/", "proto/")                          # the code that measures; everything else is free
 OPEN_CAP = 4                                            # Florin, 30 Dec 2026 (ADR 0214, rules register)
 OPEN_SINCE = 1798639200                                 # 2026-12-30T14:00Z: a branch last touched before it is old, not counted
-WORK_LINE = re.compile(r"^\s*Work: (?:other, .*\S|measuring, (W\d+\.\d+[a-z]?))\s*$", re.M)
+WORK_LINE = re.compile(r"^\s*Work: (?:other, .*\S|measuring, (W\d+\.\d+[a-z]?|P\d+))\s*$", re.M)
 WORK_SHAPE = ("its first message must say on a line of its own `Work: measuring, W1.2` (the item of its brief) or "
               "`Work: other, <what it is>`")
 
@@ -1562,9 +1562,15 @@ def too_many(what: str, taken: list[str]) -> str | None:
             f"(architecture/design/gates.md, Open measuring work)")
 
 
+def piece_of(branch: str) -> str:
+    """The item in a branch's name (W1.4, P12), else the name less claude/ and saved-: so a branch and its saved copy
+    are one piece."""
+    m = re.search(r"(?i)(?<![a-z0-9])(w\d+\.\d+[a-z]?|p\d+)(?![a-z0-9])", branch)
+    return m[1][0].upper() + m[1][1:].lower() if m else branch.removeprefix("claude/").removeprefix("saved-")
+
+
 def pieces(work: list[str]) -> list[str]:
-    """The pieces these branches are: one for each item, so a branch and its saved copy are one."""
-    return list(dict.fromkeys(item_id(b) or b for b in work))
+    return list(dict.fromkeys(map(piece_of, work)))
 
 
 def push_slot_problem(branch: str) -> str | None:
@@ -1573,7 +1579,7 @@ def push_slot_problem(branch: str) -> str | None:
     if is_saved_branch(branch) or not measuring_change("HEAD"):
         return None
     have = pieces(open_work())
-    return None if (item_id(branch) or branch) in have else too_many(f"push of {branch}", have)
+    return None if piece_of(branch) in have else too_many(f"push of {branch}", have)
 
 
 def session_problem(prompt: object) -> str | None:
