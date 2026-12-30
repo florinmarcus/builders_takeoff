@@ -1,0 +1,73 @@
+{
+  "tree": "f7b7efa9c0c856c3d53e1379c2d74b132d1824c7",
+  "head": "c736b0c584a361facb2aa03312a387f0152b56f0",
+  "base": "f5ac71ff65f806a6791e70b198f7d207147f09e9",
+  "branch": "claude/manager-w1.455",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:58:18Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.455.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+      "kind": "remark",
+      "problem": "The Context says that laying the tool beside the session's blind measurement showed \"the expected number\" wrong in at least 15 of 241 rooms. The cited count (fresh-measure.md#who-was-wrong) shows 14 of those 15 were areas printed on the drawings, which were the reference until 29 Dec. Only 1 was a fault in the session's own measurement, and it touched 6 rooms. A reader would think the blind measurement was wrong in at least 15 rooms.",
+      "fix": "Say what was wrong, for example: \"in at least 15 of 241 rooms the reference was wrong and the tool right: 14 were areas printed on the drawing, 1 was our own second measure.\" Keep the link to the count."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_measurements.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.3,
+      "tokens": {
+        "input": 82934,
+        "output": 1955
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/measurements.md",
+        "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+          "kind": "remark",
+          "problem": "The Context says that laying the tool beside the session's blind measurement showed \"the expected number\" wrong in at least 15 of 241 rooms. The cited count (fresh-measure.md#who-was-wrong) shows 14 of those 15 were areas printed on the drawings, which were the reference until 29 Dec. Only 1 was a fault in the session's own measurement, and it touched 6 rooms. A reader would think the blind measurement was wrong in at least 15 rooms.",
+          "fix": "Say what was wrong, for example: \"in at least 15 of 241 rooms the reference was wrong and the tool right: 14 were areas printed on the drawing, 1 was our own second measure.\" Keep the link to the count."
+        }
+      ],
+      "seconds": 29.0,
+      "tokens": {
+        "input": 175548,
+        "output": 4126
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 44.4,
+  "tokens": {
+    "input": 258482,
+    "output": 6081
+  }
+}
