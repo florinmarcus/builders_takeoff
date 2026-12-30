@@ -338,12 +338,12 @@ def _walls(h: Held, st: str) -> list[Line]:
                         f"{how}; openings not taken off; thickness as drawn {t[0]} mm" + (f" to {t[-1]} mm" if t[0] != t[-1] else "")))
     for what in map(pl.wall_group, (x / 1000 for x in pl.BANDS_MM)):
         if band := [w for w in walls if not w.external and pl.wall_group(w.thickness) == what]:
-            lifted = {i for x in h.doubts if x.kind == "wall_door" for i in x.about}
+            lifted, least = ({i for x in h.doubts if x.kind == kind and not (kind == "wall_two" and x.settled) for i in x.about} for kind in ("wall_door", "wall_two"))
             line(INSIDE_WALL, what, band, sum(w.length for w in band), "each wall along its middle, added up")
             if high := [w for w in band if w.height.number is not None]:
                 area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
                 how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high"
-                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}{', or up to the head of a taller door' if lifted & set(ids) else ''}, {eye.by_whom(s for i in ids for s in h.high[i])}; one side; "
+                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}{', or from the highest one beside it: at least this high, as such a wall often goes on above' if least & set(ids) else ''}{', or up to the head of a taller door' if lifted & set(ids) else ''}, {eye.by_whom(s for i in ids for s in h.high[i])}; one side; "
                        + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
                 for item, number, said, doors in ((WALL_GROSS, area.gross, "openings not taken off", ()), (WALL_NET, area.gross - area.off, _less(area), area.doors)):
                     out.append(Line(st, item, out[-1].what, number, "m2", _by((s for i in ids for s in h.high[i]), not lifted & set(ids) and all(w.basis is not Basis.BY_EYE for w in high)), (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said))
