@@ -119,13 +119,15 @@ Measured against more than one set of true amounts: each stands apart, never on 
 
 ### Inside doors
 
-| Job | Floors measured | d265e5c0 | 9fc0208e |
-|---|---|---|---|
-| [F-005](trend/F-005.md) | ground, first | -9.5 / 9.5 | -9.5 / 9.5 |
-| [F-007](trend/F-007.md) | ground, first | +0.0 / 0.0 | +0.0 / 0.0 |
-| [F-009](trend/F-009.md) | ground, first | -6.1 / 6.1 | -6.1 / 6.1 |
-| [F-011](trend/F-011.md) | ground, first | +0.0 / 0.0 | +0.0 / 0.0 |
-| [F-012](trend/F-012.md) | ground, first | -5.3 / 5.3 | -5.3 / 5.3 |
+| Job | Floors measured | d265e5c0 | 9fc0208e | 1dc25bdb (not in main then) |
+|---|---|---|---|---|
+| [F-005](trend/F-005.md) | ground, first | -9.5 / 9.5 | -9.5 / 9.5 | -4.8 / 4.8 |
+| [F-007](trend/F-007.md) | ground, first | +0.0 / 0.0 | +0.0 / 0.0 | +0.0 / 0.0 |
+| [F-009](trend/F-009.md) | ground, first | -6.1 / 6.1 | -6.1 / 6.1 | -6.1 / 6.1 |
+| [F-011](trend/F-011.md) | ground, first | +0.0 / 0.0 | +0.0 / 0.0 | +0.0 / 0.0 |
+| [F-012](trend/F-012.md) | ground, first | -5.3 / 5.3 | -5.3 / 5.3 | -5.3 / 5.3 |
+
+- 1dc25bdb, inside doors: another scorer. Part of the move may be that.
 
 **Not measured on any job yet**: The list, floor area; Ceilings, area; Outside doors; Windows; Windows, area; Stair openings, area.
 
@@ -226,16 +228,17 @@ The same code read twice differs by up to 3.9% of the true amount of the known h
 %%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#1f6fb4, #d9680f"}}}}%%
 xychart-beta
     title "Gross, % of the true amount: blue known, orange new"
-    x-axis ["d265e5c0", "9fc0208e"]
+    x-axis ["d265e5c0", "9fc0208e", "1dc25bdb"]
     y-axis "gross, %" 0 --> 35
-    line [4.4, 4.4]
-    line [30.0, 10.0]
+    line [4.4, 4.4, 3.5]
+    line [30.0, 10.0, 10.0]
 ```
 
 | Version | Scored | In main then | AI readings | Known | New | Tuned | Silent, known | Silent, new | Silent, tuned |
 |---|---|---|---|---|---|---|---|---|---|
 | d265e5c0 | 2026-12-30 | yes | of 8b7614b2+dfbbd99a | -4.4 / 4.4 | -15.0 / 30.0 | -15.0 / 15.0, a floor stopped | not counted | not counted | not counted |
 | 9fc0208e | 2026-12-30 | yes | of 8b7614b2+dfbbd99a | -4.4 / 4.4 | +0.0 / 10.0 | -15.0 / 15.0, a floor stopped | not counted | not counted | not counted |
+| 1dc25bdb | 2026-12-30 | no | of 8b7614b2+dfbbd99a | -3.5 / 3.5 | +0.0 / 10.0 | -10.0 / 10.0, a floor stopped | 0 (0.0%) | 0.0% | 0.0% |
 
 ## How to read it
 
@@ -247,6 +250,6 @@ xychart-beta
 - **Public houses stand here by group only**, their doors and windows in steps of 5%; no row adds two groups up. [Why](../design/evals.md#public-houses).
 - **Doors**: at 9fc0208e only the houses that change touches were read again, the rest are ad4fa53c's. The gain of "new" there is on the case the change was built for, so it proves nothing for another house.
 - **Blanks**: what the list left empty counts as missed. A table that says "blanks left out" does not count it at all: the two are never one trend.
-- **new is not unseen any more**: what went wrong on those houses was looked at, and some of it mended. A better number there is no proof for a house never opened; only the next blind test is.
+- **new is not unseen any more**: what went wrong on those houses was looked at, and some of it mended. A better number there is no proof for a house never opened; only the next blind test is. The rules for inside doors of 1dc25bdb were made on these same known, new and tuned houses.
 - **Silent**: wrong by more than 5%, or missed, with no question asked; how many, and their share of the true amount.
 - The first blind test ([its page](blind-test.md)) was counted another way, so it is not here.

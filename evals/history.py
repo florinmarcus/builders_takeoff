@@ -420,7 +420,7 @@ NOTES_BELOW = """- **Net / gross**, each as % of the true amount; the worse of t
 - **Public houses stand here by group only**, their doors and windows in steps of 5%; no row adds two groups up. [Why](../design/evals.md#public-houses).
 - **Doors**: at 9fc0208e only the houses that change touches were read again, the rest are ad4fa53c's. The gain of "new" there is on the case the change was built for, so it proves nothing for another house.
 - **Blanks**: what the list left empty counts as missed. A table that says "blanks left out" does not count it at all: the two are never one trend.
-- **new is not unseen any more**: what went wrong on those houses was looked at, and some of it mended. A better number there is no proof for a house never opened; only the next blind test is.
+- **new is not unseen any more**: what went wrong on those houses was looked at, and some of it mended. A better number there is no proof for a house never opened; only the next blind test is. The rules for inside doors of 1dc25bdb were made on these same known, new and tuned houses.
 - **Silent**: wrong by more than 5%, or missed, with no question asked; how many, and their share of the true amount.
 - The first blind test ([its page](blind-test.md)) was counted another way, so it is not here."""
 
