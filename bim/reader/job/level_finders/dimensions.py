@@ -41,18 +41,24 @@ def _ends(sheet: LevelSheet, axis: int) -> list[tuple[float, float, float]]:
     return sorted(out)
 
 
-def dimension_marks(sheet: LevelSheet, axis: int, size: Callable[[str], float | None] = size_in, by_heads: bool = False) -> list[DimensionMark]:
+def ends_and_lines(sheet: LevelSheet, axis: int) -> tuple[list, list]:
+    """What dimension marks are made of: everything that can end one, and every line along `axis`."""
+    return _ends(sheet, axis), runs(sheet, axis, TOL["dim_gap_mm"])
+
+
+def dimension_marks(sheet: LevelSheet, axis: int, size: Callable[[str], float | None] = size_in, by_heads: bool = False,
+                    drawn: tuple[list, list] | None = None) -> list[DimensionMark]:
     """Every dimension mark along `axis` (UP: heights; ACROSS: widths). One number a part, the nearest its middle;
     a number belongs to one mark, the nearest line. `size`: what a text says as a length, in metres.
-    `by_heads`: a line with an arrow head at both ends is measured between heads alone, whatever else crosses it."""
+    `by_heads`: a line with an arrow head at both ends is measured between heads alone, whatever else crosses it.
+    `drawn`: `ends_and_lines` of the sheet, where it is asked twice."""
     numbers = [(t, m) for t in sheet.texts
                if not t.sloping and (m := size(t.text)) is not None]
     if not numbers:
         return []
     other, slack = 1 - axis, TOL["dim_end_mm"]
-    ends = _ends(sheet, axis)
+    ends, lines = drawn or ends_and_lines(sheet, axis)
     starts = [e[0] for e in ends]
-    lines = runs(sheet, axis, TOL["dim_gap_mm"])
     best: dict[int, DimensionMark] = {}
     for run in lines:
         if run.length < TOL["dim_line_min_mm"]:

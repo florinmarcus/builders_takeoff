@@ -1,0 +1,66 @@
+{
+  "tree": "225a97b968dd449046bc2cb9079dfc1182026585",
+  "head": "36a0f2ada019ad97bf9c715253389abc85fbcc22",
+  "base": "7df7296a88914f303a85182dacc622879e1430aa",
+  "branch": "claude/bim-w1.335",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T23:54:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.374.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/extent.py",
+        "bim/reader/job/level_finders/dimensions.py",
+        "bim/reader/job/scale_check.py",
+        "tests/test_bim_scale.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 38.2,
+      "tokens": {
+        "input": 135298,
+        "output": 5279
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/rules-register.md",
+        "decisions/0172-the-scale-is-looked-for-as-far-as-the-drawing-reaches.md",
+        "proto/w1228/measure.py",
+        "proto/w1232/find.py",
+        "requirements/briefs/W1.374.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.2,
+      "tokens": {
+        "input": 119329,
+        "output": 3586
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 64.4,
+  "tokens": {
+    "input": 254627,
+    "output": 8865
+  }
+}
