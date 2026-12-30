@@ -37,7 +37,7 @@ flowchart TD
 ```
 
 - The question says the same as the picture (`scale_check`). By a scale bar, or by nothing: no printed size checks it.
-- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them. The draft names a refused room on its "Not measured" sheet, and no stair, void or scrap with its m2 yet (W1.461), so the question promises nothing of the draft.
+- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them, and the draft names them in the same words, by [one rule](quantities.md#spaces-left-out): the largest first, scraps as one count, and what to do if one should count (W1.461).
 - **"The longest we could read"**, not "the longest": a longer size may be printed that no code read (W1.465).
 - **The words are those the answer takes.** The scale finder speaks of a settings file ("scale_sure"); the question says "sure". At gate 3 a question whose answer a floor plan cannot show says where to look, as for a flat ceiling the section.
 
@@ -123,7 +123,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 ## Which doubts
 
-`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. The whole-job ones (all new? which finishes? which wall type?) come first; then, inside one size, the share of the measured work it can change.
+`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. The whole-job ones (all new? which finishes? which wall type?) come first; then, inside one size, the share of the measured work it can change. A stair taken off a floor (`stair_off`, `stair_more`) is medium, as one that was not; this run does not do the stairs step, so it asks neither yet (W1.452).
 
 - **Only what bears on this draft**: a doubt that can change no line of a kind we measure and that is the person's work is not asked. What is asked of the whole job (all new? which finishes? which wall type?) is, though no number moves yet.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).

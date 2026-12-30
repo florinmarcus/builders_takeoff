@@ -1,10 +1,11 @@
 """Signs, drawn inside one space, that a second space stands in it: a door that shuts where no wall is held, a door with the same space on
-both sides, a flight of stairs in a room the sheet does not call one. Plain geometry in metres, no AI. A sign makes a question, never a wall
-(design: architecture/design/bim-reader-job.md, "Signs of a second space").
+both sides, a flight of stairs in a room the sheet does not call one. And signs of a void in it: the word, or a crossed box. Plain geometry in
+metres, no AI. A sign makes a question, never a wall and never a hole (design: architecture/design/bim-reader-job.md, "Signs of a second space").
 """
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
@@ -21,11 +22,15 @@ DEEP_M = 0.7                  # a space less deep than this behind its door is a
 BESIDE_M = 0.15               # how far past a wall's face to look for the space there
 GOING_M = (0.22, 0.4)         # a tread, front to back: the least and the most of Approved Document K, table 1.1
 EVEN_M = 0.01                 # the treads of a flight are all alike
+CROSS_M2 = 1.0                # a crossed box this small is a machine or a unit; a hole up to this size stays in the floor (measuring.md, holes)
+VOID = re.compile(r"\bvoid\b", re.IGNORECASE)
 GOINGS = 3                    # as many alike, one after the other, are a flight
 
 DOOR = "a door shuts in a thin wall drawn across it, and no wall is held there"
 SAME = "a door in a held wall has this same space on both sides"
 STAIR = "a flight of stairs is drawn across it, and the sheet's name for it is not a stair's"
+WORD = "the word void is printed in it"
+CROSS = "a crossed box is drawn in it"
 
 Space = Sequence[Sequence[Pt]]
 
@@ -72,6 +77,33 @@ def ask(spaces: Mapping[str, Space], names: Mapping[str, Sequence[str]], walls: 
     for s in got:
         first.setdefault(s.space, question(f"{s.space} ({one[s.space]}): {s.what}. Is there a second space in it?", s.space))
     return got, first
+
+
+def voids(spaces: Mapping[str, Space], texts: Sequence[tuple[str, Pt]], drawn: Sequence[Line]) -> list[Sign]:
+    """The spaces with a void printed or drawn in them, one sign each: the word `void`, or else a box of over 1 m2 with its two corner lines
+    drawn. How large the void is, nobody says here."""
+    out = {}
+    for text, at in texts:
+        if VOID.search(text) and (i := next((i for i, space in spaces.items() if g.point_in(at, space)), None)):
+            out.setdefault(i, Sign(i, WORD, at))
+    for a, b in _crosses(drawn):
+        ends = [g.midpoint(p, g.midpoint(p, g.midpoint(*s))) for s in (a, b) for p in s]          # a quarter of the way in: a corner may stand on a wall
+        if i := next((i for i, space in spaces.items() if i not in out and all(g.point_in(p, space) for p in ends)), None):
+            out[i] = Sign(i, CROSS, g.midpoint(*a))
+    return list(out.values())
+
+
+def _crosses(drawn: Sequence[Line]) -> list[tuple[Line, Line]]:
+    """Two lines as long as each other that cross at their middles, the corner lines of a box over `CROSS_M2`."""
+    long = sorted(((g.midpoint(*s), g.length(s), s) for s in dict.fromkeys(drawn) if g.length(s) ** 2 / 2 > CROSS_M2), key=lambda x: x[0])
+    out = []
+    for n, (m, size, s) in enumerate(long):
+        for o, other, t in long[n + 1:]:
+            if o[0] - m[0] > EVEN_M:
+                break
+            if math.dist(m, o) <= EVEN_M and abs(size - other) <= 2 * EVEN_M and size * other / 2 * math.sin(math.radians(g.angle_between_deg(s, t))) > CROSS_M2:
+                out.append((s, t))
+    return out
 
 
 def _host(i: str, s: Screen) -> Host:
@@ -125,4 +157,4 @@ def _flight(lines: Sequence[Screen]) -> Pt | None:
     return runs[0][1]
 
 
-__all__ = ["DOOR", "SAME", "STAIR", "Sign", "ask", "signs"]
+__all__ = ["CROSS", "DOOR", "SAME", "STAIR", "VOID", "WORD", "Sign", "ask", "signs", "voids"]

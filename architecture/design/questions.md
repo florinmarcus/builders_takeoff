@@ -29,7 +29,7 @@ One column of the table of doubts, `doubts.KINDS`:
 |---|---|---|
 | `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, or at the one ceiling read beside them (W1.364), where those beside two heights or a slope stop (W1.399), which is right where a door is printed taller than that (W1.380), skirting beside a hole |
 | `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, the roof space behind some side walls of a floor (W1.400), a drop or slope seen in a ceiling whose height is printed (W1.366), two readings apart |
-| `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
+| `us` | we have not built it | a height nobody gave, a space taken for a stair, how steep a ceiling is, kitchen units |
 
 A "do not scale" note is no question: [we always measure](measuring.md#do-not-scale). An answer once given to that old question is read, said to be needless, and changes nothing (`house.given`, W1.334).
 
@@ -91,6 +91,8 @@ a room it is 0.04 m of length. Under that a difference is within what the drawin
 
 **A stair, a lift or a void printed inside a room** is asked about only while we hold no outline and no size for it. The ceiling under a stair or a shaft may still be asked about when the outline is known,
 where it is not sure that it opens downwards ([which ones](bim-model-inside.md#a-hole-in-a-floor)). The question is what is there, never how to measure it: [that is the standard's](measuring.md#holes).
+**One exception (W1.372, W1.393):** [a stair drawn in the room](quantities.md#stair-opening), as the stairs step gives it, is taken off and asked about every time, one question for all rooms and stairs that touch, with every area ([who is asked what](quantities.md#stair-opening)).
+For `stair_off`, "Yes, about as marked" settles it, and "No, or not all of it" is written down and the line stays a question. With a stair not sure beside a sure one it is `stair_more`: "No, what is off is right, and all" settles it, and "Yes, there is more" leaves the line a question.
 
 ## The order
 

@@ -41,7 +41,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 |---|---|---|
 | what a thing is | finish, wall type, a name, more names in one space, what a screen is made of | nothing: its number stands beside the line |
 | where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
-| a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; a hole we could not place | those, and the ceiling of the room under it |
+| a hole taken off, as assumed (W1.372) | [a stair drawn in the room](#stair-opening) | floor |
+| a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; [a crossed box](bim-reader-job.md#second-space) the reading takes for a void (W1.336); a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | no flat ceiling height is read beside a wall, or only for a part of what stands there | the same; the length stands, and carries the question |
@@ -49,7 +50,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a printed height, and a drop or slope seen (W1.366) | both blind looks of the heights step give one printed height for a room that the look at the rooms calls not flat | that room's ceiling and walls, and the inside walls beside it that go by it |
 | two ceiling heights, or a slope, beside a wall (W1.399) | the wall goes up to the highest flat ceiling beside it: at least that high | both areas of those walls |
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
-| a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
+| a height nobody gave, a ceiling known to slope | | the total of the room walls: more may be there |
+| a space taken for a stair, a lift, a void or a shaft (W1.461) | [a space left out](#spaces-left-out), by a printed word or by the AI's label alone | the floor, ceiling and room wall totals: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
@@ -69,13 +71,14 @@ reading's words into kinds. Words we do not know may change every area and lengt
 lines those are: the ones on the elements the doubt is about; and the total it would add to, when more may be there or the element has no line.
 **Clear** does not mean checked.
 
-**No doubt is lost (W1.308).** Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. By design on none:
+**No doubt is lost (W1.308).** A void's question stands in for no other doubt of its room ([W1.349](bim-reader-job.md#second-space)). Every doubt stands on a line or on a total; one that changes nothing names a line (`named_on`). A glass screen, in no wall length, is named on the lengths of its storey's walls. **A known gap:** a room
+assumed for two reasons, of which only one can change the floor, shows that one alone on its floor line; answered, the floor is clear (P611). By design on none:
 
 | Kind | Why |
 |---|---|
 | is it all new, which finishes | asked [once, for the whole job](questions.md#the-order) |
 | something given that had no effect | it tells us, and asks nothing |
-| a stair's size, a storey's heights, while no height is given | no room wall area is there to doubt: both are needs on the "not measured" page |
+| a storey's heights, while no height is given | no room wall area is there to doubt: they are a need on the "not measured" page |
 | a question of the reading about a space held as a stair | that space has no line. **A known gap** (P359): the words are seen by nobody |
 
 **A total is never better than its worst line.** `with_totals` works each out from its lines; a doubt of its own stays on it, and the house
@@ -125,7 +128,25 @@ for nothing; an attic whose ceilings nobody read as sloping, and that is not sma
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
-Only questions: a stair or void, a space under 0.25 m2.
+<a id="spaces-left-out"></a>
+
+### Spaces left out (W1.461)
+
+A stair, a lift, a void, a scrap under 0.25 m2, and a room the BIM model refused are on no line. One rule, `not_counted.py`, names them for the second stop of [the single run](run.md) and for the list and the draft:
+
+```mermaid
+flowchart LR
+    m[("BIM model held,<br/>and the rooms it refused")] --> r["not_counted.py: each space<br/>on no line, largest first,<br/>scraps as one count"]
+    r --> s["second stop:<br/>names and m2"]
+    r --> t["floor and ceiling totals:<br/>how many spaces, how many m2"]
+    r --> n["'Not measured': each by name,<br/>with floor, m2 and why"]
+```
+
+- **No quantity changes.** The totals say what they leave out and stand in doubt because of it (the doubts `stair`, `scrap`, `room_lost`). `stair` is never asked: no answer could use it yet.
+- **Why** says whether a word printed in the space calls it a stair, or only the AI's label does: then it may be a hall or a landing with floor.
+- **What a person can do** is one sentence, `not_counted.ADD`, the same in both places: add it by hand, less what another room covers, as a refused room may lie over one we hold.
+- Floor a stair was [taken off](#stair-opening) is on its hall's line and is not said here. A scrap or a refused room that a person said is nothing is no longer named.
+- Putting such floor back on the list is W1.462.
 
 <a id="windows"></a>
 
@@ -177,12 +198,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    no["no stair held<br/>on this storey"] --> w{"a room whose label or<br/>printed words say stair?"}
+    no["no stair held<br/>on this storey"] --> w{"a room whose label or<br/>printed words say stair, or one<br/>the stairs step found a stair in?"}
     w -- yes --> r["that room, its total,<br/>and the ceiling under it"]
     w -- no --> c{"a corridor, hall or landing,<br/>by label or printed name?"}
     c -- yes --> h["each of them, but for one with<br/>its hole known; the same"]
     c -- no --> t["the storey's totals alone, and<br/>the ceiling total under them"]
 ```
+
+Treads that the AI says are no stair are asked about in their own room, and do not say where the storey's stair is: the hall or landing is asked about too (W1.452, `Held.stair_not`).
 
 **Known limits.** A stair in a living room with no word: that room's own line is too big by the stair and says nothing. The doubt stands on a corridor, hall or landing if there is one, else only on
 the totals. A note about a stair, or the name of a cupboard under one, printed in another room than the stair: the doubt stands there, not on the hall. Treads and arrows are not looked at.
@@ -215,6 +238,68 @@ flowchart TD
 - The m2 in the question is no part of its place: two readings that differ only in it ask once, and an answer still fits.
 - Where to look: a point inside the room, where the list refused it. For one the reading could not hold, the place it saved, else where the room's name is printed, if once; else no place is shown.
 - The question on the lost wall gives the BIM model's reason. It does not say that the refused thing closes the room (P1111).
+
+<a id="stair-opening"></a>
+
+## A stair drawn in a room (W1.372, W1.393)
+
+A hall or landing with a stair in it was counted as all floor. Now the stair comes off **the room it is drawn in, on the plan where it is drawn**, on any storey: [its space is in no floor](measuring.md#what-we-measure). At its foot the steps stand on that floor; above, the floor is open. [ADR 0169](../../decisions/0169-a-stair-comes-off-the-floor-it-is-drawn-on-assumed-and-asked.md).
+
+```mermaid
+flowchart TD
+    s["a stair found on this plan<br/>stairs.json, by the stairs step"] --> starts{"does it start here (the lowest floor read,<br/>or its numbers or arrow run up to the line)<br/>and run on past its break line, and does<br/>the drawing tell the solid side?"}
+    starts -- "yes" --> cut["its outline ends<br/>at the break line"] --> room
+    starts -- "no: as it is" --> room{"does it stand in<br/>a room of the list?"}
+    room -- "no: in its own walls" --> keep["nothing comes off"]
+    room -- yes --> off{"does a hole read by eye, or<br/>another stair, cover half<br/>of it or more?"}
+    off -- "yes: off already" --> next{"does it stand in a room<br/>that hole is not in?"}
+    next -- no --> keep
+    next -- "yes: that room" --> ask
+    off -- no --> part{"does it share any floor<br/>with a hole already held?"}
+    part -- "yes: a part of it<br/>is off already" --> ask
+    part -- no --> sure{"sure that it is one,<br/>and of its outline?"}
+    sure -- no --> ask["nothing comes off;<br/>a question names the room:<br/>it may hold a stair, and why"]
+    sure -- yes --> ends{"the lowest floor read, and no break line?<br/>or not the top floor, and it still<br/>runs on past its break line?"}
+    ends -- yes --> ask
+    ends -- no --> under{"over two rooms, or over<br/>three quarters of one?"}
+    under -- "yes: one may be<br/>a room under it" --> ask
+    under -- no --> val{"validator:<br/>add_hole"}
+    val -- "refused" --> ask
+    val -- "held" --> hole["a hole, ASSUMED;<br/>one question a group, with<br/>each area, every time"]
+```
+
+- **Code:** `bim/joblist/stairs.py` says why not (`why_not`); `held._stairs` offers the hole. `Reading.stairs` is None where the stairs step did not run: then nothing changes.
+- **Each floor by its own plan.** No other floor is looked at, and no place between floors is used. So it opens no ceiling below: that one keeps the question it had.
+- **A room under a stair keeps its floor** (Florin). Where the outline runs into a second room by over a tenth of the stair, or fills three quarters of a room, nothing comes off and it is asked.
+- **Where it starts,** only its drawn steps come off, to the break line; the floor past it, and in front of the first step, stays. The stairs step often measures the whole flight, past that line too. Over 0.15 of it past the line, the outline is cut there (W1.416, [how](bim-reader-job.md#up-to-the-break-line), `stairs.where_it_starts`), before anything is asked of the rooms it lies over: a room or a cupboard past the line keeps its floor. Where the drawing does not tell the side, or shows no break line on the lowest floor read, it is a question and nothing comes off: never the whole flight.
+- **Between two floors** a stair may arrive or start, and either may have a break line. It is cut only where its numbers or its arrow run up to that line; else asked (P1101).
+- **Where it arrives,** the whole opening comes off with the quarter landings of the climb; the landing floor beside the top step stays. On the top floor read a break line stops nothing.
+- **Where the outline stops short of the manager's rule:** strings and rails are outside it, on both floors, and so is an open space beside the steps up to the rail (P431). The room keeps that little too much floor; the question says so of the open space.
+- Two runs found apart come off as two, and a landing between them that neither outline holds stays in (P555, P722).
+- **One stair is taken once.** The sure and large ones go first. Its word printed in the same room, or a stair that ran into the room when a wall was taken out, adds no second question (`Held.stair_told`).
+  The word void or lift there, or a crossed box, is still asked about: it may reach past the steps, and only they are off (W1.452).
+  A hole that covers half of it or more settles only the rooms that hole is in. Where the stair stands in another room too, nothing is off there, and that room is asked about (W1.452).
+- **A void beside the stair, inside its balustrade, is not in the outline** (P431): the question says so. On F-005's first floor that is about 8 m2, by a rough look.
+
+**The area said to be off** is the stair as drawn, a sliver in a wall too, less what lies in a space of its own: that was in no floor (W1.452).
+
+**Who is asked what.** Rooms and stairs that touch are **one group** (`stairs.groups`), and a group gets **one question that names every area**. No room is ever in two.
+
+| Drawn | Comes off | Questions | The answer that settles, and what | The other answer |
+|---|---|---|---|---|
+| one sure stair in one room | it | 1 | "yes, about as marked": it | the line stays a question |
+| two sure in one room | both | 1, both areas | the same: both | the same |
+| two sure in one room, one spills a little into the next | both, the spill off the next room | 1, on both rooms, both areas | the same: both stairs, both rooms | the same, both rooms |
+| one sure, over two rooms (over a tenth in the second) | nothing | 1, on both rooms, its area | "no stair here": both rooms | the same, both rooms |
+| over three quarters of a room | nothing | 1, its area | "no stair here": the room | the same |
+| not sure | nothing | 1, its area if measured, and why | "no stair here": the room | the same |
+| one not sure beside a sure one | the sure one | 1: what is off, what is not, and why | "what is off is right, and all": both | the same |
+| where it starts, past its break line, and the drawing tells the side | the steps up to the line | 1, that area | "yes, about as marked": it | the line stays a question |
+| the same, and it does not tell; or no break line found | nothing | 1, its area, and which | "no stair here": the room | the same |
+| under 0.05 m2 in a room | nothing | 0 | - | - |
+| in a space of its own, a tenth or less over the line into a hall | nothing off the hall | 0 | - | - |
+
+Small holes stay in by [the standard](measuring.md#holes), as any other: the line says "left in", and the question says that such a one is not off (W1.452). The skirting beside the stair is asked about, as beside any hole.
 
 <a id="wall-areas"></a>
 
@@ -341,14 +426,16 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_not_counted.py`: spaces left out. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_stairs.py`: a stair drawn in a room. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
 | File | What |
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/not_counted.py` | [spaces left out](#spaces-left-out) |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
+| `bim/joblist/stairs.py` | [a stair drawn in a room](#stair-opening) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |

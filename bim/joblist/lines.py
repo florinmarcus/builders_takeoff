@@ -33,6 +33,8 @@ from bim.joblist.doubts import (
     Doubt,
 )
 from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
+from bim.joblist.not_counted import Space, added_up, not_counted
+from bim.joblist.stairs import DRAWN
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
@@ -63,6 +65,7 @@ class Line:
     doubt: bool = False                   # doors: the ones in doubt, a line of their own beside the clear ones of that size
     doubts: tuple[Doubt, ...] = ()        # all that reach it, and the questions that only name it
     own: tuple[Doubt, ...] = ()           # a total's own, beyond its lines'
+    left: tuple[Space, ...] = ()          # a floor or ceiling total: the spaces no line counts
 
     @property
     def basis(self) -> Basis:
@@ -106,7 +109,7 @@ def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple
 
 def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     """Every line, storey by storey, then the house's totals, each with the doubts that reach it. No `rule`: every hole comes off."""
-    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_windows(h, st), *_doorways(h, st), *_walls(h, st))])
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_windows(h, st), *_doorways(h, st), *_walls(h, st))], not_counted(h))
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
@@ -145,17 +148,18 @@ def doubted(lines: Sequence[Line], found: Callable[[Line], Iterable[Doubt]]) -> 
     return with_totals(out)
 
 
-def with_totals(lines: Sequence[Line]) -> list[Line]:
-    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end."""
+def with_totals(lines: Sequence[Line], left: Iterable[Space] | None = None) -> list[Line]:
+    """The lines with their totals worked out anew: each storey's after its last room's line of that item, the house's at the end. `left`: the spaces no line counts; None: as the totals had them."""
+    left = _once(s for x in lines for s in x.left) if left is None else tuple(left)
     own, had = [x for x in lines if x.what != TOTAL], {(x.storey, x.item): x.own for x in lines if x.what == TOTAL}
     out, storeys = [], list(dict.fromkeys(x.storey for x in own))
     for st in storeys:
         here = [x for x in own if x.storey == st]
-        out += [*(x for x in here if x.room), *_totals(st, [x for x in here if x.room], had, ()), *(x for x in here if not x.room)]
-    return out + (_totals(HOUSE, [x for x in own if x.room], had, [x for x in out if x.what == TOTAL]) if len(storeys) > 1 else [])
+        out += [*(x for x in here if x.room), *_totals(st, [x for x in here if x.room], had, (), [s for s in left if s.storey == st]), *(x for x in here if not x.room)]
+    return out + (_totals(HOUSE, [x for x in own if x.room], had, [x for x in out if x.what == TOTAL], left) if len(storeys) > 1 else [])
 
 
-def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line]) -> list[Line]:
+def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], left: Sequence[Space]) -> list[Line]:
     """The rooms added up, and how much of it was read by eye, is a question, or waits for an answer. A house takes its `storeys`' own doubts too."""
     out = []
     for item in ROOM:
@@ -172,10 +176,12 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line]) 
             some = [x for x in parts if n in x.waits]
             said.append(f"question {n}: " + ("all of it waits" if len(some) == len(parts) else f"{sum(x.quantity for x in some):.2f} {unit} of it waits" if some else "waits, listed apart"))
         said += [f"not in it, listed apart: {x.what}, {x.quantity:.2f} {unit}" for x in all_ if x.apart]
+        aside = tuple(left) if item in (FLOOR, CEILING) else ()
+        said += [f"not in it: {added_up(aside)}, named under 'Not measured'"] if aside else []
         said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
         out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
-                        _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own))
+                        _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own, left=aside))
     return out
 
 
@@ -212,8 +218,9 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             v = replace(v, number=v.number + sum(stays.values())) if stays else v
             if v.number < SCRAP_M2:
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
+            why = {i: "the roof light in it" if i in lights else "the stair drawn in it" if item == FLOOR and m.holes[i].source.how == DRAWN else where for i in holes}
             how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
-                (f", {what}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {what}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items() for what in ["the roof light in it" if i in lights else where])
+                (f", {why[i]}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {why[i]}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items())
             how += f"; {rule.words}" if rule and holes else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:

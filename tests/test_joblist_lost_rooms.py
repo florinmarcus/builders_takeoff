@@ -49,7 +49,7 @@ def lost(held):
 
 
 def named(held):
-    return [x.name for x in needs.left_out(held) if x.name.startswith("Room")]
+    return [x.name for x in needs.left_out(held) if x.name.startswith("Not counted")]
 
 
 def test_a_room_with_a_name_beside_an_outside_wall_too_thin_to_be_new_is_held_and_asked_about():
@@ -66,7 +66,7 @@ def test_an_outside_strip_too_thin_to_be_new_closes_no_space_without_a_name():
     assert floors(held) == {OPEN: 25.59, "Utility": 4.0, li.TOTAL: 29.59}
     one, = lost(held)
     assert "a space with no name read, 17.40 m2 as read." in one.text and "may be outside the house" in one.text and one.at
-    assert named(held) == ["Room: a space with no name read, 17.40 m2 as read"]
+    assert named(held) == ["Not counted: a space with no name read, 17.40 m2 as read"]
 
 
 @pytest.mark.parametrize(("thick", "side"), [(0.04, ("other", "not held: W5")), (0.008, ("wall", "W5"))], ids=["40 mm off", "8 mm off, a guard: right before too"])
@@ -91,7 +91,7 @@ def test_a_room_not_held_is_asked_about_by_its_name_its_size_and_why_and_named_a
     why = "The line round it is broken, or crosses itself."
     called = ["Larder, 10.00 m2 as read", "a space with no name read, 11.00 m2 as read", "a space with no name read, 12.00 m2 as read"]
     assert [x.text.split(": ", 1)[1] for x in lost(one)] == [f"{called[0]}. {why}", f"{called[1]}. {why}", f"{called[2]}. {why} (Number 2 like this.)"]
-    assert named(one) == [f"Room: {x}" for x in called]
+    assert named(one) == [f"Not counted: {x}" for x in reversed(called)]
     assert [x.at for x in lost(one)] == [pytest.approx((12.0, 1.0)), None, (20.0, 1.0)]                     # where its name is printed, when the reading saves no place
     places = [[qs.place(x, str) for x in lost(y)] for y in (one, two)]
     assert places[0] == places[1] and len(set(places[0])) == 3                          # a hair more in the second reading: the same three questions

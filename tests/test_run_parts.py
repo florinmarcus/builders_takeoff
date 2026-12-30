@@ -515,5 +515,5 @@ def test_gate_2_asks_with_the_spaces_it_leaves_out(tmp_path, left):
     steps = Fake({G: (h.upper(), tagged(1, 1.5))})
     steps.read = lambda f, at, tell: Read(50, "as the test says", seen={"not_counted": left})
     (folder,) = Job(tmp_path, steps).go().folders
-    said = ' Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. "yes" goes on without them.' if left else ""
+    said = ' Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. "yes" goes on without them, and the draft names them. If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet.' if left else ""
     assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}"

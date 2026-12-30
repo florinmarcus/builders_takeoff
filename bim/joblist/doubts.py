@@ -38,7 +38,7 @@ KINDS = {
     "status": K("Is all of this new work? The plan does not say of each wall and door.", who=ESTIMATOR),
     "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room.", who=ESTIMATOR),
     "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL, *AREAS), who=ESTIMATOR),
-    "stair": K("What size is the stair? It is not measured, and this space is not in the floor or ceiling areas.", adds=(ROOM_WALLS,), who=US),
+    "stair": K("We took a space for a stair, a lift, a void or a shaft, so it is in no floor and no ceiling total. Each such space is named under 'Not measured', with its m2, our reason, and what to do if it should count.", adds=(FLOOR, CEILING, ROOM_WALLS), who=US),
     "open_plan": K("One open space has more than one name. Is it one floor finish throughout, or where does it change?", named_on=ROOM, who=ESTIMATOR),
     "no_name": K("What is this room? No name was read for it.{}", named_on=ROOM),
     "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),
@@ -50,6 +50,8 @@ KINDS = {
     "joined": K("No wall is drawn between these spaces, so where one stops and the next starts is our guess. Where should the line be? Their area together is not in doubt.", ROOM),
     "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM),
     "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
+    "stair_off": K("Taken off this floor, for the steps drawn on this plan: {} m2, but for a small one that its line says is left in. An open space beside the steps, inside their balustrade, is not in it. Is that every stair here, all of it and no more?", (FLOOR,)),
+    "stair_more": K("Taken off this floor, for the steps drawn on this plan: {} m2, but for a small one that its line says is left in. Not taken off, so this area may be too big: {}. Is there more stair here, or an open space beside it, than we took off?", ROOM),
     "no_stair": K("No stair was found on this storey, and nothing shows where it is, so none is taken off these areas. Which room is it in?", adds=ROOM),
     "lift_in": K("A lift is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "void_in": K("A void is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
@@ -121,7 +123,7 @@ KINDS = {
     "looked": K(changes=(*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
 }
 READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading holds its questions as words: the one place that turns them into kinds. None: we ask it ourselves
-    ("^(ceiling height|storey height|existing wall's height|Slightly uneven walls)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names", None),
+    ("^(ceiling height|storey height|existing wall's height|Slightly uneven walls)", None), ("^(room with no name|which of these printed texts|the outside walls do not close)", None), (r"holds \d+ names|looks like a void", None),
     ("an open line: where", "joined"), ("line code drew", "side"), ("wall's end that stands open", "open_end"), (r"([\d.]+) m2 at \(.*(?:no room)", "space"), ("is it a glass screen", "screen"),
     ("area read, no name", "no_effect"), ("", "reader")))
 

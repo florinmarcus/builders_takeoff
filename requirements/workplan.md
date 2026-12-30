@@ -41,11 +41,10 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | | Item | What | State |
 |---|---|---|---|
 | 1 | W1.452 | Bring in the finished measurements, [branch by branch](saved-branches.md): rooms and stairs of the joined version first (`claude/saved-w1.431-joined`), then heights, windows and doors | rooms and stairs: PR 297, floor area [10.5% to 4.7% gross on 13 known houses](../architecture/results/fresh-measure.md#floor-area-30-dec); cut ceilings and window heights (W1.437): in work; the rest waits its turn |
-| | W1.461 | A space that drops off the floor list is named with its m2, and puts the totals in doubt; no quantity changes | in work; before Florin's trial |
-| | W1.462 | Landings and halls the AI calls a stair are counted again, or asked (rule of `claude/saved-w1.404-stair-and-void`) | after W1.461, only with a score |
+| | W1.462 | Landings and halls the AI calls a stair are counted again, or asked (rule of `claude/saved-w1.404-stair-and-void`) | next of the bringing in; its score is written down whatever it says |
 | | W1.463 | The stairs step joined to the single run; a stray sign inside a stair no longer stops a floor | in work; before Florin's trial, or the step stays out of the run |
 | | W1.466 | Florin's eye as the judge: 38 rooms where our outline and the AI measure differ or agree, not knowing which is which, then one whole house | drawn by the tester; after Florin's trial. Then the reference is mended, all houses scored again, and a decision record says whose word ranks first |
-| | W1.467 | Sharper doubts, judged by two numbers together: of the wrong floor, how much is caught (98%, must not fall); of the right floor, how much is doubted (must fall). A doubt says why, and goes when something proves the size; one no longer asked stays in the draft as a note; no cut-off. P1137 belongs in it | after W1.466; starts from [the table of doubts](../architecture/results/fresh-measure.md#doubts-30-dec) |
+| | W1.467 | Sharper doubts, judged by two numbers together: of the wrong floor, how much is caught (98%, must not fall); of the right floor, how much is doubted (must fall). A doubt says why, and goes when something proves the size; one no longer asked stays in the draft as a note; no cut-off. Where the sheet itself prints stair or void, the total only says what it leaves out: "in doubt" is for the AI's label alone. P1137 belongs in it | after W1.466; starts from [the table of doubts](../architecture/results/fresh-measure.md#doubts-30-dec) |
 | | W1.464 | Each floor read twice inside the single run, and the two compared | not started |
 | 2 | W1.456 | The second measurement as a part of the product: one written way of working, one shape for its result, the comparing | not started |
 | 3 | W1.457 | All known houses measured again on that one version, both ways; net and gross | after 1 and 2 |
@@ -155,7 +154,7 @@ becomes a question.
 | W1.350 | A fall is no scale; a scale given by a person wins over a weak sign on the sheet, with the doubt said ([brief](briefs/W1.350.md), ADR 0157) | developer | done (29 Dec): PR #263 |
 | W1.351 | A height worked out from two levels needs a word for the ceiling | developer | started (29 Dec) |
 | W1.352 | One staircase for each floor climbed, all its runs together, counted once though two plans draw it (Florin, 29 Dec) | developer | not started; after W1.353 |
-| W1.353 | Where an upper plan stands on the plan below (P430) | developer | started (29 Dec) |
+| W1.353 | Where an upper plan stands on the plan below (P430) | developer | parked (29 Dec): four reviews said fix first; what is built and its fault: P720 |
 | W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | started (29 Dec) |
 | W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | started (29 Dec); after W1.349 |
 | W1.356 | An inside wall that ends at a labelled opening runs on through it, so the door in it is found | developer | started (29 Dec) |
@@ -169,3 +168,5 @@ becomes a question.
 | W1.364 | An inside wall with one side's height known takes it, assumed and asked | developer | started (29 Dec) |
 | W1.365 | Why the outside walls close less often on fresh readings than on the saved ones | developer | a look first; after W1.364 |
 | W1.366 | A room called sloping with one printed height: which one stands | developer | a look first; after W1.362 |
+| W1.372 | A stair comes off the floor of the room it is drawn in ([brief](briefs/W1.372.md)) | developer | stopped (29 Dec): two reviews said fix first; goes on as W1.393 |
+| W1.393 | The same, with one question for all rooms and stairs that touch (ADR 0169) ([brief](briefs/W1.393.md)) | developer | built, waiting for the tester's floor areas: [so far](../architecture/results/inside.md#result-of-the-stairs-opening) |
