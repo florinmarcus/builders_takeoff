@@ -233,6 +233,23 @@ def test_a_window_with_no_height_holds_the_net_line_back_by_its_tag():
     assert set(m2(held)) == {li.OUTSIDE_GROSS} and "waits for the size of 1 opening: W1" in area(held)[li.OUTSIDE_GROSS].how
 
 
+def test_two_windows_one_above_the_other_with_no_sill_come_off_once_and_the_second_is_asked_about():
+    """The BIM model cannot tell them apart with no sill: one is held, the other is a question by its tag, on the net area too."""
+    held = with_windows(found(opening(1, SOUTH, 6.5, (1.2, 0.6), mark="W1"), opening(2, SOUTH, 6.5, (1.2, 0.6), mark="W2")), seen=[ceiling(2.4)])
+    assert m2(held) == both(ROUND * 2.4, less=0.72) and [o.mark for o in held.model.openings.values()] == ["W1"]
+    lost, = of(held, "window_lost")
+    assert "W2" in f"{lost.who} {lost.text}" and qs.is_asked(lost) and lost in area(held)[li.OUTSIDE_NET].doubts
+    assert not area(held)[li.OUTSIDE_NET].clear
+
+
+def test_a_window_with_no_sill_and_a_height_above_its_wall_is_never_cut_down_to_the_wall():
+    """The rule of the tall opening wins over the sill nobody needs: the wall waits, and nothing is taken off up to its head."""
+    held = with_windows(found(opening(1, SOUTH, 6.5, (1.0, 3.0), mark="W1")), seen=[ceiling(2.4)])
+    window, = held.model.openings.values()
+    assert window.sill.number is None and window.sill.question and window.height.number == 3.0 and held.model.walls[window.wall].height.number is None
+    assert m2(held) == both((8.6 + 6.6 + 6.6) * 2.4) and len(of(held, "outside_tall")) == 1
+
+
 def test_the_net_is_never_clear_while_nobody_says_all_windows_were_read():
     for held in (one(seen=[eye.Top(3.0, SECTION)]), house(seen_g=[level(0.0)], seen_f=[level(2.8)])):
         assert not any(x.clear for x in area(held).values()) and area(held)[li.OUTSIDE_NET].basis is Basis.ASSUMED
