@@ -1,0 +1,58 @@
+{
+  "tree": "c0e6e9b38a5a71d1046735bda9b71aef3195811d",
+  "head": "21c4affea8daf32f2e647ad43ecfdc5d7c7fc4c1",
+  "base": "3ab74a7a7d055f3942503abc478fb7afc882fc09",
+  "branch": "claude/manager-w1.451",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T13:55:07Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.451.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "Rule 5 counts the time a person spends on set-up by hand, but only says how to record question time (`shown` and `answered` in the answer file). Nothing says who records set-up time, in which file or in which fields, including the hand-given sheet, plan box and scale file at gate 1. A developer has to guess, and the minutes per job could differ or leave set-up out.",
+      "fix": "In rule 5, say that the set-up file carries its own start and end times and pauses, say who writes them, and say that a set-up with no times is shown as \"not timed\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "requirements/briefs/W1.451.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "Rule 5 counts the time a person spends on set-up by hand, but only says how to record question time (`shown` and `answered` in the answer file). Nothing says who records set-up time, in which file or in which fields, including the hand-given sheet, plan box and scale file at gate 1. A developer has to guess, and the minutes per job could differ or leave set-up out.",
+          "fix": "In rule 5, say that the set-up file carries its own start and end times and pauses, say who writes them, and say that a set-up with no times is shown as \"not timed\"."
+        }
+      ],
+      "seconds": 24.3,
+      "tokens": {
+        "input": 114032,
+        "output": 3202
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 24.3,
+  "tokens": {
+    "input": 114032,
+    "output": 3202
+  }
+}
