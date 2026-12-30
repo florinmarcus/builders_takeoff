@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 OFF_M = 0.05                              # a place this far off a wall's body is still in it
 NEAR_M, TAG_M = 0.4, 1.2                  # as `held.NEAR_M` and `TAG_M`: the rooms beside a place, and beside a tag
-DOORS = ("outside door", "garage door", "open way")        # not this piece's: counted on the "not measured" page
+DOORS = ("outside door", "garage door", "open way")        # not held here: the doors come with the doors' step's, what is on no line is counted on the "not measured" page
 
 BESIDE = "tags printed beside the plan stand at no opening of it: are they of this storey?"
 # What the step asks of a storey that says nothing against an outside door held: the list counts those from the doors' step, each with its own tag, size and doubts.
@@ -67,8 +67,9 @@ def hold(h: Held, r: Reading, none: Value, status: str) -> None:
         h.note(st, "no_height", f"{len(tall)} window(s) of the {st} ({', '.join(called(h, i) for i in tall)})", about=[x for i in tall for x in with_rooms(h, i)], who="no height")
     for o in (o for o in x["not_held"] if o["what"] not in DOORS):
         _lost(h, st, o, o["why"] or [o["message"]])
-    if n := sum(o["what"] in DOORS for o in (*x["openings"], *x["not_held"])):
-        h.other_openings[st] = n
+    joined = "from_the_look" in r.doors                       # its outside doors came with the doors' step's, in one set (W1.447): only the open ways are on no line
+    if n := sum(o["what"] in DOORS and (not joined or o["what"] == "open way") for o in (*x["openings"], *x["not_held"])):
+        h.other_openings[st] = n, joined
     _asked(h, r)
 
 

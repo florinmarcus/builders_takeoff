@@ -102,7 +102,8 @@ def left_out(h: Held) -> list[NotMeasured]:
         wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
     seen = [NotMeasured("Window sills and lintels", None, "Where a window starts above the floor is not read.", SECTIONS)] if h.windows else []
     seen += [NotMeasured(f"Roof lights, by their tags: {len(tags)}", st, f"{', '.join(tags)}. Their tags are read, and no size.", "The window schedule and the roof plan.") for st, tags in h.roof_lights.items()]
-    seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, n in h.other_openings.items()]
+    seen += [NotMeasured(f"Open ways our look at the outside walls found: {n}", st, "They are not compared with the list, so one may still be in the outside walls' area.", PLAN) if joined else
+             NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, (n, joined) in h.other_openings.items()]
     return seen + [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Room: {called}", st, words, PLAN) for (st, words), called in h.lost_rooms.items() if (st, words) not in none] + [

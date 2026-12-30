@@ -105,7 +105,7 @@ class Held:
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
     roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
-    other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found
+    other_openings: dict[str, tuple[int, bool]] = field(default_factory=dict)        # by storey: what that look found and is on no line; True: open ways only, False: outside doors too
     lost_rooms: dict[tuple[str, str], str] = field(default_factory=dict)             # (storey, the doubt's words) of each room found and not held: what it is called, with its m2
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
 

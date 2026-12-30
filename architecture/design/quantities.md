@@ -96,7 +96,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
-| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
+| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them, and those [found by their two sides only](bim-reader-job.md#one-set-of-outside-doors-w1447): by the size printed for them, else as wide as drawn, in doubt (W1.447). The "not measured" page counts the open ways that look found, and its outside doors only where the two were not joined |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
@@ -136,7 +136,10 @@ Only questions: a stair or void, a space under 0.25 m2.
 ```mermaid
 flowchart LR
     f[("openings.json")] --> what{"what is it?"}
-    what -- "outside door,<br/>open way" --> nm["counted on the<br/>'not measured' page"]
+    what -- open way --> nm["counted on the<br/>'not measured' page"]
+    what -- "outside or<br/>garage door" --> set{"handed on in the doors' step's<br/>one set (W1.447)?"}
+    set -- yes --> dl["on the list with<br/>that step's doors"]
+    set -- no --> nm
     what -- "not known, or a<br/>tag at no opening" --> lost
     what -- window --> w{"an outside wall held<br/>at its place?"}
     w -- no --> lost["not counted: a question,<br/>with its tag"]

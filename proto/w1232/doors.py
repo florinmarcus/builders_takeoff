@@ -1,7 +1,7 @@
 """Scratch (W1.254): the inside doors of a floor. Code finds each place on a held wall where a door may stand; a fresh AI session says, by id,
 what it is; code gives the wall, the place, the tag and the printed size, and offers it to the BIM model (design: bim-reader-job.md, "Inside doors").
 
-    python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved | --keep EARLIER_OUT_DIR]
+    python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved | --keep EARLIER_OUT_DIR] [--openings OPENINGS.json]
 
 Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "plans": [pdf ...]}: the door schedules, and
 other plans of the same floor that may print the tags. Writes OUT_DIR: words.json (the AI's answer), columns.json (what it says of a schedule's headings
@@ -15,6 +15,7 @@ import json
 import math
 import shutil
 import sys
+from collections import Counter
 from dataclasses import replace
 from pathlib import Path
 
@@ -61,9 +62,27 @@ from bim.reader.job.door_tags import (
     rooms_agree,
     tags_on,
 )
-from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
+from bim.reader.job.doors import (
+    ELSEWHERE_M,
+    Host,
+    candidates,
+    elsewhere,
+    point_on,
+    swings,
+)
 from bim.reader.job.lone_doors import COUNTED, in_front, lone
 from bim.reader.job.lone_doors import inside as on_plan
+from bim.reader.job.outside_doors import (
+    BREAK,
+    DOOR,
+    REFUSED,
+    SAID,
+    TAGGED,
+    WAY,
+    Stand,
+    join,
+    key,
+)
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.job.sheet_fit import fit
 
@@ -169,7 +188,40 @@ def with_no_wall(m: BimModel, st: str, src: Source, drawn: dict, said: dict[str,
     return out
 
 
-def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool, keep: Path | None = None) -> None:
+def one_set(out: dict, looked: dict, hosts: dict[str, Host], external: set[str], places: dict, tags: list[Tag]) -> dict:
+    """The doors' file with the outside doors of the windows' step in it, each door once (design: "One set of outside doors"). What a door now stands for is not told a second time."""
+    stands = [Stand(d["id"], DOOR if d["kind"] == "door" else WAY, d["wall"], places[d["id"]].start, places[d["id"]].end, d["mark"]) for d in out["doors"]]
+    stands += [Stand(d["id"], TAGGED if d["mark"] else BREAK, d["wall"], places[d["id"]].start, places[d["id"]].end, d["mark"], bool(d["hole"] and d["hole"][0]), swings=int(places[d["id"]].how == "swing"),
+                     words="; ".join(d.get("by_schedule", ())), high=d["hole"][1] if d["hole"] else None) for d in out["outside"]]
+    stands += [Stand(d["id"], REFUSED, d["wall"], places[d["id"]].start, places[d["id"]].end, d["mark"], words=d["message"], swings=int(places[d["id"]].how == "swing")) for d in out["not_held"]]
+    known = {s.id for s in stands}
+    stands += [Stand(i, SAID, places[i].wall, places[i].start, places[i].end, words=what) for i, what in out["said"].items() if i not in known]
+    got = join([*looked["openings"], *looked["not_held"]], hosts, external, stands, [(t["mark"], tuple(t["at"]), t["hole"][0]) for t in out["loose_tags"]], {d["id"]: tuple(d["at"]) for d in out["alone"] if d["held"]},
+               Counter(key(t.mark) for t in tags))
+    left, answered = [], Counter(key(d["mark"]) for d in got.rows) | Counter(key(out["loose_tags"][n]["mark"]) for n in got.tags)
+    for t in out["tags_with_no_door"]:                        # a tag printed twice names two doors: one of ours answers one print
+        if answered[key(t)] > 0:
+            answered[key(t)] -= 1
+        else:
+            left.append(t)
+    added = {i: ["; ".join(why)] for i, why in got.doubts.items()}          # what we add to a door is one question
+    gone = {**out, "outside": [], "doors": [{**d, "doubts": [*d["doubts"], *added.get(d["id"], ())]} for d in out["doors"]], "not_held": [d for d in out["not_held"] if d["id"] not in got.gone],
+            "said": {i: x for i, x in out["said"].items() if i not in got.gone}, "loose_tags": [t for n, t in enumerate(out["loose_tags"]) if n not in got.tags],
+            "tags_with_no_door": left}
+    for d in (d for d in out["outside"] if d["id"] not in got.gone):
+        if why := added.get(d["id"]):                     # a tagged one in the list's own shape has no room for a doubt: handed on as a row
+            by = d.get("by_schedule", [])
+            gone["doors"].append({"id": d["id"], "wall": d["wall"], "at": d["at"], "kind": "door", "what": "outside door", "how": places[d["id"]].how, "outside": True, "leaf": "not said", "leaf_w": None, "leaf_h": None,
+                                  "mark": d["mark"], "drawn_m": places[d["id"]].end - places[d["id"]].start, "hole_w": [d["hole"][0], "assumed"], "hole_h": [d["hole"][1], "assumed"], "fire": "not said", "doubts": [*why, *by], "by_schedule": by,
+                                  "source": "place from the plan; size of the hole from the door schedule by its tag"})
+        else:
+            gone["outside"].append(d)
+    gone["doors"] += got.rows
+    gone["loose_swings"] = [x for x in out["loose_swings"] if not any(g.distance_to_segment(tuple(x["at"]), ln) <= ELSEWHERE_M for ln in got.lines)]       # only its own swing is answered
+    return {**gone, "from_the_look": len(got.rows)}
+
+
+def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool, keep: Path | None = None, openings_file: Path | None = None) -> None:
     cfg, more = json.loads(config.read_text()), json.loads(sheets.read_text())
     a, found = [json.loads((run / f"{n}.json").read_text()) for n in ("answers", "found")]
     scale, st = found["scale"], cfg["storey"]
@@ -320,10 +372,13 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
            "alone": by_itself, "loose_swings": swung, "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
            "questions": len(m.questions), "ai_calls": calls, "asked_now": len(fresh) if calls else 0}
+    if openings_file:
+        out = one_set(out, json.loads(openings_file.read_text()), hosts, set(hosts) - inside, places, tags)
     (new / "doors.json").write_text(json.dumps(out, indent=1))
     clean = [d for d in doors if d["kind"] == "door" and not d["doubts"]]
     print(f"{len(places)} places, {len(outside)} outside, {len(alone)} drawn with no wall ({sum(bool(d['held']) for d in by_itself)} held); held {len(doors)}, sure {len(clean)}, not held {len(not_held)}; tags {len(tags)}, no door {len(unplaced)}; "
-          f"fits {[(f['ok'], round(f.get('share', 0), 2)) for f in fits]}; questions {len(m.questions)}")
+          f"fits {[(f['ok'], round(f.get('share', 0), 2)) for f in fits]}; questions {len(m.questions)}"
+          + (f"; from the look at the outside walls {out['from_the_look']}" if openings_file else ""))
 
 
 if __name__ == "__main__":
@@ -333,5 +388,6 @@ if __name__ == "__main__":
     ap.add_argument("--model", default="opus")
     ap.add_argument("--saved", action="store_true")
     ap.add_argument("--keep", type=Path)
+    ap.add_argument("--openings", type=Path, help="openings.json of this floor: its outside doors, one set with ours (W1.447)")
     z = ap.parse_args()
-    main(z.config, z.run, z.sheets, z.out, z.model, z.saved, z.keep)
+    main(z.config, z.run, z.sheets, z.out, z.model, z.saved, z.keep, z.openings)

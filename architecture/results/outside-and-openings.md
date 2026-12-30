@@ -268,3 +268,17 @@ sealed before any of the new code ran on a real floor. **Known houses only: the 
   that one floor, was tuned after seeing it, and had two open faults: out, and parked with what was learnt (P460).
 - **Still open.** F-007 ground: 26 mm of nothing at a corner in short pieces (P323). F-011 ground: a wall set back on both faces with no wall at the step (P464). F-012 ground, second reading: a hole of 73 mm at a corner.
 - **Not run:** a fresh house; new AI readings; the AI's words for doors and windows (only the places code offers were compared).
+
+## One set of outside doors (W1.447, 30 Dec 2026)
+
+The developer's own run, by code only: no door tag and no door schedule was read, and the AI's look at the inside doors was left out. So every door is one with no tag there: the hardest case. The tester's run is the mark.
+
+| Houses | Outside doors the windows' step found | On the list before | On the list now | Counted twice | Windows before, now |
+|---|---|---|---|---|---|
+| F-005, F-007, F-009, F-011, F-012, first reading | 37 | 0 | 36 | 0 | 129, 129 |
+| P-003, P-009, P-011, P-012, first reading | 11 | 0 | 11 | 0 | 51, 51 |
+| all nine, second reading | 48 | 0 | 42 | 0 | 176, 176 |
+
+- **Not held, first reading:** one on F-005; no wall is held there. It is told as lost.
+- **Not held, second reading:** the same one; one on F-012, wider than the wall held there; four on P-003, where that reading's walls stop at each side of the door. All are asked about, P-003's four twice each: once as a door lost, once as a swing.
+- Nobody has checked here that each is a real outside door. Each has a question.
