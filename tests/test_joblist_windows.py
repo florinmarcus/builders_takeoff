@@ -16,6 +16,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
+from bim.joblist import openings as op
 from bim.joblist import questions as qs
 from proto.w1272 import house, marked, workbook
 from tests import joblist_house as d
@@ -205,9 +206,9 @@ def test_two_that_are_not_held_are_two_places_and_an_answer_settles_one(look):
 def test_no_answer_about_a_window_takes_one_off_or_changes_a_number():
     """Every question the windows bring, every choice of it: the same windows, the same amounts; and none is clear for it."""
     look = found(opening(1, SOUTH, 2.0, mark="W1", why=["the column says frame"]), opening(2, SOUTH, 6.5, (1.0, None), why=["no tag stands at it"]), opening(3, NORTH, 6.5, why=["no tag stands at it"]),
-                 not_held=[not_held(4, "W4", 2.5)], loose=[loose("W8", 6.0)], asked=["the plan prints no tag for some window"])
+                 not_held=[not_held(4, "W4", 2.5)], loose=[loose("W8", 6.0)], asked=["the plan prints no tag for some window", NO_TAGS])
     w = both(look)
-    kinds = ("window", "no_height", "window_lost", "opening_lost", "openings_asked")
+    kinds = ("window", "no_height", "window_lost", "opening_lost", "openings_asked", "windows_asked")
     asked = [(s.place, c) for q in w.questions if q.id in kinds for s in q.spots for c in s.choices]
     assert {x.split("|")[0] for x, _ in asked} == set(kinds) and all(c.does in (qs.SETTLES, qs.KEPT) for _, c in asked)
     for place, c in asked:
@@ -418,3 +419,47 @@ def test_row_7_the_look_must_be_one():
 def test_row_8_two_questions_of_the_job_that_name_two_tags_are_two_places():
     w = both(found(job_questions=["the schedule prints W4, and no plan shows it", "the schedule prints W5, and no plan shows it"]))
     assert len(spots(w, "no plan shows it")) == 2
+
+
+# ---- a question of the storey goes to what it is about: found on a real floor, where 21 tags beside the plan put seven sure doors in doubt -----
+
+BESIDE = "tags printed beside the plan stand at no opening of it: are they of this storey?"
+NO_ROWS = "no schedule prints the sizes of the windows and outside doors"
+NO_TAGS = "the plan prints no tag for any window or outside door"
+
+
+def door_line(held):
+    x, = (x for x in li.lines(held) if x.item == li.OUTSIDE_DOOR)
+    return x
+
+
+@pytest.mark.parametrize("question", [BESIDE, NO_ROWS, NO_TAGS])
+def test_a_question_that_is_not_about_the_doors_held_leaves_them_as_sure_as_they_were(question):
+    doors = d.doors(outside=[D9])
+    look = found(opening(1, NORTH, 6.5, mark="W1"), asked=[question], tags_beside_the_plan=["W7", "W8"] if question == BESIDE else [])
+    was, now = hold(None, doors), hold(look, doors)
+    assert door_line(now).doubts == door_line(was).doubts and door_line(now).clear == door_line(was).clear
+    window, = (x for x in li.lines(now) if x.item == li.WINDOW)
+    assert any(question in q for q in window.questions) and not window.clear
+
+
+def test_a_question_that_may_hide_a_door_still_reaches_the_doors():
+    """A code on the plan the AI cannot name, at no opening found; and words this code does not know: never taken as harmless."""
+    for question in ("the AI cannot tell what these codes name, and they stand at no opening found: X9. Is one a window or an outside door?", "some question of a later look"):
+        held = hold(found(asked=[question]), d.doors(outside=[D9]))
+        assert any(question in q for q in door_line(held).questions)
+
+
+def test_two_questions_of_a_storey_of_both_sorts_are_each_said_once():
+    w = both(found(opening(1, NORTH, 6.5, mark="W1"), asked=[NO_ROWS, "some question of a later look"]))
+    assert len(spots(w, NO_ROWS)) == 1 and len(spots(w, "some question of a later look")) == 1
+
+
+def test_a_floor_with_no_window_still_asks_its_question():
+    assert len(spots(both(found(asked=[BESIDE], tags_beside_the_plan=["W7"])), "beside the plan")) == 1
+
+
+def test_the_step_still_says_the_words_the_list_knows():
+    """They are told apart by their words, as saved files hold nothing else: a word changed in the step fails here, and does not go to the doors unseen."""
+    said = Path("proto/w1232/openings.py").read_text()
+    assert all(f'"{x}"' in said for x in op.NOT_OF_DOORS) and set(op.NOT_OF_DOORS) == {BESIDE, NO_ROWS, NO_TAGS}

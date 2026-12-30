@@ -28,7 +28,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "reader": "our reading was not sure here",
     "door": "a door to check: {0}", "schedule": "sizes the door schedule leaves in doubt", "way": "an open way to check: {0}", "window": "a window to check: {0}",
     "no_height": "the height of a window was not read", "window_lost": "there may be a window we do not count",
-    "opening_lost": "there may be a window or an outside door we do not count", "openings_asked": "a question about the windows and outside doors",
+    "opening_lost": "there may be a window or an outside door we do not count", "openings_asked": "a question about the windows and outside doors", "windows_asked": "a question about the windows",
     "no_width": "the width of a door was not read",
     "inside_door_lost": "there may be an inside door we do not count", "outside_door_lost": "there may be an outside door we do not count", "door_lost": "there may be a door we do not count",
     "door_out": "a door left out by your answer", "wall_out": "a wall left out by your answer", "lift_door": "a lift's door is not counted",

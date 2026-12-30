@@ -142,6 +142,8 @@ flowchart LR
 | 9 | the number on the marked plan and in the workbook | "window 5 (W1)", of the first reading's plan only, as every number there |
 | 10 | the line's own words | the size; with no whole size its tag, or the place the look gives it, never the wall's |
 
+- **A question of the storey goes to what it is about** (`openings.NOT_OF_DOORS`). Three of the step's questions say nothing against an outside door we hold, which has its own tag, size and doubts from the doors' step: no schedule with sizes, no tag on the plan, and tags printed beside the plan.
+  They reach the windows. A code on the plan that nobody can name, a question of the whole job, and any words the list does not know may hide a door, so they reach the outside doors too. On a real floor, 21 tags beside the plan had put seven sure door lines in doubt.
 - **Never dropped:** what is not held, a tag at no opening that the doors' step has not either, and the questions of the storey and of the job each stand as a doubt. Roof lights by their tags, sills and lintels are on the "not measured" page.
 - **Known limit:** where the doors' step holds a door at a guessed place, a window there is refused and asked about (P891).
 

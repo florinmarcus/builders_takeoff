@@ -90,6 +90,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "no_height": ("We read no height for these windows. Can you tell us their sizes?", (C("have", "Yes, I can give them"), C("out", "They are not in our price"))),
     "window_lost": ("Is there a window here that we do not list?", (C("no", "No, there is none", SETTLES), C("yes", "Yes, there is one"))),
     "opening_lost": ("Is there a window or an outside door here that we do not list?", (C("no", "No, there is none", SETTLES), C("yes", "Yes, there is one"))),
+    "windows_asked": ("The sheets leave something open about the windows. Are the ones we list right?", (C("yes", "Yes, they are right", SETTLES), C("no", "No, something is missing or wrong"))),
     "openings_asked": ("The sheets leave something open about the windows and outside doors. Are the ones we list right?", (C("yes", "Yes, they are right", SETTLES), C("no", "No, something is missing or wrong"))),
     "no_width": ("We could not read how wide this door is. Is there a door here?", (C("yes", "Yes, a door"), C("no", "No door there", DROPS))),
     "inside_door_lost": ("Is there an inside door here that we do not list?", LOST_DOOR),

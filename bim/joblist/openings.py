@@ -20,6 +20,11 @@ OFF_M = 0.05                              # a place this far off a wall's body i
 NEAR_M, TAG_M = 0.4, 1.2                  # as `held.NEAR_M` and `TAG_M`: the rooms beside a place, and beside a tag
 DOORS = ("outside door", "garage door", "open way")        # not this piece's: counted on the "not measured" page
 
+BESIDE = "tags printed beside the plan stand at no opening of it: are they of this storey?"
+# What the step asks of a storey that says nothing against an outside door held: the list counts those from the doors' step, each with its own tag, size and doubts.
+# Told by the words, as saved files hold nothing else; any other words may hide a door, and reach the doors too.
+NOT_OF_DOORS = (BESIDE, "no schedule prints the sizes of the windows and outside doors", "the plan prints no tag for any window or outside door")
+
 
 def key(mark: str | None) -> str:
     """A tag without its signs: D-07 is D07."""
@@ -83,8 +88,9 @@ def _asked(h: Held, r: Reading) -> None:
                + (f" ({size} mm in the schedule)" if size else "") + (", beside the one of that name we hold" if t.get("again") else "") + f": {_words(t['why'])}.",
                about=pl.rooms_near(h.model, st, t["at"], TAG_M), at=tuple(t["at"]), who="tag {} at {:.2f};{:.2f}".format(t["mark"], *t["at"]))
     beside = x.get("tags_beside_the_plan", ())
-    if x["storey_questions"]:
-        h.note(st, "openings_asked", f"About the windows and outside doors of the {st}: {'; '.join(x['storey_questions'])}" + (f" Printed beside the plan: {', '.join(beside)}." if beside else ""), who="storey")
+    for kind, of in (("windows_asked", [c for c in x["storey_questions"] if c in NOT_OF_DOORS]), ("openings_asked", [c for c in x["storey_questions"] if c not in NOT_OF_DOORS])):
+        if of:
+            h.note(st, kind, f"About the windows and outside doors of the {st}: {'; '.join(of)}" + (f" Printed beside the plan: {', '.join(beside)}." if beside and BESIDE in of else ""), who="storey")
     for c in x.get("job_questions", ()):
         h.note(st, "openings_asked", c[0].upper() + c[1:], who=c)
     if x.get("roof_lights"):

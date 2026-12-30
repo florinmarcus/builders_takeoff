@@ -99,6 +99,7 @@ KINDS = {
     "window_lost": K("{}", (ROOM_WALLS,), (WINDOW,), named_on=(OUTSIDE_WALL,)),
     "opening_lost": K("{}", (PERIMETER, ROOM_WALLS), (WINDOW, OUTSIDE_DOOR), named_on=(OUTSIDE_WALL,)),
     "openings_asked": K("{}", adds=(WINDOW, OUTSIDE_DOOR), named_on=(OUTSIDE_WALL,)),
+    "windows_asked": K("{}", adds=(WINDOW,), named_on=(OUTSIDE_WALL,)),            # one that says nothing against an outside door held (`openings.NOT_OF_DOORS`)
     # what the estimator is asked
     "ask skirting": K(changes=(PERIMETER,), guess=False, who=ESTIMATOR),
     "ask apart": K(changes=ROOM, guess=False, who=ESTIMATOR),
