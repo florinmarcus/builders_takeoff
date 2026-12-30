@@ -66,7 +66,7 @@ flowchart TD
 - **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes. Never from the word "Lift" alone.
 - **The ceiling under a space with no floor** comes off only where the sheet itself prints what the space is (void, lift, stair) inside its outline. The AI's label alone will not do: it calls
   a dead space between two walls a void too. With no word nothing comes off, and the question stays: [the whole rule](bim-model-inside.md#a-hole-in-a-floor).
-- **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. No reading offers one yet ([design](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed)).
+- **A roof light** the BIM model holds goes by the same rule, on the plan of its own room. Who offers it: [the design](bim-reader-job.md#roof-lights-built-w1419-prototype-step).
 - **Where:** `nrm.HOLES`, handed to `lines.lines`. The BIM model and the plain quantities take every hole off and know no limit.
 
 <a id="doorway"></a>

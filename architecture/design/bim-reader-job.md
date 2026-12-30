@@ -13,7 +13,7 @@ their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as b
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, for roof lights `roof_lights.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -1615,44 +1615,61 @@ proves little. Only two firms' real schedules have been read.
 
 Result: [80% on four of the five floors it was built on](../results/inside.md#result-of-inside-doors), [53% / 59% on eight others](../results/inside.md#result-of-inside-doors-on-five-more-jobs), [77% / 80% with dashed swings](../results/inside.md#result-of-the-dashed-swings), no longer blind. The step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`; tests in `tests/test_inside_doors.py`.
 
-### Roof lights (W1.419, element built, reader designed)
+### Roof lights (built, W1.419, prototype step)
 
-A roof light is a hole in the ceiling of the room it is drawn in. It cuts no floor. The BIM model can hold one now; no reading offers one yet and nobody is asked, so that ceiling is too large: 27.6 m2 on three of five known houses.
+A roof light is a hole in the ceiling of the room it is drawn in. It cuts no floor. Code: `bim/reader/job/roof_lights.py` (what is asked about, what two looks give together), `proto/w1232/roof_lights.py` (the step),
+`bim/joblist/roof_lights.py` (which ceiling it comes off). **The step runs only once the finder of boxes (W1.420) is in**; until then `test_roof_lights_step.py` is skipped. Tests: `test_roof_lights.py`, `test_roof_lights_step.py`, `test_joblist_roof_lights.py`.
 
 ```mermaid
 flowchart LR
     plan["the lines and words<br/>inside a held room"] --> box["code: the boxes drawn there<br/>(the one finder, W1.420)"]
-    box --> c{"a candidate?"}
-    c -- "a cross in it" --> id["ids K1 ..., a picture of each"]
-    c -- "no cross, and a roof light's<br/>word or tag in it" --> id
-    c -- "neither" --> drop["dropped, counted in the report"]
-    id --> ai["the AI says by id: roof light,<br/>hole in the floor, a machine or furniture,<br/>something else, cannot tell"]
-    ai -- "roof light" --> m["code measures the box"] --> add{"BIM model:<br/>may it be held?"}
-    ai -- "cannot tell" --> q["one question,<br/>nothing comes off"]
-    ai -- "anything else" --> no["not ours"]
-    add -- Accepted --> hole["a hole in that room's ceiling"]
+    box --> c{"asked about?"}
+    c -- "a cross in it" --> id["ids K1 ..., two pictures of each"]
+    c -- "a roof light's word in it:<br/>every such box but the room" --> id
+    c -- "neither" --> drop["not asked about"]
+    w["such a word<br/>in no box"] --> q
+    id --> ai["the AI says by id, in two blind looks:<br/>roof light, hatch,<br/>something else, cannot tell"]
+    ai -- "both: roof light" --> up{"how does the<br/>floor above stand?"}
+    ai -- "the looks differ, cannot tell, or<br/>a word with no light in its boxes, or two" --> q["one question,<br/>nothing comes off"]
+    ai -- "a box with no word:<br/>both say it is no roof light" --> no["not ours"]
+    up -- "none read, or clear of it" --> add{"BIM model:<br/>may it be held?"}
+    up -- "all over it, and the light<br/>is drawn there too" --> there["comes off above,<br/>nothing asked here"]
+    up -- "anything else" --> q
+    add -- Accepted --> hole["a hole in that<br/>room's ceiling"]
     add -- Refused --> q
 ```
 
 **The three ways it is drawn** on the known sheets:
 
-| How | Where seen | Candidate by |
+| How | Where seen | Asked about by |
 |---|---|---|
 | a box with both diagonals, mostly dashed | F-005 (6), F-009 (4) | the cross |
 | a plain box, dashed or whole, with a word or tag in it | F-012 (3 large, 4 under 1 m2), P-003 (4) | the word; every box round it, each with an id: the AI says which |
-| an oval with a cross in it | F-009 (1) | not found: the last step (P1130). Until then its cross, drawn whole, is a candidate with no box: a question |
+| an oval with a cross in it | F-009 (1) | not found (P1130) |
 
-- **The words only help to find a box; they never decide.** They are data in one list: roof light, rooflight, skylight, RL, RFL, with a number or none. A word with no box round it is a question: "a roof light is printed here and we found no outline".
-- **What the AI is asked:** one picture a candidate, with the room round it, and its id. It gives a word of the closed list and no size. A machine with a cross on it, 0.6 x 0.6 m, is a candidate too; that is what the question is for.
+- **The words only help to find a box; they never decide.** They are data in one list: roof light, rooflight, skylight, RL, RFL, with a number or none. A level ("RL 45.230") is not one.
+- **More than one box round a word:** three sides of a dashed outline and the edge of a table make a box too. So each has an id, and at most one can be the light. None, or two: the word is one question. A word in no box, but within 0.5 m of a crossed one that has no word, is that one's; any other is a question by itself, and the AI is not asked.
+- **What the AI is asked** (`prompts/roof_lights.v1.md`): the part of the plan with 1.8 m round it, as printed and with the box in red. It gives a word of the closed list and never a size. Two fresh sessions, neither sees the other. They must
+  agree on whether it is a roof light, else it is a question. Hatch to one and something else to the other is no roof light to both, so nobody is asked.
 - **What is measured:** the four corners of the box, on the plan. Least size offered: 0.3 m2. The smallest seen is 0.41.
-- **The box is the glass, the kerb or the opening?** The plan does not say. We take the box as drawn, `scaled`, and the line says so.
-- **Seen from two floors: start from the ceiling.** A light comes off the ceiling of the room it lies in, on the plan where that ceiling is the roof. The attic's plan may draw the light of the landing below again, and the
-  landing's plan may draw one that is seen through the opening of the stair. So:
-  - an **upper** light in a room with a ceiling always comes off that room; no doubt about a lower one keeps it on;
-  - the **lower** one is the one in doubt. Where the two storeys are [laid over each other](quantities.md#by-place): clear of the floor above, it lies in a lower roof and comes off; under the floor above it never does;
-  - under the floor above with none drawn at that place there, or partly under it: asked. Where the storeys are not laid: nothing comes off below, and one question gives its size and how many like it are drawn above.
-- **In a space read as having no ceiling** (a stair, a void) nothing comes off, so it is asked about: the space may be read wrong. One F-005 light of 0.9 m2 is in a room in one reading and in such a space in the other.
-- **When it is offered:** in `held.hold`, once every storey is held: only then is it known which ceilings are a roof. The add is refused on a closed storey today; the reader's commit opens it for ceiling holes alone.
+- **The box is the glass, the kerb or the opening?** The plan does not say. We take the box as drawn, `scaled`, and the source says so.
+
+**Which ceiling it comes off: start from the ceiling.** A light comes off the ceiling of the room it lies in, on the plan where that ceiling is the roof. The attic's plan may draw the light of the landing below again, and the landing's plan may draw one
+that is seen through the opening of the stair. A match in size decides nothing; it only stands in the question.
+
+| The light | The floor above | What we do |
+|---|---|---|
+| in a room with a ceiling | none read | off that ceiling; the line says that no floor above was read |
+| the same | [laid over it](quantities.md#by-place), and clear of it | off: it lies in a lower roof |
+| the same | laid over it, over all of the light, and a roof light drawn there too | nothing off here, nothing asked: it comes off above |
+| the same | laid over it, over all of the light, and none drawn there | asked: one of the two plans is wrong |
+| the same | over more than 5% of the light and not all, or its walls do not close and do not show their outside | asked |
+| the same | not known how it stands | asked, with its size and how many like it are drawn above |
+| in a space read as having no ceiling (a stair, a void) | any | nothing off, asked: the space may be read wrong. One F-005 light of 0.9 m2 is in a room in one reading and in such a space in the other |
+
+- **Partly over such a space**: the light belongs to the room with a ceiling that has most of it, and only what is ceiling comes off, however little.
+- **Outside a floor whose walls do not close** (`_outside`): looking the four ways from the light, each way meets no wall, or first an outside wall with a held room behind it. From inside, a wall not read opens one way only, and the others show their inner faces.
+- **When:** in `held.hold`, once every storey is held: only then is it known which ceilings are a roof. So a hole in a ceiling is the one thing that may be added to a closed storey.
 
 **In the BIM model** (built, [the element](bim-model-inside.md#a-hole-in-a-ceiling), `CeilingHoleIn`):
 
@@ -1662,9 +1679,19 @@ flowchart LR
 - **In a sloping ceiling** the plan's size is less than the true one. It is held as drawn, `assumed`, with one question. No pitch is guessed. Once the slope is read, the true size follows from it.
 - **Count and size stay available**, also under 1 m2: a roof light is work of its own. No line in the list yet, only a row (P1131).
 
-**Tried on the known sheets**, with the finder alone and no AI (30 Dec 2026): all 10 crossed ones found on F-005 and F-009. F-012's three large ones are missed: the gaps between their
-dashes are a little wider than the finder's 0.15 m. No wider number is chosen: the finder is to learn the gap from each line (W1.420, P1132).
-The 10 found, and F-009's landing light drawn again on the attic, were offered to the BIM model by a trial script, in both readings: each lies in one held space and none is refused.
+**Tried on the known sheets** (30 Dec 2026, built with them in sight, by the developer and not by the scorer; the finder is the patch of that day, W1.420). 12 floors of four houses, 24 boxes put to the AI, two looks each, no answer
+refused: the looks agreed on all 24. Against the lights known on these houses all are right but the oval's cross, which both call something else. One more box, over F-009's light well, both call a roof light; nobody has said if it is.
+In both readings only ceilings move:
+
+| House | Held | Off the ceilings | Asked about | Not found |
+|---|---|---|---|---|
+| F-005 | 6 of 6; 5 in the other reading | 8.2 m2 | 0; the one of 0.9 m2, in a space with no ceiling | 0 |
+| F-009 | 3 of 3 in the attic's sloping ceiling | 5.9 m2 | the landing's, as nobody knows how the attic stands over it, and its word (P1134); the two over the light well | the oval, in silence (P1130) |
+| F-011 | none is drawn; two washing machines with a cross are not taken | 0 | 0 | 0 |
+| F-012 | 3 of 3 large, and 3 small | 8.6 m2, the large ones; the small ones stay in | 0 | one small one, in a space not held |
+
+**F-009's landing does not come right by itself** once its attic is laid over it (W1.421). Tried with a shift put in by hand: the same light is drawn above in a light well, a space with no ceiling, so nothing comes off on either
+floor. The question then stands on the attic alone. The rule that would take it off below is parked (P1135).
 
 [ADR 0198](../../decisions/0198-a-roof-light-is-a-hole-in-its-own-room-s-ceiling.md), [brief](../../requirements/briefs/W1.419.md).
 

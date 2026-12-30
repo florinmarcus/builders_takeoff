@@ -280,13 +280,14 @@ class BimModel(RoofAdds):
         return Accepted(hid)
 
     def add_ceiling_hole(self, h: CeilingHoleIn) -> Result:
-        """A hole in a room's own ceiling, such as a roof light (bim-model-inside.md, "A hole in a ceiling"): in that room, over no other one."""
+        """A hole in a room's own ceiling, such as a roof light (bim-model-inside.md, "A hole in a ceiling"): in that room, over no other one. Also on a closed
+        storey: no check of the close reads it, and whether a light opens its ceiling is known only once the storey above is held."""
         refused = rules.source_missing(h.source) or room_rules.room_unknown(h.room, self._rooms)
         if refused:
             return refused
         room = self._rooms[h.room]
         rooms = [r for r in self._rooms.values() if set(r.storeys) & set(room.storeys)]
-        refused = (rules.storey_closed(room.storey, self._closed) or hole_rules.bad_ceiling_hole(h)
+        refused = (hole_rules.bad_ceiling_hole(h)
                    or rules.basis_unanswered([("outline of the hole in the ceiling", h.basis, h.question)], self._questions)
                    or hole_rules.ceiling_hole_slope(h, room) or hole_rules.ceiling_hole_in_room(h, room, rooms)
                    or hole_rules.ceiling_holes_overlap(h, [o for o in self._ceiling_holes.values() if o.room in {r.id for r in rooms}]))

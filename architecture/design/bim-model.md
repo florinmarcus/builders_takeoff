@@ -642,7 +642,8 @@ stateDiagram-v2
     open --> open: add_wall, add_opening, add_room, add_hole, add_ceiling_hole, add_dimensions
     open --> open: close_storey refused (parts-apart, floor-levels, no-crossing, lining-is-wall, room rules across parts, walls-close, footprint-area)
     open --> closed: close_storey accepted
-    closed --> closed: any add refused (storey-closed)
+    closed --> closed: add_ceiling_hole
+    closed --> closed: any other add refused (storey-closed)
 ```
 
 ## Rules and tolerances (written before the code)
@@ -655,7 +656,7 @@ reason at a time, D9).
 | `source-missing` | - | every add | drawing, page (1 or more) and how measured are all given | - | - |
 | `bad-geometry` | - | every add | every number finite; a `missing` value has no number, any other has one; a wall's faces are not `missing`; each face at least 10 mm long; thickness above 0; a dimension string has 2 or more parts, all above 0; a storey has a name, and its part's name, when given, is not blank; `spans` is `storeys`, `gable` or none, and comes with a height | - | the bad value |
 | `storey-unknown` | - | add wall, add dimensions, close storey | the storey was added first (`add_storey`) | - | - |
-| `storey-closed` | - | every add | no wall, opening, room or dimension string is added to a closed storey (an opening's storey is its wall's) | - | - |
+| `storey-closed` | - | every add | no wall, opening, room or dimension string is added to a closed storey (an opening's storey is its wall's). A hole in a ceiling may be: whether a light opens its ceiling is judged once the storey above is held, and no check of the close reads it (W1.419) | - | - |
 | `basis-unanswered` | - | every add | a number with basis `assumed` or `missing` carries the id of a question the BIM model holds (ADR 0097); one with basis `said by the estimator`, the id of a question that holds an answer | - | - (the message names the number) |
 | `bad-answer` | - | answer | the question is held and has no other answer; the answer has words | - | - |
 | `bad-question` | - | ask | cause, storey and every id are not blank | - | - |
@@ -748,7 +749,7 @@ Order on `add_storey`: `source-missing`, `bad-geometry`, `storey-twice`, `basis-
 `storey-closed`, `bad-geometry` (kind, shape, leaf, status, mark, fire, each number's shape), `size-judged`, `basis-unanswered`, `arched-head`,
 `status-unanswered`, `opening-size`, `leaf-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`. Order on `add_room`: `source-missing`, `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `bad-geometry`, `room-assumed`, `basis-unanswered`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`,
-`rooms-overlap`, `room-area`, `room-height`. Order on `add_hole`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`, `basis-unanswered`, `hole-in-storey`, `holes-overlap`, `storey-unknown` and `hole-under` (the storey below). Order on `add_ceiling_hole`: `source-missing`, `room-unknown`, `storey-closed`, `bad-geometry`, `basis-unanswered`, `ceiling-hole-slope`, `ceiling-hole-in-room`, `ceiling-holes-overlap`. The three calls on a roof: [their own page](bim-model-roof.md#roof-checks). Order on `close_storey`: `storey-unknown` and `storey-closed` (each
+`rooms-overlap`, `room-area`, `room-height`. Order on `add_hole`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`, `basis-unanswered`, `hole-in-storey`, `holes-overlap`, `storey-unknown` and `hole-under` (the storey below). Order on `add_ceiling_hole`: `source-missing`, `room-unknown`, `bad-geometry`, `basis-unanswered`, `ceiling-hole-slope`, `ceiling-hole-in-room`, `ceiling-holes-overlap`. The three calls on a roof: [their own page](bim-model-roof.md#roof-checks). Order on `close_storey`: `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `no-crossing`, `lining-is-wall` and the room rules (across parts), `walls-close`, `footprint-area`.
 
 <a id="any-order-of-adds"></a>

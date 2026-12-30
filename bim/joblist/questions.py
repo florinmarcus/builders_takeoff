@@ -62,6 +62,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "hole_lost": ("A stair, lift or void is printed where we hold no room. Does floor or ceiling come off for it?", (C("nothing", "No, nothing", SETTLES), C("some", "Yes, some of it"))),
     "floor_hole": ("There is a hole in the floor here that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
     "ceiling_hole": ("There is a hole above this ceiling that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
+    "roof_light": ("Something drawn or printed here may be a roof light that we did not take off the ceiling. Is there one?", (C("no", "No, there is none", SETTLES), C("yes", "Yes, take it off"))),
     "open_above": ("Is the ceiling here open to the floor above?", (C("no", "No, all of it is ceiling", SETTLES), C("yes", "Yes, some of it is open"))),
     "all_hole": ("Is the floor of this space all open, with nothing to walk on?", (C("yes", "Yes, no floor here", SETTLES), C("no", "No, there is some floor"))),
     "all_open": ("Is there any ceiling to do here, such as under a stair?", (C("no", "No ceiling here", SETTLES), C("yes", "Yes, there is some"))),

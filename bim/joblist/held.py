@@ -39,6 +39,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
+from bim.joblist import roof_lights
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
 
@@ -153,6 +154,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
     for r in readings:
         done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1], _storey_high(readings, r)))
     _open_above(h, done)
+    roof_lights.offer(h, done)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
             _room_as_held(h, r)

@@ -225,7 +225,7 @@ A roof light opens the ceiling of the room it is in and cuts no floor. It belong
 
 ```mermaid
 flowchart LR
-    h["CeilingHoleIn: room, outline,<br/>source, basis, question,<br/>kind: roof light"] -- "add_ceiling_hole, after the room,<br/>before the storey closes" --> c{"ceiling-hole-slope<br/>ceiling-hole-in-room<br/>ceiling-holes-overlap"}
+    h["CeilingHoleIn: room, outline,<br/>source, basis, question,<br/>kind: roof light"] -- "add_ceiling_hole, after the room,<br/>also once the storey is closed" --> c{"ceiling-hole-slope<br/>ceiling-hole-in-room<br/>ceiling-holes-overlap"}
     c -- "fails" --> r["Refused: nothing comes off,<br/>whoever offers it asks"]
     c -- "passes" --> held[("ceiling holes, ids L1 ...")]
     held --> cl["ceiling_area of its room: less its share,<br/>but not what a hole in the<br/>floor above has opened already"]
@@ -238,7 +238,7 @@ flowchart LR
   ceiling not said, taken as flat, and for a sloping or stepped one, by its area on plan and in doubt. Off those lines, and the list's total, the roof light does come.
 - **Where the ceiling slopes** the size on plan is less than the true one: held only as `assumed`, with a question. No pitch is guessed.
 - **Its whole size comes off here**, whatever it is; which small ones stay in is [the measuring standard's](measuring.md#holes). Count and size stay in the BIM model, also under 1 m2.
-- **Not in the IFC file yet**, as holes in a floor are not. **No reading offers one yet**: [roof lights](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed).
+- **Not in the IFC file yet**, as holes in a floor are not. Who offers it: [roof lights](bim-reader-job.md#roof-lights-built-w1419-prototype-step).
 
 | Id | Rule | Tolerance | Must refuse |
 |---|---|---|---|

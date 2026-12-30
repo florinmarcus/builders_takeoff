@@ -1,7 +1,7 @@
 # 0198. A roof light is a hole in its own room's ceiling
 
-Date: 2026-12-30. Status: **proposed** (the manager said yes on 30 Dec; the element is built, the reader is not).
-Brief: [W1.419](../requirements/briefs/W1.419.md). Design: [roof lights](../architecture/design/bim-reader-job.md#roof-lights-w1419-element-built-reader-designed).
+Date: 2026-12-30. Status: **proposed** (the manager said yes on 30 Dec; the element and the reader are built; the reader runs once the finder of boxes, W1.420, is in).
+Brief: [W1.419](../requirements/briefs/W1.419.md). Design: [roof lights](../architecture/design/bim-reader-job.md#roof-lights-built-w1419-prototype-step).
 
 ## Context
 

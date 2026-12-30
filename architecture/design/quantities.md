@@ -299,6 +299,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | File | What |
 |---|---|
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
+| `bim/joblist/roof_lights.py` | which ceiling a roof light comes off ([design](bim-reader-job.md#roof-lights-built-w1419-prototype-step)) |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |

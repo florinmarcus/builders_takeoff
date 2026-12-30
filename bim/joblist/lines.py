@@ -215,6 +215,7 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
                 (f", {what}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {what}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items() for what in ["the roof light in it" if i in lights else where])
             how += f"; {rule.words}" if rule and holes else ""
+            how += "; no floor above was read, so this ceiling is taken as the roof" if item == CEILING and lights and st == list(m.storeys)[-1] else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:
                 how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"

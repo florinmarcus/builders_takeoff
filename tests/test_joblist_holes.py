@@ -226,12 +226,10 @@ def test_an_old_answer_about_a_ceiling_the_outline_opens_is_read_too():
 # ---- roof lights (W1.419): a hole in the room's own ceiling, the same rule for small ones -------------------------------------------------
 
 def lit(held, room, *shapes, storey=F):
-    closed, held.model._closed = held.model._closed, set()          # `hold` closes each storey; the step that offers roof lights will do so before that
     rid = next(r.id for r in held.model.rooms.values() if r.storey == storey and room in r.names)
     for shape in shapes:
         got = held.model.add_ceiling_hole(CeilingHoleIn(rid, shape, SEEN, Basis.SCALED))
         assert got.accepted, got
-    held.model._closed = closed
     return held
 
 

@@ -7,12 +7,12 @@ from dataclasses import replace
 
 import pytest
 
-from bim.bimmodel import Basis, CeilingHoleIn, HoleIn, Source, Under, Value
+from bim.bimmodel import Basis, CeilingHoleIn, HoleIn, LoneDoorIn, Source, Under, Value
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.elements import Edge
 from tests.test_bim_holes import DX, EYE, STAIR, box, house
-from tests.test_bim_model import refuse
-from tests.test_bim_rooms import PARTITION, WEST, closed, new, room, shell
+from tests.test_bim_model import dims, inside, opening, refuse
+from tests.test_bim_rooms import EAST, PARTITION, WEST, closed, new, room, shell
 
 PLAN = Source("P-2", 1, "the dashed box as drawn, 1:50")
 LIGHT = CeilingHoleIn("R3", box(20.5, 1.0, 22.0, 2.0), PLAN, Basis.SCALED)          # 1.5 x 1.0 m
@@ -133,7 +133,7 @@ def test_a_room_with_no_outline_takes_none():
     refuse(m, add(CeilingHoleIn("R1", box(1.0, 1.0, 2.0, 2.0), PLAN, Basis.SCALED)), "ceiling-hole-in-room")
 
 
-def test_it_is_in_the_snapshot_and_comes_before_the_storey_is_closed():
+def test_it_is_in_the_snapshot_and_may_come_after_the_storey_is_closed():
     m = closed(PARTITION)
     assert m.add_room(room(tuple(replace(e, face="b") if e.id == "W3" else e for e in WEST))).accepted
     light, before = CeilingHoleIn("R1", box(1.0, 1.0, 2.0, 2.0), PLAN, Basis.SCALED), m.snapshot()
@@ -142,7 +142,16 @@ def test_it_is_in_the_snapshot_and_comes_before_the_storey_is_closed():
     assert one.add_ceiling_hole(LIGHT).accepted and other.add_ceiling_hole(replace(LIGHT, outline=box(20.5, 1.0, 21.9, 2.0))).accepted
     assert one.snapshot() != other.snapshot()
     assert m.close_storey("00").accepted
-    refuse(m, add(replace(light, outline=box(1.0, 2.5, 2.0, 3.5))), "storey-closed")
+    assert m.add_ceiling_hole(replace(light, outline=box(1.0, 2.5, 2.0, 3.5))).accepted and m.is_closed("00")
+
+
+def test_every_other_add_is_still_refused_after_the_close():
+    m = closed(PARTITION)
+    assert m.add_room(room(tuple(replace(e, face="b") if e.id == "W3" else e for e in WEST))).accepted and m.close_storey("00").accepted
+    for x in (inside((4, 1), (5, 1)), opening("W1"), room(EAST, names=("Store",), label=((4, 1),)), HoleIn("00", box(1, 1, 2, 2), EYE, Basis.BY_EYE), dims(10.0, (5.0, 5.0)),
+              LoneDoorIn("00", ((4, 1), (4.8, 1)), Value(0.8, Basis.SCALED), PLAN)):
+        name = {"WallIn": "wall", "OpeningIn": "opening", "RoomIn": "room", "HoleIn": "hole", "DimensionString": "dimensions", "LoneDoorIn": "lone_door"}[type(x).__name__]
+        refuse(m, lambda mm, x=x, name=name: getattr(mm, f"add_{name}")(x), "storey-closed")
 
 
 def test_a_hole_in_the_floor_above_and_a_light_beside_it_both_come_off():
