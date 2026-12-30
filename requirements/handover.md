@@ -34,28 +34,30 @@ flowchart LR
 |---|---|---|
 | 300, `claude/bim-w1.463` | the stairs step in the run | the last piece before Florin's trial |
 | 299, `claude/docs-night-30-dec` | these pages | after 300 |
-| `claude/bim-w1.437`, else `claude/saved-w1.437-landing` | ceilings cut by their lines, window heights; nothing on the list uses them yet | tests green; on its way |
-| `claude/bim-w1.468` | a floor whose stairs step fails is listed all the same | starts after 300; goes in after the trial |
+| 301, `claude/bim-w1.437` | ceilings cut by their lines, window heights; nothing on the list uses them yet | ready; after the first run of both houses |
+| `claude/bim-w1.462` | landings and halls taken for a stair are counted, and asked | in work |
+| `claude/bim-w1.446` | code finds the door and window schedules | in work |
+| `claude/bim-w1.468` | a floor whose stairs step fails is listed all the same | starts after 300 |
 | 293, `claude/gates-w1.459` | at most four measuring pieces open | **Florin merges it**, a gate file |
 | 121, 271, 272, 288 | older work | nothing is closed before Florin has looked: [saved branches](saved-branches.md) |
 
 ## Next, in this order
 
-1. PR 300 on `main`.
-2. P-012, then P-011, once each on that `main`; then P-011 waits at stop 1 and stop 2 for Florin.
-3. **Florin tries the run on P-011.** Nothing else moves `main` between 1 and the end of this.
-4. Florin labels 38 rooms by eye, not knowing which outline is ours (part 1), then the whole of F-012 (part 2). Part 1 before part 2, and only after the trial. Then the reference is mended, all houses are scored again, and a decision record puts Florin's eye above our AI measure.
-5. Beside it, one session each, never two in `bim/joblist/held.py` at once: W1.462, W1.447, W1.446. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
+1. PR 300 on `main`. **Its merge commit is the safe place to go back to.**
+2. The trial session runs P-012, then P-011, once each on that commit. Nothing moves `main` until both are done.
+3. Then the ready pieces go in one at a time, until 05:00 UTC on 31 Dec: 299, 301, W1.468, W1.462, W1.446, W1.447. A piece that breaks the run is taken back by a PR.
+4. Both houses run once more on the last `main`, and P-011 waits at stop 1. **Florin tries the run on that commit**, and `main` stands still until the trial is over.
+5. Florin labels 38 rooms by eye, not knowing which outline is ours (part 1), then the whole of F-012 (part 2). Part 1 before part 2, and only after the trial. Then the reference is mended, all houses are scored again, and a decision record puts Florin's eye above our AI measure.
+6. Beside all this, one session each, never two in `bim/joblist/held.py` at once: W1.462, W1.447, W1.446. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
 
 The rest is in the [work plan](workplan.md).
 
 ## Waiting for Florin
 
 1. The trial, the labels, and PR 293.
-2. A yes or no to the tester saving its drawing scripts on `claude/saved-w1.466-labels`.
-3. The saved branches: what may be dropped; and `claude/saved-bim-w1.254-finder`, an older copy, to delete.
-4. A word on ADR 0215 (the single run) and on W1.398 with ADR 0187.
-5. A new job from a firm, **opened by nobody** before the blind test; an estimator for half a day, for the timed test.
+2. The saved branches: what may be dropped; and `claude/saved-bim-w1.254-finder`, an older copy, to delete.
+3. A word on ADR 0215 (the single run) and on W1.398 with ADR 0187.
+4. A new job from a firm, **opened by nobody** before the blind test; an estimator for half a day, for the timed test.
 
 ## Where things are
 
@@ -68,7 +70,7 @@ All in S3, under `takeoff/bt-cloud/` ([data map](../architecture/design/data-map
 | Tonight's readings and scores by house, the labels and, apart, their key | `backup-2026-12-30-night/tester/` |
 | The run folders of P-012 and P-011, and the note for Florin | `backup-2026-12-30-night/trial/` |
 
-The two night folders were not there yet when this was written: each waits for its session, and the trial one for a word of Florin in that session. List them before you count on them. **A `reference/` or `key/` folder is never opened by a developer.**
+The tester's folder is there and checked (30 Dec, 22:05 UTC; start with its README). The trial one waits for a word of Florin in that session: list it before you count on it. **No developer opens a `reference/`, `key/`, `log/` or `scores_SHUT_to_developers/` folder.**
 
 ## Rules to have in mind
 
