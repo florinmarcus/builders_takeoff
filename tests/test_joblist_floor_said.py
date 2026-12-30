@@ -118,7 +118,7 @@ def test_a_hole_we_hold_in_the_space_comes_off_all_and_off_the_most():
     hole = HoleIn(F, tuple(box(1, 1, 3, 2)), Source("P-2", 1, "drawn"), Basis.SCALED)
     from bim.bimmodel import Hole
     cut = Hole(**{**vars(hole), "id": "H9"})
-    assert mfs._free(r, [r], [cut]) == pytest.approx(28.0) and mfs._free(r, [r, other], []) == pytest.approx(0.0)
+    assert mfs.free_area(r, [r], [cut]) == pytest.approx(28.0) and mfs.free_area(r, [r, other], []) == pytest.approx(0.0)
     x = FloorSaidIn(rid, Value(28.5, Basis.SAID, "Q1"), Source("P-2", 1, "said"))
     no = mfs.floor_said_fits(x, r, [], [r], [cut])
     assert no.message == "28.50 m2 is more than the 28.00 m2 that can be floor there." and mfs.floor_said_fits(replace(x, floor=Value(28.0, Basis.SAID, "Q1")), r, [], [r], [cut]) is None
@@ -184,3 +184,34 @@ def test_the_two_readings_of_a_run_are_the_same_with_it_and_no_doubt_is_lost():
     assert all(x.agrees for x in w.rows) and not w.extra and not [x for x in w.lines if any(y.kind in ("differ", "only_second") for y in x.doubts)]
     q = [x for x in w.both[0].model.questions.values() if x.cause.startswith("How much of this space is floor")]
     assert [x.answer for x in q] == [f"12.50 m2 of Stairs, 30.00 m2, is floor. Given at gate 2, {WHEN}."]
+
+
+def both_stairs(m2=None, ceiling=True, upstairs="Stairs"):
+    """The Kitchen side downstairs is a stair hall too, 25.59 m2, wholly under the space upstairs, whose hole is cut where its word is printed."""
+    low, high = read(up((upstairs,)), as_stair(d.ground(), names=("Hall",)))
+    return [replace(low, floor_said=(fs.FloorAnswer(at([low, high]), m2, ceiling, WHEN),)), high]
+
+
+def test_what_is_open_to_the_floor_above_is_no_ceiling_of_a_space_a_person_gave():
+    got = drafted(both_stairs())
+    assert line(got, li.FLOOR, "Hall", G).line.quantity == pytest.approx(25.59) and line(got, li.CEILING, "Hall", G) is None
+    assert [x.why for x in got.not_measured if x.name == "Ceiling: Hall, 25.59 m2"] == ["The floor above is open over it."]
+    held = h.hold(both_stairs())                              # a hole over a part of it: 2.0 x 1.0 m
+    m = held.model
+    hole = next(iter(m.holes))
+    m._holes[hole] = replace(m._holes[hole], outline=tuple(box(1, 1, 3, 2)))
+    x = next(x for x in li.lines(held) if (x.storey, x.item, x.what) == (G, li.CEILING, "Hall"))
+    assert x.quantity == pytest.approx(23.59) and hole in x.elements and "the floor given there, less 2.00 m2 that is open to the floor above" in x.how
+
+
+def test_a_part_with_a_ceiling_under_an_open_floor_is_in_doubt():
+    held = h.hold(both_stairs(10.0))
+    x = next(x for x in held.doubts if x.kind == "said_open")
+    assert x.storey == G and "may be smaller" in x.text
+    assert "said_open" not in {x.kind for x in h.hold(both_stairs(10.0, ceiling=False)).doubts}
+
+
+def test_where_the_floor_above_only_may_be_open_the_ceiling_a_person_gave_carries_that_question():
+    got = drafted(both_stairs(upstairs="Bedroom"))            # no word of a stair there: no hole
+    x = line(got, li.CEILING, "Hall", G)
+    assert x.line.quantity == pytest.approx(25.59) and x.state == "In doubt" and any("the floor above may be open" in y for y in x.words)

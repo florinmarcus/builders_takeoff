@@ -185,6 +185,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
     for r in readings:
         done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1], _storey_high(readings, r)))
     _open_above(h, done)
+    fs.under_open_floor(h)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
             _room_as_held(h, r)
@@ -221,7 +222,7 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
     for low, r in pairwise(done):
         shift = pl.shift_down(h.model, r.storey, low.storey)
         for _, room, at in (x for x in h.open_up if x[0] == r.storey):
-            below = [i for i in pl.under(h.model, shift, low.storey, h.model.rooms.get(room), at) if h.is_listed(i)]
+            below = [i for i in pl.under(h.model, shift, low.storey, h.model.rooms.get(room), at) if h.is_listed(i) or fs.has_ceiling(h, i)]
             if below or shift is None or (room, at) == (None, None):
                 h.note(low.storey, "open_above", about=below)
 

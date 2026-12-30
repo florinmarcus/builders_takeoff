@@ -52,7 +52,7 @@ flowchart LR
     a -- "none" --> z["no floor, by a person:<br/>off the list and<br/>out of the doubt"]
     a -- "all, or a number of m2" --> f["on the floor line,<br/>'by your answer'"]
     f --> c{"has it a ceiling?"}
-    c -- "yes" --> cy["the same m2 on<br/>the ceiling line"]
+    c -- "yes" --> cy["the same m2 on the ceiling<br/>line, less what is open<br/>to the floor above"]
     c -- "no" --> cn["no ceiling line"]
     c -- "not said" --> cq["no ceiling line, and the<br/>ceiling total in doubt"]
 ```
@@ -60,7 +60,7 @@ flowchart LR
 - **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space.
 - **The most** is the space less what another room or hole held there covers. More is refused in a plain sentence; so is 0 (that is "none"), and a ceiling with no floor.
 - **It counts for the reading it was given on.** A floor read again has a question of its own. Where the space is not there any more, as when a later rule holds it as a room, the old answer is not used and the draft's first sheet says so.
-- **What is kept**: the m2, the gate, the date and the time. So `answered` is needed here. Nothing about who answered.
+- **What is kept**: the m2, the gate, the date and the time. So `answered` is needed here, with its time and offset. Nothing about who answered.
 - **Not asked**: a scrap, and a room that the BIM model refused, as that one may lie over a room we hold.
 - What the lines and totals then say: [floor that a person gave](quantities.md#floor-that-a-person-gave).
 

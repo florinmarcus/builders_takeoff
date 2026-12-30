@@ -159,7 +159,9 @@ def _spaces(got: Mapping, at: str, asked: Mapping[str, Mapping]) -> Look:
 def _when(got: Mapping, at: str) -> str:
     """A person's m2 stands in the draft with its date and time."""
     try:
-        return dt.datetime.fromisoformat(got["answered"]).isoformat(timespec="minutes")
+        if (when := dt.datetime.fromisoformat(got["answered"])).tzinfo is None:      # a date alone too: it would pass for midnight
+            raise ValueError("no offset")
+        return when.isoformat(timespec="minutes")
     except (KeyError, TypeError, ValueError) as e:
         raise Refused(f"{at}: say when it was answered (\"answered\": date, time and offset), as the draft gives it with the m2") from e
 

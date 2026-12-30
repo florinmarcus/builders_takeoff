@@ -590,10 +590,11 @@ def test_what_cannot_be_floor_is_refused_in_plain_words(tmp_path, said, why):
         with_spaces(tmp_path, **said).go()
 
 
-def test_an_answer_on_a_space_needs_its_date_and_time(tmp_path):
+@pytest.mark.parametrize("when", [None, "2026-03-02", "2026-03-02T09:01:00"])
+def test_an_answer_on_a_space_needs_its_date_time_and_offset(tmp_path, when):
     job = with_spaces(tmp_path, floor="all")
     path = next(p for p in (tmp_path / "gate2").glob("first*")) / "answer.json"
-    path.write_text(json.dumps({**json.loads(path.read_text()), "answered": None}))
+    path.write_text(json.dumps({**json.loads(path.read_text()), "answered": when}))
     with pytest.raises(Refused, match="say when it was answered"):
         job.go()
 

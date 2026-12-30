@@ -42,6 +42,7 @@ KINDS = {
     "said_walls": K("A person gave floor in a space that we had left out. Its skirting and its walls are not measured.", adds=(ROOM_WALLS, PERIMETER), who=US),
     "said_ceiling": K("A person gave floor in a space that we had left out, and did not say whether it has a ceiling. None is counted there.", adds=(CEILING,), who=US),
     "said_part": K("A person gave a part of the space above as floor, and not which part. All of that space is still off this ceiling, so there may be more ceiling here.", adds=(CEILING,), who=US),
+    "said_open": K("A person gave a part of a space as floor with a ceiling, and not which part. Some of that space is open to the floor above, so its ceiling may be smaller.", changes=(CEILING,), who=US),
     "open_plan": K("One open space has more than one name. Is it one floor finish throughout, or where does it change?", named_on=ROOM, who=ESTIMATOR),
     "no_name": K("What is this room? No name was read for it.{}", named_on=ROOM),
     "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),

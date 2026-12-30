@@ -263,7 +263,7 @@ flowchart LR
     x["FloorSaidIn: room,<br/>floor (said, its question),<br/>has a ceiling: yes, no, not said,<br/>source"] -- "say_floor, after the rooms and<br/>holes, before the storey closes" --> c{"floor-said"}
     c -- "fails" --> r["Refused: nothing is held,<br/>and the list says so"]
     c -- "passes" --> held[("floor_said, by room")]
-    held --> f["said_floor_area,<br/>said_ceiling_area"]
+    held --> f["said_floor_area; said_ceiling_area,<br/>less what is open to the floor above"]
 ```
 
 - **0 is held too**: a person judged that none of it is floor.

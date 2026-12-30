@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from bim.bimmodel import quantities as qty
 from bim.joblist import floor_said as fs
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
@@ -106,6 +107,7 @@ def left_out(h: Held) -> list[NotMeasured]:
     judged = [(m.rooms[i], x) for i, x in m.floor_said.items()]
     given = [NotMeasured(f"No floor, by your answer: {fs.called(r)}", r.storey, f"It was {x.source.how}: none of it is floor.", "Nothing to do, unless the answer changes.") for r, x in judged if not x.floor.number]
     given += [NotMeasured(f"{what}: {fs.called(m.rooms[i])}", d.storey, d.text, where) for d in h.doubts if d.kind in SAID for i in d.about for what, where in (SAID[d.kind],)]
+    given += [NotMeasured(f"Ceiling: {fs.called(r)}", r.storey, *GONE["all_open"][1:]) for r, _ in judged if fs.has_ceiling(h, r.id) and qty.said_ceiling_area(m, r.id).number < li.SCRAP_M2]
     seen = [NotMeasured("Window sills and lintels", None, "Where a window starts above the floor is not read.", SECTIONS)] if h.windows else []
     seen += [NotMeasured(f"Roof lights, by their tags: {len(tags)}", st, f"{', '.join(tags)}. Their tags are read, and no size.", "The window schedule and the roof plan.") for st, tags in h.roof_lights.items()]
     seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, n in h.other_openings.items()]

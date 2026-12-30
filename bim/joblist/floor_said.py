@@ -8,7 +8,9 @@ from typing import TYPE_CHECKING
 
 from bim.bimmodel import Basis, FloorSaidIn, Room, Source, Value
 from bim.bimmodel import geometry as g
+from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_said import most_floor, own_hole
+from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import places as pl
 from bim.joblist.doubts import told
 
@@ -56,6 +58,9 @@ def hold(h: Held, r: Reading) -> None:
             continue
         most = most_floor(m, room.id)
         m2 = most if a.m2 is None else a.m2
+        if a.m2 is None and most < OVERLAP_M2:                # else we would write down a "none" that nobody said
+            h.note(st, "no_effect", said=f"A person said at gate 2, {a.when}, that all of {called(room)} is floor. It adds nothing: another room or hole covers all of it.")
+            continue
         words = _words(room, a, m2)
         q = h.question(f"How much of this space is floor: {called(room)}, {a.place.partition(' m2 ')[2]}?", st, room.id)
         m.answer(q, f"{words}. Given at gate 2, {a.when}.")
@@ -71,7 +76,20 @@ def hold(h: Held, r: Reading) -> None:
         if a.ceiling is None:
             h.note(st, "said_ceiling", about=(room.id,))
         if a.m2 is not None and (hole := own_hole(room, m.holes.values())) and hole.under:
-            h.note(hole.under.storey, "said_part", about=[i for i in pl.under(m, hole.under.shift, hole.under.storey, room) if h.is_listed(i)])
+            h.note(hole.under.storey, "said_part", about=[i for i in pl.under(m, hole.under.shift, hole.under.storey, room) if h.is_listed(i) or has_ceiling(h, i)])
+
+
+def has_ceiling(h: Held, i: str) -> bool:
+    """A space whose floor a person gave, with a ceiling: what is open above may take some of it."""
+    x = h.model.floor_said.get(i)
+    return bool(x and x.floor.number and x.has_ceiling)
+
+
+def under_open_floor(h: Held) -> None:
+    """Last, when the holes of the storey above are held."""
+    for i in h.model.floor_said:
+        if qty.which_part_is_open(h.model, i):
+            h.note(h.model.rooms[i].storey, "said_open", about=(i,))
 
 
 def _words(r: Room, a: FloorAnswer, m2: float) -> str:
@@ -86,4 +104,4 @@ def given(h: Held, st: str) -> Collection[Room]:
     return [h.model.rooms[i] for i, x in h.model.floor_said.items() if x.floor.number and h.model.rooms[i].storey == st]
 
 
-__all__ = ["FloorAnswer", "called", "given", "hold", "place_of", "whole"]
+__all__ = ["FloorAnswer", "called", "given", "has_ceiling", "hold", "place_of", "under_open_floor", "whole"]

@@ -12,6 +12,7 @@ from bim.bimmodel.elements import (
     Accepted,
     Basis,
     Hole,
+    Pt,
     Question,
     Refused,
     Result,
@@ -48,14 +49,15 @@ def own_hole(r: Room, holes: Collection[Hole]) -> Hole | None:
 def most_floor(model: BimModel, rid: str) -> float:
     """The most of the space that can be floor, m2: inside its outline, less what another room or another hole held there covers."""
     r = model.rooms[rid]
-    return _free(r, list(model.rooms.values()), list(model.holes.values()))
+    return free_area(r, list(model.rooms.values()), list(model.holes.values()))
 
 
-def _free(r: Room, rooms: Sequence[Room], holes: Sequence[Hole]) -> float:
+def free_area(r: Room, rooms: Sequence[Room], holes: Sequence[Hole], above: Sequence[Sequence[Pt]] = ()) -> float:
+    """`above`: what is open in the floor above, on this storey's plan."""
     if not r.loops:
         return 0.0
     own = own_hole(r, holes)
-    over = [x.points for x in rooms if x.id != r.id and x.loops and set(x.storeys) & set(r.storeys)] + [[list(h.outline)] for h in holes if h.storey in r.storeys and h is not own]
+    over = [x.points for x in rooms if x.id != r.id and x.loops and set(x.storeys) & set(r.storeys)] + [[list(h.outline)] for h in holes if h.storey in r.storeys and h is not own] + [[list(x)] for x in above]
     return g.area_where([r.points, *over], lambda s: s[0] and not any(s[1:]))[0]
 
 
@@ -69,7 +71,7 @@ def floor_said_fits(x: FloorSaidIn, r: Room, held: Collection[FloorSaid], rooms:
         return broken("A person's floor is held for this space already.", {}, "One answer a space: another is a new run.")
     if x.floor.basis is not Basis.SAID or x.floor.number is None or not x.floor.number >= 0:
         return broken("The floor must be a number of m2, 0 or more, said by the estimator.", {}, "Give the m2, with the question it answers.")
-    if x.floor.number > (most := _free(r, rooms, holes)) + ROUND_M2:
+    if x.floor.number > (most := free_area(r, rooms, holes)) + ROUND_M2:
         return broken(f"{x.floor.number:.2f} m2 is more than the {most:.2f} m2 that can be floor there.", {"said": x.floor.number, "most": most}, "The space's own size, less what another room or hole covers, is the most.")
     return None
 
@@ -112,9 +114,4 @@ def said_floor_area(said: Mapping[str, FloorSaid], rid: str) -> Value | None:
     return x.floor if x and x.floor.number else None
 
 
-def said_ceiling_area(said: Mapping[str, FloorSaid], rid: str) -> Value | None:
-    """The ceiling over that floor, as large as it: only where the person said that it has one."""
-    return said_floor_area(said, rid) if rid in said and said[rid].has_ceiling else None
-
-
-__all__ = ["ROUND_M2", "FloorSaid", "FloorSaidAdds", "FloorSaidIn", "most_floor", "own_hole", "said_ceiling_area", "said_floor_area"]
+__all__ = ["ROUND_M2", "FloorSaid", "FloorSaidAdds", "FloorSaidIn", "free_area", "most_floor", "own_hole", "said_floor_area"]

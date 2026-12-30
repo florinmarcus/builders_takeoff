@@ -55,6 +55,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | the skirting and walls of [floor that a person gave](#floor-that-a-person-gave) (W1.470) | nobody measured them | the skirting and room wall totals: more is there |
 | such floor, and not said whether it has a ceiling (W1.470) | none is counted | the ceiling total |
 | a part of a space given as floor, and all of it off the ceiling below (W1.470) | nobody said which part | that ceiling, and its total |
+| a part of a space given as floor with a ceiling, where some of the space is open to the floor above (W1.470) | nobody said which part | that ceiling |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
@@ -160,12 +161,13 @@ flowchart LR
 | A person says | Floor line and total | Ceiling of the space | Ceiling below, where the space had cut its hole |
 |---|---|---|---|
 | none | no line. The total's doubt about it goes; it says "you said: no floor in ...", and "not measured" names it as judged | none | the hole stays |
-| all | the space, less what another room or hole held there covers | as large as the floor, where said; where nobody said, none, and the total is in doubt | no hole: it is floor |
+| all | the space, less what another room or hole held there covers | as large as the floor, less what is [open to the floor above](#floor-that-a-person-gave), where said; where nobody said, none, and the total is in doubt | no hole: it is floor |
 | a number | that number; the rest counts as no floor | the same | the hole stays whole, and that ceiling is in doubt: nobody said which part |
 | nothing | as [above](#spaces-left-out) | | |
 
 - **State**: "by your answer", never "no doubt found", with the gate, the date and the time beside the outline's m2. Its skirting and walls are not measured: "not measured" names them, and those two totals are in doubt.
 - **A space said to be all floor holds no stair**, so where the storey's stair is is asked again, as on a storey with none found.
+- **Open to the floor above**, as one stair hall over another: that part is no ceiling. "All": it comes off, and the line says how much. A number: the ceiling is no larger than what is not open, and it is in doubt, as nobody said which part. Small holes stay in, [as in any ceiling](measuring.md#holes). Where the floor above only may be open, the ceiling carries that question.
 - **Tied by its size and place**, never by an id. No such space there: not used, and said.
 - **No answer: every number, state and line is as before.**
 

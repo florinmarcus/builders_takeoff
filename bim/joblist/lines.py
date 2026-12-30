@@ -19,7 +19,7 @@ from bim.bimmodel import (
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
-from bim.bimmodel.floor_said import ROUND_M2, said_ceiling_area, said_floor_area
+from bim.bimmodel.floor_said import ROUND_M2, said_floor_area
 from bim.joblist import asks as ak
 from bim.joblist import floor_said as fs
 from bim.joblist import openings as op
@@ -242,9 +242,13 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
     for r in fs.given(h, st):
         by, rest = m.floor_said[r.id].source, r.outline_area - said_floor_area(m.floor_said, r.id).number
         size = f"its outline is {r.outline_area:.2f} m2" + (f", and the other {rest:.2f} m2 counts as no floor" if rest > ROUND_M2 else "")
-        for item, v, how in ((FLOOR, said_floor_area(m.floor_said, r.id), f"{size}; its skirting and walls are not measured"), (CEILING, said_ceiling_area(m.floor_said, r.id), f"as large as the floor given there; {size}")):
-            if v:
-                out[item].append(Line(st, item, called(h, r), v.number, "m2", v.basis, (r.id,), (by,), f"{by.how}; {how}", r.id))
+        v, over = said_floor_area(m.floor_said, r.id), qty.holes_in_ceiling(m, r.id)
+        out[FLOOR].append(Line(st, FLOOR, called(h, r), v.number, "m2", v.basis, (r.id,), (by,), f"{by.how}; {size}; its skirting and walls are not measured", r.id))
+        stay = {i for i in over if rule and rule.stays(r, m.holes[i].below)}
+        if (c := qty.said_ceiling_area(m, r.id, stay)) and c.number >= SCRAP_M2:
+            cut = [i for i in over if i not in stay] if c.number < v.number - ROUND_M2 else []
+            less = f"the floor given there, less {v.number - c.number:.2f} m2 that is open to the floor above" if cut else "as large as the floor given there"
+            out[CEILING].append(Line(st, CEILING, called(h, r), c.number, "m2", c.basis, (r.id, *cut), _once((by, *(m.holes[i].source for i in cut))), f"{by.how}: {less}; {size}", r.id))
     return [x for item in out for x in out[item]]
 
 
