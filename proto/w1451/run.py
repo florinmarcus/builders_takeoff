@@ -32,7 +32,7 @@ def main() -> None:
     ap.add_argument("folder", type=Path)
     ap.add_argument("run", type=Path)
     ap.add_argument("--no-answer", action="store_true", help="do not wait at gates 2 and 3: a floor nobody looked at is not measured, a doubt stays a mark")
-    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read: go on from the step that failed")
+    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed")
     ap.add_argument("--model", help="which AI the reading asks")
     a = ap.parse_args()
     folder, home = a.folder.resolve(), a.run.resolve()
@@ -56,8 +56,8 @@ def main() -> None:
             print(f"  {f / gates.QUESTION}: {json.loads((f / gates.QUESTION).read_text())['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
-    for floor, why in steps.failed.items():
-        print(f"\n{floor} is not read: {why}")
+    for what, why in steps.failed.items():
+        print(f"\n{what} not read: {why}")
     print("\nThe clock:", *json.loads((home / "clock.json").read_text())["says"], sep="\n  ")
     if status.fault:
         print(f"\n{status.fault}")
