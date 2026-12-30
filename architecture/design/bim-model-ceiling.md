@@ -123,7 +123,7 @@ flowchart TD
 | `ceiling-word` | words and numbers name pieces, edges and lines of this cut, once each; a number printed or read names its print, and one print is one number; a slope has a foot or a top where it has a pitch, and lies all on one side of it; a level piece has neither | 10 mm | refused |
 | `height-basis` | a height or a pitch is not `scaled`; one with no number, or assumed, has its question | - | refused |
 | `slope-pitch` | 5 to 75 degrees, as [on a roof](bim-model-roof.md#roof-checks) | - | refused when offered; asked when worked out |
-| numbers agree | a number against what the others say; the two sides of a fold; no place below the floor; a slope's foot is its lowest side, its top its highest | 25 mm | every piece that rests on one of them is asked |
+| numbers agree | a number against what the others say, and against its own piece as it comes out: one height along a side that a pitch says rises is asked; the two sides of a fold; no place below the floor; a slope's foot is its lowest side, its top its highest | 25 mm | every piece that rests on one of them is asked |
 
 <a id="is-a-line-missing"></a>
 ## Is a line missing? (designed, not built)

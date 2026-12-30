@@ -267,6 +267,20 @@ def test_a_slope_with_a_height_at_one_end_only():
         assert q != p or v.number == pytest.approx(1.2 + 0.1 * x + y)
 
 
+@pytest.mark.parametrize("x", [0, 4])                         # one of the two sides starts at the foot, the other at the top
+def test_one_height_along_a_side_that_runs_up_the_slope_is_asked(x):
+    """The pitch says that the side rises, the height says that it does not: nothing else is needed to see it."""
+    cut = cut_of(ROOM, [])
+    p = cut.pieces[0].id
+    foot, up = side(cut, p, (0, 0), (4, 0)), side(cut, p, (x, 0), (x, 5))
+    said = [PieceSaid(p, "sloping", dim(30.0), ("pitch",), foot=foot)]
+    got = heights_of(cut, said, [], [HeightIn("h", p, dim(1.2), ("h",), edge=up)])
+    assert all(v.basis is M for _, _, _, v in each(cut, got))
+    assert ("heights disagree", ("h", f"pitch of {p}")) in [(a.cause, a.about) for a in got.asked]
+    level = heights_of(cut, said, [], [HeightIn("h", p, dim(1.2), ("h",), edge=foot)])       # along the foot it fits
+    assert level.asked == () and all(v.number is not None for _, _, _, v in each(cut, level))
+
+
 def test_three_heights_in_one_line_give_no_plane():
     cut = cut_of(ROOM, EDGE)
     p = over(cut, 2, 0.5)

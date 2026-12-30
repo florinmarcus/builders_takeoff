@@ -339,6 +339,9 @@ def _judge(given: _Given, planes: dict[str, _Plane]) -> _Judged:
     for n in given.numbers:
         if n.value.number is None or given.kind(n.piece) == "not read":
             continue
+        own = planes.get(n.piece)                                              # its piece as it comes out must say it too, at both ends
+        if own is not None and (n.sure or not own.rests <= sure) and _off(given, n, own) > AGREE_M:
+            out.against.append(("heights disagree", own.rests | {n.id}))
         rest = [m for m in given.numbers if m is not n and not m.prints & n.prints and (m.sure or not n.sure)]
         other = _Solver(given).solve(rest).get(n.piece)
         if other is None or (not n.sure and other.rests <= sure):               # a guess does not speak against a sure number
