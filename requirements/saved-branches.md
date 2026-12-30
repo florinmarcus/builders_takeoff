@@ -7,9 +7,8 @@ them**. "Covered" means that the same functions, tests or decision stand in the 
 
 | | Branch | What it brings | State |
 |---|---|---|---|
-| 1 | w1.431-joined | rooms, wall ends, curved walls, a stair taken off the floor it is drawn on | in work, W1.452 |
 | 2 | w1.424-step2 (with PR 288), w1.437-window-heights | a ceiling cut by its lines, a height for each piece; window and door heights off an elevation | in work, one PR; nothing on the list uses them yet |
-| 3 | w1.404-stair-and-void **or** w1.358-named-spaces | a landing or hall the AI calls a stair is floor again: 5 to 7% of the floor on five known houses, by the branch's own page. Two rules for one fault: one is taken. From 358 also the line that says how many m2 are set aside | that it is said: W1.461, in work. That it is counted: W1.462, by the rule of 404, after the tester's score |
+| 3 | w1.404-stair-and-void | a landing or hall the AI calls a stair is floor again: 5 to 7% of the floor on five known houses, by the branch's own page | next, W1.462 |
 | 4 | w1.446-schedule-sheets | code finds the door and window schedules | unfinished, one known fault |
 | 5 | w1.447-outside-doors | one set of outside doors | no clash with `main` |
 | 6 | w1.421-floors-over, w1.353-storeys-laid | an attic, and any upper floor, laid over the floor below | unfinished |
@@ -48,7 +47,9 @@ the last piece of **w1.413-wall-chain** (a curved wall stops at an opening), and
 | bim-w1.276, w1.350-scale-answer | `main` |
 | bim-w1.282 | bim-w1.287-folder |
 | bim-w1.302 | bim-w1.304 |
-| w1.336-void-rooms | w1.431-joined |
+| w1.431-joined | `main` (W1.452, 30 Dec) |
+| w1.358-named-spaces | `main` says what a total leaves out (W1.461, 30 Dec); its other rule, that a space with a printed name is a room, is the other way to do W1.462 |
+| w1.336-void-rooms | `main` (W1.452) |
 | w1.363-outside-area, w1.406-openings-off | w1.435-outside-openings |
 | w1.438-outside-doors | w1.447-outside-doors |
 | bim-w1.254-finder | w1.254-door-finder, the same code; `main` holds the later finder |
@@ -63,3 +64,24 @@ the last piece of **w1.413-wall-chain** (a curved wall stops at an opening), and
 | bim-w1.237, bim-w1.262, docs-w1.261, manager-dec30, pages-w1.348, w1.353-second-brief, w1.355-on-main, w1.424-parking-rows, w1.442-table | no new code; pages or rows only, still to be read once for anything not on `main` |
 
 The rows from bim-w1.254-finder down were sorted by comparing lines of code only: a look is still owed before any of them is dropped.
+
+## The branches without "saved-" in their name
+
+Also not on `main`, looked at on 30 Dec by their file lists and commit words only: **a first guess, nobody has judged them**. Names start with `claude/`.
+
+| Branch | Last change | What it seems to hold | First guess |
+|---|---|---|---|
+| bim-w1.343 (PR 288) | 30 Dec | the ceiling cut, step 1 | comes in with row 2 above (W1.437) |
+| gates-w1.459 (PR 293) | 30 Dec | at most four measuring pieces open | open: Florin merges it |
+| regions-w1.420 | 30 Dec | closed spaces found fast | bring in: speed only |
+| pages-w1.439 | 30 Dec | ADR 0209: what counts as missing or wrong in a score | bring in, after a look: a page and a decision |
+| bim-w1.349 (PR 271), bim-w1.336 | 30 and 29 Dec | where one room stops and the next starts | covered by `main` (W1.452); no file of theirs is missing there |
+| bim-w1.340 (PR 272) | 29 Dec | the stair's opening off the floor above | covered by `main` (W1.452); only its decision record is not there, under that number |
+| bim-w1.314 | 29 Dec | a door laid at its tag where no door is drawn, always asked (ADR 0138) | not judged; may be in the later door work |
+| bim-w1.183 (PR 121) | 19 Dec | the first reader with a given outline (ADR 0103) | not judged; the reader's core, from before the rooms reading |
+| bim-reader | 16 Dec | door and window keys on clean sheets; a check on a real sheet | not judged; first reader |
+| proto-w1.220 | 22 Dec | the outside-wall prototype: walls, heights and openings of whole houses | not judged; the base of the outside walls' first numbers |
+| proto-w1.206c, -w1.209, -w1.210, -w1.213, -w1.215, -w1.217 | 22 Dec | earlier steps of the same prototype | each sits inside proto-w1.220 |
+| gates-w4.1-branch-cleanup | 26 Dec | a brief: how to delete a branch safely | not judged; one page |
+| mit-licence | 7 Dec | the MIT licence | covered: `main` is under MIT |
+| docs-w1.221 | 22 Dec | a review record only | nothing in it |
