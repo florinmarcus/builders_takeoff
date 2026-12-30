@@ -42,15 +42,15 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 |---|---|---|---|
 | 1 | W1.452 | Bring in the finished measurements, [branch by branch](saved-branches.md): rooms and stairs of the joined version first (`claude/saved-w1.431-joined`), then heights, windows and doors | rooms and stairs: PR 297, floor area [10.5% to 4.7% gross on 13 known houses](../architecture/results/fresh-measure.md#floor-area-30-dec); cut ceilings and window heights (W1.437): in work; the rest waits its turn |
 | | W1.462 | Landings and halls the AI calls a stair are counted again, or asked (rule of `claude/saved-w1.404-stair-and-void`) | next of the bringing in; its score is written down whatever it says |
-| | W1.463 | The stairs step joined to the single run; a stray sign inside a stair no longer stops a floor | in work; before Florin's trial, or the step stays out of the run |
-| | W1.468 | A floor whose stairs step fails is still listed, in doubt (P1141) | after W1.463 |
+| | W1.469 | At the first stop the run proposes the schedules it found (after W1.446) | not started |
+| | W1.468 | A floor whose stairs step fails is still listed, in doubt (P1141) | in work |
 | | W1.466 | Florin's eye as the judge: 38 rooms where our outline and the AI measure differ or agree, not knowing which is which, then one whole house | drawn by the tester; after Florin's trial. Then the reference is mended, all houses scored again, and a decision record says whose word ranks first |
 | | W1.467 | Sharper doubts, judged by two numbers together: of the wrong floor, how much is caught (98%, must not fall); of the right floor, how much is doubted (must fall). A doubt says why, and goes when something proves the size; one no longer asked stays in the draft as a note; no cut-off. Where the sheet itself prints stair or void, the total only says what it leaves out: "in doubt" is for the AI's label alone. P1137 belongs in it | after W1.466; starts from [the table of doubts](../architecture/results/fresh-measure.md#doubts-30-dec) |
 | | W1.464 | Each floor read twice inside the single run, and the two compared | not started |
 | 2 | W1.456 | The second measurement as a part of the product: one written way of working, one shape for its result, the comparing | not started |
 | 3 | W1.457 | All known houses measured again on that one version, both ways; net and gross | after 1 and 2 |
 | 4 | W1.458 | The prototype middle (`proto/w1232/`, `proto/w1272/`) turned into product code, no number changed | after 3 |
-| 5 | W1.451 | [The single run](../architecture/design/run.md) with its three human gates | on `main` since 30 Dec; [two real houses went through](../architecture/results/first-real-run.md); still to come: the stairs step (W1.463), the second reading of a floor (W1.464) |
+| 5 | W1.451 | [The single run](../architecture/design/run.md) with its three human gates | on `main` since 30 Dec; [two real houses went through](../architecture/results/first-real-run.md); still to come: the second reading of a floor (W1.464) |
 | 6 | W1.453 | Four houses nobody has opened, public drawings only; marks fixed before | after 5 |
 | 7 | W1.454 | The timed test: an estimator checks our draft on two houses and measures two by hand on screen, then swaps. Keep this way at half the time or less on three of four, with no more unflagged error | after 6; Florin finds the estimator |
 

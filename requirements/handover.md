@@ -28,22 +28,21 @@ flowchart LR
 
 ## Open on GitHub
 
-`main` was at `fb8de419` when this was written; trust GitHub, not this table.
+`main` was at `8286a86e` when this was written; trust GitHub, not this table.
 
 | PR or branch | What | State |
 |---|---|---|
-| 300, `claude/bim-w1.463` | the stairs step in the run | the last piece before Florin's trial |
-| 299, `claude/docs-night-30-dec` | these pages | after 300 |
+| 299, `claude/docs-night-30-dec` | these pages | after the first run of both houses |
 | 301, `claude/bim-w1.437` | ceilings cut by their lines, window heights; nothing on the list uses them yet | ready; after the first run of both houses |
 | `claude/bim-w1.462` | landings and halls taken for a stair are counted, and asked | in work |
 | `claude/bim-w1.446` | code finds the door and window schedules | in work |
-| `claude/bim-w1.468` | a floor whose stairs step fails is listed all the same | starts after 300 |
+| `claude/bim-w1.468` | a floor whose stairs step fails is listed all the same | in work |
 | 293, `claude/gates-w1.459` | at most four measuring pieces open | **Florin merges it**, a gate file |
 | 121, 271, 272, 288 | older work | nothing is closed before Florin has looked: [saved branches](saved-branches.md) |
 
 ## Next, in this order
 
-1. PR 300 on `main`. **Its merge commit is the safe place to go back to.**
+1. Done: the stairs step (PR 300). **Its merge, `8286a86e`, is the safe commit to go back to.**
 2. The trial session runs P-012, then P-011, once each on that commit. Nothing moves `main` until both are done.
 3. Then the ready pieces go in one at a time, until 05:00 UTC on 31 Dec: 299, 301, W1.468, W1.462, W1.446, W1.447. A piece that breaks the run is taken back by a PR.
 4. Both houses run once more on the last `main`, and P-011 waits at stop 1. **Florin tries the run on that commit**, and `main` stands still until the trial is over.
@@ -70,7 +69,7 @@ All in S3, under `takeoff/bt-cloud/` ([data map](../architecture/design/data-map
 | Tonight's readings and scores by house, the labels and, apart, their key | `backup-2026-12-30-night/tester/` |
 | The run folders of P-012 and P-011, and the note for Florin | `backup-2026-12-30-night/trial/` |
 
-The tester's folder is there and checked (30 Dec, 22:05 UTC; start with its README). The trial one waits for a word of Florin in that session: list it before you count on it. **No developer opens a `reference/`, `key/`, `log/` or `scores_SHUT_to_developers/` folder.**
+Both are there and were checked after the upload (30 Dec, 22:20 UTC); start with each README. The trial folder holds the first runs, not those on `8286a86e`. **No developer opens a `reference/`, `key/`, `log/` or `scores_SHUT_to_developers/` folder.**
 
 ## Rules to have in mind
 
@@ -89,4 +88,5 @@ The tester's folder is there and checked (30 Dec, 22:05 UTC; start with its READ
 - Say compromises early and openly. No guess told as a fact.
 - Every result carries its scope: which houses, how many, what was left out.
 - Decide the small things; ask about product, scope and anything that drops work.
+- The product owner keeps the one list of open tickets, sets their order, and closes a ticket only after checking it on `main`; the manager reports it done, with each mark's number (relayed by the product owner's session, 30 Dec).
 - For new kinds of S3 writes, deletes and merges outside this repo, a session needs Florin's own words.
