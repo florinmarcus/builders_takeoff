@@ -241,6 +241,46 @@ def test_a_tag_printed_over_a_side_does_not_open_the_ring():
     assert rules(read(s, a, {"A": [(2.4, 1.0)]})) == {("ring", ("A",))}
 
 
+def upright(s, *at, foot=1.0, head=2.4):
+    for x in at:
+        s.box(x - 0.008, foot, x + 0.008, head, 0)
+    return s
+
+
+def sides_of(s, left, right, foot=1.0, head=2.4):
+    got = ring(s.grey, s.row(head), s.row(foot), left / PX, right / PX, PX)
+    return got and tuple(round(c * PX, 1) for c in got)
+
+
+def test_the_frame_is_the_pair_as_wide_as_the_plan_says():
+    moulding = upright(Sheet().outline(2.1, 1.0, 3.3, 2.4), 1.88, 3.52)                     # the frame stands 0.1 m off its ticks
+    assert sides_of(moulding, 2, 3.2) == (2.1, 3.3)
+    assert abs(one(read(moulding, [window("A", 2, 3.2)], {"A": [(2.4, 1.0)]})).height - 1.4) < 0.02
+    cheek = upright(Sheet().outline(2.0, 1.0, 2.8, 2.4), 1.78, 3.02)
+    assert sides_of(cheek, 2, 2.8) == (2.0, 2.8)
+    assert sides_of(Sheet().outline(2.1, 1.0, 3.1, 2.4), 2, 3.2) == (2.1, 3.1)               # drawn 0.1 m narrower a side
+
+
+def test_a_frame_in_a_pale_band_is_one_opening():
+    """The band is 0.1 m wider a side and its top higher, the frame 0.1 m narrower: a side of each together is just as wide as the plan."""
+    s = Sheet().box(1.9, 0.9, 3.3, 2.5, 190).frame(2.1, 1.0, 3.1, 2.4)
+    assert sides_of(s, 2, 3.2) is not None
+    assert abs(one(read(s, [window("A", 2, 3.2)], {"A": [(2.4, 1.0)]})).height - 1.4) < 0.01
+
+
+def test_two_frames_that_overlap_are_asked_only_when_their_heights_differ():
+    alike = upright(Sheet(), 1.9, 2.05, 3.1, 3.25)
+    assert sides_of(alike, 2, 3.2) is not None
+    higher = upright(upright(Sheet(), 1.9, 3.1), 2.05, 3.25, head=2.7)
+    lower = upright(upright(Sheet(), 1.9, 3.1), 2.05, 3.25, foot=0.8)
+    assert sides_of(higher, 2, 3.2) is None and sides_of(lower, 2, 3.2) is None
+
+
+def test_no_pair_as_wide_as_the_plan_gives_no_frame():
+    assert sides_of(upright(Sheet(), 1.8, 3.4), 2, 3.2) is None                              # 0.4 m too wide
+    assert sides_of(upright(Sheet(), 2.0), 2, 3.2) is None
+
+
 def test_known_limit_a_band_round_the_hole_closes_too():
     """Both looks take the band's outer edge for the hole: no check sees it. It comes out assumed, with its question, 0.2 m too high."""
     s = Sheet().box(1.9, 1.0, 3.3, 2.5, 190).frame(2, 1.0, 3.2, 2.4)

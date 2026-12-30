@@ -5,6 +5,8 @@ architecture/design/heights-off-elevations.md). Pixels in, rows and columns out;
 """
 from __future__ import annotations
 
+from itertools import combinations
+
 import numpy as np
 from numpy.typing import NDArray
 
@@ -18,6 +20,8 @@ WHOLE = 0.95           # it runs over this part of the way from head to foot, a 
 TAG_M = 0.35           # a tag hides no more of it than this in one piece
 END_M = 0.03           # and it is there, with no gap, this near to each of them
 OUT_M = 0.35           # uprights are looked for this far outside and inside the ticks
+WIDTH_M = 0.2          # the frame is as wide as the plan's opening, within this: 0.1 m a side
+ONE_M = 0.025          # uprights nearer than this are one; heads or feet farther apart than this are two
 
 
 def level_lines(grey: Grey, left: float, right: float) -> tuple[float, ...]:
@@ -37,8 +41,10 @@ def level_lines(grey: Grey, left: float, right: float) -> tuple[float, ...]:
 
 
 def ring(grey: Grey, head: float, foot: float, left: float, right: float, m_per_px: float) -> tuple[float, float] | None:
-    """The columns of the two uprights, one near each tick, that run from the head line to the foot line with no gap but
-    one a printed tag can make; None: they do not, so the two lines do not close round a hole."""
+    """The columns of the frame's two sides: of the uprights near each tick that run from the head line to the foot line, with no gap but
+    one a printed tag can make, of the pairs as wide as the plan's
+    opening the one nearest the ticks. None: there is none; or two frames stand there side by side, overlapping, with another head or
+    foot. An outline inside another is one opening: a frame and the band round it."""
     top, end = round(head) + 1, round(foot) - 1
     out, tail = OUT_M / m_per_px, max(1, round(END_M / m_per_px))
     if end - top < 2 * tail:
@@ -50,13 +56,39 @@ def ring(grey: Grey, head: float, foot: float, left: float, right: float, m_per_
     for c in np.flatnonzero(good):
         good[c] = _whole(edge[:, c], TAG_M / m_per_px)
     middle = (left + right) / 2
-    sides = []
-    for tick, inside in ((left, 1), (right, -1)):
-        cols = [int(c) for c in np.flatnonzero(good) if abs(c - tick) <= out and (middle - c) * inside > 0]
-        if not cols:
+    near = [[c for c in _uprights(good, ONE_M / m_per_px) if abs(c - tick) <= out and (middle - c) * inside > 0] for tick, inside in ((left, 1), (right, -1))]
+    fit = [(a, b) for a in near[0] for b in near[1] if abs(b - a - (right - left)) * m_per_px <= WIDTH_M]
+    one = ONE_M / m_per_px
+    rings = [(a, b, top_a, end_a) for a, b in fit for (top_a, end_a), (top_b, end_b) in [(_ends(grey, a, head, foot, one), _ends(grey, b, head, foot, one))]
+             if abs(top_a - top_b) <= one and abs(end_a - end_b) <= one]
+    for (a, b, top, end), (c, d, up, down) in combinations(rings, 2):
+        nested = (a - c) * (b - d) <= 0
+        if not nested and (abs(top - up) > one or abs(end - down) > one):
             return None
-        sides.append(min(cols) if inside > 0 else max(cols))
-    return float(sides[0]), float(sides[1])
+    return min(fit, key=lambda p: max(abs(p[0] - left), abs(p[1] - right)), default=None)
+
+
+def _ends(grey: Grey, col: float, head: float, foot: float, one: float) -> tuple[int, int]:
+    """Where an upright that runs from head to foot really ends, above and below."""
+    lo, hi = max(1, round(col) - 2), min(grey.shape[1] - 1, round(col) + 3)
+    there = (np.abs(grey[:, lo + 1:hi + 1] - grey[:, lo - 1:hi - 1]) >= UPRIGHT).any(1)
+    top, end = round(head) + 1, round(foot) - 1
+    while top > 0 and there[max(0, top - round(one)):top].any():
+        top -= 1
+    while end < len(there) and there[end:end + round(one)].any():
+        end += 1
+    return top, end
+
+
+def _uprights(good: NDArray[np.bool_], one: float) -> list[float]:
+    """The middles of the runs of columns that hold: a drawn line has two edges, so a run is one line."""
+    runs: list[list[int]] = []
+    for c in np.flatnonzero(good).tolist():
+        if runs and c - runs[-1][-1] <= one:
+            runs[-1].append(c)
+        else:
+            runs.append([c])
+    return [(r[0] + r[-1]) / 2 for r in runs]
 
 
 def _whole(there: NDArray[np.bool_], tag: float) -> bool:

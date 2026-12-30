@@ -27,7 +27,8 @@ flowchart LR
 <a id="ring"></a>
 ## The sign of the hole
 
-A frame's two sides run the whole way from its head to its foot. A sill or a lintel does not end where they end. So code looks for one upright on each side that runs from the named head to the named foot (`ring`). One gap of up to 0.35 m is let through, for a tag printed over the frame. None: the opening is asked.
+A frame's two sides run the whole way from its head to its foot. A sill or a lintel does not end where they end. So code looks for one upright on each side that runs from the named head to the named foot (`ring`). One gap of up to 0.35 m is let through, for a tag printed over the frame.
+Several may stand there: a moulding, a dormer's cheek. The frame is a pair whose width is within 0.2 m of the plan's opening; of several, the one nearest its place. No such pair: the opening is asked. So it is where two frames overlap side by side and have another head or foot, by more than 25 mm. An outline inside another is one opening: a frame and the band round it.
 
 **What it cannot see:** a band round the hole closes with uprights of its own, and so does a lintel drawn just as wide as the frame.
 
@@ -67,6 +68,7 @@ Each row has a test in `tests/test_bim_opening_heights.py`, but the wall that no
 |---|---|---|
 | two looks agree | 25 mm at head and at foot | the mark itself |
 | a frame stands at its ticks | 0.2 m a side | on one house the frame seen is up to 0.1 m narrower a side than the plan's jambs, and up to 90 mm off its place |
+| the frame among several uprights | its width within 0.2 m of the plan's | the same 0.1 m a side; on two houses 7 frames had a moulding or a cheek outside them |
 | one strip for two openings | 0.12 m a side | windows over each other are not drawn quite alike |
 | a level carried | two distances, 25 mm each | [ADR 0206](../../decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md) |
 | a door's foot by the floor line | not over 0.1 m above it, nor 0.3 m under it | further off it is another line, or another floor |
@@ -91,7 +93,7 @@ The step may not rest on a number given by hand: what code cannot find is asked.
 | the ground line | **no** | the lowest long line; a sloping ground has no single one | openings low on the wall asked |
 | which side of the house the elevation shows | **no** | step 2 below | the whole drawing asked |
 | the shift along the wall | **no** | from the frames, once the side is known: `_only_here` already tells whether they fit one place only | the whole drawing asked |
-| how two storeys' plans lie over each other | **no**: `sheet_fit.py` lines up two sheets of one floor, by grid letters or room numbers, not two floors | on F-005 the floors lay up to 0.5 m apart, so one shift for all is not enough | each storey fits by itself, or is asked |
+| how two storeys' plans lie over each other | **yes, not joined up here yet** | `shift_down` in `bim/joblist/places.py`, from the corners of the outside walls | on F-005 the two floors lie up to 0.5 m apart, most likely because each has its own place on its own sheet; where it finds none, asked |
 
 So the step cannot run without a person yet: the side and the shift come first.
 
