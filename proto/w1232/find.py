@@ -114,24 +114,32 @@ def tiles(plan: Path, box, tags, dest: Path, prefix="plan", drawings=(), shades=
     areas filled so the drawing shows through; `places`: ids in a yellow box."""
     page = pymupdf.open(plan)[0]
     un = page.derotation_matrix
+    # one shape for all that is drawn together (W1.387): each time a page is written to, the whole of it is read through first
+    filled = page.new_shape()
     for pts, colour in shades:
-        page.draw_polyline([pymupdf.Point(p[0] / MM, p[1] / MM) * un for p in pts], color=colour, fill=colour, width=0.4,
-                           fill_opacity=0.3, closePath=True)
-    for (x, y), t in [*tags, *places]:
-        p = pymupdf.Point(x / MM, y / MM)
-        page.draw_rect(pymupdf.Rect(p.x - 2, p.y - 9, p.x + 6.5 * len(t), p.y + 3) * un, color=(0.6, 0, 0.6),
-                       fill=(1, 0.95, 0.2) if ((x, y), t) in places else (1, 1, 1), width=0.6)
-        page.insert_text(p * un, t, fontsize=9, color=(0.6, 0, 0.6), rotate=page.rotation, fontname="hebo")
+        filled.draw_polyline([pymupdf.Point(p[0] / MM, p[1] / MM) * un for p in pts])
+        filled.finish(color=colour, fill=colour, width=0.4, fill_opacity=0.3, closePath=True)
+    filled.commit()
+    for (x, y), t in [*tags, *places]:                        # one each: a shape writes its words over all its boxes, and two ids may overlap
+        p, tag = pymupdf.Point(x / MM, y / MM), page.new_shape()
+        tag.draw_rect(pymupdf.Rect(p.x - 2, p.y - 9, p.x + 6.5 * len(t), p.y + 3) * un)
+        tag.finish(color=(0.6, 0, 0.6), fill=(1, 0.95, 0.2) if ((x, y), t) in places else (1, 1, 1), width=0.6)
+        tag.insert_text(p * un, t, fontsize=9, color=(0.6, 0, 0.6), rotate=page.rotation, fontname="hebo")
+        tag.commit()
+    lined = page.new_shape()
     for pts, colour in drawings:
-        page.draw_polyline([pymupdf.Point(p[0] / MM, p[1] / MM) * un for p in pts], color=colour, width=1.2)
+        lined.draw_polyline([pymupdf.Point(p[0] / MM, p[1] / MM) * un for p in pts])
+        lined.finish(color=colour, width=1.2, closePath=False)
+    lined.commit()
     x0, y0, x1, y1 = box
+    sheet = page.get_displaylist()                            # W1.387: read once, not again for every picture
     r, y = 0, y0
     while y < y1 - 10:
         c, x = 0, x0
         while x < x1 - 10:
             z = PX_MM * MM
-            pm = page.get_pixmap(matrix=pymupdf.Matrix(z, z), clip=pymupdf.Rect(
-                x / MM, y / MM, (x + TILE[0]) / MM, (y + TILE[1]) / MM))
+            pm = sheet.get_pixmap(matrix=pymupdf.Matrix(z, z), clip=pymupdf.Rect(
+                x / MM, y / MM, (x + TILE[0]) / MM, (y + TILE[1]) / MM), alpha=False)
             pg = pymupdf.open().new_page(width=pm.width + 60, height=pm.height + 24)
             pg.insert_image(pymupdf.Rect(60, 24, 60 + pm.width, 24 + pm.height), pixmap=pm)
             for g in range(math.ceil(x / 10), math.floor((x + TILE[0]) / 10) + 1):
