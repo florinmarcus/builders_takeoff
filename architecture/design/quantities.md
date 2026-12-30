@@ -101,7 +101,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 <a id="roof-space"></a>
 
 **Walls to the roof space** (W1.400, [ADR 0189](../../decisions/0189-a-floor-that-may-stand-in-the-roof-is-asked-about.md)). Under a sloping roof the rooms often stop at a wall with the roof space behind it. The reading calls it outside, and so do we: the BIM model has no other word yet.
-No sign on the wall itself parts it from a real outside wall that stands in from the one below, so the **floor** is asked about, once (`held._roof_behind`). No number moves. Which wall it is comes later (W1.408).
+No sign on the wall itself parts it from a real outside wall that stands in from the one below, so the **floor** is asked about, once (`held._roof_behind`). No number moves. Which wall it is comes later: [designed, not built](roof-space.md) (W1.408).
 
 ```mermaid
 flowchart LR
