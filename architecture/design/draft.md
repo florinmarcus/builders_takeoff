@@ -66,7 +66,7 @@ Where our quantities differ from NRM 2 (small holes, doorways, splitting by heig
 | Description, storey | the item in our words, and the room, size or thickness |
 | Quantity, unit | the list's, unrounded in the cell, shown to two decimals |
 | How it was measured | the list's `how`, as one sentence. Where the list names a question written for the job by its own number, the draft says its own: Q7 |
-| Sheet and page | each source once; one read by eye says what was seen |
+| Sheet and page | each source once; one read by eye says what was seen, and one [read by code](quantities.md#from-the-heights-step) says which printed number it is (W1.376) |
 | How far to trust it | below |
 | What is in doubt | each question that may change the number, by number and in few words: "Q4: the ceiling is taken as flat."; then those that only name the line, marked so. Cases of one kind say their beginning once: "a door to check: two tags; no swing". A total says its own, and by number alone what reaches it from its lines |
 
@@ -87,7 +87,7 @@ flowchart LR
 **"The number is our best reading, and at least one open question may change it. Look at those questions before you use it."** It does not say that the number is wrong, nor by how much. A line whose number may be wrong
 never says "No doubt found".
 
-**Proposed, not built (P491): an assumption the whole house shares.** Two questions are of that kind: is each ceiling flat, and do the inside walls stop at the ceiling. (A wall with a height read on one side only is not of that kind: it is a case of its own, Q6.1, on its own lines, W1.364. Nor is a printed height with a drop or slope seen: each of its lines says the height, W1.366; nor a wall taken up to a taller door printed in it: one question a storey, with the doors in its words, W1.380; nor one beside two ceiling heights or a slope: its line says "at least this high", W1.399.) Nothing on the plan speaks against the number; one yes from the estimator
+**Proposed, not built (P491): an assumption the whole house shares.** Two questions are of that kind: is each ceiling flat, and do the inside walls stop at the ceiling. (A wall with a height read on one side only is not of that kind: it is a case of its own, Q6.1, on its own lines, W1.364. Nor is a printed height with a drop or slope seen: each of its lines says the height, W1.366; nor a wall taken up to a taller door printed in it: one question a storey, with the doors in its words, W1.380; nor one beside two ceiling heights or a slope: its line says "at least this high", W1.399; nor a height the heights step assumed: its question names the rooms, W1.378.) Nothing on the plan speaks against the number; one yes from the estimator
 clears them all. Today such a line says "In doubt", like a door that may not be there.
 
 | Lines of 40 houses drawn at random | |

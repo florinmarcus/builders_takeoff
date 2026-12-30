@@ -337,6 +337,15 @@ def test_an_assumed_height_comes_in_as_assumed_with_one_question():
     assert [k for k, _ in said(held, *STEP, "level")] == ["height_none"]
 
 
+@pytest.mark.parametrize("garage, sure, area", [(2.7, 2.4, 26.04), (2.4, 2.7, 27.27)])      # 10.1 m at the sure height; the 6.0 m by the garage up to 2.7 either way
+def test_a_wall_between_an_assumed_height_and_a_sure_one_goes_up_to_the_higher_and_carries_both_questions(garage, sure, area):
+    held = one(ground(heights=[h(sure, "Kitchen", "Dining Room", "Utility")], **guess(garage, "Garage")))
+    x, (two,) = get(li.lines(held), G, li.WALL_GROSS), [y for y in held.doubts if y.kind == "wall_two"]
+    asked, (wall,) = next(y for y in held.doubts if y.kind == "height_none"), two.about
+    assert x.quantity == pytest.approx(area) and held.model.walls[wall].height.number == 2.7 and wall in asked.about
+    assert x.basis is Basis.ASSUMED and any(FROM in q for q in x.questions) and two.text in x.questions
+
+
 def test_a_line_on_an_assumed_height_says_a_drop_is_seen_only_where_one_is():
     held = one(ground(**guess(2.4, "Garage")))
     x = get(li.lines(held), G, li.ROOM_WALLS, "Garage")
