@@ -102,7 +102,7 @@ def left_out(h: Held) -> list[NotMeasured]:
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [
         NotMeasured(li.DOORWAY, st, "The width of no door on this storey was read.", "The door schedule and the plan.") for st in bare] + [
-        NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": " + ("these rooms do not give one height and a flat ceiling, or a door is printed higher than the storey." if part else "no height was read for these rooms."), SECTIONS) for (st, part), of in wait.items()] + [
+        NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": " + ("no flat ceiling height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey." if part else "no height was read for these rooms."), SECTIONS) for (st, part), of in wait.items()] + [
         NotMeasured("Outside walls, area less their openings", st, f"It waits for the size of {names}.", "The door and window schedules.") for st, names in late.items()]
 
 

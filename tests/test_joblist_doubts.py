@@ -82,7 +82,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level gnxy+h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect - height_lost +h height_parts +h height_unsure hgnxy height_two hgnxy height_none hgnxy level_unsure xy two_heights - two_levels -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgnxy
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergnxy+fcsh unfilled +fc no_ring erxy open_end wegnshxy not_new fcshwergndxy wall_head gn wall_wait gn wall_side gn wall_door gn outside_top xy outside_wait xy outside_windows y inside_wall_lost fcsh+wgn
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergnxy+fcsh unfilled +fc no_ring erxy open_end wegnshxy not_new fcshwergndxy wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn outside_top xy outside_wait xy outside_windows y inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+erxy wall_out fcsh reader fcshwergndxy door iosnhdy schedule iosnhdy way snhy no_width iosnhdy inside_door_lost snh+id outside_door_lost snh+oy door_lost snh+iody door_out snh lift_door snh
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergndxy second fcshiowergndxy only_second fcshiowergndxy looked fcshiowergndxy"""
