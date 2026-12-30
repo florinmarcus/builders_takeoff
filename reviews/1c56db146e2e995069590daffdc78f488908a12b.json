@@ -1,0 +1,76 @@
+{
+  "tree": "1c56db146e2e995069590daffdc78f488908a12b",
+  "head": "ed2e34401efb14e351de87311d547caf6f37c1dd",
+  "base": "2c4167a6db7d8e96aee57379104ec686f1d93613",
+  "branch": "claude/gates-w1.449",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T09:21:57Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.449.md",
+    "requirements/briefs/W1.448.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "The sync gate, run by both the push check and CI, still reads file names without -z, so it fails open on the quoted names W1.449 is meant to fix. `picture_problems` uses `ls-tree -r --name-only ... splitlines()`: a picture such as `architecture/img/plan \u2013 a.png` comes back with a trailing quote, its suffix is `.png\"`, and no source hash is asked for. `drift_problems` uses `diff --name-only` and `diff-tree --name-only` the same way: a changed code file with a dash or accent starts with `\"`, matches no flow-map row, and passes with no doc change. The brief puts how gates.py reads file names in the push check and CI in scope.",
+      "fix": "Add `-z` and split on `\\0`, dropping empty entries, in `picture_problems` (the ls-tree) and `drift_problems` (both the `diff` and the `diff-tree`). Do the same for the `diff --name-only ... .split()` in `wants_gate_suite`. In tests/test_gates.py, add cases with the `ODD` name: a picture under architecture/img/ with no .src.sha256 is refused, and a mapped code file changed with no flow doc is refused."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "The sync gate, run by both the push check and CI, still reads file names without -z, so it fails open on the quoted names W1.449 is meant to fix. `picture_problems` uses `ls-tree -r --name-only ... splitlines()`: a picture such as `architecture/img/plan \u2013 a.png` comes back with a trailing quote, its suffix is `.png\"`, and no source hash is asked for. `drift_problems` uses `diff --name-only` and `diff-tree --name-only` the same way: a changed code file with a dash or accent starts with `\"`, matches no flow-map row, and passes with no doc change. The brief puts how gates.py reads file names in the push check and CI in scope.",
+          "fix": "Add `-z` and split on `\\0`, dropping empty entries, in `picture_problems` (the ls-tree) and `drift_problems` (both the `diff` and the `diff-tree`). Do the same for the `diff --name-only ... .split()` in `wants_gate_suite`. In tests/test_gates.py, add cases with the `ODD` name: a picture under architecture/img/ with no .src.sha256 is refused, and a mapped code file changed with no flow doc is refused."
+        }
+      ],
+      "seconds": 46.2,
+      "tokens": {
+        "input": 226180,
+        "output": 6588
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md",
+        "requirements/briefs/W1.448.md",
+        "requirements/briefs/W1.449.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.4,
+      "tokens": {
+        "input": 126428,
+        "output": 3556
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 71.6,
+  "tokens": {
+    "input": 352608,
+    "output": 10144
+  }
+}

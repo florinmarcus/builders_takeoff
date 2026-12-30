@@ -77,7 +77,7 @@ flowchart TD
         can -- "no" --> no["say why no score can change,<br/>or show the output is identical"]
     end
     subgraph p["PUSH: the gates"]
-        cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority,<br/>pages opened,<br/>principles in the brief"} --> pu{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
+        cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority,<br/>pages opened,<br/>principles in the brief"} --> pu{"git push gate:<br/>push alone in its call,<br/>HEAD only,<br/>commit checks,<br/>sync: pictures, docs"}
         pu --> wt["worktree at HEAD:<br/>pytest 1200 s,<br/>parallel (xdist);<br/>gate tests only if<br/>a gate file changed"]
         wt --> rv{"review gate: tools/review.py<br/>claude -p, 240 s<br/>ship?"}
         rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["PR; CI: gates.py ci<br/>same checks + record"]
@@ -102,8 +102,7 @@ flowchart TD
     no --> cm
     ci -- report --> fr
     ru -- "fix now: developer,<br/>once" --> c
-    rv -- "fix first, once" --> c
-    rv -- "fix first, twice in a row:<br/>branch refused" --> b
+    rv -- "fix first: a wrong number,<br/>lost data, a leak or a crash" --> c
     ok -- "no: back" --> c
     ok -- "a fix now still open:<br/>stop, new brief" --> b
     ok -- "not evaluated yet:<br/>manager arranges it" --> ev
@@ -176,7 +175,7 @@ to it by count, so it cannot go round for ever.
 - **It ends**: the manager rules on each finding: fix now, park, or reject with a reason. The developer fixes once. The
   ordinary push review and the manager check the fix. There is no second fresh review. A "fix now" still open after
   that: stop, and a new brief.
-- The push review stays as it is: automatic, reads only, two "fix first" in a row stop the branch.
+- The push review is automatic and reads only. It stops a change only for a wrong number, lost data, a leak or a crash; the rest are remarks on a list, which the manager reads before a merge ([gates](gates.md#the-gates)).
 
 ## The gates
 

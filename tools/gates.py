@@ -23,7 +23,7 @@ What blocks (exit 2, reason on stderr):
               or merge in the same call would go out unreviewed (309bc5a). It is judged in the checkout it runs
               in, a helper agent's worktree too (W4.3). Also any other change of folder or repo with a push;
               anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
-              force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
+              force); any pushed commit failing the commit checks;
               the sync gate (also in CI, sync_problems): a picture in architecture/img/ whose .src.sha256 is
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
@@ -34,6 +34,9 @@ What blocks (exit 2, reason on stderr):
               that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
+  saved       claude/saved-* (W1.448, ADR 0210): unfinished work goes up with the commit checks (firm files, secrets,
+              gate files, records) and the firm take-off scan, but no tests and no review. It never reaches main: the
+              merge gate refuses it and its CI is always red. A new branch cut from it is reviewed in full.
   layers      (push gate and CI, layer_problems; W1.178, lists in tools/layers.json): bim/reader/core/ importing
               finders, habits, expert or labels; finders importing habits; a habit importing another habit; a
               commit changing core without a line 'Core change: <reason>', or changing core and habits together;
@@ -126,6 +129,7 @@ OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
 GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
 RECORDS = "reviews/"
 GATES_BRANCH = "claude/gates-"
+SAVED_BRANCH = "claude/saved-"                          # kept safe, not reviewed, never into main (ADR 0210; tools/review.py too)
 SECRET_RES = [
     re.compile(r"AKIA[0-9A-Z]{16}"),                                   # AWS access key id
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -176,6 +180,10 @@ def is_gate_path(path: str) -> bool:
 
 def is_gates_branch(branch: str) -> bool:
     return branch.startswith(GATES_BRANCH)
+
+
+def is_saved_branch(branch: str) -> bool:
+    return branch.startswith(SAVED_BRANCH)
 
 
 def message_ok(msg: str) -> str | None:
@@ -229,6 +237,18 @@ def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | N
     return r.stdout
 
 
+def name_status(*args: str) -> list[tuple[str, str]]:
+    """(status, path) of each file in this git diff, by its real name. Without -z git puts a name with a dash or an
+    accent in quotes and escapes, so "plan \u2013 a.pdf" ended in '.pdf"' and passed as no drawing (W1.449)."""
+    parts = _git(args[0], "--no-renames", "--name-status", "-z", *args[1:]).split("\0")
+    return list(zip(parts[0::2], parts[1::2]))
+
+
+def names(*args: str, **kw) -> list[str]:
+    """The paths a git command lists, by their real names: -z for the reason in name_status. args[0] is the command."""
+    return [p for p in _git(args[0], "-z", *args[1:], **kw).split("\0") if p]
+
+
 @contextmanager
 def judging(top: Path):
     """Inside it every check reads the checkout `top` (W4.3): ROOT is the checkout being judged, not always the one this
@@ -278,12 +298,13 @@ def item_id(branch: str) -> str | None:
 def changed_files(staged_only: bool) -> list[tuple[str, str]]:
     """(status, path). In the hook, 'git add' may run in the same command, so check every changed or untracked file."""
     if staged_only:
-        out = _git("diff", "--cached", "--name-status", "--no-renames")
-        return [(ln.split("\t", 1)[0][0], ln.split("\t", 1)[1]) for ln in out.splitlines() if "\t" in ln]
+        return [(st[0], p) for st, p in name_status("diff", "--cached")]
     files = []
-    for line in _git("status", "--porcelain", "-uall", "--no-renames").splitlines():
+    for line in _git("status", "--porcelain", "-z", "-uall", "--no-renames").split("\0"):
+        if not line:
+            continue
         st = line[:2]
-        files.append(("D" if "D" in st else "A" if st in ("??", "A ", "AM") else "M", line[3:].strip('"')))
+        files.append(("D" if "D" in st else "A" if st in ("??", "A ", "AM") else "M", line[3:]))
     return files
 
 
@@ -820,31 +841,14 @@ def push_args_problem(args: list[str], branch: str) -> str | None:
 
 
 def records_in(commit: str) -> list[dict]:
-    names = [ln for ln in _git("ls-tree", "--name-only", commit, RECORDS).splitlines() if ln.endswith(".json")]
+    records = [p for p in names("ls-tree", "--name-only", commit, RECORDS) if p.endswith(".json")]
     out = []
-    for nm in names:
+    for nm in records:
         try:
             out.append(json.loads(_git("show", f"{commit}:{nm}")))
         except json.JSONDecodeError:
             continue
     return out
-
-
-def cap_problem(branch: str) -> str | None:
-    """Two 'fix first' verdicts in a row on this branch refuse the next push (main takes no pushes at all)."""
-    recs = sorted((r for r in records_in("HEAD") if r.get("branch") == branch and r.get("verdict") != "skipped"),
-                  key=lambda r: r.get("created", ""))
-    tail = []
-    for r in reversed(recs):
-        if r.get("verdict") != "fix first":
-            break
-        tail.append(r)
-    if len(tail) >= 2:
-        detail = "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}"
-                           for r in reversed(tail[:2]) for f in r.get("findings", []))
-        return (f"BLOCKED: review failed twice on {branch}. Stop and report both sets of findings to the manager; "
-                f"the work goes on only in a new branch under a new brief.\n{detail}")
-    return None
 
 
 def commit_problems(c: str, branch: str) -> list[str]:
@@ -856,8 +860,7 @@ def commit_problems(c: str, branch: str) -> list[str]:
     if (r := message_ok(msg)):
         probs.append(f"{short}: {r}")
     base = parents[0] if parents else "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-    rows = [ln.split("\t", 1) for ln in _git("diff-tree", "-r", "--no-renames", "--name-status", base, c).splitlines()
-            if "\t" in ln]
+    rows = name_status("diff-tree", "-r", base, c)
     paths = [p for _, p in rows]
     record_commit = bool(paths) and all(p.startswith(RECORDS) for p in paths)
     if msg.startswith("Review: ") and not record_commit:
@@ -894,6 +897,14 @@ def parking_judged(text: str, parents: list[str]) -> bool:
 
 
 def range_problems(commits: list[str], branch: str) -> list[str]:
+    """Every check on a push or a CI range: the commits, and the briefs they name."""
+    problems = commits_problems(commits, branch)
+    if branch != "main":                                # a pull request's own CI judged its commits (as W1.157)
+        problems += brief_problems(commits)
+    return problems
+
+
+def commits_problems(commits: list[str], branch: str) -> list[str]:
     """The commit checks on every commit in a push or a CI range. A gate-file change off a claude/gates-* branch
     passes only as a merge of origin/main that adds no gate change (main_merge), or, on main, as a commit a pull
     request merge brought in (pr_brought; W1.157). The push gate and CI both call this, so they always agree."""
@@ -911,8 +922,6 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
             if not (main_merge(c) or (branch == "main" and pr_brought(c, first_parent))):
                 problems += [p + " (gate files change only on a claude/gates-* branch, and reach main only by "
                              "its pull request)" for p in probs]
-    if branch != "main":                                # a pull request's own CI judged its commits (as W1.157)
-        problems += brief_problems(commits)
     return problems
 
 
@@ -967,9 +976,9 @@ def grandfathered(brief: str) -> bool:
 
 def brief_of(item: str, ref: str) -> str | None:
     """review.brief_path, but in a commit (ref), or in the index (ref "")."""
-    names = (_git("ls-tree", "--name-only", ref, BRIEFS) if ref else _git("ls-files", BRIEFS)).splitlines()
+    briefs = names("ls-tree", "--name-only", ref, BRIEFS) if ref else names("ls-files", BRIEFS)
     exact = f"{BRIEFS}{item}.md"
-    return exact if exact in names else next((n for n in sorted(names) if item in Path(n).stem.split("-")), None)
+    return exact if exact in briefs else next((n for n in sorted(briefs) if item in Path(n).stem.split("-")), None)
 
 
 def brief_problem(subject: str, paths: list[str], ref: str) -> str | None:
@@ -1082,7 +1091,7 @@ def wants_gate_suite(base: str) -> bool:
     if base == review.EMPTY_TREE:
         return True
     try:
-        changed = _git("diff", "--name-only", f"{base}..HEAD", check=True).split()
+        changed = names("diff", "--name-only", f"{base}..HEAD", check=True)
     except (RuntimeError, OSError, subprocess.TimeoutExpired):
         return True
     return not changed or touches_gate(changed)
@@ -1197,7 +1206,9 @@ def load_cached(tree: str, base: str, models: list[str]) -> dict | None:
 
 
 def findings_text(rec: dict) -> str:
-    return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in rec.get("findings", []))
+    """What stops the change. Remarks are left out: they stay in the record (`python tools/review.py --remarks`)."""
+    fs = [f for f in rec.get("findings", []) if f.get("kind") != "remark"]
+    return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in fs)
 
 
 # ---------- sync gate (W1.12, ADR 0005 s4): plain code, no renderer ----------
@@ -1241,7 +1252,7 @@ def picture_problems(head: str) -> list[str]:
     """Each picture in architecture/img/ has <name>.src.sha256: '<sha256>  <diagram source path>', and the hash
     matches the source at head. Hashes only: the gate never renders."""
     import hashlib
-    files = _git("ls-tree", "-r", "--name-only", head, IMG_DIR, check=True).splitlines()
+    files = names("ls-tree", "-r", "--name-only", head, IMG_DIR, check=True)
     have = set(files)
     probs = []
     for f in files:
@@ -1273,7 +1284,7 @@ def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str],
         return [], []
     probs = [f"{FLOW_MAP}: {d} (row {p}) is not in the commit" for p, d in rows if _blob(head, d) is None]
     mb = base if base == EMPTY_TREE else (_git("merge-base", base, head).strip() or base)   # a PR base moves on
-    changed = set(_git("diff", "--name-only", "--no-renames", mb, head, check=True).splitlines())
+    changed = set(names("diff", "--name-only", "--no-renames", mb, head, check=True))
     missing = {p: ds for p in sorted(changed) if (ds := docs_for(p, rows)) and not changed.intersection(ds)}
     waivers = []
     for c in commits:
@@ -1281,8 +1292,8 @@ def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str],
         if not m or not missing:
             continue
         parents = _git("log", "-1", "--format=%P", c, check=True).split()
-        touched = set(_git("diff-tree", "-r", "--no-renames", "--name-only", "--no-commit-id",
-                           parents[0] if parents else EMPTY_TREE, c, check=True).splitlines())
+        touched = set(names("diff-tree", "-r", "--no-renames", "--name-only", "--no-commit-id",
+                            parents[0] if parents else EMPTY_TREE, c, check=True))
         for p in sorted(touched.intersection(missing)):
             waivers.append(f"{c[:9]} {p}: {m.group(0)}")
             del missing[p]
@@ -1379,7 +1390,7 @@ def import_problems(head: str) -> list[str]:
     probs: list[str] = []
     for key in ("core", "finders", "habits"):
         root = lay[key]["path"]
-        files = [f for f in _git("ls-tree", "-r", "--name-only", head, "--", root).splitlines() if f.endswith(".py")]
+        files = [f for f in names("ls-tree", "-r", "--name-only", head, "--", root) if f.endswith(".py")]
         for f in files:
             try:
                 mods = imported_modules(f, _git("show", f"{head}:{f}"))
@@ -1403,8 +1414,7 @@ def own_changes(c: str) -> list[tuple[str, str]]:
     parent's: what a merge brings from one side was judged on that side (main's PR, or this branch's commit)."""
     parents = _git("log", "-1", "--format=%P", c).split()
     base = parents[0] if parents else EMPTY_TREE
-    rows = [tuple(ln.split("\t", 1)) for ln in
-            _git("diff-tree", "-r", "--no-renames", "--name-status", base, c).splitlines() if "\t" in ln]
+    rows = name_status("diff-tree", "-r", base, c)
     if len(parents) < 2:
         return rows
     blob = lambda rev, p: _git("rev-parse", "-q", "--verify", f"{rev}:{p}").strip()
@@ -1450,7 +1460,7 @@ def layer_problems(commits: list[str], head: str) -> list[str]:
                                  f"'Core change: <reason>' (Florin merges core changes)")
             tests |= {p for st, p in paths if st != "D" and p.startswith("tests/") and p.endswith(".py")}
         if core_commits:
-            have = set(_git("ls-tree", "-r", "--name-only", head, "--", "tests/").splitlines())
+            have = set(names("ls-tree", "-r", "--name-only", head, "--", "tests/"))
             if not any(builds_bands_by_hand(t, _git("show", f"{head}:{t}"), ct) for t in sorted(tests & have)):
                 probs.append(f"{core_commits[0][:9]}: a change to {core} needs, in the same change, an added or "
                              f"changed test under tests/ that builds {ct['builds']} objects by hand (no drawing, "
@@ -1469,7 +1479,39 @@ def florin_paths(files: list[str]) -> list[str]:
     return [f for f in files if f.startswith(".github/") or is_gate_path(f) or f.startswith(extra)]
 
 
+RECORD_FILE = re.compile(r"^reviews/([0-9a-f]{40})\.json$")
+SAVED_TO_MAIN = "bring it in on a new claude/* branch, through the push gate"
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+
+
+def saved_problems(branch: str) -> list[str]:
+    """A claude/saved-* branch keeps unfinished work safe on GitHub (W1.448, ADR 0210). What must never be on GitHub is
+    still looked for in every commit that main does not hold: firm files, secrets, gate files, and anything under
+    reviews/ that is not a review record. No tests and no review: the branch can never be merged (merge_gate, ci)."""
+    commits = _git("rev-list", "--reverse", "HEAD", *not_on_main(branch)).split()
+    return commits_problems(commits, branch) + saved_record_problems(commits) + firm_raw_code_problems("HEAD")
+
+
+def saved_record_problems(commits: list[str]) -> list[str]:
+    """commit_problems lets a commit that only adds files under reviews/ pass unread, as the push gate makes those. No
+    review follows a saved push, so each such file is read here: named after a tree, a record of that tree, no secret.
+    A made-up record in the right form is not told apart (P17)."""
+    probs = []
+    for c in commits:
+        for st, p in own_changes(c):
+            if not p.startswith(RECORDS) or st == "D":
+                continue
+            text = _git("show", f"{c}:{p}")
+            try:
+                rec = json.loads(text)
+            except ValueError:
+                rec = None
+            m = RECORD_FILE.match(p)
+            if not (m and isinstance(rec, dict) and rec.get("tree") == m.group(1) and rec.get("verdict")):
+                probs.append(f"{c[:9]}: {p}: not a review record of the push gate")
+            if (r := secret_problem(p, text)):
+                probs.append(f"{c[:9]}: {r}")
+    return probs
 
 
 def push_gate(call: Call, t0: float) -> list[str]:
@@ -1481,8 +1523,10 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return ["no direct pushes to main: only the gated pull request merge writes it (ADR 0011)"]
     if (r := push_args_problem(call.args, branch)):
         return [r]
-    if (r := cap_problem(branch)):
-        return [r]
+    if is_saved_branch(branch):
+        if not (probs := saved_problems(branch)):
+            _log(f"push {branch}: saved, not reviewed")
+        return probs
     base = review.default_base(ROOT, branch)
     commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD",
                    *not_on_main(branch)).split()
@@ -1525,9 +1569,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return []
     if v == "fix first":
         commit_record(rec, branch)
-        more = cap_problem(branch)
-        note = f"\n{more}" if more else ""
-        return [f"review: fix first. Fix these, commit, push again:\n{findings_text(rec)}{note}"]
+        return [f"review: fix first. Fix these, commit, push again:\n{findings_text(rec)}"]
     if v == "too big":
         return [f"review: {rec.get('reason')}"]
     reason = rec.get("reason", "no reason given")
@@ -1723,6 +1765,8 @@ def merge_gate(args: list[str]) -> list[str]:
             return [f"merge refused: PR #{n} goes into {base['ref']}, not main"]
         if not BRANCH_NAME.match(head["ref"]) or head["repo"]["full_name"].lower() != repo.lower():
             return [f"merge refused: PR #{n} head {head['ref']} is not a claude/* branch of {repo}"]
+        if is_saved_branch(head["ref"]):
+            return [f"merge refused: PR #{n} head {head['ref']} is saved work, never reviewed: {SAVED_TO_MAIN}"]
         if not isinstance(sha, str) or not re.match(r"^[0-9a-f]{40}$", sha):
             return [f"merge refused: PR #{n} has no head sha"]
         if sha_pin and sha_pin != sha:
@@ -2528,15 +2572,17 @@ def stop_reasons(st: dict) -> list[str]:
     start = st.get("start")
     if not start or not review.rev(ROOT, start):
         return []
-    own = _git("rev-list", f"{start}..HEAD").split()
+    own = _git("rev-list", f"{start}..HEAD", *not_on_main(current_branch())).split()       # main's own work is not "yours"
     if not own:
         return []
     branch = current_branch()
     up = f"refs/remotes/origin/{branch}"
-    unpushed = own if not review.rev(ROOT, up) else _git("rev-list", f"{up}..HEAD").split()
+    unpushed = own if not review.rev(ROOT, up) else _git("rev-list", f"{up}..HEAD", *not_on_main(branch)).split()
     if unpushed:
         return [f"{len(unpushed)} commit(s) of yours on {branch} are not pushed. Run git push: the push gate "
                 f"tests and reviews them. If you cannot, write 'BLOCKED: <reason>'."]
+    if is_saved_branch(branch):
+        return []                                       # saved is all it is for: no review to wait for
     rec = record_for(review.review_tree(ROOT))
     if rec is None or rec.get("verdict") not in PASS_VERDICTS:
         return [f"HEAD on {branch} has no passing review record. Push through the gate, or write "
@@ -2632,7 +2678,7 @@ def main_merge(c: str) -> bool:
     on_main = [p for p in parents[1:] if is_ancestor(p, mref)]
     if not on_main:
         return False
-    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    changed = [p for _, p in name_status("diff", parents[0], c) if is_gate_path(p)]
     return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in on_main)
                for f in changed)
 
@@ -2647,7 +2693,7 @@ def pr_brought(c: str, first_parent: set[str]) -> bool:
     parents = _git("log", "-1", "--format=%P", c).split()
     if len(parents) < 2:
         return False
-    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    changed = [p for _, p in name_status("diff", parents[0], c) if is_gate_path(p)]
     return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in parents[1:])
                for f in changed)
 
@@ -2668,6 +2714,11 @@ def ci(rng: str, branch: str) -> int:
     if not commits:
         print(f"ci: range on main: skipped ({branch})")         # what is on main has passed (W1.43, L10)
         return 0
+    if is_saved_branch(branch):                         # always red, so nobody merges it by hand by mistake
+        problems = commits_problems(commits, branch) + saved_record_problems(commits) + firm_raw_code_problems(head)
+        problems.append(f"{branch} is saved work, never reviewed: {SAVED_TO_MAIN}")
+        print("ci failed:\n- " + "\n- ".join(problems), file=sys.stderr)
+        return 1
     problems = range_problems(commits, branch)
     first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
     problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)

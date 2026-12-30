@@ -300,6 +300,12 @@ def test_merge_reads_every_changed_file_past_300(gh):
     assert hook(MERGE) == 2
 
 
+def test_merge_refuses_saved_work_with_every_check_green(gh, capsys):           # W1.448, ADR 0210
+    gh["pr"]["head"]["ref"] = "claude/saved-w1.5"
+    assert hook(MERGE) == 2
+    assert "never reviewed" in capsys.readouterr().err
+
+
 def test_merge_refused_when_the_file_list_is_short(gh, capsys):
     """Fails closed: fewer files read than the PR says it changes (a cut page), or more than GitHub lists (3000)."""
     gh["files"] = [f"f{i}.py" for i in range(250)]
@@ -610,16 +616,126 @@ def test_push_bad_commit_in_range_blocks(repo, monkeypatch):
     assert "item ID" in push(repo)[0]
 
 
-def test_failed_review_cap(repo, monkeypatch):
-    monkeypatch.setattr(gates, "run_review", fake_review(["fix first", "fix first", "ship"]))
-    change(repo, text="x = 2\n")
-    assert "fix first" in push(repo)[0]
-    assert "fix first" in push(repo)[0]                                     # same tree: cached, not counted twice
-    change(repo, text="x = 3\n")
-    out = push(repo)[0]
-    assert "fix first" in out and "BLOCKED: review failed twice" in out
+def test_a_branch_may_mend_as_often_as_it_needs(repo, monkeypatch):                # W1.450: no cap
+    monkeypatch.setattr(gates, "run_review", fake_review(["fix first", "fix first", "fix first", "ship"]))
+    for text in ("x = 2\n", "x = 3\n", "x = 4\n"):
+        change(repo, text=text)
+        assert "fix first" in push(repo)[0]
+        assert "said 'fix first' for this tree" in push(repo)[0]                # the same tree is still refused
+    change(repo, text="x = 5\n")
+    assert push(repo) == []
+
+
+def test_a_push_names_what_stops_it_and_not_the_remarks():
+    f = {"file": "a.py", "problem": "wrong", "fix": "mend"}
+    out = gates.findings_text({"findings": [{**f, "kind": "crash"}, {**f, "kind": "remark", "problem": "small"}, f]})
+    assert out.count("wrong") == 2 and "small" not in out                       # a record from before kinds shows in full
+
+
+def on_saved(repo, monkeypatch):
+    """A claude/saved-* branch where a test run or a review would fail the test."""
+    def never(*a, **k):
+        raise AssertionError("a saved push runs no tests and no review")
+    monkeypatch.setattr(gates, "run_pytest", never)
+    monkeypatch.setattr(gates, "run_review", never)
+    g(repo, "checkout", "-q", "-b", "claude/saved-w1.5")
+
+
+def test_saved_branch_goes_up_with_no_review(repo, monkeypatch):                 # W1.448, ADR 0210
+    monkeypatch.setattr(gates, "run_review", fake_review(["fix first"]))
+    change(repo)
+    assert "fix first" in push(repo)[0]                                        # turned down on its own branch
+    on_saved(repo, monkeypatch)
     change(repo, text="x = 4\n")
-    assert "BLOCKED: review failed twice" in push(repo)[0]                  # the next push is refused
+    assert push(repo) == []
+    assert gates.record_for(review.review_tree(repo)) is None                   # nothing says it was reviewed
+
+
+@pytest.mark.parametrize("name, text, why", [
+    ("plan.pdf", "x\n", "never go in git"), ("prices.csv", "a,b\n", "firm's storage"),
+    ("k.py", "k = '" + "AKIA" + "A" * 16 + "'\n", "secret"), ("tools/gates.py", "# x\n", "gate file"),
+    ("reviews/abc.json", "{}\n", "not a review record")])
+def test_saved_branch_still_refuses_what_never_goes_up(repo, monkeypatch, name, text, why):
+    on_saved(repo, monkeypatch)
+    (repo / name).parent.mkdir(exist_ok=True)
+    change(repo, name=name, text=text)
+    g(repo, "rm", "-q", name)
+    g(repo, "commit", "-q", "-m", "W1.5: taken out again")                      # still in the history that goes up
+    assert any(why in p for p in push(repo))
+
+
+def _record(tree="a" * 40, **kw):
+    return json.dumps({"tree": tree, "verdict": "fix first", "findings": [], **kw})
+
+
+@pytest.mark.parametrize("name, text, why", [
+    ("abc.json", "{}\n", "not a review record"), ("a" * 40 + ".json", "{}\n", "not a review record"),
+    ("a" * 40 + ".json", "not json\n", "not a review record"), ("a" * 40 + ".json", _record("b" * 40), "not a review record"),
+    ("plan.pdf", "x\n", "not a review record"), ("a" * 40 + ".json", _record(note="AKIA" + "A" * 16), "secret")])
+def test_saved_branch_reads_every_file_under_reviews(repo, monkeypatch, name, text, why):
+    on_saved(repo, monkeypatch)                                                 # alone in its commit, and left there
+    (repo / "reviews").mkdir()
+    change(repo, name=f"reviews/{name}", text=text)
+    assert any(why in p for p in push(repo))
+
+
+ODD = "plan \u2013 caf\u00e9"                                                      # git quotes such a name unless asked with -z; legal on Windows
+
+
+@pytest.mark.parametrize("name, text, why", [
+    (f"{ODD}.pdf", "x\n", "never go in git"), (f"{ODD}.py", "k = '" + "AKIA" + "A" * 16 + "'\n", "secret"),
+    (f"reviews/{ODD}.json", _record(), "not a review record"), (f"{ODD}.csv", "a,b\n", "firm's storage")])
+def test_a_name_git_quotes_is_still_checked(repo, monkeypatch, name, text, why):          # W1.449
+    on_saved(repo, monkeypatch)
+    (repo / "reviews").mkdir()
+    (repo / name).write_text(text)
+    if not name.startswith("reviews/"):
+        assert any(why in p for p in gates.files_check(False))                  # before the commit: not yet staged
+        g(repo, "add", "-A")
+        assert any(why in p for p in gates.files_check(True))                   # and staged
+        g(repo, "reset", "-q")
+    change(repo, name=name, text=text)
+    assert any(why in p for p in push(repo))
+    g(repo, "checkout", "-q", "-b", "claude/bim-w1.6")                          # an ordinary branch: the same check
+    if not name.startswith("reviews/"):
+        assert any(why in p for p in push(repo))
+
+
+def test_saved_branch_takes_the_push_gates_own_records(repo, monkeypatch):
+    on_saved(repo, monkeypatch)
+    (repo / "reviews").mkdir()
+    change(repo, name="reviews/" + "a" * 40 + ".json", text=_record())
+    assert push(repo) == []
+
+
+def test_saved_branch_is_red_in_ci_and_ends_the_turn_once_pushed(repo, monkeypatch, capsys):
+    base = g(repo, "rev-parse", "HEAD").strip()
+    on_saved(repo, monkeypatch)
+    change(repo)
+    assert gates.stop_reasons({"start": base})                                  # not up yet
+    g(repo, "update-ref", "refs/remotes/origin/claude/saved-w1.5", "HEAD")
+    assert gates.stop_reasons({"start": base}) == []
+    assert gates.ci(f"{base}..HEAD", "claude/saved-w1.5") == 1
+    assert "never reviewed" in capsys.readouterr().err
+
+
+def test_stop_does_not_ask_for_mains_own_work(repo):                               # W1.450
+    base = g(repo, "rev-parse", "HEAD").strip()
+    change(repo)
+    assert "1 commit(s) of yours" in gates.stop_reasons({"start": base})[0]
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert gates.stop_reasons({"start": base}) == []                            # a new branch at main: nothing to push
+
+
+def test_a_branch_cut_from_saved_work_is_reviewed_in_full(repo, monkeypatch):
+    main = g(repo, "rev-parse", "HEAD").strip()
+    on_saved(repo, monkeypatch)
+    change(repo)
+    g(repo, "update-ref", "refs/remotes/origin/claude/saved-w1.5", "HEAD")
+    g(repo, "checkout", "-q", "-b", "claude/bim-w1.6")
+    change(repo, text="x = 3\n")
+    assert review.default_base(repo, "claude/bim-w1.6") == main                 # not the saved branch
+    assert review.SAVED_REFS == "refs/remotes/origin/" + gates.SAVED_BRANCH
 
 
 def test_reviewer_down_blocks_except_on_gates_branch(repo, monkeypatch):

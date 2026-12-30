@@ -1,13 +1,15 @@
 """Headless review runner (W1.8, ADR 0005 s3). Runs `claude -p` on a diff and returns one verdict.
 
   python tools/review.py [--repo DIR] [--base REV] [--branch NAME] [--model sonnet|opus] [--no-save]
+  python tools/review.py --remarks                       # the list: every remark kept in reviews/, newest first
 
 Run by hand, it caches a ship, skipped or fix first record in .git/bt-reviews/<tree>.json; the push gate then
 uses it for the same tree (it still runs pytest) instead of paying for the review again.
 
 Prints one record as JSON on stdout. Verdicts:
-  ship         the reviewer found nothing that must change
-  fix first    the reviewer lists what must change (file, problem, fix)
+  ship         nothing that stops the change; its remarks, if any, are in the record
+  fix first    a finding of a kind that stops: wrong number, lost data, leak or crash (W1.450, ADR 0211). The
+               model gives each finding a kind; this code gives the verdict.
   skipped      only the work plan, the parking lot or nothing changed: no model run
   unavailable  the reviewer failed (auth, network, timeout, bad output): the push gate blocks.
                No cost cap and no cost in the record (Florin, 2026-12-06; ADR 0035).
@@ -35,7 +37,7 @@ from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 RUBRIC_DIR = ROOT / "tools" / "review"
-VERSION = "review.py v2"                                 # v2: briefs from commits, all files per chunk
+VERSION = "review.py v3"                                 # v3: a kind per finding, the verdict is code (ADR 0211)
 
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
@@ -50,6 +52,7 @@ MIN_CALL_SECONDS = 20                                    # less time than this l
 SONNET_BYTES = 40_000                                    # a diff bigger than this goes to sonnet
 SPLIT_BYTES = 80_000                                     # bigger: split by file
 HARD_BYTES = 400_000                                     # bigger: "split the change"
+STOPS = ("wrong number", "lost data", "leak", "crash")     # the kinds that stop a change (ADR 0211); the rest are remarks
 MAX_TURNS = 16                                           # W1.39: 20 sonnet reviews used 3 to 10 turns; 6 failed 7 of 20
 
 Runner = Callable[..., dict]
@@ -80,10 +83,14 @@ def review_tree(repo: Path, commit: str = "HEAD") -> str:
     return git(repo, "mktree", inp="\n".join(entries) + ("\n" if entries else "")).strip()
 
 
+SAVED_REFS = "refs/remotes/origin/claude/saved-"         # gates.SAVED_BRANCH on origin
+
+
 def default_base(repo: Path, branch: str) -> str:
     """What the remote already has: origin/<branch>; else the nearest merge-base with any branch on origin (a new
     branch cut from a pushed shared branch is reviewed on its own commits only, not on everything since an
-    older shared branch, 12 Dec 2026: 904 KB); else the empty tree."""
+    older shared branch, 12 Dec 2026: 904 KB); else the empty tree. A claude/saved-* branch is on origin but nobody
+    reviewed it, so it is never the base of another branch (ADR 0210)."""
     own = f"refs/remotes/origin/{branch}"
     if rev(repo, own):
         mb = git(repo, "merge-base", "HEAD", own, check=False).strip()
@@ -92,7 +99,7 @@ def default_base(repo: Path, branch: str) -> str:
     best, best_n = "", None
     refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/", check=False).split()
     for cand in ["refs/remotes/origin/main"] + refs:
-        if cand.endswith("/HEAD") or not rev(repo, cand):
+        if cand.endswith("/HEAD") or cand.startswith(SAVED_REFS) or not rev(repo, cand):
             continue
         mb = git(repo, "merge-base", "HEAD", cand, check=False).strip()
         if not mb:
@@ -287,9 +294,9 @@ def user_prompt(diff_rel: str, files: list[str], briefs: list[str] | None = None
     lines.append("In a Markdown (.md) file's diff, each run of removed lines is one marker line, "
                  "'-[... N lines removed ...]': judge what the doc now says, not what it dropped. "
                  "Every other file's diff shows its removed lines in full.")
-    lines.append(f"You have at most {MAX_TURNS} turns in all. Read only what you need, and give your verdict by turn "
-                 f"{MAX_TURNS - 2} at the latest: a review with no verdict blocks the push.")
-    lines.append('Answer with the JSON: verdict "ship" or "fix first", and findings.')
+    lines.append(f"You have at most {MAX_TURNS} turns in all. Read only what you need, and give your answer by turn "
+                 f"{MAX_TURNS - 2} at the latest: a review with no answer blocks the push.")
+    lines.append("Answer with the JSON: findings, each with its kind.")
     return "\n".join(lines)
 
 
@@ -319,23 +326,23 @@ def call_claude(*, model: str, system: str, prompt: str, timeout: float, cwd: Pa
 
 
 def check_verdict(out: dict) -> dict:
-    """The model's answer, checked. Anything off is a reviewer failure, never a pass."""
+    """The model's findings, checked, and the verdict they lead to: "fix first" when one is of a kind that stops.
+    Anything off is a reviewer failure, never a pass."""
     if out.get("is_error") or out.get("subtype") not in (None, "success"):
         raise ReviewerDown(f"claude reported an error: {out.get('subtype')} {str(out.get('result'))[:200]}")
     so = out.get("structured_output")
     if not isinstance(so, dict):
-        raise ReviewerDown("no structured verdict in claude output")
-    verdict, findings = so.get("verdict"), so.get("findings")
-    if verdict not in ("ship", "fix first") or not isinstance(findings, list):
-        raise ReviewerDown(f"bad verdict: {str(so)[:200]}")
+        raise ReviewerDown("no structured findings in claude output")
+    findings = so.get("findings")
+    if not isinstance(findings, list):
+        raise ReviewerDown(f"bad findings: {str(so)[:200]}")
     clean = []
     for f in findings:
-        if not (isinstance(f, dict) and all(isinstance(f.get(k), str) for k in ("file", "problem", "fix"))):
+        if not (isinstance(f, dict) and all(isinstance(f.get(k), str) for k in ("file", "problem", "fix"))
+                and f.get("kind") in (*STOPS, "remark")):
             raise ReviewerDown(f"bad finding: {str(f)[:200]}")
-        clean.append({k: f[k] for k in ("file", "problem", "fix")})
-    if verdict == "fix first" and not clean:
-        raise ReviewerDown("verdict 'fix first' with no findings")
-    return {"verdict": verdict, "findings": clean}
+        clean.append({k: f[k] for k in ("file", "kind", "problem", "fix")})
+    return {"verdict": "fix first" if any(f["kind"] in STOPS for f in clean) else "ship", "findings": clean}
 
 
 def usage_of(out: dict) -> dict:
@@ -368,7 +375,7 @@ def commit_items(repo: Path, base: str) -> list[str]:
     rng = "HEAD" if base == EMPTY_TREE else f"{base}..HEAD"
     items: list[str] = []
     for c in git(repo, "rev-list", "--no-merges", rng, check=False).split():
-        files = git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", c, check=False).split()
+        files = [f for f in git(repo, "diff-tree", "-z", "--no-commit-id", "--name-only", "-r", "--root", c, check=False).split("\0") if f]
         if files and all(f.startswith(RECORD_DIR) for f in files):
             continue
         m = SUBJECT_IDS.match(git(repo, "log", "-1", "--format=%s", c, check=False).strip())
@@ -477,6 +484,17 @@ def save_cached(repo: Path, rec: dict) -> None:
     (d / f"{rec['tree']}.json").write_text(json.dumps(rec, indent=2) + "\n")
 
 
+def remarks(repo: Path) -> list[str]:
+    """Every remark in the committed records, newest record first. This is the list small points go on instead of
+    stopping a change. The records before W1.450 give no kinds, so they add nothing."""
+    recs = []
+    for p in (repo / RECORD_DIR).glob("*.json"):
+        r = json.loads(p.read_text(encoding="utf-8"))
+        recs.append((r.get("created") or "", r.get("branch") or "", r.get("findings") or []))
+    return [f"{day[:10]} {branch} | {f['file']}: {f['problem']} -> {f['fix']}"
+            for day, branch, fs in sorted(recs, key=lambda r: r[:2], reverse=True) for f in fs if f.get("kind") == "remark"]
+
+
 def current_branch(repo: Path) -> str:
     return git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
 
@@ -490,8 +508,12 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--time-limit", type=float, help=f"seconds (default {TIME_LIMIT})")
     ap.add_argument("--no-save", dest="save", action="store_false",
                     help="do not cache the record in .git/bt-reviews/ (the push gate passes this)")
+    ap.add_argument("--remarks", action="store_true", help="print the remarks kept in reviews/ and stop")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
+    if a.remarks:
+        print("\n".join(remarks(repo)) or "no remarks")
+        return 0
     caps = dict(hard_bytes=HARD_BYTES, time_limit=TIME_LIMIT)
     if a.time_limit is not None:
         caps["time_limit"] = a.time_limit

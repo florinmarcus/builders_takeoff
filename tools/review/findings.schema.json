@@ -1,19 +1,41 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["verdict", "findings"],
+  "required": [
+    "findings"
+  ],
   "properties": {
-    "verdict": {"type": "string", "enum": ["ship", "fix first"]},
     "findings": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["file", "problem", "fix"],
+        "required": [
+          "file",
+          "kind",
+          "problem",
+          "fix"
+        ],
         "properties": {
-          "file": {"type": "string"},
-          "problem": {"type": "string"},
-          "fix": {"type": "string"}
+          "file": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "wrong number",
+              "lost data",
+              "leak",
+              "crash",
+              "remark"
+            ]
+          },
+          "problem": {
+            "type": "string"
+          },
+          "fix": {
+            "type": "string"
+          }
         }
       }
     }
