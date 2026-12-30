@@ -36,7 +36,7 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | Finishes from rooms | - | - | - | - | - | - | - | - | - | - |
 
 <a id="next"></a>
-**Proposed, waits for Florin (30 Dec): [the work left, in nine epics](epics.md), with another order.** Until a yes, the order below stands.
+**All the work left, in eight epics: [epics](epics.md)** (Florin, 30 Dec: one `main` first, the second measurement right after). What the person sees: [the user journey](user-journey.md). The manager brings the table below in line.
 
 **Now (30 Dec, [ADR 0213](../decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md), after [ADR 0212](../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)): the measurements first, by [five rules](../architecture/design/measurements.md). No new reading rules.** In this order:
 

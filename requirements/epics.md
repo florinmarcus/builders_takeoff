@@ -1,89 +1,98 @@
 # Epics: the work that is left
 
-**Proposed, 30 Dec 2026. Waits for Florin's yes; until then the order in the [work plan](workplan.md#next) stands.** Written by the product owner session from the views of the manager, the architect and one
-outside review. After a yes the manager moves the order into the work plan, gives each new ticket its `W` number and writes its brief. A ticket named `E2.1` here has no `W` number yet.
+**The priority is Florin's, 30 Dec 2026: first everything in one `main` that looks like a product and can grow, all of it round the BIM model; the second measurement right after.** Written by the product owner.
+The order inside an epic is a proposal. The manager gives each new ticket its `W` number and brief; a ticket named `E1.2` has none yet.
 
 ```mermaid
 flowchart LR
-    e1["E1 the single run<br/>works on a real house"] --> e3["E3 one honest<br/>score"]
-    e2["E2 rooms and stairs<br/>in, scale safe"] --> e3 --> e4{"E4 proof:<br/>does it save an<br/>estimator time?"}
-    e4 -- "yes" --> e5["E5 more of the job,<br/>biggest money first"] --> e8["E8 a pilot firm"]
-    e4 -- "yes" --> e6["E6 second measurement"] --> e8
-    e4 -- "yes" --> e7["E7 prototype to product,<br/>nothing by hand"] --> e8
-    e4 -- "no" --> r["a person marks,<br/>code measures"]
+    e1["E1 one main:<br/>every piece round<br/>the BIM model"] --> e2["E2 the second<br/>measurement"] --> e3["E3 the user journey,<br/>asking as it goes"] --> e5["E5 proof with<br/>an estimator"] --> e6["E6 more of<br/>the job"] --> e7["E7 a pilot firm"]
+    e2 --> e4["E4 know where<br/>we are wrong"] --> e5
 ```
 
-E9, keeping the lists clean, runs beside all of them.
+E8, clean lists, runs beside all of them. What the person sees and does: [the user journey](user-journey.md).
 
-## Before the proof
+## E1. One main
 
-| Ticket | What | Done when | State |
+**Goal:** one version, on `main`, that takes a house from PDFs to a draft. It need not be complete. It must be able to grow without being built again.
+**A piece may come in unfinished** if: its result goes into the BIM model through the validator; it says its doubts; what is not trusted stays off the list, or is marked; its row in
+[the table](../architecture/design/measurements.md#where-each-measurement-stands) says what is missing; the tests pass. **It may not** give a wrong number with no doubt on it, or stand beside the BIM model.
+
+| Ticket | What | From | State |
 |---|---|---|---|
-| **E1** | **The single run works on a real house** | | |
-| W1.451 | The run with three human gates (PR 291) | merged; its ADR 0213 renumbered, as `main` has another 0213 | built, open |
-| E1.1 | Rehearsal: one known public house with known faults, Florin at the gates. The faults are written down first; Florin knows there are some, not which | minutes by gate and for set-up; what broke; which faults were caught. No score quoted | needs Florin's yes |
-| E1.2 | Mend what broke the run, and only that | the same house runs from PDFs to draft | after E1.1 |
-| E1.3 | Two readings of each floor in the run (Florin wants them back) | both read; where they differ, a doubt | not started |
-| **E2** | **Rooms, stairs and doors in one version; the scale is safe** | | |
-| W1.452 | Rooms and stairs from `claude/saved-w1.431-joined` | merged by the marks the manager has fixed; PR 271 closed, PR 272 checked | started |
-| E2.1 | The new stairs step joined to the run's list of steps | a stair taken off the floor shows in the run's draft | after W1.451 and W1.452 |
-| E2.2 | A scale that cannot be proved stops or asks. The blind test lost four of eight houses, mostly to the scale; W1.335, W1.350, W1.360 and W1.374 mended parts | those houses run again: 0 floors measured at a wrong scale with no question | check first what is left |
-| E2.3 | Inside doors, stacking floors: only what stops a silent wrong number | the faults named, each with a drawn case | look first |
-| **E3** | **One honest score** | | |
-| W1.457 | The known houses on that one version, against the sealed measures we have; net and gross, house by house | on a results page with the code version. The scores of 30 Dec, today on no page, written there too | after E2 |
-| P531, P630 | A tool prints net and gross, against our own measure and not the print | the table comes from the tool | open |
-| **E4** | **Proof** | | |
-| E4.1 | Find an estimator, about half a day | a name and a date | Florin |
-| E4.2 | Ask how long this part of a job takes them today; rooms and inside doors are [about 13% of a job at best](../architecture/results/money.md) | hours by kind of work, no names, no prices | with E4.1 |
-| W1.453 | Four houses nobody has opened; marks fixed before | scored net and gross; a house that stops counts as missed | after E1 to E3 |
-| W1.454 | The timed test: our draft checked, against measuring by hand | the rule in [the work plan](workplan.md#next): half the time or less on three of four, no more unflagged error | after W1.453, E4.1 |
+| W1.451 | The single run: the spine every piece hangs on | PR 291 | built, open; its ADR 0213 needs another number |
+| W1.452 | Rooms and stairs | `saved-w1.431-joined`; closes PR 271, perhaps 272 | started |
+| E1.1 | The stairs step joined to the run | after the two above | not started |
+| E1.2 | Outside walls | `saved-w1.444-one`, `w1.398` | near ready |
+| E1.3 | Wall heights | `saved-w1.440`, `w1.390` | needs work |
+| E1.4 | Windows and outside doors | `saved-w1.447`, `w1.437`, `w1.446`, `w1.435` | needs work, the largest |
+| E1.5 | Ceilings and roof lights | PR 288, `saved-w1.424-step2`, `w1.412`, `w1.419` | needs work |
+| E1.6 | Finding the sheets, so nobody names them by hand | `saved-bim-w1.287-folder`, `w1.291` | clashes with `main` |
+| E1.7 | Floors stacked; one staircase across them | `saved-w1.353-storeys-laid`, `w1.421`, `w1.393-joined` | unfinished |
+| E1.8 | What floors are made of | `saved-w1.333-floor-layers` | unfinished, clashes |
+| E1.9 | Work on a session's machine or in storage and on no branch: found, and on a branch | the manager | to check |
+| W1.458 | The prototype folders become product code in `bim/`, no number changed | `proto/w1232/`, `proto/w1272/` | not started |
+| W1.457 | Then one score of that one version: the known houses, net and gross, by house, on a results page | all above | not started |
 
-## After the proof, if it is a yes
+**Done when** no saved branch holds work we want, one command runs a known house from PDFs to a draft, and `main` has one score.
+
+## E2. The second measurement
 
 | Ticket | What | State |
 |---|---|---|
-| **E5** | **More of the job, biggest money first** (shares are [rough](../architecture/results/money.md)) | |
-| E5.1 | Wall heights, so inside wall areas and finishes: 14% (`saved-w1.440`, with `w1.390`) | needs work |
-| E5.2 | Roof: 12%; roof lights and sloping ceilings (PR 288, `w1.424-step2`, `w1.412`, `w1.419`) | needs work |
-| E5.3 | Floor build-ups: 9% (`w1.333`) | unfinished |
-| E5.4 | Windows and outside doors: 8% (`w1.435`, `w1.437`, `w1.446`, `w1.447`) | needs work, the largest topic |
-| E5.5 | Outside walls: 7% (`w1.444-one`, `w1.398`) | near ready |
-| E5.6 | One staircase across the floors (`w1.393-joined`, W1.352) | needs work |
-| P219, P271 | Drawings that are pictures, or whose letters are lines | not started |
-| P370 to P372, P374 | Old houses being altered | parked by Florin |
-| **E6** | **The second measurement** (Florin: it stays in the product) | |
-| W1.456 | One way of working, one shape of result, the comparing | not started |
-| E6.1 | A scoring measure the product never sees. Once the product uses a blind AI measure, scoring by the same kind is no longer independent ([ADR 0160](../decisions/0160-our-own-measure-is-the-reference-not-the-print.md)) | to design, before W1.456 is scored |
-| **E7** | **Prototype to product, nothing by hand** | |
-| W1.458 | `proto/w1232/`, `proto/w1272/` into `bim/`, no number changed | not started |
-| P244 | The front door finds the sheets and the scope (`w1.287-folder`, `w1.291`) | needs work |
-| P730 | Code offers each drawing's box, so nobody draws it | not started |
-| E7.1 | The screen: progress, then the house in 3D (Florin); built apart from the run | no brief |
-| **E8** | **A pilot firm** | |
-| E8.1 | The score that is good enough to ship | Florin decides |
-| E8.2 | The holdout, opened once | after E8.1 |
-| E8.3 | How a firm starts the run and gets its draft, in its own environment | no design |
-| E8.4 | The storage lock's AWS steps ([ADR 0104](../decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md)) | untested; Florin with the manager |
-| E8.5 | One live tender with each firm | after the others |
+| W1.456 | Every job measured again, blind to the tool, as a person with a ruler would; where the two differ, a doubt. It never changes a number | not started; **right after E1** |
+| E2.1 | A measure for scoring that the product never sees. We score today against a blind AI measure; once the product uses one too, that score is not independent ([ADR 0160](../decisions/0160-our-own-measure-is-the-reference-not-the-print.md)) | to design before W1.456 is scored |
 
-## Beside it: E9, clean lists
+## E3. The user journey
 
 | Ticket | What | State |
 |---|---|---|
-| W1.459 | At most four measuring pieces open at once | in the manager's hands; Florin merges |
-| E9.1 | 65 saved branches: 9 hold no new code and 14 are copies, by lines of code only. Florin sees the list before anything is deleted | not started |
-| E9.2 | Parking lot: 273 open rows, 75 on 22 Dec. Each row to an epic, or dropped | not started |
-| E9.3 | Work plan rows that still say "started" though their pull request is merged: W1.351, W1.354 to W1.356, W1.360, W1.362, W1.364, W1.366 | not started |
-| PR 121 | Old change to the reader's core: take it or close it | Florin looks first |
+| E3.1 | The job in a few words: new build, extension or refurbishment; floors; what was found and what is missing | not built; needs E1.6 |
+| E3.2 | The scope: the whole job, or a subcontractor's part (P244) | asked by hand in PR 291 |
+| E3.3 | Stop and ask when a doubt arises, and go on with what does not stand on it (P276) | PR 291 has three fixed stops |
+| E3.4 | Two or three jobs at once, each waiting for its own answers | not started |
+| E3.5 | The screen: how far each job is, the question on its drawing; later the house in 3D | the run writes a status file; no screen |
+| E3.6 | Two readings of each floor in the run (Florin) | not started |
 
-## Where the views differ, for Florin
+## E4. Know where we are wrong
 
-| | Today ([ADR 0213](../decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md)) | Proposed here | Who says what |
-|---|---|---|---|
-| The single run | after the measurements | first | architect and outside review: first. Manager: before the test |
-| Rehearsal | none | now, one house | all agree |
-| Second measurement | before the test | after it | architect and outside review: after. Manager: a first form before; Florin decides |
-| Wall heights | before the test | first after it | architect and outside review: after. Manager: before |
-| Finding the sheets | not named | after it; a person gives them, on the clock | architect and outside review: after. Manager: before |
+**The key of the product** (Florin).
 
-The five rules stay the definition of done. What changes: a measurement need not be done before an estimator tries the draft.
+| Ticket | What | State |
+|---|---|---|
+| E4.1 | The key number: of all the amount we got wrong, how much had a question or a mark on it. By house, on every score from now on | parts are counted; not one number |
+| E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
+| E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
+| E4.4 | Minutes a person spends on a job | the clock is in PR 291 |
+
+## E5. Proof
+
+| Ticket | What | State |
+|---|---|---|
+| E5.1 | One known house, Florin answering, as soon as the run is on `main` | proposed |
+| E5.2 | An estimator for half a day, and how long this work takes them today | Florin; start looking now |
+| W1.453 | Four houses nobody has opened, marks fixed before | after E1 and E2 |
+| W1.454 | The timed test: checking our draft against measuring by hand | after W1.453 |
+
+## E6. More of the job, biggest money first
+
+The roof, 12% of a job; floor build-ups, 9% ([rough shares](../architecture/results/money.md)); drawings that are pictures (P219, P271); old houses being altered (P370 to P372, P374).
+
+## E7. A pilot firm
+
+| Ticket | What | State |
+|---|---|---|
+| E7.1 | The score that is good enough to ship | Florin decides |
+| E7.2 | The holdout, opened once | after E7.1 |
+| E7.3 | How a firm runs it in its own environment | no design |
+| E7.4 | The storage lock ([ADR 0104](../decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md)) | untested; Florin with the manager |
+| E7.5 | One live tender with each firm | last |
+
+## E8. Clean lists
+
+| Ticket | What | State |
+|---|---|---|
+| W1.459 | At most four measuring pieces open at once, so this mess cannot come back | with the manager; Florin merges |
+| E8.1 | The saved branches left after E1: Florin sees the list, then they go | after E1 |
+| E8.2 | The parking lot, 273 open rows (75 on 22 Dec): each to an epic, or dropped | not started |
+| E8.3 | Work plan rows that say "started" though merged: W1.351, W1.354 to W1.356, W1.360, W1.362, W1.364, W1.366 | not started |
+| PR 121 | An old change to the reader's core: take it or close it | Florin looks first |
