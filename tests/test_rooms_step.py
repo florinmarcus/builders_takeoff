@@ -472,6 +472,31 @@ def test_a_stretch_nobody_drew_is_no_sign_of_a_wall_when_the_bim_model_refuses_i
     assert room["outline_m2"] == pytest.approx(20 - 4.1 * 0.1, abs=0.02)
 
 
+def test_a_wall_measured_to_its_hatch_is_a_sign_of_a_wall_when_the_bim_model_refuses_it(tmp_path, monkeypatch):
+    """W1.452: it is assumed, as a stretch run on is, but it was read and is drawn there. So the line of ours past the nib stays, and is asked about."""
+    step = tmp_path / "refusing.py"
+    by_size = REFUSING.replace("w.basis is Basis.ASSUMED", "0.12 < abs(w.face_a[0][1] - w.face_b[0][1]) < 0.13")            # that wall alone, also where it is tried first
+    step.write_text(by_size.format(here=str(BUILD.parent), build=str(BUILD)))
+    monkeypatch.setitem(globals(), "BUILD", step)
+    monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[1]))
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    hatch = [((x, 2), (x + 0.1 * w, 2.1)) for i in range(43) for w in (1, -1) if 1.02 <= (x := 1.05 + i * 0.09) + 0.1 * w <= 5]
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), ((1, 1.975), (5, 1.975)), ((1, 2), (5, 2)), *hatch], words=[("Kitchen", (4, 3))],
+               traces=[nib, (((1.05, 1.975), (5, 1.975)), ((1.05, 2.1), (5, 2.1)))])
+    assert [(x["id"], x["rule"]) for x in got["not_held"]] == [("T2", "made-up")]
+    assert sorted(r["names"] for r in got["rooms"].values()) == [["Bedroom"], ["Kitchen"]] and len(got["open_kept_by_a_sign"]) == 1
+
+
+def test_one_trace_across_a_way_through_in_a_round_wall_holds_both_sides_of_it(tmp_path):
+    """W1.452: a round wall 3.5 m from the lower right corner, its middle 2.4 m not drawn; every piece is held under its own name."""
+    r0, at = 3.5, (5, 0)
+    curves = [bent(at, r, a, b) for r in (r0, r0 + 0.1) for a, b in ((90, 118), (156, 180))]
+    got = read(tmp_path, SIDES | WHOLE, curves=curves, traces=[along(r0, 2, 88)])
+    held = [w["id"] for w in got["walls"].values() if w["id"].startswith("T1")]
+    assert got["not_held"] == [] and len(got["curved"]) == 2 and len(set(held)) == len(held)
+    assert sum(w["length_m"] for w in got["walls"].values() if w["id"].startswith("T1")) == pytest.approx(math.radians(28 + 24) * 3.55, rel=0.02)
+
+
 def test_a_labelled_gap_wider_than_an_opening_is_one_question_and_no_wall(tmp_path):
     _, got = read_twice(tmp_path, SIDES | WHOLE | {"H5": level(1.95, 2.05, 0, 1.5)}, "wall line through an opening")
     assert not [w for w in got["walls"].values() if "/on" in w["id"]]

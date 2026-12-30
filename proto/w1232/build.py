@@ -316,7 +316,8 @@ def main(config: Path, run: Path) -> None:
         walls_, moved = run_together([tuple(tuple(map(up, f)) for f in wall) for wall in ends],
                                      {s.id: (s.face_a, s.face_b) for s in (*pieces, *traces) if not s.kept}, END_MM * k)
         pieces, traces = ([replace(s, face_a=moved[s.id][0], face_b=moved[s.id][1]) if s.id in moved else s for s in x] for x in (pieces, traces))
-        traces += [Strip(f"{c.traces[0]}.{n}", *wall) for n, wall in enumerate(walls_, 1)]
+        had = sum(s.id.startswith(f"{c.traces[0]}.") for s in traces)             # W1.452: that trace may run over a way through, with a wall on each side of it
+        traces += [Strip(f"{c.traces[0]}.{n}", *wall) for n, wall in enumerate(walls_, had + 1)]
     # W1.383: a wall straight on one face and curved on the other: each face on what is drawn along it, held as short pieces, assumed, with one question
     odd = boxed_in({t["id"]: rough(t) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}, lines.all, sheet.drawn,
                    [tuple(tuple(map(down, f)) for f in (s.face_a, s.face_b)) for s in (*pieces, *traces)], found["scale"])
@@ -443,7 +444,8 @@ def main(config: Path, run: Path) -> None:
     drawn = sheet.lines(found["scale"])
     leaves = swings(drawn)
     as_read = {s.id: (s.face_a, s.face_b) for s in settled} | as_found        # before any end was moved
-    was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused if w.basis is not Basis.ASSUMED}, **{
+    nobody_saw = {x.wall.id for x in ends.stretches}           # W1.452: any other wall was read, one that is assumed too
+    was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused if i not in nobody_saw}, **{
         t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}
     unheld = walls_not_held(was_seen, list(walls.values()))
     opened = open_lines(list(walls.values()), closing, piers, says, screens, Seen(unheld, leaves, END_MM * k))

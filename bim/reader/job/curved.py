@@ -164,11 +164,14 @@ def _walls(pair: _Pair, arcs: Arcs, traces: Mapping[str, tuple[Line, Line]], mm:
     mine = [(i, (a + t, b + t)) for i in pair.traces for a, b in [arcs.span(traces[i][0], at)] for t in turns]
     on = [s for s in both if any(_meet(s, t) for _, t in mine)]
     whole = union(on, DOORS_M * mm / min(pair.radii))
-    out, seen = [], set()
+    out, seen, done = [], set(), []
     for s0, s1 in sorted(whole, key=lambda s: abs(s[0] + s[1])):       # the outermost turns may be cut off: the middle one first
-        ids = tuple(i for i in pair.traces if i not in seen and any(j == i and _meet(t, s) for j, t in mine for s in on if _meet(s, (s0, s1))))
-        if ids:
+        if any(_meet((s0, s1), (a + t, b + t)) for a, b in done for t in (*turns, -4 * math.pi, 4 * math.pi)):
+            continue                                          # the same wall, a turn or two away
+        over = [i for i in pair.traces if any(j == i and _meet(t, s) for j, t in mine for s in on if _meet(s, (s0, s1)))]
+        if ids := tuple(i for i in over if i not in seen) or tuple(over):              # one trace over a way through is the wall on both sides of it (W1.452)
             seen |= set(ids)
+            done.append((s0, s1))
             out.append((ids, _pieces(pair.radii, arcs, at + s0, at + s1, mm)))
     return out
 

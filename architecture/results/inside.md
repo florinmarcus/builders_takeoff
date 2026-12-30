@@ -1475,13 +1475,13 @@ A new house may hold a cause not seen here.
 | P-003 ground, 1st | 1st 3.92, 3.78, 3.92, 3.78 | - | ground 3.78 | ground 3.96, 3.90, 3.67 |
 | P-009, P-011, P-012 ground, 1st | 1st 1.73, 5.81, 1.91 | P-011 ground 6.16; P-012 ground 2.48 | P-009 ground 1.78 | - |
 
-- **Of 40 found, 22 come off and 18 are asked.** Of the ground floors only F-009's comes off by itself. The outlines of F-005, P-011 and P-012 ground, taken whole, would have been too much: seen on their pictures (now cut there, W1.416 below).
+- **Of the 41 outlines in the table, 22 come off and 19 are asked,** the steps by a pool on F-012 among the asked. (Until W1.452 this line said 40 and 18, which the table does not add up to.) Of the ground floors only F-009's comes off by itself. The outlines of F-005, P-011 and P-012 ground, taken whole, would have been too much: seen on their pictures (now cut there, W1.416 below).
 - No two outlines on one floor lie over one another, so nothing is taken twice.
 - **F-005's first floor** has an open space of about 8 m2 (a rough look, not a measure) inside the curved balustrade beside the stair: in no outline, so still floor. The question says that such a space is not in it (P431).
 - **F-008** is drawn in runs: a landing between two of them stays in the floor.
 - The outlines are the steps as drawn. Against the sealed ones the sure are within 10%, the worst on P-003 ([W1.345](#result-of-the-stairs-mended)).
 
-**W1.416, 30 Dec: cut at the break line.** The same 25 floors and saved looks; both readings alike. The floor areas by room are not scored. Asked stairs: 19 before (18 above, and one at an entrance), 14 after; none that came off before moved.
+**W1.416, 30 Dec: cut at the break line.** The same 25 floors and saved looks; both readings alike. The floor areas by room are not scored. Asked: 19 before, as in the table above, 14 after; none that came off before moved.
 
 | Stair | Whole, m2 | Up to its line, m2 | By hand, m2 | Off by |
 |---|---|---|---|---|

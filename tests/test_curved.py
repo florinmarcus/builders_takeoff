@@ -79,6 +79,15 @@ def test_two_walls_on_one_circle_with_a_way_through_between_them_are_two(turned)
         assert sum(g.length(a) for a, _ in c.walls) * SCALE / 1000 == pytest.approx(2.5 * math.radians(100), rel=0.01)
 
 
+@pytest.mark.parametrize("turned", [0, 100, 190, 280])
+def test_one_trace_across_a_way_through_is_the_wall_on_both_sides_of_it(turned):
+    """W1.452: nothing is drawn over 3 m of it. The wall past them went lost, with nobody asked."""
+    drawn = [s for r in (2.5, 2.7) for a, b in ((0, 100), (170, 280)) for s in arc(r, turned + a, turned + b)]
+    got = curved({"T1": trace(2.5, 0.2, turned + 20, turned + 195)}, drawn, SCALE)
+    assert [c.traces for c in got] == [("T1",)] * 2
+    assert sorted(sum(g.length(a) for a, _ in c.walls) * SCALE / 1000 for c in got) == [pytest.approx(2.5 * math.radians(d), rel=0.01) for d in (100, 110)]
+
+
 @pytest.mark.parametrize("a0", [5, 230])
 def test_a_wall_round_three_quarters_of_a_circle_stops_where_its_arcs_do(a0):
     """Past the far side of the circle from the trace the angles wrap round: no wall is held over the open quarter."""

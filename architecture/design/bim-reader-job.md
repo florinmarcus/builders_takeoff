@@ -490,7 +490,7 @@ flowchart TD
 
 - **The AI says which wall, the arcs say where.** No number of the trace is kept, its ends neither: a wall ends where one of its two arcs does, or at the wall it meets there.
 - **Two walls on one circle.** A round landing may have a wall on its left and one on its right, with one centre. An opening wider than two door leaves (`DOORS_M`, 2 m) is a way through between
-  them, and no wall is held over it.
+  them, and no wall is held over it. One trace may run over such an opening: it is then the wall on both sides of it (W1.452).
 - **At its ends** (`run_together`, and `at_faces` in `build.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
   own drawn line; a corner moves by 1.6 mm on paper at most (`END_MM`). A stub shorter than that reach is no longer cut to nothing at its other end.
 - **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on
@@ -1058,6 +1058,7 @@ flowchart TD
   half its length or more in held walls is one of those seen twice, and no sign. One sign on any stretch that closes no opening in a wall keeps every line between those two spaces. A door in an
   opening of a wall does not, where the two are also open to each other past that wall's end: a door in a wall one can walk round parts no space. A sign comes before a print: a room and a nameless space may fit the printed area together by chance. **This rests on two houses,** P-011 and F-005, and on their shapes drawn as tests. Asked also where both sides fit their printed areas.
 - **A wall run on through its opening** ([W1.356](#a-wall-runs-on-through-its-opening-built-w1356)) is a wall held, like any other: its gap gets no line of ours. Were the BIM model to refuse it, it is no sign of a wall either, for nobody read it there.
+  Any other refused wall is one, a wall [measured to its hatch](#walls-with-a-hatch-and-no-line-behind-it) too, though it is assumed (W1.452).
 - **What counts is the stretch the two spaces share,** not the length of the line. A line may run on past the end of a wall that comes down to it: 3 m open on one side of that wall and 1.9 m on the other are two openings.
 - **A nameless space beside a room short of its printed area stays apart** at a line of 2 m or less, or one the AI does not call open: it may be that room's.
 - **Only the stretch two spaces share goes.** A long line may have one space on this side and two behind it, one of them with its area printed: the stretch beside that one stays.
