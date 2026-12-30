@@ -262,6 +262,8 @@ flowchart TD
   A hole that covers half of it or more settles only the rooms that hole is in. Where the stair stands in another room too, nothing is off there, and that room is asked about (W1.452).
 - **A void beside the stair, inside its balustrade, is not in the outline** (P431): the question says so. On F-005's first floor that is about 8 m2, by a rough look.
 
+**The area said to be off** is what lies in the rooms listed. A part in a space of its own, or in a wall, was in no floor (W1.452).
+
 **Who is asked what.** Rooms and stairs that touch are **one group** (`stairs.groups`), and a group gets **one question that names every area**. No room is ever in two.
 
 | Drawn | Comes off | Questions | The answer that settles, and what | The other answer |
