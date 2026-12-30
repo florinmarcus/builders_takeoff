@@ -95,7 +95,7 @@ class RoofAdds:
         if roof.room is not None:
             refused = (refused or ceiling_rules.planes_close(parts)
                        or rules.basis_unanswered([("cut opening", Basis.ASSUMED, q) for q in cut.values()], self._questions)
-                       or ceiling_rules.openings_under(self._rooms[roof.room], parts, self._walls, list(self._openings.values()), cut))
+                       or ceiling_rules.openings_under(self._rooms[roof.room], parts, self._walls, list(self._openings.values()), cut, question))
         if refused:
             return refused
         self._roofs[name] = replace(roof, closed=True, closed_with=question, cut=tuple(cut.items()) if roof.room is not None else ())

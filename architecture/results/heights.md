@@ -163,7 +163,7 @@ Five known houses, first readings: the saved heights runs sorted by code, then o
 - **The mark for a rule**, set before: one cause with half or more on 3 houses of 5, or two together. No one cause makes it. Slopes and spaces with no name do together: 80%, 69% and 79% on F-005, F-009 and F-011. That is over the two rows added up on F-005: 10.5 m of wall stand between a room of each, and count only when both are taken together.
 - **Slopes.** The flat part's height is printed for 333 of the 336 m round those rooms. It is not the height of the walls under the slope, so it is not used: [the next look](#what-sheets-print-of-a-slope).
 - **Spaces with no name.** Most are pieces of a named room that the reader cut (P681).
-- **Only assumed**: a number held and not shown is a silent gap. W1.378 puts it on the list with its question; a second way, built here by mistake, was taken out. Seen on one known house only.
+- **Only assumed**: a number held and not shown is a silent gap, and here it is **still open**. W1.378 puts such a height on the list with its question; it is built on another branch and not merged (P1041). A second way, built here by mistake, was taken out. Seen on one known house only.
 - **Cannot show:** that any of these heights is right. One look by one pair of eyes, no fresh house.
 
 <a id="what-sheets-print-of-a-slope"></a>

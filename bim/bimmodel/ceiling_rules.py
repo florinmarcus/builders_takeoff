@@ -77,14 +77,20 @@ def ceiling_height(p: RoofPartIn) -> Refused | None:
 
 def ceiling_cover(r: Roof, parts: Sequence[RoofPart]) -> Refused | None:
     """The slopes and flats cover the room, and a dormer's own cover the dormer; neither goes past."""
-    for name, whole, on in [("the room", list(r.outline), None), *((d.id, [d.points], d.id) for d in parts if d.kind == "dormer")]:
+    return next(iter(off_cover(r, parts).values()), None)
+
+
+def off_cover(r: Roof, parts: Sequence[RoofPart]) -> dict[str, Refused]:
+    """The room, and each dormer, whose cover is off, with the first fault of it."""
+    out: dict[str, Refused] = {}
+    for name, whole, on in [(r.room or r.name, list(r.outline), None), *((d.id, [d.points], d.id) for d in parts if d.kind == "dormer")]:
         lying = [[p.points] for p in pl.surfaces(parts) if p.on == on]
         for said, wanted in ((f"of {name} is under no slope or flat", lambda i: i[0] and not any(i[1:])), (f"of slopes and flats is outside {name}", lambda i: not i[0] and any(i[1:]))):
             area, at = g.area_where([whole, *lying], wanted)
             if area > COVER_M2 and at:
-                return Refused("ceiling-cover", f"{area:.2f} m2 {said}, near ({at[0]:.2f}, {at[1]:.2f}).", {"area": area, "x": at[0], "y": at[1], "max": COVER_M2}, (),
-                               "A part is missing, or a side is one line off. A dormer needs its own flat or slopes, with a missing height and a question where none is printed.")
-    return None
+                out.setdefault(name, Refused("ceiling-cover", f"{area:.2f} m2 {said}, near ({at[0]:.2f}, {at[1]:.2f}).", {"area": area, "x": at[0], "y": at[1], "max": COVER_M2}, (),
+                               "A part is missing, or a side is one line off. A dormer needs its own flat or slopes, with a missing height and a question where none is printed."))
+    return out
 
 
 def planes_close(parts: Sequence[RoofPart]) -> Refused | None:
@@ -122,19 +128,19 @@ def _step(p: RoofPart, o: RoofPart, *ends: Pt, above: bool = False) -> Refused |
     return None
 
 
-def openings_under(room: Room, parts: Sequence[RoofPart], walls: Mapping[str, Wall], openings: Collection[Opening], cut: Mapping[str, str]) -> Refused | None:
+def openings_under(room: Room, parts: Sequence[RoofPart], walls: Mapping[str, Wall], openings: Collection[Opening], cut: Mapping[str, str], question: str | None) -> Refused | None:
     """An opening higher than the ceiling over it is a sheet that disagrees with itself: never cut in silence."""
-    for oid, over in over_ceiling(room, parts, walls, openings).items():
+    for oid, over in over_ceiling(room, parts, walls, openings, question).items():
         if oid not in cut:
             return Refused("opening-over-ceiling", f"Opening {oid} is {over:.2f} m higher than the ceiling over it.", {"over": over, "max": OVER_M}, (oid,),
                            "Its height, its place or the ceiling is wrong, or its head slopes. Close with `cut`: the opening and the question that asks.")
     return None
 
 
-def over_ceiling(room: Room, parts: Sequence[RoofPart], walls: Mapping[str, Wall], openings: Collection[Opening]) -> dict[str, float]:
-    """Each opening on the room's sides that rises above the ceiling, and by how much at most, metres."""
+def over_ceiling(room: Room, parts: Sequence[RoofPart], walls: Mapping[str, Wall], openings: Collection[Opening], question: str | None) -> dict[str, float]:
+    """Each opening on the room's sides that rises above the ceiling, and by how much at most, metres. `question`: the one the ceiling is closed with."""
     out: dict[str, float] = {}
-    seen = pl.seen_in(room.points, parts)
+    seen = pl.seen_in(room.points, parts, pl.reach(question))
     for loop in room.loops:
         for e in loop:
             for o in openings if e.kind == "wall" else ():

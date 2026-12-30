@@ -48,7 +48,7 @@ All of [the roof's](bim-model-roof.md#roof-checks) that fit, unchanged: `bad-geo
 | `planes-close` | close | two parts side by side are as high along the line between them. **Not judged so: a dormer's upright sides**, where the heights differ on purpose; its own ceiling is only never under the slope it stands in | 0.05 m |
 | `opening-over-ceiling` | close | an opening on the room's sides that is higher than the ceiling over it is named in `cut`, with a question held | 0.02 m |
 
-`heights-agree` and `planes-close` judge sure numbers only: one that is `assumed` or `missing` has its question already. Where a sure and an assumed height are given for one part, the sure one counts. `close_roof` with a question works as for a roof: every total is then `assumed`, one of a kind of part that none was read of is `missing`, and `ceiling-cover` and `sides-shared` are not run.
+`heights-agree` and `planes-close` judge sure numbers only: one that is `assumed` or `missing` has its question already. Where a sure and an assumed height are given for one part, the sure one counts. `close_roof` with a question works as for a roof: every total is then `assumed`, one of a kind of part that none was read of is `missing`, no plane runs on into a part of the room that was not read (its sides are `missing`, and named), and `ceiling-cover` and `sides-shared` are not run.
 
 **A gap `ceiling-cover` lets by** gives its place to the nearest part of the same ceiling, the dormer's own inside a dormer: no wall or cheek changes its height, or drops out, for a side drawn 20 mm short. `planes-close` looks over a gap of up to 30 mm.
 

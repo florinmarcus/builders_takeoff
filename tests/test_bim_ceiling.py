@@ -307,7 +307,8 @@ def inset(west=1.0, south=0.0, h=2.1):
 
 
 def test_a_gap_at_the_wall_in_a_dormers_own_ceiling_does_not_give_the_wall_the_slopes_height():
-    assert totals(put(house(), LOW, FLAT, DORMER, inset(south=0.02))).gross.number == near(36.96 + 1.35)
+    for short in (0.02, 0.05):
+        assert totals(put(house(), LOW, FLAT, DORMER, inset(south=short))).gross.number == near(36.96 + 1.35)
     m = house()
     q = m.ask("dormer height", "02", ("R1",)).id
     m = put(m, LOW, FLAT, DORMER, inset(south=0.02, h=Value(None, Basis.MISSING, q)))
@@ -357,6 +358,43 @@ def test_closed_in_doubt_every_number_is_assumed():
     t = totals(m)
     assert {(v.basis, v.question) for v in (t.slope, t.gross, t.openings, t.net, t.cheeks, qty.ceiling_area(m, "R1"))} == {(Basis.ASSUMED, q)}
     assert (t.flat.number, t.flat.basis, t.flat.question) == (None, Basis.MISSING, q)                    # none was read: that is not nought
+
+
+def test_closed_in_doubt_no_plane_runs_on_into_what_was_not_read():
+    """Only the slope is held, 1.2 m deep. The far wall and the rest of the end walls have no number; nothing is measured off the slope run on."""
+    m = put(house(hole("W3", 1, 0, 0.9, 2.1)), LOW, close=False)
+    q = m.ask("gap", "02", ("R1",)).id
+    assert m.close_roof(NAME, q).accepted
+    sides = {(s.id, s.under): (s.gross.number, s.gross.question) for s in cq.room_sides(m, NAME)}
+    assert sides == {("W1", "S1"): (near(4.8), q), ("W2", "S1"): (near(2.16), q), ("W2", None): (None, q), ("W3", None): (None, q), ("W4", None): (None, q),
+                     ("W4", "S1"): (near(2.16), q)}
+    t = totals(m)
+    assert t.gross.number == near(4.8 + 2 * 2.16)
+    assert t.without == (("R1", q), ("W2", q), ("W3", q), ("W4", q))
+
+
+def test_closed_in_doubt_a_cheek_against_a_part_not_read_is_missing():
+    """The slope behind the dormer is held only up to 0.5 m in."""
+    m = put(house(), slope(45, along(0, 1.2), y=0.5), DORMER, replace(OWN, on="S2"), close=False)
+    q = m.ask("gap", "02", ("R1",)).id
+    assert m.close_roof(NAME, q).accepted
+    assert (totals(m).cheeks.number, totals(m).cheeks.question) == (None, q)
+
+
+def test_closed_in_doubt_a_dormer_half_read_has_the_cheeks_of_that_half():
+    m = put(house(), LOW, FLAT, DORMER, part("flat", [(1, 0), (1.5, 0), (1.5, 0.9), (1, 0.9)], heights=[along(0.9, 2.1)], on="S3"), close=False)
+    q = m.ask("gap", "02", ("R1",)).id
+    assert m.close_roof(NAME, q).accepted
+    t = totals(m)
+    assert t.cheeks.number == near(0.405) and ("S3", q) in t.without
+
+
+def test_closed_in_doubt_an_opening_is_not_judged_against_a_part_not_read():
+    """A window up to 2.6 m in the low wall; only the flat, at 2.4 m and 1.2 m off, is held."""
+    m = put(house(hole("W1", 2, 1.6, 0.6, 1, "window")), FLAT, close=False)
+    q = m.ask("gap", "02", ("R1",)).id
+    assert m.close_roof(NAME, q).accepted
+    assert [(s.net.number, s.net.question) for s in cq.room_sides(m, NAME) if s.id == "W1"] == [(None, q)]
 
 
 def test_closed_in_doubt_with_no_slope_the_slope_is_missing():

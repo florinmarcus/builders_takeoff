@@ -79,7 +79,7 @@ def surfaces(parts: Sequence[RoofPart]) -> list[RoofPart]:
     return [p for p in parts if p.kind in ("slope", "flat")]
 
 
-def part_at(parts: Sequence[RoofPart], at: Pt, on: str | None, within: float = math.inf) -> RoofPart | None:
+def part_at(parts: Sequence[RoofPart], at: Pt, on: str | None, within: float) -> RoofPart | None:
     """The slope or flat over a place, of the ceiling itself (`on` none) or of one dormer. In a gap the cover check lets by, the nearest one, if it is
     no farther than `within`: a gap never gives a place to another ceiling, or to none."""
     own = [p for p in surfaces(parts) if p.on == on]
@@ -89,13 +89,20 @@ def part_at(parts: Sequence[RoofPart], at: Pt, on: str | None, within: float = m
     return own[near] if near is not None and off <= within else None
 
 
-def seen_in(room: Sequence[Sequence[Pt]], parts: Sequence[RoofPart]):
-    """What one sees looking up at a place in the room: a dormer's own ceiling where there is a dormer. None outside the room."""
+def reach(question: str | None) -> float:
+    """How far off the nearest part may be. A ceiling closed with no question is covered, but for small gaps: any distance. One closed in doubt may have a
+    large part unread, and no plane runs on into it."""
+    return math.inf if question is None else GAP_M
+
+
+def seen_in(room: Sequence[Sequence[Pt]], parts: Sequence[RoofPart], within: float):
+    """What one sees looking up at a place in the room: a dormer's own ceiling where there is a dormer. None outside the room, and where no part is
+    held `within` that distance."""
     def seen(at: Pt) -> RoofPart | None:
         if not g.point_in(at, room):
             return None
         dormer = next((d for d in parts if d.kind == "dormer" and g.point_in(at, [d.points])), None)
-        return (part_at(parts, at, dormer.id) if dormer else None) or part_at(parts, at, None)
+        return part_at(parts, at, dormer.id if dormer else None, within)
     return seen
 
 
