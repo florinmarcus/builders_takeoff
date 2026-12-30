@@ -746,7 +746,7 @@ flowchart TD
 - **How far it is proven.** Form "a wall that crosses": one floor of one new house (ten sliding doors), in one of two readings. Form "a stretch in line": drawn cases only. [Results](../results/inside.md#result-of-a-wall-through-its-opening).
 
 <a id="gaps-left-open"></a>
-### Gaps left open (built, W1.250)
+### Gaps left open (built, W1.250, W1.395)
 
 The AI may call a gap "already closed" that no code step closes: it is wider than the 50 mm a wall may be run on, or no wall stands ahead. Such a gap once joined a bathroom and a hall with nobody told. This step asks. Used today by the rough
 [rooms reading](../results/inside.md#result-of-no-silent-gap), once the walls, piers and edges are held.
@@ -755,13 +755,21 @@ The AI may call a gap "already closed" that no code step closes: it is wider tha
 flowchart TD
     said["a gap the AI calls 'already closed',<br/>not run on to a wall"] --> shut{"does something held close it:<br/>a wall or a pier fills it,<br/>or an edge runs along it?"}
     shut -- "yes" --> none["nothing"]
-    shut -- "no" --> ask["a question, by the gap's id"]
+    shut -- "no" --> seen{"does a wall that was read and refused<br/>touch the open end?"}
+    seen -- "yes" --> named["one question for that wall:<br/>its id, and why it was refused"]
+    seen -- "no" --> corner{"does another held wall lie along the whole end,<br/>and no space run through?"}
+    corner -- "yes: a corner" --> none
+    corner -- "no" --> ask["a question, by the gap's id"]
+    named --> fits
     ask --> fits{"each space it runs through:<br/>does its printed area fit within 5%?"}
     fits -- "yes" --> sure["the room stays sure"]
     fits -- "no, or none printed" --> marked["the room is held as assumed"]
 ```
 
 - **Open means:** a stretch of the gap's line longer than a join (10 mm) with the same space on both sides. A pier with a way past it leaves the gap open. Where no wall stands ahead, the space at the wall's end is the one it touches.
+- **A refused wall at the end (W1.395).** "What stands there?" helps nobody where code itself refused the wall that stands there. So the question names that wall and why it is not held, once, however many ends stand open at it. It touches the end when it comes within
+  1.6 mm on paper (`END_MM`) of the held wall's last stretch, as long as that wall is thick. Of 43 such ends on the saved readings, 17 had a refused wall by eye, and the same 17 are named. A second reading of a held wall is not named; one thicker than that wall by more than 25 mm (`TYPE_THICK_M`) is the whole wall round a held core, and is.
+- **A corner asks nothing (W1.395).** The gaps are seen before the ends are cut to their corners. Where another held wall then lies along the whole end, within a join (10 mm), and no space runs through the place, nothing is open. Of the 43, 7 go quiet; none has a wall missing.
 - **Nothing is closed here,** and the 50 mm does not move. The AI's word is kept in the question.
 - **The 5%** is the number of the BIM model's `room-area`, not a new one.
 - **Outside every space** the gap is still asked about; it marks no room.

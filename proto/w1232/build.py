@@ -49,7 +49,13 @@ from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.grid_step import grid_step
 from bim.reader.job.hatched import hatched
 from bim.reader.job.layers import join, layered
-from bim.reader.job.left_open import left_open
+from bim.reader.job.left_open import (
+    end_at,
+    in_a_corner,
+    left_open,
+    refused_at,
+    thicker,
+)
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.meets import IN_LINE_DEG, meet, slanted
 from bim.reader.job.open_lines import not_held as walls_not_held
@@ -480,6 +486,10 @@ def main(config: Path, run: Path) -> None:
         if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
             unproven[i] = ask(f"{s}, a glass screen: no room is named on one side of it, and no printed area says so. Does it stand inside a room?", f"RG{i + 1}")
     # W1.250: "already closed", said of a gap that still stands open: asked by its id, and no room it touches is sure
+    # W1.395: where a wall that was seen and refused touches the end, the question is about that wall, once; at a corner that is held there is none
+    whys = {n["id"]: n["message"].rstrip(".") for n in not_held if n["what"] == "wall"}
+    not_in = {i: f for i, f in was_seen.items() if i in whys and (i in unheld or thicker(f, [(w.face_a, w.face_b) for w in walls.values()]))}
+    at_refused, at_corner_ = {}, []
     still_open, solids = {}, [*(body_of(w) for w in walls.values()), *(p.corners for p in piers)]
     for gap in gaps:
         if gap["id"] in shut or word_at(words["G"], gap["id"], gap["start"]).get("what") != CLOSED:
@@ -487,10 +497,20 @@ def main(config: Path, run: Path) -> None:
         there = left_open((gap["start"], gap["end"]), regions, solids)
         if there is None:
             continue
+        end = end_at(gap["start"], {i: (w.face_a, w.face_b) for i, w in walls.items()}, END_MM * k)
+        seen_ = end and refused_at((walls[end[0]].face_a, walls[end[0]].face_b), end[1], not_in, END_MM * k)
+        if end and not seen_ and not there and in_a_corner(end[2], [*(body_of(w) for i, w in walls.items() if i != end[0])]):
+            at_corner_.append(gap["id"])
+            continue
         still_open[gap["id"]] = [f"RG{i + 1}" for i in there]
         wide = f"{gap['length_m'] * 1000:.0f} mm to the next wall" if gap["end"] else "no wall ahead"
-        q = ask(f"{gap['id']}, a wall's end that stands open, {wide}: the AI calls it already closed, and nothing held closes it. What stands there?",
-                gap["id"], *still_open[gap["id"]])
+        if seen_:
+            at_refused[gap["id"]] = seen_
+            q = ask(f"{seen_}, a wall that was read and is not held ({whys[seen_]}): the next wall's end stands open at it. Is it a wall, and how thick?",
+                    seen_, *still_open[gap["id"]])
+        else:
+            q = ask(f"{gap['id']}, a wall's end that stands open, {wide}: the AI calls it already closed, and nothing held closes it. What stands there?",
+                    gap["id"], *still_open[gap["id"]])
         for i in there:
             if not fits(regions[i].area, says(regions[i]).area):
                 unproven.setdefault(i, q)
@@ -619,7 +639,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "boxed": [vars(w) for w in odd], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
+           "open_at_a_refused_wall": at_refused, "closed_at_a_held_corner": at_corner_, "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "boxed": [vars(w) for w in odd], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

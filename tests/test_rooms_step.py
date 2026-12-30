@@ -578,3 +578,21 @@ def test_a_wall_with_a_hatch_and_no_line_behind_it_parts_two_rooms(tmp_path, lin
     wall, = (w for w in got["walls"].values() if w["id"] == "T1")
     assert wall["basis"] == "assumed" and wall["thickness_m"] == pytest.approx(0.125, abs=0.002)
     assert sum("edge of its hatch" in q["cause"] for q in got["questions"]) == 1
+
+
+def test_two_ends_open_at_one_refused_wall_are_one_question_that_names_it(tmp_path):
+    """W1.395: a wall across the room, held on both sides; its middle metre is drawn with one line only, so code refuses it. The AI calls both ends closed."""
+    a, b = [(((x0, y), (x1, y))) for x0, x1 in ((0, 2), (3, 5)) for y in (2, 2.1)][:2], [((3, y), (5, y)) for y in (2, 2.1)]
+    drawn = [*a, *b, ((2, 2), (2, 2.1)), ((3, 2), (3, 2.1)), ((2, 2), (3, 2))]
+    got = read(tmp_path, SIDES | WHOLE, drawn, traces=[a, b, (((2.05, 2), (2.95, 2)), ((2.05, 2.1), (2.95, 2.1)))], gaps="already closed")
+    assert [n["id"] for n in got["not_held"]] == ["T3"] and set(got["open_at_a_refused_wall"].values()) == {"T3"}
+    asked = [q["cause"] for q in got["questions"] if "stands open" in q["cause"]]
+    assert len(asked) == 1 and asked[0].startswith("T3, a wall that was read and is not held (no drawn line along a face)")
+    assert {r["outline_basis"] for r in got["rooms"].values()} == {"assumed"}
+
+
+def test_a_refused_strip_that_lies_in_a_held_wall_is_not_what_stands_at_an_open_end(tmp_path):
+    """W1.395: one wall found twice, 40 mm apart; the second is refused. The open end is asked about by its gap, not by its double."""
+    got = read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 3), "H6": level(2.04, 2.14, 0, 3)}, inside=("H5", "H6"), gaps="already closed", space="room")
+    assert [n["id"] for n in got["not_held"]] == ["H6"] and got["open_at_a_refused_wall"] == {}
+    assert any("What stands there?" in q["cause"] for q in got["questions"])
