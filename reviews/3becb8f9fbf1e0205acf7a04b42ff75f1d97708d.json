@@ -1,0 +1,67 @@
+{
+  "tree": "3becb8f9fbf1e0205acf7a04b42ff75f1d97708d",
+  "head": "aaee953e67e91309e017981089678b4386935787",
+  "base": "9e381fd0eb207d125eba263e3f5f6e72a491c003",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T00:49:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.355.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_no_wall.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.8,
+      "tokens": {
+        "input": 175021,
+        "output": 3057
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.355.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.1,
+      "tokens": {
+        "input": 427360,
+        "output": 5111
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 60.0,
+  "tokens": {
+    "input": 602381,
+    "output": 8168
+  }
+}
