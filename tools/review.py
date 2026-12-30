@@ -372,7 +372,7 @@ def commit_items(repo: Path, base: str) -> list[str]:
     rng = "HEAD" if base == EMPTY_TREE else f"{base}..HEAD"
     items: list[str] = []
     for c in git(repo, "rev-list", "--no-merges", rng, check=False).split():
-        files = git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "--root", c, check=False).split()
+        files = [f for f in git(repo, "diff-tree", "-z", "--no-commit-id", "--name-only", "-r", "--root", c, check=False).split("\0") if f]
         if files and all(f.startswith(RECORD_DIR) for f in files):
             continue
         m = SUBJECT_IDS.match(git(repo, "log", "-1", "--format=%s", c, check=False).strip())

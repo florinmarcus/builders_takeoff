@@ -244,6 +244,11 @@ def name_status(*args: str) -> list[tuple[str, str]]:
     return list(zip(parts[0::2], parts[1::2]))
 
 
+def names(*args: str, **kw) -> list[str]:
+    """The paths a git command lists, by their real names: -z for the reason in name_status. args[0] is the command."""
+    return [p for p in _git(args[0], "-z", *args[1:], **kw).split("\0") if p]
+
+
 @contextmanager
 def judging(top: Path):
     """Inside it every check reads the checkout `top` (W4.3): ROOT is the checkout being judged, not always the one this
@@ -836,9 +841,9 @@ def push_args_problem(args: list[str], branch: str) -> str | None:
 
 
 def records_in(commit: str) -> list[dict]:
-    names = [ln for ln in _git("ls-tree", "--name-only", commit, RECORDS).splitlines() if ln.endswith(".json")]
+    records = [p for p in names("ls-tree", "--name-only", commit, RECORDS) if p.endswith(".json")]
     out = []
-    for nm in names:
+    for nm in records:
         try:
             out.append(json.loads(_git("show", f"{commit}:{nm}")))
         except json.JSONDecodeError:
@@ -988,9 +993,9 @@ def grandfathered(brief: str) -> bool:
 
 def brief_of(item: str, ref: str) -> str | None:
     """review.brief_path, but in a commit (ref), or in the index (ref "")."""
-    names = (_git("ls-tree", "--name-only", ref, BRIEFS) if ref else _git("ls-files", BRIEFS)).splitlines()
+    briefs = names("ls-tree", "--name-only", ref, BRIEFS) if ref else names("ls-files", BRIEFS)
     exact = f"{BRIEFS}{item}.md"
-    return exact if exact in names else next((n for n in sorted(names) if item in Path(n).stem.split("-")), None)
+    return exact if exact in briefs else next((n for n in sorted(briefs) if item in Path(n).stem.split("-")), None)
 
 
 def brief_problem(subject: str, paths: list[str], ref: str) -> str | None:
@@ -1103,7 +1108,7 @@ def wants_gate_suite(base: str) -> bool:
     if base == review.EMPTY_TREE:
         return True
     try:
-        changed = _git("diff", "--name-only", f"{base}..HEAD", check=True).split()
+        changed = names("diff", "--name-only", f"{base}..HEAD", check=True)
     except (RuntimeError, OSError, subprocess.TimeoutExpired):
         return True
     return not changed or touches_gate(changed)
@@ -1262,7 +1267,7 @@ def picture_problems(head: str) -> list[str]:
     """Each picture in architecture/img/ has <name>.src.sha256: '<sha256>  <diagram source path>', and the hash
     matches the source at head. Hashes only: the gate never renders."""
     import hashlib
-    files = _git("ls-tree", "-r", "--name-only", head, IMG_DIR, check=True).splitlines()
+    files = names("ls-tree", "-r", "--name-only", head, IMG_DIR, check=True)
     have = set(files)
     probs = []
     for f in files:
@@ -1294,7 +1299,7 @@ def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str],
         return [], []
     probs = [f"{FLOW_MAP}: {d} (row {p}) is not in the commit" for p, d in rows if _blob(head, d) is None]
     mb = base if base == EMPTY_TREE else (_git("merge-base", base, head).strip() or base)   # a PR base moves on
-    changed = set(_git("diff", "--name-only", "--no-renames", mb, head, check=True).splitlines())
+    changed = set(names("diff", "--name-only", "--no-renames", mb, head, check=True))
     missing = {p: ds for p in sorted(changed) if (ds := docs_for(p, rows)) and not changed.intersection(ds)}
     waivers = []
     for c in commits:
@@ -1302,8 +1307,8 @@ def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str],
         if not m or not missing:
             continue
         parents = _git("log", "-1", "--format=%P", c, check=True).split()
-        touched = set(_git("diff-tree", "-r", "--no-renames", "--name-only", "--no-commit-id",
-                           parents[0] if parents else EMPTY_TREE, c, check=True).splitlines())
+        touched = set(names("diff-tree", "-r", "--no-renames", "--name-only", "--no-commit-id",
+                            parents[0] if parents else EMPTY_TREE, c, check=True))
         for p in sorted(touched.intersection(missing)):
             waivers.append(f"{c[:9]} {p}: {m.group(0)}")
             del missing[p]
@@ -1400,7 +1405,7 @@ def import_problems(head: str) -> list[str]:
     probs: list[str] = []
     for key in ("core", "finders", "habits"):
         root = lay[key]["path"]
-        files = [f for f in _git("ls-tree", "-r", "-z", "--name-only", head, "--", root).split("\0") if f.endswith(".py")]
+        files = [f for f in names("ls-tree", "-r", "--name-only", head, "--", root) if f.endswith(".py")]
         for f in files:
             try:
                 mods = imported_modules(f, _git("show", f"{head}:{f}"))
@@ -1470,7 +1475,7 @@ def layer_problems(commits: list[str], head: str) -> list[str]:
                                  f"'Core change: <reason>' (Florin merges core changes)")
             tests |= {p for st, p in paths if st != "D" and p.startswith("tests/") and p.endswith(".py")}
         if core_commits:
-            have = set(_git("ls-tree", "-r", "--name-only", head, "--", "tests/").splitlines())
+            have = set(names("ls-tree", "-r", "--name-only", head, "--", "tests/"))
             if not any(builds_bands_by_hand(t, _git("show", f"{head}:{t}"), ct) for t in sorted(tests & have)):
                 probs.append(f"{core_commits[0][:9]}: a change to {core} needs, in the same change, an added or "
                              f"changed test under tests/ that builds {ct['builds']} objects by hand (no drawing, "

@@ -17,7 +17,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import gates  # noqa: E402
 import index  # noqa: E402
 import where  # noqa: E402
-from test_gates import change, fake_review, g, push, repo  # noqa: E402,F401
+from test_gates import ODD, change, fake_review, g, push, repo  # noqa: E402,F401
 
 FLOWS = """# map
 
@@ -79,6 +79,15 @@ def test_drift_blocks_push_until_doc_or_waiver(repo, monkeypatch, capsys):
     assert push(repo) == []
     assert gates.ci(f"{base}..HEAD", "claude/builder-w1.5") == 0
     capsys.readouterr()
+
+
+def test_names_git_quotes_are_still_in_sync(repo, monkeypatch):                          # W1.449
+    sync_repo(repo, monkeypatch)
+    change(repo, f"lib/{ODD}.py", "x = 2\n", "W1.5: change x")
+    assert any("flow doc" in p for p in push(repo))
+    (repo / "architecture/img").mkdir()
+    change(repo, f"architecture/img/{ODD}.png", "x\n", "W1.5: a picture")
+    assert any("no architecture/img/" in p for p in gates.picture_problems("HEAD"))
 
 
 def test_file_row_doc_is_the_one_needed(repo, monkeypatch):
