@@ -122,7 +122,7 @@ def test_saved_answers_are_used_again_with_no_call_and_checked(step, tmp_path, m
 
 def test_the_marks_stand_on_the_walls_and_the_clean_pictures_have_none(step, tmp_path):
     s = json.loads(house(tmp_path, ATTIC).read_text())
-    step.draw(s["storeys"][1], step.floors(s)[1], tmp_path / "look")
+    step.draw(s, s["storeys"][1], step.floors(s)[1], tmp_path / "look")
 
     def red(name):
         p = pymupdf.Pixmap(str(tmp_path / "look" / name))
@@ -130,6 +130,21 @@ def test_the_marks_stand_on_the_walls_and_the_clean_pictures_have_none(step, tmp
         return sum(px[i] > 180 and px[i + 1] < 60 and px[i + 2] < 60 for i in range(0, len(px), p.n))
     names = sorted(x.name for x in (tmp_path / "look").iterdir())
     assert sum(red(n) for n in names if n.startswith("marked")) > 200 and sum(red(n) for n in names if n.startswith("clean")) == 0
+
+
+def test_the_looks_see_the_page_the_house_names(step, tmp_path):
+    """Two floors on two pages of one PDF: the attic's own page is drawn, not the first."""
+    house_ = json.loads(house(tmp_path, ATTIC).read_text())
+    both, s = pymupdf.open(), house_["storeys"][1]
+    for x in house_["storeys"]:
+        both.insert_pdf(pymupdf.open(x["plan"]))
+    both.save(tmp_path / "both.pdf")
+    places = step.floors(house_)[1]
+    step.draw(house_, s, places, tmp_path / "own")
+    s |= {"plan": str(tmp_path / "both.pdf"), "page": 2, "sheet": "P-1"}
+    step.draw(house_, s, places, tmp_path / "second")
+    names = sorted(x.name for x in (tmp_path / "own").iterdir())
+    assert names and all((tmp_path / "own" / n).read_bytes() == (tmp_path / "second" / n).read_bytes() for n in names)
 
 
 def test_every_word_the_prompt_offers_is_one_the_code_knows(step):

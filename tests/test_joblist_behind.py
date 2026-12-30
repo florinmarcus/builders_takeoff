@@ -12,7 +12,8 @@ from bim.joblist import behind as bh
 from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
-from bim.joblist.compare import pair_rooms
+from bim.joblist import questions as qs
+from bim.joblist.compare import doorways_apart, pair_rooms
 from tests import joblist_house as d
 from tests.test_joblist_doubts import F, G
 from tests.test_joblist_roof_space import floor, readings
@@ -205,6 +206,62 @@ def test_a_door_to_the_loft_is_an_inside_door():
     was, now, air = (got(x)[1] for x in (rs, looked(rs, {"S": ROOF}), looked(rs, {"N": ROOF})))
     assert li.OUTSIDE_DOOR in was and li.INSIDE_DOOR not in was and li.OUTSIDE_DOOR in air and li.INSIDE_DOOR not in air
     assert li.INSIDE_DOOR in now and li.OUTSIDE_DOOR not in now and now[li.INSIDE_DOOR].quantity == 1
+
+
+def loft_door(wide=0.8):
+    return readings(floor(*SMALL), doors=d.doors(outside=[{"wall": "S", "at": [3.0, 1.35], "hole": [wide, 2.0], "mark": "D9"}]))
+
+
+def test_the_floor_in_the_doorway_goes_with_a_door_to_the_loft():
+    """The hole 0.8 m wide in a wall 0.3 m thick."""
+    now, air = (got(looked(loft_door(), say))[1] for say in ({"S": ROOF}, {}))
+    assert now[li.DOORWAY].quantity == pytest.approx(0.8 * 0.3) and li.DOORWAY not in air
+
+
+@pytest.mark.parametrize(("say", "said"), [({"S": ROOF}, [F]), ({}, [])])
+def test_a_door_to_the_loft_with_no_width_is_named_as_not_measured(say, said):
+    held, now = got(looked(loft_door(None), say))
+    assert li.DOORWAY not in now and [x.storey for x in needs.left_out(held) if x.name == li.DOORWAY] == said
+
+
+def test_a_door_that_leads_to_the_loft_in_one_reading_only_is_asked_about():
+    roof, air = looked(loft_door(), {"S": ROOF}), looked(loft_door(), {})
+    for (one, two), item, there in (((roof, air), li.INSIDE_DOOR, "outside"), ((air, roof), li.OUTSIDE_DOOR, "inside")):
+        now = an.work((one, two), (), (), None)
+        x = next(x for x in now.lines if (x.storey, x.item) == (F, item))
+        assert not x.clear and any(f"has it in an {there} wall" in y.text for y in x.doubts)
+        ours = [x for x in now.lines if (x.storey, x.item) == (F, li.DOORWAY)]
+        assert [x.quantity for x in ours] == pytest.approx([0.24] * (item == li.INSIDE_DOOR)) and all(not x.clear for x in ours)
+
+
+@pytest.mark.parametrize(("one", "two", "floors"), [
+    ((0.8, ROOF), (0.8, ROOF), (0.24, 0.24)), ((0.8, ROOF), (None, ROOF), (0.24, 0.0)), ((None, ROOF), (0.8, ROOF), (0.0, 0.0)),      # no width in the first: asked about at the door, which has a line
+    ((0.8, ROOF), (0.8, AIR), (0.0, 0.0)), ((0.8, AIR), (0.8, ROOF), (0.0, 0.24)), ((0.8, AIR), (0.8, AIR), (0.0, 0.0))])
+def test_the_floor_in_the_doorways_of_two_readings_is_compared_as_each_has_the_door(one, two, floors):
+    a, b = (h.hold(looked(loft_door(wide), {"S": say})).model for wide, say in (one, two))
+    assert doorways_apart(a, b, pair_rooms(a, b))[F] == pytest.approx(floors)
+
+
+def test_a_door_to_the_loft_the_first_reading_does_not_have_is_an_inside_door_lost():
+    base = looked(readings(floor(*SMALL)), {"S": ROOF})
+    for say, kind in (({"S": ROOF}, "inside_door_lost"), ({}, "outside_door_lost")):
+        now = an.work((base, looked(loft_door(), say)), (), (), None)
+        assert [x.kind for x in now.both[0].doubts if x.kind.endswith("door_lost")] == [kind]
+
+
+@pytest.mark.parametrize("closes", [True, False])
+@pytest.mark.parametrize("off", ["S", "E"])
+def test_no_wall_comes_off_whole_where_a_part_of_it_may_be_on_the_other_line(closes, off):
+    """An answer to a look at the plans says that a wall does not count. What each line holds of that wall is not its whole length, so nothing is taken off and the answer is written down."""
+    up = floor(*SMALL)
+    if not closes:
+        up["walls"]["N"]["face_a"], up["walls"]["N"]["face_b"], up["rooms"] = [[5.5, 4.8], [1.2, 4.8]], [[5.5, 4.5], [1.5, 4.5]], {}
+    rs = looked(readings(up), {"S": ROOF})
+    seen = [an.Seen(F, "Which wall counts?", (li.OUTSIDE_WALL,), ("S", "E"), (qs.Choice("off", "Not that one", qs.LESS, less=(off,)), qs.Choice("on", "All")))]
+    was, now = (an.work((rs, rs), (), seen, said) for said in (None, {seen[0].place: "off"}))
+    for item in (li.OUTSIDE_WALL, li.ROOF_WALL):
+        x, y = (next(x for x in w.lines if (x.storey, x.item) == (F, item)) for w in (was, now))
+        assert y.quantity == pytest.approx(x.quantity) and y.elements == x.elements and [z.settled for z in y.doubts if z.kind == "looked"] == [False]
 
 
 def test_the_second_reading_takes_the_same_looks_by_place():

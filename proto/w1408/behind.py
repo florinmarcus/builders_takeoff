@@ -36,7 +36,7 @@ def floors(house: dict) -> dict[int, dict[str, dict]]:
     return {n: bh.to_look_at(signs[0].model, s["name"]) for n, s in enumerate(house["storeys"]) if s["name"] in on}
 
 
-def draw(s: dict, places: dict[str, dict], dest: Path) -> None:
+def draw(house: dict, s: dict, places: dict[str, dict], dest: Path) -> None:
     """The plan in pictures, once clean and once with every stretch marked."""
     shutil.rmtree(dest, ignore_errors=True)
     dest.mkdir(parents=True)
@@ -51,17 +51,18 @@ def draw(s: dict, places: dict[str, dict], dest: Path) -> None:
         lines += [([p, q], RED), *(([(e[0] - u[1] * 1.5, e[1] + u[0] * 1.5), (e[0] + u[1] * 1.5, e[1] - u[0] * 1.5)], RED) for e in (p, q))]
         off = 4 + 3 * (n % 2)
         spots.append((((p[0] + q[0]) / 2 - u[1] * off - 1.5, (p[1] + q[1]) / 2 + u[0] * off + 1), i))
-    tiles(Path(s["plan"]), s["box_mm"], [], dest, "clean")
-    tiles(Path(s["plan"]), s["box_mm"], [], dest, "marked", lines, places=spots)
+    page = hs.sheet(house, s)[1] - 1                          # a floor may stand on a later page of its PDF
+    tiles(Path(s["plan"]), s["box_mm"], [], dest, "clean", page=page)
+    tiles(Path(s["plan"]), s["box_mm"], [], dest, "marked", lines, places=spots, page=page)
 
 
 def refused(places: dict) -> object:
     return lambda got: wrong({i: x.get("what") for i, x in got["B"].items()}, places, bh.WORDS)
 
 
-def look(s: dict, places: dict[str, dict], dest: Path, model: str) -> int:
+def look(house: dict, s: dict, places: dict[str, dict], dest: Path, model: str) -> int:
     """One look by a session of its own; gives the calls it took."""
-    draw(s, places, dest)
+    draw(house, s, places, dest)
     k = s["scale"] / 1000
     listed = [f"- {i}: from ({x['from'][0] / k * 10:.0f}, {-x['from'][1] / k * 10:.0f}) to ({x['to'][0] / k * 10:.0f}, {-x['to'][1] / k * 10:.0f})" for i, x in places.items()]
     got = ask(dest, PROMPT.read_text() + "\n".join(listed), model, "behind_said", refused(places))
@@ -75,7 +76,7 @@ def main(path: Path, out: Path, model: str = "opus", saved: bool = False) -> int
         s, said = house["storeys"][n], []
         for name in ("look1", "look2"):
             dest = (out / str(n) / name).resolve()
-            calls += 0 if saved else look(s, places, dest, model)
+            calls += 0 if saved else look(house, s, places, dest, model)
             got = json.loads((dest / "behind_said.json").read_text())
             if why := refused(places)(got):
                 raise SystemExit(f"{dest}: the answer is refused: {why}")

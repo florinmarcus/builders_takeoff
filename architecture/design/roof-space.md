@@ -44,7 +44,7 @@ Principle 3: code finds the stretches and measures them, the AI labels by id. It
 
 ## What the AI is shown, and asked
 
-The plan in tiles, as [the openings' step](bim-reader-job.md#outside-openings) makes them: once clean, once with each stretch marked and named. Its words, `behind.v1.md`:
+The plan in tiles, as [the openings' step](bim-reader-job.md#outside-openings) makes them: once clean, once with each stretch marked and named. The sheet's page is the one HOUSE.json names for that storey. Its words, `behind.v1.md`:
 
 | Label | What it means there |
 |---|---|
