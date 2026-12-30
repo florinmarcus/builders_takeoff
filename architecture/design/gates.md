@@ -300,7 +300,7 @@ flowchart LR
 ```
 
 - **Open** (`open_work`): a `claude/*` branch on GitHub that changes `bim/` or `proto/` and is not on `main`. `claude/saved-*` counts: parking frees nothing. Branches with the same item ID are one piece (`pieces`).
-- **Saving is never refused** (ADR 0210): unfinished work goes up on `claude/saved-*` with all places taken, and then holds a place itself. Read afresh each time; GitHub out of reach blocks: a git call gives up after 60 s, and the hook has 600 s.
+- **Saving is never refused** (ADR 0210): unfinished work goes up on `claude/saved-*` with all places taken. It is counted, but over the limit it gives its piece no place: a session or another branch for it waits. Read afresh each time; GitHub out of reach blocks: a git call gives up after 60 s, and the hook has 600 s.
 - **A place comes free** when the branch is merged, or Florin deletes it. A gate refuses a session that tries to delete one.
 - **Old branches**: those last touched before 30 Dec 2026, 14:00 UTC, are not counted until someone picks one up again.
 - **Starting** (`session_problem`; any `create_session`): the line is read from the first message. The push does not trust it: it looks at the files.

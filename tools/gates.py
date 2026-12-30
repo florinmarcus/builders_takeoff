@@ -1575,13 +1575,22 @@ def pieces(work: list[str]) -> list[str]:
     return list(dict.fromkeys(map(piece_of, work)))
 
 
+def place_problem(what: str, piece: str) -> str | None:
+    """A piece with a branch of its own goes on. One that is only saved goes on while no more than four are open: a save
+    over the limit is kept, and gives no place."""
+    work = open_work()
+    have = pieces(work)
+    if piece in pieces([b for b in work if not is_saved_branch(b)]) or (piece in have and len(have) <= OPEN_CAP):
+        return None
+    return too_many(what, have)
+
+
 def push_slot_problem(branch: str) -> str | None:
     """A branch that changes the measuring code needs a place. One that has its place already goes on to its end. A save
     is never refused, or work would be lost (ADR 0210): it goes up and holds a place."""
     if is_saved_branch(branch) or not measuring_change("HEAD"):
         return None
-    have = pieces(open_work())
-    return None if piece_of(branch) in have else too_many(f"push of {branch}", have)
+    return place_problem(f"push of {branch}", piece_of(branch))
 
 
 def session_problem(prompt: object) -> str | None:
@@ -1591,8 +1600,7 @@ def session_problem(prompt: object) -> str | None:
         return f"start a session: {WORK_SHAPE} (architecture/design/gates.md, Open measuring work)"
     if not (item := m.group(1)):
         return None
-    have = pieces(open_work())
-    return None if item in have else too_many(f"start a session for {item}", have)
+    return place_problem(f"start a session for {item}", item)
 
 
 def push_gate(call: Call, t0: float) -> list[str]:

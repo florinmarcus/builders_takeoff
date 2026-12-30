@@ -128,6 +128,16 @@ def test_a_clone_of_one_branch_one_commit_deep_is_judged_the_same(repo, tmp_path
     assert bool(gates.push_slot_problem("claude/new-w1.5")) == refused
 
 
+def test_a_save_over_the_limit_is_kept_and_gives_no_place(repo):
+    full(repo)
+    branch(repo, "claude/saved-w1.5")
+    assert gates.push_slot_problem("claude/saved-w1.5") is None
+    assert "limit is 4" in gates.session_problem("Work: measuring, W1.5")
+    branch(repo, "claude/bim-w1.5", up=False)
+    assert "limit is 4" in gates.push_slot_problem("claude/bim-w1.5")
+    assert gates.session_problem("Work: measuring, W1.4") is None
+
+
 def test_github_out_of_reach_blocks(repo):
     branch(repo, "claude/bim-w1.5", up=False)
     g(repo, "remote", "set-url", "origin", str(repo / "nowhere"))
