@@ -1,0 +1,94 @@
+{
+  "tree": "5d0a926994c655ac747c5fd79eb408dc747047fd",
+  "head": "8f56f9676a096ada957d3d443bda1fc31f9f5d3c",
+  "base": "afd8b58a3474c94b561250186335a70b2061a999",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T02:41:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.389.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/openings.py",
+        "bim/joblist/questions.py",
+        "tests/test_draft.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 86.8,
+      "tokens": {
+        "input": 604987,
+        "output": 11677
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_windows.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.8,
+      "tokens": {
+        "input": 70259,
+        "output": 1317
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0167-one-look-at-the-windows-is-given-to-both-readings.md",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/workbook.py",
+        "requirements/briefs/W1.389.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.7,
+      "tokens": {
+        "input": 375156,
+        "output": 6167
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 139.4,
+  "tokens": {
+    "input": 1050402,
+    "output": 19161
+  }
+}
