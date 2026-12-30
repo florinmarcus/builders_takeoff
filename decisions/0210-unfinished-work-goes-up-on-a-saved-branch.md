@@ -16,7 +16,7 @@ Every push had to pass the tests and the review, and two "fix first" closed a br
 ## Decision
 
 1. A branch named `claude/saved-*` goes up without tests, review or cap.
-2. Firm files, secrets, gate files and hand-made review records are still looked for in every commit, and refused.
+2. Firm files, secrets, gate files, and files under `reviews/` that are not review records are still looked for in every commit, and refused. A made-up record in the right form is not told apart, as on any branch (P17).
 3. A saved branch is never merged: the merge gate refuses it and its CI is always red.
 4. Work comes back on a new `claude/*` branch and is reviewed in full, against `main`.
 

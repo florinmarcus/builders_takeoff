@@ -1482,16 +1482,39 @@ def florin_paths(files: list[str]) -> list[str]:
     return [f for f in files if f.startswith(".github/") or is_gate_path(f) or f.startswith(extra)]
 
 
+RECORD_FILE = re.compile(r"^reviews/([0-9a-f]{40})\.json$")
 SAVED_TO_MAIN = "bring it in on a new claude/* branch, through the push gate"
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 
 
 def saved_problems(branch: str) -> list[str]:
     """A claude/saved-* branch keeps unfinished work safe on GitHub (W1.448, ADR 0210). What must never be on GitHub is
-    still looked for in every commit that main does not hold: firm files, secrets, gate files, hand-made records. No
-    tests, no review and no cap: the branch can never be merged (merge_gate, ci)."""
+    still looked for in every commit that main does not hold: firm files, secrets, gate files, and anything under
+    reviews/ that is not a review record. No tests, no review and no cap: the branch can never be merged (merge_gate, ci)."""
     commits = _git("rev-list", "--reverse", "HEAD", *not_on_main(branch)).split()
-    return commits_problems(commits, branch) + firm_raw_code_problems("HEAD")
+    return commits_problems(commits, branch) + saved_record_problems(commits) + firm_raw_code_problems("HEAD")
+
+
+def saved_record_problems(commits: list[str]) -> list[str]:
+    """commit_problems lets a commit that only adds files under reviews/ pass unread, as the push gate makes those. No
+    review follows a saved push, so each such file is read here: named after a tree, a record of that tree, no secret.
+    A made-up record in the right form is not told apart (P17)."""
+    probs = []
+    for c in commits:
+        for st, p in own_changes(c):
+            if not p.startswith(RECORDS) or st == "D":
+                continue
+            text = _git("show", f"{c}:{p}")
+            try:
+                rec = json.loads(text)
+            except ValueError:
+                rec = None
+            m = RECORD_FILE.match(p)
+            if not (m and isinstance(rec, dict) and rec.get("tree") == m.group(1) and rec.get("verdict")):
+                probs.append(f"{c[:9]}: {p}: not a review record of the push gate")
+            if (r := secret_problem(p, text)):
+                probs.append(f"{c[:9]}: {r}")
+    return probs
 
 
 def push_gate(call: Call, t0: float) -> list[str]:
@@ -2699,7 +2722,7 @@ def ci(rng: str, branch: str) -> int:
         print(f"ci: range on main: skipped ({branch})")         # what is on main has passed (W1.43, L10)
         return 0
     if is_saved_branch(branch):                         # always red, so nobody merges it by hand by mistake
-        problems = commits_problems(commits, branch) + firm_raw_code_problems(head)
+        problems = commits_problems(commits, branch) + saved_record_problems(commits) + firm_raw_code_problems(head)
         problems.append(f"{branch} is saved work, never reviewed: {SAVED_TO_MAIN}")
         print("ci failed:\n- " + "\n- ".join(problems), file=sys.stderr)
         return 1

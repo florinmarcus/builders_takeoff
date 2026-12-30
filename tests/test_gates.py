@@ -651,7 +651,7 @@ def test_saved_branch_goes_up_with_no_review(repo, monkeypatch):                
 @pytest.mark.parametrize("name, text, why", [
     ("plan.pdf", "x\n", "never go in git"), ("prices.csv", "a,b\n", "firm's storage"),
     ("k.py", "k = '" + "AKIA" + "A" * 16 + "'\n", "secret"), ("tools/gates.py", "# x\n", "gate file"),
-    ("reviews/abc.json", "{}\n", "never changed or deleted")])
+    ("reviews/abc.json", "{}\n", "not a review record")])
 def test_saved_branch_still_refuses_what_never_goes_up(repo, monkeypatch, name, text, why):
     on_saved(repo, monkeypatch)
     (repo / name).parent.mkdir(exist_ok=True)
@@ -659,6 +659,28 @@ def test_saved_branch_still_refuses_what_never_goes_up(repo, monkeypatch, name, 
     g(repo, "rm", "-q", name)
     g(repo, "commit", "-q", "-m", "W1.5: taken out again")                      # still in the history that goes up
     assert any(why in p for p in push(repo))
+
+
+def _record(tree="a" * 40, **kw):
+    return json.dumps({"tree": tree, "verdict": "fix first", "findings": [], **kw})
+
+
+@pytest.mark.parametrize("name, text, why", [
+    ("abc.json", "{}\n", "not a review record"), ("a" * 40 + ".json", "{}\n", "not a review record"),
+    ("a" * 40 + ".json", "not json\n", "not a review record"), ("a" * 40 + ".json", _record("b" * 40), "not a review record"),
+    ("plan.pdf", "x\n", "not a review record"), ("a" * 40 + ".json", _record(note="AKIA" + "A" * 16), "secret")])
+def test_saved_branch_reads_every_file_under_reviews(repo, monkeypatch, name, text, why):
+    on_saved(repo, monkeypatch)                                                 # alone in its commit, and left there
+    (repo / "reviews").mkdir()
+    change(repo, name=f"reviews/{name}", text=text)
+    assert any(why in p for p in push(repo))
+
+
+def test_saved_branch_takes_the_push_gates_own_records(repo, monkeypatch):
+    on_saved(repo, monkeypatch)
+    (repo / "reviews").mkdir()
+    change(repo, name="reviews/" + "a" * 40 + ".json", text=_record())
+    assert push(repo) == []
 
 
 def test_saved_branch_is_red_in_ci_and_ends_the_turn_once_pushed(repo, monkeypatch, capsys):

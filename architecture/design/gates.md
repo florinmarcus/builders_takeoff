@@ -97,14 +97,15 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 
 ```mermaid
 flowchart LR
-    w["unfinished work"] --> s{"claude/saved-*:<br/>firm files, secrets, gate files,<br/>records, in every commit"}
+    w["unfinished work"] --> s{"claude/saved-*:<br/>firm files, secrets, gate files,<br/>false records, in every commit"}
     s -- "found" --> x["refused"]
     s -- "none" --> gh["safe on GitHub:<br/>no tests, no review"]
     gh -. "never merged:<br/>CI red, merge gate refuses" .-> main[("main")]
     gh -- "picked up again" --> n["new claude/* branch:<br/>tests and the full review"] --> main
 ```
 
-  A branch cut from saved work is reviewed against `main`, never against the saved branch (`default_base` in `tools/review.py`), so nothing slips in
+  Every file under `reviews/` is read too: it must be a record of the tree it is named after, with no secret in it (`saved_record_problems`). A made-up
+  record in the right form is not told apart, as on any branch (P17). A branch cut from saved work is reviewed against `main`, never against the saved branch (`default_base` in `tools/review.py`), so nothing slips in
   unreviewed. The CI of a saved branch is always red: that is its sign, not a fault. The Stop hook asks for the push, not for a review.
 - **Failed-review cap**: two `fix first` in a row on a branch refuse the next push. Report
   `BLOCKED: review failed twice`; the manager decides. `main` takes no pushes at all.
