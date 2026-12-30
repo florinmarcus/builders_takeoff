@@ -1,0 +1,49 @@
+{
+  "tree": "5b0862543de8d8d0a3c8e7eb3bad426a34fc4c64",
+  "head": "f794e76b63c1c088569304317d2a2166657c55ba",
+  "base": "e42bc3646ab277ce5cfa3c76a81042b6a3f7ae20",
+  "branch": "claude/bim-w1.452",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:11:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.452.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.336.md",
+        "requirements/briefs/W1.349.md",
+        "requirements/briefs/W1.372.md",
+        "requirements/briefs/W1.373.md",
+        "requirements/briefs/W1.379.md",
+        "requirements/briefs/W1.393.md",
+        "requirements/briefs/W1.394.md",
+        "requirements/briefs/W1.395.md",
+        "requirements/briefs/W1.452.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.5,
+      "tokens": {
+        "input": 96857,
+        "output": 3674
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 25.6,
+  "tokens": {
+    "input": 96857,
+    "output": 3674
+  }
+}
