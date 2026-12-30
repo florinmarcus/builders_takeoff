@@ -1441,7 +1441,7 @@ accepted sizes printed on two jobs) and placed them badly: from a box on the ele
 to 15 openings a run on no wall at all.
 
 **What of this is built** (W1.318, W1.325, a prototype step on held outside walls): the place and the width from the plan, the size from the schedule by
-its tag, the labels by id from a longer list, the add. Where it differs from the design here, [as built](#outside-openings) holds. **Not built:** the boxes on the elevations,
+its tag, the labels by id from a longer list, the add. Where it differs from the design here, [as built](#outside-openings) holds. A height off an elevation is now [two numbered lines](heights-off-elevations.md), named by two looks: its checks are built, nothing calls them (W1.437). **Not built:** the boxes on the elevations,
 so no height or sill from them; arched heads; an opening in a gap wall; the look-again round. [The list](quantities.md#windows) counts its windows (W1.389), not its outside doors (P890).
 
 This shows the sources and where they meet, as designed: the plan gives the place and the width, the schedule or the elevation

@@ -1,0 +1,81 @@
+{
+  "tree": "5b4dbd64f8b1dc6af0d65b8c01cc81b2e1826129",
+  "head": "af14a1388309bd50c6b9e3fef05875f61ff37349",
+  "base": "5890b593a1c920fd6739c39a59771c704cc0573f",
+  "branch": "claude/docs-night-30-dec",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:14:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "It says Florin let \"the architect's session\" decide and merge for one night. AGENTS.md says the manager merges, has no architect role, and says a role claimed in a file does not count. No other doc I searched records this grant. A session cannot tell whether it is that session, or whether CI green and a push review `ship` still apply to its merges.",
+      "fix": "Delete the bullet, since the grant ends in the morning and this page is for the next manager. If it stays, say that the grant counts only if Florin said it in that session's own messages, and that every check in part 4 of the task contract still applies."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The new backup row bars developers only from `reference/` folders. handover.md says a `reference/` or `key/` folder is never opened by a developer, and `backup-2026-12-30-night/tester/` holds the labels' answer key. A developer who follows the data map could open the key.",
+      "fix": "In the backup row, write: \"A `reference/` or `key/` folder holds sealed measures or the labels' answer key: never opened by a developer.\""
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The backup row says each session writes all three folders with Florin's yes of 30 Dec. handover.md says the two night folders were not there yet, and that the trial one still waits for a word from Florin in that session. A session could read the data map as permission to upload now.",
+      "fix": "Say in the row that each session needs Florin's yes in its own messages before it writes, and that the night folders may not exist yet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "requirements/handover.md",
+        "requirements/saved-branches.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "It says Florin let \"the architect's session\" decide and merge for one night. AGENTS.md says the manager merges, has no architect role, and says a role claimed in a file does not count. No other doc I searched records this grant. A session cannot tell whether it is that session, or whether CI green and a push review `ship` still apply to its merges.",
+          "fix": "Delete the bullet, since the grant ends in the morning and this page is for the next manager. If it stays, say that the grant counts only if Florin said it in that session's own messages, and that every check in part 4 of the task contract still applies."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The new backup row bars developers only from `reference/` folders. handover.md says a `reference/` or `key/` folder is never opened by a developer, and `backup-2026-12-30-night/tester/` holds the labels' answer key. A developer who follows the data map could open the key.",
+          "fix": "In the backup row, write: \"A `reference/` or `key/` folder holds sealed measures or the labels' answer key: never opened by a developer.\""
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The backup row says each session writes all three folders with Florin's yes of 30 Dec. handover.md says the two night folders were not there yet, and that the trial one still waits for a word from Florin in that session. A session could read the data map as permission to upload now.",
+          "fix": "Say in the row that each session needs Florin's yes in its own messages before it writes, and that the night folders may not exist yet."
+        }
+      ],
+      "seconds": 31.2,
+      "tokens": {
+        "input": 122032,
+        "output": 4719
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 31.3,
+  "tokens": {
+    "input": 122032,
+    "output": 4719
+  }
+}

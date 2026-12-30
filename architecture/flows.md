@@ -28,6 +28,9 @@ flowchart LR
 | `bim/reader/job/` | `architecture/design/bim-reader-job.md` |
 | `proto/w1232/` | `architecture/design/bim-reader-job.md` |
 | `bim/reader/job/heights/` | `architecture/design/heights.md` |
+| `bim/reader/job/opening_heights.py` | `architecture/design/heights-off-elevations.md` |
+| `bim/reader/job/opening_lines.py` | `architecture/design/heights-off-elevations.md` |
+| `bim/reader/job/opening_side.py` | `architecture/design/heights-off-elevations.md` |
 | `proto/w1332/` | `architecture/design/heights.md` |
 | `tools/real_run.py` | `architecture/design/bim-reader.md` |
 | `tools/expert_run.py` | `architecture/design/bim-reader.md` |
@@ -41,6 +44,7 @@ flowchart LR
 | `bim/bimmodel/room_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/hole_rules.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/roof_*.py` | `architecture/design/bim-model-roof.md` |
+| `bim/bimmodel/ceiling_*.py` | `architecture/design/bim-model-ceiling.md` |
 | `proto/w1330/` | `architecture/design/bim-reader-job.md` |
 | `bim/bimmodel/regions.py` | `architecture/design/bim-model-inside.md` |
 | `bim/bimmodel/floor_check.py` | `architecture/design/bim-model-inside.md` |
