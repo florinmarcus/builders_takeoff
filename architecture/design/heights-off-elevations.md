@@ -72,6 +72,29 @@ Each row has a test in `tests/test_bim_opening_heights.py`, but the wall that no
 | a door's foot by the floor line | not over 0.1 m above it, nor 0.3 m under it | further off it is another line, or another floor |
 | a height that can be | 0.3 to 4.5 m | outside it: asked |
 
+<a id="given-by-hand"></a>
+## What was given by hand in the proof, and what code can give today
+
+The step may not rest on a number given by hand: what code cannot find is asked.
+
+| Input | Can code give it today? | From where | Until then |
+|---|---|---|---|
+| the scale | **yes** | [step 2](bim-reader-job.md), the scale check | - |
+| an opening's jambs, width, storey | **yes** | the outside openings held; the width often comes from the printed schedule | - |
+| door or window | **yes** | the tag or the symbol, and either look's word | - |
+| an opening behind another wing | **yes** | `covered`, from the walls held | - |
+| the drawing's box on its sheet | **mostly** | `extent.py`; seen: it took a neighbour in on two sheets | such a drawing is asked |
+| the printed words, to leave out | **on a sheet with text; not** inside a pasted picture | the sheet's text items | a picture that shows a size is not looked at |
+| a storey's floor line on the elevation | **where the level is printed there**: F-011, not F-005 or F-009 | the level finders give the line; which one is the floor's, two looks by id | doors asked |
+| the same, carried from a section | **the check, yes** (`carried`); **not** which lines are ground, eaves and ridge | those three lines on both drawings: to be named by id | doors asked |
+| a floor level of its own, for a garage or a sunk room | **no**: the heights step holds one level a storey | - | that room's doors asked, once code knows of the room |
+| the ground line | **no** | the lowest long line; a sloping ground has no single one | openings low on the wall asked |
+| which side of the house the elevation shows | **no** | step 2 below | the whole drawing asked |
+| the shift along the wall | **no** | from the frames, once the side is known: `_only_here` already tells whether they fit one place only | the whole drawing asked |
+| how two storeys' plans lie over each other | **no**: `sheet_fit.py` lines up two sheets of one floor, by grid letters or room numbers, not two floors | on F-005 the floors lay up to 0.5 m apart, so one shift for all is not enough | each storey fits by itself, or is asked |
+
+So the step cannot run without a person yet: the side and the shift come first.
+
 ## Next steps, designed, not built
 
 - **Which side an elevation shows, by code:** two witnesses that must agree. The AI ties the drawing's title to a side of the plan, by id; code lays the side's corners and jambs on the drawing and counts what fits. Shape alone is not enough: in W1.422 the mirrored way fitted as well on 3 of 8 drawings.
