@@ -35,7 +35,7 @@ def main() -> None:
     if ROOT == home or ROOT in home.parents or folder == home or folder in home.parents:
         raise SystemExit("Stopped: RUN must be outside this repo and outside FOLDER. It will hold the job's drawings.")
     home.mkdir(parents=True, exist_ok=True)
-    same = ["python", str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
+    same = [sys.executable, str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
     steps = Scripts(folder, a.model, lambda floor: f"To go on from that step, type: {shlex.join([*same, '--read-again', floor])}")
     if a.read_again and not steps.again(a.read_again, home / "floors"):
         raise SystemExit(f"Stopped: no reading of {a.read_again!r} failed, so there is nothing to read again.")

@@ -130,7 +130,7 @@ def test_a_failed_stairs_step_says_what_to_type_and_that_asks_only_for_the_stair
 
     said.write_text(was)
     n = len(job.asked)
-    r = subprocess.run([sys.executable, *shlex.split(command)[1:]], capture_output=True, text=True, check=True, env=job.env)
+    r = subprocess.run(shlex.split(command), capture_output=True, text=True, check=True, env=job.env)
     assert job.asked[n:] == [("First floor", "stairs")] * 2 and "is not read" not in r.stdout
     assert list(job.open(2)) == ["First floor"]
     job.yes()
