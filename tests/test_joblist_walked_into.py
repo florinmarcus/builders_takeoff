@@ -124,9 +124,10 @@ def test_a_void_with_a_door_and_no_flight_is_clear_all_over_but_only_where_someo
     assert east(house(upper("void"), swing(), stairs=None))[0] == {} == east(house(upper("void")))[0]
 
 
-@pytest.mark.parametrize("word", ["Void", "OPEN TO BELOW", "Open over hall", "Light-well", "Lift", "Open below", "Double height", "Upper part of living room", "Dining below", "Lift 1 & 2"])
+@pytest.mark.parametrize("word", ["Void", "OPEN TO BELOW", "Open over hall", "Light-well", "Lift", "Open below", "Double height", "Upper part of living room", "Dining below", "Lift 1 & 2",
+                                  "LIFTSHAFT", "Liftwell", "Void above", "Loft hatch", "Stairs", "UP", "13 risers", "Oak boards", "Zephyr"])
 @pytest.mark.parametrize("label", ["void", "stair"])
-def test_a_door_does_not_overrule_a_word_on_the_sheet_that_says_there_is_no_floor(label, word):
+def test_a_door_does_not_overrule_a_word_on_the_sheet_that_is_no_known_rooms_name(label, word):
     held = house(upper(label, word=word), swing(), stairs=(FLIGHT,))
     assert east(held)[0] == {} and [x.m2 for x in nc.not_counted(held)] == [pytest.approx(EAST)]
     if (label, word) == ("void", "Void"):                     # and the ceiling under it is still open
@@ -142,8 +143,8 @@ def test_a_door_does_not_overrule_a_crossed_box_drawn_in_it_and_a_name_does(labe
     assert east(house(crossed("Study"), swing(), stairs=(FLIGHT,)))[0] != {} != east(house(crossed(at=(2.0, 3.0)), swing(), stairs=(FLIGHT,)))[0]
 
 
-@pytest.mark.parametrize("word", ["Stairs", "UP", "13 risers", "Oak boards", "Loft hatch", "Open to above", "Void above", "See note below", "Floor finish: oak"])
-def test_the_stairs_own_words_leave_it_to_the_door_and_the_flight(word):
+@pytest.mark.parametrize("word", ["Landing", "HALL", "2400", "13R"])
+def test_a_known_rooms_name_not_sure_of_its_place_or_a_number_leaves_it_to_the_door_and_the_flight(word):
     assert east(house(upper("stair", word=word), swing(), stairs=(FLIGHT,)))[0] == {li.FLOOR: EAST - 2.7, li.CEILING: EAST}
 
 
@@ -152,14 +153,15 @@ def test_the_stairs_own_words_leave_it_to_the_door_and_the_flight(word):
                                   "OPEN TO BELOW", "Open to hall below", "Double height", "Double height living room", "Double-height hall", "Upper part of living room", "Flat roof", "Loft hatch",
                                   "Dining below", "KITCHEN (BELOW)", "Bedroom above", "Void area", "Stair area",
                                   "Stairway", "Lifts", "Shafts", "Light-well", "LIFT-SHAFT", "Risers", "Goods hoist",
-                                  "Lift 1 & 2", "Risers 1, 2", "M&E riser", "E/M void", "Stair A / B", "2", "13R", "Void 2.4 x 1.2"])
-def test_a_word_for_an_opening_a_shaft_or_the_stair_itself_is_no_rooms_name(name, label):
+                                  "Lift 1 & 2", "Risers 1, 2", "M&E riser", "E/M void", "Stair A / B", "2", "13R", "Void 2.4 x 1.2",
+                                  "LIFTSHAFT", "Liftwell", "Stairshaft", "Zephyr", "Open plan"])
+def test_a_word_for_an_opening_a_shaft_or_the_stair_itself_or_one_not_known_is_no_rooms_name(name, label):
     held = house(upper(label, name))
     assert east(held)[0] == {} and len(nc.not_counted(held)) == 1
 
 
-@pytest.mark.parametrize("name", ["LIFT LOBBY", "Stair hall", "Riser cupboard", "Store under stairs", "Landing / void", "Lightwell and store", "W/C", "Zephyr", "Open plan", "Dining area", "Landing with void below", "Lift-lobby", "En-suite", "Stores", "Landing 1 & 2", "Stair 2 / Store", "WC"])
-def test_a_word_for_what_a_space_is_used_for_or_one_not_known_is_a_rooms_name(name):
+@pytest.mark.parametrize("name", ["LIFT LOBBY", "Stair hall", "Riser cupboard", "Store under stairs", "Landing / void", "Lightwell and store", "W/C", "Dining area", "Landing with void below", "Lift-lobby", "En-suite", "Stores", "Landing 1 & 2", "Stair 2 / Store", "WC"])
+def test_a_word_for_what_a_space_is_used_for_is_a_rooms_name(name):
     got, asked = east(house(upper("lift", name)))
     assert got == COUNTED and "walked" in asked
 

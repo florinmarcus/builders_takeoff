@@ -20,9 +20,6 @@ PARTS = re.compile(r"\s*(?:[/&+,\n]|\band\b|\bwith\b)\s*", re.IGNORECASE)       
 ASIDE = re.compile(r"\b(?:under|over|above|below|beside|to)\b", re.IGNORECASE)              # what stands after it is another space: "Void over kitchen" is a void, "Store under stairs" a store
 ELSEWHERE = re.compile(r"\b(?:above|below|beneath|over)\W*$", re.IGNORECASE)              # a name that ends so is of a room on another floor: "Dining below"
 UPPER = re.compile(r"\b(?:double|triple)[- ]height\b|\bupper part of\b", re.IGNORECASE)              # the room of the floor below, seen from this one
-NO_FLOOR = re.compile(r"\b(?:voids?|lifts?|elevators?|hoists?|hoistways?|shafts?|light[- ]?wells?)\b|\bopen[- ](?:to|over|below)\b", re.IGNORECASE)          # not the stair's own words
-OVERHEAD = re.compile(r"\babove\W*$", re.IGNORECASE)              # "Void above", "Open to above": here there is floor
-OPEN = re.compile(r"open$", re.IGNORECASE)          # what is left of "Open to below" and "Open over hall"
 LEADING = 0.7                 # lines of one label: the white between them is at most this part of the taller line
 ALIGN = 0.9                   # and they share their middle or their left edge within this part of it
 ROW = 0.5                     # texts of one row of a list overlap by this part of the lower one
@@ -386,32 +383,22 @@ def _is_room(name: str) -> bool:
     return bool({*_words(name)} & {*WORDS["room"]}) and not _blocked(name)
 
 
-def names_no_room(name: str) -> bool:
-    """Whether a printed name is an opening's, a shaft's or a stair's own ("Light well", "Void over hall", "Plant riser"), and says of no part of the space what it is used
-    for. Of two names one that is a room's is enough; one with no word known says nothing beside another ("Lift 1 & 2", "M&E riser"). With none known at all it may be a
-    room's, if it holds a word: a number or a code is none."""
+def names_a_room(name: str) -> bool:
+    """Whether a printed text says what a space with a floor here is used for, by the words we know: "Landing", "Lift lobby", "Landing / void". An opening's, a shaft's or
+    a stair's own name does not ("Light well", "Void over hall", "Plant riser"), nor does a word we do not know."""
     whole = re.sub(r"\bw/c\b", "wc", name, flags=re.IGNORECASE)
-    said = {_no_floor(p) for p in PARTS.split(whole) if p.strip()} - {None}
-    return said == {True} if said else not re.search(r"[^\W\d]{2}", whole)
+    return any(map(_has_floor, PARTS.split(whole)))
 
 
-def says_no_floor(text: str) -> bool:
-    """Whether a text printed in a space with no name says that there is no floor: names_no_room's rule, less what says nothing of the floor: the stair's own words
-    ("UP", "13 risers"), a note ("Loft hatch", "See note below"), and what is overhead ("Void above")."""
-    below = ELSEWHERE.search(text) and any(w in WORDS["room"] for w in _words(text))
-    return names_no_room(text) and not OVERHEAD.search(text) and bool(below or UPPER.search(text) or NO_FLOOR.search(text))
-
-
-def _no_floor(part: str) -> bool | None:
-    """Of one name: whether it is of a space with no floor here; None: it has no word we know. The last word known decides, as in "Lift lobby", but for "area", which says
-    nothing: "Void area". A word that is no room's settles it where that is all we know: "Flat roof". A room below or above is another space: "Dining below" is written on the
-    void over it."""
+def _has_floor(part: str) -> bool:
+    """Of one name. The last word known decides, as in "Lift lobby", but for "area", which says nothing: "Void area". A room below or above is another space: "Dining below"
+    is written on the void over it."""
     if ELSEWHERE.search(part) or UPPER.search(part):
-        return True
+        return False
     part = ASIDE.split(part)[0].strip() or part
     words = [w for word in _words(part) for w in ([word] if word in WORDS["room"] else word.split("-"))]          # "Light-well"; "en-suite" is one word
-    known = [open_ for w in words if (open_ := w.removesuffix("s") in WORDS["no_floor"]) or (w in WORDS["room"] and w != "area")]
-    return known[-1] if known else True if _blocked(part) or OPEN.match(part) else None
+    known = [not none for w in words if (none := w.removesuffix("s") in WORDS["no_floor"]) or (w in WORDS["room"] and w != "area")]
+    return bool(known) and known[-1]
 
 
 def _blocked(name: str) -> bool:
@@ -444,4 +431,4 @@ def _inside(t: Text, box) -> bool:
     return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
-__all__ = ["HOME", "NONE", "ROOM", "UNSURE", "Listed", "Printed", "RoomName", "Text", "area_to_check", "asked", "fits_no_room", "names_no_room", "room_list", "room_names", "rooms_among", "says_no_floor"]
+__all__ = ["HOME", "NONE", "ROOM", "UNSURE", "Listed", "Printed", "RoomName", "Text", "area_to_check", "asked", "fits_no_room", "names_a_room", "room_list", "room_names", "rooms_among"]
