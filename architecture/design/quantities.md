@@ -24,8 +24,13 @@ flowchart LR
 
 Principles 1, 2, 4 and 7. `lines.py` reads only a `BimModel` and its doubts; the rule on holes is handed to it, and with none every hole comes off.
 
-<a id="doubts"></a>
+## Doors with no wall
 
+A door [held by itself](bim-model.md#a-door-by-itself) (W1.377) counts with the inside doors, on a line of its own that says "no wall held", assumed, with its question. It takes nothing off a wall, a skirting or a room's walls, and is not in the floor in the doorways: we know no wall's thickness there.
+"No door there" takes it out. One drawn in front of an opening we hold is in no count: a question stands on that opening (`door_in_front`, or `door_before_way` where we hold it with no door). A screen's or a shower's door is on the "not measured" page by name. A place that may be an outside door, or that the AI cannot tell, is asked about unless a lost door is asked about within 0.75 m already.
+Between the two readings, a door one has in a wall and the other by itself, within 0.3 m, is the same door.
+
+<a id="doubts"></a>
 ## Doubts
 
 A doubt has a **kind**, what it is **about** (elements, a whole storey, or not known) and its words. The table `doubts.KINDS` says once, for each
@@ -137,7 +142,7 @@ flowchart LR
 | 3 | one cause on several windows, which may be other windows in the other reading | a place a window; the cause is one question, and the page's tick answers the next places too |
 | 4 | no height read: which windows are named | one place a storey |
 | 5 | held by neither, for two different reasons | one place, `window O1`; the first reading's reason is shown |
-| 6 | a loose tag that is the door of one reading only | not asked about beside that door, which is asked about itself |
+| 6 | a loose tag that is the door of one reading only | not asked about beside that door, which is asked about itself; so too for a door held by itself (W1.377) |
 | 7 | a look of its own for each reading | refused: the run stops, as O1 in one is not O1 in the other (P892) |
 | 8 | a printed tag in the words of a question: W1 looks like an id of ours, and those are left out | kept apart from the words (`Doubt.who`), so W1 and W2 stay two |
 | 9 | the number on the marked plan and in the workbook | "window 5 (W1)", of the first reading's plan only, as every number there |

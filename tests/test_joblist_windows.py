@@ -241,6 +241,15 @@ def test_a_loose_tag_the_doors_step_has_is_asked_about_once():
     assert not any("prints the tag D9" in d_.text for d_ in hold(look, d.doors(outside=[D9])).doubts) and any("prints the tag D9" in d_.text for d_ in hold(look).doubts)
 
 
+@pytest.mark.parametrize(("at", "asked"), [((6.5, 3.0), False), ((5.05, 4.0), True)])
+def test_a_loose_tag_of_a_door_held_by_itself_is_not_asked_about_beside_it(at, asked):
+    """A door drawn where no wall is held (W1.377) has the tag. One the BIM model refuses, as it runs along a held wall, does not."""
+    shut = [[at[0], at[1] - 0.4], [at[0], at[1] + 0.4]]
+    alone = {"id": "S1", "at": list(at), "shut": shut, "width_m": 0.8, "leaf": "single", "mark": "D9", "what": "inside door", "held": True}
+    held = hold(found(loose=[loose("D9", 6.5)]), {**d.doors(), "alone": [alone]})
+    assert bool(held.model.lone_doors) is not asked and any("prints the tag D9" in x.text for x in held.doubts) is asked
+
+
 def test_a_window_whose_width_runs_past_the_walls_end_is_moved_into_it():
     """A wall 3 m long with a square end, and a window drawn to run 120 mm past it."""
     a = d.ground()

@@ -7,7 +7,16 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
 
-from bim.bimmodel import Basis, BimModel, Edge, Opening, Room, Source, Value
+from bim.bimmodel import (
+    Basis,
+    BimModel,
+    Edge,
+    LoneDoor,
+    Opening,
+    Room,
+    Source,
+    Value,
+)
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
@@ -299,7 +308,17 @@ def _doors(h: Held, st: str) -> list[Line]:
         item = OUTSIDE_DOOR if m.walls[o.wall].external else INSIDE_DOOR
         groups.setdefault((item == OUTSIDE_DOOR, door_size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
     return [Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, len(doors), "nr", Basis.CALCULATED, tuple(o.id for o in doors), _once(o.source for o in doors),
-                 "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])]
+                 "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])] + _lone_doors(h, st)
+
+
+def _lone_doors(h: Held, st: str) -> list[Line]:
+    """The doors held with no wall, by leaf and drawn width: counted with the inside doors, never sure (W1.377)."""
+    groups: dict[str, list[LoneDoor]] = {}
+    for d in (d for d in h.model.lone_doors.values() if d.storey == st):
+        groups.setdefault(f"{'pair, both leaves together' if d.leaf == 'pair' else 'single leaf'} {d.width.number * 1000:.0f} mm wide as drawn, no wall held", []).append(d)
+    return [Line(st, INSIDE_DOOR, what, len(doors), "nr", Basis.ASSUMED, tuple(d.id for d in doors), _once(d.source for d in doors),
+                 "counted, with no wall held where it stands, so it comes off no wall and no skirting" + (f": {', '.join(d.mark for d in doors)}" if all(d.mark for d in doors) else ""), doubt=True)
+            for what, doors in sorted(groups.items())]
 
 
 def _windows(h: Held, st: str) -> list[Line]:

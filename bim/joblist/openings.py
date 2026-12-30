@@ -80,7 +80,7 @@ def _offer(h: Held, r: Reading, o: dict, wall: str, start: float, wide: Value, h
 def _asked(h: Held, r: Reading) -> None:
     """The tags at no opening, but for those the doors' step has; the questions of the storey and of the job; the roof lights."""
     st, x = r.storey, r.openings
-    doors = {key(d.get("mark")) for d in (*r.doors["doors"], *r.doors["outside"], *r.doors.get("loose_tags", ()), *r.doors.get("not_held", ()))}
+    doors = {key(d.get("mark")) for d in (*r.doors["doors"], *r.doors["outside"], *r.doors.get("loose_tags", ()), *r.doors.get("not_held", ()), *(d for d in r.doors.get("alone", ()) if (st, d["id"]) in h.ids or (st, d["id"]) in h.without))}
     for t in (t for t in x["loose_tags"] if key(t["mark"]) not in doors):
         n = len(t["prints"])
         size = " x ".join(f"{v * 1000:.0f}" for v in (t["width"][0], t["height"][0]) if v is not None)
@@ -139,7 +139,7 @@ def windows_apart(a: Held, b: Held) -> None:
         return (d.kind == "window_lost" and (d.storey, d.who) in mine) or (d.kind == "window" and any(i in by_id and by_id[i] not in mine for i in d.about))
     b.doubts = [d for d in b.doubts if not said_already(d)]
     for h, other in ((a, b), (b, a)):
-        doors = {(o.storey, f"tag {key(o.mark)}") for o in other.model.openings.values() if o.kind == "door" and o.mark}
+        doors = {(o.storey, f"tag {key(o.mark)}") for o in (*(o for o in other.model.openings.values() if o.kind == "door"), *other.model.lone_doors.values()) if o.mark}
         h.doubts = [d for d in h.doubts if d.kind != "opening_lost" or not d.who.startswith("tag ") or (d.storey, f"tag {key(d.who[4:].rsplit(' at ', 1)[0])}") not in doors]
 
 
