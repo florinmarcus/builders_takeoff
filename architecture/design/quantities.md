@@ -170,10 +170,10 @@ flowchart TD
   Of two names, "Landing / void", one that is a room's is enough. With no word known it may be a room's, but for a word that never is one ("Flat roof"). The words are data, `no_floor` in `room_words.json`.
 - **The door** is found by its place in a wall of the space, not by the room numbers saved with it. An open way is no door here, nor is a door an answer took off.
 - **The drawn stair** is what the [stairs step](bim-reader-job.md#stairs) found (`Reading.stairs`), sure or not. In a space labelled a stair where it found none, or where it did not run, what is beside it is not known: the space stays out. A void with none in it is clear all over, where the step ran.
-- **What comes off** goes by [the rule for any room](#stair-opening): a stair we are sure of, once. One we are not sure of stays in, asked: over and asked is better than under. So a landing whose stair fills over three quarters of it is listed whole.
+- **What comes off** goes by [the rule for any room](#stair-opening): a stair we are sure of, once. One we are not sure of stays in, asked: over and asked is better than under. So a landing whose stair fills over three quarters of it is listed whole (P1145).
 - **The question** (`walked`) names the label and the sign. The word of that same label printed in the space asks nothing more; another one does: "Void" on a landing labelled a stair.
 - **The ceiling below** loses nothing for such a space, as we do not know which part is open: it is asked about (`open_above`). Before, a space with its word printed took all of it off.
-- **Limits.** With the stairs step not run, only a name brings a space back. A label "shaft" stays out whatever is printed in it (P1141). The ceiling over a stair or a void that stays out is still on no line (P1142).
+- **Limits.** With the stairs step not run, only a name brings a space back. The single run does that step (W1.463); a list made by hand must be given its `stairs.json`. A label "shaft" stays out whatever is printed in it (P1143). The ceiling over a stair or a void that stays out is still on no line (P1144).
 
 <a id="windows"></a>
 
