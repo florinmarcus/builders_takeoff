@@ -676,6 +676,28 @@ def test_saved_branch_reads_every_file_under_reviews(repo, monkeypatch, name, te
     assert any(why in p for p in push(repo))
 
 
+ODD = "plan \u2013 caf\u00e9 \"a\"\t1"                                             # git quotes such a name unless asked with -z
+
+
+@pytest.mark.parametrize("name, text, why", [
+    (f"{ODD}.pdf", "x\n", "never go in git"), (f"{ODD}.py", "k = '" + "AKIA" + "A" * 16 + "'\n", "secret"),
+    (f"reviews/{ODD}.json", _record(), "not a review record"), (f"{ODD}.csv", "a,b\n", "firm's storage")])
+def test_a_name_git_quotes_is_still_checked(repo, monkeypatch, name, text, why):          # W1.449
+    on_saved(repo, monkeypatch)
+    (repo / "reviews").mkdir()
+    (repo / name).write_text(text)
+    if not name.startswith("reviews/"):
+        assert any(why in p for p in gates.files_check(False))                  # before the commit: not yet staged
+        g(repo, "add", "-A")
+        assert any(why in p for p in gates.files_check(True))                   # and staged
+        g(repo, "reset", "-q")
+    change(repo, name=name, text=text)
+    assert any(why in p for p in push(repo))
+    g(repo, "checkout", "-q", "-b", "claude/bim-w1.6")                          # an ordinary branch: the same check
+    if not name.startswith("reviews/"):
+        assert any(why in p for p in push(repo))
+
+
 def test_saved_branch_takes_the_push_gates_own_records(repo, monkeypatch):
     on_saved(repo, monkeypatch)
     (repo / "reviews").mkdir()

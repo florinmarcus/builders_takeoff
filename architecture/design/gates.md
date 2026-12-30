@@ -42,6 +42,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   `tests/`, except the score ledgers `evals/scores.csv` and `evals/totals.csv` (counts and
   ratios, no firm lines; ADR 0030); images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
   outside `architecture/img/`; anything that looks like a key or a password.
+- **File names are read as they are** (W1.449, `name_status`): git puts a name with a dash, an accent or a quote mark in quotes and escapes unless
+  asked with `-z`; read that way, such a drawing did not end in `.pdf` and passed. 30 Dec 2026: found by the push review; no such file is in the history.
 - **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
   309bc5a with no review. Commit and merge first, then push in a new call. No change of folder with a push (`cd`, `git -C`, `--git-dir`,

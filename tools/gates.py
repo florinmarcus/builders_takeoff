@@ -236,6 +236,13 @@ def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | N
     return r.stdout
 
 
+def name_status(*args: str) -> list[tuple[str, str]]:
+    """(status, path) of each file in this git diff, by its real name. Without -z git puts a name with a dash or an
+    accent in quotes and escapes, so "plan \u2013 a.pdf" ended in '.pdf"' and passed as no drawing (W1.449)."""
+    parts = _git(args[0], "--no-renames", "--name-status", "-z", *args[1:]).split("\0")
+    return list(zip(parts[0::2], parts[1::2]))
+
+
 @contextmanager
 def judging(top: Path):
     """Inside it every check reads the checkout `top` (W4.3): ROOT is the checkout being judged, not always the one this
@@ -285,12 +292,13 @@ def item_id(branch: str) -> str | None:
 def changed_files(staged_only: bool) -> list[tuple[str, str]]:
     """(status, path). In the hook, 'git add' may run in the same command, so check every changed or untracked file."""
     if staged_only:
-        out = _git("diff", "--cached", "--name-status", "--no-renames")
-        return [(ln.split("\t", 1)[0][0], ln.split("\t", 1)[1]) for ln in out.splitlines() if "\t" in ln]
+        return [(st[0], p) for st, p in name_status("diff", "--cached")]
     files = []
-    for line in _git("status", "--porcelain", "-uall", "--no-renames").splitlines():
+    for line in _git("status", "--porcelain", "-z", "-uall", "--no-renames").split("\0"):
+        if not line:
+            continue
         st = line[:2]
-        files.append(("D" if "D" in st else "A" if st in ("??", "A ", "AM") else "M", line[3:].strip('"')))
+        files.append(("D" if "D" in st else "A" if st in ("??", "A ", "AM") else "M", line[3:]))
     return files
 
 
@@ -863,8 +871,7 @@ def commit_problems(c: str, branch: str) -> list[str]:
     if (r := message_ok(msg)):
         probs.append(f"{short}: {r}")
     base = parents[0] if parents else "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
-    rows = [ln.split("\t", 1) for ln in _git("diff-tree", "-r", "--no-renames", "--name-status", base, c).splitlines()
-            if "\t" in ln]
+    rows = name_status("diff-tree", "-r", base, c)
     paths = [p for _, p in rows]
     record_commit = bool(paths) and all(p.startswith(RECORDS) for p in paths)
     if msg.startswith("Review: ") and not record_commit:
@@ -1392,7 +1399,7 @@ def import_problems(head: str) -> list[str]:
     probs: list[str] = []
     for key in ("core", "finders", "habits"):
         root = lay[key]["path"]
-        files = [f for f in _git("ls-tree", "-r", "--name-only", head, "--", root).splitlines() if f.endswith(".py")]
+        files = [f for f in _git("ls-tree", "-r", "-z", "--name-only", head, "--", root).split("\0") if f.endswith(".py")]
         for f in files:
             try:
                 mods = imported_modules(f, _git("show", f"{head}:{f}"))
@@ -1416,8 +1423,7 @@ def own_changes(c: str) -> list[tuple[str, str]]:
     parent's: what a merge brings from one side was judged on that side (main's PR, or this branch's commit)."""
     parents = _git("log", "-1", "--format=%P", c).split()
     base = parents[0] if parents else EMPTY_TREE
-    rows = [tuple(ln.split("\t", 1)) for ln in
-            _git("diff-tree", "-r", "--no-renames", "--name-status", base, c).splitlines() if "\t" in ln]
+    rows = name_status("diff-tree", "-r", base, c)
     if len(parents) < 2:
         return rows
     blob = lambda rev, p: _git("rev-parse", "-q", "--verify", f"{rev}:{p}").strip()
