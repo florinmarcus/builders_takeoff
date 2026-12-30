@@ -95,6 +95,7 @@ def _floor(x: Mapping, pages: Collection[Page]) -> Floor:
     def page(p: object, what: str) -> Page:
         if not isinstance(p, Mapping) or (out := Page(p.get("file"), p.get("page", 1))) not in pages:
             raise Refused(f"gate 1, {name}: the {what} {p!r} is no page of the folder")
+        _known(p, ("file", "page"), f"gate 1, {name}, the {what}", timed=False)
         return out
     box = x.get("box_mm")
     if not isinstance(box, list) or len(box) != 4 or not all(_number(v) for v in box) or not (box[0] < box[2] and box[1] < box[3]):
@@ -143,8 +144,9 @@ def _known(got: Mapping, words: Collection[str], at: str, timed: bool = True) ->
         raise Refused(f"{at}: {got!r} is no answer")
     if lost := sorted(set(got) - set(words) - set(TIMES if timed else ())):
         raise Refused(f"{at}: it may not hold {', '.join(map(repr, lost))}")
-    if timed and not isinstance(got.get("pauses") or [], list):
-        raise Refused(f"{at}: pauses must be a list")
+    if timed:
+        for p in _list(got.get("pauses") or [], f"{at}, pauses"):
+            _known(p, ("from", "to"), f"{at}, a pause", timed=False)
 
 
 def _list(x: object, at: str) -> list:
