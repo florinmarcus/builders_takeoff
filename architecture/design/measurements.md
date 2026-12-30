@@ -46,7 +46,7 @@ flowchart LR
 
 | Measurement | List items | Code | 1 product | 2 any house | 3 BIM model | 4 both ways | 5 merged | Done | Missing |
 |---|---|---|---|---|---|---|---|---|---|
-| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | a better version is on `claude/saved-w1.431-joined`; set-up by hand; last scored on older code |
+| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `bim/joblist/stairs.py`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code: the joined rooms work (W1.452) is not scored yet; a stair comes off a floor only where the stairs step was run by hand, always asked about |
 | Skirting | `PERIMETER` | `bim/joblist/lines.py`, `proto/w1232/` | no | no | yes | no | yes | no | comes from the rooms, as they do |
 | Inside walls, length | `INSIDE_WALL` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code |
 | Inside wall areas | `WALL_GROSS` `WALL_NET` `ROOM_WALLS` | `bim/joblist/lines.py`, `proto/w1332/` | no | no | yes | no | yes | no | heights are read by a prototype and put in by hand |
@@ -54,7 +54,7 @@ flowchart LR
 | Windows and outside doors | `WINDOW` `OUTSIDE_DOOR` | `bim/reader/job/openings.py`, `proto/w1232/openings.py` | no | no | yes | no | yes | no | heights and schedule sizes are on saved branches |
 | Outside walls | `OUTSIDE_WALL` `ROUND` | `bim/reader/job/ring.py`, `proto/w1232/` | no | no | yes | no | yes | no | lengths only; heights are on a saved branch |
 | Roofs | none | `bim/reader/job/roof_offer.py`, `proto/w1330/` | no | no | yes | no | yes | no | not on the list |
-| Stairs | none | `bim/reader/job/stairs.py`, `proto/w1232/stairs.py` | no | no | no | no | yes | no | read by no other step |
+| Stairs | none | `bim/reader/job/stairs.py`, `bim/reader/job/stair_cut.py`, `proto/w1232/stairs.py` | no | no | no | no | yes | no | not on the list; the BIM model holds only the hole one makes in the floor it is drawn on ([how](quantities.md#stair-opening)); not proven on new houses |
 
 `5 merged` says that a form of it is on `main`. A `yes` under 4 needs a link to its results page in the last column.
 

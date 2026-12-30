@@ -162,12 +162,15 @@ flowchart TD
     g1 -- "yes" --> lab{"the AI labels G"}
     g2 -- "yes" --> lab
     lab -- "wall line through<br/>an opening" --> w["a wall, faces assumed<br/>(job design)"] --> empty
-    lab -- "open between rooms" --> o["edge: open"] --> ok
-    lab -- "not sure" --> a["edge: assumed; the whole<br/>outline assumed, a question"] --> ok
+    lab -- "open between rooms, or not sure" --> parts{"does the line part anything?<br/>(open lines)"}
+    parts -- "yes, open" --> o["edge: open"] --> ok
+    parts -- "yes, not sure" --> a["edge: assumed; the whole<br/>outline assumed, a question"] --> ok
+    parts -- "no, and no wall or<br/>door seen there" --> goes["the line goes: one space, all its<br/>names, assumed, a question"]
     p -- "yes" --> pa["held with the printed area only:<br/>floor known, the rest<br/>missing, a question"]
     p -- "no" --> no["not held: listed,<br/>'room found, not closed'"]
 ```
 
+- **Which line parts nothing** is [the reader's rule](bim-reader-job.md#open-lines) (W1.336, W1.349): one the AI calls open, over 2 m; and, whatever the AI calls it, one that stands on nothing beside a nameless space, with no area printed on either side.
 - **A gap is never closed silently.** Up to 10 mm is a join, as today. Anything wider is a G for the AI, an `assumed`
   edge with its question, or no outline.
 - **An assumed edge has no finish and no skirting.** Its length is listed, since a wall may stand there.
@@ -193,6 +196,7 @@ A stairwell, a lift or a void cuts the floor of one storey and opens the ceiling
 flowchart LR
     sp["a space with no floor, its word<br/>printed in it: a lift, a void,<br/>a stair on the top storey"] --> h
     eye["read by eye:<br/>two printed sizes"] --> h
+    st["a stair as drawn in a room, on any storey,<br/>sure of its outline; assumed and asked,<br/>no storey below named"] --> h
     h["HoleIn: storey, outline,<br/>source, basis, question<br/>under: storey below + shift"] -- "add_hole, after the rooms" --> c{"hole-in-storey<br/>holes-overlap<br/>hole-under"}
     c -- "fails" --> r["Refused"]
     c -- "passes" --> held[("holes, ids H1 ...")]
@@ -249,7 +253,7 @@ flowchart LR
 | `ceiling-hole-in-room` | it lies in its room, or runs on into a space with no ceiling | 10 mm a side | a box over a partition; a room with no outline |
 | `ceiling-holes-overlap` | two on a storey share under 0.01 m2 | - | one light read twice |
 
-A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet: the stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
+A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)
