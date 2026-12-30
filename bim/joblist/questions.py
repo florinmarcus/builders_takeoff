@@ -79,6 +79,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_wait": ("Some inside walls wait for a height, and have no area yet. Do the inside walls stop at the ceiling?", (C("yes", "Yes, each at its ceiling"), C("no", "No, they go on above it, or stop below it"))),
     "wall_side": ("We read a ceiling height on one side of these inside walls only. Do they stop at that ceiling?", (C("yes", "Yes, at that ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
+    "wall_two": ("These inside walls stand beside ceilings of two heights, or beside a slope. Where do they stop?", (C("highest", "At the highest flat ceiling beside them", SETTLES), C("above", "Above it, at the floor or the roof"), C("lower", "At the lower ceiling"))),
     "wall_door": ("A door in these inside walls is taller than the ceiling we read beside it. Which is right?", (C("wall", "The wall goes on above that ceiling"), C("ceiling", "The ceiling is higher than we read"), C("door", "The door is lower than we read"))),
     "outside_top": ("Where do the outside walls stop at the top?", (C("so", "As high as we took them", SETTLES), C("plate", "At the wall plate or the soffit, and that is another height"), C("parapet", "At a parapet"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
