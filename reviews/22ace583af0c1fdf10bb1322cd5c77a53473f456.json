@@ -1,0 +1,96 @@
+{
+  "tree": "22ace583af0c1fdf10bb1322cd5c77a53473f456",
+  "head": "211cb86ca3fd76af5774743fc54ed0287550d2e0",
+  "base": "8378f5200af3f583dd0fdf2d35e45b2e8ce4e266",
+  "branch": "claude/manager-w1.451",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T13:46:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.451.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.451.md",
+      "kind": "remark",
+      "problem": "The gate 3 cut can be read two ways. In scope item 4 orders 'big, medium, small' and cuts at ten, so small doubts get asked when fewer than ten bigger ones are open. The money table on the questions page, which principle 9 in the brief points to, says small doubts are never asked and get a default and a mark.",
+      "fix": "State one rule in the brief, run.md and the questions.md bullet. Either 'only big and medium doubts are asked, ten at most' or 'small ones fill up the ten'."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The clock counts 'from a question shown to its answer', but the run only writes a question file and stops, and a Claude session shows it later. Nothing says who records the 'shown' time or what happens across a break. A developer could time from the file write and count idle hours as a person's minutes, which would distort the comparison W1.454 rests on.",
+      "fix": "Say in run.md which step stamps 'shown' and 'answered' (for example, the session records it in the answer file). Say how a pause is left out, and what is counted when a stamp is missing."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "Rule 3 and gate 2 let a floor go on after 'outline wrong' only with 'a mended reading or a yes'. No step says who mends a reading or how: the reading rules are frozen, the AI never draws an outline, and the brief hands in only today's scripts. A developer would have to guess.",
+      "fix": "Say what the first version does on 'outline wrong'. For example: the floor is not measured, the draft gives the reason and the place, and mending comes later. Or name the answer-file input that carries a mended reading."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The new S3 backup row (bt-cloud/backup-2026-12-28/ and -30/) is not asked for by brief W1.451, which covers only the single run. The page's Mermaid map also has no node for these prefixes.",
+      "fix": "Move the row to its own item's commit, or add it to this brief's scope. Add a backup node to the diagram, with the sessions writing and the manager reading."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/data-map.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0212-one-run-with-human-gates-before-more-reading-rules.md",
+        "requirements/briefs/W1.451.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.451.md",
+          "kind": "remark",
+          "problem": "The gate 3 cut can be read two ways. In scope item 4 orders 'big, medium, small' and cuts at ten, so small doubts get asked when fewer than ten bigger ones are open. The money table on the questions page, which principle 9 in the brief points to, says small doubts are never asked and get a default and a mark.",
+          "fix": "State one rule in the brief, run.md and the questions.md bullet. Either 'only big and medium doubts are asked, ten at most' or 'small ones fill up the ten'."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The clock counts 'from a question shown to its answer', but the run only writes a question file and stops, and a Claude session shows it later. Nothing says who records the 'shown' time or what happens across a break. A developer could time from the file write and count idle hours as a person's minutes, which would distort the comparison W1.454 rests on.",
+          "fix": "Say in run.md which step stamps 'shown' and 'answered' (for example, the session records it in the answer file). Say how a pause is left out, and what is counted when a stamp is missing."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "Rule 3 and gate 2 let a floor go on after 'outline wrong' only with 'a mended reading or a yes'. No step says who mends a reading or how: the reading rules are frozen, the AI never draws an outline, and the brief hands in only today's scripts. A developer would have to guess.",
+          "fix": "Say what the first version does on 'outline wrong'. For example: the floor is not measured, the draft gives the reason and the place, and mending comes later. Or name the answer-file input that carries a mended reading."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The new S3 backup row (bt-cloud/backup-2026-12-28/ and -30/) is not asked for by brief W1.451, which covers only the single run. The page's Mermaid map also has no node for these prefixes.",
+          "fix": "Move the row to its own item's commit, or add it to this brief's scope. Add a backup node to the diagram, with the sessions writing and the manager reading."
+        }
+      ],
+      "seconds": 35.7,
+      "tokens": {
+        "input": 147056,
+        "output": 4750
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 35.7,
+  "tokens": {
+    "input": 147056,
+    "output": 4750
+  }
+}
