@@ -157,7 +157,7 @@ def test_a_note_that_names_a_quote_does_not_make_the_file_one(says):
     assert names(got) == ["a.pdf, page 2"] and got.priced == ("a.pdf, page 1",)
 
 
-@pytest.mark.parametrize("says", ["Quotation", "Quote No. 1234", "Sales quotation 77", "QUOTATION REF: A1"])
+@pytest.mark.parametrize("says", ["Quotation", "Quote No. 1234", "Sales quotation 77", "Quotation for new windows and doors", "Our quote for windows", "QUOTATION REF: A1"])
 def test_a_heading_makes_the_file_a_quotation(says):
     assert not find([page(says=says + "\nTotal £12.50"), page(ONE, number=2)], {"Q01"}).sheets
 

@@ -314,8 +314,37 @@ def _door(mark: str, has: Sequence[tuple[str, ds.Row]], leaves: int, drawn: floa
     if not group:
         return ds.said_by_all([r for _, r in told], sizes=False), "", why
     got, all_say = _best(group).row, ds.said_by_all([o.row for o in group])
-    differ = len({replace(o.row, unread="", notes=()) for o in group}) > 1                                       # one size, and rooms or fire marks that differ
-    return replace(got, rooms=all_say.rooms, fire=all_say.fire), how, f"{' and '.join(o.sheet for o in group)} print two different rows for {mark}" if differ else ""
+    differ = len({replace(o.row, unread="", notes=()) for o in group}) > 1                                       # one size, and a hole, rooms or fire marks that differ
+    held, apart = _what_all_say(got, group)
+    why = f"{' and '.join(o.sheet for o in group)} print two different rows for {mark}" + "".join(f"; {x}" for x in apart)
+    return replace(held, rooms=all_say.rooms, fire=all_say.fire), how, why if differ else ""
+
+
+def _what_all_say(got: ds.Row, group: Sequence[_Option]) -> tuple[ds.Row, list[str]]:
+    """The row with every size that the sheets of the group print and agree on, whichever sheet prints it; one they differ in is not held, and is said with its
+    sheets. The group agrees on the one size it was picked by; the hole beside a leaf, or the leaf in a hole, was not looked at."""
+    apart = []
+
+    def one(what, values):
+        """`values`: (sheet, value) of each that prints it."""
+        if values and max(v for _, v in values) - min(v for _, v in values) <= SAME_M:
+            return min(v for _, v in values)
+        if values:
+            apart.append(f"{what}: " + ", ".join(f"{f} prints {v:.3f} m" for f, v in sorted(values)))
+        return None
+    hole = {of: one(f"the hole's {side}", [(o.sheet, v) for o in group if (v := getattr(o.row, of)) is not None]) for of, side in (("hole_w", "width"), ("hole_h", "height"))}
+    has = [o for o in group if o.row.leaves]
+    leaves, leaf_is = got.leaves, got.leaf_is
+    if len({len(o.row.leaves) for o in has}) == 1:
+        before = len(apart)
+        leaves = tuple(tuple(one(f"the leaf's {side}", [(o.sheet, v) for o in has if (v := o.row.leaves[n][i]) is not None]) for i, side in enumerate(("width", "height")))
+                       for n in range(len(has[0].row.leaves)))
+        said = {o.row.leaf_is for o in has} - {"not told"}
+        leaves, leaf_is = (leaves, said.pop() if len(said) == 1 else "not told") if len(apart) == before else ((), "not told")
+    elif has:
+        apart.append("the leaves: " + ", ".join(f"{f} prints {n}" for f, n in sorted((o.sheet, len(o.row.leaves)) for o in has)))
+        leaves, leaf_is = (), "not told"
+    return replace(got, **hole, leaves=leaves, leaf_is=leaf_is, chosen=not apart), apart
 
 
 def _holds(r: ds.Row) -> bool:

@@ -6,7 +6,7 @@
  "wide": ["wide", "width", "w"],
  "high": ["high", "height", "h"],
  "price": ["£\\s*\\d", "\\bGBP\\s*\\d", "\\d\\s*GBP\\b"],
- "quotation": ["(?:\\S+\\s+)?(?:quotation|quote)\\b(?!\\s+(?:from|by|for)\\b)"],
+ "quotation": ["(?:(?!to\\s)\\S+\\s+)?(?:quotation|quote)\\b(?!\\s+(?:from|by)\\b)"],
  "inside": ["internal", "inside", "interior"],
  "outside": ["external", "outside", "exterior"],
  "elsewhere": ["\\bsee\\b", "\\brefer\\b", "\\bas per\\b"],

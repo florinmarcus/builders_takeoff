@@ -196,8 +196,9 @@ def test_an_inside_door_whatever_two_door_schedules_print(drawn):
             wrong.append((schedules, got[:3], want))
         elif got[0] == "held, asked" and len(schedules) == 2 and schedules[0] != schedules[1]:
             wrong += [(schedules, f"{n} is not named", got[2]) for w, n in zip(schedules, ("a.pdf", "b.pdf"), strict=True) if unsure(w) and n not in got[2]]
-        if len(schedules) == 2 and got[0] == "asked":                   # nobody chose: the order of the files must not
+        if len(schedules) == 2:                                          # the order of the files chooses nothing, whatever is held
             wrong += [(schedules, "the order chose")] if chosen(door_result(schedules[::-1], (), drawn)[3]) != chosen(got[3]) else []
+        if len(schedules) == 2 and got[0] == "asked":                    # nobody chose
             wrong += [(schedules, "a size is held", got[3])] if (got[3].leaves, got[3].hole_w, got[3].hole_h) != ((), None, None) else []
     assert not wrong, (len(wrong), wrong[:8])
 

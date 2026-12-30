@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from itertools import permutations, product
 
+from dataclasses import replace
+
 import pytest
 
 from bim.reader.job.door_schedule import Row as Door
@@ -105,6 +107,20 @@ def test_an_inside_door_s_doubt_on_any_sheet_goes_with_its_size(other, asked):
     for files in ({"a.pdf": {"ID01": door()}, "b.pdf": {"ID01": other}}, {"b.pdf": {"ID01": other}, "a.pdf": {"ID01": door()}}):
         row, _ = pick_door("ID01", files, 1, 0.83, None)
         assert row.leaves[0][0] == 0.826 and not row.unread and (asked in " ".join(row.notes) if asked else not row.notes)
+
+
+@pytest.mark.parametrize(("a", "b", "drawn", "hole", "leaves"), [
+    ({"hole_w": 0.926, "hole_h": 2.1}, {"hole_w": 1.01, "hole_h": 2.1}, 0.83, (None, 2.1), ((0.826, 2.04),)),
+    ({"hole_w": 0.926, "hole_h": 2.1}, {}, 0.83, (0.926, 2.1), ((0.826, 2.04),)),
+    ({"hole_w": 0.926}, {"hole_h": 2.1}, 0.83, (0.926, 2.1), ((0.826, 2.04),)),
+    ({"hole_w": 0.926, "hole_h": 2.1}, {"hole_w": 0.926, "hole_h": 2.1, "leaves": ((0.726, 2.04),)}, None, (0.926, 2.1), ()),
+    ({"hole_w": 0.926, "hole_h": 2.1, "leaves": ()}, {"hole_w": 0.926, "hole_h": 2.1}, None, (0.926, 2.1), ((0.826, 2.04),))])
+def test_what_two_door_schedules_differ_in_is_never_held_by_the_order_of_the_files(a, b, drawn, hole, leaves):
+    a, b = {"ID01": replace(door(), **a)}, {"ID01": replace(door(), **b)}
+    for files in ({"a.pdf": a, "b.pdf": b}, {"b.pdf": b, "a.pdf": a}):
+        row, _ = pick_door("ID01", files, 1, drawn, None if drawn else 0.93)
+        assert (row.hole_w, row.hole_h) == hole and row.leaves == leaves and "two different rows" in row.unread
+        assert None not in hole or ("0.926" in row.unread and "1.010" in row.unread and "a.pdf" in row.unread and "b.pdf" in row.unread)
 
 
 def test_an_inside_door_s_notes_on_any_sheet_go_with_its_size():
