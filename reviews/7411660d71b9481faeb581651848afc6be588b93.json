@@ -1,0 +1,74 @@
+{
+  "tree": "7411660d71b9481faeb581651848afc6be588b93",
+  "head": "f739485bf890a1791c91a72cdfe4dd6ed6f2d63f",
+  "base": "03abdfa95ca93d90b948440f96b72c2582989488",
+  "branch": "claude/gates-w1.448",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T09:10:14Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.448.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "A saved push lets a firm file or a false record through when its name has a non-ASCII character, such as an en-dash in a drawing's name. `commit_problems` and `own_changes`, which `saved_problems` and `saved_record_problems` rely on, read `diff-tree` paths without `-z`, so git quotes them (`\"plan \\342\\200\\223 a.pdf\"`). The suffix then reads `.pdf\"` and is not blocked, and `git show` of the quoted path returns nothing, so no secret is found. A quoted `\"reviews/...\"` path does not start with `reviews/`, so it is never checked as a record. A saved branch has no review behind it, so this fails open and breaks the brief's done item 2.",
+      "fix": "Read the changed paths unquoted in both `commit_problems` and `own_changes`, with `diff-tree -z` parsed as NUL-separated status and path pairs, or with `git -c core.quotepath=off` plus handling for names git still quotes (`-z` is the safer choice). Add saved-branch cases to tests/test_gates.py: a non-ASCII `.pdf` name, a non-ASCII file holding a secret, and a non-ASCII non-record under `reviews/`, each refused."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "A saved push lets a firm file or a false record through when its name has a non-ASCII character, such as an en-dash in a drawing's name. `commit_problems` and `own_changes`, which `saved_problems` and `saved_record_problems` rely on, read `diff-tree` paths without `-z`, so git quotes them (`\"plan \\342\\200\\223 a.pdf\"`). The suffix then reads `.pdf\"` and is not blocked, and `git show` of the quoted path returns nothing, so no secret is found. A quoted `\"reviews/...\"` path does not start with `reviews/`, so it is never checked as a record. A saved branch has no review behind it, so this fails open and breaks the brief's done item 2.",
+          "fix": "Read the changed paths unquoted in both `commit_problems` and `own_changes`, with `diff-tree -z` parsed as NUL-separated status and path pairs, or with `git -c core.quotepath=off` plus handling for names git still quotes (`-z` is the safer choice). Add saved-branch cases to tests/test_gates.py: a non-ASCII `.pdf` name, a non-ASCII file holding a secret, and a non-ASCII non-record under `reviews/`, each refused."
+        }
+      ],
+      "seconds": 40.2,
+      "tokens": {
+        "input": 189939,
+        "output": 5742
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md",
+        "requirements/briefs/W1.448.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.7,
+      "tokens": {
+        "input": 120908,
+        "output": 3843
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 69.0,
+  "tokens": {
+    "input": 310847,
+    "output": 9585
+  }
+}
