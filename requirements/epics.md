@@ -74,7 +74,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.1 | The key number: of all the amount we got wrong, how much had a question or a mark on it. By house, on every score from now on | parts are counted; not one number |
 | E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
-| W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | PR 295, before the trial |
+| W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | on `main`, 30 Dec |
 | W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and can be asked about | must, before the trial; after W1.452 |
 | E4.6 | No question spent on what changes no number, or on the same fact twice | next |
 | E4.4 | Minutes a person spends on a job | the clock is in PR 291 |
