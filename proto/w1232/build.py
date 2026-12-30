@@ -49,6 +49,7 @@ from bim.reader.job.grid_step import grid_step
 from bim.reader.job.layers import join, layered
 from bim.reader.job.left_open import left_open
 from bim.reader.job.level_sheet import read_level_sheet
+from bim.reader.job.meets import IN_LINE_DEG, meet, slanted
 from bim.reader.job.open_lines import not_held as walls_not_held
 from bim.reader.job.open_lines import (
     Printed,
@@ -143,13 +144,6 @@ def fitted(pts, at, u):
     return on(min(s for s, _ in st)), on(max(s for s, _ in st))
 
 
-def meet(s, t):
-    """Where the two endless lines meet."""
-    d, e = g.sub(s[1], s[0]), g.sub(t[1], t[0])
-    k = g.cross(g.sub(t[0], s[0]), e) / g.cross(d, e)
-    return (s[0][0] + d[0] * k, s[0][1] + d[1] * k)
-
-
 def stem(i: str) -> str:
     """The found or traced wall a part came from: T3.2/1 is of T3."""
     return i.split("/")[0].split(".")[0]
@@ -174,7 +168,8 @@ def traced(t, lines: Lines, bodies, scale):
         mid = g.midpoint(la[at], lb[at])
         cut = lines.across(la, lb, mid, END_MM)
         for body, *near in at_faces(la, lb, mid, bodies):     # up to a wall held, or into it: stop at its face
-            if cut is None or g.point_in(g.midpoint(*cut), [body]):
+            # W1.367: a slanted wall that reaches a held one ends along its side: a line drawn square across it just before is a window's end, or a door's
+            if cut is None or g.point_in(g.midpoint(*cut), [body]) or IN_LINE_DEG < g.angle_between_deg(la, near) < 90 - IN_LINE_DEG:
                 cut = tuple(near)
         done = cut and tuple((c, f[1]) if at == 0 else (f[0], c) for f, c in zip((la, lb), cut, strict=True))
         if done and min(map(g.length, done)) * scale / 1000 > JOIN_M:
@@ -287,6 +282,11 @@ def main(config: Path, run: Path) -> None:
         for n, wall in enumerate(measured, 1):                # a wall cut at a step: T3.1, T3.2
             strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
             (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside").accepted else alone).append(strip)
+    # W1.367: traced walls that end at one point, one of them slanted, meet face to face there: from where the AI ended them, on their measured lines
+    ended = {t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t in trace["walls"]}
+    whole_ = {s.id: (s.face_a, s.face_b) for s in traces if s.id in ended}               # one cut at a step has ends the AI did not give
+    met = slanted(whole_, END_MM * k, ended)
+    traces = [replace(s, face_a=met[s.id][0], face_b=met[s.id][1]) if s.id in met else s for s in traces]
     # W1.336: what no straight line gives may be a curved wall: two arcs round one centre, held as short straight walls
     arcs = curved({t["id"]: rough(t) for t, _ in bent}, sheet.drawn, found["scale"])
     outside_of = {t["id"]: t["side"] == "outside" for t, _ in bent}

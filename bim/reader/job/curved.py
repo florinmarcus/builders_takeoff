@@ -12,6 +12,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
 from bim.bimmodel.rules import JOIN_M, THICK_INSIDE_M
 from bim.reader.job.faces import END_MM, FACE_MM, MOST
+from bim.reader.job.meets import ending, meeting
 from bim.reader.job.open_lines import DOORS_M
 
 ROUND_MM = 0.05               # every joint of an arc lies this close to one circle
@@ -19,7 +20,6 @@ TOUCH_MM = 0.005              # pieces of one arc meet this close
 TURN_DEG = 20.0               # two pieces of one arc turn by no more than this
 PIECES = 4                    # as many pieces, all turning one way, are an arc
 LEAST_M = 0.5                 # no wall is bent tighter than this: a tighter arc is a basin, a handrail's end, a letter
-IN_LINE_DEG = 2.0             # a straight wall turning less than this off the arc's last piece goes straight on from it
 SAG_M = JOIN_M / 2            # a straight piece leaves its arc by no more than half a join
 
 Span = tuple[float, float]
@@ -65,46 +65,12 @@ def run_together(walls: Sequence[tuple[Line, Line]], straight: Mapping[str, tupl
     stays on its own drawn line. Any unit, all alike. Gives the curved wall's pieces, and the straight walls that changed."""
     walls, moved = list(walls), {}
     for n, at in ((0, 0), (len(walls) - 1, 1)):
-        tried = [(*one, i) for i, faces in straight.items() if (one := _corner(walls[n], at, moved.get(i, faces), reach))]
+        tried = [(*met, i, to) for i, faces in straight.items() for to in (0, 1) if (met := meeting([(walls[n], at), (moved.get(i, faces), to)], reach))]
         if tried:
-            _, walls[n], wall, i = min(tried, key=lambda t: (t[0], t[3]))
-            moved[i] = wall
+            _, (mine, its), i, to = min(tried, key=lambda t: (t[0], t[2], t[3]))
+            walls[n] = tuple(ending(f, at, p) for f, p in zip(walls[n], mine, strict=True))
+            moved[i] = tuple(ending(f, to, p) for f, p in zip(moved.get(i, straight[i]), its, strict=True))
     return walls, moved
-
-
-def _corner(one: tuple[Line, Line], at: int, two: tuple[Line, Line], reach: float) -> tuple[float, tuple[Line, Line], tuple[Line, Line]] | None:
-    """Both walls run to where face meets face; in line with each other, the second runs to the first's end. And the furthest a corner moved."""
-    turned = g.dot(g.sub(one[0][1], one[0][0]), g.sub(two[0][1], two[0][0])) < 0
-    to = at if turned else 1 - at                             # the end of the second wall that looks at this end of the first
-    best = None
-    for crossed in (False, True):
-        ends = []
-        for f, h in zip(one, reversed(two) if crossed else two, strict=True):
-            turns = g.angle_between_deg(f, h) > IN_LINE_DEG
-            p = meet(f, h) if turns else _foot(f[at], h)
-            ends.append((max(math.dist(p, f[at]), math.dist(p, h[to])), _with(f, at, p) if turns else f, _with(h, to, p)))
-        far = max(e[0] for e in ends)
-        if far <= reach and (best is None or far < best[0]):
-            second = tuple(e[2] for e in ends)
-            best = (far, tuple(e[1] for e in ends), second[::-1] if crossed else second)
-    return best
-
-
-def meet(s: Line, t: Line) -> Pt:
-    """Where the two endless lines meet."""
-    d, e = g.sub(s[1], s[0]), g.sub(t[1], t[0])
-    k = g.cross(g.sub(t[0], s[0]), e) / g.cross(d, e)
-    return (s[0][0] + d[0] * k, s[0][1] + d[1] * k)
-
-
-def _foot(p: Pt, line: Line) -> Pt:
-    d = g.sub(line[1], line[0])
-    k = g.dot(g.sub(p, line[0]), d) / g.dot(d, d)
-    return (line[0][0] + d[0] * k, line[0][1] + d[1] * k)
-
-
-def _with(line: Line, at: int, p: Pt) -> Line:
-    return (p, line[1]) if at == 0 else (line[0], p)
 
 
 class _Arcs:

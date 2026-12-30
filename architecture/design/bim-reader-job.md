@@ -13,7 +13,7 @@ their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as b
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -46,7 +46,7 @@ for positions. No finder gives every wall, so the AI traces the walls and piers 
 | Of a trace | Where the number comes from |
 |---|---|
 | a wall's two faces, so its thickness | drawn lines, or [two drawn arcs](#curved-walls), always; a face with no line near it: the wall is `not measured` and not offered |
-| a wall's end | a line drawn across there, or the face of the wall it meets; with neither, **the AI's own end is kept**, and the wall's source says "as traced" |
+| a wall's end | a line drawn across there, or the face of the wall it meets, or the corner [a slanted neighbour](#slanted-walls-meet) shares with it; with neither, **the AI's own end is kept**, and the wall's source says "as traced" |
 | a pier's side | the nearest drawn line; with none, the AI's own; at a held wall, run just into that wall |
 
 ## The flow
@@ -493,6 +493,32 @@ flowchart TD
 - **Limits.** A wall the AI does not trace is not looked for. A wall whose faces are no two circles round one centre is not found (an oval, a wall that swells). A round corner of a straight wall is under four
   pieces or under half a metre: it stays the straight walls' corner. The length of a curved wall is the sum of its pieces' middle lines, under 0.2% short. The BIM model cannot say that they are one wall:
   the list gives metres, one line for each thickness, so it reads as one there; a count of walls would be wrong (P513).
+
+<a id="slanted-walls-meet"></a>
+### Slanted walls meet (built, W1.367)
+
+Code: `bim/reader/job/meets.py` (`slanted`, `meeting`), called by `proto/w1232/build.py`. Each trace is measured alone, and an end cut square leaves a gap or a lap where two walls turn at a slant: a bay's corner, or
+three walls at a Y. The room behind then runs out through it. So walls that end at one point are met there, face to face.
+
+```mermaid
+flowchart TD
+    a["the traces' ends, as the AI gave them,<br/>on their measured lines"] --> b{"ends of two or more walls within<br/>1.6 mm on paper of each other, and one<br/>of the walls slanted to another?"}
+    b -- "no" --> same["as measured"]
+    b -- "yes" --> r["go round the point: each wall's left face<br/>meets the right face of the next wall"]
+    r --> f{"does any corner move further<br/>than 1.6 mm on paper?"}
+    f -- "no" --> met["met: neighbours share a corner,<br/>every face on its own drawn line"]
+    f -- "yes, three or more" --> p["tried again two by two,<br/>the nearest first"]
+    f -- "yes, two" --> same
+```
+
+- **One rule for all.** A curved wall and a straight one meet by the same code (`run_together` calls `meeting`). Two walls in line: the second takes the corners of the first. They must head away from each other,
+  with their faces no further apart than the reach: two walls side by side are not one going on from the other.
+- **How far**: 1.6 mm on paper (`END_MM`), the reach of every trace's end, counted from where the AI ended the wall and not from where a line cut it. Slanted: more than 2 degrees off in line and off square. No new number.
+- **A corner already met is left alone**, and what else ends there, such as a slanted garden wall, does not open it.
+- **Against the side of a held wall** a slanted wall ends along that side, as any trace does, also when a line is drawn square across it just before: that line is a window's end or a door's.
+- **Not met: nothing moves**, and the open end is asked about like any other ([gaps left open](#gaps-left-open)).
+- **Limits.** A wall that is not measured or not held meets nothing: such as a short side whose trace leans too far off its drawn line (P690). Only traces are met, not the pieces
+  code found, nor a wall cut at a step. The small triangle in the middle of a Y is a space with no name (P692).
 
 <a id="the-step-of-a-sheets-grid"></a>
 ### The step of a sheet's grid (built, W1.354)
@@ -1888,7 +1914,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
+## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
 
 | Planned | What |
 |---|---|
@@ -1897,6 +1923,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/curved.py` | step 3: a curved wall measured on two drawn arcs, as short straight walls, **built** (W1.336); tests in `tests/test_curved.py` |
+| `bim/reader/job/meets.py` | step 3: [slanted walls that end at one point, met face to face](#slanted-walls-meet), **built** (W1.367); tests in `tests/test_wall_meets.py` |
 | `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246), or through an opening by its label (W1.356); tests in `tests/test_wall_ends.py` |

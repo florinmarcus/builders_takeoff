@@ -518,3 +518,24 @@ def test_the_list_counts_a_wall_in_pieces_as_it_counts_it_whole(tmp_path, left):
     assert pieces == {k: pytest.approx(v, abs=0.001) for k, v in whole.items()}
     by = {i: v for (i, what), v in pieces.items() if what in ("60 to 120 mm thick", "Study")}
     assert (by[doubts.INSIDE_WALL], by[doubts.WALL_GROSS], by[doubts.WALL_NET], by[doubts.PERIMETER]) == tuple(pytest.approx(v, abs=0.02) for v in (5, 12, 12 - 0.9 * 2.1, 2 * (5 + 1.95) - 0.9))
+
+
+def lean(p, q, t=0.1, short=0.0):
+    """A slanted wall's two faces round its middle line p to q, cut square, `short` of q."""
+    n = math.dist(p, q)
+    u = (q[0] - p[0]) / n, (q[1] - p[1]) / n
+    q = q[0] - u[0] * short, q[1] - u[1] * short
+    return tuple(((p[0] - u[1] * s, p[1] + u[0] * s), (q[0] - u[1] * s, q[1] + u[0] * s)) for s in (t / 2, -t / 2))
+
+
+def test_three_walls_at_a_y_part_three_rooms_and_a_line_square_across_one_stops_nothing(tmp_path):
+    """W1.367: one wall from the left, two at 45 degrees on to the right wall's side; a window's end is drawn square across one, 56 mm short of that wall."""
+    left, up, down = level(1.95, 2.05, 0, 4), lean((4, 2), (5, 3)), lean((4, 2), (5, 1))
+    end = lean((4, 2), (5, 3), short=0.056)
+    got = read(tmp_path, SIDES | WHOLE, [*left, *up, *down, (end[0][1], end[1][1])], words=[("Store", (4.6, 2)), ("Study", (2, 3))], traces=[left, up, down])
+    half = 0.05 * math.sqrt(2)
+    rooms = {r["names"][0]: (r["outline_m2"], r["outline_basis"]) for r in got["rooms"].values() if r["names"]}
+    assert set(rooms) == {"Bedroom", "Study", "Store"} and {b for _, b in rooms.values()} == {"calculated"}
+    assert rooms["Store"][0] == pytest.approx((1 - half) ** 2, abs=0.01)                              # the triangle between the two slanted walls
+    for name in ("Study", "Bedroom"):
+        assert rooms[name][0] == pytest.approx(5 * 1.95 - (1 - 0.05 + half) ** 2 / 2, abs=0.01)
