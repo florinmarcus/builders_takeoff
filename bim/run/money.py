@@ -22,6 +22,8 @@ SIZES = {
 }
 SIZE = {kind: size for size, kinds in SIZES.items() for kind in kinds}
 RANK = {kind: n for n, kind in enumerate(SIZE)}
+TEXT = {"ceiling": "Is the ceiling flat here? This is a floor plan and does not show it: look at the section."}         # the question in other words, where the picture shows less than it asks
+SAID = {"a wall that is none, or in the wrong place?": "we may have drawn a wall that is not there, or put one in the wrong place."}           # the reader's words, as a person is told them
 ABOUT = {"finish": (li.FLOOR, li.CEILING), "type": (li.INSIDE_WALL,)}            # the whole-job doubts that wait for these items; "status" is for all
 
 
@@ -77,14 +79,20 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
                     continue
                 key = (q.id,) if q.id in WHOLE_JOB else (q.id, s.storey, s.place) if qs.touches(q.id) else (q.id, s.storey, s.text, s.choices)
                 found.setdefault(key, []).append((w, s))
-                texts[key] = q.text
+                texts[key] = TEXT.get(q.id, q.text)
     out = []
     for key, of in found.items():
         size = SIZE[key[0]]
         if size == MEDIUM and all(_cupboard(w, s) for w, s in of):
             size = SMALL
-        out.append(Asked(key[0], texts[key], tuple(dict.fromkeys(s.text for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
+        out.append(Asked(key[0], texts[key], tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
     return sorted(out, key=lambda x: x.order)
+
+
+def _plain(text: str) -> str:
+    for a, b in SAID.items():
+        text = text.replace(a, b)
+    return text
 
 
 def _whole(kind: str, items: Collection[str]) -> bool:

@@ -17,9 +17,26 @@ flowchart LR
 
 | Gate | A person sees | A person answers | With no answer |
 |---|---|---|---|
-| 1. Sheets and scope | every page of the folder on one picture; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
-| 2. Scale and outline | one picture a floor: the outline over the plan, and the longest printed size beside what we measure for it. Where no scale is known: the plan alone | yes; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
+| 1. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
+| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
+
+### What the picture of gate 2 may claim
+
+The first real run showed a note's number as if it were a printed size, on two floors whose scale was right (W1.460). A person who trusts that gives another scale, and the whole floor goes wrong "by your answer".
+
+```mermaid
+flowchart TD
+    n["a number by a line"] --> p{"did printed dimensions<br/>prove this scale to<br/>the scale finder?"}
+    p -- no --> none["no pair of numbers:<br/>'No printed size checks this scale.'"]
+    p -- yes --> f{"does this one fit<br/>the scale, by the<br/>finder's own rule?"}
+    f -- "no: a note, a level, a step" --> skip["left out"]
+    f -- yes --> show["the longest of them:<br/>'printed ..., we measure ...'"]
+```
+
+- The question says the same as the picture (`scale_check`). By a scale bar, or by nothing: no printed size checks it.
+- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted".
+- **The words are those the answer takes.** The scale finder speaks of a settings file ("scale_sure"); the question says "sure". At gate 3 a question whose answer a floor plan cannot show says where to look, as for a flat ceiling the section.
 
 The estimator's check of the draft is not a gate of the run: the draft is the end of it, always a draft.
 
@@ -143,8 +160,8 @@ flowchart LR
 
 ## Tests
 
-`tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand.
-`tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
+`tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
+`tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
 
 **To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; about half a minute, no AI is asked). It takes two drawn floors through all the gates and names each picture, question and the draft. Its answers and their times are made up.
 
