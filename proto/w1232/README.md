@@ -12,6 +12,7 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    Then `label.py CONFIG RUN names` (W1.337): what each text on the plan is the name of, by id, once a reading, into `names.json`, with `prompts/room_text.v1.md`; the looks again copy it. Without it code reads the names alone.
 3. `build.py`: measures each trace on the page's drawn lines, each face on one line (W1.239, `bim/reader/job/faces.py`), settles pieces and traces (W1.237), offers the walls, finds the empty spaces, ends the open lines and marks the rooms that rest on one (W1.244, W1.245, `bim/reader/job/open_lines.py`), offers the
    rooms, runs the floor check. Writes every wall and room one by one (`answers.json`).
+   What it works out from the drawing it keeps in `kept/` beside the config, for its next runs (`kept.py`, W1.387, [the rule](../../architecture/design/bim-reader-job.md#kept-between-runs)). Deleting that folder costs time only.
 4. `label.py`: a fresh AI session names each gap, then each room's ceiling, by id. `build.py` runs again after each. The config's `"ceilings"` is the sheet it is shown for the ceilings, and `"ceilings_number"` that sheet's printed number:
    `build.py` and `sheet.py` write it in a room's source ("ceiling from ..."). Without it the run stops at the first room with a ceiling's word.
 5. `look_again.py` (W1.242): once, after the last build. Shows what is still open by id; the answer goes into `RUN/again`, where
