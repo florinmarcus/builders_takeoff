@@ -17,7 +17,7 @@ ADR 0173 left out what the step only assumes and what it asks. Those rooms had n
 ## Decision
 
 1. An assumed height goes in as assumed, through the validator, tied to its question. A question without the height goes in the same way.
-2. The step's questions are the list's: one a cause for the house, its places the rooms.
+2. The step's questions are the list's: one a cause for the house, its places the rooms. Each place answers for its own room (the manager, 30 Dec).
 3. A room is asked about once. Where the list has a question on its height already, that one takes the step's words.
 4. A height given by hand ends the question: nothing is asked about that room.
 5. A line on an assumed height is never better than assumed until the answer, and never clear after it.

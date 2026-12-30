@@ -27,7 +27,7 @@ from bim.joblist.compare import (
     same_shape,
 )
 from bim.joblist.doubts import AREAS, KINDS, OUTSIDE_AREAS, US, Doubt, text, told
-from bim.joblist.held import Held, Reading, hold
+from bim.joblist.held import Held, Reading, hold, walls_by
 
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
 WALL_M = 0.3                              # two walls this near each other, end for end, are one
@@ -324,8 +324,7 @@ class High:
     def again(self, h: Held, names: Mapping[str, Name]) -> Doubt:
         """The question on what stands on its answer, now that the reading is held with it and asks no more."""
         rooms = tuple(i for i in h.model.rooms if names.get(i) in self.rooms)
-        how = {s for i in rooms for s in h.high.get(i, ())}
-        walls = tuple(i for i, w in h.model.walls.items() if KINDS[self.doubt.kind].by_room and w.storey == self.doubt.storey and how & set(h.high.get(i, ())))
+        walls = walls_by(h, self.doubt.storey, rooms) if KINDS[self.doubt.kind].by_room else ()
         return replace(self.doubt, about=(*rooms, *walls) if self.rooms else (self.doubt.storey,))
 
 
@@ -340,7 +339,8 @@ def _high(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Map
     for place, (d, rooms) in found.items():
         keys = tuple(tuple((d.storey, x) for i, k in own_ids(h).items() if i in h.model.rooms and n[i] in rooms for x in k[1].split("+")) if rooms else ((d.storey, ""),)
                      for h, n in zip(both, names, strict=True))
-        out.append(High(d, eye.Said(chosen[place].metres, d.text, chosen[place].words), frozenset(rooms), keys))
+        room = place.split("|")[2] if KINDS[d.kind].by_room and d.place else ""                # rooms of one cause have the same words: each has its own answer
+        out.append(High(d, eye.Said(chosen[place].metres, d.text + (f" ({room})" if room else ""), chosen[place].words), frozenset(rooms), keys))
     return out
 
 

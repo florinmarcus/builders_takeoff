@@ -361,9 +361,47 @@ def test_a_question_of_the_step_is_one_of_the_lists_in_its_words(cause, kind, sa
     got = ground(heights=[h(2.4, "Kitchen", "Dining Room")], asked=[Asked(cause, ("Utility", "Garage"), says)])
     w = run(reading(got))
     q = asks(w, kind)
-    assert len(q.spots) == 1 and says in q.spots[0].text and "Utility, Garage" in q.spots[0].text and len(q.spots[0].about[0]) == 2
-    assert [w.lines[n - 1].what for n in q.lines] == [ALL] and [k for k, _ in said(w.both[0], *STEP, "level")] == [kind]      # not under "what heights has it" too
+    assert [s.place.split("|")[2] for s in q.spots] == ["Utility", "Garage"] and len({s.text for s in q.spots}) == 1 and says in q.spots[0].text and "this room" in q.spots[0].text
+    assert [len(s.about[0]) for s in q.spots] == [1, 1]
+    assert [w.lines[n - 1].what for n in q.lines] == [ALL] and [k for k, _ in said(w.both[0], *STEP, "level")] == [kind, kind]      # not under "what heights has it" too
     assert not set(qs.ASKED[kind][1]) - set(q.spots[0].choices)
+
+
+def test_ten_rooms_of_one_cause_are_one_question_and_each_place_answers_for_its_own_room():
+    """The manager's rule (30 Dec): by cause, the rooms as its places. A line names the words once."""
+    got = reading(ground(**guess(2.4, "Kitchen", "Dining Room", "Utility", "Garage")))
+    first = run(got)
+    q, m = asks(first, "height_none"), first.both[0].model
+    assert {s.place.split("|")[2]: s.about[0] for s in q.spots}.keys() == {"Kitchen+Dining Room", "Utility", "Garage"}
+    assert len([t for t in get(first.lines, G, li.ROOM_WALLS, ALL).questions if FROM in t]) == 1 and len([x for x in m.questions.values() if FROM in x.cause]) == 1
+    for s in q.spots:                                         # each wall is in the places of the rooms beside it, and in no other
+        room, = (i for i in s.about[0] if i in m.rooms)
+        assert {i for i in s.about[0] if i in m.walls} == {e.id for loop in m.rooms[room].loops for e in loop if e.kind == "wall"}
+    utility = next(s for s in q.spots if "|Utility|" in s.place)
+    w = run(got, said={utility.place: "so"})
+    asked = {room: any(FROM in t for t in get(w.lines, G, li.ROOM_WALLS, room).questions) for room in ("Utility", "Garage", OPEN)}
+    assert asked == {"Utility": False, "Garage": True, OPEN: True}
+    assert len(asks(w, "height_none").spots) == 2
+
+
+def test_an_assumed_height_is_for_no_room_that_slopes_by_a_section():
+    slope = eye.Ceiling(("Garage",), "sloping or stepped", HAND)
+    held = one(ground(**guess(2.4, "Garage")), seen=[slope])
+    assert (li.ROOM_WALLS, "Garage") not in areas(held) and held.model.rooms[held.ids[G, "R3"]].ceiling == "sloping or stepped"
+
+
+def test_two_assumed_heights_for_one_space_that_differ_give_it_none():
+    got = ground(assumed=[h(2.4, "Kitchen", basis=Basis.ASSUMED), h(2.6, "Dining Room", basis=Basis.ASSUMED)], asked=[Asked(NOT_PRINTED, ("Kitchen",), "a"), Asked(NOT_PRINTED, ("Dining Room",), "b")])
+    held = one(got)
+    assert areas(held) == {} and [k for k, _ in said(held, *STEP)] == ["height_parts"]
+
+
+def test_two_rooms_of_one_name_are_two_places():
+    a = d.ground()
+    a["rooms"]["R2"]["names"] = ["Garage"]
+    of = (*PLACES[G][:2], ("Garage#1", (1.0, 5.0)), ("Garage#2", (6.5, 3.0)))
+    w = run(reading(file((G, of, {"asked": [Asked(NOT_PRINTED, ("Garage#1", "Garage#2"), "")]})), a))
+    assert [len(s.about[0]) for s in asks(w, "height_none").spots] == [1, 1]
 
 
 def test_all_the_causes_are_known_here():
@@ -377,7 +415,7 @@ def test_a_house_has_one_question_a_cause_and_each_room_one():
     of = pr.storeys(got, [G, F])
     w = run([hd.Reading(st, a, d.doors(), 50, "P-1", printed=of[st]) for st, a in ((G, d.ground()), (F, d.upper()))])
     ids = [q.id for q in w.questions if q.id in STEP]
-    assert sorted(ids) == ["height_none", "height_two", "height_unsure"] and len(asks(w, "height_none").spots) == 2
+    assert sorted(ids) == ["height_none", "height_two", "height_unsure"] and [s.storey for s in asks(w, "height_none").spots].count(F) == 2
     about = [i for x in w.both[0].doubts if x.kind in STEP for i in x.about]
     assert len(about) == len(set(about)) == 5                 # the open space, asked of twice by the step, once
     both = next(t for k, t in said(w.both[0], *STEP) if k == "height_unsure")
@@ -422,21 +460,39 @@ def test_two_readings_with_one_assumed_height_ask_once_also_when_the_second_lost
     other["walls"]["P"]["face_a"][1][1] -= 0.01
     got = ground(**guess(2.4, "Garage", "Utility"))
     w = run(reading(got), reading(got, other))
-    assert len(asks(w, "height_none").spots) == 1
-    assert "height_none" not in {q.id for q in run(reading(got), reading(got, other), said={asks(w, "height_none").spots[0].place: "so"}).open}
+    spots = asks(w, "height_none").spots
+    assert [s.place.split("|")[2] for s in spots] == ["Garage", "Utility"] or [s.place.split("|")[2] for s in spots] == ["Utility", "Garage"]
+    assert "height_none" not in {q.id for q in run(reading(got), reading(got, other), said={s.place: "so" for s in spots}).open}
 
 
-def test_a_wall_said_to_be_none_leaves_the_assumed_height_and_its_question():
+def thick_wall():
+    """The ground floor with the wall beside the garage 700 mm thick: is it a wall?"""
     a = d.ground()
-    a["walls"]["P"]["face_b"] = [[5.7, 0], [5.7, 6.0]]        # 700 mm: is it a wall?
+    a["walls"]["P"]["face_b"] = [[5.7, 0], [5.7, 6.0]]
     a["rooms"]["R3"]["loops"][0][0]["from"] = a["rooms"]["R3"]["loops"][0][3]["to"] = [5.7, 0]
     a["rooms"]["R3"]["loops"][0][3]["from"] = a["rooms"]["R3"]["loops"][0][2]["to"] = [5.7, 6.0]
     a["rooms"]["R3"]["outline_m2"] = 2.3 * 6
+    return a
+
+
+@pytest.mark.parametrize("unsure", ["Garage", "Kitchen"])
+def test_a_space_found_again_without_a_wall_is_as_unsure_as_its_least_sure_part(unsure):
+    sure = "Garage" if unsure == "Kitchen" else "Kitchen"
+    s = guess(2.4, *(("Kitchen", "Dining Room") if unsure == "Kitchen" else ("Garage",)))
+    got = reading(ground(heights=[h(2.4, *(("Kitchen", "Dining Room") if sure == "Kitchen" else ("Garage",)), "Utility")], **s), thick_wall())
+    w = run(got, said={asks(run(got), "not_new").spots[0].place: "no"})
+    m = w.both[0].model
+    one_space, = (r for r in m.rooms.values() if "Garage" in r.names)
+    assert len(m.rooms) == 2 and one_space.height.basis is Basis.ASSUMED and FROM in m.questions[one_space.height.question].cause and len(asks(w, "height_none").spots) == 1
+
+
+def test_a_wall_said_to_be_none_leaves_the_assumed_height_and_its_question():
+    a = thick_wall()
     got = reading(ground(**{"assumed": [h(2.4, *(n for n, _ in PLACES[G]), basis=Basis.ASSUMED)], "asked": [Asked(NOT_PRINTED, tuple(n for n, _ in PLACES[G]), FROM)]}), a)
     first = run(got)
     w = run(got, said={asks(first, "not_new").spots[0].place: "no"})
     assert w.both[0].refused == [] and {r.height.basis for r in w.both[0].model.rooms.values()} == {Basis.ASSUMED} and len(w.both[0].model.rooms) == 2
-    assert len(asks(w, "height_none").spots) == 1 and {i for x in w.both[0].doubts if x.kind == "height_none" for i in x.about} >= set(w.both[0].model.rooms)
+    assert len(asks(w, "height_none").spots) == 3 and {i for x in w.both[0].doubts if x.kind == "height_none" for i in x.about} >= set(w.both[0].model.rooms)
 
 
 def test_an_assumed_height_with_no_question_and_a_file_that_does_not_say_what_it_asks_stop_the_run():

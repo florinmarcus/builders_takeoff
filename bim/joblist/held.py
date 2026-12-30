@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
@@ -265,8 +265,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
         if KINDS[x.kind].by_room or x.kind == "height_parts":
             asked |= set(on)
         if KINDS[x.kind].by_room:
-            guess = {s for i in on if m.rooms[i].height.basis is Basis.ASSUMED for s in h.high[i]}
-            on += [i for i, w in m.walls.items() if w.storey == st and guess & set(h.high.get(i, ()))]
+            on += walls_by(h, st, [i for i in on if m.rooms[i].height.basis is Basis.ASSUMED])
         h.note(st, x.kind, about=on, said=x.words)
         h.doubts[-1] = replace(h.doubts[-1], place=x.place and f"{x.kind}|{st}|{x.place}")
     if r.printed.levels_unsure and not any(d.kind == "outside_top" and d.storey == st for d in h.doubts) and not any(h.tops[i] in (FROM_FLOOR, FROM_TOP) for i, w in m.walls.items() if i in h.tops and w.storey == st):
@@ -348,13 +347,22 @@ def _changed(r: Reading, h: Held) -> tuple[dict, list[tuple[str, str]], dict[str
     return a, lost, now.into
 
 
+def walls_by(h: Held, st: str, rooms: Collection[str]) -> list[str]:
+    """The walls that go by the height of one of these rooms: beside it and on its source. A wall beside no listed room goes by them all."""
+    how, near = {s for i in rooms for s in h.high.get(i, ())}, {}
+    for r in (r for r in h.model.rooms.values() if r.storey == st and is_listed(r)):
+        for e in (e for loop in r.loops for e in loop if e.kind == "wall"):
+            near.setdefault(e.id, set()).add(r.id)
+    return [i for i, w in h.model.walls.items() if w.storey == st and how & set(h.high.get(i, ())) and not (i in near and near[i].isdisjoint(rooms))]
+
+
 def _heights_again(a: dict, highs: dict[str, eye.Height]) -> dict[str, eye.Height]:
     """The height of each space found again without a wall: its parts' where they all have the same, and else none; the storey's where no room stood."""
     whole, out = next((x for x in highs.values() if not x.rooms), None), {}
     for x in (x for x in a["rooms"].values() if "parts" in x):
         of = [highs.get(p["region"]) for p in x["parts"].values()] or [whole]
         if all(of) and len({y.number for y in of}) == 1:
-            out[_region(x)] = of[0]
+            out[_region(x)] = min(of, key=lambda y: (y.basis is not Basis.ASSUMED, y.basis is Basis.SAID))       # no better than its least sure part
     return out
 
 
@@ -854,4 +862,4 @@ def _edge(e: dict, st: str, ids: dict) -> Edge:
     return Edge(tuple(e["from"]), tuple(e["to"]), e["kind"], ids.get((st, e["id"]), e["id"]) if held else e["id"], e["face"])
 
 
-__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "hold", "is_listed"]
+__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "hold", "is_listed", "walls_by"]

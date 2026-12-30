@@ -45,13 +45,18 @@ def place(got, kind="height_none", n=0):
     return asks(run(got), kind).spots[n].place
 
 
+def everywhere(got, key, kind="height_none"):
+    """The same answer at each of its places, as the page's "same answer here and in the next places" gives it."""
+    return {s.place: key for s in asks(run(got), kind).spots}
+
+
 def numbers(w):
     return {x.key: x.quantity for x in w.lines}
 
 
 def test_an_assumed_height_answered_with_another_moves_every_line_on_it_exactly():
     got = reading(assumed())
-    before, w = run(got), run(got, said={place(got): "other=2.55"})
+    before, w = run(got), run(got, said=everywhere(got, "other=2.55"))
     tall = (li.ROOM_WALLS, li.WALL_GROSS, li.OUTSIDE_GROSS)
     was, now = numbers(before), numbers(w)
     first = before.both[0]
@@ -69,7 +74,7 @@ def test_an_assumed_height_answered_with_another_moves_every_line_on_it_exactly(
     assert garage.quantity == pytest.approx(17.8 * 2.55) and "said by the estimator" in garage.how and "2.550 m" in garage.how
     assert all(any(x.item == i for x in w.lines) for i in tall)
     assert {(r.height.number, r.height.basis) for r in w.both[0].model.rooms.values()} == {(2.55, Basis.SAID)}
-    assert len([x for x in w.both[0].doubts if x.kind == "height_none"]) == 1            # on its lines once, with the answer
+    assert len([x for x in w.both[0].doubts if x.kind == "height_none"]) == 3            # each room's once, with its answer
     q = w.both[0].model.questions[next(iter(w.both[0].model.rooms.values())).height.question]
     assert q.answer == "Another height: 2.550 m from floor to ceiling" and w.both[0].refused == []
 
@@ -77,10 +82,10 @@ def test_an_assumed_height_answered_with_another_moves_every_line_on_it_exactly(
 def test_answered_with_the_same_number_the_numbers_stay_and_only_the_question_goes():
     got = reading(assumed())
     before = run(got)
-    w = run(got, said={place(got): "other=2.4"})
+    w = run(got, said=everywhere(got, "other=2.4"))
     assert numbers(w) == numbers(before)
     assert {q.id for q in before.open} - {q.id for q in w.open} == {"height_none"} and not {q.id for q in w.open} - {q.id for q in before.open}
-    assert {s.place for q in before.open for s in q.spots} - {s.place for q in w.open for s in q.spots} == {place(got)}
+    assert {s.place for q in before.open for s in q.spots} - {s.place for q in w.open for s in q.spots} == set(everywhere(got, ""))
     assert get(before.lines, G, li.ROOM_WALLS, "Garage").basis is Basis.ASSUMED
 
 
@@ -105,6 +110,22 @@ def test_one_room_answered_moves_its_own_walls_and_leaves_the_next_rooms():
     assert get(w.lines, G, li.ROOM_WALLS, "Garage").quantity == pytest.approx(17.8 * 2.7)
     for room in ("Utility", OPEN):
         assert get(w.lines, G, li.ROOM_WALLS, room) == get(before.lines, G, li.ROOM_WALLS, room)
+
+
+def test_two_rooms_of_one_question_take_two_answers():
+    # the words of their questions are the same; each answer is its own room's, and the walls beside the third room still wait for its own
+    got = reading(assumed())
+    at = {s.place.split("|")[2]: s.place for s in asks(run(got), "height_none").spots}
+    w = run(got, said={at["Utility"]: "other=2.3", at["Garage"]: "other=2.7"})
+    m = w.both[0].model
+    assert {r.names: (r.height.number, r.height.basis) for r in m.rooms.values()} == {("Kitchen", "Dining Room"): (2.4, Basis.ASSUMED), ("Utility",): (2.3, Basis.SAID), ("Garage",): (2.7, Basis.SAID)}
+    assert {r.names: m.questions[r.height.question].answer for r in m.rooms.values()} == {
+        ("Kitchen", "Dining Room"): None, ("Utility",): "Another height: 2.300 m from floor to ceiling", ("Garage",): "Another height: 2.700 m from floor to ceiling"}
+    assert [s.place for s in asks(w, "height_none").spots] == [at["Kitchen+Dining Room"]] and w.both[0].refused == []
+    for name in ("Utility", "Garage"):
+        room, = (i for i, r in m.rooms.items() if r.names == (name,))
+        d_, = (x for x in w.both[0].doubts if x.kind == "height_none" and room in x.about)
+        assert not [i for i in d_.about if i in m.rooms and i != room] and d_.settled
 
 
 def test_a_space_of_two_names_takes_the_one_height_answered():
@@ -162,7 +183,7 @@ def test_two_readings_take_the_one_answer_also_where_only_one_of_them_asked():
     other = d.ground()
     other["walls"]["P"]["face_a"][1][1] -= 0.01
     got = assumed()
-    w = run(reading(got), reading(got, other), said={place(reading(got)): "other=2.55"})
+    w = run(reading(got), reading(got, other), said=everywhere(reading(got), "other=2.55"))
     for held in w.both:
         assert {r.height.number for r in held.model.rooms.values()} == {2.55} and said(held, "level") == []
     assert "height_none" not in {q.id for q in w.open} and "differ" not in {q.id for q in w.open}
@@ -176,7 +197,7 @@ def test_an_answered_height_stays_when_a_wall_is_said_to_be_none():
     a["rooms"]["R3"]["outline_m2"] = 2.3 * 6
     got = reading(assumed(), a)
     first = run(got)
-    w = run(got, said={asks(first, "not_new").spots[0].place: "no", place(got): "other=2.55"})
+    w = run(got, said={asks(first, "not_new").spots[0].place: "no"} | everywhere(got, "other=2.55"))
     assert w.both[0].refused == [] and len(w.both[0].model.rooms) == 2 and {r.height.number for r in w.both[0].model.rooms.values()} == {2.55}
     assert "height_none" not in {q.id for q in w.open} and any(x.kind == "wall_out" for x in w.both[0].doubts)
 
@@ -219,8 +240,8 @@ def tall_door(m):
 def test_a_wall_up_to_a_taller_door_is_no_area_a_person_said():
     # every room said 2.55 m; a door of 2.8 m is printed in the 6.0 m wall P, which goes up to it (W1.380): that height is the sheet's, not the person's
     got = [replace(reading(assumed())[0], doors=tall_door(2.8))]
-    w = run(got, said={place(got): "other=2.55"})
-    said_all = run(reading(assumed()), said={place(reading(assumed())): "other=2.55"})
+    w = run(got, said=everywhere(got, "other=2.55"))
+    said_all = run(reading(assumed()), said=everywhere(reading(assumed()), "other=2.55"))
     assert get(w.lines, G, li.WALL_GROSS).known is Basis.BY_EYE and get(said_all.lines, G, li.WALL_GROSS).known is Basis.SAID
     assert get(w.lines, G, li.WALL_GROSS).quantity - get(said_all.lines, G, li.WALL_GROSS).quantity == pytest.approx(6.0 * (2.8 - 2.55))
 
@@ -244,7 +265,7 @@ def test_the_command_takes_the_number_and_says_it_and_refuses_a_wrong_one(tmp_pa
     q = next(x for x in json.loads((tmp_path / "one" / "list.json").read_text())["questions"] if x["id"] == "height_none")
 
     def answer(key):
-        return Path(saved("answers.json", {"answers": [{"question": "height_none", "spots": {q["spots"][0]: key}, "seconds": 3, "date": "2026-01-05"}]}))
+        return Path(saved("answers.json", {"answers": [{"question": "height_none", "spots": dict.fromkeys(q["spots"], key), "seconds": 3, "date": "2026-01-05"}]}))
     house.main(path, tmp_path / "two", answer("other=2.55"))
     out = json.loads((tmp_path / "two" / "list.json").read_text())
     line = next(x for x in out["lines"] if (x["storey"], x["item"], x["what"]) == (G, li.ROOM_WALLS, "Garage"))
