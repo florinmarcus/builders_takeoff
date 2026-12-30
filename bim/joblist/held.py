@@ -36,6 +36,7 @@ from bim.bimmodel.room_rules import AREA_PCT, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
+from bim.joblist import questions as qs
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
 
@@ -84,8 +85,14 @@ class Held:
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
-        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's."""
-        d = Doubt(kind, st, said or text(kind, *words), tuple(dict.fromkeys(about)), waits, at=at)
+        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
+        Over several things that an answer to it may take off or change, it is one doubt a thing: such an answer is for one (W1.388)."""
+        about = tuple(dict.fromkeys(about))
+        held = getattr(self.model, t) if (t := qs.touches(kind)) and waits is None else {}
+        if len(things := [i for i in about if i in held]) > 1:
+            others = [i for i in about if i not in held]
+            return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at) for i in things][0]
+        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
@@ -597,6 +604,11 @@ def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
             h.open_up.remove((r.storey, room.id, None))
 
 
+def tag_id(d: dict, twice: bool) -> str:
+    """The id of a door the sheet names by its tag alone. `twice`: that tag stands at another place of the storey too, so its own place says which."""
+    return f"tag {d['mark']}" + (" at {:.2f};{:.2f}".format(*d["at"]) if twice else "")
+
+
 def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
     st, m, doors = r.storey, h.model, r.doors
     parted = r.answers.get("parted", {})
@@ -610,11 +622,13 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         along = g.dot(g.sub(tuple(at), m.walls[wall].start), g.sub(m.walls[wall].end, m.walls[wall].start)) / m.walls[wall].length if wall else 0.0
         h.lost(st, kind, *([said] if said else []), about=pl.faced(m, m.walls[wall], along - 0.1, along + 0.1) if wall else pl.rooms_near(m, st, at, reach) if at else (), at=tuple(at) if at else None)
 
+    tags = Counter(d.get("mark") for d in (*doors["outside"], *doors.get("loose_tags", ())))
+
     def printed(d: dict, wall: str, **more) -> dict:
         """An outside door, in the shape of an inside one: the schedule prints its hole, and nothing says its leaf."""
         why = d.get("by_schedule", [])
         basis = "assumed" if why else "schedule"
-        return {"id": f"tag {d['mark']}", "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
+        return {"id": tag_id(d, tags[d["mark"]] > 1), "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
                 "mark": d["mark"], "source": "place from the plan; size of the hole from the door schedule by its tag", **more, "by_schedule": why, "doubts": [*more.get("doubts", []), *why]}
     found = [*doors["doors"], *(printed(d, d["wall"], outside=True) for d in doors["outside"] if d.get("mark"))]
     for d in doors.get("loose_tags", ()):                     # tagged, and at no one place: held by the outside wall it stands at, as a question

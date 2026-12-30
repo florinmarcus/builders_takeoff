@@ -147,16 +147,16 @@ function go(i) {
   const came = performance.now();
   const answer = c => {
     if (performance.now() - came < 350) return;               // the second press of a double press is no answer to the next question
-    for (const x of [p, ...(all.checked ? rest : [])]) said[x.place] = c.key;
+    for (const x of [p, ...(all.checked && !c.one ? rest : [])]) said[x.place] = c.key;
     if (!order.includes(q.id)) order.push(q.id);
     clock();
     keep();
-    go(live().find(j => j > i && !(all.checked && steps[j].n === steps[i].n)));
+    go(live().find(j => j > i && !(all.checked && !c.one && steps[j].n === steps[i].n)));
   };
   const choices = el("div", {}, ...p.choices.map(c => el("button", { className: "choice" + (said[p.place] === c.key ? " on" : ""), onclick: () => answer(c) }, el("b", { textContent: c.words }), el("span", { textContent: c.then }))));
   const words = el("div", {}, el("h1", { textContent: q.text }), ...p.why.map(t => el("p", { className: "soft", textContent: t })),
     p.moves ? el("p", { className: "soft", textContent: "It bears on " + p.moves + (p.moves > 1 ? " lines" : " line") + " of the list." }) : el("p", { className: "note", textContent: "Your answer changes no number in the list yet. We keep it." }),
-    same ? el("label", { className: "all" }, all, "Same answer here and in the next " + (rest.length > 1 ? rest.length + " places" : "place")) : null, choices);
+    same ? el("label", { className: "all" }, all, "Same answer here and in the next " + (rest.length > 1 ? rest.length + " places" : "place") + (p.choices.some(c => c.one) ? ". Not for an answer that takes something off or changes it: that one is for this place only" : "")) : null, choices);
   screen(q.id, p.pictures.length ? el("div", { className: "two" }, el("div", {}, ...p.pictures.map(picture)), words) : words);
 }
 
