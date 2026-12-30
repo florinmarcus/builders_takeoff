@@ -13,7 +13,6 @@ from bim.joblist import held as hd
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
-from proto.w1272 import house as command
 from tests import joblist_house as d
 from tests import test_outer_face as face
 from tests.test_joblist_answers import read, run
@@ -257,6 +256,8 @@ def test_a_wall_an_answer_takes_off_an_open_ring_takes_its_area_along():
 
 
 def test_the_command_reads_the_three_shapes():
+    pytest.importorskip("pymupdf")
+    from proto.w1272 import house as command
     on = {"number": 2.9, "sheet": "S-1", "page": 3, "how": "levels"}
     assert [command._eye({**on, **x}) for x in ({"kind": "level"}, {"kind": "floor to floor"}, {"kind": "height", "of": "outside walls"})] == [
         level(2.9), eye.Rise(2.9, SECTION), eye.Top(2.9, SECTION)]
