@@ -1,0 +1,219 @@
+"""One command from a job's drawings to a draft, stopping only where a person decides (design: architecture/design/run.md, "How it runs").
+
+Nothing is remembered but files: every start goes through all the steps and finds what is done. The steps are handed in, so this file reads no drawing and
+asks no AI, and the tests run with neither.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+from bim.draft import takeoff as dr
+from bim.joblist import answers as an
+from bim.joblist import questions as qs
+from bim.joblist.held import Reading
+from bim.run import gates, listing, money, work
+from bim.run.clock import SET_UP, Clock
+from bim.run.gates import Floor, Page, Refused
+from bim.run.listing import Storey
+
+GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
+ONCE = "Each floor was read once. No second reading was laid beside it, so nothing here says that two readings agree."
+
+
+@dataclass(frozen=True)
+class Read:
+    """What came of one floor's reading. `scale` None: `how` says why, and nothing was read. `failed`: why it could not be read."""
+    scale: float | None
+    how: str
+    failed: str = ""
+    seen: Mapping[str, object] = field(default_factory=dict)              # the longest printed size, and what we measure for it
+
+
+class Steps(Protocol):
+    """The pieces that do the work (`proto/w1451/steps.py`). `at`: the folder of one floor's reading."""
+    def pages(self) -> Sequence[Page]: ...
+    def show_pages(self, to: Path) -> None: ...
+    def key(self, f: Floor) -> str: ...                       # all a reading stands on
+    def read(self, f: Floor, at: Path) -> Read: ...           # goes on where it stopped; what is done is not done again
+    def reading(self, f: Floor, at: Path) -> Reading: ...
+    def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
+    def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
+    def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[an.Answer], to: Path) -> list[str]: ...
+    def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path: ...
+
+
+@dataclass(frozen=True)
+class Stop:
+    """Where the run waits: the questions with no answer yet, each a folder."""
+    gate: int
+    folders: tuple[Path, ...]
+
+
+@dataclass(frozen=True)
+class Done:
+    path: Path
+    draft: dr.Draft
+    notes: tuple[str, ...]
+
+
+def go(steps: Steps, home: Path, no_answer: bool = False) -> Stop | Done:
+    """From where it stands to the next question, or to the draft. `no_answer`: gates 2 and 3 are not waited for, and the draft says so."""
+    clock = Clock(home / "clock.json")
+    try:
+        _aside(home)
+        return _go(steps, home, no_answer, clock)
+    finally:
+        clock.save()
+
+
+def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock) -> Stop | Done:
+    pages = steps.pages()
+    if not pages:
+        raise Refused("there is no PDF page in the folder")
+    first = home / "gate1"
+    gates.ask(first, {"gate": 1, "text": "Which page is which floor, and which of this work is yours?", "pages": [vars(p) for p in pages], "kinds of work": list(work.NAMES),
+                      "covered by the run": [w.name for w in work.WORKS if w.items]}, steps.show_pages)
+    if (got := gates.answered(first)) is None:
+        return Stop(1, (first,))
+    floors, not_yours = gates.sheets(got, pages, work.NAMES)
+    clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
+    clock.add(SET_UP, "", "gate1", got.get("set_up") or {})
+
+    looked = [_floor(steps, home, f, clock) for f in floors]
+    if (wait := tuple(x.waits for x in looked if x.waits)) and not no_answer:
+        return Stop(2, wait)
+    storeys = [x.storey for x in looked]
+    keys = {x.storey.name: x.key for x in looked}
+    done = _doubts(steps, home, storeys, {f.name: f for f in (x.floor for x in looked)}, keys, not_yours, no_answer, clock)
+    if isinstance(done, Stop):
+        return done
+    works, answers, notes = done
+    d = listing.draft(storeys, works, not_yours)
+    faults = []
+    for n, b in enumerate(blocks := listing.blocks(storeys), 1):
+        names = {s.name for s in b}
+        of = [(x.floor, x.at, x.storey.reading.scale) for x in looked if x.storey.name in names]
+        faults += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
+    used = {p for f in floors for p in f.pages}
+    notes = [ONCE, *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+             *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
+    return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+
+
+def _aside(home: Path) -> None:
+    """An earlier draft never stands beside answers it was not made from. It is moved, never deleted."""
+    for name in ("draft", "list"):
+        if (old := home / name).exists():
+            n = 1 + max((int(p.name) for p in (home / "earlier").glob("*") if p.name.isdigit() and (p / name).exists()), default=0)
+            (home / "earlier" / str(n)).mkdir(parents=True, exist_ok=True)
+            old.rename(home / "earlier" / str(n) / name)
+
+
+def _scope(not_yours: Sequence[str]) -> list[str]:
+    out = [w.name for w in work.WORKS if not w.items and w.name not in not_yours]
+    return [*([f"Ruled out at gate 1, as not your work: {', '.join(not_yours)}."] if not_yours else []), f"Not covered by the run yet, so not in the numbers: {', '.join(out)}."]
+
+
+# ---- gate 2: a floor's scale and outline -------------------------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class _Looked:
+    floor: Floor
+    storey: Storey
+    key: str
+    at: Path
+    note: str = ""
+    waits: Path | None = None
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "floor"
+
+
+def _floor(steps: Steps, home: Path, f: Floor, clock: Clock) -> _Looked:
+    """One floor read, looked at, and read again at each other scale a person gives."""
+    tried = set()
+    while True:
+        key = steps.key(f)
+        at, here = home / "floors" / slug(f.name) / key, f"{f.number}, page {f.plan.page} of {f.plan.file}"
+        got = steps.read(f, at)
+
+        def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
+            return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits)
+        if got.failed:
+            return out(f"It could not be read: {got.failed}")
+        folder = home / "gate2" / f"{slug(f.name)}-{key}"
+        known = got.scale is not None
+        says = (gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)
+        text = "Is the scale right, and does the outline follow the walls?" if known else f"What is the scale of this drawing? {got.how}"
+        gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says)}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
+        if (said_ := gates.answered(folder)) is None:
+            return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
+        a = gates.look(said_, f.name, says)
+        clock.add(GATES[1], f.name, folder.name, said_)
+        if a.says == gates.OUT:
+            return out("A person left this floor out at gate 2.")
+        if a.says == gates.WRONG:
+            return out("A person said at gate 2 that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
+        if a.says == gates.YES:
+            by = f"scale 1:{f.scale:g} given by a person at gate {f.scale_gate}" if f.scale else ""
+            return _Looked(f, Storey(f.name, steps.reading(f, at), note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.")
+        tried.add((f.scale, f.sure))
+        f = f.at(a.scale, a.sure, 2)
+        if (f.scale, f.sure) in tried:
+            raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
+
+
+def _how(f: Floor, got: Read) -> str:
+    return f"given by a person at gate {f.scale_gate}; {got.how}" if f.scale and got.scale is not None else got.how
+
+
+# ---- gate 3: the biggest doubts ----------------------------------------------------------------------------------------------------------------
+
+def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping[str, Floor], keys: Mapping[str, str], not_yours: Sequence[str], no_answer: bool,
+            clock: Clock) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
+    """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them."""
+    items, given, notes, n = work.kept(not_yours), {}, [], 0
+    works = listing.works(storeys, given)
+    answers: list[list[an.Answer]] = [[] for _ in works]
+    readings = {s.name: (floors[s.name], s.reading) for s in storeys if s.reading}
+    for folder in sorted((home / "gate3").glob("*")):
+        if (got := gates.answered(folder)) is None:
+            continue
+        q, n = json.loads((folder / gates.QUESTION).read_text()), n + 1
+        choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
+        clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
+        fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
+        on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c)} for w in works]
+        if not fits or not any(on):
+            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q['text']} {', '.join(q['stands_on'])}".strip())
+            continue
+        for of, a in zip(answers, on, strict=True):
+            of += [an.Answer(q["question"], a)] if a else []
+        given |= choice
+        works = listing.works(storeys, given)
+    left = money.doubts(works, items)
+    if (x := money.to_ask(left, n)) and not no_answer:
+        folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
+        gates.ask(folder, {"gate": 3, "text": x.text, "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),
+                           "choices": [{"key": c.key, "words": c.words, "then": qs.THEN[c.does]} for c in x.choices], "stands_on": {s: keys[s] for s in x.storeys}}, lambda to: steps.show_doubt(x, readings, to))
+        return Stop(3, (folder,))
+    if more := sum(y.size != money.SMALL for y in left):
+        notes.append(f"{more} big or medium doubt{'s were' if more > 1 else ' was'} not put to a person ({'the run was told not to wait' if no_answer else f'{money.MOST} a job is the most'}). They are marked on their lines.")
+    if small := sum(y.size == money.SMALL for y in left):
+        notes.append(f"{small} small doubt{'s are' if small > 1 else ' is'} marked, and never asked.")
+    return works, answers, notes
+
+
+def _offers(w: an.Work, question: str, place: str, choice: str) -> bool:
+    """Whether this list asks the question of this place, with this choice."""
+    of = w.offered.get(question, ("", {}))[1].get(place)
+    return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
+
+
+__all__ = ["Done", "Read", "Steps", "Stop", "go", "slug"]

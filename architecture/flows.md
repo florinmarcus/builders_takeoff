@@ -49,6 +49,8 @@ flowchart LR
 | `bim/joblist/answers.py` | `architecture/design/questions.md` |
 | `bim/joblist/no_wall.py` | `architecture/design/questions.md` |
 | `bim/draft/` | `architecture/design/draft.md` |
+| `bim/run/` | `architecture/design/run.md` |
+| `proto/w1451/` | `architecture/design/run.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |
 | `evals/s3paths.py` | `architecture/design/data-map.md` |

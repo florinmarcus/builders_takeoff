@@ -1,6 +1,6 @@
 # The single run: from a job's drawings to a draft, stopping only where a person decides (W1.451)
 
-**What this page is for:** the one command that joins the pieces, and its three human gates. **Designed, not built.** Why: [ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md).
+**What this page is for:** the one command that joins the pieces, and its three human gates. **Built (W1.451) and run on houses drawn by code only**, no real one yet. Why: [ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the route](bim.md) → **this page**. The first gate's scope: [discovery](discovery.md). The questions: [questions](questions.md). The end: [the draft](draft.md).
 
@@ -17,9 +17,9 @@ flowchart LR
 
 | Gate | A person sees | A person answers | With no answer |
 |---|---|---|---|
-| 1. Sheets and scope | the sheets, each with its floor; the kinds of work | yes, or the right sheet for a floor; which work is theirs | the run waits |
-| 2. Scale and outline | one picture a floor: the outline over the plan, and one printed size beside what we measure for it | yes; another scale; "outline wrong", with the place | that floor is not measured, and the draft says so |
-| 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | it stays a mark on its line |
+| 1. Sheets and scope | every page of the folder on one picture; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
+| 2. Scale and outline | one picture a floor: the outline over the plan, and the longest printed size beside what we measure for it. Where no scale is known: the plan alone | yes; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
+| 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
 
 The estimator's check of the draft is not a gate of the run: the draft is the end of it, always a draft.
 
@@ -33,13 +33,83 @@ The estimator's check of the draft is not a gate of the run: the draft is the en
    answer file; the time a question file was written is never used. A break is written as a pause and taken off. A time that is missing is "not timed", counted and shown as such, never taken as zero. No name of a person is kept.
 6. **No firm is named in the code**, and the run knows no single job: what is true of one job stands in its own files, outside git.
 
+## How it runs
+
+```mermaid
+flowchart TD
+    start["the command, each time"] --> q1{"gate 1<br/>answered?"}
+    q1 -- no --> stop["writes question.json and<br/>picture.png, and stops"]
+    q1 -- yes --> f["each floor: is this sheet, box<br/>and scale read already?"]
+    f -- "no" --> read["read it, step by step;<br/>a step done is not done again"]
+    f -- "yes: 0 AI calls" --> q2
+    read -- "a step refused twice" --> out["not measured,<br/>with the reason"]
+    read --> q2{"gate 2<br/>answered?"}
+    q2 -- "no" --> stop
+    q2 -- "another scale" --> f
+    q2 -- "outline wrong, left out" --> out
+    q2 -- "yes" --> l["the list, with the<br/>answers so far"]
+    l --> q3{"a big or medium doubt<br/>left, and fewer than<br/>ten asked?"}
+    q3 -- "yes, no answer yet" --> stop
+    q3 -- "answered" --> l
+    q3 -- "no" --> d["the draft"]
+    out --> d
+```
+
+- **Nothing is remembered but files.** Every start goes through all the steps again and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again; the
+  old scale said again finds its old reading.
+- **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
+- **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
+- **Ten is ten put to a person**, those no longer used too.
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` forgets a reading, for a call that failed because the line was down.
+
+## An answer
+
+One JSON file, `answer.json`, beside its question. The question says what it may hold. All have `shown` and `answered` (date, time and offset) and `pauses` (`[{"from", "to"}]`). An answer that cannot be used stops the run with the reason; a word it does not know, a name of a person among them, is refused.
+
+| Gate | It holds |
+|---|---|
+| 1 | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 2 | `says`: "yes", "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 3 | `choice`, for all its places; or `places`: a choice for each |
+
+## Which doubts
+
+`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. Then, inside one size, by the share of the measured work it can change.
+
+- **Only what bears on this draft**: a doubt that can change no line of a kind we measure and that is the person's work is not asked. What is asked of the whole job (all new? which finishes? which wall type?) is, though no number moves yet.
+- **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
+- **A doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).
+
+## Where the pieces do not fit by themselves
+
+| What | What the run does |
+|---|---|
+| `proto/w1272/house.py` lays two readings side by side; the run makes one | It is given the same one twice. That finds no difference **and proves nothing**, so the draft's first sheet says each floor was read once, and the workbook "two readings agree" and the marked plans are not made |
+| The list takes each storey as standing on the one before it. With a floor out in the middle, a void upstairs would come off the wrong ceiling | The floors on each side of a gap are listed apart, and their totals added up after |
+| A floor under one that is not measured: nobody can say what a stair or a void takes off its ceiling | Its ceilings are "in doubt", with that question |
+| The list says "nothing was found" of a kind of work that is not on it | For a kind the run does not cover it says so instead |
+
 ## The first version
 
-- Covers floors, ceilings, inside walls and inside doors ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)). Windows, outside walls, roofs, stairs and heights: "not measured".
+- Covers floors, ceilings, inside walls and inside doors ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)). Windows, outside walls, outside doors, skirting, roofs, stairs and heights: "not measured". The list still works some of them out (`list/`), and the draft leaves them out by name.
 - Sheet, plan box and scale may be given by hand at gate 1, in one file; the time counts as a person's. The [front door](discovery.md#what-exists-and-how-it-is-tested) that finds them is on a saved branch and comes later.
 - The gates are files and pictures, shown to the person by a Claude session. There is no screen yet.
 - It runs the rooms reading of today (`proto/w1232/`), one reading a floor, as it is. It changes nothing in what is found.
 
 ## Tests
 
-On houses drawn by code, the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; the ten doubts cut by money.
+`tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand.
+`tests/test_run_parts.py`, with no PDF: the clock; the ten doubts cut by money; a floor out in the middle; what an answer may hold.
+
+## Code map
+
+| File | What |
+|---|---|
+| `bim/run/run.py` | the order of the steps, what is read already, the stops |
+| `bim/run/gates.py` | a question and its answer as files; what an answer may hold |
+| `bim/run/clock.py` | the minutes, by gate and floor |
+| `bim/run/money.py` | which doubt is asked next |
+| `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
+| `bim/run/listing.py` | the floors to the list, and the list to the draft |
+| `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
+| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates |

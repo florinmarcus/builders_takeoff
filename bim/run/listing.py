@@ -1,0 +1,83 @@
+"""The floors that were read to the list, and the list to the draft, with every floor and kind of work that is not in it said (design: architecture/design/run.md,
+"Where the pieces do not fit by themselves"). It works out no quantity: `bim/joblist` does, and the totals are added up by its own code."""
+from __future__ import annotations
+
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
+
+from bim.draft import takeoff as dr
+from bim.joblist import answers as an
+from bim.joblist import doubts as db
+from bim.joblist import lines as li
+from bim.joblist import needs
+from bim.joblist.held import Reading
+from bim.joblist.needs import NotMeasured
+from bim.run import work
+
+NO_FLOOR = "Everything on this floor"
+STAIR_ABOVE = "The floor above the {0} is not measured, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
+
+
+@dataclass(frozen=True)
+class Storey:
+    """One floor of the job, lowest first: read and said to be right, or not measured and why."""
+    name: str
+    reading: Reading | None
+    why: str = ""
+    where: str = ""
+    note: str = ""                        # what every line of it says besides, as a scale a person gave
+
+
+def blocks(storeys: Sequence[Storey]) -> list[list[Storey]]:
+    """The floors that stand on one another with none missing between them. The list takes each floor to stand on the one before it."""
+    out: list[list[Storey]] = [[]]
+    for s in storeys:
+        out = [*out, []] if s.reading is None else [*out[:-1], [*out[-1], s]]
+    return [b for b in out if b]
+
+
+def works(storeys: Sequence[Storey], said: Mapping[str, str]) -> list[an.Work]:
+    """The list with these answers, a part for each block. One reading a floor, given as both: that finds no difference and proves nothing."""
+    return [an.work([r := [s.reading for s in b], r], said=said) for b in blocks(storeys)]
+
+
+def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = ()) -> dr.Draft:
+    """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer."""
+    items, out = work.kept(not_yours), [s for s in storeys if s.reading is None]
+    lines, doubts, left = [], [], []
+    for b, w in zip(blocks(storeys), done, strict=True):
+        above = storeys[i + 1] if (i := storeys.index(b[-1])) + 1 < len(storeys) else None
+        mine = [x for x in w.lines if x.storey != li.HOUSE]
+        lines += _under_a_gap(w, b, mine) if above else mine
+        doubts += w.both[0].doubts
+        left += needs.left_out(w.both[0])
+    names = [s.name for s in storeys if s.reading]
+    notes = {s.name: s.note for s in storeys if s.note}
+    lines = [replace(x, how=f"{x.how}; {notes[x.storey]}") if x.storey in notes and x.what != li.TOTAL else x for x in lines if x.item in items]
+    own: dict[str, li.Line] = {}                              # the whole house's totals: what each part says of its own
+    for x in (x for w in done for x in w.lines if x.storey == li.HOUSE and x.item in items):
+        own[x.item] = replace(x, own=tuple(dict.fromkeys((*own[x.item].own, *x.own)))) if x.item in own else x
+    lines = li.with_totals([*lines, *own.values()])
+    if out:                                                   # no total passes for the whole house's
+        without = f"without {' and '.join(s.name for s in out)}, not measured"
+        lines = [replace(x, how=f"{x.how}; {without}") if x.storey == li.HOUSE else x for x in lines]
+    missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + work.not_measured(lines, names, left, not_yours)
+    return dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)])
+
+
+def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:
+    """The ceilings that hang on a floor nobody measured: those of the floor below it, and those the list opened as if there were no such floor."""
+    top, m = b[-1].name, w.both[0].model
+    open_ = {i for i, h in m.holes.items() if h.storey == top}
+
+    def found(x: li.Line) -> list[db.Doubt]:
+        if x.item != li.CEILING or x.what == li.TOTAL:
+            return []
+        if x.storey == top:
+            return [db.Doubt("open_above", top, db.text("open_above"), (x.room,) if x.room else (), found="the floor above is not measured")]
+        on = open_ & set(x.elements)
+        return [db.Doubt("reader", x.storey, STAIR_ABOVE.format(top), tuple(on))] if on else []
+    return li.doubted(lines, found)
+
+
+__all__ = ["NO_FLOOR", "Storey", "blocks", "draft", "works"]

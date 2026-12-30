@@ -1,0 +1,84 @@
+"""The minutes a person spent, by gate and floor (design: architecture/design/run.md, rule 5). A time that is missing is "not timed", never a zero."""
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+SET_UP = "set-up"                         # what a person did by hand before the run could start: boxes, scales
+
+
+def minutes(t: Mapping) -> float | None:
+    """From shown to answered, less the breaks. None: a time is missing or cannot be."""
+    a, b = _time(t.get("shown")), _time(t.get("answered"))
+    breaks = [(_time(p.get("from")), _time(p.get("to"))) if isinstance(p, Mapping) else (None, None) for p in t.get("pauses") or ()]
+    if a is None or b is None or b < a or any(x is None or y is None or y < x for x, y in breaks):
+        return None
+    off, last = 0.0, a
+    for x, y in sorted(breaks):                               # two breaks that overlap are one, and only what lies inside counts
+        x, y = max(x, last), min(y, b)
+        if y > x:
+            off, last = off + (y - x).total_seconds(), y
+    return ((b - a).total_seconds() - off) / 60
+
+
+def _time(x: object) -> datetime | None:
+    """A date, a time and its offset; without the offset two times cannot be told apart."""
+    try:
+        t = datetime.fromisoformat(x) if isinstance(x, str) else None
+    except ValueError:
+        return None
+    return t if t is not None and t.tzinfo is not None else None
+
+
+@dataclass(frozen=True)
+class Row:
+    gate: str
+    floor: str
+    minutes: float
+    timed: int
+    not_timed: int
+
+
+class Clock:
+    """Every answer ever given to this run, in a file: an answer changed later keeps the minutes of the first one."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self.entries: list[dict] = json.loads(path.read_text())["answers"] if path.exists() else []
+
+    def add(self, gate: str, floor: str, at: str, answer: Mapping) -> None:
+        """`at`: where the answer stands. The same answer read again counts once. One changed with the old times left in it is a change nobody timed."""
+        mark = hashlib.sha256(json.dumps(answer, sort_keys=True).encode()).hexdigest()[:12]
+        t = {k: answer.get(k) for k in ("shown", "answered", "pauses")}
+        had = [x for x in self.entries if (x["gate"], x["at"]) == (gate, at)]
+        if any(x["mark"] == mark for x in had):
+            return
+        if any((x["shown"], x["answered"]) == (t["shown"], t["answered"]) for x in had):
+            t = {"shown": None, "answered": None, "pauses": None}
+        self.entries.append({"gate": gate, "floor": floor, "at": at, "mark": mark, **t})
+
+    def rows(self) -> list[Row]:
+        out = []
+        for gate, floor in dict.fromkeys((x["gate"], x["floor"]) for x in self.entries):
+            of = [minutes(x) for x in self.entries if (x["gate"], x["floor"]) == (gate, floor)]
+            out.append(Row(gate, floor, sum(x for x in of if x is not None), sum(x is not None for x in of), sum(x is None for x in of)))
+        return sorted(out, key=lambda r: (r.gate == SET_UP, r.gate))
+
+    def save(self) -> None:
+        self.path.write_text(json.dumps({"answers": self.entries, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}, indent=1))
+
+
+def said(rows: Sequence[Row]) -> list[str]:
+    """The clock in words: the gates, then their sum, then the set-up apart."""
+    def much(of: Sequence[Row]) -> str:
+        n = sum(r.not_timed for r in of)
+        return f"{sum(r.minutes for r in of):.1f} minutes" + (f", and {n} answer{'s' if n > 1 else ''} not timed" if n else "")
+    gates, by_hand = [r for r in rows if r.gate != SET_UP], [r for r in rows if r.gate == SET_UP]
+    return [*(f"{r.gate}{f', {r.floor}' if r.floor else ''}: {much([r])}" for r in gates), f"All gates: {much(gates)}", *([f"Set-up by hand, apart from them: {much(by_hand)}"] if by_hand else [])]
+
+
+__all__ = ["SET_UP", "Clock", "Row", "minutes", "said"]
