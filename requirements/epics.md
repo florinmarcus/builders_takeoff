@@ -35,7 +35,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E1.10 | Finding the sheets, so nobody names them by hand | `saved-bim-w1.287-folder` | needs work, 8 clashes |
 | E1.11 | What floors are made of | `saved-w1.333-floor-layers` | needs work, 8 clashes |
 | E1.12 | A faster reading | `regions-w1.420` | small, no clash |
-| E1.13 | A landing or hall taken for a stair is not lost from floor and ceiling | `saved-w1.404-stair-and-void` or `saved-w1.358-named-spaces`, one rule of the two | tonight only the warning, E4.5; the number after a score |
+| E1.13 | A landing or hall taken for a stair is not lost from floor and ceiling | `saved-w1.404-stair-and-void` or `saved-w1.358-named-spaces`, one rule of the two | tonight only the warning, W1.461; the number after a score |
 | E1.15 | Outside wall area less its openings | `saved-w1.435-outside-openings`, on E1.4, with `w1.390` | the worst clash |
 | E1.16 | The ring of outside walls closed where walls touch | `saved-w1.398-shut-ring` | waits for Florin's yes |
 | E1.17 | The hole beside a stair; roof lights | `saved-w1.420-hole-by-stairs`, `w1.419` | after E1.2 |
@@ -75,7 +75,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
 | W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | must, before the trial |
-| E4.5 | Floor that is seen but not counted is named in the draft, marked in the totals and can be asked about | must, before the trial; after W1.452 |
+| W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and can be asked about | must, before the trial; after W1.452 |
 | E4.6 | No question spent on what changes no number, or on the same fact twice | next |
 | E4.4 | Minutes a person spends on a job | the clock is in PR 291 |
 
