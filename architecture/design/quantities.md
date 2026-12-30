@@ -142,7 +142,7 @@ flowchart LR
 | 3 | one cause on several windows, which may be other windows in the other reading | a place a window; the cause is one question, and the page's tick answers the next places too |
 | 4 | no height read: which windows are named | one place a storey |
 | 5 | held by neither, for two different reasons | one place, `window O1`; the first reading's reason is shown |
-| 6 | a loose tag that is the door of one reading only | not asked about beside that door, which is asked about itself; so too for a door held by itself (W1.377) |
+| 6 | a loose tag that is the door of one reading only | not asked about beside that door, which is asked about itself; so too for a door held by itself (W1.377), and for one [an answer took out](questions.md#does-not-come-back) (W1.426) |
 | 7 | a look of its own for each reading | refused: the run stops, as O1 in one is not O1 in the other (P892) |
 | 8 | a printed tag in the words of a question: W1 looks like an id of ours, and those are left out | kept apart from the words (`Doubt.who`), so W1 and W2 stay two |
 | 9 | the number on the marked plan and in the workbook | "window 5 (W1)", of the first reading's plan only, as every number there |

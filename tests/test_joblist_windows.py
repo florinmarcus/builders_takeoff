@@ -16,6 +16,7 @@ from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import openings as op
 from bim.joblist import questions as qs
+from bim.joblist.compare import doors_apart
 from tests import joblist_house as d
 
 G, F = "Ground floor", "First floor"
@@ -497,3 +498,95 @@ def test_the_step_still_says_the_words_the_list_knows():
     """They are told apart by their words, as saved files hold nothing else: a word changed in the step fails here, and does not go to the doors unseen."""
     said = Path("proto/w1232/openings.py").read_text()
     assert all(f'"{x}"' in said for x in op.NOT_OF_DOORS) and set(op.NOT_OF_DOORS) == {BESIDE, NO_ROWS, NO_TAGS}
+
+
+# ---- what an answer took out of one reading does not come back from the other (W1.426, architecture/design/questions.md) ----------------
+
+ONE_OR_BOTH = pytest.mark.parametrize("which", [(True, False), (False, True), (True, True)], ids=["first only", "second only", "both"])
+SAID_NO = {"an outside door": ("door", lambda: door_at(6.5)), "a door by itself": ("lone_door", by_itself), "an inside door": ("door", lambda: d.doors({**d.door(1, "P", (5.05, 1.0)), "mark": "D9"}))}
+
+
+def places(w, kind):
+    return [s.place for q in w.questions if q.id == kind for s in q.spots]
+
+
+def texts(w):
+    return [s.text for q in w.questions for s in q.spots]
+
+
+@ONE_OR_BOTH
+@pytest.mark.parametrize("what", SAID_NO)
+def test_the_tag_of_a_door_said_not_to_be_there_does_not_come_back(what, which):
+    look, (kind, doors) = found(loose=[loose("D9", 6.5)]), SAID_NO[what]
+    both = [doors() if x else None for x in which]
+    was = two(look, *both)
+    if not places(was, kind):                                 # both are sure, or the second alone has it: "is there a door we do not list?"; no answer takes it out
+        assert not which[0] and places(was, "inside_door_lost") or (what, which) == ("an inside door", (True, True))
+        assert not asks_for_d9(was)
+        return
+    for place in places(was, kind):
+        w = two(look, *both, {place: "no"})
+        assert not any(o.kind == "door" for h_ in w.both for o in h_.model.openings.values()) and not any(h_.model.lone_doors for h_ in w.both)
+        assert not asks_for_d9(was) and not asks_for_d9(w)
+
+
+IN_E = {**D9, "wall": "E", "at": [8.35, 3.0], "by_schedule": [SIZES]}
+NO_E = {f"not_new|{G}|E": "no"}
+
+
+def with_thick(first, second, look=None, houses=None, said=NO_E):
+    """The outside wall by the garage 700 mm thick, which a person says is none, with each reading's doors."""
+    a, b = houses or (d.thick_east(0.7), d.thick_east(0.7))
+    return an.work([[reading(G, a, look, first)], [reading(G, b, look, second)]], said=said)
+
+
+@pytest.mark.parametrize("loose_tag", [False, True], ids=["found in the wall", "its tag stands by the wall"])
+@ONE_OR_BOTH
+def test_the_tag_of_a_door_that_went_with_its_wall_does_not_come_back(which, loose_tag):
+    doors = d.doors(loose=[{**D9, "at": [9.0, 3.0]}]) if loose_tag else d.doors(outside=[IN_E])
+    look, both = found(loose=[loose("D9", 6.5)]), [doors if x else None for x in which]
+    assert not asks_for_d9(with_thick(*both, look, said=None))
+    w = with_thick(*both, look)
+    assert not any((G, "E") in h_.ids for h_ in w.both) and not asks_for_d9(w)
+    assert any("D9" in t and ("what you said is no wall" in t or "Where is it?" in t) for t in texts(w))         # the door itself is still asked about
+
+
+@pytest.mark.parametrize("wall_first", [True, False])
+def test_a_door_that_went_with_its_wall_is_not_found_again_by_the_other_reading_with_no_wall(wall_first):
+    there = d.doors(outside=[IN_E]), by_itself((8.35, 3.0))
+    w = with_thick(*(there if wall_first else there[::-1]))
+    assert any("Outside door D9 stands on the plan in what you said is no wall" in t for t in texts(w))
+    assert not any("the first did not" in t or "did not find this door" in t for t in texts(w))
+
+
+@pytest.mark.parametrize("wall_first", [True, False])
+def test_a_door_that_went_with_a_thick_wall_and_stands_in_the_other_readings_true_one_is_not_said_not_to_be_found(wall_first):
+    """The other reading's wall there is 300 mm, of another shape: it stays (W1.327), and so does its door."""
+    doors, houses = d.doors(outside=[IN_E]), (d.thick_east(0.7), d.ground())
+    true = d.doors(outside=[{**IN_E, "at": [8.15, 3.0]}])
+    w = with_thick(*((doors, true) if wall_first else (true, doors)), houses=houses if wall_first else houses[::-1])
+    assert not any("reading found door D9 here" in t or "did not find it" in t for t in texts(w))
+    assert any("D9" in t and "what you said is no wall" in t for t in texts(w))
+    if not wall_first:                                        # the door the list counts is still in doubt, and says why
+        assert any("our second reading has it in what you said is no wall" in t for t in texts(w))
+
+
+@pytest.mark.parametrize(("x", "again"), [(8.02, False), (8.68, False), (7.6, True)])
+def test_a_door_anywhere_in_the_thickness_of_the_wall_that_went_is_the_door_that_went(x, again):
+    """The false wall runs from x = 8.0 to 8.7: its middle is 8.35, and a door drawn at 8.02 is 330 mm from it."""
+    w = with_thick(d.doors(outside=[IN_E]), by_itself((x, 3.0)))
+    assert any("Our second reading found a door here" in t for t in texts(w)) is again
+
+
+def test_two_doors_with_two_tags_at_one_place_are_two_also_when_one_went_with_its_wall():
+    other = by_itself((8.35, 3.0))
+    other["alone"][0]["mark"] = "D8"
+    assert any("Our second reading found a door here" in t for t in texts(with_thick(d.doors(outside=[IN_E]), other)))
+
+
+@pytest.mark.parametrize(("wall_m", "asked"), [(0.0, True), (0.7, False)])
+def test_only_a_door_that_went_with_its_wall_is_known_by_its_place(wall_m, asked):
+    """As where two walls stand side by side, each with a door: one said not to be there says nothing of the other."""
+    a, b = (h.hold([reading(G, d.ground(), None, x)], taken=gone) for x, gone in ((None, (h.Taken(G, "D9", (6.5, 3.0), wall_m),)), (by_itself((6.75, 3.0)), ())))
+    doors_apart(a, b)
+    assert any("Our second reading found a door here" in x.text for x in a.doubts) is asked

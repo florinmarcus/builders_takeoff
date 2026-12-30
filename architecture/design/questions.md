@@ -170,6 +170,21 @@ flowchart TD
 
 **Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
 
+<a id="does-not-come-back"></a>
+
+**What an answer took out of one reading does not come back from the other** (W1.426). The two readings are compared again after an answer, and there the one thing looks as if one reading had never had it.
+So each door that went, by itself or with its wall, is kept with its storey, tag and place (`Held.taken`, filled by `answers._doors_out`), and the steps that compare ask that list:
+
+```mermaid
+flowchart LR
+    no["'no door there', or<br/>'that is no wall'"] --> t["the doors that went:<br/>storey, tag, place"]
+    t --> tag["its tag at no opening:<br/>not asked about<br/>(`openings.py`)"]
+    t --> door["went with its wall, and the other<br/>reading holds a door there:<br/>not 'did not find it'<br/>(`compare.doors_apart`)"]
+```
+
+- **No doubt is lost.** A door said not to be there has its answer. One that went with its wall is still asked about, by the reading it stood in, and one the first reading still holds stays in doubt, in words that say why.
+- A door that went with its wall is the one the other reading holds within 300 mm of it and half that wall's thickness: a thin true wall may stand anywhere in a thick false one. With another tag it is another door, and is asked about.
+
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
 which, but for one to [a tag that stands at two doors](#one-thing); one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.

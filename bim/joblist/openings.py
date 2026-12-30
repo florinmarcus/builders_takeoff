@@ -80,7 +80,7 @@ def _offer(h: Held, r: Reading, o: dict, wall: str, start: float, wide: Value, h
 def _asked(h: Held, r: Reading) -> None:
     """The tags at no opening, but for those the doors' step has; the questions of the storey and of the job; the roof lights."""
     st, x = r.storey, r.openings
-    doors = {key(d.get("mark")) for d in (*r.doors["doors"], *r.doors["outside"], *r.doors.get("loose_tags", ()), *r.doors.get("not_held", ()), *(d for d in r.doors.get("alone", ()) if (st, d["id"]) in h.ids or (st, d["id"]) in h.without))}
+    doors = {key(d.get("mark")) for d in (*r.doors["doors"], *r.doors["outside"], *r.doors.get("loose_tags", ()), *r.doors.get("not_held", ()), *(d for d in r.doors.get("alone", ()) if (st, d["id"]) in h.ids))} | {key(x.tag) for x in h.taken if x.storey == st}
     for t in (t for t in x["loose_tags"] if key(t["mark"]) not in doors):
         n = len(t["prints"])
         size = " x ".join(f"{v * 1000:.0f}" for v in (t["width"][0], t["height"][0]) if v is not None)
@@ -129,7 +129,7 @@ def pair_windows(a: Held, b: Held) -> dict[str, str]:
 
 def windows_apart(a: Held, b: Held) -> None:
     """One window, one place, where the two readings do not both hold it: asked about in the first reading's table alone, as held there and not in the second,
-    or as lost there. And a loose tag is not asked about in one reading where the other holds, and so asks about, the door of that tag."""
+    or as lost there. And a loose tag is not asked about in one reading where the other holds, and so asks about, the door of that tag, or held it until an answer took it out."""
     mine, second = names(a), names(b)
     for k in (k for k in mine if k not in second):
         a.note(k[0], "window", "our second reading could not hold it in its walls", about=with_rooms(a, mine[k]), who="second")
@@ -139,7 +139,8 @@ def windows_apart(a: Held, b: Held) -> None:
         return (d.kind == "window_lost" and (d.storey, d.who) in mine) or (d.kind == "window" and any(i in by_id and by_id[i] not in mine for i in d.about))
     b.doubts = [d for d in b.doubts if not said_already(d)]
     for h, other in ((a, b), (b, a)):
-        doors = {(o.storey, f"tag {key(o.mark)}") for o in (*(o for o in other.model.openings.values() if o.kind == "door"), *other.model.lone_doors.values()) if o.mark}
+        held = (*(o for o in other.model.openings.values() if o.kind == "door"), *other.model.lone_doors.values())
+        doors = {(st, f"tag {key(tag)}") for st, tag in (*((o.storey, o.mark) for o in held), *((x.storey, x.tag) for x in other.taken)) if tag}
         h.doubts = [d for d in h.doubts if d.kind != "opening_lost" or not d.who.startswith("tag ") or (d.storey, f"tag {key(d.who[4:].rsplit(' at ', 1)[0])}") not in doors]
 
 

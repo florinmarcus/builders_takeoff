@@ -27,7 +27,7 @@ from bim.joblist.compare import (
     same_shape,
 )
 from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
-from bim.joblist.held import Held, Reading, hold
+from bim.joblist.held import Held, Reading, Taken, hold
 
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
 WALL_M = 0.3                              # two walls this near each other, end for end, are one
@@ -336,6 +336,14 @@ def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen
     return out
 
 
+def _doors_out(h: Held, of: Sequence[Gone]) -> list[Taken]:
+    """The doors that go with what an answer took out of a reading: those said not to be there, and those in a wall that is none. Told while they are still held."""
+    ids, out = {h.ids[x.key] for x in of}, []
+    for o in (o for o in h.model.openings.values() if o.kind == "door" and ids & {o.id, o.wall}):
+        out.append(Taken(o.storey, o.mark, pl.middle(h.model, o), 0.0 if o.id in ids else h.model.walls[o.wall].thickness))
+    return out + [Taken(x.storey, x.mark, x.middle) for x in h.model.lone_doors.values() if x.id in ids]
+
+
 def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: Sequence[Seen] = (), said: Mapping[str, str] | None = None) -> Work:
     """The list, start to end, with these answers: `said` holds a choice for each place, and for each question by number ("ask 3")."""
     said = dict(said or {})
@@ -347,8 +355,8 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     _place_all(base, names, ({}, {}), says)
     spots = [_spots(h) for h in base]
 
-    def run(without: Sequence[Iterable[Name]] = ((), ())) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
-        both = tuple(hold(r, asks, x) for r, x in zip(pair, without, strict=True))
+    def run(without: Sequence[Iterable[Name]] = ((), ()), taken: Sequence[Sequence[Taken]] = ((), ())) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
+        both = tuple(hold(r, asks, x, t) for r, x, t in zip(pair, without, taken, strict=True))
         names = _called(both, lasting)
         _place_all(both, names, spots, says)
         return both, names
@@ -358,7 +366,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         both, names = run()
     chosen = _chosen(both, said)
     if any(gone := _taken_out(both, names, chosen)):
-        both, names = run([[x.key for x in of] for of in gone])
+        both, names = run([[x.key for x in of] for of in gone], [_doors_out(h, of) for h, of in zip(both, gone, strict=True)])
         for h, n, of in zip(both, names, gone, strict=True):
             h.doubts += dict.fromkeys(x.said(h, n) for x in of)
         chosen = _chosen(both, said) | chosen                 # a space found again has questions of its own, and they may be answered already

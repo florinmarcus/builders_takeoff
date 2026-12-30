@@ -56,6 +56,15 @@ LOOSE = "its tag stands by the outside wall, but we could not tell its exact pla
 
 
 @dataclass(frozen=True)
+class Taken:
+    """A door an answer took out of a reading, by itself or with its wall, as it was held (architecture/design/questions.md#does-not-come-back)."""
+    storey: str
+    tag: str | None
+    at: tuple[float, float]
+    wall_m: float = 0.0                   # it went with its wall, this thick; 0: by itself
+
+
+@dataclass(frozen=True)
 class Reading:
     """One storey as read: `answers` and `doors` as `proto/w1232` saves them. `scale` turns their paper mm into metres."""
     storey: str
@@ -84,6 +93,7 @@ class Held:
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
+    taken: tuple[Taken, ...] = ()                             # the doors that went with them: no step that compares the readings asks about one again
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
     windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
@@ -132,9 +142,9 @@ def is_listed(r: Room) -> bool:
     return r.ceiling != "none" and (r.outline_area or 0.0) >= SCRAP_M2
 
 
-def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = ()) -> Held:
-    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out."""
-    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without))
+def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = (), taken: Sequence[Taken] = ()) -> Held:
+    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out; `taken`: the doors that went, as they were held."""
+    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without), taken=tuple(taken))
     for x in h.asks:
         if lost := sorted({st for st, _ in (*x.rooms, *x.units)} - {r.storey for r in readings}):
             raise ValueError(f"question {x.number}: no storey {', '.join(lost)}")
@@ -758,4 +768,4 @@ def _edge(e: dict, st: str, ids: dict) -> Edge:
     return Edge(tuple(e["from"]), tuple(e["to"]), e["kind"], ids.get((st, e["id"]), e["id"]) if held else e["id"], e["face"])
 
 
-__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "hold", "is_listed"]
+__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "Taken", "hold", "is_listed"]

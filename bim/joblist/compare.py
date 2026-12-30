@@ -97,26 +97,33 @@ def same_shape(one: Sequence[tuple[float, float]], other: Sequence[tuple[float, 
 
 
 def doors_apart(a: Held, b: Held) -> None:
-    """Every door the two readings do not both have, with one tag and size: a doubt on that door, in the first reading's table."""
+    """Every door the two readings do not both have, with one tag and size: a doubt on that door, in the first reading's table. One that went from a reading
+    with a wall said to be none was found there: that reading asks about it, and nothing here says that it was not (W1.426)."""
     pairs = pair_rooms(a.model, b.model)
     theirs = {o: s for s, o in pairs.items()}
     for x in a.model.lone_doors.values():
-        if not _door_at(b.model, x.storey, x.middle):
+        if not _door_at(b.model, x.storey, x.middle) and not _went(b, x.storey, x.middle, x.mark):
             a.note(x.storey, "lone_door", about=(x.id,), said="Our second reading did not find this door, and we hold no wall here. Is there a door?")
     for x in b.model.lone_doors.values():
-        if not _door_at(a.model, x.storey, x.middle):
+        if not _door_at(a.model, x.storey, x.middle) and not _went(a, x.storey, x.middle, x.mark):
             a.lost(x.storey, "inside_door_lost", "Our second reading found a door here with no wall held, and the first did not. It is not counted.", at=x.middle)
     for o in [o for o in a.model.openings.values() if o.kind == "door"]:
         if theirs.get(o.id) not in b.model.openings and _lone_at(b.model, o.storey, pl.middle(a.model, o)):
             continue                                          # there, with no wall held: the same door
-        if why := _other_door(a.model, o, b.model, b.model.openings.get(theirs.get(o.id, ""))):
+        other = b.model.openings.get(theirs.get(o.id, ""))
+        if why := "has it in what you said is no wall" if other is None and _went(b, o.storey, pl.middle(a.model, o), o.mark) else _other_door(a.model, o, b.model, other):
             a.note(o.storey, "door", about=(o.id, *pl.doorway(a.model, o)), said=text("door", f"our second reading {why}"))
     for o in [o for o in b.model.openings.values() if o.kind == "door"]:
         ours = a.model.openings.get(pairs.get(o.id, ""))
-        if (ours is None or ours.kind != "door") and not _lone_at(a.model, o.storey, pl.middle(b.model, o)):
+        if (ours is None or ours.kind != "door") and not _lone_at(a.model, o.storey, pl.middle(b.model, o)) and not _went(a, o.storey, pl.middle(b.model, o), o.mark):
             a.lost(o.storey, "outside_door_lost" if b.model.walls[o.wall].external else "inside_door_lost",
                    f"Our second reading found {f'door {o.mark}' if o.mark else 'a door with no tag'} here, {door_size(o)}, and the first did not. It is not counted.",
                    about=[pairs[r] for r in pl.doorway(b.model, o) if r in pairs], at=pl.middle(b.model, o))
+
+
+def _went(h: Held, st: str, at: tuple[float, float], tag: str | None) -> bool:
+    """A door stood there until its wall was said to be none: anywhere in that wall's thickness, as the other reading may have a thin one there. Two different tags are two doors."""
+    return any(x.wall_m and x.storey == st and math.dist(x.at, at) < DOOR_M + x.wall_m / 2 and (x.tag == tag or None in (x.tag, tag)) for x in h.taken)
 
 
 def _lone_at(m: BimModel, st: str, at: tuple[float, float]) -> bool:
