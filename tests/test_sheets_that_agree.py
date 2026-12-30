@@ -123,6 +123,23 @@ def test_what_two_door_schedules_differ_in_is_never_held_by_the_order_of_the_fil
         assert None not in hole or ("0.926" in row.unread and "1.010" in row.unread and "a.pdf" in row.unread and "b.pdf" in row.unread)
 
 
+@pytest.mark.parametrize(("of", "one", "other"), [("fire", "FD30", "FD60"), ("rooms", ("Study",), ("Hall",))])
+def test_a_door_schedule_with_no_sizes_still_says_its_fire_mark_and_rooms(of, one, other):
+    bare = replace(door(leaf=None), **{of: other})
+    for size, says in ((replace(door(), **{of: one}), "not said" if of == "fire" else ()), (replace(door(), fire="not said", rooms=()), other)):
+        for files in ({"a.pdf": {"ID01": size}, "b.pdf": {"ID01": bare}}, {"b.pdf": {"ID01": bare}, "a.pdf": {"ID01": size}}):
+            row, _ = pick_door("ID01", files, 1, 0.83, None)
+            assert getattr(row, of) == says and row.leaves == ((0.826, 2.04),)
+            assert (says == other and not row.unread) or all(x in row.unread for x in ("a.pdf", "b.pdf", *((one, other) if of == "fire" else (*one, *other))))
+
+
+@pytest.mark.parametrize("sizes", [{"leaves": ()}, {"leaves": ((0.8, 2.04),)}], ids=["no size on either", "both sizes fit"])
+def test_two_fire_marks_are_asked_also_where_no_size_is_held(sizes):
+    a, b = replace(door(), fire="FD30", **({"leaves": ()} if not sizes["leaves"] else {})), replace(door(), fire="FD60", **sizes)
+    row, _ = pick_door("ID01", {"a.pdf": {"ID01": a}, "b.pdf": {"ID01": b}}, 1, 0.83, None)
+    assert not row.leaves and row.fire == "not said" and all(x in row.unread for x in ("FD30", "FD60", "a.pdf", "b.pdf"))
+
+
 def test_an_inside_door_s_notes_on_any_sheet_go_with_its_size():
     row, _ = pick_door("ID01", {"a.pdf": {"ID01": door()}, "b.pdf": {"ID01": door(notes=("the fire mark was not read",))}}, 1, 0.83, None)
     assert row.notes == ("b.pdf: the fire mark was not read",)

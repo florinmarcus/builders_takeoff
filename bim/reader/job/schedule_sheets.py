@@ -300,10 +300,10 @@ def pick_door(mark: str, files: Mapping[str, Mapping[str, ds.Row]], leaves: int,
 
 def _door(mark: str, has: Sequence[tuple[str, ds.Row]], leaves: int, drawn: float | None, gap: float | None) -> tuple[ds.Row, str, str]:
     """(the row, how it was picked, the question)."""
-    told = [(f, r) for f, r in has if _holds(r)]
+    told, bare = [(f, r) for f, r in has if _holds(r)], [(f, r) for f, r in has if not _holds(r)]
     twice = [f for f, r in has if ds.TWICE in r.unread and not _holds(r)]
     if twice or not told:
-        return ds.said_by_all([r for _, r in has], sizes=False), "", ""             # which file prints it twice, `unsure` says
+        return ds.said_by_all([r for _, r in has], sizes=False), "", "; ".join(_marks_differ(has))             # which file prints it twice, `unsure` says
     options = []
     for f, r in told:
         s = printed_size(r, leaves, drawn, gap)
@@ -312,12 +312,24 @@ def _door(mark: str, has: Sequence[tuple[str, ds.Row]], leaves: int, drawn: floa
     wide = drawn if drawn is not None else gap
     group, how, why = _choose(mark, options, None if wide is None else (wide, wide), "inside")
     if not group:
-        return ds.said_by_all([r for _, r in told], sizes=False), "", why
-    got, all_say = _best(group).row, ds.said_by_all([o.row for o in group])
+        return ds.said_by_all([r for _, r in has], sizes=False), "", "; ".join((why, *_marks_differ(has)))
+    heard = [*((o.sheet, o.row) for o in group), *bare]                          # a sheet with no size for it may still say its rooms and its fire mark
+    got, all_say = _best(group).row, ds.said_by_all([r for _, r in heard])
     differ = len({replace(o.row, unread="", notes=()) for o in group}) > 1                                       # one size, and a hole, rooms or fire marks that differ
     held, apart = _what_all_say(got, group)
-    why = f"{' and '.join(o.sheet for o in group)} print two different rows for {mark}" + "".join(f"; {x}" for x in apart)
-    return replace(held, rooms=all_say.rooms, fire=all_say.fire), how, why if differ else ""
+    apart += _marks_differ(heard)
+    why = f"{' and '.join(f for f, _ in heard)} print two different rows for {mark}" + "".join(f"; {x}" for x in apart)
+    return replace(held, rooms=all_say.rooms, fire=all_say.fire), how, why if differ or apart else ""
+
+
+def _marks_differ(rows: Sequence[tuple[str, ds.Row]]) -> list[str]:
+    """The rooms and the fire mark the files print for one tag, where they differ: none is held then, and the question says who prints what."""
+    out = []
+    for of, what in (("rooms", "its rooms"), ("fire", "its fire mark")):
+        says = {f: v for f, r in rows if (v := getattr(r, of)) not in ((), "not said")}
+        if len(set(says.values())) > 1:
+            out.append(f"{what}: " + ", ".join(f"{f} prints {v if of == 'fire' else ' / '.join(v)}" for f, v in sorted(says.items())))
+    return out
 
 
 def _what_all_say(got: ds.Row, group: Sequence[_Option]) -> tuple[ds.Row, list[str]]:
