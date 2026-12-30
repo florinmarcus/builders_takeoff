@@ -37,7 +37,7 @@ flowchart TD
 ```
 
 - The question says the same as the picture (`scale_check`). By a scale bar, or by nothing: no printed size checks it.
-- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them. The draft names a refused room on its "Not measured" sheet, and no stair, void or scrap with its m2 yet (W1.461), so the question promises nothing of the draft.
+- **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them, and the draft names them in the same words, by [one rule](quantities.md#spaces-left-out): the largest first, scraps as one count, and what to do if one should count (W1.461).
 - **"The longest we could read"**, not "the longest": a longer size may be printed that no code read (W1.465).
 - **The words are those the answer takes.** The scale finder speaks of a settings file ("scale_sure"); the question says "sure". At gate 3 a question whose answer a floor plan cannot show says where to look, as for a flat ceiling the section.
 
@@ -82,7 +82,7 @@ flowchart TD
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
 - **Ten is ten put to a person**, those no longer used too.
-- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the stop and the draft give the whole command to type (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. A floor that was read is not read again: its answers stand on it.
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. A floor that was read is not read again: its answers stand on it.
 
 ### The stairs step (W1.463)
 

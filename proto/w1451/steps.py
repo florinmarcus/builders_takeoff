@@ -18,7 +18,8 @@ sys.path[:0] = [str(ROOT)]
 from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
-from bim.joblist.held import Reading, hold, is_listed
+from bim.joblist.held import Reading, hold
+from bim.joblist.not_counted import named, not_counted
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
@@ -49,18 +50,12 @@ def plain(how: str) -> str:
     return how
 
 
-def not_counted(reading: Reading) -> list[str]:
-    """Each space of this floor that no line of the list counts, with its size: a stair, a void, a scrap, or a room that the BIM model refused."""
-    h = hold([reading])
-    return [*(f"{' + '.join(r.names) or 'a space with no name read'}, {r.outline_area or 0:.2f} m2" for r in h.model.rooms.values() if not is_listed(r)), *h.lost_rooms.values()]
-
-
 class Scripts:
     """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it. `command`: what to type so that a floor goes on from the step that failed."""
 
     def __init__(self, folder: Path, model: str | None = None, command: Callable[[str], str] = lambda _: "") -> None:
         self.folder, self.model, self.command = folder, model, command
-        self.failed: dict[str, str] = {}                      # each floor with a step that failed: why, and what to type
+        self.failed: dict[str, str] = {}                      # each floor with a step that failed: why, and what to type, for the terminal
 
     def pages(self) -> list[Page]:
         out = []
@@ -108,7 +103,7 @@ class Scripts:
                 r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
                 (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
                 if r.returncode:
-                    got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
+                    got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{self._no_path((r.stderr.strip().splitlines() or ['it gave no reason'])[-1], at)}"
                 else:
                     got["done"].append(step)
                 _save(log, got)
@@ -117,10 +112,16 @@ class Scripts:
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                self.failed[f.name] = got["failed"].rstrip(".") + (f". {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, type: {again}" if (again := self.command(f.name)) else "")
-                return Read(got["scale"], plain(got["how"]), self.failed[f.name])
+                why = f"{got['failed'].rstrip('.')}. {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, "
+                self.failed[f.name] = f"{why}type: {self.command(f.name)}"           # for the terminal alone: a path may hold a person's name, and a draft is passed on
+                return Read(got["scale"], plain(got["how"]), f"{why}start the same run again with --read-again '{f.name}'")
         with PDF:
-            return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": not_counted(self.reading(f, at))})
+            return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(hold([self.reading(f, at)])))})
+
+    def _no_path(self, said: str, at: Path) -> str:
+        for folder in (at, self.folder, ROOT):
+            said = said.replace(str(folder), "...")
+        return said
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""

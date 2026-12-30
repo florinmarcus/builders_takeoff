@@ -126,7 +126,9 @@ def test_a_failed_stairs_step_says_what_to_type_and_that_asks_only_for_the_stair
     assert shlex.split(command)[-2:] == ["--read-again", "First floor"]
     job.yes()
     job.doubts()
-    assert any(command in str(x) for r in job.draft()["missing"] for x in r)             # nobody mended it: the draft says so, and how
+    told = " ".join(str(x) for r in job.draft()["missing"] for x in r)                  # nobody mended it: the draft says so, and how, with no path in it: a draft is passed on
+    assert "start the same run again with --read-again 'First floor'" in told
+    assert all(str(job.home) not in x for x in (told, (job.run / "status.jsonl").read_text()))
 
     said.write_text(was)
     n = len(job.asked)
@@ -371,23 +373,27 @@ def test_the_spaces_that_are_not_counted_are_named_with_their_size():
     from proto.w1451 import steps
     from tests import joblist_house as j
     up = j.upper()
-    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == []
+
+    def left(r):
+        return steps.named(steps.not_counted(steps.hold([r])))
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == []
     up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
-    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
     up["rooms"]["R1"]["names"] = []
-    assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]
 
 
-@pytest.mark.parametrize("err, ours", [("said: the answer is refused twice: ids missing: L3", False), ("Traceback (most recent call last):\n  File \"x.py\", line 1\nValueError: made up", True)])
+@pytest.mark.parametrize("err, ours", [("said: the answer is refused twice: ids missing: L3", False), ("Traceback (most recent call last):\n  File \"x.py\", line 1\nFileNotFoundError: made up: '{at}/run/x.json'", True)])
 def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, monkeypatch, err, ours):
     from bim.run.gates import Floor, Page
     from proto.w1451 import steps
     job = Job(tmp_path)
-    monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err))
+    monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err.format(at=tmp_path / "at")))
     scripts = steps.Scripts(job.home / "in", command=lambda floor: f"go {floor}")
     why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: None).failed
-    assert why == scripts.failed["Ground floor"] and err.splitlines()[-1] in why and why.endswith("go on from that step, type: go Ground floor")
-    assert ("a fault in the program" in why and "will not mend" in why and "Once that is mended, to go on" in why) == ours
+    assert why.endswith("go on from that step, start the same run again with --read-again 'Ground floor'") and str(tmp_path) not in why and ("made up" if ours else "ids missing: L3") in why
+    assert scripts.failed["Ground floor"].endswith("go on from that step, type: go Ground floor")
+    assert all(("a fault in the program" in x and "will not mend" in x and "Once that is mended, to go on" in x) == ours for x in (why, scripts.failed["Ground floor"]))
 
 
 def test_the_command_is_written_for_the_shell_it_is_typed_in():
