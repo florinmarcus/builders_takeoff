@@ -29,11 +29,12 @@ both ceilings, one stops lower (not sure), two cannot be told, and none is seen 
 
 ## Not chosen
 
-- **Up to the floor above**, as most of the drawings show: no sheet gives the list the thickness of the floor zone, and we make up no number. Whether it can be read is W1.407.
+- **Up to the floor above**, as most of the drawings show: no sheet gives the list the thickness of the floor zone, and we make up no number. W1.407 looked whether the top can be read: on one house of five.
 - **The lower ceiling**: one wall of 14 is seen near it, and that is not sure.
 
 ## Consequences
 
-- About 342 m2 of wall, one side, gross, on those houses stands on the list where there was none. For each 0.1 m that those walls go on above, 12.5 m2 is still missing. If those between two flat heights really stop at the lower one, 11 m2 is too much.
+- About 342 m2 of wall, one side, gross, on those houses stands on the list where there was none. For each 0.1 m that those walls go on above, 12.5 m2 is still missing; a later look found that it is mostly under 0.1 m, and 0.33 m under
+  one hung ceiling ([where a wall stops](../architecture/results/outside-and-openings.md#where-an-inside-wall-stops)). If those between two flat heights really stop at the lower one, 11 m2 is too much.
 - A long wall past several rooms gets one height, the highest (P970).
 - Seen on known houses before the rule was written, so no proof for new ones.

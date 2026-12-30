@@ -159,8 +159,29 @@ The rule of [ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-t
 | F-011, reading 2 | 107.0 to 155.3 | 88.5 to 130.3 |
 
 - **50 walls, 171 m, get a height**, the same 50 that were counted before the rule was written. Each is assumed and in a question of its own. One of them goes up to a taller door. No wall that had a height moves, and no lining.
-- **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still too low. Set beside our own measuring: not yet.
+- **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still a little too low: [by how much](#where-an-inside-wall-stops). Set beside our own measuring: not yet.
 - **No proof for new houses:** the rule was written after these were seen.
+
+<a id="where-an-inside-wall-stops"></a>
+
+## Where an inside wall really stops: can it be read? (W1.407, a look)
+
+One session looked once, by eye, at the sheets of five known houses: all 281 inside walls, 758 m, each floor counted once. No code. **The mark, set before the look:** worth building when the sheets settle where the top is for half or more
+of the metres on 3 houses or more. **Missed: 1 house of 5.**
+
+| | F-005 | F-007 | F-009 | F-011 | F-012 | All, m |
+|---|---|---|---|---|---|---|
+| Settled: said, cut by a section, or by a general note | 45% | 82% | 3% | 41% | 27% | 244 |
+| A note that may cover it, not sure | 16% | 0 | 0 | 0 | 0 | 27 |
+| Cut, and the top cannot be told | 13% | 0 | 3% | 1% | 0 | 30 |
+| Nothing on the sheets | 26% | 18% | 94% | 59% | 73% | 458 |
+
+- **No wall whose top is seen in a section stops at the ceiling board** (224 m): each runs on to the joists, the planks, the deck or the roof. The one wall with words of its own stops lower, and there two sheets disagree.
+- **It is mostly little.** From printed levels and floor build-ups, the underside of the structure is 0.02 to 0.10 m above the ceiling we take on F-005, 0 on F-007 with the whole floor zone taken off, and 0.33 m on F-011's ground floor, under a hung ceiling: about 18 m2 there if all its
+  walls run on. On F-011's first floor the printed parts give 0.02 m less than the ceiling, so they do not add up.
+- **Numbers:** floor to floor and a whole build-up are both printed on F-005, F-007 and F-011's ground floor. On F-005's first floor two sheets give floor to floor 0.18 m apart.
+- **Bigger than the tops:** floors with no ceiling height taken. F-012 has none on 118 m of its two lower floors. On F-009's attic and F-011's second floor, 52 m, a height is printed and we take none; whether it is flat there was not looked at.
+- **Limits:** one look, no second blind one; seven marked sections and one detail sheet are not in the sets we hold.
 
 ## Outside walls, by hand: length x printed height, less the openings
 
