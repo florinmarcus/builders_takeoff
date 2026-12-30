@@ -1563,7 +1563,7 @@ Run by `proto/w1232/openings.py`, after `build.py`; prompt `prompts/openings.v1.
 <a id="which-sheets-print-the-sizes"></a>
 ### Which sheets print the sizes (built, W1.415, W1.434, W1.446)
 
-**Code lists the schedule sheets of a job; nobody has to.** (The [single run](run.md) still takes its list from a person at gate 1: P1145.) Two known houses "with no schedule" print one, on a floor plan sheet and on an elevations sheet ([ADR 0195](../../decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md)).
+**Code lists the schedule sheets of a job; nobody has to.** (The [single run](run.md) still takes its list from a person at gate 1: P1146.) Two known houses "with no schedule" print one, on a floor plan sheet and on an elevations sheet ([ADR 0195](../../decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md)).
 This shows how a page becomes a schedule sheet, and how one of two printed sizes is picked. No AI call in it.
 
 ```mermaid
