@@ -1,0 +1,154 @@
+{
+  "tree": "8b897b66e7075f7c57b6c1caae61caa46b5f6adc",
+  "head": "266fc15f77a250a140d31a6e46ad8071b690dea6",
+  "base": "8286a86e2ad3377d3adbd7538246cbc94a867419",
+  "branch": "claude/bim-w1.446",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:48:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "wrong number",
+      "problem": "In `_door`, two door-schedule rows can \"agree\" while differing in the hole, because `_Option` compares only the leaf (or only the hole). `got = _best(group).row` then takes the first file's row whole, including its hole. Input: a.pdf prints leaf 826x2040 and hole 926x2100, b.pdf prints leaf 826x2040 and hole 1010x2100, with a leaf drawn at 0.83. The opening is held at 0.926 or 1.010 depending only on file order, and `door_offer.sizes` uses `hole_w` as the opening width. If one file prints no hole, the order also decides whether the printed hole is used or the drawn width is. With no leaf drawn, a differing leaf is chosen by order in the same way. The door is asked about, but nobody chose the held size. The brief and the design say no such size is held, and the whole-table test skips the value when rows differ.",
+      "fix": "After picking the group, keep a hole or leaf value only when every row in the group that prints it agrees. Where they differ, hold none, set `chosen=False` and put both values with their sheet names in the question. Where only one row prints a value, take it whatever the file order. Add drawn cases for differing holes, and for one row with no hole, in both file orders."
+    },
+    {
+      "file": "bim/reader/job/opening_words.json",
+      "kind": "wrong number",
+      "problem": "The `quotation` pattern has the lookahead `(?!\\s+(?:from|by|for)\\b)`, so a heading such as \"Quotation for new windows and doors\" does not mark its file as a quotation. Take a supplier's offer with that heading on page 1, sizes on page 2 and a \"\u00a3\" total on page 3. Only page 3 is left out, and `find` takes page 2 as a schedule sheet, so the supplier's sizes are used. The design says a short line starting with the word (or with one word before it) makes the whole file a quotation.",
+      "fix": "Drop `for` from the lookahead. \"To quote for all works\" has a word before it, so handle it on its own, for example by excluding a preceding \"to\". Add \"Quotation for windows\" to `test_a_heading_makes_the_file_a_quotation`."
+    },
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "remark",
+      "problem": "`never_open.txt` is not always honoured. With a hand list and no `found`, `by_hand` opens a listed file without calling `closed()`. The plans in doors.py, openings.py and `plan_tags` are not checked either. `never()` also reads with the default encoding, so a list saved with a BOM does not match its first name. The finder then opens that file and only afterwards says the name is not there.",
+      "fix": "Call `closed()` in `by_hand` and say which file was not opened. Read the list with `encoding=\"utf-8-sig\"`. If the hand-only path and the plans are meant to stay unchecked, say so in the design bullet and the README."
+    },
+    {
+      "file": "proto/w1232/openings.py",
+      "kind": "remark",
+      "problem": "For a loose tag (one with no place), the size's reasons (`size.doubts`, including what `unsure` says about another sheet, such as \"TBC\") are never added to `why` or asked. The size is only marked `assumed`. The design says any doubt on any sheet goes with the size and names its sheet.",
+      "fix": "In the `no_place` loop, when `size` is held, add `size.doubts` to `why` and ask them, as the placed openings do, or record this exception in the design."
+    },
+    {
+      "file": "architecture/results/outside-and-openings.md",
+      "kind": "remark",
+      "problem": "The tester's scores by house are given as gross only. AGENTS.md and the evals standard ask for net and gross, with silent mistakes counted. The text reports no silent-mistake count.",
+      "fix": "Add the tester's net figure and silent-mistake count for each house, or state that they were not reported."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/door_tags.py",
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_every_unsure_size.py",
+        "tests/test_inside_doors.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "wrong number",
+          "problem": "In `_door`, two door-schedule rows can \"agree\" while differing in the hole, because `_Option` compares only the leaf (or only the hole). `got = _best(group).row` then takes the first file's row whole, including its hole. Input: a.pdf prints leaf 826x2040 and hole 926x2100, b.pdf prints leaf 826x2040 and hole 1010x2100, with a leaf drawn at 0.83. The opening is held at 0.926 or 1.010 depending only on file order, and `door_offer.sizes` uses `hole_w` as the opening width. If one file prints no hole, the order also decides whether the printed hole is used or the drawn width is. With no leaf drawn, a differing leaf is chosen by order in the same way. The door is asked about, but nobody chose the held size. The brief and the design say no such size is held, and the whole-table test skips the value when rows differ.",
+          "fix": "After picking the group, keep a hole or leaf value only when every row in the group that prints it agrees. Where they differ, hold none, set `chosen=False` and put both values with their sheet names in the question. Where only one row prints a value, take it whatever the file order. Add drawn cases for differing holes, and for one row with no hole, in both file orders."
+        },
+        {
+          "file": "bim/reader/job/opening_words.json",
+          "kind": "wrong number",
+          "problem": "The `quotation` pattern has the lookahead `(?!\\s+(?:from|by|for)\\b)`, so a heading such as \"Quotation for new windows and doors\" does not mark its file as a quotation. Take a supplier's offer with that heading on page 1, sizes on page 2 and a \"\u00a3\" total on page 3. Only page 3 is left out, and `find` takes page 2 as a schedule sheet, so the supplier's sizes are used. The design says a short line starting with the word (or with one word before it) makes the whole file a quotation.",
+          "fix": "Drop `for` from the lookahead. \"To quote for all works\" has a word before it, so handle it on its own, for example by excluding a preceding \"to\". Add \"Quotation for windows\" to `test_a_heading_makes_the_file_a_quotation`."
+        }
+      ],
+      "seconds": 67.3,
+      "tokens": {
+        "input": 475637,
+        "output": 9741
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_schedule_sheets.py",
+        "tests/test_sheets_that_agree.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.2,
+      "tokens": {
+        "input": 88535,
+        "output": 1844
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "requirements/briefs/W1.415.md",
+        "requirements/briefs/W1.434.md",
+        "requirements/briefs/W1.446.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "remark",
+          "problem": "`never_open.txt` is not always honoured. With a hand list and no `found`, `by_hand` opens a listed file without calling `closed()`. The plans in doors.py, openings.py and `plan_tags` are not checked either. `never()` also reads with the default encoding, so a list saved with a BOM does not match its first name. The finder then opens that file and only afterwards says the name is not there.",
+          "fix": "Call `closed()` in `by_hand` and say which file was not opened. Read the list with `encoding=\"utf-8-sig\"`. If the hand-only path and the plans are meant to stay unchecked, say so in the design bullet and the README."
+        },
+        {
+          "file": "proto/w1232/openings.py",
+          "kind": "remark",
+          "problem": "For a loose tag (one with no place), the size's reasons (`size.doubts`, including what `unsure` says about another sheet, such as \"TBC\") are never added to `why` or asked. The size is only marked `assumed`. The design says any doubt on any sheet goes with the size and names its sheet.",
+          "fix": "In the `no_place` loop, when `size` is held, add `size.doubts` to `why` and ask them, as the placed openings do, or record this exception in the design."
+        },
+        {
+          "file": "architecture/results/outside-and-openings.md",
+          "kind": "remark",
+          "problem": "The tester's scores by house are given as gross only. AGENTS.md and the evals standard ask for net and gross, with silent mistakes counted. The text reports no silent-mistake count.",
+          "fix": "Add the tester's net figure and silent-mistake count for each house, or state that they were not reported."
+        }
+      ],
+      "seconds": 96.3,
+      "tokens": {
+        "input": 417819,
+        "output": 14696
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 177.9,
+  "tokens": {
+    "input": 981991,
+    "output": 26281
+  }
+}
