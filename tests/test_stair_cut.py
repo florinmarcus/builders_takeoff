@@ -48,6 +48,13 @@ def test_a_straight_flight_comes_off_up_to_its_line(line, past, by):
     assert g.point_in(turned([((0.45, 0.2), (0.45, 0.2))], by)[0][0], [list(got.outline)])
 
 
+@pytest.mark.parametrize("x", [0.15, 0.75])
+@pytest.mark.parametrize("by", [0, 37])
+def test_a_line_along_a_flight_is_no_break_line(x, by):
+    """W1.452: a rail near one side, called a cut line; every step is drawn solid."""
+    assert up_to_cut(whole(turned(T, by)), turned([((x, 0.0), (x, 2.25))], by), turned(T, by)).outline == ()
+
+
 def test_the_side_drawn_solid_stays_and_never_the_smaller_or_the_larger():
     low, high = [((-0.05, 0.6), (0.95, 0.6))], [((-0.05, 1.65), (0.95, 1.65))]
     for line, m in ((low, 0.6), (high, 1.65)):

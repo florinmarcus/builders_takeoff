@@ -57,7 +57,8 @@ def _chord(s: Stair, cuts: Sequence[Line]) -> Line | None:
     if not g.point_in(g.midpoint(a, b), [list(s.outline)]) or not any(x < mid for x in at) or not any(x > mid for x in at):
         return None
     lo, hi = max(x for x in at if x < mid), min(x for x in at if x > mid)
-    return (on[0][0] + v[0] * lo, on[0][1] + v[1] * lo), (on[0][0] + v[0] * hi, on[0][1] + v[1] * hi)
+    line = (on[0][0] + v[0] * lo, on[0][1] + v[1] * lo), (on[0][0] + v[0] * hi, on[0][1] + v[1] * hi)
+    return line if _crosses(line, s) < 2 else None            # it runs along the flight, as an arrow does: a rail (W1.452)
 
 
 def _halves(ring: Sequence[Pt], line: Line) -> tuple[list[Pt], list[Pt]]:
