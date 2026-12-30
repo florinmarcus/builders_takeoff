@@ -39,7 +39,7 @@ table does not say:
   [ADR 0116](../../decisions/0116-what-functional-means-and-one-loop-for-every-piece.md)): do not ask him for estimator time before that.
   Developers may push finished work to new branches of their own and open a pull request for each (27 Dec). A guess may steer; only facts
   stop work: a wrong number with no flag, a failing test, firm data at risk (27 Dec, his point in the manager's words).
-- **Product owner**: keeps [the one list of tickets](../../requirements/epics.md), sets their order, and closes a ticket after checking it on `main`: merged is not closed ([the life of a ticket](../../requirements/epics.md#the-life-of-a-ticket)). It writes no product code and does not merge. Only Florin makes a session the product owner.
+- **Product owner**: keeps [the one list of tickets](../../requirements/epics.md), sets their order, and closes a ticket once it is proved on `main`: merged is not closed. It tests after the merge, the day's merges in one group, at least once a day ([the life of a ticket](../../requirements/epics.md#the-life-of-a-ticket)). It writes no product code and does not merge. Only Florin makes a session the product owner.
 - **Manager**: gives a ticket its number and brief, and reports it done with proof. It keeps the grid in the [work plan](../../requirements/workplan.md). It starts each developer as a separate session,
   with the role and the brief in the first message, and archives that session once its work is merged.
 - **Developer**: a separate session, not a sub-agent of the manager. Its report says what changed, the tests, what is

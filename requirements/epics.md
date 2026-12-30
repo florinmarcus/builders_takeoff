@@ -15,9 +15,11 @@ flowchart LR
 **Merged is not closed.** The report says: the commit on `main`, each mark of the brief with its number, what was not run, what is left. The product owner closes a ticket only when all of these hold:
 
 1. It is on `main`, and `main` is green.
-2. Each mark holds, by a result the product owner opened, not by the report. A missed mark is said, and only Florin or the brief's own rule lets it pass.
+2. Each mark is proved on `main`, by a result the product owner made or opened there. A report or a score page that was only read is not proof. A missed mark is said, and only Florin or the brief's own rule lets it pass.
 3. What a person sees was looked at: the picture, the question or the draft of a real or a drawn house.
 4. What is left over has a ticket of its own, or a parking row.
+
+**When: after the merge, in groups** (Florin, 30 Dec). The product owner tests what is on `main` at least once a day, not at every merge: all the merges since the last time together, one run of the tests and of a house, then ticket by ticket. Until a ticket is proved it stays open.
 
 A ticket named `E1.2` has no `W` number yet: the manager gives it one with its brief.
 
@@ -50,6 +52,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 
 | Ticket | What | From | State |
 |---|---|---|---|
+| W1.452 | Rooms and stairs | PRs 271 and 272 hold older versions | merged 30 Dec (PR 297); [score by house](../architecture/results/fresh-measure.md#floor-area-30-dec) read, marks met there (the tester's): gross 10.5% to 4.7%; **not proved by the product owner yet**: closes when a known house has gone through on `main` and its result was opened |
 | W1.463 | The stairs step joined to the run | after the two above | merged 30 Dec (PR 300); drawn house checked and right; the product owner still has to read the report of the real houses |
 | W1.468 | A floor whose stairs step fails is still listed, in doubt, instead of lost (P1141) | after W1.463 | starting |
 | E1.2 | One staircase across the floors | `saved-w1.393-joined` | clashes in 5 places |
@@ -151,7 +154,6 @@ One row a ticket, with what was checked.
 | Ticket | Closed | What the product owner checked |
 |---|---|---|
 | W1.451, the single run (PR 291) | 30 Dec | On `main` at 8286a86e: a drawn house of two floors taken from its PDFs to the draft, the pictures of stops 1 and 2, the questions and the draft opened. `tests/test_run.py`, 31 of 31: lines equal to the steps by hand, a changed scale reads its own floor again and no other, a wrong outline gives no number and is named. The last three by the tests, not by hand |
-| W1.452, rooms and stairs (PR 297) | 30 Dec | [The score by house](../architecture/results/fresh-measure.md#floor-area-30-dec), read, not run again by me: gross 10.5% to 4.7%, wrong with no question 21.3 to 4.3 m2, one house worse by 1.3 points where 2 were allowed. Against our own AI measure, on known houses only: Florin's labels (W1.466) can move it |
 | W1.461, floor seen but not counted (PR 298) | 30 Dec | On `main` at 8286a86e, a drawn floor with a hall labelled stair: grey on the picture, 30.00 m2 in the question, beside each total, and under "Not measured". Left: P1143, P1144; no answer can put it back yet (W1.470) |
 | W1.460, the scale picture (PR 295) | 30 Dec | Same `main`: a floor whose only number by a line is a note, 2400 over 1.5 m: the picture says "No printed size checks this scale". A space not counted is grey |
 | W1.465, the words of the stops (PR 296) | 30 Dec | Same `main`: the second stop names the space and its 30.00 m2 in the question. Long file names by the tests only |
