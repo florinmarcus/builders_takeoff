@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from bim.bimmodel import Basis, BimModel, Source, StoreyIn, Value, WallIn, rules
+from bim.bimmodel import geometry as g
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
@@ -18,6 +19,7 @@ from bim.joblist import needs, nrm
 from bim.joblist import places as pl
 from bim.joblist.compare import changed, compare, pair_rooms
 from bim.joblist.doubts import Doubt, text
+from bim.reader.job.second_space import CROSS, WORD
 from tests import joblist_house as d
 
 SEEN = Source("S-1", 1, "read by eye: a section")
@@ -226,6 +228,48 @@ def test_a_void_printed_in_a_room_is_asked_about():
     a["unsure_texts"] = [{"text": "Void", "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
     x = get(lines(readings(upper=a))[1], F, li.FLOOR, "Bathroom")
     assert not x.clear and text("void_in") in x.questions
+
+
+@pytest.mark.parametrize(("what", "unsure", "name"), [(WORD, True, "Bathroom"), (WORD, False, "Bathroom"), (WORD, False, "Bathroom Void"), (CROSS, False, "Bathroom")])
+def test_a_void_the_reading_asks_about_is_asked_about_on_the_list_and_the_room_stays_assumed(what, unsure, name):
+    """W1.336, W1.349: the list has its own question for a void, once, and it stands in for no other doubt: the room is as unsure as the reading holds it.
+    `unsure`: whether its word is among the texts with no room; it may be part of a name, or in a style of its own."""
+    a = d.upper()
+    a["rooms"]["R2"]["names"] = [name]
+    if unsure:
+        a["unsure_texts"] = [{"text": "Void", "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
+    a["rooms"]["R2"]["outline_basis"] = "assumed"
+    a["voids"] = [{"space": a["rooms"]["R2"]["region"], "what": what, "at": [6.5, 3.0]}]
+    a["questions"].append({"id": "Q99", "cause": "RG2 (Bathroom), 17.40 m2: a void. Part of this space looks like a void: is there floor there?", "elements": [a["rooms"]["R2"]["region"]]})
+    m, got = lines(readings(upper=a))
+    x = get(got, F, li.FLOOR, name)
+    assert not x.clear and [q for q in x.questions if "void" in q] == [text("void_in")] and h.NOT_SURE in x.questions and text("side") not in x.questions      # no line of ours is there
+    assert next(r for r in m.rooms.values() if r.names == (name,)).outline_basis is Basis.ASSUMED
+
+
+def _void_in(a, i):
+    room = a["rooms"][i]
+    room["outline_basis"] = "assumed"
+    a["voids"] = [{"space": room["region"], "what": WORD, "at": list(g.midpoint(*[tuple(room["loops"][0][n]["from"]) for n in (0, 2)]))}]
+    return a
+
+
+def test_a_room_with_a_void_and_another_area_printed_is_still_held():
+    """The sheet prints the floor without the void: the room stays assumed, as the reading holds it, and is not refused for its area."""
+    a = _void_in(d.upper(), "R2")
+    a["rooms"]["R2"]["printed_m2"] = 12.0
+    m, got = lines(readings(upper=a))
+    x = get(got, F, li.FLOOR, "Bathroom")
+    assert not x.clear and text("void_in") in x.questions and text("room_lost") not in x.questions
+    assert next(r for r in m.rooms.values() if r.names == ("Bathroom",)).outline_basis is Basis.ASSUMED
+
+
+@pytest.mark.parametrize("said", ["two", None])
+def test_a_space_with_a_void_parted_by_an_answer_stays_assumed(said):
+    """The answer says where the line runs, and nothing of the void."""
+    m, _ = lines(readings(ground=_void_in(d.ground(), "R1")), (ask(4, ak.SPLIT, "two", rooms=((G, "Kitchen"),), corner=(2.1, 3.9), answer=said),))
+    halves = [r for r in m.rooms.values() if "question 4" in r.source.how]
+    assert len(halves) == 2 and {r.outline_basis for r in halves} == {Basis.ASSUMED}
 
 
 def test_the_stair_is_not_looked_for_in_a_house_of_one_storey():
@@ -831,6 +875,20 @@ def test_a_do_not_scale_note_makes_no_question_and_no_doubt_and_an_old_answer_ab
     assert one == two and "not needed any more: the answer to 'ask 1'" in capsys.readouterr().out
     said = " ".join((*(q["cause"] for q in one["questions"]), *(t for x in one["lines"] for t in x["questions"]), *(x.text for x in draft.causes), *(t for x in draft.lines for t in x.words)))
     assert "scale" not in said.lower()
+
+
+def test_the_stairs_of_each_plan_are_read_from_the_setting_into_the_list(tmp_path: Path):
+    """W1.352: `stairs` of a storey names the stair_runs.json of each reading; with it on one storey alone the run stops."""
+    house, setting, saved = drawn_house(tmp_path)
+    one = {"box": [0, 0, 0.9, 3], "width": 0.9, "going": 0.25, "treads": 13, "numbers": list(range(1, 14)), "flights": 1, "winders": False, "landings": [], "sure": True, "outline_sure": True, "goes_on": False, "levels": []}
+    for s in setting["storeys"]:
+        s["stair_runs"] = [saved("runs.json", [one])] * 2
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    got = [x for x in json.loads((tmp_path / "out" / "list.json").read_text())["lines"] if x["item"] == li.STAIRCASE]
+    assert [(x["storey"], x["quantity"]) for x in got] == [(G, 1)]
+    del setting["storeys"][1]["stair_runs"]
+    with pytest.raises(ValueError, match=F):
+        house.main(Path(saved("house.json", setting)), tmp_path / "out")
 
 
 def test_each_storey_may_have_its_own_sheet_and_page(tmp_path: Path):

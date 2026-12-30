@@ -15,6 +15,7 @@ from bim.joblist import needs
 from bim.joblist import places as pl
 from bim.joblist.compare import _near, compare, doors_apart, pair_rooms
 from bim.joblist.doubts import KINDS, Doubt, of_reader, text
+from bim.joblist.staircases import Run
 from tests import joblist_house as d
 
 SEEN = Source("S-1", 1, "read by eye: a section")
@@ -77,19 +78,19 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 
 
 # Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside;
-# h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways, u windows.
+# h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways, u windows, k staircases.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
-    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
+    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh stair_which k stair_left k stair_runs k stair_once k stair_apart - stair_alone +k stair_width - stair_steps - stair_split - stair_rail - lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
     lone_door i lone_door_out - screen_door - door_in_front +i door_before_way +i
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
-    differ fcshiowergndu second fcshiowergndu only_second fcshiowergndu looked fcshiowergndu"""
+    differ fcshiowergndu second fcshiowergnduk only_second fcshiowergndu looked fcshiowergndu"""
 
 
 def test_the_table_is_as_said_by_hand():
-    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND, li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET, li.DOORWAY, li.WINDOW), "fcsiowerhgndu", strict=True))
+    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND, li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET, li.DOORWAY, li.WINDOW, li.STAIRCASE), "fcsiowerhgnduk", strict=True))
     want = {k.replace("ask_", "ask "): v for k, v in zip(CHANGES.split()[::2], CHANGES.split()[1::2], strict=True)}
     assert set(want) == set(KINDS)
     for kind, said in want.items():
@@ -117,7 +118,7 @@ def lost(held):
     for x in got:
         for doubt in (*x.doubts, *x.own):
             k = KINDS[doubt.kind]
-            assert doubt in held.doubts and x.item in (*k.changes, *k.adds, *k.named_on) and (x.storey in (doubt.storey, li.HOUSE))
+            assert doubt in held.doubts and x.item in (*k.changes, *k.adds, *k.named_on) and (x.storey in (doubt.storey, li.HOUSE) or x.item == li.STAIRCASE)
     return {doubt.kind for doubt in held.doubts if not any(doubt in (*x.doubts, *x.own) for x in got)}
 
 
@@ -734,7 +735,8 @@ def rich(*seen):
         a["questions"] = asked("G1, a wall's end that stands open: what stands there?", "P")
         doors = d.doors(d.door(1, "P", (5.05, 1.0), mark=f"{mark}1", fire="FD30"), d.door(2, "P", (5.05, 3.0), 0.8, mark=None, leaf_w=None, hole_w=[0.8, "scaled"], hole_h=[None, "missing"], doubts=["no tag"]),
                         d.door(3, "Z", (5.05, 5.0), mark=f"{mark}3"), outside=[{"id": "K1", "wall": "S", "at": [2.5, -0.15], "hole": [1.0, 2.1], "mark": f"{mark}4"}], loose=[{"mark": f"{mark}5", "at": [8.9, 3.0], "hole": [2.4, 2.1]}])
-        return h.Reading(name, a, doors, 50, "P-1", seen=(*seen, eye.Ceiling(("Garage",), "flat", SEEN) if name == G else eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))))
+        stair = (Run((0, 0, 1, 3), 0.9, 0.25, 13, (), 1, False, (), True, True, False, ()),)
+        return h.Reading(name, a, doors, 50, "P-1", stair_runs=stair, seen=(*seen, eye.Ceiling(("Garage",), "flat", SEEN) if name == G else eye.Hole("Landing", (3.0, 2.0), SEEN, (0.0, 0.0))))
     return h.hold([storey(d.ground(), G, "G"), storey(d.upper(), F, "F")], (ask(5, ak.CEILING, "flat", "flat", rooms=((G, "Utility"),)), ask(3, ak.APART, "apart", rooms=((F, "Bathroom"),))))
 
 

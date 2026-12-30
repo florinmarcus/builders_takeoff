@@ -9,7 +9,7 @@ import pytest
 
 from bim.bimmodel import geometry as g
 from bim.reader.job.doors import FACE_M, Host, swings
-from bim.reader.job.second_space import DOOR, SAME, STAIR, ask, signs
+from bim.reader.job.second_space import CROSS, DOOR, SAME, STAIR, WORD, ask, signs, voids
 
 ROOM = [[(0, 0), (5, 0), (5, 4), (0, 4)]]
 
@@ -199,3 +199,43 @@ def test_a_space_with_no_name_or_two_is_a_question_already(names):
 @pytest.mark.parametrize("name, want", [("Hall", ["RG1"]), ("STAIRCASE", [])])
 def test_a_flight_is_a_sign_only_where_the_sheet_names_no_stair(name, want):
     assert asked({"RG1": [name]}, treads([2 + 0.24 * i for i in range(4)]), NARROW)[0] == want
+
+
+# ---- a void inside a room (W1.336) ----------------------------------------------------------------------------
+
+def crossed(x0, y0, x1, y1):
+    return [((x0, y0), (x1, y1)), ((x0, y1), (x1, y0))]
+
+
+def void(texts=(), drawn=(), spaces=None):
+    return [(v.space, v.what, tuple(round(c, 2) for c in v.at)) for v in voids(spaces or {"RG1": ROOM}, texts, drawn)]
+
+
+@pytest.mark.parametrize("word", ["VOID", "Void", "Void over hall", "STAIRWELL VOID"])
+def test_the_word_void_inside_a_room_is_a_sign(word):
+    assert void([(word, (2, 2)), ("Landing", (1, 1))]) == [("RG1", WORD, (2, 2))]
+
+
+def test_the_word_void_outside_the_room_or_inside_another_word_is_none():
+    assert void([("VOID", (6, 2)), ("avoid the drain", (2, 2))]) == []
+
+
+@pytest.mark.parametrize("by", [0, 30, 90])
+def test_a_crossed_box_with_no_word_is_a_sign(by):
+    (v,) = voids({"RG1": turned(ROOM, by)}, (), turned(crossed(1, 1, 3, 2), by))
+    assert (v.space, v.what) == ("RG1", CROSS)
+
+
+def test_a_void_with_its_word_and_its_cross_is_one_sign():
+    assert void([("VOID", (2, 1.2))], crossed(1, 1, 3, 2)) == [("RG1", WORD, (2, 1.2))]
+
+
+@pytest.mark.parametrize("drawn, why", [
+    (crossed(1, 1, 1.6, 1.6), "a machine or a unit: 0.36 m2"),
+    (crossed(1, 1, 3, 2)[:1], "one line only"),
+    ([((1, 1), (3, 2)), ((1, 2), (2.6, 1.2))], "two lines that do not cross at their middles"),
+    (crossed(-1, 1, 3, 2), "it runs out of the room"),
+    (crossed(-3, -3, 8, 7), "two long lines of the sheet"),
+])
+def test_what_is_no_crossed_box_is_no_void(drawn, why):
+    assert void((), drawn) == [], why

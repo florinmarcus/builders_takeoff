@@ -48,6 +48,14 @@ def test_an_end_stops_at_a_line_square_across_not_at_a_hatch_line():
     assert faces[0][0] == (0.4, 10) and faces[1][0] == (0.4, 14)
 
 
+def test_a_stub_shorter_than_the_reach_is_not_cut_to_nothing_at_its_other_end():
+    """Both of its ends look at the one line drawn across there (W1.336)."""
+    page = drawn((10, 20, 10, 22), (12.8, 20, 12.8, 22), (0, 20, 40, 20))
+    [faces], note = traced({"face_a": [100, 200, 100, 214], "face_b": [128, 200, 128, 208]}, page, [], 50)
+    assert min(math.dist(*f) for f in faces) > 0.7
+    assert note.startswith("1 end")
+
+
 def answers(asks, gaps=()):
     return {"rooms": {"R1": {"region": "RG4"}}, "walls": {"W1": {"id": "T3.2"}}, "gaps": list(gaps),
             "floor_check": {"asks": [{"kind": k, "ids": i, "at": at, "names": n} for k, i, at, n in asks]}}

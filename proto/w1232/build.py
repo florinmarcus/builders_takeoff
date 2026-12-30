@@ -38,7 +38,9 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
 from bim.bimmodel.room_rules import AREA_PCT
+from bim.bimmodel.rules import JOIN_M
 from bim.reader.job import second_space
+from bim.reader.job.curved import curved, run_together
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, swings
 from bim.reader.job.ends import CLOSED, THROUGH, run_on, strips_of
@@ -47,10 +49,13 @@ from bim.reader.job.grid_step import grid_step
 from bim.reader.job.layers import join, layered
 from bim.reader.job.left_open import left_open
 from bim.reader.job.level_sheet import read_level_sheet
+from bim.reader.job.open_lines import not_held as walls_not_held
 from bim.reader.job.open_lines import (
     Printed,
+    Seen,
     along_walls,
     fits,
+    no_length,
     open_lines,
     splits,
 )
@@ -150,12 +155,16 @@ def stem(i: str) -> str:
     return i.split("/")[0].split(".")[0]
 
 
+def rough(t):
+    """A trace's two faces in paper mm, face b running as face a does."""
+    a, b = [((f[0] / 10, f[1] / 10), (f[2] / 10, f[3] / 10)) for f in (t["face_a"], t["face_b"])]
+    return a, (b[1], b[0]) if g.dot(g.sub(a[1], a[0]), g.sub(b[1], b[0])) < 0 else b
+
+
 def traced(t, lines: Lines, bodies, scale):
     """The traced wall measured on drawn lines, as walls end to end where a face steps (W1.239): each face on one line, each
     end on the line drawn across there, or on the face of a wall held that it runs up to. Says what it could not find."""
-    a, b = [((f[0] / 10, f[1] / 10), (f[2] / 10, f[3] / 10)) for f in (t["face_a"], t["face_b"])]
-    if g.dot(g.sub(a[1], a[0]), g.sub(b[1], b[0])) < 0:
-        b = (b[1], b[0])
+    a, b = rough(t)
     walls = faces(a, b, lines.all, scale)
     if not walls:
         return None, "no drawn line along a face"
@@ -164,20 +173,26 @@ def traced(t, lines: Lines, bodies, scale):
         la, lb = walls[i]
         mid = g.midpoint(la[at], lb[at])
         cut = lines.across(la, lb, mid, END_MM)
-        for body in bodies:                                   # up to a wall held, or into it: stop at its face
-            for k, p in enumerate(body):
-                q = body[(k + 1) % len(body)]
-                if g.angle_between_deg(la, (p, q)) > 30:
-                    pa, pb = meet(la, (p, q)), meet(lb, (p, q))
-                    if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(
-                            g.midpoint(pa, pb), mid) <= END_MM and (cut is None or g.point_in(
-                                g.midpoint(*cut), [body])):
-                        cut = (pa, pb)
-        if cut is None:
+        for body, *near in at_faces(la, lb, mid, bodies):     # up to a wall held, or into it: stop at its face
+            if cut is None or g.point_in(g.midpoint(*cut), [body]):
+                cut = tuple(near)
+        done = cut and tuple((c, f[1]) if at == 0 else (f[0], c) for f, c in zip((la, lb), cut, strict=True))
+        if done and min(map(g.length, done)) * scale / 1000 > JOIN_M:
+            walls[i] = done
+        else:                                                 # W1.336: nor is a wall shorter than the reach cut to nothing at its other end
             loose += 1
-        else:
-            walls[i] = tuple((c, f[1]) if at == 0 else (f[0], c) for f, c in zip((la, lb), cut, strict=True))
     return walls, "" if not loose else f"{loose} end(s) as traced: no line drawn across there"
+
+
+def at_faces(la, lb, mid, bodies):
+    """Where a wall's two faces, run on or cut short, meet a side of a held wall near `mid`, the middle of its end."""
+    for body in bodies:
+        for k, p in enumerate(body):
+            q = body[(k + 1) % len(body)]
+            if g.angle_between_deg(la, (p, q)) > 30:
+                pa, pb = meet(la, (p, q)), meet(lb, (p, q))
+                if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(g.midpoint(pa, pb), mid) <= END_MM:
+                    yield body, pa, pb
 
 
 def main(config: Path, run: Path) -> None:
@@ -251,24 +266,45 @@ def main(config: Path, run: Path) -> None:
     new_walls = {p.id for p in pieces}
     # W1.266: an outside wall drawn in layers, each found as a strip of its own, is one wall. As found: a layer is not cut by the layer beside it
     layers = layered(*([Strip(s["id"], tuple(map(up, a)), tuple(map(up, b))) for s, a, b, outside in strips if outside is side] for side in (True, False)))
+    as_found = {}                                             # W1.349: each strip by its faces on the paper: the cut below may run one of them far off, or leave none
     for s, a, b, outside in strips:
+        as_found[s["id"]] = tuple(map(up, a)), tuple(map(up, b))
         a, b = square_cut(a, b, [list(map(down, body_of(w))) for w in trial.walls.values()])
         strip = Strip(s["id"], tuple(map(up, a)), tuple(map(up, b)))
         how[strip.id] = ("found", (f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces on "
                          f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
         tried(trial, strip.face_a, strip.face_b, outside)
         (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted else alone).append(strip)
+    sheet, bent = read_door_sheet(Path(cfg["plan"])), []
     for t in trace["walls"]:
         now = settle(pieces, traces)
         measured, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)], found["scale"])
         if measured is None:
-            not_held.append({"id": t["id"], "what": "wall", "rule": "not measured", "message": note, "where": t["where"]})
+            bent.append((t, note))
             continue
         how[t["id"]] = ("traced", f"traced by the AI, both faces measured on drawn lines at 1:{found['scale']}"
                          + (f"; {note}" if note else ""), t["side"] == "outside", note)
         for n, wall in enumerate(measured, 1):                # a wall cut at a step: T3.1, T3.2
             strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
             (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside").accepted else alone).append(strip)
+    # W1.336: what no straight line gives may be a curved wall: two arcs round one centre, held as short straight walls
+    arcs = curved({t["id"]: rough(t) for t, _ in bent}, sheet.drawn, found["scale"])
+    outside_of = {t["id"]: t["side"] == "outside" for t, _ in bent}
+    solid = [list(map(down, body_of(w))) for w in (*pieces, *traces)]
+    for c in arcs:
+        ends = list(c.walls)
+        for n, at in ((0, 0), (-1, 1)):                       # an end just short of a held wall, or in it: at its face, as any trace's
+            (la, lb), mid = ends[n], g.midpoint(*(f[at] for f in ends[n]))
+            if near := min(at_faces(la, lb, mid, solid), key=lambda x: math.dist(g.midpoint(*x[1:]), mid), default=None):
+                ends[n] = tuple((p, f[1]) if at == 0 else (f[0], p) for f, p in zip((la, lb), near[1:], strict=True))
+        how[c.traces[0]] = ("traced", f"a curved wall traced by the AI ({', '.join(c.traces)}), both faces measured on drawn arcs at 1:{found['scale']}"
+                            ", held as short straight walls", any(outside_of[i] for i in c.traces), "")
+        walls_, moved = run_together([tuple(tuple(map(up, f)) for f in wall) for wall in ends],
+                                     {s.id: (s.face_a, s.face_b) for s in (*pieces, *traces) if not s.kept}, END_MM * k)
+        pieces, traces = ([replace(s, face_a=moved[s.id][0], face_b=moved[s.id][1]) if s.id in moved else s for s in x] for x in (pieces, traces))
+        traces += [Strip(f"{c.traces[0]}.{n}", *wall) for n, wall in enumerate(walls_, 1)]
+    not_held += [{"id": t["id"], "what": "wall", "rule": "not measured", "message": note, "where": t["where"]} for t, note in bent
+                 if not any(t["id"] in c.traces for c in arcs)]
     whole = join(layers, pieces, traces, lambda w: tried(deepcopy(empty), w.face_a, w.face_b, True).accepted)
     done, layers = whole.settled, whole.layers
     alone += [wall for wall, _ in whole.refused]
@@ -349,7 +385,7 @@ def main(config: Path, run: Path) -> None:
 
     # W1.249: a thin glass screen is an edge between two rooms, never a wall: it has no thickness here
     glass = json.loads((run / "glass.json").read_text()) if (run / "glass.json").exists() else []
-    closing += [ClosingLine(tuple(x["start"]), tuple(x["end"]), "other", x["id"]) for x in glass if x["what"] == "glass screen"]
+    screens = [ClosingLine(tuple(x["start"]), tuple(x["end"]), "other", x["id"]) for x in glass if x["what"] == "glass screen"]
     for x in glass:
         if x["what"] == "not sure":
             ask(f"{x['id']}, a line drawn from wall to wall across {x['space']}: is it a glass screen between two rooms?", x["id"])
@@ -373,8 +409,20 @@ def main(config: Path, run: Path) -> None:
     def says(r):
         who = read_in(r)[1]
         area = area_to_check(who)
-        return Printed(len(who), area[0] if area else None)
-    opened = open_lines(list(walls.values()), closing, piers, says)          # W1.244: a line cuts no room the sheet says is whole
+        return Printed(len(who), area[0] if area else None, any(g.point_in(p, r.points) for p in other))
+
+    def place(t):
+        return up(((t.box[0] + t.box[2]) / 2, (t.box[1] + t.box[3]) / 2))
+    other = [place(t) for _, t in (*printed.unsure, *printed.lone_areas)]
+    # W1.244, W1.336: a line of ours cuts no room the sheet says is whole, and none where nothing stands there
+    # W1.349: but it stays, and is asked about, where a wall was seen that is not held, or a door is drawn
+    drawn = sheet.lines(found["scale"])
+    leaves = swings(drawn)
+    as_read = {s.id: (s.face_a, s.face_b) for s in settled} | as_found        # before any end was moved
+    was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused if w.basis is not Basis.ASSUMED}, **{
+        t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}
+    unheld = walls_not_held(was_seen, list(walls.values()))
+    opened = open_lines(list(walls.values()), closing, piers, says, screens, Seen(unheld, leaves, END_MM * k))
     regions = opened.regions
     outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
     # W1.337: a text the AI cannot tell is the name, with a question, of a space that prints no other
@@ -397,6 +445,18 @@ def main(config: Path, run: Path) -> None:
                     "No area is sure: another side is open or assumed too, or a printed area disagrees"), *(f"RG{i + 1}" for i in s.sides))
         for i in s.marked:
             unproven.setdefault(i, q)
+    for i, r in enumerate(regions):                           # W1.336, W1.349: one space by its walls, where a line of ours stood
+        if stood := [s for s in opened.joined if g.point_in(g.midpoint(*s), r.points)]:
+            given = says(r).area                              # the sum, where every name in it has an area or a size
+            q = ask(f"RG{i + 1} ({', '.join(n.name for n in read_in(r)[1]) or 'no name'}), {r.area:.2f} m2, is held as one space: no wall is read "
+                    f"where a line of ours stood ({len(stood)} place(s)). " + (
+                        "Not every name in it prints an area, so none is compared" if given is None else
+                        f"The areas printed in it come to {given:g} m2, which {'agrees' if fits(r.area, given) else 'does not agree'}")
+                    + ". Is it one room?", f"RG{i + 1}")
+            unproven.setdefault(i, q)
+    for why, sides in {(x.why, x.sides): None for x in opened.kept}:
+        ids = [f"RG{i + 1}" for i in sides]
+        ask(f"{' and '.join(ids)}: no wall is held between them, but {why}. Is it open there, or do they stay two?", *ids)
     named = [len(read_in(r)[1]) > 0 for r in regions]
     for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
         if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
@@ -418,14 +478,23 @@ def main(config: Path, run: Path) -> None:
                 unproven.setdefault(i, q)
     # W1.265: a sign that a second space stands inside a room held under one name. A printed area that fits does not clear it: it says how
     # large the whole is, not that it is one room. No name, or two, is a question already
-    sheet = read_door_sheet(Path(cfg["plan"]))
-    drawn = sheet.lines(found["scale"])
-    second, asked = second_space.ask({f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)},
+    spaces = {f"RG{i + 1}": [[e.start for e in loop] for loop in r.loops] for i, r in enumerate(regions)}
+    second, asked = second_space.ask(spaces,
                                      {f"RG{i + 1}": [n.name for n in read_in(r)[1]] for i, r in enumerate(regions)},
-                                     [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, swings(drawn), sheet.ink(found["scale"]), ask)
+                                     [Host(w.id, w.face_a, w.face_b) for w in walls.values()], drawn, leaves, sheet.ink(found["scale"]), ask)
     for i in range(len(regions)):
         if f"RG{i + 1}" in asked:
             unproven.setdefault(i, asked[f"RG{i + 1}"])
+    # W1.336: a void inside a room: its floor is not all of the space. Not asked of a space that is the void itself
+    voids = []
+    for v in second_space.voids(spaces, [(t.text, place(t)) for t in texts], drawn):
+        r = regions[i := int(v.space[2:]) - 1]
+        called = [n.name for n in read_in(r)[1] if n.at not in doubtful]      # a text the AI cannot tell does not say that the space is a void
+        if all(second_space.VOID.fullmatch(n) for n in called) and (called or words["RG"].get(v.space, {}).get("is") == "void"):
+            continue
+        q = ask(f"{v.space} ({', '.join(called) or 'no name'}), {r.area:.2f} m2: {v.what}. Part of this space looks like a void: is there floor there?", v.space)
+        voids.append(vars(v))
+        unproven.setdefault(i, q)
     # W1.337: beside a room's name, a text that may be a second one: the AI cannot tell, or denies what code reads. As above, one room or two?
     beside = {i: also for i, r in enumerate(regions) if (mine := read_in(r)[0]) and (also := [
         n for n in (*printed.maybe, *printed.denied) if n.at not in {m.at for m in mine} and g.point_in(up(n.at), r.points)])}
@@ -442,6 +511,7 @@ def main(config: Path, run: Path) -> None:
     not_sure = ask_of("is this text its space's name? The AI cannot tell:", {
         i: mine[0].name for i, r in enumerate(regions) if (mine := read_in(r)[0]) and mine[0].at in doubtful and len(read_in(r)[1]) == 1})
     placed = {t for n in (*(read_in(regions[i])[0][0] for i in not_sure), *(n for also in beside.values() for n in also)) for t in n.lines}
+    placed |= {t for _, t in printed.unsure if second_space.VOID.search(t.text) and any(g.point_in(place(t), spaces[v["space"]]) for v in voids)}
     if left := [f"{i} {t.text}" for i, t in printed.unsure if t not in placed]:        # those asked about at their space are not asked again
         ask("which of these printed texts is a room's name? " + "; ".join(left), st)
     not_its = ask_of("the sheet prints an area here that is not this space's own: whose is it, or is a wall here none?", {
@@ -527,7 +597,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second],
+           "open_stretches_gone": opened.gone, "joined_not_proven": opened.joined, "seen_with_no_length": [i for i, f in was_seen.items() if no_length(f)], "open_kept_by_a_sign": [{"line": x.line.id, "between": [f"RG{i + 1}" for i in x.sides], "why": x.why} for x in opened.kept], "curved": [vars(c) for c in arcs], "said_closed_still_open": still_open, "glass": glass, "second_space": [vars(s) for s in second], "voids": voids,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

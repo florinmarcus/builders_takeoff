@@ -15,6 +15,7 @@ from bim.joblist.doubts import (
     DOORWAY,
     PERIMETER,
     ROOM,
+    STAIRCASE,
     Doubt,
     text,
 )
@@ -30,6 +31,7 @@ from bim.joblist.lines import (
     total_of,
 )
 from bim.joblist.questions import DONT_KNOW, bare
+from bim.joblist.stairs_apart import as_second, said_already
 
 SAME = 0.02                               # of the first reading's quantity
 LEAST = {"m2": 0.05, "m": 0.05}           # and at least this much: 10 mm, as far as two walls may be off and still meet, on each side of a space (questions.md)
@@ -189,9 +191,10 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     """The first reading's lines with all that speaks against them in the second; the rows compared; the second's lines the first lacks. `put`: the answer on
     a doubt, and whether it chose the second reading's number; `name`: a room's lasting name;
     `doorways`: what `doorways_apart` found.
-    Doors and windows get no doubt here for being apart: `doors_apart` and `openings.windows_apart` have put it on each before."""
+    Doors, windows and staircases get no doubt here for being apart: `doors_apart`, `openings.windows_apart` and `stairs_apart` have put it on each before.
+    A staircase is met by its place (`as_second`), never by its line's words."""
     ours, theirs = _sizes(keyed(one)), _sizes(keyed(two, lambda r: rooms.get(r, f"other {r}")))
-    rows = [Row(x, theirs.get(k[:3]), ours[k[:3]], (doorways or {}).get(x.storey) if x.item == DOORWAY else None) for k, x in keyed(one).items()]
+    rows = [Row(x, as_second(x, two, rooms), x) if x.item == STAIRCASE else Row(x, theirs.get(k[:3]), ours[k[:3]], (doorways or {}).get(x.storey) if x.item == DOORWAY else None) for k, x in keyed(one).items()]
     on: dict[tuple, list[Doubt]] = {r.line.key: [] for r in rows}
     took: dict[tuple, float] = {}                             # the second reading's number, by an answer
     decided: list[Row] = []
@@ -199,7 +202,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     for r in sorted(rows, key=lambda r: r.line.what == TOTAL):        # a total last: what an answer decided in its rooms is no difference of its own
         x, where = r.line, name(r.line.room) if r.line.room else f"{r.line.item}, {r.line.what}"
         d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
-            x.item not in (*DOORS, WINDOW) and (not r.agrees or r.slight)) else (None, False)
+            x.item not in (*DOORS, WINDOW, STAIRCASE) and (not r.agrees or r.slight)) else (None, False)
         if d and (not r.slight or d.answer not in ("", DONT_KNOW.words)) and not (x.what == TOTAL and _rest_agrees(r, decided)):       # a slight one is not asked about; an answer to it holds
             if second and (r.other is None or x.what == TOTAL):
                 d = replace(d, settled=False)                 # no one number to take
@@ -210,7 +213,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
             differ.append((r, d))
             on[x.key].append(d)
         on[x.key] += [put(d)[0] if d.kind == "second" and not d.of else d for d in _weaker(r, rooms, where)]
-    extra = [x for k, x in theirs.items() if k not in ours]
+    extra = [x for k, x in theirs.items() if k not in ours and x.item != STAIRCASE]
     for x in (x for x in extra if x.what != TOTAL and x.item not in ONE_BY_ONE):
         d = put(Doubt("only_second", x.storey, only_second(x), place=f"only_second|{x.storey}|{x.item}, {name(x.room) if x.room else x.what}"))[0]
         for t in total_of(one, x.storey, x.item) if x.item in ROOM else [y for y in one if (y.storey, y.item) == (x.storey, x.item)]:
@@ -246,6 +249,8 @@ def _weaker(r: Row, pairs: dict[str, str], where: str) -> list[Doubt]:
     about, own = (r.line.room,) if r.line.room else (), []
     for d in r.other.own if r.line.what == TOTAL else r.other.doubts:
         doors = {pairs[i] for i in d.about if i in pairs and i in r.other.elements} if r.line.item in ONE_BY_ONE else ()
+        if r.line.item == STAIRCASE and said_already(d, said):
+            continue
         if not d.about_item(r.line.item) or (doors and not doors & set(r.line.elements)) or (d.place in places and (d.settled or bare(d) in had)):
             continue
         if bare(d) in had:                               # the same words of another place: the line says them once, and the place is asked about too

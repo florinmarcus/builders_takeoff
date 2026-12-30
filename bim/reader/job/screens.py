@@ -11,9 +11,8 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
 from bim.bimmodel.regions import Region
 from bim.reader.job.ends import SLIT_M
-from bim.reader.job.open_lines import across
+from bim.reader.job.open_lines import DOORS_M, across
 
-DOORS_M = 2.0                 # a hole in the line no wider than this: two door leaves of 1 m, open
 THIN_M = 0.15                 # lines this near each other are the faces of one frame
 FRAME_M = 0.2                 # a band of lines wider than this is no thin frame: a floor pattern, a hatch
 SPACE_M = 0.3                 # a line nearer than this to the wall beside it, all along, cuts off no space
