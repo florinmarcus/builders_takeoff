@@ -447,6 +447,15 @@ def test_a_side_is_known_when_every_room_along_it_has_the_one_height(seen, m2):
     assert areas(one(tee(), seen=seen)).get((li.WALL_GROSS, BAND)) == (m2 and pytest.approx(m2))
 
 
+def test_a_wall_that_waits_with_a_height_beside_a_part_of_it_is_told_so():
+    # P runs past South, 2.4 m, and North, nothing read; East has none either
+    held = one(tee(), seen=[high(2.4, "South")])
+    why, = (x.why for x in needs.left_out(held) if x.name == "Inside walls that wait for a height, area")
+    for said in (why, whole(held, "wall_wait")[0].text):
+        assert "no " in said and "or only for a part of what stands there" in said
+    assert "6.000 m" in why
+
+
 def test_the_question_on_one_side_is_settled_by_yes_only_when_no_other_is_open():
     seen = [high(2.4, "Kitchen", "Utility")]
     first = run(read(doors=DOOR, seen=seen))

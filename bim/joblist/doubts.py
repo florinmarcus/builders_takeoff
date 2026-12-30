@@ -74,7 +74,7 @@ KINDS = {
     "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
-    "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those beside a flat ceiling with a height read are taken to it. The others wait, with no area: we have no flat ceiling height to go by for them, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
+    "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those with a flat ceiling height to go by are taken to it. The others wait, with no area: no such height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "wall_side": K("We read a height on one side of these inside walls only, and take them up to that ceiling: {}. Do they stop there?", AREAS, who=ESTIMATOR),
     "wall_two": K("These inside walls stand beside ceilings of two heights, or beside a slope. We take each up to the highest flat ceiling beside it, so it is at least this high: {}. Where do they stop?", AREAS, who=ESTIMATOR),
     "wall_door": K("A door is printed in these inside walls that is taller than the ceiling beside it: {}. Which is right?", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),

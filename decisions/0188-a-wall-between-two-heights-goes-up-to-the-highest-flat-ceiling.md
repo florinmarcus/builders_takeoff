@@ -23,7 +23,8 @@ both ceilings, one stops lower (not sure), two cannot be told, and none is seen 
 3. The line says "at least this high". One question a storey gives each group of walls with the heights beside it: at the highest flat ceiling, above it, or at the lower one. The first settles it. The other two are written down and the line
    stays a question, since an answer holds no number.
 4. The linings stay at each room's own ceiling.
-5. A height given for a room that slopes is no flat ceiling. A wall with only slopes beside it, with nothing read, or with no listed room beside it, waits as before.
+5. A height given for a room that slopes is no flat ceiling. A wall with only slopes beside it, or with nothing read, waits as before. So does one with a height for only a part of what stands beside it, and no other
+   height or slope there. A wall with no listed room beside it still goes by all the rooms of its storey, and waits where those have two heights or a slope.
 6. A taller door printed in it lifts it further ([ADR 0177](0177-a-printed-door-wins-over-an-assumed-wall-height.md)).
 
 ## Not chosen
