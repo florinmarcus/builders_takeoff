@@ -1,0 +1,110 @@
+"""A page's drawn lines, true curves among them, its words, and where ink is seen on it, for the inside doors (design:
+architecture/design/bim-reader-job.md, "Inside doors"). `sheet_vectors.read_vectors` leaves curves out; here each is cut into short pieces, so a
+swing drawn either way is found the same. Whether a wall is drawn across a doorway is read off the page as a person sees it: a file may hold a
+wall right through, clipped or painted over.
+"""
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+
+from bim.bimmodel.elements import Line, Pt
+from bim.reader.job.door_schedule import Word
+from bim.reader.job.doors import FACE_M, Ink
+
+MM = 25.4 / 72
+CUTS = 10                     # pieces of one curve
+DOT_MM = 0.02
+THIN_MM = 0.8                 # a filled bar this thin is a line
+PX_MM = 10                    # pixels in a mm of paper
+DARK = 140                    # of 255: a pixel this dark is ink; a room's colour is lighter
+
+
+@dataclass(frozen=True)
+class DoorSheet:
+    """Paper mm on the page as displayed, y down."""
+    drawn: tuple[Line, ...]
+    rules: tuple[Line, ...]               # the straight ones, thin bars down their middle: a table's rules
+    words: tuple[Word, ...]
+    pixels: np.ndarray                    # grey, PX_MM to the mm
+
+    def lines(self, scale: float) -> list[Line]:
+        """The drawn lines in metres at 1:`scale`, y up."""
+        k = scale / 1000
+        return [((a[0] * k, -a[1] * k), (b[0] * k, -b[1] * k)) for a, b in self.drawn]
+
+    def ink(self, scale: float) -> Ink:
+        """Whether anything dark is seen at a place (metres, y up), or as near to it as a face may be off."""
+        k = scale / 1000
+        r = max(1, round(FACE_M / k * PX_MM))
+
+        def seen(p: Pt) -> bool:
+            x, y = round(p[0] / k * PX_MM), round(-p[1] / k * PX_MM)
+            here = self.pixels[max(0, y - r):max(0, y + r + 1), max(0, x - r):max(0, x + r + 1)]
+            return bool(here.size) and int(here.min()) < DARK
+        return seen
+
+
+def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
+    """Needs PyMuPDF (`uv sync --group bim`)."""
+    import pymupdf
+
+    pg = pymupdf.open(pdf)[page]
+    turn = pg.rotation_matrix
+
+    def show(p) -> Pt:
+        q = pymupdf.Point(p) * turn
+        return q.x * MM, q.y * MM
+    drawn: list[Line] = []
+    rules: list[Line] = []
+    for path in pg.get_drawings():
+        for item in path["items"]:
+            if item[0] == "l":
+                drawn.append((show(item[1]), show(item[2])))
+                rules.append(drawn[-1])
+            elif item[0] == "c":
+                ps = _cut([show(p) for p in item[1:5]])
+                drawn += zip(ps, ps[1:], strict=False)
+            elif item[0] in ("re", "qu"):
+                q = item[1].quad if item[0] == "re" else item[1]
+                ps = [show(p) for p in (q.ul, q.ur, q.lr, q.ll)]
+                sides = list(zip(ps, ps[1:] + ps[:1], strict=True))
+                drawn += sides
+                rules += _middle(ps) or sides
+    words = []
+    for w in pg.get_text("words"):
+        (x0, y0), (x1, y1) = show(w[:2]), show(w[2:4])
+        words.append((w[4], (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))))
+    pm = pg.get_pixmap(matrix=pymupdf.Matrix(PX_MM * MM, PX_MM * MM), colorspace=pymupdf.csGRAY, alpha=False)
+    pixels = np.frombuffer(pm.samples, np.uint8).reshape(pm.height, pm.stride)[:, :pm.width]
+    return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels)
+
+
+def _long(s: Line) -> bool:
+    return max(abs(s[0][0] - s[1][0]), abs(s[0][1] - s[1][1])) > DOT_MM
+
+
+def _cut(p: Sequence[Pt]) -> list[Pt]:
+    out = []
+    for i in range(CUTS + 1):
+        t = i / CUTS
+        w = ((1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3)
+        out.append((sum(a * q[0] for a, q in zip(w, p, strict=True)), sum(a * q[1] for a, q in zip(w, p, strict=True))))
+    return out
+
+
+def _middle(ps: Sequence[Pt]) -> list[Line]:
+    """The line down the middle of a thin upright or level bar."""
+    x = [min(p[0] for p in ps), max(p[0] for p in ps)]
+    y = [min(p[1] for p in ps), max(p[1] for p in ps)]
+    if x[1] - x[0] <= THIN_MM < y[1] - y[0]:
+        return [((sum(x) / 2, y[0]), (sum(x) / 2, y[1]))]
+    if y[1] - y[0] <= THIN_MM < x[1] - x[0]:
+        return [((x[0], sum(y) / 2), (x[1], sum(y) / 2))]
+    return []
+
+
+__all__ = ["DoorSheet", "read_door_sheet"]
