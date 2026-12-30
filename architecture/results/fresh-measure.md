@@ -117,3 +117,15 @@ Counted by the tester session from its saved files; no new run. 13 houses, 241 n
 - **15 is the least it can be, not a rate.** Nobody looked at each of the 84, 45 or 26, so some may be the reference's fault.
 - The three rows are not one series: the first is the reader's rooms, the others the list.
 - Not counted: unnamed spaces, faults under 5% of a room, and walls, windows, doors and ceilings, where not every difference was laid beside the drawing.
+
+<a id="floor-area-30-dec"></a>
+## Floor area of the list, main beside the joined version (30 Dec 2026)
+
+By the tester, against our own blind measure, on the same 13 known houses. Known houses only: no claim about new ones ([the blind test](blind-test.md) is that).
+
+| The list | Net | Gross |
+|---|---|---|
+| `main` at 2502a614 | -3.2% | 10.5% |
+| the joined version, W1.431 at a37a5de1, on an older `main` | +0.8% | 4.7% |
+
+W1.452 brings the joined version to today's `main` and is scored again there; this row does not stand for that tree.
