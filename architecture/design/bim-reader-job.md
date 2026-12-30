@@ -993,7 +993,7 @@ flowchart TD
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
 - **A printed area that cannot be the space's (W1.337)** is not used as its area: one over **twice** the space (`PRINT_MOST`), since then more than half of what it
   measures lies somewhere else; or one that does not fit its space (5%) and fits all the floor's spaces together. The space is held as measured, assumed, with a question that gives both.
-- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. It is the floor's number, but only as assumed, with a question that says it is larger than the space
+- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. The floor's number is still our outline, assumed, with a question that gives both
   ([floor area](bim-model-inside.md#the-quantities)).
 - **The label of a home or a storey** names no room. The homes' areas are added up and compared with all the floor's spaces; more than 5% apart is one question, since a home may have more than one floor.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
@@ -1383,6 +1383,7 @@ flowchart LR
 
 - **The curve** (`doors.py`). Short lines joined end to end, all turning one way, on one circle 0.35 to 1.4 m in radius and open 50 to 200 degrees. A true curve is cut into short pieces first
   (`door_sheet.py`), so both are found alike. A part hidden by another leaf is bridged, up to 0.15 m.
+- **Looked up by place (W1.387).** The pieces that carry a curve on are looked for in the squares of 0.1 m its circle passes through, not among every line of the sheet; the dashes that carry on from a dash are worked out once. This changes the time only, never what is found.
 - **A curve drawn dashed (W1.260).** The dashes are joined first; then every test above applies, as for a whole curve.
   - A dash is a piece, or a few joined end to end, 6 to 300 mm long, free at both ends: no other line ends there.
   - The next dash is the nearest one ahead, within 0.15 m, in line with the last and on the circle of those before it. So a line that crosses, or a second swing, does not lead it astray.
