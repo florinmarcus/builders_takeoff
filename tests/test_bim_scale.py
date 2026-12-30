@@ -523,6 +523,13 @@ def test_the_first_step_reads_the_plans_own_scale_among_several(tmp_path):
     assert json.loads(found.read_text())["scale"] == 50
 
 
+def test_the_first_step_writes_down_where_it_looked_and_keeps_the_persons_box_for_the_rest(tmp_path):
+    done, found = find(tmp_path, far_off(), plan_box_mm=list(WALLS))
+    assert done.returncode == 0, done.stderr
+    got = json.loads(found.read_text())
+    assert got["scale"] == 100 and got["scale_looked_mm"][1] < 76 and all("8301" not in str(t) for t in got["texts"])
+
+
 def test_the_first_step_stops_before_anything_is_measured(tmp_path):
     done, found = find(tmp_path, Sheet().house(60, 70, 50, dims=50).words(360, 40, "Location plan, scale 1:1250"))
     assert done.returncode != 0 and not found.exists()
@@ -709,3 +716,86 @@ def test_arrows_that_are_not_at_both_ends_of_the_line_do_not_take_its_ticks_away
         pts = [(tip, 74), (tip + 2, 73.65), (tip + 2, 74.35), (tip, 74)]
         sheet.page.draw_polyline([tuple(v * sheet.mm for v in p) for p in pts], color=(0, 0, 0), fill=(0, 0, 0), width=0)
     assert scale_on(sheet, tmp_path).scale == 100
+
+
+def far_off(sheet=None, x=60, up=True):
+    """A plan whose two lengths stand 24 mm off its walls, on a sheet that prints several scales. Its walls are in WALLS."""
+    sheet = (sheet or Sheet().words(360, 260, "1:50").words(360, 270, "1:100").words(360, 280, "1:1250")).house(x, 100, 100).chain(x, 76, [(83.01, "8301")])
+    for e in (x, x + 83.01):
+        sheet.line((e, 78), (e, 98))                                                           # the thin lines from the walls out to the length
+    if up:
+        upright(sheet, x - 24, 100, 86, "8600")
+        for y in (100, 186):
+            sheet.line((x - 22, y), (x - 2, y))
+    return sheet
+
+
+WALLS = (62, 102, 182, 184)
+
+
+def test_the_scale_is_looked_for_as_far_as_the_drawing_reaches(tmp_path):
+    got = scale_on(far_off(), tmp_path, WALLS)
+    assert (got.scale, got.known) == (100, "checked") and "2 printed dimensions alone" in got.how, got.how
+    assert got.looked[0] < 40 and got.looked[1] < 76 and got.looked[2] >= 182 and got.looked[3] >= 184           # what was looked at, for a person to see
+
+
+def test_a_box_whose_own_lines_prove_its_scale_is_not_made_larger(tmp_path):
+    got = scale_on(Sheet().house(60, 70, 50, dims=50).words(360, 280, "1:50 @ A3"), tmp_path)
+    assert got.known == "checked" and got.looked == BOX
+
+
+def test_a_neighbour_with_white_between_stays_out(tmp_path):
+    sheet = far_off(up=False).house(230, 100, 100).chain(230, 76, [(60.0, "3000"), (84.0, "4200")])               # the next one's lengths say 1:50
+    got = scale_on(sheet, tmp_path, WALLS)
+    assert got.scale is None and got.looked[2] < 228, (got.how, got.looked)
+
+
+def test_a_title_that_stands_apart_is_the_drawings_own(tmp_path):
+    sheet = Sheet().words(300, 260, "Location plan 1:1250").house(60, 80, 100).words(62, 193, "Ground floor plan 1:100", 9)
+    assert scale_on(sheet, tmp_path, (62, 82, 182, 160)).scale == 100
+
+
+@pytest.mark.parametrize("second", [
+    lambda s: s.house(60, 80, 100).words(70, 252, "Section A-A 1:50", 9),
+    lambda s: s.house(60, 80, 100, dims=100).chain(60, 192, [(47, "2350"), (56, "2800"), (21, "1050")])])
+def test_an_extent_that_holds_drawings_of_two_scales_asks(tmp_path, second):
+    sheet = second(Sheet().words(360, 260, "1:50").words(360, 270, "1:100").words(62, 180, "Ground floor plan 1:100", 9))
+    sheet.line((58, 72), (58, 250))                                                            # one line runs down past both
+    got = scale_on(sheet.house(60, 200, 200), tmp_path, (75, 95, 170, 230))
+    assert got.scale is None and "two scales" in got.how, got.how
+
+
+def test_the_question_of_two_scales_ends_with_a_persons_answer(tmp_path):
+    def sheet():
+        two = Sheet().words(360, 260, "1:50").words(360, 270, "1:100").house(60, 80, 100).words(62, 180, "Ground floor plan 1:100", 9)
+        two.line((58, 72), (58, 250))
+        return two.house(60, 200, 200).words(70, 252, "Section A-A 1:50", 9)
+    assert scale_on(sheet(), tmp_path, (75, 95, 170, 230)).scale is None
+    assert scale_on(sheet(), tmp_path, (75, 95, 170, 230), told=100).scale == 100
+    assert scale_on(sheet(), tmp_path, (75, 95, 170, 230), pick="S3").scale is not None
+
+
+def test_a_box_drawn_round_two_drawings_of_two_scales_asks_though_one_has_more_lengths(tmp_path):
+    sheet = Sheet().words(360, 260, "1:50").words(360, 270, "1:100").house(60, 80, 100, dims=100).chain(200, 74, [(47, "2350"), (56, "2800")])
+    got = scale_on(sheet, tmp_path)
+    assert got.scale is None and "two scales" in got.how, got.how
+
+
+def test_short_numbers_that_fit_another_scale_by_chance_are_no_second_drawing(tmp_path):
+    sheet = Sheet().words(360, 260, "1:50").words(360, 270, "1:100").house(60, 80, 100).words(62, 180, "Ground floor plan 1:100", 9)
+    sheet.chain(70, 74, [(23.5, "2350"), (28.0, "2800")]).chain(130, 74, [(3.0, "150"), (3.4, "170"), (3.8, "190")])
+    sheet.line((58, 72), (58, 170))
+    assert scale_on(sheet, tmp_path, (75, 115, 170, 160)).scale == 100
+
+
+def test_a_box_drawn_inside_a_drawing_does_not_hide_its_size_from_a_far_off_bar(tmp_path):
+    sheet = Sheet().house(60, 40, 100).bar(330, 270, 200, 10).words(330, 280, "1:200 @ A3")                       # 8.6 m high and drawn at 1:100; with its gable 11 m
+    sheet.line((60, 40), (122, 16), (184, 40))
+    assert scale_on(sheet, tmp_path, (64, 44, 180, 122), kind="elevation").scale is None
+
+
+def test_the_groups_on_a_page_leave_its_frame_out(tmp_path):
+    from bim.reader.job.extent import groups
+    sheet = Sheet().house(60, 80, 100)
+    sheet.line((5, 5), (415, 5), (415, 292), (5, 292), (5, 5))
+    assert [tuple(round(v) for v in g) for g in groups(sheet.save(tmp_path / "s.pdf"), 0)] == [(60, 80, 184, 166)] or groups(tmp_path / "s.pdf", 0)[0][2] < 190
