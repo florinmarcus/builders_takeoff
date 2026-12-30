@@ -1316,6 +1316,8 @@ flowchart LR
     rows -- "a row on none of the<br/>plans read" --> job["one question of the job,<br/>every row by name"]
 ```
 
+- **The pictures** (`tiles` in `proto/w1232/find.py`): the plan in overlapping parts, our marks and ids drawn on it. Here and in every step of a reading it is the PDF's first page; [the look behind the outside walls](roof-space.md#what-the-ai-is-shown-and-asked)
+  names the storey's own page, for there a floor may stand on a later page of its PDF (W1.408).
 - **The place** (`openings.py`). Lines within 30 degrees of square across the wall, and within 60 mm of each other along it, are taken together; when they cover half its thickness or more they are a jamb. A line that runs on past both faces is a grid or
   dimension line, and none. Each stretch between two jambs, 0.25 m or longer, is a place K, the solid ones too: the AI says which are wall. Two openings are parted by wall: places of one kind with less than 0.25 m between them are taken together, for such a sliver is no place and nobody says what it is. Two walls that lie over each other give one place, not two.
 - **A thin pier, or a door's leaves?** (W1.325, `apart`.) The tags tell: when every part between two slivers has a tag of its own beside it, the slivers are piers and each part is an opening, also when the tags are the same (a type). Three windows with 150 mm piers are three;

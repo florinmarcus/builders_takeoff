@@ -7,6 +7,8 @@ network, no AI.
 from bim.bimmodel.bimmodel import BimModel
 from bim.bimmodel.elements import (
     Accepted,
+    Backing,
+    BackingIn,
     Basis,
     CeilingHole,
     CeilingHoleIn,
@@ -35,5 +37,5 @@ from bim.bimmodel.elements import (
 )
 from bim.bimmodel.roof_elements import Roof, RoofIn, RoofPart, RoofPartIn, RoofSide
 
-__all__ = ["Accepted", "Basis", "BimModel", "CeilingHole", "CeilingHoleIn", "DimensionString", "Edge", "Hole", "HoleIn", "LeafSize", "LoneDoor", "LoneDoorIn", "Opening", "OpeningIn", "Question", "Refused",
+__all__ = ["Accepted", "Backing", "BackingIn", "Basis", "BimModel", "CeilingHole", "CeilingHoleIn", "DimensionString", "Edge", "Hole", "HoleIn", "LeafSize", "LoneDoor", "LoneDoorIn", "Opening", "OpeningIn", "Question", "Refused",
            "Roof", "RoofIn", "RoofPart", "RoofPartIn", "RoofSide", "Room", "RoomIn", "Source", "StoreyIn", "Told", "Under", "Value", "Wall", "WallIn", "WallType", "WallTypeIn"]

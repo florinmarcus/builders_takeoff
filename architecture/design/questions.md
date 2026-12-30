@@ -28,7 +28,7 @@ One column of the table of doubts, `doubts.KINDS`:
 | `who` | What it is | Examples |
 |---|---|---|
 | `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, or at the one ceiling read beside them (W1.364), where those beside two heights or a slope stop (W1.399), which is right where a door is printed taller than that (W1.380), skirting beside a hole |
-| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, the roof space behind some side walls of a floor (W1.400), a drop or slope seen in a ceiling whose height is printed (W1.366), two readings apart |
+| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, the roof space behind some side walls of a floor (W1.400) or behind one stretch (W1.408), a drop or slope seen in a ceiling whose height is printed (W1.366), two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
 A "do not scale" note is no question: [we always measure](measuring.md#do-not-scale). An answer once given to that old question is read, said to be needless, and changes nothing (`house.given`, W1.334).
@@ -136,7 +136,7 @@ reads it in the same words (`THEN`):
 | `drops` | the door or open way goes from both readings: count and skirting are worked out again. A door with no wall held (W1.377) goes from the count alone |
 | `other` | the second reading's number is taken, for each line of that room |
 | `shorter` | the length beside the hole comes off the skirting |
-| `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
+| `less` | the walls named come off the outside length, where it is a sum of walls. Off a length measured round the ring, along the middle or round the outside, and on a storey where what is behind a wall was looked at, nothing comes off: the answer is written down and the line stays in doubt (W1.444). An inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
