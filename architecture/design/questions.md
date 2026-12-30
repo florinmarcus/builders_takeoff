@@ -28,7 +28,7 @@ One column of the table of doubts, `doubts.KINDS`:
 | `who` | What it is | Examples |
 |---|---|---|
 | `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, or at the one ceiling read beside them (W1.364), where those beside two heights or a slope stop (W1.399), which is right where a door is printed taller than that (W1.380), or a door or a window taller than its outside wall (W1.406), skirting beside a hole |
-| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, a drop or slope seen in a ceiling whose height is printed (W1.366), two readings apart |
+| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, the roof space behind some side walls of a floor (W1.400), a drop or slope seen in a ceiling whose height is printed (W1.366), two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
 A "do not scale" note is no question: [we always measure](measuring.md#do-not-scale). An answer once given to that old question is read, said to be needless, and changes nothing (`house.given`, W1.334).
@@ -40,6 +40,8 @@ What is ours is never asked. It stands on the "not measured" page. Which kinds o
 A kind of doubt is one question; its **places** (`Spot`) are the parts of the plan it is about. Each place takes its own answer, or one answer serves
 all. A total that is off by its rooms alone is asked about at the rooms.
 What a door schedule leaves in doubt on many doors (W1.316) is one place a storey, showing all of them, and is named by its cause, not by its doors: it stays the same place when a door goes.
+
+**A room we could not hold** (`room_lost`, W1.417, [why it happens](quantities.md#a-lost-wall)) is asked about by its name, or as a space with no name, with its m2 as read where the reading saved it. The m2 is no part of the place's name (`questions.SIZE`): two readings that differ only in it ask once. "No, it is none" settles, and the "not measured" page names it no more; "yes, it is a room" is written down and adds none yet, so there it stays.
 
 <a id="one-thing"></a>
 **An answer that takes something off takes off one thing** (W1.388, [ADR 0183](../../decisions/0183-an-answer-that-takes-something-off-takes-off-one-thing.md)). A door, a wall or a room is itself, whatever tag it prints and whatever cause it shares.

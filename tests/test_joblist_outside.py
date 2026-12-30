@@ -14,6 +14,7 @@ from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
 from tests import joblist_house as d
+from tests import test_joblist_roof_space as roof
 from tests import test_outer_face as face
 from tests.test_joblist_answers import read, run
 from tests.test_joblist_doubts import F, G, house, one, random_storey
@@ -378,3 +379,14 @@ def test_a_height_from_floor_to_floor_on_the_top_storey_changes_nothing_and_does
     bare, up = top(), top(eye.Rise(2.7, SECTION))
     assert [(x.key, x.quantity) for x in li.lines(up)] == [(x.key, x.quantity) for x in li.lines(bare)]
     assert "No storey stands over them" in next(x.text for x in up.doubts if x.kind == "outside_top")
+
+
+def test_a_floor_that_may_stand_in_the_roof_has_its_outside_areas_in_doubt_and_no_number_moves():
+    """W1.400 asks about the walls of such a floor; an area that may be no outside wall is in doubt with the length."""
+    seen = [ceiling(2.4)]
+    held = roof.h.hold(roof.readings(roof.floor(1.5, 1.5, 6.5, 4.5), seen=seen))
+    doubt, = of(held, roof.KIND, F)
+    lines = [x for x in li.lines(held) if x.storey == F and x.item in OUTSIDE]
+    assert {x.item for x in lines} == set(OUTSIDE) and all(doubt in x.doubts and not x.clear for x in lines)
+    assert [x.quantity for x in lines if x.item == li.OUTSIDE_GROSS] == [pytest.approx(2 * (5.6 + 3.6) * 2.4)]
+    assert not any(doubt in x.doubts for x in li.lines(held) if x.storey == G)

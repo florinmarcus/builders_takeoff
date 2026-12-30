@@ -1,0 +1,82 @@
+{
+  "tree": "166b9c00fab6e2723984f90320d0dc3dd4e70a42",
+  "head": "d0c9842254a2ae922e7cf9c4d5d6cf7d9099abe4",
+  "base": "52e3456a6173a3d34eb8b77e6c755e68c902f19b",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T04:47:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.417.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/needs.py",
+      "problem": "A lost room is still named under \"not measured\" after the estimator answers \"No, it is none\". `left_out` lists every entry of `h.lost_rooms` and never looks at the matching `room_lost` doubt. That answer settles the doubt (`answers._settle`, `told(..., True)`; questions.md says \"'No, it is none' settles\"), yet the draft, built from `left_out(w.both[0])`, still shows \"Room: ...\" as a room that was not measured. This also applies to the nameless space that \"may be outside the house\". No test answers the question.",
+      "fix": "In `left_out`, skip a `lost_rooms` entry when the `room_lost` doubt with the same (storey, text) is settled by the \"nothing\" answer. Keep it when unanswered or answered \"Yes, it is a room\". Add a test in tests/test_joblist_lost_rooms.py that runs `an.work` with each answer and asserts the \"Room: ...\" row is gone after \"No\" and still there after \"Yes\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/regions.py",
+        "bim/joblist/held.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/no_wall.py",
+        "bim/joblist/questions.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_lost_rooms.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/needs.py",
+          "problem": "A lost room is still named under \"not measured\" after the estimator answers \"No, it is none\". `left_out` lists every entry of `h.lost_rooms` and never looks at the matching `room_lost` doubt. That answer settles the doubt (`answers._settle`, `told(..., True)`; questions.md says \"'No, it is none' settles\"), yet the draft, built from `left_out(w.both[0])`, still shows \"Room: ...\" as a room that was not measured. This also applies to the nameless space that \"may be outside the house\". No test answers the question.",
+          "fix": "In `left_out`, skip a `lost_rooms` entry when the `room_lost` doubt with the same (storey, text) is settled by the \"nothing\" answer. Keep it when unanswered or answered \"Yes, it is a room\". Add a test in tests/test_joblist_lost_rooms.py that runs `an.work` with each answer and asserts the \"Room: ...\" row is gone after \"No\" and still there after \"Yes\"."
+        }
+      ],
+      "seconds": 51.1,
+      "tokens": {
+        "input": 670476,
+        "output": 7230
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0197-a-room-outlives-a-wall-that-is-not-held.md",
+        "requirements/briefs/W1.417.md",
+        "requirements/briefs/W1.425.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 241994,
+        "output": 4569
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 82.9,
+  "tokens": {
+    "input": 912470,
+    "output": 11799
+  }
+}
