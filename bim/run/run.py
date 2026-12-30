@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -21,9 +21,11 @@ from bim.run import gates, listing, money, work
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
 from bim.run.listing import Storey
+from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
 AT_ONCE = 2                               # floors read at the same time
+STATUS, RUN, READING = "status.jsonl", "run", "reading"
 ONCE = "Each floor was read once. No second reading was laid beside it, so nothing here says that two readings agree."
 
 
@@ -41,7 +43,7 @@ class Steps(Protocol):
     def pages(self) -> Sequence[Page]: ...
     def show_pages(self, to: Path) -> None: ...
     def key(self, f: Floor) -> str: ...                       # all a reading stands on
-    def read(self, f: Floor, at: Path) -> Read: ...           # goes on where it stopped; what is done is not done again
+    def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read: ...              # goes on where it stopped; what is done is not done again. `tell(step, state)`: for each step it does
     def reading(self, f: Floor, at: Path) -> Reading: ...
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None: ...
     def show_doubt(self, x: money.Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None: ...      # its places numbered, in their order
@@ -63,17 +65,28 @@ class Done:
     notes: tuple[str, ...]
 
 
-def go(steps: Steps, home: Path, no_answer: bool = False) -> Stop | Done:
+def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None = None) -> Stop | Done:
     """From where it stands to the next question, or to the draft. `no_answer`: gates 2 and 3 are not waited for, and the draft says so."""
-    clock = Clock(home / "clock.json")
+    clock, status = Clock(home / "clock.json"), status or Status(home / STATUS)
+    status.tell(RUN, STARTED)
     try:
         _aside(home)
-        return _go(steps, home, no_answer, clock)
+        got = _go(steps, home, no_answer, clock, status)
+    except BaseException as e:                                # stopped by hand too
+        status.tell(RUN, FAILED, why=str(e) or type(e).__name__)
+        raise
     finally:
         clock.save()
+    if isinstance(got, Stop):
+        for folder in got.folders:
+            floor = json.loads((folder / gates.QUESTION).read_text()).get("floor", "")
+            status.tell(GATES[got.gate - 1], WAITING, floor, at=folder.relative_to(home).as_posix())
+    else:
+        status.tell("draft", DONE, at=got.path.relative_to(home).as_posix())
+    return got
 
 
-def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock) -> Stop | Done:
+def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status) -> Stop | Done:
     pages = steps.pages()
     if not pages:
         raise Refused("there is no PDF page in the folder")
@@ -87,8 +100,8 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock) -> Stop | Done:
     clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
 
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
-        list(pool.map(lambda f: steps.read(f, _at(home, f, steps.key(f))), floors))
-    looked = [_floor(steps, home, f, clock) for f in floors]
+        list(pool.map(lambda f: _read(steps, home, f, steps.key(f), status), floors))
+    looked = [_floor(steps, home, f, clock, status) for f in floors]
     if (wait := tuple(x.waits for x in looked if x.waits)) and not no_answer:
         return Stop(2, wait)
     storeys = [x.storey for x in looked]
@@ -144,13 +157,26 @@ def _at(home: Path, f: Floor, key: str) -> Path:
     return home / "floors" / slug(f.name) / key
 
 
-def _floor(steps: Steps, home: Path, f: Floor, clock: Clock) -> _Looked:
+def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
+    """One floor read as far as it can be, and told: its reading, then each step done now."""
+    at = _at(home, f, key)
+    where = at.relative_to(home).as_posix()
+    status.tell(READING, STARTED, f.name, at=where)
+    got = steps.read(f, at, lambda step, state, **more: status.tell(step, state, f.name, at=where, **more))
+    if got.failed:
+        status.tell(READING, FAILED, f.name, at=where, why=got.failed)
+    else:
+        status.tell(READING, DONE, f.name, at=where)
+    return got
+
+
+def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> _Looked:
     """One floor read, looked at, and read again at each other scale a person gives."""
     tried = set()
     while True:
         key = steps.key(f)
         at, here = _at(home, f, key), f"{f.number}, page {f.plan.page} of {f.plan.file}"
-        got = steps.read(f, at)
+        got = _read(steps, home, f, key, status)
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
             return _Looked(f, Storey(f.name, None, why, where), key, at, waits=waits)
@@ -225,4 +251,4 @@ def _offers(w: an.Work, question: str, place: str, choice: str) -> bool:
     return of is not None and choice in (qs.UNKNOWN, *(c.key for c in of))
 
 
-__all__ = ["Done", "Read", "Steps", "Stop", "go", "slug"]
+__all__ = ["ONCE", "STATUS", "Done", "Read", "Steps", "Stop", "go", "slug"]

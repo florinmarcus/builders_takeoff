@@ -10,77 +10,12 @@ from pathlib import Path
 import pytest
 
 from tests import run_house as h
+from tests.run_house import FILES, ROOMS, Job
 
 pytest.importorskip("pymupdf")
-openpyxl = pytest.importorskip("openpyxl")
+pytest.importorskip("openpyxl")
 
 ROOT = Path(__file__).resolve().parents[1]
-ROOMS = {"Ground floor": ("Kitchen", "Study"), "First floor": ("Bedroom", "Office"), "Second floor": ("Playroom", "Store")}
-FILES = {"Ground floor": "ground.pdf", "First floor": "first.pdf", "Second floor": "second.pdf"}
-TIMES = {"shown": "2026-03-02T09:00:00+00:00", "answered": "2026-03-02T09:02:00+00:00", "pauses": []}
-
-
-class Job:
-    """A drawn job in a folder, its run beside it, and the answers a person gives."""
-
-    def __init__(self, home: Path, floors=("Ground floor",), **drawn):
-        self.home, self.floors, self.run, self.ai = home, floors, home / "run", home / "ai"
-        (home / "in").mkdir()
-        for n, name in enumerate(floors, 1):
-            h.sheet(home / "in" / FILES[name], name, ROOMS[name], f"D{n}", number=f"P-10{n}", **drawn.get(name, {}))
-        h.schedule(home / "in" / "doors.pdf", tuple(f"D{n}" for n in range(1, len(floors) + 1)))
-        self.env = h.stand_in(self.ai, {f: h.traced() for f in floors}, [r for f in floors for r in ROOMS[f]])
-
-    def go(self, *more: str) -> str:
-        r = subprocess.run([sys.executable, str(ROOT / "proto" / "w1451" / "run.py"), str(self.home / "in"), str(self.run), *more], capture_output=True, text=True, check=False, env=self.env)
-        assert "Traceback" not in r.stderr, r.stderr
-        self.code, self.said = r.returncode, r.stdout + r.stderr
-        return self.said
-
-    def answer(self, folder: Path, **said) -> None:
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "answer.json").write_text(json.dumps({**TIMES, **said}))
-
-    def sheets(self, not_yours=(), **changed) -> None:
-        """Gate 1, with what differs on a floor under its name."""
-        floors = [{"name": f, "file": FILES[f], "page": 1, "box_mm": h.BOX, "number": f"P-10{n}", "schedules": [{"file": "doors.pdf", "page": 1}], **changed.get(f, {})} for n, f in enumerate(self.floors, 1)]
-        self.answer(self.run / "gate1", floors=floors, not_yours=list(not_yours), set_up=TIMES)
-
-    def open(self, gate: int) -> dict[str, Path]:
-        """The questions of a gate with no answer yet, by their floor or their words."""
-        out = {}
-        for q in sorted((self.run / f"gate{gate}").rglob("question.json")):
-            if not (q.parent / "answer.json").exists():
-                got = json.loads(q.read_text())
-                assert (q.parent / got["picture"]).stat().st_size > 1000
-                out[got.get("floor") or got["text"]] = q.parent
-        return out
-
-    def yes(self) -> None:
-        for folder in self.open(2).values():
-            self.answer(folder, says="yes")
-
-    def doubts(self, choice=lambda q: "unknown") -> list[dict]:
-        """Every doubt of gate 3 answered as it comes, till there is a draft."""
-        out = []
-        while self.go() and (left := self.open(3)):
-            (folder,) = left.values()
-            out.append(json.loads((folder / "question.json").read_text()))
-            self.answer(folder, choice=choice(out[-1]))
-            assert len(out) <= 10
-        return out
-
-    @property
-    def asked(self) -> list[tuple[str, str]]:
-        return h.asked(self.ai)
-
-    def draft(self) -> dict:
-        """The workbook as a person opens it: its lines, what is not measured, and the words of the first sheet."""
-        path, = (self.run / "draft").glob("*.xlsx")
-        book = openpyxl.load_workbook(path)
-        rows = [[c.value for c in r] for r in book["Draft take-off"].iter_rows(min_row=4)]
-        return {"lines": [r for r in rows if r[1]], "missing": [[c.value for c in r] for r in book["Not measured"].iter_rows(min_row=4)],
-                "first": "\n".join(str(r[0].value) for r in book["Read me first"].iter_rows())}
 
 
 def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_path):
@@ -91,6 +26,9 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     assert list(job.open(2)) == ["Ground floor"] and [s for _, s in job.asked] == ["trace", "names", "rooms", "doors"]
     look = json.loads((job.open(2)["Ground floor"] / "question.json").read_text())
     assert (look["scale"], look["printed_m"], look["measured_m"]) == (50, 8.6, pytest.approx(8.6, abs=0.01))
+    told = [json.loads(x) for x in (job.run / "status.jsonl").read_text().splitlines()]
+    steps = [x["step"] for x in told if x["state"] == "done" and x["step"][:2].isdigit()]
+    assert steps[0] == "01 find" and steps[-1].endswith("doors") and steps == sorted(steps) and told[-1]["state"] == "waiting"
     calls = len(job.asked)
     job.yes()
     asked = job.doubts()
@@ -224,6 +162,12 @@ def test_an_answer_the_run_cannot_use_stops_it_with_the_reason(tmp_path):
     assert "may not hold 'answered_by'" in job.go() and job.code == 1
 
 
+def test_the_command_goes_on_where_the_status_file_cannot_be_written_and_says_so_at_the_end(tmp_path):
+    job = Job(tmp_path)
+    (job.run / "status.jsonl").mkdir(parents=True)
+    assert "waits at gate 1" in job.go() and job.code == 0 and "status file could not be written" in job.said.strip().splitlines()[-1]
+
+
 def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, monkeypatch):
     """PyMuPDF is for one thread at a time. The scripts are left out: only what the run itself does with a PDF counts here."""
     import time
@@ -250,7 +194,7 @@ def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, mon
     scripts = steps.Scripts(job.home / "in")
     floors = [Floor(n, Page(FILES[n], 1), tuple(h.BOX), "P", schedules=(Page("doors.pdf", 1),)) for n in job.floors]
     with ThreadPoolExecutor(2) as pool:
-        got = list(pool.map(lambda f: scripts.read(f, tmp_path / f.name), floors))
+        got = list(pool.map(lambda f: scripts.read(f, tmp_path / f.name, lambda *a, **k: None), floors))
     assert [x.scale for x in got] == [50, 50] and all(x.seen["printed_m"] == 8.6 for x in got)
     assert len(most) >= 10 and max(most) == 1
 

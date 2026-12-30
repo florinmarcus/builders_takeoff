@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT)]
 from bim.run import gates
 from bim.run import run as single
+from bim.run.status import Status
 from proto.w1451.steps import Scripts
 
 
@@ -36,10 +37,11 @@ def main() -> None:
     steps = Scripts(folder, a.model)
     if a.read_again and not steps.again(a.read_again, home / "floors"):
         raise SystemExit(f"Stopped: no reading of {a.read_again!r} failed, so there is nothing to read again.")
+    status = Status(home / single.STATUS)
     try:
-        got = single.go(steps, home, a.no_answer)
+        got = single.go(steps, home, a.no_answer, status)
     except gates.Refused as e:
-        raise SystemExit(f"Stopped: {e}") from e
+        raise SystemExit("\n".join(x for x in (f"Stopped: {e}", status.fault) if x)) from e
     if isinstance(got, single.Stop):
         print(f"\nThe run waits at gate {got.gate}. To answer, write answer.json beside each of these questions, then start it again:")
         for f in got.folders:
@@ -47,6 +49,8 @@ def main() -> None:
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
     print("\nThe clock:", *json.loads((home / "clock.json").read_text())["says"], sep="\n  ")
+    if status.fault:
+        print(f"\n{status.fault}")
 
 
 if __name__ == "__main__":

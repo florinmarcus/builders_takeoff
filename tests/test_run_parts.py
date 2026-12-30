@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,7 +17,8 @@ from bim.joblist.held import Reading
 from bim.run import clock, gates, listing, money, work
 from bim.run.gates import Page, Refused
 from bim.run.listing import Storey
-from bim.run.run import Done, Read, Stop, go
+from bim.run.run import ONCE, Done, Read, Stop, go
+from bim.run.status import Status
 from tests import joblist_house as h
 
 G, F, S = "Ground floor", "First floor", "Second floor"
@@ -48,12 +50,14 @@ class Fake:
     def key(self, f):
         return f"{f.scale}-{f.sure}"
 
-    def read(self, f, at):
+    def read(self, f, at, tell):
         if f.name in self.fails:
             return Read(50, "", self.fails[f.name])
         if (scale := f.scale or self.scales.get(f.name, 50)) is not None and not at.exists():
             at.mkdir(parents=True)
             self.log.append((f.name, scale))
+            tell("01 look", "started")
+            tell("01 look", "done")
         return Read(scale, "as the test says")
 
     def reading(self, f, at):
@@ -203,6 +207,51 @@ def test_gate_3_refuses_what_it_cannot_use(got, why):
         gates.doubt(got, ["p", "q"], ["a", "b"])
 
 
+# ---- the status file ------------------------------------------------------------------------------------------------------------------------------
+
+def facts(home):
+    return [json.loads(x) for x in (home / "status.jsonl").read_text().splitlines()]
+
+
+def test_the_status_file_says_floor_step_state_and_the_gate_it_waits_at_and_is_only_added_to(tmp_path):
+    job = Job(tmp_path, Fake({G: house()[G], F: house()[F]}, fails={F: "refused twice"}))
+    job.go()
+    first, got = (tmp_path / "status.jsonl").read_text(), facts(tmp_path)
+    assert got[0].items() >= {"floor": "", "step": "run", "state": "started"}.items() and all(clock._time(x["time"]) for x in got)
+    of = {n: [(x["step"], x["state"]) for x in got if x["floor"] == n] for n in (G, F)}
+    assert of[G][:4] == [("reading", "started"), ("01 look", "started"), ("01 look", "done"), ("reading", "done")] and of[G][-1] == ("gate 2, scale and outline", "waiting")
+    assert of[F][-1] == ("reading", "failed") and any(x.get("why") == "refused twice" for x in got)
+    assert (tmp_path / got[-1]["at"] / "question.json").exists()
+    job.look()
+    job.doubts()
+    assert (tmp_path / "status.jsonl").read_text().startswith(first) and facts(tmp_path)[-1].items() >= {"step": "draft", "state": "done", "at": "draft/draft.txt"}.items()
+
+
+def test_a_status_file_that_cannot_be_written_changes_nothing_in_the_draft(tmp_path):
+    out = []
+    for name in ("well", "ill"):
+        (home := tmp_path / name).mkdir()
+        if name == "ill":
+            (home / "status.jsonl").mkdir()
+        job = Job(home, Fake(house()))
+        job.look()
+        _, done = job.doubts()
+        out.append((done.draft, done.notes, done.path.read_text()))
+    assert out[0] == out[1]
+    s = Status(tmp_path / "ill" / "status.jsonl")
+    s.tell("run", "started")
+    assert "could not be written" in s.fault
+
+
+def test_a_run_that_stops_with_a_fault_says_so_and_a_line_cut_short_spoils_no_other(tmp_path):
+    job = Job(tmp_path, Fake(house()), by="somebody")
+    (tmp_path / "status.jsonl").write_text('{"time": "20')
+    with pytest.raises(Refused):
+        job.go()
+    lines = (tmp_path / "status.jsonl").read_text().splitlines()
+    assert [json.loads(x)["state"] for x in lines[1:]] == ["started", "failed"] and "may not hold" in json.loads(lines[-1])["why"]
+
+
 # ---- the kinds of work, and which doubt --------------------------------------------------------------------------------------------------------
 
 def test_every_need_of_a_house_is_in_one_kind_of_work_and_every_doubt_has_a_size():
@@ -238,6 +287,21 @@ def test_ten_doubts_a_job_are_put_to_a_person_and_the_rest_are_marks_and_said(tm
     assert any("not put to a person (10 a job is the most)" in x for x in done.notes)
     assert sum("door" in w for x in done.draft.lines if x.line.item == li.INSIDE_DOOR for w in x.words) >= 3
     assert (job.go().path.parent.parent / "earlier").exists() and not list((tmp_path / "gate3").glob("11"))
+
+
+def test_no_word_and_no_colour_of_the_draft_says_that_two_readings_agree(tmp_path):
+    """The list is given one reading twice. Only the first sheet speaks of a second reading, to say that there is none; a colour says no more than the word in its cell."""
+    openpyxl = pytest.importorskip("openpyxl")
+    from bim.draft import workbook
+    job = Job(tmp_path, Fake(house()))
+    job.look()
+    _, done = job.doubts()
+    book = openpyxl.load_workbook(workbook.write(done.draft, "Drawn", tmp_path / "x.xlsx", done.notes))
+    cells = [c for ws in book for row in ws.iter_rows() for c in row]
+    said = [str(t) for c in cells for t in (c.value, c.comment and c.comment.text) if t]
+    assert [t for t in said if re.search(r"agree|two readings|second reading|both readings|read twice", t, re.IGNORECASE)] == [ONCE]
+    assert {x.state for x in done.draft.lines} <= set(workbook.STATE)
+    assert {(c.value, c.fill.fgColor.rgb[-6:]) for c in cells if c.value in workbook.STATE and c.column == workbook.TRUST and c.parent.title == "Draft take-off"} == {(x.state, workbook.STATE[x.state]) for x in done.draft.lines}
 
 
 # ---- floors that are not measured ------------------------------------------------------------------------------------------------------------

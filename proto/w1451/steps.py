@@ -8,7 +8,7 @@ import json
 import subprocess
 import sys
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 import pymupdf
@@ -24,6 +24,7 @@ from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
 from bim.run.money import Asked
 from bim.run.run import Read, slug
+from bim.run.status import DONE, FAILED, STARTED
 from proto.w1272 import house
 from proto.w1451 import pictures
 
@@ -60,7 +61,7 @@ class Scripts:
 
     # ---- one floor ---------------------------------------------------------------------------------------------------------------------------
 
-    def read(self, f: Floor, at: Path) -> Read:
+    def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read:
         at.mkdir(parents=True, exist_ok=True)
         log = at / "steps.json"
         with PDF:
@@ -83,6 +84,7 @@ class Scripts:
                 continue
             if not got["failed"]:
                 print(f"{f.name}: {step}", flush=True)
+                tell(step, STARTED)
                 r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
                 (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
                 if r.returncode:
@@ -90,6 +92,10 @@ class Scripts:
                 else:
                     got["done"].append(step)
                 _save(log, got)
+                if got["failed"]:
+                    tell(step, FAILED, why=got["failed"])
+                else:
+                    tell(step, DONE)
             if got["failed"]:
                 return Read(got["scale"], got["how"], got["failed"])
         with PDF:

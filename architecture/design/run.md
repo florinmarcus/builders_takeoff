@@ -32,6 +32,7 @@ The estimator's check of the draft is not a gate of the run: the draft is the en
 5. **The clock** counts from a question shown to its answer, by gate and floor, and apart from it the time a person spends on set-up by hand. Whoever shows the question (today the Claude session) writes both times, `shown` and `answered`, in the
    answer file; the time a question file was written is never used. A break is written as a pause and taken off. Times put right in the same answer take the place of the old ones; another answer adds its own. A time that is missing is "not timed", counted and shown as such, never taken as zero. No name of a person is kept.
 6. **No firm is named in the code**, and the run knows no single job: what is true of one job stands in its own files, outside git.
+7. **A screen never touches the run.** The run only adds facts to [one status file](#the-status-file). It never waits for a reader, reads nothing back from it and imports nothing of a screen. Where the file cannot be written, the run goes on, gives the same draft and says so at the end.
 
 ## How it runs
 
@@ -63,6 +64,30 @@ flowchart TD
 - **Ten is ten put to a person**, those no longer used too.
 - **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down. A floor that was read is not read again: its answers stand on it.
 
+## The status file
+
+```mermaid
+flowchart LR
+    run["the run"] -- "only adds facts" --> s[("status.jsonl")]
+    run --> r[("saved results:<br/>gates, readings,<br/>list, draft")]
+    s & r -. "read only" .-> scr["a screen: progress,<br/>later a 3D house<br/>(not built)"]
+```
+
+`status.jsonl` in the run's folder, one fact a line. Built (W1.451); no screen is.
+
+| Word | What it holds |
+|---|---|
+| `time` | when it was written, with its offset. The program's time, never a person's minutes: those are the clock's |
+| `floor` | the floor's name; empty for the whole job |
+| `step` | "run", "reading" (a whole floor), a step of the reading ("01 find"), a gate, or "draft" |
+| `state` | "started", "done", "failed" or "waiting" (at a gate) |
+| `at` | where its result stands in the run's folder: a reading, a gate's question, the draft |
+| `why` | why it failed |
+
+- **The last fact of a floor and a step is the one that holds.** Each start of the command says "run started", and "reading" again for each floor, also one read before; a step of the reading is told only when it is done now.
+- A line that is no fact is one cut short when a run was stopped: a reader passes over it.
+- It names a job's floors and files, so it stays outside git with the rest.
+
 ## An answer
 
 One JSON file, `answer.json`, beside its question. The question says what it may hold. All have `shown` and `answered` (date, time and offset) and `pauses` (`[{"from", "to"}]`). An answer that cannot be used stops the run with the reason; a word it does not know, a name of a person among them, is refused.
@@ -91,17 +116,34 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | A floor left alone by a gap passes for a house of one floor, which needs no stair | The list's own rule is asked where the stair may be, as in a taller house, and those lines are "in doubt" (a mark too) |
 | The list says "nothing was found" of a kind of work that is not on it | For a kind the run does not cover it says so instead |
 
+## Gate 1 to come (not built)
+
+Florin's two points, 30 Dec 2026. Until the [front door](discovery.md#what-exists-and-how-it-is-tested) is back, the page and the box given by hand stay as the first version.
+
+```mermaid
+flowchart LR
+    pdf[("the job's PDFs")] --> door["the front door finds<br/>the sheets"] --> big["the big picture"] --> g1{"GATE 1, one stop:<br/>is that right, and is<br/>all of it your work?"}
+    door --> which{"one sheet<br/>for each floor?"}
+    which -- "yes: shown" --> big
+    which -- "two fit, or none" --> ask["asked"] --> big
+```
+
+1. **Gate 1 becomes the big picture.** First the run says what the job is: a new house or an altered one, how many floors, which drawings were found, what is missing, what we can measure. Then one stop: "Is that right, and is all of it your work?".
+2. **Which sheet is which floor is shown, not asked.** The run stops for it only when two sheets fit one floor, or none does. A person can correct one at any time; rule 2 covers that: only what stands on that sheet is read again.
+
 ## The first version
 
 - Covers floors, ceilings, inside walls and inside doors ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)). Windows, outside walls, outside doors, skirting, roofs, stairs and heights: "not measured". The list still works some of them out (`list/`), and the draft leaves them out by name.
 - Sheet, plan box and scale may be given by hand at gate 1, in one file; the time counts as a person's. The [front door](discovery.md#what-exists-and-how-it-is-tested) that finds them is on a saved branch and comes later.
-- The gates are files and pictures, shown to the person by a Claude session. There is no screen yet.
+- The gates are files and pictures, shown to the person by a Claude session. There is no screen yet; [the status file](#the-status-file) is there for one.
 - It runs the rooms reading of today (`proto/w1232/`), one reading a floor, as it is. It changes nothing in what is found.
 
 ## Tests
 
 `tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand.
-`tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; what an answer may hold.
+`tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
+
+**To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; about half a minute, no AI is asked). It takes two drawn floors through all the gates and names each picture, question and the draft. Its answers and their times are made up.
 
 ## Code map
 
@@ -110,6 +152,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | `bim/run/run.py` | the order of the steps, what is read already, the stops |
 | `bim/run/gates.py` | a question and its answer as files; what an answer may hold |
 | `bim/run/clock.py` | the minutes, by gate and floor |
+| `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/listing.py` | the floors to the list, and the list to the draft |
