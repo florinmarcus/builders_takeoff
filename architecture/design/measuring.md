@@ -114,6 +114,31 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
   A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). A taller door printed in the wall: up to its head, assumed and asked ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Between ceilings of two heights, or beside a slope: up to the highest flat one, assumed, "at least this high", and asked ([ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md), proposed).
 - **Holes:** in a framed partition, one of 1 m2 or less stays in (section 20). A door stands at the wall's foot, so at the edge of the area: it always comes off (3.2.1, our reading).
 
+<a id="stairs-voids-and-roofs"></a>
+## Stairs, voids, roofs and small places (rulings of 29 and 30 December)
+
+Ours, where NRM 2 does not say. **Florin** marks what Florin said; the rest the manager settled. A row here is the rule, not a claim that code does it: what each reading holds is on [the page of the reader's pieces](bim-reader-job.md).
+
+| The place | How it is measured |
+|---|---|
+| Staircase (**Florin**) | one staircase for each floor climbed, all its runs and landings together. It is every flight in one well that is climbed without walking through a room; the number of flights stands beside it. Strings and rails belong to it |
+| Lift, void | the lift is a hole of its own in every floor it passes. A void is what its edge closes, less the stair, less the lift. A void takes the floor, not the ceiling |
+| Hole of a stair and a void together | judged by its whole size, steps and opening together, against [the limit](#holes) |
+| Ceiling over a stair or a void | a ceiling, counted once, whole, on the storey where the well ends. A room below that is open to the floor above has no ceiling under the opening; the rest of its ceiling is counted |
+| A printed name (**Florin**: a room under a stair keeps its floor) | a space with a room's printed name is a room, if the word says what the space is used for: "lift lobby" and "stair hall" do. "Void", "light well", "lift", "riser" and "open to below" do not. A word we do not know: held, and asked |
+| Under a sloping roof (**Florin**) | the whole floor counts, wall to wall |
+| Dormer | its recess is floor where the floor runs on to the low wall under the window |
+| Bay window (**Florin**) | the strip under the glass is a low wall or a sill, no floor |
+| Fitted wardrobes (**Florin**) | their floor counts |
+| Roof light | off the ceiling of the room it lies in. Seen on two plans, it comes off the upper room's; whether the lower one is a light too is asked |
+| Wall beside a hall open above | on its own storey from the floor to the floor level of the storey above, the higher part with the storey above; along the closed part of the hall, up to the ceiling |
+| Wall under a landing, or under a stair | up to the underside. Not printed: it waits |
+| Outside wall beside a stair | whole from the floor, where the stair is open below; only above the steps, where a closed cupboard is under it: the lower part is the cupboard's |
+| Glass screen; terrace screen | no wall: a line of its own |
+| Pier joined to a wall | a row of its own |
+| Where a wall starts and stops | at the floor it stands on. Where the roof comes down to the floor there is no wall on that floor |
+| Opening taller than its wall | the opening keeps its size; that wall alone waits, and is asked about |
+
 <a id="do-not-scale"></a>
 ## "Do not scale" and "not to scale"
 

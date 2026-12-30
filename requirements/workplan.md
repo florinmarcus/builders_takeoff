@@ -135,19 +135,31 @@ becomes a question.
 | W1.348 | A missed mark goes to Florin as pictures before the piece stops (ADR 0156) | manager | done (29 Dec): PR #259 |
 | W1.349 | W1.336's rooms brought to main: a line on the floor never splits an open room | developer | started (29 Dec) |
 | W1.350 | A fall is no scale; a scale given by a person wins over a weak sign on the sheet, with the doubt said ([brief](briefs/W1.350.md), ADR 0157) | developer | done (29 Dec): PR #263 |
-| W1.351 | A height worked out from two levels needs a word for the ceiling | developer | started (29 Dec) |
+| W1.351 | A height worked out from two levels needs a word for the ceiling | developer | done (29 Dec): PR #265 |
 | W1.352 | One staircase for each floor climbed, all its runs together, counted once though two plans draw it (Florin, 29 Dec) | developer | not started; after W1.353 |
 | W1.353 | Where an upper plan stands on the plan below (P430) | developer | started (29 Dec) |
-| W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | started (29 Dec) |
-| W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | started (29 Dec); after W1.349 |
-| W1.356 | An inside wall that ends at a labelled opening runs on through it, so the door in it is found | developer | started (29 Dec) |
+| W1.354 | A wall within drawing noise of a thickness limit is not refused | developer | done (29 Dec): PR #264 |
+| W1.355 | Our own closed outline is the number on the list; a printed area is a check and a note, also under a sloping roof (Florin, 29 Dec; ADR 0160) | developer | done (30 Dec): PR #278 |
+| W1.356 | An inside wall that ends at a labelled opening runs on through it, so the door in it is found | developer | done (29 Dec): PR #268 |
 | W1.357 | What we compare with: our own independent measure, not the printed number (ADR 0160) | manager | done (29 Dec): PR #260 |
 | W1.358 | What the reading holds, the list keeps: a named landing or hall stays on the floor and ceiling lists, assumed and asked; the totals say what is set aside | developer | started (29 Dec) |
 | W1.359 | A sign of a door with no held wall under it: a wall that was missed | developer | a look first; after W1.356 |
-| W1.360 | A drawing that stops for its scale: what on the sheet could settle it | developer | a look first (29 Dec) |
+| W1.360 | A drawing that stops for its scale: what on the sheet could settle it | developer | done (29 Dec): PR #267 |
 | W1.361 | Do the heights read become wall areas on the list? | developer | looked at (29 Dec): yes, but 39% of the inside wall metres get one; W1.363 to W1.366 come from it |
-| W1.362 | An AI answer the code cannot read is asked for once more, never a crash | developer | not started; after W1.351 |
+| W1.362 | An AI answer the code cannot read is asked for once more, never a crash | developer | done (29 Dec): PR #266 |
 | W1.363 | The area of the outside walls on the list, before and after openings | developer | started (29 Dec) |
-| W1.364 | An inside wall with one side's height known takes it, assumed and asked | developer | started (29 Dec) |
+| W1.364 | An inside wall with one side's height known takes it, assumed and asked | developer | done (29 Dec): PR #269 |
 | W1.365 | Why the outside walls close less often on fresh readings than on the saved ones | developer | a look first; after W1.364 |
-| W1.366 | A room called sloping with one printed height: which one stands | developer | a look first; after W1.362 |
+| W1.366 | A room called sloping with one printed height: which one stands | developer | done (29 Dec): PR #274 |
+| W1.374 | The scale is looked for as far as the drawing reaches | developer | done (30 Dec): PR #275 |
+| W1.375 | A cut whose two ends are one point is no cut: a whole floor was lost | developer | done (29 Dec): PR #270 |
+| W1.380 | An inside wall is as high as the tallest door printed in it | developer | done (30 Dec): PR #276 |
+| W1.387 | The door scan, over five times less computing, the same output | developer | done (30 Dec): PR #279, #283 |
+| W1.388 | An answer that takes something off takes off one thing | developer | done (30 Dec): PR #277 |
+| W1.389 | The windows the reading finds, on the list | developer | done (30 Dec): PR #282 |
+| W1.399 | An inside wall between two ceiling heights, or beside a slope, goes up to the highest flat ceiling beside it | developer | done (30 Dec): PR #281, #284 |
+| W1.400 | A floor that may stand inside the roof is asked about | developer | done (30 Dec): PR #285 |
+| W1.401 | A door drawn with no wall held still counts | developer | done (30 Dec): PR #280 |
+| W1.417 | A room outlives a wall that is not held | developer | done (30 Dec): PR #286 |
+| W1.427 | The BIM model holds a hole in a room's own ceiling (W1.419, step 1); nothing reads one yet | developer | done (30 Dec): PR #287 |
+| W1.439 | The pages after the night of 29 December: how stairs, voids and small places are measured, how amounts are scored, what is done | manager | done (30 Dec) |
