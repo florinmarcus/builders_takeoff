@@ -40,11 +40,13 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 
 | | Item | What | State |
 |---|---|---|---|
-| 1 | W1.452 | Bring in the finished measurements: rooms and stairs of the joined version first (`claude/saved-w1.431-joined`), then heights, windows and doors from their saved branches | next: Florin's yes, 30 Dec, once the five rules are on `main` |
+| 1 | W1.452 | Bring in the finished measurements, [branch by branch](saved-branches.md): rooms and stairs of the joined version first (`claude/saved-w1.431-joined`), then heights, windows and doors | in work since 30 Dec; the architect merges in the night of 30 Dec, by Florin's word |
+| | W1.460 | The picture at the scale stop claims a printed size only where the scale finder accepted it ([what the first real run found](../architecture/results/first-real-run.md)) | in work; before Florin's trial |
+| | W1.461 | A space that drops off the floor list is named, and puts the totals in doubt | in work; before Florin's trial |
 | 2 | W1.456 | The second measurement as a part of the product: one written way of working, one shape for its result, the comparing | not started |
 | 3 | W1.457 | All known houses measured again on that one version, both ways; net and gross | after 1 and 2 |
 | 4 | W1.458 | The prototype middle (`proto/w1232/`, `proto/w1272/`) turned into product code, no number changed | after 3 |
-| 5 | W1.451 | [The single run](../architecture/design/run.md) with its three human gates | built once, waits: PR 291, not merged ([brief](briefs/W1.451.md)) |
+| 5 | W1.451 | [The single run](../architecture/design/run.md) with its three human gates | PR 291, goes in first: later pieces hang on it ([brief](briefs/W1.451.md)) |
 | 6 | W1.453 | Four houses nobody has opened, public drawings only; marks fixed before | after 5 |
 | 7 | W1.454 | The timed test: an estimator checks our draft on two houses and measures two by hand on screen, then swaps. Keep this way at half the time or less on three of four, with no more unflagged error | after 6; Florin finds the estimator |
 
