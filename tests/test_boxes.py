@@ -253,3 +253,24 @@ def test_two_boxes_nearer_to_each_other_than_a_gap_stay_two(crossed, apart, on, 
 
 def test_a_wider_gap_than_any_dash_has_on_paper_is_no_dash():
     assert boxes(on_sheet(100, 200, 120, 120, crossed=False, on=9, off=8), 0.3, 50) == []
+
+
+def test_round_things_that_touch_a_side_do_not_break_its_dashes():
+    """1:50, a plain dashed box of 2.4 x 1.2 m, dashes 0.318 and gaps 0.159; three things 0.35 m across, drawn as chords of 0.035 m, stand 2 mm under its long side, a top in a gap each."""
+    box = on_sheet(0, 0, 48, 24, crossed=False, on=6.36, off=3.18)
+    y, r = min(p[1] for s in box for p in s), 0.175
+    x0 = min(p[0] for s in box for p in s)
+    n = round(2 * math.pi * r / 0.035)
+    lines = list(box)
+    for k in (0, 1, 3):
+        cx, cy = x0 + 0.477 * k + 0.318 + 0.06, y - 0.002 - r
+        ring_ = [(cx + r * math.sin(2 * math.pi * (i + 0.3) / n), cy + r * math.cos(2 * math.pi * (i + 0.3) / n)) for i in range(n)]
+        lines += zip(ring_, ring_[1:] + ring_[:1], strict=True)
+    assert sizes(boxes(lines, 0.3, 50)) == [(1.2, 2.4)]
+
+
+def test_a_box_with_rounded_corners_keeps_its_sides():
+    r, w, h_ = 0.05, 1.2, 0.9
+    pts = [(cx + r * math.cos(a), cy + r * math.sin(a)) for cx, cy, q in ((w - r, h_ - r, 0), (r, h_ - r, 1), (r, r, 2), (w - r, r, 3)) for a in (math.pi / 2 * (q + k / 6) for k in range(7))]
+    lines = [*zip(pts, pts[1:] + pts[:1], strict=True), ((0.01, 0.01), (w - 0.01, h_ - 0.01)), ((0.01, h_ - 0.01), (w - 0.01, 0.01))]
+    assert [b.cross for b in boxes(lines, 0.3, 50)] == ["whole"]

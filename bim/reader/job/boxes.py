@@ -49,7 +49,8 @@ class Box:
 def boxes(drawn: Sequence[Line], least_m2: float, scale: float) -> list[Box]:
     """Every box of `least_m2` or more, from the lowest left. Crossed: the four sides and both diagonals are drawn, for the most part; or the two diagonals alone, each as one
     whole line. Plain: four sides that end on one another. `scale`: 50 for 1:50; it says how wide a gap between dashes can be."""
-    pieces = [s for s in drawn if math.dist(*s) > 1e-4]
+    bent, rest = stair_lines.curves(drawn)
+    pieces = rest + [s for c in bent for s in pairwise(c) if math.dist(*s) >= SHORT_M]      # a round thing that touches a side: its short chords are no part of that line
     if not pieces:
         return []
     ink = _Ink(pieces, WIDEST_MM * scale / 1000, math.sqrt(2 * least_m2))

@@ -72,6 +72,7 @@ flowchart TD
 ```
 
 - **How wide a gap is, the line says itself.** No number is picked: 150 mm for every sheet missed one known house, and a wider one for all lost a cross on another. A short side holds one or two gaps only, so it takes a gap that a longer line of the sheet shows three times. Gaps are alike within 10 mm or a tenth.
+- **The short chords of a curve are no ink of a straight line**: a round thing that touches a side would fill a part of a gap, and the gaps would no longer be alike.
 - **Two boxes nearer to each other than a gap** stay two, as the space between them is not that gap. Where it is, by chance, the same, they are read as one line, and a plain box may be lost; a crossed one is not. Of plain boxes with three sides in common the smallest stays.
 - **Dashed** says that a line has more than two and a half stretches on average: a whole line with a tag on it has two.
 - **The sides of a crossed box** may be longer lines of the plan: a wall's face, the side of the next box. A plain box's sides must stop at its corners.
