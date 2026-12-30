@@ -204,4 +204,4 @@ coordinator's yes (ADR 0052).
 |---|---|---|---|---|
 | Doubts put to a person in one job (`MOST`) | 10, those no longer used too | ADR 0212, Florin | guess | the clock on real jobs (W1.453) |
 | Big, medium or small (`SIZES`) | a size for each kind of doubt; a small one is never asked | the table of [biggest money first](questions.md#biggest-money-first), kind by kind | guess | a job where a doubt called small moved much money |
-| A cupboard (`CUPBOARD_M2`) | a doubt about rooms under 2.0 m2 alone is small | the table calls a cupboard small and gives no size | guess | a job whose small rooms hold much of the work |
+| A cupboard (`CUPBOARD_M2`) | a medium doubt about rooms under 2.0 m2 alone is small; a big one stays big | the table calls a cupboard small and gives no size | guess | a job whose small rooms hold much of the work |

@@ -27,7 +27,7 @@ The estimator's check of the draft is not a gate of the run: the draft is the en
 
 1. **Stop and go on.** The run writes a gate's question to a file and stops. The answer is a file too. Started again, it goes on from there and repeats nothing: no AI call and no question twice.
 2. **A changed answer reruns what stands on it, and only that.**
-3. **A person's scale is a number with a basis**: "given by a person", with the gate ([principle 4](../ARCHITECTURE.md#principles)). An outline is never drawn by the AI. A person who says it is wrong names the place. In the first version nothing mends it (P1133): that floor is not measured, and the draft says why and where.
+3. **A person's scale is a number with a basis**: "given by a person", with the gate ([principle 4](../ARCHITECTURE.md#principles)). Its lines and their totals are "by your answer", never "no doubt found"; a count needs no scale. An outline is never drawn by the AI. A person who says it is wrong names the place. In the first version nothing mends it (P1133): that floor is not measured, and the draft says why and where.
 4. **Never silent.** A floor that fails, a kind of work ruled out and one we do not cover each stand in the draft with the reason.
 5. **The clock** counts from a question shown to its answer, by gate and floor, and apart from it the time a person spends on set-up by hand. Whoever shows the question (today the Claude session) writes both times, `shown` and `answered`, in the
    answer file; the time a question file was written is never used. A break is written as a pause and taken off. A time that is missing is "not timed", counted and shown as such, never taken as zero. No name of a person is kept.
@@ -79,7 +79,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 - **Only what bears on this draft**: a doubt that can change no line of a kind we measure and that is the person's work is not asked. What is asked of the whole job (all new? which finishes? which wall type?) is, though no number moves yet.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
-- **A doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).
+- **A medium doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).
 
 ## Where the pieces do not fit by themselves
 

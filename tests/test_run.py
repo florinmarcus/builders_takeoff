@@ -222,3 +222,61 @@ def test_an_answer_the_run_cannot_use_stops_it_with_the_reason(tmp_path):
     job.go()
     job.answer(job.run / "gate1", floors=[], not_yours=[], answered_by="somebody")
     assert "may not hold 'answered_by'" in job.go() and job.code == 1
+
+
+def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, monkeypatch):
+    """PyMuPDF is for one thread at a time. The scripts are left out: only what the run itself does with a PDF counts here."""
+    import time
+
+    from bim.run.gates import Floor, Page
+    from proto.w1451 import steps
+    job, inside, most = Job(tmp_path, ("Ground floor", "First floor")), [], []
+
+    def alone(real):
+        def call(*a, **k):
+            inside.append(1)
+            most.append(len(inside))
+            time.sleep(0.05)
+            try:
+                return real(*a, **k)
+            finally:
+                inside.pop()
+        return call
+    monkeypatch.setattr(steps, "check", alone(steps.check))
+    monkeypatch.setattr(steps, "drawing_scale", alone(steps.drawing_scale))
+    monkeypatch.setattr(steps.pictures, "longest", alone(steps.pictures.longest))
+    monkeypatch.setattr(steps.Scripts, "_one", alone(steps.Scripts._one))
+    monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
+    scripts = steps.Scripts(job.home / "in")
+    floors = [Floor(n, Page(FILES[n], 1), tuple(h.BOX), "P", schedules=(Page("doors.pdf", 1),)) for n in job.floors]
+    with ThreadPoolExecutor(2) as pool:
+        got = list(pool.map(lambda f: scripts.read(f, tmp_path / f.name), floors))
+    assert [x.scale for x in got] == [50, 50] and all(x.seen["printed_m"] == 8.6 for x in got)
+    assert len(most) >= 10 and max(most) == 1
+
+
+def test_a_box_past_the_edge_of_the_page_leaves_the_plan_under_its_outline(tmp_path):
+    """The dark lines of the plan stand where their paper mm say, whatever part of the box is off the page."""
+    import pymupdf
+
+    from proto.w1451.pictures import Sheet
+    h.sheet(tmp_path / "a.pdf", "Ground floor", ROOMS["Ground floor"], "D1")
+    s = Sheet(tmp_path / "a.pdf", 0, (-60, 45, 270, 235))
+    corner = s.at(h.AT[0] - h.T * 20, h.AT[1] - 3 * 20)       # the outside face of the west wall, half way up
+    pix = s.on.get_pixmap(clip=pymupdf.Rect(corner.x - 3, corner.y - 1, corner.x + 3, corner.y + 1))
+    assert min(pix.samples) < 200
+
+
+def test_a_doubt_of_the_whole_job_open_above_a_gap_only_is_shown_on_a_floor_there(tmp_path):
+    from bim.joblist.held import Reading
+    from bim.run import listing, money, work
+    from bim.run.gates import Floor, Page
+    from proto.w1451 import pictures
+    from tests import joblist_house as j
+    names = ("Ground floor", "First floor", "Second floor")
+    h.sheet(tmp_path / "a.pdf", names[0], ROOMS["Ground floor"], "D1")
+    of = [listing.Storey(n, None if n == names[1] else Reading(n, j.upper(), j.doors(), 50, "P")) for n in names]
+    _, above = listing.works(of, {})
+    x = next(x for x in money.doubts([above], work.kept(())) if x.question == "status")
+    pictures.doubt(tmp_path, x, {s.name: (Floor(s.name, Page("a.pdf", 1), tuple(h.BOX), "P"), s.reading) for s in of if s.reading}, tmp_path / "p.png")
+    assert (tmp_path / "p.png").stat().st_size > 1000

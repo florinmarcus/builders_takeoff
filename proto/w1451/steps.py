@@ -7,6 +7,7 @@ import io
 import json
 import subprocess
 import sys
+import threading
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
@@ -27,6 +28,7 @@ from proto.w1272 import house
 from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
+PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors")          # those that ask the AI, by its name
 
 
@@ -57,19 +59,22 @@ class Scripts:
 
     def read(self, f: Floor, at: Path) -> Read:
         at.mkdir(parents=True, exist_ok=True)
-        log, plan = at / "steps.json", self._one(f.plan, at / "plan.pdf")
-        try:
-            check(plan, 0, list(f.box_mm))
-        except NotSupported as e:
-            return Read(None, "", str(e))
-        got = json.loads(log.read_text()) if log.exists() else {}
-        if "how" not in got:
-            s = drawing_scale(plan, 0, f.box_mm, f.scale, None, sure=f.sure)
-            got = {"scale": s.scale, "how": s.how, "done": [], "failed": ""}
-            _save(log, got)
-        if got["scale"] is None:
-            return Read(None, got["how"])
-        for n, (name, *args) in enumerate(self._steps(f, at, plan), 1):
+        log = at / "steps.json"
+        with PDF:
+            plan = self._one(f.plan, at / "plan.pdf")
+            try:
+                check(plan, 0, list(f.box_mm))
+            except NotSupported as e:
+                return Read(None, "", str(e))
+            got = json.loads(log.read_text()) if log.exists() else {}
+            if "how" not in got:
+                s = drawing_scale(plan, 0, f.box_mm, f.scale, None, sure=f.sure)
+                got = {"scale": s.scale, "how": s.how, "done": [], "failed": ""}
+                _save(log, got)
+            if got["scale"] is None:
+                return Read(None, got["how"])
+            steps = self._steps(f, at, plan)
+        for n, (name, *args) in enumerate(steps, 1):
             step = f"{n:02} {name}"
             if step in got["done"]:
                 continue
@@ -84,7 +89,8 @@ class Scripts:
                 _save(log, got)
             if got["failed"]:
                 return Read(got["scale"], got["how"], got["failed"])
-        return Read(got["scale"], got["how"], seen=pictures.longest(plan, f.box_mm, got["scale"]))
+        with PDF:
+            return Read(got["scale"], got["how"], seen=pictures.longest(plan, f.box_mm, got["scale"]))
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""
@@ -102,7 +108,8 @@ class Scripts:
             to.parent.mkdir(parents=True, exist_ok=True)
             with pymupdf.open(self.folder / p.file) as pdf:
                 pdf.select([p.page - 1])
-                pdf.save(to)
+                pdf.save(new := to.with_suffix(".new"))
+            new.replace(to)                                   # whole or not at all, as `_save`
         return to
 
     def _steps(self, f: Floor, at: Path, plan: Path) -> list[list[str]]:

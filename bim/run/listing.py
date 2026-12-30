@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 
+from bim.bimmodel import Basis
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import doubts as db
@@ -53,7 +54,7 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         left += needs.left_out(w.both[0])
     names = [s.name for s in storeys if s.reading]
     notes = {s.name: s.note for s in storeys if s.note}
-    lines = [replace(x, how=f"{x.how}; {notes[x.storey]}") if x.storey in notes and x.what != li.TOTAL else x for x in lines if x.item in items]
+    lines = [_said(x, notes[x.storey]) if x.storey in notes and x.what != li.TOTAL else x for x in lines if x.item in items]
     own: dict[str, li.Line] = {}                              # the whole house's totals: what each part says of its own
     for x in (x for w in done for x in w.lines if x.storey == li.HOUSE and x.item in items):
         own[x.item] = replace(x, own=tuple(dict.fromkeys((*own[x.item].own, *x.own)))) if x.item in own else x
@@ -63,6 +64,11 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
         lines = [replace(x, how=f"{x.how}; {without}") if x.storey == li.HOUSE else x for x in lines]
     missing = [NotMeasured(NO_FLOOR, s.name, s.why, s.where) for s in out] + work.not_measured(lines, names, left, not_yours)
     return dr.draft(lines, missing, [d for d in doubts if work.bears(d, items)])
+
+
+def _said(x: li.Line, note: str) -> li.Line:
+    """A line measured at a scale a person gave: no better known than said, and its totals with it. A count needs no scale."""
+    return replace(x, how=f"{x.how}; {note}", known=Basis.SAID if x.known not in li.WEAKEST and x.unit != "nr" else x.known)
 
 
 def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:

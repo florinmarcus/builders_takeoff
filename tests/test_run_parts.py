@@ -238,6 +238,15 @@ def test_a_stair_under_a_floor_nobody_measured_leaves_the_ceiling_below_it_in_do
     assert doubted([*of, Storey(S, None, "left out", "P-3")]) and not doubted(of)
 
 
+def test_a_line_measured_at_a_persons_scale_is_no_better_than_said_and_so_are_its_totals():
+    of = [Storey(n, Reading(n, h.upper(), tagged(k, 1.5), 50, "P"), note=note) for k, n, note in ((1, G, ""), (11, F, "scale 1:50 given by a person at gate 2"))]
+    works = listing.works(of, {})
+    d = listing.draft(of, works)
+    known = {(x.storey, x.item, x.what): x.known.value for x in (y.line for y in d.lines)}
+    assert known[G, li.FLOOR, "Landing"] == known[G, li.FLOOR, li.TOTAL] == known[F, li.INSIDE_DOOR, "single leaf 826 x 2040 mm"] == "calculated"
+    assert {known[k] for k in ((F, li.FLOOR, "Landing"), (F, li.FLOOR, li.TOTAL), (li.HOUSE, li.FLOOR, li.TOTAL), (F, li.INSIDE_WALL, "60 to 120 mm thick"))} == {"said by the estimator"}
+
+
 def test_a_floor_that_cannot_be_read_and_one_left_out_are_in_the_draft_by_name(tmp_path):
     job = Job(tmp_path, Fake(house(), fails={F: "step 02 trace_walls: refused twice"}))
     job.look(Second={"says": "leave it out"})

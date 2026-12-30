@@ -30,10 +30,11 @@ class Sheet:
         self.box, (x0, y0, x1, y1) = box, [v * PT for v in box]
         self.zoom = SIDE / max(x1 - x0, y1 - y0)
         with pymupdf.open(pdf) as doc:
-            pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=pymupdf.Rect(x0, y0, x1, y1))
+            here = pymupdf.Rect(x0, y0, x1, y1) & doc[page].rect                             # a box may go past the edge of the page
+            pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=here)
         self.doc = pymupdf.open()
         self.on = self.doc.new_page(width=(x1 - x0) * self.zoom, height=(y1 - y0) * self.zoom)
-        self.on.insert_image(self.on.rect, stream=pix.tobytes("png"))
+        self.on.insert_image(pymupdf.Rect(self.at(here.x0 / PT, here.y0 / PT), self.at(here.x1 / PT, here.y1 / PT)), stream=pix.tobytes("png"))
 
     def at(self, x: float, y: float) -> pymupdf.Point:
         return pymupdf.Point((x - self.box[0]) * PT * self.zoom, (y - self.box[1]) * PT * self.zoom)
@@ -122,14 +123,15 @@ def _outline(s: Sheet, model, storey: str, scale: float, fill: bool) -> None:
 
 
 def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
-    """The floor a doubt is about, its places marked and numbered in their order. One of the whole job: the lowest floor, as it was read."""
-    name = next(iter(x.storeys), next(iter(floors)))
+    """The floor a doubt is about, its places marked and numbered in their order. One of the whole job: the lowest floor it is open on, as it was read."""
+    held_in = {s: w.both[0].model for w, _ in x.on for s in w.both[0].model.storeys}                 # with a floor out in the middle a doubt may be open above the gap only
+    name = next(s for s in (x.storeys or floors) if s in held_in)
     f, reading = floors[name]
     s = Sheet(folder / f.plan.file, f.plan.page - 1, f.box_mm)
 
     def at(p: Sequence[float]) -> pymupdf.Point:
         return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
-    model = next(w.both[0].model for w, _ in x.on if name in w.both[0].model.storeys)
+    model = held_in[name]
     _outline(s, model, name, reading.scale, fill=not x.storeys)
     for place, spots in {k: [y for y in x.spots if y.place == k] for k in x.places}.items() if x.storeys else ():
         middles = []
