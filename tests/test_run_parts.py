@@ -508,3 +508,12 @@ def test_the_draft_holds_every_line_of_the_list_worked_out_by_hand_and_no_other(
     order = {id(x): n for n, x in enumerate(hand)}
     mine = sorted((x.line for x in done.draft.lines), key=lambda x: next(order[id(y)] for y in hand if y.key == x.key))
     assert mine == [x for x in hand if x.item in work.kept(())] and len(mine) >= 15
+
+
+@pytest.mark.parametrize("left", [[], ["Stairs, 30.00 m2", "Void, 2.10 m2"]])
+def test_gate_2_asks_with_the_spaces_it_leaves_out(tmp_path, left):
+    steps = Fake({G: (h.upper(), tagged(1, 1.5))})
+    steps.read = lambda f, at, tell: Read(50, "as the test says", seen={"not_counted": left})
+    (folder,) = Job(tmp_path, steps).go().folders
+    said = ' Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. "yes" goes on without them.' if left else ""
+    assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}"
