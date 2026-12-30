@@ -481,8 +481,14 @@ flowchart TD
     t["the traces that no<br/>straight line gives"] --> c["the page's curves, cut into short pieces:<br/>4 or more end to end, turning one way,<br/>on one circle: its centre"]
     c --> p{"round one centre: an arc drawn along<br/>more than half of each face, the two<br/>50 to 600 mm apart, 0.5 m round or more?"}
     p -- "no" --> n["not measured, as before"]
-    p -- "yes" --> g["all traces beside the same two arcs<br/>are one wall, from end to end of what<br/>both arcs draw there, over openings to 2 m;<br/>a wider one parts two walls"]
-    g --> s["cut into equal straight pieces: each leaves<br/>its arc by 5 mm at most, and the next<br/>starts at the same two corners"]
+    p -- "yes" --> g["all traces beside the same two arcs<br/>are one wall, from end to end of what<br/>both arcs draw there"]
+    g --> w{"an opening in it, with<br/>neither face drawn across?"}
+    w -- "over 2 m" --> two["two walls"]
+    w -- "up to 2 m, in an inside wall" --> st["stretches, each from drawn end to<br/>drawn end; the opening is a gap,<br/>and the AI says what stands there"]
+    w -- "none, or in an outside wall:<br/>a window or a door" --> s
+    two --> s
+    st --> s
+    s["cut into equal straight pieces: each leaves<br/>its arc by 5 mm at most, and the next<br/>starts at the same two corners"]
     s --> e["each end within 1.6 mm on paper of a held wall<br/>runs up to its face; where a straight wall<br/>goes on from the curve, both stop at the two<br/>points where their faces meet"]
     e --> o["settled and offered as inside or outside<br/>walls, like any trace"]
 ```
@@ -490,6 +496,10 @@ flowchart TD
 - **The AI says which wall, the arcs say where.** No number of the trace is kept, its ends neither: a wall ends where one of its two arcs does, or at the wall it meets there.
 - **Two walls on one circle.** A round landing may have a wall on its left and one on its right, with one centre. An opening wider than two door leaves (`DOORS_M`, 2 m) is a way through between
   them, and no wall is held over it.
+- **An opening up to 2 m is a gap, like one in a straight wall** (W1.413, [ADR 0194](../../decisions/0194-a-curved-wall-stops-at-an-opening-like-a-straight-one.md)). The wall stands as stretches (`Curved.starts`), and the gap
+  leads from one stretch's end to the next one's, not straight ahead (`gaps_of`). The AI's word for it does what it does for a straight wall: "open between rooms" draws a line of ours, assumed and asked about; "wall line through an
+  opening" holds the pieces that fill it along the arcs (`Curved.ways`), assumed, one question for all. Before, it was held as solid wall, and both rooms were sure. That a gap with no door should part no room at all is P612, for both kinds of wall.
+- **What stays in the wall:** an opening narrower than any door (`WIDE_M`), one that either face is drawn across, and any in an outside wall.
 - **At its ends** (`run_together`, and `at_faces` in `build.py`, the rule of every trace). An arc often ends 50 to 100 mm short of the next wall, for a straight stub goes on from it. Every face stays on its
   own drawn line; a corner moves by 1.6 mm on paper at most (`END_MM`). A stub shorter than that reach is no longer cut to nothing at its other end.
 - **No check and no tolerance of the BIM model changed.** The two faces of a piece are cut at the same angles, so they are parallel and the pieces share their corners. 5 mm is half a join (`JOIN_M`): on

@@ -4,13 +4,14 @@ Plain geometry in paper mm, no drawing file and no AI (design: architecture/desi
 from __future__ import annotations
 
 import math
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
 from bim.bimmodel.rules import JOIN_M, THICK_INSIDE_M
+from bim.reader.job.door_openings import WIDE_M
 from bim.reader.job.faces import END_MM, FACE_MM, MOST
 from bim.reader.job.meets import ending, meeting
 from bim.reader.job.open_lines import DOORS_M
@@ -27,10 +28,17 @@ Span = tuple[float, float]
 
 @dataclass(frozen=True)
 class Curved:
-    """One curved wall: the traces it was found by, its straight pieces (face a on one arc, face b on the other), and the two radii in paper mm."""
+    """One curved wall: the traces it was found by, its straight pieces (face a on one arc, face b on the other), and the two radii in paper mm.
+    With openings in it, it stands as several stretches: `starts` gives the first piece of each, and `ways` the pieces that would fill each opening."""
     traces: tuple[str, ...]
     walls: tuple[tuple[Line, Line], ...]
     radii: tuple[float, float]
+    starts: tuple[int, ...] = (0,)
+    ways: tuple[tuple[tuple[Line, Line], ...], ...] = ()
+
+    @property
+    def stretches(self) -> list[tuple[tuple[Line, Line], ...]]:
+        return [self.walls[a:b] for a, b in pairwise((*self.starts, len(self.walls)))]
 
 
 @dataclass(frozen=True)
@@ -42,9 +50,10 @@ class _Pair:
     off: float
 
 
-def curved(traces: Mapping[str, tuple[Line, Line]], drawn: Sequence[Line], scale: float) -> list[Curved]:
+def curved(traces: Mapping[str, tuple[Line, Line]], drawn: Sequence[Line], scale: float, outside: Collection[str] = ()) -> list[Curved]:
     """`traces`: the two rough faces of each wall that no straight line gives. A trace names a pair of arcs, if there is one; the traces of one
-    pair are one wall, or two with a way through between them (`_walls`), and the pair that most of them name is taken first. `drawn`: the page's lines, its curves cut into short pieces."""
+    pair are one wall, or two with a way through between them (`_walls`), and the pair that most of them name is taken first. `drawn`: the page's lines, its curves cut into short pieces.
+    `outside`: the traces of outside walls. An opening in one is a window or a door, so it stays in the wall."""
     if not traces:
         return []
     mm, left, out = 1000 / scale, dict(traces), []
@@ -52,7 +61,7 @@ def curved(traces: Mapping[str, tuple[Line, Line]], drawn: Sequence[Line], scale
     while pairs := [p for c, arcs in rounds for p in _pairs(c, arcs, left, mm)]:
         best = min(pairs, key=lambda p: (-len(p.traces), p.off, p.centre, p.radii))
         arcs = next(a for c, a in rounds if c == best.centre)
-        out += [Curved(ids, walls, best.radii) for ids, walls in _walls(best, arcs, left, mm)]
+        out += _walls(best, arcs, left, mm, outside)
         for i in best.traces:
             del left[i]
     return out
@@ -154,22 +163,34 @@ def beside(face: Line, arcs: Arcs) -> list[tuple[float, float]]:
             if sum(max(0.0, min(b, s1) - max(a, s0)) for a, b in arcs.cover(r, at)) > MOST * (s1 - s0)]
 
 
-def _walls(pair: _Pair, arcs: Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[tuple[tuple[str, ...], tuple[tuple[Line, Line], ...]]]:
-    """The walls on this pair of arcs, each from end to end of what both draw beside its traces, with those traces. An opening no wider
-    than two door leaves is in the wall; a wider one is a way through between two walls."""
+def _walls(pair: _Pair, arcs: Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float, outside: Collection[str]) -> list[Curved]:
+    """The walls on this pair of arcs, each from end to end of what both draw beside its traces, with those traces. An opening wider than two
+    door leaves is a way through between two walls. A narrower one parts a wall into stretches, where neither face is drawn across it (W1.413)."""
     at = arcs.angle(g.midpoint(*traces[pair.traces[0]][0]))  # angles are counted from the first trace
     x, y = (arcs.cover(r, at, END_MM) for r in pair.radii)
     both = [(max(a, c), min(b, d)) for a, b in x for c, d in y if min(b, d) > max(a, c)]
     turns = (-2 * math.pi, 0.0, 2 * math.pi)                  # as in `cover`: everything there again a whole turn before and after
     mine = [(i, (a + t, b + t)) for i in pair.traces for a, b in [arcs.span(traces[i][0], at)] for t in turns]
     on = [s for s in both if any(_meet(s, t) for _, t in mine)]
-    whole = union(on, DOORS_M * mm / min(pair.radii))
+    least = min(pair.radii)
+    whole = union(on, DOORS_M * mm / least)
+    bare = [(a, b) for (_, a), (b, _) in pairwise(union([*x, *y], 0.0)) if b - a >= WIDE_M[0] * mm / least]
     out, seen = [], set()
     for s0, s1 in sorted(whole, key=lambda s: abs(s[0] + s[1])):       # the outermost turns may be cut off: the middle one first
         ids = tuple(i for i in pair.traces if i not in seen and any(j == i and _meet(t, s) for j, t in mine for s in on if _meet(s, (s0, s1))))
         if ids:
             seen |= set(ids)
-            out.append((ids, _pieces(pair.radii, arcs, at + s0, at + s1, mm)))
+            open_ = [] if set(ids) & set(outside) else bare
+            parts = sorted(s for s in on if _meet(s, (s0, s1)))
+            stretches = [parts[0]]
+            for s in parts[1:]:
+                if any(_meet(b, (stretches[-1][1], s[0])) for b in open_):
+                    stretches.append(s)
+                else:
+                    stretches[-1] = (stretches[-1][0], max(stretches[-1][1], s[1]))
+            held = [_pieces(pair.radii, arcs, at + a, at + b, mm) for a, b in stretches]
+            ways = tuple(_pieces(pair.radii, arcs, at + a, at + b, mm) for (_, a), (b, _) in pairwise(stretches))
+            out.append(Curved(ids, sum(held, ()), pair.radii, tuple(sum(map(len, held[:n])) for n in range(len(held))), ways))
     return out
 
 

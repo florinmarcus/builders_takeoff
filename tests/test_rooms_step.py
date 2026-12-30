@@ -596,3 +596,34 @@ def test_a_refused_strip_that_lies_in_a_held_wall_is_not_what_stands_at_an_open_
     got = read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 3), "H6": level(2.04, 2.14, 0, 3)}, inside=("H5", "H6"), gaps="already closed", space="room")
     assert [n["id"] for n in got["not_held"]] == ["H6"] and got["open_at_a_refused_wall"] == {}
     assert any("What stands there?" in q["cause"] for q in got["questions"])
+
+
+def way_in(tmp_path, word, curved):
+    """A wall across the room with an opening in it and no door: a quarter of a circle 3 m round, or straight."""
+    if not curved:
+        a, b = level(2, 2.1, 0, 2), level(2, 2.1, 3, 5)
+        return read(tmp_path, SIDES | WHOLE, [*a, *b, ((2, 2), (2, 2.1)), ((3, 2), (3, 2.1))], words=[("Store", (4.4, 3))], traces=[a, b], gaps=word)
+    jambs = [tuple((5 - r * math.cos(math.radians(d)), r * math.sin(math.radians(d))) for r in (3, 3.1)) for d in (30, 55)]
+    return read(tmp_path, SIDES | WHOLE, jambs, words=[("Store", (4.4, 0.8))], at=(0.6, 3.4), gaps=word, traces=[along(3, 2, 28), along(3, 58, 88)],
+                curves=[bent((5, 0), r, a, b) for r in (3, 3.1) for a, b in ((91, 125), (150, 179))])
+
+
+@pytest.mark.parametrize("word", ["open between rooms", "wall line through an opening", "not sure", "already closed"])
+def test_an_opening_in_a_curved_wall_is_a_gap_like_one_in_a_straight_wall(tmp_path, word):
+    """W1.413: it was held as solid wall, both rooms sure, and nobody asked."""
+    got = {}
+    for curved in (False, True):
+        (home := tmp_path / str(curved)).mkdir()
+        a = way_in(home, word, curved)
+        got[curved] = ([x["closed_as"] for x in a["gaps"]], sorted((*r["names"], r["outline_basis"]) if len(r["names"]) == 1 else (2, r["outline_basis"]) for r in a["rooms"].values()),
+                       sum("height" not in q["cause"] for q in a["questions"]), {w["basis"] for w in a["walls"].values()})
+    assert got[True] == got[False]
+    assert {b for *_, b in got[True][1]} == {"assumed"}
+
+
+def test_a_curved_wall_run_on_through_an_opening_keeps_to_its_arcs(tmp_path):
+    got = way_in(tmp_path, "wall line through an opening", True)
+    filled = [w for w in got["walls"].values() if w["basis"] == "assumed"]
+    assert sum(w["length_m"] for w in filled) == pytest.approx(math.radians(25) * 3.05, rel=0.01) and len({w["question"] for w in filled}) == 1
+    rooms = {r["names"][0]: r["outline_m2"] for r in got["rooms"].values()}
+    assert rooms == {"Store": pytest.approx(math.pi * 9 / 4, abs=0.03), "Bedroom": pytest.approx(20 - math.pi * 3.1 ** 2 / 4, abs=0.03)}

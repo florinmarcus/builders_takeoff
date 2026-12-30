@@ -62,9 +62,28 @@ def test_each_piece_is_one_the_bim_model_takes_and_leaves_its_arc_by_no_more_tha
         assert one[0][1] == two[0][0] and one[1][1] == two[1][0]
 
 
-def test_an_opening_in_the_curved_wall_is_no_end_of_it():
-    drawn = [s for r in (2.5, 2.7) for s in (*arc(r, 0, 40), *arc(r, 60, 90))]
-    got, = curved({"T1": trace(2.5, 0.2, 0, 35), "T2": trace(2.5, 0.2, 62, 88)}, drawn, SCALE)
+def opened(a, b, inner=True, **more):
+    """The quarter of a circle with an opening from a to b degrees, over which the inner face is drawn or not."""
+    drawn = [s for r in (2.5, 2.7) for s in (*arc(r, 0, a), *arc(r, b, 90))] + ([] if inner else arc(2.5, a, b))
+    got, = curved({"T1": trace(2.5, 0.2, 0, a - 5), "T2": trace(2.5, 0.2, b + 2, 88)}, drawn, SCALE, **more)
+    return got
+
+
+def test_an_opening_parts_a_curved_wall_into_stretches_that_end_where_it_is_drawn():
+    """W1.413: 0.87 m with nothing drawn over it. What would fill it is given apart, from corner to corner."""
+    got = opened(40, 60)
+    one, two = got.stretches
+    (way,) = got.ways
+    assert got.traces == ("T1", "T2") and one + two == got.walls
+    for end, deg in ((one[0][0][0], 0), (one[-1][0][1], 40), (two[0][0][0], 60), (two[-1][0][1], 90)):
+        assert end == pytest.approx(on(2.5, deg), abs=0.02)
+    assert [f[1] for f in one[-1]] == [pytest.approx(f[0]) for f in way[0]] and [f[0] for f in two[0]] == [pytest.approx(f[1]) for f in way[-1]]
+
+
+@pytest.mark.parametrize("got", [opened(40, 60, inner=False), opened(40, 44), opened(40, 60, outside=("T2",))],
+                         ids=["one face is drawn across", "no door is so narrow", "a window in an outside wall"])
+def test_what_is_no_way_through_leaves_a_curved_wall_whole(got):
+    assert got.ways == () and got.stretches == [got.walls]
     assert math.dist(got.walls[0][0][0], got.walls[-1][0][1]) == pytest.approx(math.dist(on(2.5, 0), on(2.5, 90)), abs=0.1)
 
 

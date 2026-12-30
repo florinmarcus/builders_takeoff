@@ -302,21 +302,24 @@ def main(config: Path, run: Path) -> None:
     met = slanted(whole_, END_MM * k, ended)
     traces = [replace(s, face_a=met[s.id][0], face_b=met[s.id][1]) if s.id in met else s for s in traces]
     # W1.336: what no straight line gives may be a curved wall: two arcs round one centre, held as short straight walls
-    arcs = curved({t["id"]: rough(t) for t, _ in bent}, sheet.drawn, found["scale"])
     outside_of = {t["id"]: t["side"] == "outside" for t, _ in bent}
+    arcs = curved({t["id"]: rough(t) for t, _ in bent}, sheet.drawn, found["scale"], {i for i, out in outside_of.items() if out})
+    ways = []                                                 # W1.413: each opening in a curved wall: the piece before it, the piece after it, and what would fill it
     solid = [list(map(down, body_of(w))) for w in (*pieces, *traces)]
     for c in arcs:
-        ends = list(c.walls)
-        for n, at in ((0, 0), (-1, 1)):                       # an end just short of a held wall, or in it: at its face, as any trace's
-            (la, lb), mid = ends[n], g.midpoint(*(f[at] for f in ends[n]))
-            if near := min(at_faces(la, lb, mid, solid), key=lambda x: math.dist(g.midpoint(*x[1:]), mid), default=None):
-                ends[n] = tuple((p, f[1]) if at == 0 else (f[0], p) for f, p in zip((la, lb), near[1:], strict=True))
         how[c.traces[0]] = ("traced", f"a curved wall traced by the AI ({', '.join(c.traces)}), both faces measured on drawn arcs at 1:{found['scale']}"
                             ", held as short straight walls", any(outside_of[i] for i in c.traces), "")
-        walls_, moved = run_together([tuple(tuple(map(up, f)) for f in wall) for wall in ends],
-                                     {s.id: (s.face_a, s.face_b) for s in (*pieces, *traces) if not s.kept}, END_MM * k)
-        pieces, traces = ([replace(s, face_a=moved[s.id][0], face_b=moved[s.id][1]) if s.id in moved else s for s in x] for x in (pieces, traces))
-        traces += [Strip(f"{c.traces[0]}.{n}", *wall) for n, wall in enumerate(walls_, 1)]
+        for start, stretch in zip(c.starts, c.stretches, strict=True):
+            ends = list(stretch)
+            for n, at in ((0, 0), (-1, 1)):                   # an end just short of a held wall, or in it: at its face, as any trace's
+                (la, lb), mid = ends[n], g.midpoint(*(f[at] for f in ends[n]))
+                if near := min(at_faces(la, lb, mid, solid), key=lambda x: math.dist(g.midpoint(*x[1:]), mid), default=None):
+                    ends[n] = tuple((p, f[1]) if at == 0 else (f[0], p) for f, p in zip((la, lb), near[1:], strict=True))
+            walls_, moved = run_together([tuple(tuple(map(up, f)) for f in wall) for wall in ends],
+                                         {s.id: (s.face_a, s.face_b) for s in (*pieces, *traces) if not s.kept}, END_MM * k)
+            pieces, traces = ([replace(s, face_a=moved[s.id][0], face_b=moved[s.id][1]) if s.id in moved else s for s in x] for x in (pieces, traces))
+            traces += [Strip(f"{c.traces[0]}.{start + n}", *wall) for n, wall in enumerate(walls_, 1)]
+        ways += [(f"{c.traces[0]}.{n}", f"{c.traces[0]}.{n + 1}", way) for n, way in zip(c.starts[1:], c.ways, strict=True)]
     # W1.383: a wall straight on one face and curved on the other: each face on what is drawn along it, held as short pieces, assumed, with one question
     odd = boxed_in({t["id"]: rough(t) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}, lines.all, sheet.drawn,
                    [tuple(tuple(map(down, f)) for f in (s.face_a, s.face_b)) for s in (*pieces, *traces)], found["scale"])
@@ -346,14 +349,16 @@ def main(config: Path, run: Path) -> None:
     for s in settled:
         if (r := tried(first, s.face_a, s.face_b, how[stem(s.id)][2])).accepted:
             own[r.id] = s.id
-    gaps, gap_of = gaps_of(first.walls)
+    over_to = {end: to for a, b, _ in ways for end, to in (((a, 1), (b, 0)), ((b, 0), (a, 1)))}      # W1.413: over an opening a curved wall leads to its own next stretch
+    ids = {i: w for w, i in own.items()}
+    gaps, gap_of = gaps_of(first.walls, {(ids[i], at): (ids[to], back) for (i, at), (to, back) in over_to.items() if i in ids and to in ids})
     said_of, leads = {}, {}                                   # for each wall's end: the word, and the wall its gap leads to
     for (w, at), i in gap_of.items():
         gap = gaps[int(i[1:]) - 1]
         said_of[own[w], at] = word_at(words["G"], i, gap["start"]).get("what")
         leads[own[w], at] = own.get(gap["to"] if gap["from"] == w else gap["from"])
     ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)), lambda w, at: leads.get((w, at)),
-                  {i for i in own.values() if stem(i) not in how or not how[stem(i)][2]})
+                  {i for i in own.values() if stem(i) not in how or not how[stem(i)][2]} - {i for i, _ in over_to})
     # W1.247: outside walls run to where their middle lines cross; a scrap a longer one covers is not offered. W1.331: where the ring is still open,
     # it is cut another way at its corners and thicker stretches, if that closes it
     outer = {s.id for s in ends.walls if not s.kept and how[stem(s.id)][2]}
@@ -389,6 +394,24 @@ def main(config: Path, run: Path) -> None:
                   height=Value(None, Basis.MISSING, ask("existing wall's height not printed", x.wall.id)), face_a=x.wall.face_a, face_b=x.wall.face_b)
         if r.accepted:
             over |= dict.fromkeys({gap_at[x.of, x.at], gap_at.get((x.to, x.back)) if leads.get((x.to, x.back)) == x.of else None} - {None}, r.id)
+    # W1.413: the same for a curved wall, along its own arcs: the pieces that fill the opening, all or none
+    filled = set(over.values())
+    for a, b, way in ways:
+        i = gap_at.get((a, 1))
+        if i is None or gap_at.get((b, 0)) != i or said_of.get((a, 1)) != THROUGH:
+            continue
+        way = [tuple(tuple(map(up, f)) for f in wall) for wall in way]
+        trial = deepcopy(model)
+        if not all(tried(trial, *wall, False).accepted for wall in way):
+            ask(f"{i}, a wall line through an opening in a curved wall: the wall is not run on there. What stands there?", i)
+            continue
+        q = ask("a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", f"{a}/on1")
+        for n, wall in enumerate(way, 1):
+            r = offer(f"{a}/on1.{n}", "traced", f"{stem(a)} run on along its arcs through an opening ({i}); not drawn as a wall there",
+                      basis=Basis.ASSUMED, question=q, external=False, status="existing", grid_step=step,
+                      height=Value(None, Basis.MISSING, ask("existing wall's height not printed", f"{a}/on1.{n}")), face_a=wall[0], face_b=wall[1])
+            over[i] = r.id
+            filled.add(r.id)
 
     walls = model.walls
     bodies = [list(map(down, body_of(w))) for w in walls.values()]
@@ -545,7 +568,7 @@ def main(config: Path, run: Path) -> None:
     def ask_of(cause: str, each: dict[int, str]) -> dict[int, str]:
         q = ask(f"{cause} " + "; ".join(f"RG{i + 1} {what}" for i, what in each.items()), *(f"RG{i + 1}" for i in each)) if each else None
         return dict.fromkeys(each, q)
-    code_drew = [any(e.kind == "assumed" or (e.kind in ("wall", "end") and e.id in over.values()) for loop in loops for e in loop) for loops in outlines]
+    code_drew = [any(e.kind == "assumed" or (e.kind in ("wall", "end") and e.id in filled) for loop in loops for e in loop) for loops in outlines]
     not_sure = ask_of("is this text its space's name? The AI cannot tell:", {
         i: mine[0].name for i, r in enumerate(regions) if (mine := read_in(r)[0]) and mine[0].at in doubtful and len(read_in(r)[1]) == 1})
     placed = {t for n in (*(read_in(regions[i])[0][0] for i in not_sure), *(n for also in beside.values() for n in also)) for t in n.lines}
@@ -686,16 +709,21 @@ def ends_of(w, at):
     return w.face_a[at], w.face_b[at]
 
 
-def gaps_of(walls):
-    """The gaps at the free wall ends, one for each pair of ends; and for each end (wall, 0 or 1) the gap it is at."""
+def gaps_of(walls, next_=None):
+    """The gaps at the free wall ends, one for each pair of ends; and for each end (wall, 0 or 1) the gap it is at. `next_`: the ends that lead
+    to another wall's end, and not to what stands straight ahead."""
     gaps, seen, at = [], {}, {}
     for e in free_ends(walls.values()):
+        w = walls[e.wall]
+        side = min((0, 1), key=lambda k: math.dist(e.start, g.midpoint(*ends_of(w, k))))
+        if to := (next_ or {}).get((e.wall, side)):
+            end = g.midpoint(*ends_of(walls[to[0]], to[1]))
+            e = replace(e, ahead=to[0], end=end, length=math.dist(e.start, end))
         key = tuple(sorted((round(e.start[0] + e.end[0], 2), round(e.start[1] + e.end[1], 2)))) if e.end else tuple(e.start)
         if key not in seen:
             seen[key] = f"G{len(gaps) + 1}"
             gaps.append({"id": seen[key], "from": e.wall, "to": e.ahead, "start": e.start, "end": e.end, "length_m": e.length})
-        w = walls[e.wall]
-        at[e.wall, min((0, 1), key=lambda k: math.dist(e.start, g.midpoint(*ends_of(w, k))))] = seen[key]
+        at[e.wall, side] = seen[key]
     return gaps, at
 
 
