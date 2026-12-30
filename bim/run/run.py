@@ -35,7 +35,7 @@ class Read:
     scale: float | None
     how: str
     failed: str = ""
-    seen: Mapping[str, object] = field(default_factory=dict)              # the longest printed size, and what we measure for it
+    seen: Mapping[str, object] = field(default_factory=dict)              # the longest printed size and what we measure for it; the spaces not counted
 
 
 class Steps(Protocol):
@@ -191,7 +191,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         folder = home / "gate2" / f"{slug(f.name)}-{key}"
         known = got.scale is not None
         says = (gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)
-        text = "Is the scale right, and does the outline follow the walls?" if known else f"What is the scale of this drawing? {got.how}"
+        text = _right(got.seen.get("not_counted", ())) if known else f"What is the scale of this drawing? {got.how}"
         gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says)}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
             return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
@@ -208,6 +208,11 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         f = f.at(a.scale, a.sure, 2)
         if (f.scale, f.sure) in tried:
             raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
+
+
+def _right(not_counted: Sequence[str]) -> str:
+    asked = "Is the scale right, and does the outline follow the walls?"
+    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them.' if not_counted else asked
 
 
 def _how(f: Floor, got: Read) -> str:
