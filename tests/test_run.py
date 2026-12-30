@@ -376,3 +376,15 @@ def test_the_spaces_that_are_not_counted_are_named_with_their_size():
     assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
     up["rooms"]["R1"]["names"] = []
     assert steps.not_counted(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]
+
+
+@pytest.mark.parametrize("err, ours", [("said: the answer is refused twice: ids missing: L3", False), ("Traceback (most recent call last):\n  File \"x.py\", line 1\nValueError: made up", True)])
+def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, monkeypatch, err, ours):
+    from bim.run.gates import Floor, Page
+    from proto.w1451 import steps
+    job = Job(tmp_path)
+    monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err))
+    scripts = steps.Scripts(job.home / "in", command=lambda floor: f"go {floor}")
+    why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: None).failed
+    assert why == scripts.failed["Ground floor"] and err.splitlines()[-1] in why and why.endswith("go on from that step, type: go Ground floor")
+    assert ("a fault in the program" in why and "will not mend" in why and "Once that is mended, to go on" in why) == ours

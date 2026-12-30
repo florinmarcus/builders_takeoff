@@ -931,6 +931,7 @@ flowchart TD
 
 - **One line:** all its pieces within 0.25 m of the straight line from end to end (a zigzag, or two lines beside each other). It may stop 0.3 m short of the flight's side, or run past it. One that crosses two steps at 55 degrees or more runs along the flight, as an arrow does, and is no break line (W1.452).
 - **Solid:** one piece drawn with no gap over 60% of the step on that side of the line. The file's own dashed lines (`DoorSheet.dashed`) never count; loose dashes are short pieces. Pieces of a step under 0.3 m say nothing.
+- **A number** is one or two decimal digits. A lone "²" or a number in a ring, as an area printed in the stair may leave, is none, and stops nothing (W1.463).
 - **An arrow points up**, as plans in the UK draw it. The word DN or DOWN in the stair makes it say nothing.
 - `stairs.json` holds both, `up_to` and `climbs`; a file without them stops the list's run, so the step `measure` is run again on the saved looks (no AI). Tests: `tests/test_stair_cut.py`.
 

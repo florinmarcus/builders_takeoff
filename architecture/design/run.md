@@ -82,7 +82,7 @@ flowchart TD
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
 - **Ten is ten put to a person**, those no longer used too.
-- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the stop and the draft give the whole command to type (W1.463). A floor that was read is not read again: its answers stand on it.
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the stop and the draft give the whole command to type (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. A floor that was read is not read again: its answers stand on it.
 
 ### The stairs step (W1.463)
 

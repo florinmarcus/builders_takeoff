@@ -33,6 +33,7 @@ PDF = threading.Lock()                    # two floors are read at once, and PyM
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors", "stairs")          # those that ask the AI, by its name
 
 
+FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
 ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
 
 
@@ -107,7 +108,7 @@ class Scripts:
                 r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
                 (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
                 if r.returncode:
-                    got["failed"] = f"step {step}: {(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
+                    got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
                 else:
                     got["done"].append(step)
                 _save(log, got)
@@ -116,7 +117,7 @@ class Scripts:
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                self.failed[f.name] = f"{got['failed'].rstrip('.')}. {again}" if (again := self.command(f.name)) else got["failed"]
+                self.failed[f.name] = got["failed"].rstrip(".") + (f". {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, type: {again}" if (again := self.command(f.name)) else "")
                 return Read(got["scale"], plain(got["how"]), self.failed[f.name])
         with PDF:
             return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": not_counted(self.reading(f, at))})
