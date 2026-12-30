@@ -1,0 +1,117 @@
+{
+  "tree": "b1f9ae51e59b2f82530735de0556de79e48fbab1",
+  "head": "3085b0c25191b214a28640ef2d288fa96ee69114",
+  "base": "ed59dc4a341fd0ac37bf22fd080475840dfbac6d",
+  "branch": "claude/docs-night-2-30-dec",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:03:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.470.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.470.md",
+      "kind": "leak",
+      "problem": "The brief says the basis of a person's m2 is \"given by a person\", with who and when. A developer following it would store the answering person's name or initials in the BIM model, and it could reach the draft. This breaks AGENTS.md rule 6 (no personal data in stored records). It also contradicts bim-model.md (\"never who\"), run.md rule 5 (\"No name of a person is kept\") and run.md \"An answer\", where a person's name is refused.",
+      "fix": "Write: basis \"given by a person\", with the stop (gate 2) and the date and time. Nothing about who answered is kept, in any form."
+    },
+    {
+      "file": "requirements/briefs/W1.470.md",
+      "kind": "wrong number",
+      "problem": "The question covers \"each space that is on no floor line\", which includes rooms the BIM model refused. quantities.md says a refused room may lie over a room we hold, so it must be added \"less what another room covers\". If a person answers \"all\" for such a room, its whole m2 goes on the floor line and the overlapped floor is counted twice. The cap \"more m2 than the space has\" does not stop this.",
+      "fix": "Say how refused rooms are handled. Either leave them out of this question, or take off what a held room already covers from \"all\" and from the cap. Add a red drawn case of a refused room lying over a held one."
+    },
+    {
+      "file": "requirements/briefs/W1.471.md",
+      "kind": "wrong number",
+      "problem": "Item 2 makes \"the same fact on every floor (the flat ceiling, the stair)\" one question. Stairs on two floors are different places with their own areas. One answer about a stair seen on one floor would then add or take off area on another floor. This conflicts with the accepted one-thing rule (questions.md, ADR 0183: an answer that takes something off takes off one thing). It also conflicts with the brief's own \"same place and the same number\" test.",
+      "fix": "Merge across floors only where no answer can take off or change a thing, such as a job-wide ceiling fact. Keep each stair as its own question. Add a drawn case with different stairs on two floors that stay two. If ADR 0183 is meant to change, ask for a new ADR."
+    },
+    {
+      "file": "requirements/briefs/W1.471.md",
+      "kind": "remark",
+      "problem": "Item 1 says a question whose answers change no number takes none of the ten. run.md \"Which doubts\" says the whole-job questions (all new? which finishes? which wall type?) are asked though no number moves yet. The brief does not say whether that exception stays.",
+      "fix": "State whether the whole-job questions are still asked. If they are, make them an explicit exception to item 1 and to the \"all questions asked can move a number\" mark."
+    },
+    {
+      "file": "requirements/briefs/W1.470.md",
+      "kind": "remark",
+      "problem": "\"The ceiling follows only if the person says it does\", but the three answers (none, all, m2) give no way to say so. The developer must guess the answer's shape and what the ceiling does when nothing is said.",
+      "fix": "Name the answer field, for example `ceiling: yes/no` beside \"all\" or the m2, with no as the default."
+    },
+    {
+      "file": "architecture/results/first-real-run.md",
+      "kind": "remark",
+      "problem": "Row 5 sends its faults to W1.472, but no brief, work plan row or parking row for W1.472 is in the repo, so those faults can be lost.",
+      "fix": "Add a W1.472 row to requirements/workplan.md, or a parking lot row, listing the three faults."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/first-real-run.md",
+        "requirements/briefs/W1.470.md",
+        "requirements/briefs/W1.471.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.470.md",
+          "kind": "leak",
+          "problem": "The brief says the basis of a person's m2 is \"given by a person\", with who and when. A developer following it would store the answering person's name or initials in the BIM model, and it could reach the draft. This breaks AGENTS.md rule 6 (no personal data in stored records). It also contradicts bim-model.md (\"never who\"), run.md rule 5 (\"No name of a person is kept\") and run.md \"An answer\", where a person's name is refused.",
+          "fix": "Write: basis \"given by a person\", with the stop (gate 2) and the date and time. Nothing about who answered is kept, in any form."
+        },
+        {
+          "file": "requirements/briefs/W1.470.md",
+          "kind": "wrong number",
+          "problem": "The question covers \"each space that is on no floor line\", which includes rooms the BIM model refused. quantities.md says a refused room may lie over a room we hold, so it must be added \"less what another room covers\". If a person answers \"all\" for such a room, its whole m2 goes on the floor line and the overlapped floor is counted twice. The cap \"more m2 than the space has\" does not stop this.",
+          "fix": "Say how refused rooms are handled. Either leave them out of this question, or take off what a held room already covers from \"all\" and from the cap. Add a red drawn case of a refused room lying over a held one."
+        },
+        {
+          "file": "requirements/briefs/W1.471.md",
+          "kind": "wrong number",
+          "problem": "Item 2 makes \"the same fact on every floor (the flat ceiling, the stair)\" one question. Stairs on two floors are different places with their own areas. One answer about a stair seen on one floor would then add or take off area on another floor. This conflicts with the accepted one-thing rule (questions.md, ADR 0183: an answer that takes something off takes off one thing). It also conflicts with the brief's own \"same place and the same number\" test.",
+          "fix": "Merge across floors only where no answer can take off or change a thing, such as a job-wide ceiling fact. Keep each stair as its own question. Add a drawn case with different stairs on two floors that stay two. If ADR 0183 is meant to change, ask for a new ADR."
+        },
+        {
+          "file": "requirements/briefs/W1.471.md",
+          "kind": "remark",
+          "problem": "Item 1 says a question whose answers change no number takes none of the ten. run.md \"Which doubts\" says the whole-job questions (all new? which finishes? which wall type?) are asked though no number moves yet. The brief does not say whether that exception stays.",
+          "fix": "State whether the whole-job questions are still asked. If they are, make them an explicit exception to item 1 and to the \"all questions asked can move a number\" mark."
+        },
+        {
+          "file": "requirements/briefs/W1.470.md",
+          "kind": "remark",
+          "problem": "\"The ceiling follows only if the person says it does\", but the three answers (none, all, m2) give no way to say so. The developer must guess the answer's shape and what the ceiling does when nothing is said.",
+          "fix": "Name the answer field, for example `ceiling: yes/no` beside \"all\" or the m2, with no as the default."
+        },
+        {
+          "file": "architecture/results/first-real-run.md",
+          "kind": "remark",
+          "problem": "Row 5 sends its faults to W1.472, but no brief, work plan row or parking row for W1.472 is in the repo, so those faults can be lost.",
+          "fix": "Add a W1.472 row to requirements/workplan.md, or a parking lot row, listing the three faults."
+        }
+      ],
+      "seconds": 43.9,
+      "tokens": {
+        "input": 227108,
+        "output": 6802
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 43.9,
+  "tokens": {
+    "input": 227108,
+    "output": 6802
+  }
+}
