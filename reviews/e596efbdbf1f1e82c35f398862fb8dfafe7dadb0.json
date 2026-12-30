@@ -1,0 +1,92 @@
+{
+  "tree": "e596efbdbf1f1e82c35f398862fb8dfafe7dadb0",
+  "head": "7c337b23025fd53611db8af1e7fff5744c19b8e1",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/gates-w1.459",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:14:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.459.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_open_work.py",
+      "kind": "remark",
+      "problem": "`measuring_change` in tools/gates.py has a new path for a shallow clone: with no merge base it runs `git fetch --unshallow`, and blocks if the compare still fails. None of the new tests uses a shallow clone or a branch with no merge base, so dropping the unshallow step would go unnoticed, and shallow sessions would then be refused at every measuring push.",
+      "fix": "Add a test that clones the little origin with `--depth 1` over a `file://` URL and checks that `open_work()` still counts the measuring branches. Add a second case where no merge base exists even after the fetch, and check that it raises `gates.Block`."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "wrong number",
+      "problem": "The page, ADR 0214 and the brief template say branches with the same item ID, such as a branch and its saved copy, are one piece, and ask for `Work: measuring, <item ID>`. The code reads only W IDs. `item_id` in tools/gates.py returns None for P items, so `claude/p12-x` plus `claude/saved-p12-x` (both changing bim/) count as two of the four places. With the places full, a push of `claude/p12-x` is refused when only its saved copy is on GitHub. `WORK_LINE` also rejects `Work: measuring, P12`, so a measuring session for a P item cannot be opened truthfully.",
+      "fix": "In tools/gates.py, make the open-work item lookup and `WORK_LINE` accept P IDs as well as W IDs (e.g. `claude/p12-x` and `claude/saved-p12-x` both give P12), and add a test for that pair. For branches with no ID, pair `claude/saved-<name>` with `claude/<name>`, or say on the page that such a pair counts twice."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_open_work.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_open_work.py",
+          "kind": "remark",
+          "problem": "`measuring_change` in tools/gates.py has a new path for a shallow clone: with no merge base it runs `git fetch --unshallow`, and blocks if the compare still fails. None of the new tests uses a shallow clone or a branch with no merge base, so dropping the unshallow step would go unnoticed, and shallow sessions would then be refused at every measuring push.",
+          "fix": "Add a test that clones the little origin with `--depth 1` over a `file://` URL and checks that `open_work()` still counts the measuring branches. Add a second case where no merge base exists even after the fetch, and check that it raises `gates.Block`."
+        }
+      ],
+      "seconds": 43.0,
+      "tokens": {
+        "input": 143934,
+        "output": 6388
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0214-at-most-four-pieces-of-measuring-work-open.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.459.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "wrong number",
+          "problem": "The page, ADR 0214 and the brief template say branches with the same item ID, such as a branch and its saved copy, are one piece, and ask for `Work: measuring, <item ID>`. The code reads only W IDs. `item_id` in tools/gates.py returns None for P items, so `claude/p12-x` plus `claude/saved-p12-x` (both changing bim/) count as two of the four places. With the places full, a push of `claude/p12-x` is refused when only its saved copy is on GitHub. `WORK_LINE` also rejects `Work: measuring, P12`, so a measuring session for a P item cannot be opened truthfully.",
+          "fix": "In tools/gates.py, make the open-work item lookup and `WORK_LINE` accept P IDs as well as W IDs (e.g. `claude/p12-x` and `claude/saved-p12-x` both give P12), and add a test for that pair. For branches with no ID, pair `claude/saved-<name>` with `claude/<name>`, or say on the page that such a pair counts twice."
+        }
+      ],
+      "seconds": 26.8,
+      "tokens": {
+        "input": 163760,
+        "output": 3790
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 70.0,
+  "tokens": {
+    "input": 307694,
+    "output": 10178
+  }
+}
