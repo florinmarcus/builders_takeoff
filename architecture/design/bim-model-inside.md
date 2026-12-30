@@ -253,6 +253,30 @@ flowchart LR
 | `ceiling-hole-in-room` | it lies in its room, or runs on into a space with no ceiling | 10 mm a side | a box over a partition; a room with no outline |
 | `ceiling-holes-overlap` | two on a storey share under 0.01 m2 | - | one light read twice |
 
+<a id="floor-that-a-person-gave"></a>
+### Floor that a person gave (built, W1.470)
+
+A space held with no floor may hold some: a hall read as a stair. A person says how much, and not where. So it is an area with no outline of its own, on the room that has one ([ADR 0217](../../decisions/0217-a-person-says-how-much-of-a-space-is-floor.md)).
+
+```mermaid
+flowchart LR
+    x["FloorSaidIn: room,<br/>floor (said, its question),<br/>has a ceiling: yes, no, not said,<br/>source"] -- "say_floor, after the rooms and<br/>holes, before the storey closes" --> c{"floor-said"}
+    c -- "fails" --> r["Refused: nothing is held,<br/>and the list says so"]
+    c -- "passes" --> held[("floor_said, by room")]
+    held --> f["said_floor_area,<br/>said_ceiling_area"]
+```
+
+- **0 is held too**: a person judged that none of it is floor.
+- **The room does not change**: its outline, the floor check and its "no floor" stay. `rooms_by_storey` leaves it out as before; the list adds it, as said.
+- **A hole that the space cut by its own outline does not count against it**: it says "no floor here", which is what the person judges.
+- In code: `bim/bimmodel/floor_said.py`. Not in the IFC file.
+
+| Id | Rule | Tolerance | Must refuse |
+|---|---|---|---|
+| `room-unknown` | its room is held | - | a room not held |
+| `basis-unanswered` | said by the estimator, with a question that holds the answer | - | a number with no question |
+| `floor-said` | the room has no floor; one a room; 0 or more; no more than the outline less what other rooms and holes cover | 0.005 m2 | a room with a floor; a second one; more than fits |
+
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
 <a id="the-floor-check"></a>

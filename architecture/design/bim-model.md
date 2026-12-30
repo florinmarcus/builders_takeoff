@@ -97,6 +97,7 @@ classDiagram
         add_room(RoomIn) Result
         add_hole(HoleIn) Result
         add_ceiling_hole(CeilingHoleIn) Result
+        say_floor(FloorSaidIn) Result
         add_roof(RoofIn) Result
         add_roof_part(RoofPartIn) Result
         close_roof(name, question) Result
@@ -112,6 +113,7 @@ classDiagram
         lone_doors: dict id to LoneDoor
         holes: dict id to Hole
         ceiling_holes: dict id to CeilingHole
+        floor_said: dict room id to FloorSaid
         roofs: dict name to Roof
         roof_parts: dict id to RoofPart
         dimensions: dict id to DimensionString
@@ -639,7 +641,7 @@ go in while it is open; `close_storey` runs checks 1 and 5 once.
 ```mermaid
 stateDiagram-v2
     [*] --> open: add_storey accepted
-    open --> open: add_wall, add_opening, add_room, add_hole, add_ceiling_hole, add_dimensions
+    open --> open: add_wall, add_opening, add_room, add_hole, add_ceiling_hole, say_floor, add_dimensions
     open --> open: close_storey refused (parts-apart, floor-levels, no-crossing, lining-is-wall, room rules across parts, walls-close, footprint-area)
     open --> closed: close_storey accepted
     closed --> closed: any add refused (storey-closed)
@@ -850,6 +852,7 @@ every refusal, and stable ids.
 | inside the building (W1.228): wall types, type, status, own height, `lining-is-wall`, length and gross area by type | `test_type_`, `test_status_`, `test_thickness_`, `test_inside_`, `test_lining_is_wall_`, `test_partitions_by_type_` |
 | holes in a floor (W1.272) | `tests/test_bim_holes.py` |
 | holes in a ceiling (W1.419) | `tests/test_bim_ceiling_holes.py`; on the list, `tests/test_joblist_holes.py` |
+| floor that a person gave (W1.470) | `tests/test_joblist_floor_said.py`; from the drawings to the draft, `tests/test_run.py` |
 | roofs (W1.330) | `tests/test_bim_roof.py` |
 | answers, what is read by eye (W1.272) | `tests/test_bim_answers.py` |
 | rooms (W1.232): the room checks, any order of adds, regions, floor and ceiling area, the floor check | `tests/test_bim_rooms.py` |

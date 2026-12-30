@@ -20,7 +20,7 @@ from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
 from bim.joblist.held import Reading, hold
-from bim.joblist.not_counted import named, not_counted
+from bim.joblist.not_counted import asked, named, not_counted
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
@@ -133,7 +133,8 @@ class Scripts:
                 no_stairs = why                               # the last steps, and no other stands on them: the floor is listed without
                 break
         with PDF:
-            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(hold([self.reading(f, at)])))})
+            held = hold([self.reading(f, at)])
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(held)), "spaces": asked(held)})
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""
@@ -187,7 +188,7 @@ class Scripts:
     def _storey(self, f: Floor, at: Path, scale: float) -> dict:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
         stairs = {} if json.loads((at / "steps.json").read_text())["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
-        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, "sheet": f.number, "page": f.plan.page}
+        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}), "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text())["scale"])]}, 0)[0]

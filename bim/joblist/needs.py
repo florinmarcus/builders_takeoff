@@ -5,6 +5,7 @@ from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
+from bim.joblist import floor_said as fs
 from bim.joblist import lines as li
 from bim.joblist import not_counted as nc
 from bim.joblist.held import Held, is_listed
@@ -79,6 +80,7 @@ GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and 
         "no_width": ("Skirting", "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan.")}
 
 
+SAID = {"said_walls": ("Skirting and walls", PLAN), "said_ceiling": ("Ceiling", SECTIONS)}
 OURS = {"slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN), "lone_door_out": ("A door left out by your answer", PLAN),
         "screen_door": ("A screen's or a shower's door", PLAN), "wall_out": ("A wall left out by your answer", PLAN)}
 
@@ -101,12 +103,15 @@ def left_out(h: Held) -> list[NotMeasured]:
     for w in (m.walls[i] for d in h.doubts if d.kind == "wall_wait" for i in d.about if m.walls[i].height.number is None):
         sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
         wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
+    judged = [(m.rooms[i], x) for i, x in m.floor_said.items()]
+    given = [NotMeasured(f"No floor, by your answer: {fs.called(r)}", r.storey, f"It was {x.source.how}: none of it is floor.", "Nothing to do, unless the answer changes.") for r, x in judged if not x.floor.number]
+    given += [NotMeasured(f"{what}: {fs.called(m.rooms[i])}", d.storey, d.text, where) for d in h.doubts if d.kind in SAID for i in d.about for what, where in (SAID[d.kind],)]
     seen = [NotMeasured("Window sills and lintels", None, "Where a window starts above the floor is not read.", SECTIONS)] if h.windows else []
     seen += [NotMeasured(f"Roof lights, by their tags: {len(tags)}", st, f"{', '.join(tags)}. Their tags are read, and no size.", "The window schedule and the roof plan.") for st, tags in h.roof_lights.items()]
     seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, n in h.other_openings.items()]
-    return seen + [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
+    return seen + given + [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
-        NotMeasured(f"Not counted: {s.called}", s.storey, s.why, f"{PLAN} {nc.ADD}") for s in left if not s.is_scrap] + [
+        NotMeasured(f"Not counted: {s.called}", s.storey, s.why, f"{PLAN} {s.add}") for s in left if not s.is_scrap] + [
         NotMeasured(f"Not counted: {small}", st, "Leftovers between the drawn lines: a boxing, or a gap in the drawing.", f"{PLAN} {nc.ADD}") for st in m.storeys if (small := nc.scraps([s for s in left if s.storey == st]))] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [
         NotMeasured(li.DOORWAY, st, "The width of no door on this storey was read.", "The door schedule and the plan.") for st in bare] + [

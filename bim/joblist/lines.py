@@ -19,7 +19,9 @@ from bim.bimmodel import (
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
+from bim.bimmodel.floor_said import ROUND_M2, said_ceiling_area, said_floor_area
 from bim.joblist import asks as ak
+from bim.joblist import floor_said as fs
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
@@ -237,6 +239,12 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         aside = aside or none is not None
         line(PERIMETER, v, "m", (r.id, *_along(r), *doors), [m.openings[i].source for i in doors],
              f"round the room along its walls, less {len(doors)} door opening(s)" + (f"; for now in no total, until question {none.number} is answered" if none else ""), aside=aside)
+    for r in fs.given(h, st):
+        by, rest = m.floor_said[r.id].source, r.outline_area - said_floor_area(m.floor_said, r.id).number
+        size = f"its outline is {r.outline_area:.2f} m2" + (f", and the other {rest:.2f} m2 counts as no floor" if rest > ROUND_M2 else "")
+        for item, v, how in ((FLOOR, said_floor_area(m.floor_said, r.id), f"{size}; its skirting and walls are not measured"), (CEILING, said_ceiling_area(m.floor_said, r.id), f"as large as the floor given there; {size}")):
+            if v:
+                out[item].append(Line(st, item, called(h, r), v.number, "m2", v.basis, (r.id,), (by,), f"{by.how}; {how}", r.id))
     return [x for item in out for x in out[item]]
 
 

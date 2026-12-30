@@ -2,15 +2,18 @@
 refused with the reason; so is a word the gate does not know, a person's name among them."""
 from __future__ import annotations
 
+import datetime as dt
 import json
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from bim.joblist.floor_said import FloorAnswer
 from bim.run.clock import TIMES
 
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
 YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
+NONE, ALL = "none", "all"                  # how much of a space that is not counted is floor; or a number of m2
 
 
 class Refused(ValueError):
@@ -37,6 +40,7 @@ class Floor:
     ceilings: Page | None = None
     schedules: tuple[Page, ...] = ()
     plans: tuple[Page, ...] = ()
+    said: tuple[FloorAnswer, ...] = ()    # gate 2, of its spaces that are not counted; no reading stands on it
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:
         return replace(self, scale=scale, sure=sure, scale_gate=gate)
@@ -113,17 +117,51 @@ class Look:
     scale: float | None = None
     sure: bool = False
     where: str = ""
+    said: tuple[FloorAnswer, ...] = ()
+    lost: tuple[str, ...] = ()            # the spaces it speaks of that are not asked about, or not any more
 
 
-def look(got: Mapping, floor: str, says: Sequence[str]) -> Look:
-    """Gate 2. `says`: what it could be answered with; where no scale is known, there is no outline to be right or wrong."""
+def look(got: Mapping, floor: str, says: Sequence[str], spaces: Sequence[Mapping] = ()) -> Look:
+    """Gate 2. `says`: what it could be answered with; where no scale is known, there is no outline to be right or wrong. `spaces`: those not counted, as the question has them."""
     at, word = f"gate 2, {floor}", got.get("says")
     if word not in says:
         raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
-    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",)}.get(word, ())), at)
+    _known(got, ("says", *{SCALE: ("scale", "sure"), WRONG: ("where",), YES: ("spaces",)}.get(word, ())), at)
     if word == SCALE:
         return Look(word, _scale(got.get("scale"), at), _sure(got, at))
+    if word == YES and got.get("spaces"):
+        return _spaces(got, at, {x["space"]: x for x in spaces})
     return Look(word, where=_words(got.get("where"), f"{at}: where the outline is wrong") if word == WRONG else "")
+
+
+def _spaces(got: Mapping, at: str, asked: Mapping[str, Mapping]) -> Look:
+    """How much of each space is floor. A space is named by where it lies, so an answer never moves to another one; one that is not asked about is not used, and told."""
+    if not isinstance(got["spaces"], Mapping):
+        raise Refused(f"{at}: spaces must name each space it speaks of, as the question does")
+    out, lost = [], []
+    for name, x in got["spaces"].items():
+        if name not in asked:
+            lost.append(name)
+            continue
+        where, most = f"{at}, the space {asked[name]['letter']} ({asked[name]['called']})", asked[name]["most_m2"]
+        _known(x, ("floor", "ceiling"), where, timed=False)
+        floor, ceiling = x.get("floor"), x.get("ceiling")
+        if floor not in (NONE, ALL) and not (_number(floor) and floor > 0):
+            raise Refused(f"{where}: floor is {NONE!r}, {ALL!r}, or a number of m2 over 0")
+        if _number(floor) and floor > most + 1e-9:
+            raise Refused(f"{where}: {floor:g} m2 is more than the {most:.2f} m2 that can be floor there: its size, less what another room or hole covers")
+        if not isinstance(ceiling, bool | None) or (floor == NONE and ceiling):
+            raise Refused(f"{where}: ceiling is true or false, and only over a floor")
+        out.append(FloorAnswer(name, {NONE: 0.0, ALL: None}.get(floor, floor), ceiling, _when(got, at)))
+    return Look(YES, said=tuple(out), lost=tuple(lost))
+
+
+def _when(got: Mapping, at: str) -> str:
+    """A person's m2 stands in the draft with its date and time."""
+    try:
+        return dt.datetime.fromisoformat(got["answered"]).isoformat(timespec="minutes")
+    except (KeyError, TypeError, ValueError) as e:
+        raise Refused(f"{at}: say when it was answered (\"answered\": date, time and offset), as the draft gives it with the m2") from e
 
 
 def doubt(got: Mapping, places: Sequence[str], choices: Collection[str]) -> dict[str, str]:
@@ -177,4 +215,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ANSWER", "OUT", "PICTURE", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "answered", "ask", "doubt", "look", "sheets"]
+__all__ = ["ALL", "ANSWER", "NONE", "OUT", "PICTURE", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "answered", "ask", "doubt", "look", "sheets"]

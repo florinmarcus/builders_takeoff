@@ -5,9 +5,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from bim.bimmodel.floor_said import most_floor
+from bim.bimmodel.room_rules import OVERLAP_M2
+from bim.joblist import floor_said as fs
 from bim.joblist.held import SCRAP_M2, Held, is_listed
 
 ADD = "If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet."
+SAY = "If any of it should count, say how much at gate 2, or add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers."
 
 
 @dataclass(frozen=True)
@@ -17,6 +21,11 @@ class Space:
     called: str                           # its name as printed, and its size
     m2: float | None                      # None: not known
     why: str
+    place: str = ""                       # what an answer names it by; empty: no answer can put it in
+
+    @property
+    def add(self) -> str:
+        return SAY if self.place else ADD
 
     @property
     def is_scrap(self) -> bool:
@@ -24,13 +33,19 @@ class Space:
 
 
 def not_counted(h: Held) -> list[Space]:
-    """A stair, a lift, a void, a scrap, or a room the BIM model refused: storey by storey, the largest first, one of no known size after those. Not one a person said is nothing."""
+    """A stair, a lift, a void, a scrap, or a room the BIM model refused: storey by storey, the largest first, one of no known size after those. Not one that a person judged."""
     none = {(d.storey, x) for d in h.doubts if d.settled and d.kind in ("scrap", "room_lost") for x in (d.text, *d.about)}
-    out = [Space(r.storey, r.id, f"{' + '.join(r.names) or 'a space with no name read'}, {r.outline_area or 0:.2f} m2", r.outline_area or 0.0, h.no_floor.get(r.id, ""))
-           for r in h.model.rooms.values() if not is_listed(r)]
+    out = [Space(r.storey, r.id, fs.called(r), r.outline_area or 0.0, h.no_floor.get(r.id, ""), fs.place_of(r) if r.id in h.no_floor and most_floor(h.model, r.id) >= OVERLAP_M2 else "")
+           for r in h.model.rooms.values() if not is_listed(r) and r.id not in h.model.floor_said]
     out += [Space(st, words, called if m2 else f"{called}, of no known size", m2 or None, words) for (st, words), (called, m2) in h.lost_rooms.items()]
     storeys = list(h.model.storeys)
     return sorted((s for s in out if (s.storey, s.id) not in none), key=lambda s: (storeys.index(s.storey), -(s.m2 or 0.0)))
+
+
+def asked(h: Held) -> list[dict]:
+    """Those a person may say how much of is floor, each with a letter for the picture. Not a scrap, nor a room the BIM model refused: it may lie over one we hold."""
+    of = [s for s in not_counted(h) if s.place]
+    return [{"letter": f"{chr(65 + n % 26)}{n // 26 or ''}", "space": s.place, "called": s.called, "most_m2": round(most_floor(h.model, s.id), 2)} for n, s in enumerate(of)]
 
 
 def scraps(of: Sequence[Space]) -> str:
@@ -53,4 +68,4 @@ def added_up(of: Sequence[Space]) -> str:
     return ", and ".join(parts)
 
 
-__all__ = ["ADD", "Space", "added_up", "named", "not_counted", "scraps"]
+__all__ = ["ADD", "SAY", "Space", "added_up", "asked", "named", "not_counted", "scraps"]

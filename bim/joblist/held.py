@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 
@@ -36,6 +36,7 @@ from bim.bimmodel.regions import Pier
 from bim.bimmodel.room_rules import AREA_PCT, FIT_M, OVERLAP_M2, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
+from bim.joblist import floor_said as fs
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
@@ -84,6 +85,7 @@ class Reading:
     stairs: tuple[sr.Seen, ...] | None = None                 # what the stairs step found on this plan; None: it did not run
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
+    floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -294,11 +296,13 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         op.hold(h, r, none, status)
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(h, x, r, low)
+    whole = fs.whole(h, r)
     if low:
-        _open_spaces(h, r, low, top)
+        _open_spaces(h, r, low, top, whole)
         _roof_behind(h, r, low)
     _stairs(h, r, low, top)
-    _printed(h, r, stacked)
+    fs.hold(h, r)
+    _printed(h, r, stacked, whole)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
         h.note(st, "unfilled", said=f"The floor check did not run on the {st}: its outside walls do not close. So nothing shows that its rooms and walls fill it, and a room may be missing.")
@@ -628,7 +632,7 @@ def _asked(h: Held, r: Reading, x: ak.Ask) -> None:
         h.note(st, "units", about=units)
 
 
-def _printed(h: Held, r: Reading, stacked: bool) -> None:
+def _printed(h: Held, r: Reading, stacked: bool, whole: Collection[str]) -> None:
     """The texts with no place in a room's name, and the stair that must be somewhere. A word inside a hole held is taken off already."""
     st, m, words = r.storey, h.model, {}
     rooms = [x for x in m.rooms.values() if x.storey == st]
@@ -654,7 +658,7 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     if words:
         h.note(st, "words", ", ".join(f'"{t}"' for t in words), about=[i for on in words.values() for i in on if i])
     is_ = {h.ids.get((st, y)): x["is"] for y, x in r.answers["rooms"].items()}
-    if stacked and not any(is_.get(x.id) == "stair" and x.ceiling == "none" and x.outline_area >= SCRAP_M2 for x in rooms):
+    if stacked and not any(is_.get(x.id) == "stair" and x.ceiling == "none" and x.outline_area >= SCRAP_M2 and x.id not in whole for x in rooms):
         known, listed = h.stair_told | {i for d in h.doubts if d.kind == "stair_in" and d.storey == st for i in d.about}, [x for x in rooms if is_listed(x)]
         where = [x.id for x in listed if x.id in known - h.stair_not or is_.get(x.id) == "stair" or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
         if listed and not where:
@@ -690,14 +694,14 @@ def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
                about=[h.ids[low.storey, i] for ref in x.below for i in _find(low, ref) if (low.storey, i) in h.ids])
 
 
-def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
+def _open_spaces(h: Held, r: Reading, low: Reading, top: bool, whole: Collection[str]) -> None:
     """A space with no floor is a hole over the storey below, by its own outline: a lift, a void, or a stair on the top storey, where the sheet prints that word in it. The label
     alone will not do: it calls a dead space between two walls a void too. A stair with a storey above may only go up, and a shaft may start here: those, one with no known place
-    below, and one whose outline is a guess, stay a question."""
+    below, and one whose outline is a guess, stay a question. `whole`: said to be all floor, so no hole."""
     m, shift = h.model, pl.shift_down(h.model, r.storey, low.storey)
     for i, x in r.answers["rooms"].items():
         room = m.rooms.get(h.ids.get((r.storey, i), ""))
-        if shift is None or room is None or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or (x["is"] == "stair" and not top):
+        if shift is None or room is None or room.id in whole or room.ceiling != "none" or room.outline_basis is Basis.ASSUMED or (x["is"] == "stair" and not top):
             continue
         printed = [*x["names"], *(t for t, p in _texts(r) if g.point_in(p, room.points))]
         if not any(kind == f"{x['is']}_in" and find.search(t) for find, kind in WORDS for t in printed):
