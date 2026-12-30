@@ -144,12 +144,15 @@ def _cheek(model: BimModel, name: str, p: RoofPart) -> Value:
     roof, parts = _closed(model, name)
     room = model.rooms[roof.room].points
     dormer = next(d for d in parts if d.id == p.on)
-    own = lambda at: p if g.point_in(at, [p.points]) else None                                       # noqa: E731
-    out = lambda at: pl.lowest_over(parts, at) if g.point_in(at, room) and not g.point_in(at, [dormer.points]) else None   # noqa: E731
+
+    def beside(at: Pt) -> RoofPart | None:
+        if g.point_in(at, [dormer.points]):
+            return pl.part_at(parts, at, dormer.id)
+        return pl.part_at(parts, at, None) if g.point_in(at, room) else None
     each, uses = 0.0, [*_whole(roof), *_part(p), Value(0.0, dormer.basis, dormer.question)]
     for s in dormer.sides:
-        for k in pl.stretches((s.start, s.end), parts, lambda at: own(at) or out(at), lambda at: own(at) or out(at)):
-            low = next((q for q in (k.left, k.right) if q is not None and q is not p), None)
+        for k in pl.stretches((s.start, s.end), parts, beside, beside):
+            low = next((q for q in (k.left, k.right) if q is not None and q.on is None), None)
             if p not in (k.left, k.right) or low is None:
                 continue
             uses += _part(low)

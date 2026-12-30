@@ -16,6 +16,7 @@ from bim.bimmodel.roof_rules import fall
 
 APART_M = 0.3               # two heights that give a pitch are at least this far apart down the slope
 BESIDE_M = 0.01             # how far to one side of a line to look for the part there
+GAP_M = 0.03                # two parts of a ceiling with no more than this between them are side by side
 REACH_M = 0.02              # a part's side that stops this short of a line still cuts it
 
 
@@ -78,26 +79,23 @@ def surfaces(parts: Sequence[RoofPart]) -> list[RoofPart]:
     return [p for p in parts if p.kind in ("slope", "flat")]
 
 
-def lowest_over(parts: Sequence[RoofPart], at: Pt) -> RoofPart | None:
-    """The slope or flat of the ceiling itself over a place, as if there were no dormer."""
-    return next((p for p in surfaces(parts) if p.on is None and g.point_in(at, [p.points])), None)
-
-
-def seen_over(parts: Sequence[RoofPart], at: Pt) -> RoofPart | None:
-    """What one sees looking up at a place: a dormer's own ceiling where there is a dormer."""
-    for d in parts:
-        if d.kind == "dormer" and g.point_in(at, [d.points]):
-            return next((p for p in surfaces(parts) if p.on == d.id and g.point_in(at, [p.points])), None)
-    return lowest_over(parts, at)
+def part_at(parts: Sequence[RoofPart], at: Pt, on: str | None, within: float = math.inf) -> RoofPart | None:
+    """The slope or flat over a place, of the ceiling itself (`on` none) or of one dormer. In a gap the cover check lets by, the nearest one, if it is
+    no farther than `within`: a gap never gives a place to another ceiling, or to none."""
+    own = [p for p in surfaces(parts) if p.on == on]
+    if hit := next((p for p in own if g.point_in(at, [p.points])), None):
+        return hit
+    off, near = min(((min(g.distance_to_segment(at, (s.start, s.end)) for s in p.sides), i) for i, p in enumerate(own)), default=(math.inf, None))
+    return own[near] if near is not None and off <= within else None
 
 
 def seen_in(room: Sequence[Sequence[Pt]], parts: Sequence[RoofPart]):
-    """`seen_over` for places in the room; none outside it. In a gap the cover check lets by, the nearest part of the ceiling itself."""
+    """What one sees looking up at a place in the room: a dormer's own ceiling where there is a dormer. None outside the room."""
     def seen(at: Pt) -> RoofPart | None:
         if not g.point_in(at, room):
             return None
-        near = [p for p in surfaces(parts) if p.on is None]
-        return seen_over(parts, at) or min(near, key=lambda p: min(g.distance_to_segment(at, (s.start, s.end)) for s in p.sides), default=None)
+        dormer = next((d for d in parts if d.kind == "dormer" and g.point_in(at, [d.points])), None)
+        return (part_at(parts, at, dormer.id) if dormer else None) or part_at(parts, at, None)
     return seen
 
 

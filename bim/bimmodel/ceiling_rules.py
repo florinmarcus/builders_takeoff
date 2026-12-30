@@ -90,18 +90,20 @@ def ceiling_cover(r: Roof, parts: Sequence[RoofPart]) -> Refused | None:
 def planes_close(parts: Sequence[RoofPart]) -> Refused | None:
     """Two parts side by side are as high along the line between them. A dormer's upright sides are not judged so: there the heights differ on
     purpose, and its own ceiling is only never under the slope it stands in."""
+    def under(at: Pt) -> RoofPart | None:
+        return pl.part_at(parts, at, None, pl.GAP_M)
     for p in pl.surfaces(parts):
         same = [o for o in pl.surfaces(parts) if o.on == p.on and o.id != p.id]
 
-        def beside(at: Pt, same: list[RoofPart] = same) -> RoofPart | None:
-            return next((o for o in same if g.point_in(at, [o.points])), None)
+        def beside(at: Pt, same: list[RoofPart] = same, p: RoofPart = p) -> RoofPart | None:
+            return pl.part_at(same, at, p.on, pl.GAP_M)
         for s in p.sides:
             for k in pl.stretches((s.start, s.end), same, beside, beside):
                 if (o := k.left or k.right) and (refused := _step(p, o, k.start, k.end)):
                     return refused
         if p.on is not None:
             for s in p.sides:
-                for k in pl.stretches((s.start, s.end), parts, lambda at: pl.lowest_over(parts, at), lambda at: pl.lowest_over(parts, at)):
+                for k in pl.stretches((s.start, s.end), parts, under, under):
                     if (o := k.left or k.right) and (refused := _step(p, o, k.start, k.end, above=True)):
                         return refused
     return None

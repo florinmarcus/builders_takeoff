@@ -50,6 +50,8 @@ All of [the roof's](bim-model-roof.md#roof-checks) that fit, unchanged: `bad-geo
 
 `heights-agree` and `planes-close` judge sure numbers only: one that is `assumed` or `missing` has its question already. Where a sure and an assumed height are given for one part, the sure one counts. `close_roof` with a question works as for a roof: every total is then `assumed`, one of a kind of part that none was read of is `missing`, and `ceiling-cover` and `sides-shared` are not run.
 
+**A gap `ceiling-cover` lets by** gives its place to the nearest part of the same ceiling, the dormer's own inside a dormer: no wall or cheek changes its height, or drops out, for a side drawn 20 mm short. `planes-close` looks over a gap of up to 30 mm.
+
 A step (a boxed part, a hall open above) breaks `planes-close` on purpose: the upright face between its two flats is an area nobody gave. It stays a question, as today (P1061).
 
 **An opening above the ceiling line** is a drawing that disagrees with itself: its height, its place or the ceiling is wrong. So its area is cut at the ceiling, and asked: the net of that side is `assumed`. A window whose head follows the slope is the honest exception, and code cannot tell it yet: an opening held is a `rectangle` or `arched`. The word for it would be a third shape, said by what labels the opening, never by the overlap itself (P1062). Until then it asks.

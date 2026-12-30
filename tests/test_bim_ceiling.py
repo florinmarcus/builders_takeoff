@@ -301,6 +301,35 @@ def test_a_gap_the_cover_check_lets_by_leaves_no_side_without_a_height():
     assert totals(put(house(), LOW, short)).gross.number == near(36.96)
 
 
+def inset(west=1.0, south=0.0, h=2.1):
+    """The dormer's own flat, drawn a little inside the dormer's outline."""
+    return part("flat", [(west, south), (2.5, south), (2.5, 0.9), (west, 0.9)], heights=[along(0.9, h)], on="S3")
+
+
+def test_a_gap_at_the_wall_in_a_dormers_own_ceiling_does_not_give_the_wall_the_slopes_height():
+    assert totals(put(house(), LOW, FLAT, DORMER, inset(south=0.02))).gross.number == near(36.96 + 1.35)
+    m = house()
+    q = m.ask("dormer height", "02", ("R1",)).id
+    m = put(m, LOW, FLAT, DORMER, inset(south=0.02, h=Value(None, Basis.MISSING, q)))
+    assert [(s.under, s.gross.question) for s in cq.room_sides(m, NAME) if s.gross.number is None] == [("S4", q)]
+
+
+def test_a_gap_beside_a_dormers_own_ceiling_takes_no_cheek_away():
+    assert totals(put(house(), LOW, FLAT, DORMER, inset(west=1.02))).cheeks.number == near(0.81)
+
+
+def test_a_gap_beside_the_slope_takes_no_cheek_away():
+    """The slope is drawn as two, with 20 mm between them, along the dormer's west side."""
+    a = part("slope", [(0, 0), (0.98, 0), (0.98, 1.2), (0, 1.2)], ["eaves", "verge", "top", "verge"], 45, [along(0, 1.2, (0, 0.98))])
+    b = part("slope", [(1, 0), (4, 0), (4, 1.2), (1, 1.2)], ["eaves", "verge", "top", "verge"], 45, [along(0, 1.2, (1, 4))])
+    assert totals(put(house(), a, b, FLAT, DORMER, replace(OWN, on="S4"))).cheeks.number == near(0.81)
+
+
+def test_a_small_gap_between_two_parts_does_not_hide_that_they_do_not_meet():
+    flat = part("flat", [(0, 1.22), (4, 1.22), (4, 5), (0, 5)], heights=[along(1.22, 2.5)])
+    refuse(put(house(), LOW, flat, close=False), lambda m: m.close_roof(NAME), "planes-close")
+
+
 def test_two_heights_give_a_pitch_no_surer_than_they_are():
     m = house()
     q = m.ask("low wall", "02", ("R1",)).id
