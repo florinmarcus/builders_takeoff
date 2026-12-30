@@ -1,0 +1,217 @@
+{
+  "tree": "8ee1235f993c010e9e8ed37ed71f46a493c653ad",
+  "head": "83f9586e0cde07fbc9bf2d030b00366864ed155e",
+  "base": "248a57fc533649a506e571626da2a43d1bbb5ab3",
+  "branch": "claude/bim-w1.452",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:49:57Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.452.md",
+    "requirements/briefs/W1.349.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "kind": "remark",
+      "problem": "`_parts` takes its inside point from `regions[pair[0]].points`, the outer loop only. If the space has an enclosed space inside it, and the widest part of the outer loop falls there, `whole` becomes the inner space. Only one piece is then counted, so a wall the reading saw that parts the two spaces is not taken as a sign, and the line is removed. No test covers a space with an island.",
+      "fix": "Take the inside point from all of the region's loops, so that holes are excluded, and choose `whole` the same way. Count only pieces that lie in `whole` and outside its holes. Add a test of a joined space with a closed core inside it."
+    },
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "kind": "remark",
+      "problem": "The `if left == lines` early return in `open_lines` returns `Opened` without `kept`. If a chosen cut changes no line (`_without` can give back the whole line when the stretch is within `REACH_M` of its end), the questions already collected for lines held back by a wall or door sign are dropped, and no other pair is tried.",
+      "fix": "Pass `tuple(kept)` in that return, or skip the pair that changes nothing and go on to the next. Add a test."
+    },
+    {
+      "file": "proto/w1232/build.py",
+      "kind": "remark",
+      "problem": "`was_seen` (lines 448-449) leaves out the refused traces that became curved walls (`arcs`), but not those held as walls curved on one face (`odd`), although `not_held` (lines 591-592) leaves out both. A boxed trace whose rough straight faces lie mostly outside its held pieces would count as a wall seen and not held. It could then keep an open line and ask about a wall that is in the BIM model. This comes from reading the code; it was not run.",
+      "fix": "Filter with `for c in (*arcs, *odd)` in the `was_seen` comprehension, as `not_held` does, and add a drawn case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/stairs.py",
+        "bim/reader/job/boxed.py",
+        "bim/reader/job/curved.py",
+        "bim/reader/job/faces.py",
+        "bim/reader/job/hatched.py",
+        "bim/reader/job/left_open.py",
+        "bim/reader/job/meets.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 79.7,
+      "tokens": {
+        "input": 299571,
+        "output": 11249
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/screens.py",
+        "bim/reader/job/second_space.py",
+        "tests/test_boxed.py",
+        "tests/test_curved.py",
+        "tests/test_faces.py",
+        "tests/test_hatched.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_no_wall.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "kind": "remark",
+          "problem": "`_parts` takes its inside point from `regions[pair[0]].points`, the outer loop only. If the space has an enclosed space inside it, and the widest part of the outer loop falls there, `whole` becomes the inner space. Only one piece is then counted, so a wall the reading saw that parts the two spaces is not taken as a sign, and the line is removed. No test covers a space with an island.",
+          "fix": "Take the inside point from all of the region's loops, so that holes are excluded, and choose `whole` the same way. Count only pieces that lie in `whole` and outside its holes. Add a test of a joined space with a closed core inside it."
+        },
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "kind": "remark",
+          "problem": "The `if left == lines` early return in `open_lines` returns `Opened` without `kept`. If a chosen cut changes no line (`_without` can give back the whole line when the stretch is within `REACH_M` of its end), the questions already collected for lines held back by a wall or door sign are dropped, and no other pair is tried.",
+          "fix": "Pass `tuple(kept)` in that return, or skip the pair that changes nothing and go on to the next. Add a test."
+        }
+      ],
+      "seconds": 51.1,
+      "tokens": {
+        "input": 528561,
+        "output": 7159
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_stairs.py",
+        "tests/test_left_open.py",
+        "tests/test_open_lines.py",
+        "tests/test_rooms_step.py",
+        "tests/test_second_space.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.9,
+      "tokens": {
+        "input": 66338,
+        "output": 2074
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_wall_meets.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.2,
+      "tokens": {
+        "input": 57086,
+        "output": 921
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measurements.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 42.3,
+      "tokens": {
+        "input": 263310,
+        "output": 6539
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0151-a-line-on-nothing-cuts-no-room-and-a-curved-wall-is-short-straight-ones.md",
+        "decisions/0169-a-stair-comes-off-the-floor-it-is-drawn-on-assumed-and-asked.md",
+        "decisions/0176-a-line-that-runs-on-past-both-ends-of-a-wall-is-no-face-of-it.md",
+        "decisions/0180-each-face-of-a-wall-is-measured-on-what-is-drawn-along-it.md",
+        "decisions/0185-the-straight-edge-of-a-hatch-is-a-face-where-no-line-is-drawn.md",
+        "decisions/0196-a-stair-that-starts-here-comes-off-up-to-its-break-line.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1232/build.py",
+          "kind": "remark",
+          "problem": "`was_seen` (lines 448-449) leaves out the refused traces that became curved walls (`arcs`), but not those held as walls curved on one face (`odd`), although `not_held` (lines 591-592) leaves out both. A boxed trace whose rough straight faces lie mostly outside its held pieces would count as a wall seen and not held. It could then keep an open line and ask about a wall that is in the BIM model. This comes from reading the code; it was not run.",
+          "fix": "Filter with `for c in (*arcs, *odd)` in the `was_seen` comprehension, as `not_held` does, and add a drawn case."
+        }
+      ],
+      "seconds": 55.7,
+      "tokens": {
+        "input": 230217,
+        "output": 8545
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1232/stairs.py",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.367.md",
+        "requirements/briefs/W1.383.md",
+        "requirements/briefs/W1.416.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.2,
+      "tokens": {
+        "input": 121582,
+        "output": 2595
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 269.3,
+  "tokens": {
+    "input": 1566665,
+    "output": 39082
+  }
+}
