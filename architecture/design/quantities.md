@@ -50,7 +50,9 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | two ceiling heights, or a slope, beside a wall (W1.399) | the wall goes up to the highest flat ceiling beside it: at least that high | both areas of those walls |
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | where the outside wall stops: taken to the ceiling, all of it or a stretch (W1.363) | no level above was read; an extension with one storey | both areas of the storey's outside walls |
-| an outside wall with no height; windows, which nobody handed us | | both areas; the net one |
+| an outside wall with no height | none was read beside it | both areas of the storey's outside walls |
+| a door or a window taller than its outside wall (W1.406) | which of the two is wrong is not known: that wall waits | both areas; the walls of the rooms beside that opening |
+| windows of a storey nobody looked at; what is asked about a window (W1.406) | | the net area |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
@@ -124,8 +126,9 @@ flowchart LR
     what -- window --> w{"an outside wall held<br/>at its place?"}
     w -- no --> lost["not counted: a question,<br/>with its tag"]
     w -- yes --> add["add_opening:<br/>BIM model validator"]
+    w -- "yes, and taller than<br/>the height we read for it" --> tall["that wall waits for a height;<br/>one question a storey"] --> add
     add -- "refused, as where<br/>a door is held" --> lost
-    add -- "too tall for its wall" --> noh["held without its height;<br/>its line keeps the size"]
+    add -- "still too tall<br/>for its wall" --> noh["held without its height;<br/>its line keeps the size"]
     add --> line["a line by size,<br/>its tags in the note"]
     add -- "width and height known" --> off["off the walls of<br/>its room"]
     noh --> named["left in the wall area,<br/>by name, and asked"]
@@ -134,7 +137,7 @@ flowchart LR
 
 - **No answer takes a window off or changes a number.** "No window there" is written down and its line stays a question. ([One thing an answer](questions.md#one-thing) holds for windows with nothing to take off.)
 - **One look, both readings** ([ADR 0167](../../decisions/0167-one-look-at-the-windows-is-given-to-both-readings.md)). The step runs once a floor. Its windows are given to both readings, each on the outside wall that stands at its place, whatever that wall is called. The two readings do not check it: a line that rests on it says "looked for once" and is read by eye at best, never clear.
-- **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting, and nothing off the outside walls' own area (W1.363).
+- **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting. Off [the outside walls' area](#outside-wall-area) comes the whole hole (W1.406).
 - **At a wall's end:** a window that runs past it is moved in by at most 150 mm, as the doors are; further is refused, and asked.
 - **Who it is:** the window's id in that file, never its tag, never a mark of the reading it came from. Every place where that could slip, and what it must be:
 
@@ -265,10 +268,11 @@ flowchart TD
 - **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used. **With no listed room beside it** (a stair, a void, or a space not held) the wall goes to the highest ceiling
   of the storey's rooms: no more than a likely height, so it is assumed and under the same question.
 - **A wall or a door held as assumed** keeps its area assumed, whatever is answered about the height.
-- **A door taller than the height we have** says that the height is wrong for its wall: that wall waits, and the door keeps its size. A door an answer took out says nothing of its wall.
+- **A door or a window taller than the height we have** says that the height is wrong for its wall: that wall waits, never the storey, and the opening keeps its size. One question a storey names each with its height and the wall's, and asks which is right; it stands on both areas
+  and on the walls of the rooms beside the opening, whose ceiling may be read too low. One rule for both (`held._openings_in`): a tag at no one place counts for the wall it is held in, a window for the wall that stands at its place. A door an answer took out says nothing of its wall.
 - **Gables are never guessed.** The lines say that no gable above that height is in them; a wall the BIM model holds as a gable is left out by name, with its length.
 - **A wall that waits** is said on both lines, in metres, with a doubt: "at least", never the whole.
-- **Windows** are not handed to the list yet (P412). Those held come off; the net line always carries the doubt that others may be there. So today no net line is clear.
+- **Windows** come off [where they were looked for](#windows); what is asked about them reaches the net line. A storey where nobody looked says so on its net line. No net line is clear: its heights are read by eye.
 - **No height at all**: no line, no new question; "not measured" names the storey.
 - **What the two lines do not know**: what the wall is made of; its foot below the floor, down to the ground line (P350); a projection (P463).
 - **Where:** `held._outside_heights`, `places.bare`, `lines.outside_areas`, `quantities.outer_wall_areas` and, for a ring that is open, `quantities.open_wall_areas`.

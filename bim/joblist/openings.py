@@ -3,7 +3,7 @@ both readings: each window goes on the outside wall that stands at its place. No
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING
 
 from bim.bimmodel import Basis, OpeningIn, Source, Value
@@ -107,9 +107,13 @@ def _wall(h: Held, r: Reading, o: dict) -> str | None:
     def off(i: str) -> float:
         w = h.model.walls[i]
         return g.distance_to_segment(tuple(o["at"]), (w.start, w.end)) - w.thickness / 2
-    named = h.ids.get((r.storey, eye.wall_at(r.answers.get("parted", {}), o["wall"], o["at"])))
-    walls = [w.id for w in h.model.walls.values() if w.storey == r.storey and w.external and off(w.id) <= OFF_M]
-    return named if named in walls else min(walls, key=off, default=None)
+    return nearest({w.id: off(w.id) for w in h.model.walls.values() if w.storey == r.storey and w.external}, h.ids.get((r.storey, eye.wall_at(r.answers.get("parted", {}), o["wall"], o["at"]))))
+
+
+def nearest(off: Mapping[str, float], named: str | None) -> str | None:
+    """The outside wall at a window's place, of those this far off it: the one it was found in if that stands there, else the nearest."""
+    walls = [i for i, far in off.items() if far <= OFF_M]
+    return named if named in walls else min(walls, key=off.__getitem__, default=None)
 
 
 def with_rooms(h: Held, i: str) -> tuple[str, ...]:
@@ -155,4 +159,4 @@ def _lost(h: Held, st: str, o: dict, why: Iterable[str]) -> None:
            about=pl.rooms_near(h.model, st, o["at"], NEAR_M), at=tuple(o["at"]), who=f"window {o['id']}")
 
 
-__all__ = ["called", "hold", "key", "names", "pair_windows", "windows_apart"]
+__all__ = ["called", "hold", "key", "names", "nearest", "pair_windows", "windows_apart"]

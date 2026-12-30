@@ -417,7 +417,7 @@ def outside_areas(h: Held, st: str, only: Sequence[str] = ()) -> Outside | None:
         gross, net = got.gross, got.net
     else:
         gross, net = qty.open_wall_areas(m, walls, h.steps)
-    return Outside(walls, gross, net, _unsized(m, (o.id for o in m.openings.values() if o.wall in gross.covered)))
+    return Outside(walls, gross, net, tuple(o.id for o in m.openings.values() if o.wall in gross.covered and (o.wall not in net.covered or None in (o.width.number, o.height.number))))
 
 
 def unsized_names(h: Held, ids: Sequence[str]) -> str:

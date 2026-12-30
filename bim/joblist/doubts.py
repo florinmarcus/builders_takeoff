@@ -82,8 +82,9 @@ KINDS = {
     "wall_two": K("These inside walls stand beside ceilings of two heights, or beside a slope. We take each up to the highest flat ceiling beside it, so it is at least this high: {}. Where do they stop?", AREAS, who=ESTIMATOR),
     "wall_door": K("A door is printed in these inside walls that is taller than the ceiling beside it: {}. Which is right?", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "outside_top": K("Where do the outside walls of this storey stop at the top: at the wall plate, the soffit or the parapet? {}", OUTSIDE_AREAS, who=ESTIMATOR),
-    "outside_wait": K("Some outside walls of this storey have no height yet, so they are in no area: none was read beside them, or a door in them is taller than the one we have.", OUTSIDE_AREAS, who=US),
-    "outside_windows": K("Our reading does not look for windows yet. Those we do not hold are still in this area, so it may be too big.", (OUTSIDE_NET,), who=US),
+    "outside_wait": K("Some outside walls of this storey have no height yet, so they are in no area: none was read beside them, or a door or a window in them is taller than the one we have.", OUTSIDE_AREAS, who=US),
+    "outside_tall": K("A door or a window is given in these outside walls that is taller than the height we have for them: {}. Those walls wait, and are in no area. Which is right?", (ROOM_WALLS,), OUTSIDE_AREAS, named_on=(OUTSIDE_WALL,), who=ESTIMATOR),
+    "outside_windows": K("The windows of this storey were not looked for. Those we do not hold are still in this area, so it may be too big.", (OUTSIDE_NET,), who=US),
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND, *OUTSIDE_AREAS)),
     "reader": K(changes=(*ROOM, *ANY_WALL, DOORWAY)),                     # a question of the reading we have no words of our own for: it may change all it is about
@@ -104,12 +105,12 @@ KINDS = {
     "door_before_way": K("{} is drawn {} m in front of this opening, which we hold with no door in it. Is it a door of the house? It is not counted.", adds=(INSIDE_DOOR,)),
     "lift_door": K("A lift's door stands in an inside wall. It is not counted. Is the lift part of the work?", BESIDE, who=ESTIMATOR),
     # the windows, and what the openings' step could not name in the outside walls
-    "window": K("Please check this window: {}.", (WINDOW, ROOM_WALLS)),
-    "no_height": K("No height was read for {}, so nothing comes off the wall area for them. How high are they?", (WINDOW, ROOM_WALLS)),
-    "window_lost": K("{}", (ROOM_WALLS,), (WINDOW,), named_on=(OUTSIDE_WALL,)),
-    "opening_lost": K("{}", (PERIMETER, ROOM_WALLS), (WINDOW, OUTSIDE_DOOR), named_on=(OUTSIDE_WALL,)),
-    "openings_asked": K("{}", adds=(WINDOW, OUTSIDE_DOOR), named_on=(OUTSIDE_WALL,)),
-    "windows_asked": K("{}", adds=(WINDOW,), named_on=(OUTSIDE_WALL,)),            # one that says nothing against an outside door held (`openings.NOT_OF_DOORS`)
+    "window": K("Please check this window: {}.", (WINDOW, ROOM_WALLS, OUTSIDE_NET)),
+    "no_height": K("No height was read for {}, so nothing comes off the wall area for them. How high are they?", (WINDOW, ROOM_WALLS, OUTSIDE_NET)),
+    "window_lost": K("{}", (ROOM_WALLS,), (WINDOW, OUTSIDE_NET), named_on=(OUTSIDE_WALL,)),
+    "opening_lost": K("{}", (PERIMETER, ROOM_WALLS), (WINDOW, OUTSIDE_DOOR, OUTSIDE_NET), named_on=(OUTSIDE_WALL,)),
+    "openings_asked": K("{}", adds=(WINDOW, OUTSIDE_DOOR, OUTSIDE_NET), named_on=(OUTSIDE_WALL,)),
+    "windows_asked": K("{}", adds=(WINDOW, OUTSIDE_NET), named_on=(OUTSIDE_WALL,)),            # one that says nothing against an outside door held (`openings.NOT_OF_DOORS`)
     # what the estimator is asked
     "ask skirting": K(changes=(PERIMETER,), guess=False, who=ESTIMATOR),
     "ask apart": K(changes=ROOM, guess=False, who=ESTIMATOR),

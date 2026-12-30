@@ -27,7 +27,7 @@ class NotMeasured:
 
 NOT_FOUND = "Looked for on this storey; nothing was found or could be held."
 PLAN = "The floor plan."
-HEIGHT = "No height was given for these walls: no top of their own, none from floor to floor, and none from floor to ceiling."
+HEIGHT = "No height was given for these walls: no top of their own, none from floor to floor, and none from floor to ceiling; or a door or a window in them is taller than the one given."
 SECTIONS = "The section and elevation drawings."
 NEEDS = (
     Need("Floor area", NOT_FOUND, PLAN, li.FLOOR),

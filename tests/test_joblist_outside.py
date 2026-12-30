@@ -17,6 +17,8 @@ from tests import joblist_house as d
 from tests import test_outer_face as face
 from tests.test_joblist_answers import read, run
 from tests.test_joblist_doubts import F, G, house, one, random_storey
+from tests.test_joblist_windows import NORTH, SOUTH, found, opening
+from tests.test_joblist_windows import hold as with_windows
 
 SECTION, OTHER = Source("S-1", 3, "read by eye: levels"), Source("S-2", 1, "read by eye: levels")
 OUTSIDE = (li.OUTSIDE_GROSS, li.OUTSIDE_NET)
@@ -165,6 +167,70 @@ def test_a_door_taller_than_the_height_we_have_keeps_its_size_and_its_wall_waits
     got = area(held)
     assert got[li.OUTSIDE_GROSS].quantity == pytest.approx((8.6 + 6.6 + 8.6) * 2.0, abs=0.002) and got[li.OUTSIDE_GROSS].basis is Basis.ASSUMED
     assert [x.what for x in li.lines(held) if x.item == li.OUTSIDE_DOOR] == [x.what for x in li.lines(one(doors=d.doors(outside=[E_DOOR]))) if x.item == li.OUTSIDE_DOOR]
+
+
+TALL = "window W1, 3.000 m, in a wall 2.400 m high"
+
+
+def test_a_window_taller_than_the_height_we_have_keeps_its_size_and_its_wall_alone_waits():
+    held = with_windows(found(opening(1, SOUTH, 6.5, (1.0, 3.0), mark="W1"), opening(2, NORTH, 6.5, mark="W2")), seen=[ceiling(2.4)])
+    assert m2(held) == both((8.6 + 6.6 + 6.6) * 2.4, less=1.44)                               # north, west, east; W2 off the net
+    assert "not in it: 1 wall, 8.60 m" in area(held)[li.OUTSIDE_GROSS].how
+    asked, = of(held, "outside_tall")
+    assert TALL in asked.text and "W2" not in asked.text and qs.is_asked(asked)
+    on = {(x.item, x.what) for x in li.lines(held) if asked in (*x.doubts, *x.own)}
+    assert {(i, "all") for i in OUTSIDE} < on and {what for i, what in on if i == li.ROOM_WALLS} == {"Garage", li.TOTAL} and li.WINDOW not in {i for i, _ in on}
+    walls = next(x for x in li.lines(held) if (x.item, x.what) == (li.ROOM_WALLS, "Garage"))
+    assert walls.quantity == pytest.approx(42.72 - 2.4 - 1.44)                                # up to the ceiling only
+    assert not any(x.kind in ("window", "no_height") for x in held.doubts)
+
+
+def test_doors_and_windows_that_are_too_tall_are_one_question_a_storey():
+    held = with_windows(found(opening(1, SOUTH, 6.5, (1.0, 3.0), mark="W1")), d.doors(outside=[{**E_DOOR, "hole": [1.0, 2.6]}]), seen=[ceiling(2.4)])
+    asked, = of(held, "outside_tall")
+    assert TALL in asked.text and "door X1, 2.600 m, in a wall 2.400 m high" in asked.text and m2(held) == both((8.6 + 6.6) * 2.4)
+
+
+def test_a_tag_at_no_one_place_makes_the_wall_it_is_held_in_wait_and_no_other():
+    loose = {"mark": "X9", "hole": [1.0, 2.6], "at": [8.4, 3.0], "print": [8.4, 3.0]}
+    held = one(doors=d.doors(loose=[loose]), seen=[ceiling(2.4)])
+    assert m2(held)[li.OUTSIDE_GROSS] == pytest.approx((ROUND - 6.6) * 2.4, abs=0.002) and "door X9" in of(held, "outside_tall")[0].text
+    far = one(doors=d.doors(loose=[{**loose, "at": [15.0, 3.0]}]), seen=[ceiling(2.4)])
+    assert m2(far)[li.OUTSIDE_GROSS] == pytest.approx(ROUND * 2.4) and not of(far, "outside_tall")
+
+
+def test_a_window_goes_by_the_wall_that_stands_at_its_place_whatever_the_look_called_it():
+    called = {**opening(1, SOUTH, 6.5, (1.0, 3.0), mark="W1"), "wall": "N"}
+    held = with_windows(found(called), seen=[ceiling(2.4)])
+    assert "not in it: 1 wall, 8.60 m" in area(held)[li.OUTSIDE_GROSS].how and held.model.walls[held.ids[G, "S"]].height.number is None
+
+
+def test_a_storey_whose_every_outside_wall_waits_for_an_opening_says_why_and_still_asks():
+    held = with_windows(found(*(opening(n, (w, at[1]), at[0], (1.0, 3.0), mark=f"W{n}") for n, (w, at) in enumerate({"S": (6.5, -0.15), "N": (6.5, 6.15), "E": (8.15, 3.0), "W": (-0.15, 3.0)}.items(), 1))), seen=[ceiling(2.4)])
+    assert m2(held) == {} and len(of(held, "outside_tall")) == 1
+    assert any("a door or a window in them is taller" in x.why for x in needs.not_measured(li.lines(held), [G]))
+
+
+def test_only_a_storey_nobody_looked_at_says_that_windows_were_not_looked_for():
+    looked = with_windows(found(opening(1, SOUTH, 6.5, mark="W1")), seen=[ceiling(2.4)])
+    assert of(one(seen=[ceiling(2.4)]), "outside_windows") and not of(looked, "outside_windows")
+    assert m2(looked) == both(ROUND * 2.4, less=1.44) and not area(looked)[li.OUTSIDE_NET].clear
+
+
+@pytest.mark.parametrize(("look", "kind"), [
+    (found(opening(1, SOUTH, 6.5, mark="W1", why=["two sizes are printed for it"])), "window"),
+    (found(not_held=[{"id": "O7", "what": "window", "wall": "S", "at": [6.5, -0.15], "drawn_m": 1.0, "mark": "W7", "why": ["its ends were not found"], "message": "no width"}]), "window_lost"),
+    (found(not_held=[{"id": "O7", "what": "curtain wall", "wall": "S", "at": [6.5, -0.15], "drawn_m": 1.0, "mark": "W7", "why": ["is it glazing?"], "message": "no width"}]), "opening_lost"),
+    (found(asked=["the plan prints no tag for any window or outside door"]), "windows_asked"), (found(asked=["a code nobody can name"]), "openings_asked")])
+def test_what_is_asked_about_a_window_is_said_on_the_net_area_and_not_on_the_gross(look, kind):
+    held = with_windows(look, seen=[ceiling(2.4)])
+    doubt, = of(held, kind)
+    assert doubt in area(held)[li.OUTSIDE_NET].doubts and doubt not in area(held)[li.OUTSIDE_GROSS].doubts
+
+
+def test_a_window_with_no_height_holds_the_net_line_back_by_its_tag():
+    held = with_windows(found(opening(1, SOUTH, 6.5, (1.2, None), mark="W1")), seen=[ceiling(2.4)])
+    assert set(m2(held)) == {li.OUTSIDE_GROSS} and "waits for the size of 1 opening: W1" in area(held)[li.OUTSIDE_GROSS].how
 
 
 def test_the_net_is_never_clear_while_nobody_says_all_windows_were_read():

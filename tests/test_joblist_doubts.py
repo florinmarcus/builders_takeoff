@@ -82,8 +82,8 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgnxy
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergnxy+fcsh unfilled +fc no_ring erxy open_end wegnshxy not_new fcshwergndxy wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn outside_top xy outside_wait xy outside_windows y inside_wall_lost fcsh+wgn
-    outside_wall_lost fcsh+erxy wall_out fcsh reader fcshwergndxy door iosnhdy schedule iosnhdy way snhy window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhdy inside_door_lost snh+id outside_door_lost snh+oy door_lost snh+iody door_out snh lift_door snh
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergnxy+fcsh unfilled +fc no_ring erxy open_end wegnshxy not_new fcshwergndxy wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn outside_top xy outside_wait xy outside_windows y outside_tall h+xy inside_wall_lost fcsh+wgn
+    outside_wall_lost fcsh+erxy wall_out fcsh reader fcshwergndxy door iosnhdy schedule iosnhdy way snhy window uhy no_height uhy window_lost h+uy opening_lost sh+uoy openings_asked +uoy windows_asked +uy no_width iosnhdy inside_door_lost snh+id outside_door_lost snh+oy door_lost snh+iody door_out snh lift_door snh
     lone_door i lone_door_out - screen_door - door_in_front +i door_before_way +i
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
     differ fcshiowergnduxy second fcshiowergnduxy only_second fcshiowergnduxy looked fcshiowergnduxy"""
