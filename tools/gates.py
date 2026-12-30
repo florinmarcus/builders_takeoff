@@ -34,6 +34,9 @@ What blocks (exit 2, reason on stderr):
               that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
+  saved       claude/saved-* (W1.448, ADR 0210): unfinished work goes up with the commit checks (firm files, secrets,
+              gate files, records) and the firm take-off scan, but no tests, review or cap. It never reaches main: the
+              merge gate refuses it and its CI is always red. A new branch cut from it is reviewed in full.
   layers      (push gate and CI, layer_problems; W1.178, lists in tools/layers.json): bim/reader/core/ importing
               finders, habits, expert or labels; finders importing habits; a habit importing another habit; a
               commit changing core without a line 'Core change: <reason>', or changing core and habits together;
@@ -125,6 +128,7 @@ OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
 GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
 RECORDS = "reviews/"
 GATES_BRANCH = "claude/gates-"
+SAVED_BRANCH = "claude/saved-"                          # kept safe, not reviewed, never into main (ADR 0210; tools/review.py too)
 SECRET_RES = [
     re.compile(r"AKIA[0-9A-Z]{16}"),                                   # AWS access key id
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -175,6 +179,10 @@ def is_gate_path(path: str) -> bool:
 
 def is_gates_branch(branch: str) -> bool:
     return branch.startswith(GATES_BRANCH)
+
+
+def is_saved_branch(branch: str) -> bool:
+    return branch.startswith(SAVED_BRANCH)
 
 
 def message_ok(msg: str) -> str | None:
@@ -893,6 +901,14 @@ def parking_judged(text: str, parents: list[str]) -> bool:
 
 
 def range_problems(commits: list[str], branch: str) -> list[str]:
+    """Every check on a push or a CI range: the commits, and the briefs they name."""
+    problems = commits_problems(commits, branch)
+    if branch != "main":                                # a pull request's own CI judged its commits (as W1.157)
+        problems += brief_problems(commits)
+    return problems
+
+
+def commits_problems(commits: list[str], branch: str) -> list[str]:
     """The commit checks on every commit in a push or a CI range. A gate-file change off a claude/gates-* branch
     passes only as a merge of origin/main that adds no gate change (main_merge), or, on main, as a commit a pull
     request merge brought in (pr_brought; W1.157). The push gate and CI both call this, so they always agree."""
@@ -910,8 +926,6 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
             if not (main_merge(c) or (branch == "main" and pr_brought(c, first_parent))):
                 problems += [p + " (gate files change only on a claude/gates-* branch, and reach main only by "
                              "its pull request)" for p in probs]
-    if branch != "main":                                # a pull request's own CI judged its commits (as W1.157)
-        problems += brief_problems(commits)
     return problems
 
 
@@ -1468,7 +1482,16 @@ def florin_paths(files: list[str]) -> list[str]:
     return [f for f in files if f.startswith(".github/") or is_gate_path(f) or f.startswith(extra)]
 
 
+SAVED_TO_MAIN = "bring it in on a new claude/* branch, through the push gate"
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+
+
+def saved_problems(branch: str) -> list[str]:
+    """A claude/saved-* branch keeps unfinished work safe on GitHub (W1.448, ADR 0210). What must never be on GitHub is
+    still looked for in every commit that main does not hold: firm files, secrets, gate files, hand-made records. No
+    tests, no review and no cap: the branch can never be merged (merge_gate, ci)."""
+    commits = _git("rev-list", "--reverse", "HEAD", *not_on_main(branch)).split()
+    return commits_problems(commits, branch) + firm_raw_code_problems("HEAD")
 
 
 def push_gate(call: Call, t0: float) -> list[str]:
@@ -1480,6 +1503,10 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return ["no direct pushes to main: only the gated pull request merge writes it (ADR 0011)"]
     if (r := push_args_problem(call.args, branch)):
         return [r]
+    if is_saved_branch(branch):
+        if not (probs := saved_problems(branch)):
+            _log(f"push {branch}: saved, not reviewed")
+        return probs
     if (r := cap_problem(branch)):
         return [r]
     base = review.default_base(ROOT, branch)
@@ -1722,6 +1749,8 @@ def merge_gate(args: list[str]) -> list[str]:
             return [f"merge refused: PR #{n} goes into {base['ref']}, not main"]
         if not BRANCH_NAME.match(head["ref"]) or head["repo"]["full_name"].lower() != repo.lower():
             return [f"merge refused: PR #{n} head {head['ref']} is not a claude/* branch of {repo}"]
+        if is_saved_branch(head["ref"]):
+            return [f"merge refused: PR #{n} head {head['ref']} is saved work, never reviewed: {SAVED_TO_MAIN}"]
         if not isinstance(sha, str) or not re.match(r"^[0-9a-f]{40}$", sha):
             return [f"merge refused: PR #{n} has no head sha"]
         if sha_pin and sha_pin != sha:
@@ -2536,6 +2565,8 @@ def stop_reasons(st: dict) -> list[str]:
     if unpushed:
         return [f"{len(unpushed)} commit(s) of yours on {branch} are not pushed. Run git push: the push gate "
                 f"tests and reviews them. If you cannot, write 'BLOCKED: <reason>'."]
+    if is_saved_branch(branch):
+        return []                                       # saved is all it is for: no review to wait for
     rec = record_for(review.review_tree(ROOT))
     if rec is None or rec.get("verdict") not in PASS_VERDICTS:
         return [f"HEAD on {branch} has no passing review record. Push through the gate, or write "
@@ -2667,6 +2698,11 @@ def ci(rng: str, branch: str) -> int:
     if not commits:
         print(f"ci: range on main: skipped ({branch})")         # what is on main has passed (W1.43, L10)
         return 0
+    if is_saved_branch(branch):                         # always red, so nobody merges it by hand by mistake
+        problems = commits_problems(commits, branch) + firm_raw_code_problems(head)
+        problems.append(f"{branch} is saved work, never reviewed: {SAVED_TO_MAIN}")
+        print("ci failed:\n- " + "\n- ".join(problems), file=sys.stderr)
+        return 1
     problems = range_problems(commits, branch)
     first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
     problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)

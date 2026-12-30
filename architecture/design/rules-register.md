@@ -85,6 +85,7 @@ coordinator's yes (ADR 0052).
 | Gate PRs: Florin merges (W1.157) | the merge gate refuses a PR that changes `.github/` or a gate file (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`); Florin merges it | a gate PR changes the checks that judge it; before W1.157 only `.github/` was refused | seen | branch protection or a second reviewer no session can touch |
 | CI on main (W1.157) | a gate change passes on `main` when a PR merge brought it in (off the first-parent chain), and a PR merge commit passes when each gate file it changes equals that file in one of its parents; a plain gate commit on the chain is refused | 17 Dec 2026: CI on `main` was red after PRs #97, #98 and #99 (every gate change wanted a `Principal-Review` merge on the old integration branch) | seen | a way to write `main` other than a PR merge |
 | Range on main (W1.157) | a CI range wholly on `origin/main` prints `range on main: skipped` and passes | review W1.155 (L10): it printed "checked 0 commit(s)", which reads like a pass with no checks | seen | - |
+| Saved branches (W1.448, ADR 0210) | `claude/saved-*` goes up with the commit checks and the firm take-off scan only; never merged, never the base of another branch's review | 30 Dec 2026: over twenty pieces of tried work stood only in containers, as the review had turned them down or was never reached | seen | saved branches pile up and nobody goes back to them |
 
 ## Push review (`tools/review.py`; [gates](gates.md))
 

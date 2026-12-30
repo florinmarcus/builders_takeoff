@@ -80,10 +80,14 @@ def review_tree(repo: Path, commit: str = "HEAD") -> str:
     return git(repo, "mktree", inp="\n".join(entries) + ("\n" if entries else "")).strip()
 
 
+SAVED_REFS = "refs/remotes/origin/claude/saved-"         # gates.SAVED_BRANCH on origin
+
+
 def default_base(repo: Path, branch: str) -> str:
     """What the remote already has: origin/<branch>; else the nearest merge-base with any branch on origin (a new
     branch cut from a pushed shared branch is reviewed on its own commits only, not on everything since an
-    older shared branch, 12 Dec 2026: 904 KB); else the empty tree."""
+    older shared branch, 12 Dec 2026: 904 KB); else the empty tree. A claude/saved-* branch is on origin but nobody
+    reviewed it, so it is never the base of another branch (ADR 0210)."""
     own = f"refs/remotes/origin/{branch}"
     if rev(repo, own):
         mb = git(repo, "merge-base", "HEAD", own, check=False).strip()
@@ -92,7 +96,7 @@ def default_base(repo: Path, branch: str) -> str:
     best, best_n = "", None
     refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/", check=False).split()
     for cand in ["refs/remotes/origin/main"] + refs:
-        if cand.endswith("/HEAD") or not rev(repo, cand):
+        if cand.endswith("/HEAD") or cand.startswith(SAVED_REFS) or not rev(repo, cand):
             continue
         mb = git(repo, "merge-base", "HEAD", cand, check=False).strip()
         if not mb:

@@ -93,6 +93,19 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 - **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs), signed when `commit.gpgsign` is set, like a normal commit. The tree is the
   commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
 - **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.
+- **Saved branches** (W1.448, [ADR 0210](../../decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md); `saved_problems`): unfinished work, or work the review turned down, goes up as it is on `claude/saved-<name>`.
+
+```mermaid
+flowchart LR
+    w["unfinished work"] --> s{"claude/saved-*:<br/>firm files, secrets, gate files,<br/>records, in every commit"}
+    s -- "found" --> x["refused"]
+    s -- "none" --> gh["safe on GitHub:<br/>no tests, no review"]
+    gh -. "never merged:<br/>CI red, merge gate refuses" .-> main[("main")]
+    gh -- "picked up again" --> n["new claude/* branch:<br/>tests and the full review"] --> main
+```
+
+  A branch cut from saved work is reviewed against `main`, never against the saved branch (`default_base` in `tools/review.py`), so nothing slips in
+  unreviewed. The CI of a saved branch is always red: that is its sign, not a fault. The Stop hook asks for the push, not for a review.
 - **Failed-review cap**: two `fix first` in a row on a branch refuse the next push. Report
   `BLOCKED: review failed twice`; the manager decides. `main` takes no pushes at all.
 - **CI** (`.github/workflows/ci.yml`): pytest, then `python tools/gates.py ci <base>..<head>`: the commit checks on
