@@ -11,6 +11,7 @@ from bim.joblist import lines as li
 from bim.joblist.doubts import KINDS, OUTSIDE_WALL, ROUND
 from tests import joblist_house as d
 from tests.test_joblist_doubts import SEEN, F, G
+from tests.test_joblist_no_wall import across
 
 KIND = "roof_behind"
 OUT = {"wall": "S", "at": [3.0, 1.35], "hole": [0.8, 2.0], "mark": "D9"}
@@ -102,6 +103,23 @@ def test_no_settles_it_and_yes_leaves_the_length_in_doubt(said, settled):
     now = an.work((first, first), (), (), {spot.place: said})
     x, y = (next(x for x in w.lines if (x.storey, x.item) == (F, OUTSIDE_WALL)) for w in (base, now))
     assert y.quantity == x.quantity and any(q.asks == KIND and q.moves(y.item) for q in y.doubts) is not settled
+
+
+@pytest.mark.parametrize("ceilings", [("sloping or stepped", "flat"), ("not said", "sloping or stepped")])
+@pytest.mark.parametrize("printed", [False, True])
+def test_a_slope_in_one_part_of_a_space_found_again_is_still_a_sign(ceilings, printed):
+    """A wall said to be none makes one space of two rooms: what the look saw in one of them is not lost with it, nor is an answer given before."""
+    up = across(low=("Store",))
+    for i, word in zip(("R1", "R2"), ceilings, strict=True):
+        up["rooms"][i]["ceiling"] = word
+    first = readings(up, seen=[eye.Height(2.4, SEEN, ("Store", "Landing"), printed=("Store", "Landing"))] if printed else ())
+    out = {f"not_new|{F}|Z": "no"}
+    base = an.work((first, first), (), (), out)
+    assert all((F, "Z") not in x.ids for x in base.both)
+    [spot] = next(q for q in base.questions if q.id == KIND).spots
+    now = an.work((first, first), (), (), {**out, spot.place: "yes"})
+    x = next(x for x in now.lines if (x.storey, x.item) == (F, OUTSIDE_WALL))
+    assert any(q.asks == KIND and q.moves(x.item) for q in x.doubts)
 
 
 def test_the_two_readings_ask_it_once():

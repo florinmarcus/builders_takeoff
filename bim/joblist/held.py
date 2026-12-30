@@ -270,8 +270,11 @@ def _roof_behind(h: Held, r: Reading, low: Reading) -> None:
     smaller than the one below both ways. It moves no number (W1.400, ADR 0189)."""
     m, st = h.model, r.storey
     walls = [w.id for w in m.walls.values() if w.storey == st and w.external]
-    slopes = any(_as_seen(r, h.asks, i)[0] == SLOPES for i in r.answers["rooms"] if (now := h.ids.get((st, i))) and h.is_listed(now))
-    if walls and (slopes or pl.smaller_both_ways(m, st, low.storey)):
+    def slopes(y: Reading, i: str) -> bool:                   # a space found again without a wall: any part of it
+        parts = y.answers["rooms"][i].get("parts")
+        return any(slopes(replace(y, answers={**y.answers, "rooms": parts}), p) for p in parts) if parts else _as_seen(y, h.asks, i)[0] == SLOPES
+    seen = any(slopes(r, i) for i in r.answers["rooms"] if (now := h.ids.get((st, i))) and h.is_listed(now))
+    if walls and (seen or pl.smaller_both_ways(m, st, low.storey)):
         h.note(st, "roof_behind", about=walls)
 
 
