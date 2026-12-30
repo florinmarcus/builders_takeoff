@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -31,6 +32,7 @@ from tests.test_joblist_printed import (
     said,
 )
 
+ANEW = ("wall_wait", "wall_head", "wall_side", "outside_top")         # where a wall stops: asked in other words once a height beside it is known
 ALL_G = tuple(n for n, _ in PLACES[G])
 
 
@@ -205,9 +207,33 @@ def test_whatever_is_asked_a_number_settles_its_own_question_and_no_other(seed):
             w = run(got, said={spot.place: f"{c.key}=2.45"})
             left = {x.place for y in w.open for x in y.spots if y.id in qs.ASKED}
             gone = {x.place for y in before.open for x in y.spots} - left - {spot.place}
-            assert spot.place not in left and not [p for p in gone if not p.startswith(("wall_wait", "wall_head", "outside_top"))]      # those are asked anew, in other words
-            assert not gone or {p.split("|")[0] for p in left} & {"wall_wait", "wall_head", "outside_top"}
+            assert spot.place not in left and not [p for p in gone if not p.startswith(ANEW)]      # those are asked anew, in other words
+            assert not gone or {p.split("|")[0] for p in left} & set(ANEW)
             assert w.both[0].refused == [] and not any(x.kind == "ceiling" and x.settled for x in w.both[0].doubts)
+
+
+def tall_door(m):
+    return d.doors(d.door(1, "P", (5.05, 3.0), hole_h=[m, "schedule"], leaf_h=[m - 0.05, "schedule"]))
+
+
+def test_a_wall_up_to_a_taller_door_is_no_area_a_person_said():
+    # every room said 2.55 m; a door of 2.8 m is printed in the 6.0 m wall P, which goes up to it (W1.380): that height is the sheet's, not the person's
+    got = [replace(reading(assumed())[0], doors=tall_door(2.8))]
+    w = run(got, said={place(got): "other=2.55"})
+    said_all = run(reading(assumed()), said={place(reading(assumed())): "other=2.55"})
+    assert get(w.lines, G, li.WALL_GROSS).known is Basis.BY_EYE and get(said_all.lines, G, li.WALL_GROSS).known is Basis.SAID
+    assert get(w.lines, G, li.WALL_GROSS).quantity - get(said_all.lines, G, li.WALL_GROSS).quantity == pytest.approx(6.0 * (2.8 - 2.55))
+
+
+def test_a_storey_said_from_floor_to_floor_is_the_most_a_door_in_a_wall_can_be():
+    of = pr.storeys(file((G, PLACES[G], {"asked": [Asked(NOT_PRINTED, ALL_G, "none printed"), Asked(NOT_SURE, (), "its floor level")]}), (F, PLACES[F], {})), [G, F])
+    got = [hd.Reading(st, a, x, 50, "P-1", printed=of[st]) for st, a, x in ((G, d.ground(), tall_door(2.9)), (F, d.upper(), d.doors()))]
+    rooms, storey = {place(got, "level"): "one=2.4"}, {place(got, "level_unsure"): "yes=2.7"}
+
+    def wall(said):
+        first = run(got, said=said).both[0]
+        return first.model.walls[first.ids[G, "P"]].height.number
+    assert wall(rooms) == 2.9 and wall(rooms | storey) is None
 
 
 def test_the_command_takes_the_number_and_says_it_and_refuses_a_wrong_one(tmp_path: Path):

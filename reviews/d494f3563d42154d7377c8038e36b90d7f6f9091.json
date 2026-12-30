@@ -1,0 +1,66 @@
+{
+  "tree": "d494f3563d42154d7377c8038e36b90d7f6f9091",
+  "head": "3ff5a61da8d06d1a7aef2ece6e2bc1af090d434d",
+  "base": "7cb5cf4ec2babb945f46f401806bda0dcf26cca3",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T20:54:03Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.351.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/heights/floor_levels.py",
+        "bim/reader/job/heights/hand_on.py",
+        "bim/reader/job/heights/own_words.py",
+        "bim/reader/job/heights/settle.py",
+        "bim/reader/job/heights/sums.py",
+        "tests/test_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 86.4,
+      "tokens": {
+        "input": 492553,
+        "output": 12464
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/heights.md",
+        "architecture/results/heights.md",
+        "decisions/0161-a-level-is-a-ceilings-only-where-words-say-so.md",
+        "proto/w1332/heights.py",
+        "requirements/briefs/W1.351.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.2,
+      "tokens": {
+        "input": 259084,
+        "output": 5807
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 126.8,
+  "tokens": {
+    "input": 751637,
+    "output": 18271
+  }
+}

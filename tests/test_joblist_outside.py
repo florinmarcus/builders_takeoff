@@ -13,7 +13,6 @@ from bim.joblist import held as hd
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
-from proto.w1272 import house as command
 from tests import joblist_house as d
 from tests import test_outer_face as face
 from tests.test_joblist_answers import read, run
@@ -177,6 +176,28 @@ def test_the_net_is_never_clear_while_nobody_says_all_windows_were_read():
 
 # ---- an open ring, a gable ----------------------------------------------------------------------------------
 
+def test_a_door_an_answer_takes_out_no_longer_makes_its_wall_wait():
+    doors = d.doors(outside=[{**E_DOOR, "hole": [1.0, 2.6], "by_schedule": ["the schedule prints two sizes for it"]}])
+    r = read(doors=doors, seen=[ceiling(2.4)])
+    w = run(r)
+    asked = next(s.place for q in w.questions for s in q.spots if q.id == "door")
+    assert of(w.both[0], "outside_wait") and m2(w.both[0])[li.OUTSIDE_GROSS] == pytest.approx((ROUND - 6.6) * 2.4, abs=0.002)
+    now = run(r, said={asked: "no"}).both[0]
+    assert not of(now, "outside_wait") and m2(now) == both(ROUND * 2.4)
+
+
+@pytest.mark.parametrize(("garage", "reached"), [(2.4, True), (2.3, False)])
+def test_a_printed_height_against_a_drop_seen_reaches_the_outside_walls_that_go_by_it(garage, reached):
+    """W1.366: the garage's ceiling is not flat, and one height is printed for it. North and south go by the higher of the rooms beside them, east by the garage alone."""
+    a = d.ground()
+    a["rooms"]["R3"]["ceiling"] = "sloping or stepped"
+    held = one(a, None, [eye.Height(garage, SECTION, ("Garage",), printed=("Garage",)), ceiling(2.4, "Kitchen")])
+    drop, = of(held, "drop")
+    ids = {w: held.ids[G, w] for w in "SEN"}
+    assert {w for w, i in ids.items() if i in drop.about} == ({"S", "E", "N"} if reached else {"E"})
+    assert all(drop.text in x.questions for x in area(held).values())
+
+
 def test_a_ring_that_does_not_close_adds_the_lengths_as_read():
     held = one(open_ring(), seen=[ceiling(2.4)])
     x, length = area(held)[li.OUTSIDE_GROSS], next(y for y in li.lines(held) if y.item == li.OUTSIDE_WALL)
@@ -235,7 +256,35 @@ def test_a_wall_an_answer_takes_off_an_open_ring_takes_its_area_along():
         assert b.quantity == pytest.approx(a.quantity - lost) and walls[0] in a.elements and walls[0] not in b.elements
 
 
+def test_a_wall_or_a_door_held_as_assumed_keeps_its_area_assumed_whatever_is_said_of_the_height():
+    """The question on it stands on the line; and with every doubt answered, the number itself is still no better than that wall or that door."""
+    def bases(held):
+        held.doubts.clear()
+        return [area(held)[i].basis for i in OUTSIDE]
+    cause, walls = "a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", d.ground()["walls"]
+    walls["E"] |= {"basis": "assumed", "question": "Q1"}
+    through = {**d.ground(), "walls": walls, "questions": [{"id": "Q1", "cause": cause, "elements": ["E"]}]}
+    held = one(through, seen=[ceiling(2.4)])
+    assert all(any(cause in q.lower() for q in x.questions) for x in area(held).values())
+    assert bases(held) == [Basis.ASSUMED] * 2
+    assert bases(one(seen=[ceiling(2.4)])) == [Basis.BY_EYE] * 2
+    assert bases(one(doors=d.doors(d.door(7, "E", (8.15, 3.0))), seen=[ceiling(2.4)])) == [Basis.BY_EYE] * 2
+    assert bases(one(doors=d.doors(d.door(7, "E", (8.15, 3.0), hole_w=[1.0, "assumed"])), seen=[ceiling(2.4)])) == [Basis.BY_EYE, Basis.ASSUMED]
+
+
+def test_an_outside_wall_with_no_room_beside_it_goes_to_the_highest_ceiling_of_the_storey():
+    a = d.ground()
+    del a["rooms"]["R3"]                                      # the garage: along the east wall
+    a["names_read"].pop()
+    held = one(a, seen=[ceiling(2.4)])
+    beside = {e.id for x in held.model.rooms.values() for loop in x.loops for e in loop}
+    alone = [w for w in held.model.walls.values() if w.external and w.id not in beside]
+    assert all(w.height.number == 2.4 and w.height.basis is Basis.ASSUMED for w in held.model.walls.values() if w.external) and alone
+
+
 def test_the_command_reads_the_three_shapes():
+    pytest.importorskip("pymupdf")
+    from proto.w1272 import house as command
     on = {"number": 2.9, "sheet": "S-1", "page": 3, "how": "levels"}
     assert [command._eye({**on, **x}) for x in ({"kind": "level"}, {"kind": "floor to floor"}, {"kind": "height", "of": "outside walls"})] == [
         level(2.9), eye.Rise(2.9, SECTION), eye.Top(2.9, SECTION)]
