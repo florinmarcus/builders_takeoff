@@ -31,7 +31,7 @@ flowchart TD
 | Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
 | Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
-| Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
+| Stair | not measured yet; its space is in no floor. The ceiling over its well [is counted once](#stairs-voids-and-roofs): the rule, not built yet; today the list has no ceiling there | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |
 | Void | no floor; no ceiling in the room under it | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
 | Hole in a floor | [its outline](bim-model-inside.md#a-hole-in-a-floor) | - | 3.2.1, 28: [by size and place](#holes) | nothing comes off, and a question |
@@ -98,7 +98,7 @@ This is ours: NRM measures floors, ceilings and finishes and does not say what a
 | closed, no name | held, with a question: a cupboard, a shaft, or a name we did not read? |
 | two names, and no wall between them | one room with both names, and a question |
 | open to the outside through a gap wider than 10 mm, with no line that may close it | not held: listed as found, not closed |
-| a stair or a void | no room of the list: no floor, no ceiling |
+| a stair or a void | no room of the list: no floor. The ceiling over the well [is a ceiling](#stairs-voids-and-roofs), counted once; not built yet, the list has none there |
 | under 0.25 m2 | no room, only a question |
 
 ## Inside walls
@@ -137,7 +137,7 @@ Ours, where NRM 2 does not say. **Florin** marks what Florin said; the rest the 
 | Glass screen; terrace screen | no wall: a line of its own |
 | Pier joined to a wall | a row of its own |
 | Where a wall starts and stops | at the floor it stands on. Where the roof comes down to the floor there is no wall on that floor |
-| Opening taller than its wall | the opening keeps its size; that wall alone waits, and is asked about |
+| Opening taller than its wall | the opening keeps its size. A wall whose height is only assumed goes up to its head ([inside walls](#inside-walls)). Where the wall's height was read off a sheet, or the opening is higher than the storey, that wall alone waits, and is asked about |
 
 <a id="do-not-scale"></a>
 ## "Do not scale" and "not to scale"
