@@ -93,7 +93,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Item | How it is worked out |
 |---|---|
 | Floor area, by room and in total | inside the room's outline, to the wall faces as drawn, less the holes in it, [but for a small one inside](measuring.md#holes), and the line says which and why. With a side in doubt: still our outline, assumed, with its question. A printed area is [a check and a note](bim-model-inside.md#a-print-larger-than-its-space): both areas are on the line |
-| Ceiling area, the same | less the holes in the floor above, by the same rule; all open: no line, but named |
+| Ceiling area, the same | less the holes in the floor above and the roof lights in it (W1.419), by the same rule; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Staircases (W1.352) | [one for each floor climbed](bim-reader-job.md#staircase), on the storey it leaves; alike in all we say of them, one line. Width, steps, going, rise, landings or winders, flights. No stairs file handed over: no line, and the need stays "not measured" |

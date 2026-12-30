@@ -8,6 +8,8 @@ from bim.bimmodel.bimmodel import BimModel
 from bim.bimmodel.elements import (
     Accepted,
     Basis,
+    CeilingHole,
+    CeilingHoleIn,
     DimensionString,
     Edge,
     Hole,
@@ -34,5 +36,5 @@ from bim.bimmodel.elements import (
 from bim.bimmodel.roof_elements import Roof, RoofIn, RoofPart, RoofPartIn, RoofSide
 from bim.bimmodel.staircase import Staircase, StaircaseIn
 
-__all__ = ["Accepted", "Basis", "BimModel", "DimensionString", "Edge", "Hole", "HoleIn", "LeafSize", "LoneDoor", "LoneDoorIn", "Opening", "OpeningIn", "Question", "Refused",
+__all__ = ["Accepted", "Basis", "BimModel", "CeilingHole", "CeilingHoleIn", "DimensionString", "Edge", "Hole", "HoleIn", "LeafSize", "LoneDoor", "LoneDoorIn", "Opening", "OpeningIn", "Question", "Refused",
            "Roof", "RoofIn", "RoofPart", "RoofPartIn", "RoofSide", "Room", "RoomIn", "Source", "Staircase", "StaircaseIn", "StoreyIn", "Told", "Under", "Value", "Wall", "WallIn", "WallType", "WallTypeIn"]

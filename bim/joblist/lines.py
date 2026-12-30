@@ -206,22 +206,23 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         aside = any(q.kind == ak.APART and q.choice == "apart" and r.id in h.asked[q.number][0] for q in h.asks)
         eyed = tuple(m.walls[i].source for i in _along(r) if m.walls[i].basis is Basis.BY_EYE)
         cut, over, told = qty.holes_in_floor(m, r.id), qty.holes_in_ceiling(m, r.id), r.ceiling_told
+        lights, of = qty.lights_in_ceiling(m, r.id), {**m.holes, **m.ceiling_holes}
 
         def line(item: str, v: Value, unit: str, elements, sources, how: str, r=r, eyed=eyed, aside=aside) -> None:
             out[item].append(Line(st, item, called(h, r), v.number, unit, v.basis, elements, _once((r.source, *eyed, *sources)),
                                   how + ("; its doors and walls stay in their own counts" if aside else ""), r.id, aside))
-        for item, v, holes, where, shape in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it", "outline"), (CEILING, qty.ceiling_area(m, r.id), over, "the hole in the floor above", "below")):
-            stays = {i: off for i, off in holes.items() if rule and rule.stays(r, getattr(m.holes[i], shape))}
+        for item, v, holes, where, shape in ((FLOOR, qty.floor_area(m, r.id), cut, "the hole in it", "outline"), (CEILING, qty.ceiling_area(m, r.id), {**over, **lights}, "the hole in the floor above", "below")):
+            stays = {i: off for i, off in holes.items() if rule and rule.stays(r, of[i].outline if i in lights else getattr(of[i], shape))}
             v = replace(v, number=v.number + sum(stays.values())) if stays else v
             if v.number < SCRAP_M2:
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
             how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
-                (f", {where}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {where}") + (", read by eye" if m.holes[i].basis is Basis.BY_EYE else "") for i, off in holes.items())
+                (f", {what}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {what}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items() for what in ["the roof light in it" if i in lights else where])
             how += f"; {rule.words}" if rule and holes else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:
                 how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
-            line(item, v, "m2", (r.id, *holes), (*(m.holes[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
+            line(item, v, "m2", (r.id, *holes), (*(of[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
             line(ROOM_WALLS, Value(walls.gross - walls.off, r.height.basis, r.height.question), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
                  f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, read by eye{', though a drop or a slope is seen' if r.height.basis is Basis.ASSUMED else ''}, {_less(walls)}"
