@@ -620,10 +620,10 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     rooms = [x for x in m.rooms.values() if x.storey == st]
     texts = _texts(r)                                         # and each void the reading asks about: its word may stand in a name, or it is a crossed box
     voids = [tuple(v["at"]) for v in r.answers.get("voids", ())]
-    texts += [("void", p) for p in voids if not any(math.dist(p, q) < 0.01 for _, q in texts)]
+    texts += [("void", p) for p in voids if not any(math.dist(p, q) < 0.01 and _hole_word(t) in ("void_in", "lift_in") for t, q in texts)]       # another word in its middle asks nothing of it (W1.452)
     for t, p in texts:
         room = next((x for x in rooms if g.point_in(p, x.points)), None)
-        kind = next((k for find, k in WORDS if find.search(t)), None)
+        kind = _hole_word(t)
         if kind is None and not (room and not room.names):
             words.setdefault(t, []).append(room.id if room else None)
         elif kind and room is None:
@@ -646,6 +646,11 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
         for i in (i for i in where if i not in known and not qty.holes_in_floor(m, i)):
             h.note(st, "stair_in", about=(i,))
             h.open_up.append((st, i, None))
+
+
+def _hole_word(t: str) -> str | None:
+    """The doubt that a printed word raises by itself: a lift, a stair or a void."""
+    return next((k for find, k in WORDS if find.search(t)), None)
 
 
 def _hole(h: Held, x: eye.Hole, r: Reading, low: Reading | None) -> None:
@@ -702,9 +707,11 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
         if not about or sr.in_its_own(s, listed, own):
             continue
         over = [(x, n) for x in taken if (n := g.shared_area([list(s.outline)], [list(x.outline)])) >= OVERLAP_M2 - rules.EPS]
-        if any((x.basis is Basis.BY_EYE or x.source.how == sr.DRAWN) and n >= sr.SAME * s.area for x, n in over):
-            h.stair_told.update(about)                        # read by eye with its two printed sizes, or drawn twice: off already
-            continue
+        if same := [x for x, n in over if (x.basis is Basis.BY_EYE or x.source.how == sr.DRAWN) and n >= sr.SAME * s.area]:
+            off = {i for x in same for i in sr.rooms_of(sr.Seen(x.outline, True, True), listed)}
+            h.stair_told.update(i for i in about if i in off)                    # read by eye with its two printed sizes, or drawn twice: off already
+            if not (about := tuple(i for i in about if i not in off)):
+                continue                                      # else nothing is off in the other rooms it stands in: asked there (W1.452)
         why = "a part of it is off already, with another hole" if over else sr.why_not(s, {i: listed[i] for i in about}, low is None, top)
         if not why:
             hole = _stair_hole(st, r, s)

@@ -231,7 +231,9 @@ flowchart TD
     starts -- "no: as it is" --> room{"does it stand in<br/>a room of the list?"}
     room -- "no: in its own walls" --> keep["nothing comes off"]
     room -- yes --> off{"does a hole read by eye, or<br/>another stair, cover half<br/>of it or more?"}
-    off -- "yes: off already" --> keep
+    off -- "yes: off already" --> next{"does it stand in a room<br/>that hole is not in?"}
+    next -- no --> keep
+    next -- "yes: that room" --> ask
     off -- no --> part{"does it share any floor<br/>with a hole already held?"}
     part -- "yes: a part of it<br/>is off already" --> ask
     part -- no --> sure{"sure that it is one,<br/>and of its outline?"}
@@ -254,6 +256,7 @@ flowchart TD
 - **Where the outline stops short of the manager's rule:** strings and rails are outside it, on both floors, and so is an open space beside the steps up to the rail (P431). The room keeps that little too much floor; the question says so of the open space.
 - Two runs found apart come off as two, and a landing between them that neither outline holds stays in (P555, P722).
 - **One stair is taken once.** The sure and large ones go first. Its word printed in the same room, or a stair that ran into the room when a wall was taken out, adds no second question (`Held.stair_told`).
+  A hole that covers half of it or more settles only the rooms that hole is in. Where the stair stands in another room too, nothing is off there, and that room is asked about (W1.452).
 - **A void beside the stair, inside its balustrade, is not in the outline** (P431): the question says so. On F-005's first floor that is about 8 m2, by a rough look.
 
 **Who is asked what.** Rooms and stairs that touch are **one group** (`stairs.groups`), and a group gets **one question that names every area**. No room is ever in two.

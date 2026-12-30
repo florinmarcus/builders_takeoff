@@ -200,6 +200,15 @@ def test_a_stair_partly_in_another_hole_is_a_question_that_says_so(monkeypatch):
     assert not any("aken off this floor" in x.cause for x in held.model.questions.values())
 
 
+@pytest.mark.parametrize("sure", [True, False])
+def test_a_hole_in_one_room_does_not_silence_the_stair_in_the_next(monkeypatch, sure):
+    """W1.452: 1.5 of its 2.5 m2 are off the landing, read by eye; 0.9 stand in the bathroom, where nothing is off."""
+    held = by_eye_too(monkeypatch, box(3.5, 0, 1.5, 1.0), Seen(box(3.5, 0, 2.5, 1.0), True, sure))
+    q, = (x for x in held.doubts if x.storey == F and "stair" in x.kind)
+    assert q.kind == "stair_in" and [held.model.rooms[i].names for i in q.about] == [("Bathroom",)] and "part of it is off already" in q.text
+    assert floor(held).quantity == pytest.approx(28.5) and floor(held, what="Bathroom").quantity == pytest.approx(17.4) and q in floor(held, what="Bathroom").doubts
+
+
 def test_a_refused_opening_leaves_no_question_that_says_it_is_off():
     held = house((Seen(box(-1.0, 0, 1.9, 3.0), True, True),))
     assert not any("aken off this floor" in x.cause for x in held.model.questions.values())

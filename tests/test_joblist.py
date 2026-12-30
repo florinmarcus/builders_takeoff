@@ -247,6 +247,16 @@ def test_a_void_the_reading_asks_about_is_asked_about_on_the_list_and_the_room_s
     assert next(r for r in m.rooms.values() if r.names == (name,)).outline_basis is Basis.ASSUMED
 
 
+@pytest.mark.parametrize(("word", "asks"), [("Duct", ["void_in"]), ("Void over stair", ["stair_in", "void_in"]), ("Lift", ["lift_in"]), ("Void", ["void_in"])])
+def test_a_word_in_the_middle_of_a_crossed_box_hides_no_void(word, asks):
+    """W1.452: only a word that is itself asked about as a void or a lift stands in for the box it is printed in."""
+    a = d.upper()
+    a["unsure_texts"] = [{"text": word, "box": [*d.at(6.4, 3.1), *d.at(6.6, 2.9)]}]
+    a["voids"] = [{"space": a["rooms"]["R2"]["region"], "what": CROSS, "at": [6.5, 3.0]}]
+    x = get(lines(readings(upper=a))[1], F, li.FLOOR, "Bathroom")
+    assert not x.clear and [k for k in ("lift_in", "stair_in", "void_in") if text(k) in x.questions] == asks
+
+
 def _void_in(a, i):
     room = a["rooms"][i]
     room["outline_basis"] = "assumed"
