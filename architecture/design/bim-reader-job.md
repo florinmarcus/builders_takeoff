@@ -1237,7 +1237,7 @@ to 15 openings a run on no wall at all.
 
 **What of this is built** (W1.318, W1.325, a prototype step on held outside walls): the place and the width from the plan, the size from the schedule by
 its tag, the labels by id from a longer list, the add. Where it differs from the design here, [as built](#outside-openings) holds. **Not built:** the boxes on the elevations,
-so no height or sill from them; arched heads; an opening in a gap wall; the look-again round. [The list](quantities.md#windows) counts its windows (W1.389), not its outside doors (P890).
+so no height or sill from them; arched heads; an opening in a gap wall; the look-again round. [The list](quantities.md#windows) counts its windows (W1.389), and its outside and garage doors when `doors.py --openings` takes them in ([one set](#one-set-of-outside-doors-w1438)); not its open ways (P1200).
 
 This shows the sources and where they meet, as designed: the plan gives the place and the width, the schedule or the elevation
 the rest.
@@ -1382,22 +1382,23 @@ flowchart LR
 | 1 | no tag, no swing: a sliding or folding door | held, width as drawn, assumed, one question |
 | 2 | no tag, a swing drawn | the same, and the swing is not asked about beside it |
 | 3 | a tag and a size in the window schedule only | held with that size; no question if it is sure |
-| 4 | a tag the doors' step read at no door | held once, with the tag; the loose tag is used up when it stands within 1.5 m, or the plan prints it once. By a door with no tag it is asked of that door, and still told itself |
-| 5 | no outside wall is held there; or the windows' step could not hold it | the first is handed on with no wall, never with the wall of that number: lost, asked. The second is tried again as any other |
-| 6 | the doors' step has the tag and no width | held once, that tag, the width as drawn, assumed |
+| 4 | a tag the doors' step read at no door | held once, with the tag; the loose tag is used up when it stands within 1.5 m, or the plan prints it once. One that stands within the opening, or whose own width would lie over it, is that door: the list would hold it as a second one. It is its tag if it has none and it is the only one there, and the question names it. Near and clear of a door with no tag: asked of that door, and still told itself |
+| 5 | no outside wall is held there; or the windows' step could not hold it | the first is handed on with no wall, never with the wall of that number: lost, asked. The second is tried again as any other, but where it lies over an opening that step holds: then it is lost, and the window stays |
+| 6 | the doors' step has the tag and no width, one place under one opening | held once, that tag and its printed height, the width as drawn, assumed |
 | | *To be counted twice* | |
 | 7 | the doors' step's door overlaps it by over 50 mm, in that wall or one lying on it | one door, the doors' step's |
-| 8 | a door that only this step or only the other has, under 0.5 m from the next | both held, both asked |
+| 8 | a door that only this step or only the other has, under 0.5 m from the next, both in outside walls | both held, both asked. An inside door near by is left as it is |
 | 9 | a door drawn with no wall held, under 0.5 m away | both held, asked |
-| 10 | one print of a tag, given to two places | both held; the tag stays with the doors' step's, the other has no tag and is asked |
-| 11 | two found where the doors' step has one, or one where it has two | the doors' step's stand, asked |
+| 10 | one print of a tag, given to two places; or two tags read at one | both held, the tag stays with the doors' step's, the other has no tag and is asked; or the doors' step's tag stands, and the question names the other |
+| 11 | two found where the doors' step has one, or one where it has two, with a width or none | the doors' step's stand, with their tags, asked |
 | | *To be the wrong kind* | |
 | 12 | a glazed front called a door | with no tag it is asked, in words that say so; one with a sure tag and size is not |
 | 13 | the doors' step says an inside door with rooms on both sides | the inside door stands, once |
-| 14 | the doors' step's look says no door, a lift door, or "outside door or window" | held, with the other look's words in its one question |
+| 14 | the doors' step's look says no door, a lift door, or "outside door or window"; or it could not hold its door | held, with the other look's words in its one question; a refused door's tag is kept, or named there |
 | 15 | the doors' step holds an open way there | the open way stands, asked |
 | 16 | a window, a curtain wall | not taken in: the windows' step's own |
 
+- **One question.** A door we add asks one, with every reason in it. What we add to a door of the doors' step is one question too, beside those that step asks itself.
 - **The second reading** uses the same openings: each goes to the outside wall held at its place, not by its id.
 - **Known limits.** Open ways are not handed on (P1200). A door both looks miss is not found. The list's "not measured" page still counts the windows' step's doors as not compared (P1201). Without `--openings` nothing changes.
 

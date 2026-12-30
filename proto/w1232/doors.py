@@ -184,17 +184,19 @@ def with_no_wall(m: BimModel, st: str, src: Source, drawn: dict, said: dict[str,
 def one_set(out: dict, looked: dict, hosts: dict[str, Host], external: set[str], places: dict, tags: list[Tag]) -> dict:
     """The doors' file with the outside doors of the windows' step in it, each door once (design: "One set of outside doors"). What a door now stands for is not told a second time."""
     stands = [Stand(d["id"], DOOR if d["kind"] == "door" else WAY, d["wall"], places[d["id"]].start, places[d["id"]].end, d["mark"]) for d in out["doors"]]
-    stands += [Stand(d["id"], TAGGED if d["mark"] else BREAK, d["wall"], places[d["id"]].start, places[d["id"]].end, d["mark"], bool(d["hole"] and d["hole"][0])) for d in out["outside"]]
+    stands += [Stand(d["id"], TAGGED if d["mark"] else BREAK, d["wall"], places[d["id"]].start, places[d["id"]].end, d["mark"], bool(d["hole"] and d["hole"][0]),
+                     "; ".join(d.get("by_schedule", ())), d["hole"][1] if d["hole"] else None) for d in out["outside"]]
     stands += [Stand(d["id"], REFUSED, d["wall"], places[d["id"]].start, places[d["id"]].end, d["mark"], words=d["message"]) for d in out["not_held"]]
     known = {s.id for s in stands}
     stands += [Stand(i, SAID, places[i].wall, places[i].start, places[i].end, words=what) for i, what in out["said"].items() if i not in known]
-    got = join([*looked["openings"], *looked["not_held"]], hosts, external, stands, [(t["mark"], tuple(t["at"])) for t in out["loose_tags"]], {d["id"]: tuple(d["at"]) for d in out["alone"] if d["held"]},
+    got = join([*looked["openings"], *looked["not_held"]], hosts, external, stands, [(t["mark"], tuple(t["at"]), t["hole"][0]) for t in out["loose_tags"]], {d["id"]: tuple(d["at"]) for d in out["alone"] if d["held"]},
                Counter(key(t.mark) for t in tags))
-    gone = {**out, "outside": [], "doors": [{**d, "doubts": [*d["doubts"], *got.doubts.get(d["id"], ())]} for d in out["doors"]], "not_held": [d for d in out["not_held"] if d["id"] not in got.gone],
+    added = {i: ["; ".join(why)] for i, why in got.doubts.items()}          # what we add to a door is one question
+    gone = {**out, "outside": [], "doors": [{**d, "doubts": [*d["doubts"], *added.get(d["id"], ())]} for d in out["doors"]], "not_held": [d for d in out["not_held"] if d["id"] not in got.gone],
             "said": {i: x for i, x in out["said"].items() if i not in got.gone}, "loose_tags": [t for n, t in enumerate(out["loose_tags"]) if n not in got.tags],
             "tags_with_no_door": [t for t in out["tags_with_no_door"] if key(t) not in {key(d["mark"]) for d in got.rows}]}
     for d in (d for d in out["outside"] if d["id"] not in got.gone):
-        if why := got.doubts.get(d["id"]):                     # a tagged one in the list's own shape has no room for a doubt: handed on as a row
+        if why := added.get(d["id"]):                     # a tagged one in the list's own shape has no room for a doubt: handed on as a row
             by = d.get("by_schedule", [])
             gone["doors"].append({"id": d["id"], "wall": d["wall"], "at": d["at"], "kind": "door", "what": "outside door", "how": places[d["id"]].how, "outside": True, "leaf": "not said", "leaf_w": None, "leaf_h": None,
                                   "mark": d["mark"], "drawn_m": places[d["id"]].end - places[d["id"]].start, "hole_w": [d["hole"][0], "assumed"], "hole_h": [d["hole"][1], "assumed"], "fire": "not said", "doubts": [*why, *by], "by_schedule": by,
