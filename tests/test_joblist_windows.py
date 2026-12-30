@@ -6,8 +6,6 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
-import openpyxl
-import pymupdf
 import pytest
 
 from bim.bimmodel import Basis, BimModel, Source, Value
@@ -18,7 +16,6 @@ from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import openings as op
 from bim.joblist import questions as qs
-from proto.w1272 import house, marked, workbook
 from tests import joblist_house as d
 
 G, F = "Ground floor", "First floor"
@@ -254,6 +251,9 @@ def test_a_window_whose_width_runs_past_the_walls_end_is_moved_into_it():
 
 @pytest.mark.parametrize("in_which", [None, 0, 1])
 def test_the_command_gives_the_one_look_of_a_storey_to_both_readings(tmp_path, in_which):
+    pytest.importorskip("pymupdf")
+    from proto.w1272 import house
+
     def saved(name, x):
         (tmp_path / name).write_text(json.dumps(x))
         return str(tmp_path / name)
@@ -281,6 +281,9 @@ def test_a_door_of_one_reading_is_never_paired_with_a_window_of_the_other():
 
 
 def test_the_list_file_the_plan_and_the_workbook_call_a_window_a_window(tmp_path):
+    pymupdf, openpyxl = pytest.importorskip("pymupdf"), pytest.importorskip("openpyxl")
+    from proto.w1272 import house, marked, workbook
+
     def saved(name, x):
         (tmp_path / name).write_text(json.dumps(x))
         return str(tmp_path / name)
