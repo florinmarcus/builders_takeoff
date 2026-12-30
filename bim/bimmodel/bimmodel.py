@@ -1,7 +1,7 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_lone_door`, `add_room`, `add_hole`, `add_roof`, `add_roof_part`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_lone_door`, `add_room`, `add_hole`, `add_ceiling_hole`, `add_roof`, `add_roof_part`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ from bim.bimmodel import hole_rules, lone_door_rules, room_rules, rules
 from bim.bimmodel.elements import (
     Accepted,
     Basis,
+    CeilingHole,
+    CeilingHoleIn,
     DimensionString,
     Hole,
     HoleIn,
@@ -49,11 +51,12 @@ class BimModel(RoofAdds):
         self._lone_doors: dict[str, LoneDoor] = {}
         self._rooms: dict[str, Room] = {}
         self._holes: dict[str, Hole] = {}
+        self._ceiling_holes: dict[str, CeilingHole] = {}
         self._closed: set[str] = set()
         self._areas: dict[str, float] = {}
         self._loops: dict[str, tuple[tuple[Pt, str], ...]] = {}
         self._questions: dict[str, Question] = {}
-        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1}
+        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1, "L": 1}
         self._start_roofs()
 
     # ---- reads ----------------------------------------------------------------------------------------------
@@ -87,6 +90,10 @@ class BimModel(RoofAdds):
         return dict(self._holes)
 
     @property
+    def ceiling_holes(self) -> dict[str, CeilingHole]:
+        return dict(self._ceiling_holes)
+
+    @property
     def dimensions(self) -> dict[str, DimensionString]:
         return dict(self._dimensions)
 
@@ -112,7 +119,7 @@ class BimModel(RoofAdds):
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
                 tuple(self._questions.items()), tuple(self._wall_types.items()),
-                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._lone_doors.items()),
+                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._ceiling_holes.items()), tuple(self._lone_doors.items()),
                 self._roof_snapshot(), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
@@ -271,6 +278,23 @@ class BimModel(RoofAdds):
         hid = self._take("H")
         self._holes[hid] = Hole(**{f.name: getattr(h, f.name) for f in fields(HoleIn)}, id=hid)
         return Accepted(hid)
+
+    def add_ceiling_hole(self, h: CeilingHoleIn) -> Result:
+        """A hole in a room's own ceiling, such as a roof light (bim-model-inside.md, "A hole in a ceiling"): in that room, over no other one."""
+        refused = rules.source_missing(h.source) or room_rules.room_unknown(h.room, self._rooms)
+        if refused:
+            return refused
+        room = self._rooms[h.room]
+        rooms = [r for r in self._rooms.values() if set(r.storeys) & set(room.storeys)]
+        refused = (rules.storey_closed(room.storey, self._closed) or hole_rules.bad_ceiling_hole(h)
+                   or rules.basis_unanswered([("outline of the hole in the ceiling", h.basis, h.question)], self._questions)
+                   or hole_rules.ceiling_hole_slope(h, room) or hole_rules.ceiling_hole_in_room(h, room, rooms)
+                   or hole_rules.ceiling_holes_overlap(h, [o for o in self._ceiling_holes.values() if o.room in {r.id for r in rooms}]))
+        if refused:
+            return refused
+        lid = self._take("L")
+        self._ceiling_holes[lid] = CeilingHole(**{f.name: getattr(h, f.name) for f in fields(CeilingHoleIn)}, id=lid)
+        return Accepted(lid)
 
     def add_dimensions(self, d: DimensionString) -> Result:
         refused = (rules.source_missing(d.source) or rules.storey_unknown(d.storey, self._storeys)

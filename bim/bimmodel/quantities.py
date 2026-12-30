@@ -7,8 +7,9 @@ Each answer is a `Value`: `calculated` from answered numbers; `assumed` (with th
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel import rules
@@ -340,9 +341,9 @@ def floor_is_printed(model: BimModel, rid: str) -> bool:
 
 
 def ceiling_area(model: BimModel, rid: str) -> Value:
-    """The room's ceiling if it is flat, m2: as its floor, less the holes in the floor above and not those in its own. Its basis is no better
+    """The room's ceiling if it is flat, m2: as its floor, less the holes in the floor above and its own roof lights, and not the holes in its own floor. Its basis is no better
     than that of what told us it is flat."""
-    area, told = _area_less(model, rid, holes_in_ceiling(model, rid)), model.rooms[rid].ceiling_told
+    area, told = _area_less(model, rid, holes_in_ceiling(model, rid), lights_in_ceiling(model, rid)), model.rooms[rid].ceiling_told
     if told is None or told.basis not in (*UNANSWERED, Basis.BY_EYE, Basis.SAID):
         return area
     return _of([area, Value(0.0, told.basis, told.question)], lambda: area.number)
@@ -358,6 +359,16 @@ def holes_in_ceiling(model: BimModel, rid: str) -> dict[str, float]:
     """The holes in the floor above that open over the room, and the m2 each takes off its ceiling."""
     r = model.rooms[rid]
     return _shared(r, {h.id: h.below for h in model.holes.values() if h.under and h.under.storey in r.storeys})
+
+
+def lights_in_ceiling(model: BimModel, rid: str) -> dict[str, float]:
+    """The roof lights held in the room's own ceiling, and the m2 each takes off it: not what a hole in the floor above has opened already."""
+    r = model.rooms[rid]
+    if not r.loops:
+        return {}
+    open_ = [[model.holes[i].below] for i in holes_in_ceiling(model, rid)]
+    each = {h.id: g.area_where([r.points, [list(h.outline)], *open_], lambda s: s[0] and s[1] and not any(s[2:]))[0] for h in model.ceiling_holes.values() if h.room == rid}
+    return {i: a for i, a in each.items() if a > 1e-4}
 
 
 def _shared(r, outlines: dict[str, Iterable[Pt]]) -> dict[str, float]:
@@ -376,14 +387,15 @@ def _print_stands(model: BimModel, rid: str) -> bool:
     return not r.loops and r.printed_area is not None and r.printed_area.number is not None
 
 
-def _area_less(model: BimModel, rid: str, off: dict[str, float]) -> Value:
+def _area_less(model: BimModel, rid: str, off: dict[str, float], lights: Mapping[str, float] = MappingProxyType({})) -> Value:
     r, outline, holes = model.rooms[rid], _outline(model, rid), [model.holes[i] for i in off]
     if _print_stands(model, rid):
         return Value(r.printed_area.number, Basis.ASSUMED, outline.question)
     cut = [Value(0.0, h.basis, h.question) for h in holes]
     if any(h.storey not in r.storeys for h in holes):         # over a ceiling: the place on this plan counts too
         cut += [Value(0.0, h.under.basis, h.under.question) for h in holes]
-    return _of([outline, *cut], lambda: r.outline_area - sum(off.values()))
+    cut += [Value(0.0, model.ceiling_holes[i].basis, model.ceiling_holes[i].question) for i in lights]
+    return _of([outline, *cut], lambda: r.outline_area - sum(off.values()) - sum(lights.values()))
 
 
 def rooms_by_storey(model: BimModel) -> tuple[RoomTotals, ...]:
