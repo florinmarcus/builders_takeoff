@@ -76,20 +76,20 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
     assert {x.kind for x in held.doubts} <= set(KINDS) and {x.text for x in held.doubts} <= {q.cause for q in held.model.questions.values()}
 
 
-# Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside;
+# Said apart from the code, by hand. f floor, c ceiling, s skirting; i, o inside and outside doors; w inside walls, e outside walls, r round the outside, b walls to the roof space;
 # h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways, u windows.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - words - screen - no_effect -
     scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
-    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
-    outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
+    two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space werbgn+fcsh unfilled +fc no_ring erb roof_behind er wall_behind er+b open_end webgnsh not_new fcshwerbgnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
+    outside_wall_lost fcsh+er wall_out fcsh reader fcshwerbgnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
     lone_door i lone_door_out - screen_door - door_in_front +i door_before_way +i
     ask_skirting waits:s ask_apart waits:fcsh ask_split waits:fcsh ask_parted fcsh ask_ceiling ch
-    differ fcshiowergndu second fcshiowergndu only_second fcshiowergndu looked fcshiowergndu"""
+    differ fcshiowerbgndu second fcshiowerbgndu only_second fcshiowerbgndu looked fcshiowerbgndu"""
 
 
 def test_the_table_is_as_said_by_hand():
-    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND, li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET, li.DOORWAY, li.WINDOW), "fcsiowerhgndu", strict=True))
+    letter = dict(zip((FLOORS, li.CEILING, SKIRT, li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.INSIDE_WALL, li.OUTSIDE_WALL, li.ROUND, li.ROOF_WALL, li.ROOM_WALLS, li.WALL_GROSS, li.WALL_NET, li.DOORWAY, li.WINDOW), "fcsiowerbhgndu", strict=True))
     want = {k.replace("ask_", "ask "): v for k, v in zip(CHANGES.split()[::2], CHANGES.split()[1::2], strict=True)}
     assert set(want) == set(KINDS)
     for kind, said in want.items():

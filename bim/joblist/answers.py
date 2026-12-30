@@ -386,12 +386,12 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
     on = _held(names, x.storey, x.elements)
     d = Doubt("looked", x.storey, x.cause, on, place=x.place)
     c = told_from(x.place, x.choices or qs.choices(d), said)
-    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()), *((li.DOORWAY,) if li.INSIDE_DOOR in x.items else ()))      # a wall's areas go with its length, a door's floor with its count
+    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()), *((li.DOORWAY,) if li.INSIDE_DOOR in x.items else ()), *((li.ROOF_WALL,) if li.OUTSIDE_WALL in x.items else ()))      # a wall's areas go with its length, a door's floor with its count
     hit = {y.key for y in lines if y.storey == x.storey and y.what != li.TOTAL and y.item in items and set(on) & set(y.elements)}
     out, less = [], _held(names, x.storey, c.less) if c else ()
     for y in lines:
         off = [i for i in less if i in y.elements] if c and y.key in hit and y.item != li.DOORWAY else []
-        whole = y.item == li.OUTSIDE_WALL and h.model.is_closed(x.storey)      # measured round the ring: no wall can come off it alone
+        whole = y.item in (li.OUTSIDE_WALL, li.ROOF_WALL) and (h.model.is_closed(x.storey) or any(h.model.walls[b.wall].storey == x.storey for b in h.model.backings.values()))      # measured round the ring: no wall can come off it alone
         out.append(y if not off or whole else replace(y, quantity=y.quantity - _much(h, y, off), elements=tuple(e for e in y.elements if e not in off)))
         if off and whole:
             c = replace(c, does=qs.KEPT)

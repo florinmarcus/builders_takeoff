@@ -268,3 +268,30 @@ sealed before any of the new code ran on a real floor. **Known houses only: the 
   that one floor, was tuned after seeing it, and had two open faults: out, and parked with what was learnt (P460).
 - **Still open.** F-007 ground: 26 mm of nothing at a corner in short pieces (P323). F-011 ground: a wall set back on both faces with no wall at the step (P464). F-012 ground, second reading: a hole of 73 mm at a corner.
 - **Not run:** a fresh house; new AI readings; the AI's words for doors and windows (only the places code offers were compared).
+
+<a id="result-of-the-roof-space"></a>
+
+## Result of what is behind an outside wall (W1.408, W1.414)
+
+30 Dec 2026. **All marks met, in both readings.** [Design and marks](../design/roof-space.md#marks-and-evaluation). Run by W1.336's session on the saved readings, two blind looks a floor, 12 calls on 6 floors, none asked twice; scored by the tester. Metres matched to the reference, reading 1 / reading 2:
+
+| Floor | Open air, held right | Roof space, held right | Asked | Sure and wrong |
+|---|---|---|---|---|
+| F-005 attic | 10.8 / 10.8 | 43.1 / 42.6 | 0 / 0.4 | 0 / 0 |
+| F-009 attic | none there | 59.2 / 59.2 | 0 / 0 | 0 / 0 |
+| F-011 attic | 8.7 / 8.7 | 28.7 / 28.7 | 0 / 0 | 0 / 0 |
+| F-012 attic | 5.1 / 5.1 | 33.0 / 33.0 | 0 / 0 | 0 / 0 |
+| P-012 first | 19.5 / 19.5 | 0 / 0 | 6.8 / 6.8 | 0 / 0 |
+
+| Mark | Limit | Found |
+|---|---|---|
+| a) numbers that move and must not | 0 | 0, on all houses, the three with no such floor among them |
+| b) metres sure and wrong | 2%, and 1 m of real outside wall a floor | 0.0% of 215 m; 0 m |
+| c) roof space held as that | 80% | 96.0% / 95.8%; the rest asked |
+| d) P-012's real outside walls | all stay | all 19.5 m |
+
+- **Two looks can be wrong together.** On P-012's only stretch to the roof space both said open air. The check against the floor below caught it and asked.
+- **The same check asked for nothing** on F-009's first floor, no attic: 16.9 m of real outside wall, 4 questions, both looks right. No number moved (P1035).
+- **Not judged:** F-005 0.4 m, F-009 1.4 m and F-012 2.1 m have no line of the reference near. We call them roof space.
+- **Not this step's:** walls held as outside that stand inside the attic, 4.5 m on F-011 and 1.8 m on F-012 round the stairs (P1036); 2.2 m on P-012 where the roof comes down to the floor and no wall stands, called open air (P1037).
+- **What it does not say:** five houses, all known, attics of one sort (a low wall round the rooms). Nothing on other roofs, nothing on a new house (P1030).

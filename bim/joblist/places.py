@@ -65,6 +65,12 @@ def doorway(m: BimModel, o: Opening) -> dict[str, float]:
     return faced(m, m.walls[o.wall], *((o.offset.number, o.offset.number + wide) if wide else (o.offset.number - 0.1, o.offset.number + 0.1)))
 
 
+def is_outside(m: BimModel, o: Opening) -> bool:
+    """Whether a door leads outside: it stands in an outside wall, and not where that has the roof space behind it (W1.408)."""
+    at = o.offset.number + (o.width.number or 0.0) / 2
+    return m.walls[o.wall].external and not any(b.wall == o.wall and b.behind == "roof space" and b.start <= at <= b.end for b in m.backings.values())
+
+
 def middle(m: BimModel, o: Opening) -> tuple[float, float]:
     """Where an opening held stands."""
     w = m.walls[o.wall]
@@ -134,4 +140,4 @@ def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     return found
 
 
-__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]
+__all__ = ["BARE", "along_holes", "doorway", "faced", "is_outside", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]

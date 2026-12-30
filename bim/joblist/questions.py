@@ -75,6 +75,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "space": ("This space is in no room. What is it?", (C("out", "Outside the house", SETTLES), C("shaft", "A shaft or boxing: leave it out", SETTLES), C("room", "A room, or part of one"))),
     "no_ring": ("The outside walls, as we read them, do not all meet. Do they on the plan?", (C("gap", "No, there is a real gap", SETTLES), C("meet", "Yes, they meet all round"))),
     "roof_behind": ("Do some of the side walls of this storey have the roof space behind them, not open air?", (C("no", "No, all of them are outside walls", SETTLES), C("yes", "Yes, some of them do"))),
+    "wall_behind": ("What is behind the marked stretch of outside wall?", (C("air", "Open air: it is an outside wall", SETTLES), C("roof", "The roof space"))),
     "open_end": ("This wall just stops. What is at its end?", (C("nothing", "Nothing: the wall ends there", SETTLES), C("wall", "The wall goes on further"))),
     "not_new": ("This wall is thicker than a new wall can be. Is it a wall?", (C("yes", "Yes, an old or special wall", SETTLES), C("no", "No, that is no wall", NO_WALL))),
     "wall_head": ("Do the inside walls stop at the ceiling?", (C("yes", "Yes, at the ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
@@ -136,7 +137,7 @@ def is_asked(d: Doubt) -> bool:
 
 def place(d: Doubt, name) -> str:
     """The place a doubt is about, as every run and both readings call it. `name`: an element held to its lasting name."""
-    if d.who and d.asks.endswith("_lost"):
+    if d.who and (d.asks.endswith("_lost") or d.asks == "wall_behind"):
         return "|".join((d.asks, d.storey, d.who))
     ways = [i for i in d.about if i.startswith("O")]
     on = [] if d.asks in (*WHOLE, "schedule") else sorted({name(i) for i in ways or d.about})
