@@ -4,6 +4,7 @@ from __future__ import annotations
 import joblist_house as d
 import pytest
 
+from bim.bimmodel import Basis
 from bim.joblist import lines as li
 from bim.joblist.answers import work
 from bim.joblist.held import Reading, hold
@@ -44,6 +45,15 @@ def test_a_ring_by_bodies_is_one_question_a_storey_and_its_length_is_assumed():
     assert h.model.is_closed(G) and kinds(h).count("ring_bodies") == 1 and "no_ring" not in kinds(h)
     x = round_(li.lines(h))
     assert x.quantity == pytest.approx(2 * (8.6 + 6.6), abs=0.003) and not x.clear
+
+
+def test_both_lengths_are_known_as_assumed_and_are_said_once_the_question_is_answered():
+    r = read(butted())
+    def two(w):
+        return [x for x in w.lines if x.item in (li.OUTSIDE_WALL, li.ROUND)]
+    before, after = two(work([r, r])), two(work([r, r], said={f"ring_bodies|{G}|": "yes"}))
+    assert [(x.known, x.basis) for x in before] == [(Basis.ASSUMED, Basis.ASSUMED)] * 2
+    assert [x.basis for x in after] == [Basis.SAID] * 2
 
 
 def test_a_ring_that_meets_end_to_end_has_no_such_question():
