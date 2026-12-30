@@ -48,7 +48,7 @@ def curved(traces: Mapping[str, tuple[Line, Line]], drawn: Sequence[Line], scale
     if not traces:
         return []
     mm, left, out = 1000 / scale, dict(traces), []
-    rounds = [(c, _Arcs(c, drawn, JOIN_M * mm)) for c in _centres(drawn, LEAST_M * mm)]
+    rounds = [(c, Arcs(c, drawn, JOIN_M * mm)) for c in centres(drawn, LEAST_M * mm)]
     while pairs := [p for c, arcs in rounds for p in _pairs(c, arcs, left, mm)]:
         best = min(pairs, key=lambda p: (-len(p.traces), p.off, p.centre, p.radii))
         arcs = next(a for c, a in rounds if c == best.centre)
@@ -73,7 +73,7 @@ def run_together(walls: Sequence[tuple[Line, Line]], straight: Mapping[str, tupl
     return walls, moved
 
 
-class _Arcs:
+class Arcs:
     """What is drawn round one centre: each piece that lies on a circle round it, as its radius and the angles it covers."""
 
     def __init__(self, centre: Pt, drawn: Sequence[Line], join: float):
@@ -101,33 +101,33 @@ class _Arcs:
         """The angles drawn at this radius, from `at` on; holes up to `gap` mm long are no holes. Each piece is there once more a whole
         turn before and after, so that an arc runs on past the far side of the circle."""
         spans = [self.span(s, at) for q, s in self.on if abs(q - r) <= self.join]
-        return _union(((a + turn, b + turn) for turn in (-2 * math.pi, 0.0, 2 * math.pi) for a, b in spans), gap / r)
+        return union(((a + turn, b + turn) for turn in (-2 * math.pi, 0.0, 2 * math.pi) for a, b in spans), gap / r)
 
     def angle(self, p: Pt) -> float:
         return math.atan2(p[1] - self.centre[1], p[0] - self.centre[0])
 
     def span(self, s: Line, at: float) -> Span:
         """The short way round from end to end."""
-        a = _turned(self.angle(s[0]) - at)
-        b = a + _turned(self.angle(s[1]) - self.angle(s[0]))
+        a = turned(self.angle(s[0]) - at)
+        b = a + turned(self.angle(s[1]) - self.angle(s[0]))
         return (min(a, b), max(a, b))
 
     def point(self, r: float, angle: float) -> Pt:
         return (self.centre[0] + r * math.cos(angle), self.centre[1] + r * math.sin(angle))
 
 
-def _turned(angle: float) -> float:
+def turned(angle: float) -> float:
     return (angle + math.pi) % (2 * math.pi) - math.pi
 
 
-def _pairs(c: Pt, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[_Pair]:
+def _pairs(c: Pt, arcs: Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[_Pair]:
     """Each pair of arcs a trace runs along, the inner first: which face the trace calls a says nothing."""
     found: dict[tuple[float, float], list[tuple[str, float]]] = {}
     for i, faces in traces.items():
         near = [arcs.radii(sum(math.dist(c, p) for p in f) / 2) for f in faces]
         if not any(_wall(ra, rb, mm) for ra in near[0] for rb in near[1]):
             continue
-        a, b = (_beside(f, arcs) for f in faces)
+        a, b = (beside(f, arcs) for f in faces)
         for r_a, off_a in a:
             for r_b, off_b in b:
                 ra, rb = sorted((r_a, r_b))
@@ -142,7 +142,7 @@ def _wall(ra: float, rb: float, mm: float) -> bool:
     return THICK_INSIDE_M[0] * mm <= abs(ra - rb) <= THICK_INSIDE_M[1] * mm
 
 
-def _beside(face: Line, arcs: _Arcs) -> list[tuple[float, float]]:
+def beside(face: Line, arcs: Arcs) -> list[tuple[float, float]]:
     """The arcs the rough face runs along, each with how far off it is: drawn along more than half of the face."""
     ends = [math.dist(arcs.centre, p) for p in face]
     near = sum(ends) / 2
@@ -154,7 +154,7 @@ def _beside(face: Line, arcs: _Arcs) -> list[tuple[float, float]]:
             if sum(max(0.0, min(b, s1) - max(a, s0)) for a, b in arcs.cover(r, at)) > MOST * (s1 - s0)]
 
 
-def _walls(pair: _Pair, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[tuple[tuple[str, ...], tuple[tuple[Line, Line], ...]]]:
+def _walls(pair: _Pair, arcs: Arcs, traces: Mapping[str, tuple[Line, Line]], mm: float) -> list[tuple[tuple[str, ...], tuple[tuple[Line, Line], ...]]]:
     """The walls on this pair of arcs, each from end to end of what both draw beside its traces, with those traces. An opening no wider
     than two door leaves is in the wall; a wider one is a way through between two walls."""
     at = arcs.angle(g.midpoint(*traces[pair.traces[0]][0]))  # angles are counted from the first trace
@@ -163,7 +163,7 @@ def _walls(pair: _Pair, arcs: _Arcs, traces: Mapping[str, tuple[Line, Line]], mm
     turns = (-2 * math.pi, 0.0, 2 * math.pi)                  # as in `cover`: everything there again a whole turn before and after
     mine = [(i, (a + t, b + t)) for i in pair.traces for a, b in [arcs.span(traces[i][0], at)] for t in turns]
     on = [s for s in both if any(_meet(s, t) for _, t in mine)]
-    whole = _union(on, DOORS_M * mm / min(pair.radii))
+    whole = union(on, DOORS_M * mm / min(pair.radii))
     out, seen = [], set()
     for s0, s1 in sorted(whole, key=lambda s: abs(s[0] + s[1])):       # the outermost turns may be cut off: the middle one first
         ids = tuple(i for i in pair.traces if i not in seen and any(j == i and _meet(t, s) for j, t in mine for s in on if _meet(s, (s0, s1))))
@@ -177,7 +177,7 @@ def _meet(s: Span, t: Span) -> bool:
     return min(s[1], t[1]) > max(s[0], t[0])
 
 
-def _pieces(radii: tuple[float, float], arcs: _Arcs, s0: float, s1: float, mm: float) -> tuple[tuple[Line, Line], ...]:
+def _pieces(radii: tuple[float, float], arcs: Arcs, s0: float, s1: float, mm: float) -> tuple[tuple[Line, Line], ...]:
     """The wall from one angle to the other, cut into equal straight pieces; no more than once round."""
     ra, rb = radii
     s1 = min(s1, s0 + 2 * math.pi)
@@ -186,7 +186,7 @@ def _pieces(radii: tuple[float, float], arcs: _Arcs, s0: float, s1: float, mm: f
     return tuple(((arcs.point(ra, p), arcs.point(ra, q)), (arcs.point(rb, p), arcs.point(rb, q))) for p, q in pairwise(cuts))
 
 
-def _centres(drawn: Sequence[Line], least: float) -> list[Pt]:
+def centres(drawn: Sequence[Line], least: float) -> list[Pt]:
     """The centres of the arcs drawn: pieces end to end, all turning one way, on one circle."""
     out: list[Pt] = []
     run: list[Line] = []
@@ -225,7 +225,7 @@ def _circle(pts: Sequence[Pt]) -> Pt | None:
     return c if all(abs(math.dist(c, v) - math.dist(c, p)) <= ROUND_MM for v in pts) else None
 
 
-def _union(spans: Iterable[Span], gap: float) -> list[Span]:
+def union(spans: Iterable[Span], gap: float) -> list[Span]:
     out: list[Span] = []
     for a, b in sorted(spans):
         if out and a - out[-1][1] <= max(gap, 1e-6):
@@ -235,4 +235,4 @@ def _union(spans: Iterable[Span], gap: float) -> list[Span]:
     return out
 
 
-__all__ = ["Curved", "curved", "run_together"]
+__all__ = ["Arcs", "Curved", "beside", "centres", "curved", "run_together", "turned", "union"]

@@ -13,7 +13,7 @@ their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as b
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `boxed.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -499,6 +499,35 @@ flowchart TD
 - **Limits.** A wall the AI does not trace is not looked for. A wall whose faces are no two circles round one centre is not found (an oval, a wall that swells). A round corner of a straight wall is under four
   pieces or under half a metre: it stays the straight walls' corner. The length of a curved wall is the sum of its pieces' middle lines, under 0.2% short. The BIM model cannot say that they are one wall:
   the list gives metres, one line for each thickness, so it reads as one there; a count of walls would be wrong (P513).
+
+<a id="walls-curved-on-one-face"></a>
+### Walls curved on one face (built, W1.383)
+
+A round stair boxed in square has walls with an arc on the stair's side and a straight line on the room's. Neither two lines nor two arcs give such a wall, so it was `not measured`, and the rooms on both sides
+ran into one: three of them on F-005's second floor. The rule: **each face is measured on what is drawn along it, line or arc; the two need not be the same kind**
+([ADR 0180](../../decisions/0180-each-face-of-a-wall-is-measured-on-what-is-drawn-along-it.md)).
+
+```mermaid
+flowchart TD
+    t["a trace that neither two lines<br/>nor two arcs give"] --> k{"a straight line along one face,<br/>an arc along the other?"}
+    k -- "no" --> n["not measured, as before"]
+    k -- "yes" --> e{"does the arc go over smoothly into<br/>the face of a held wall, at both its ends?"}
+    e -- "no: a door's swing,<br/>the end of a bath" --> n
+    e -- "yes" --> p["cut into short pieces along the straight line:<br/>a new one where the depth has changed by<br/>more than an uneven wall's may (rule 6)"]
+    p --> h["each piece: its straight face on the line, the other<br/>at the average depth of its own stretch; assumed"]
+    h --> q["one question for each such wall: is it solid<br/>between the two sides? It names the rooms beside it,<br/>and they are assumed too"]
+```
+
+- **How the thickness is held where it varies.** The BIM model has straight walls with parallel faces only, and that check did not change. So the wall stands as steps, each with its own two faces and its own thickness, all assumed.
+  The average depth keeps the floor beside it right: on the drawn case within 0.0005 m2. A step differs from the arc by 25 mm at most (`UNEVEN_M`), or 10% of a thin wall (`UNEVEN_PCT`); where the arc runs steep, a piece is 15 mm long instead, as none may be as short as a join.
+- **Which end the arc needs.** Within 1.6 mm on paper (`END_MM`) of a held wall's face, and running the same way there to 20 degrees (`TURN_DEG`). A door's swing meets its own wall square, and the wall it opens against too.
+- **Where the wall stops.** The AI's stretches, end to end along one side of the box, are one wall. An end runs on to the next held wall for as long as line and arc are both drawn, to the further of the two corners of that wall's end,
+  or to its side, so that no slit is left. Where the AI traced the solid corner of the box as a pier, the pieces may run into it.
+- **Thickness 50 mm to 1 m,** the range of an existing wall (`THICK_EXISTING_M`), as what is behind the arc may be boxing. Hence the question.
+- **A pier's side** that ends beside many short pieces is run just into the nearest of them (`boxed` in `build.py`); before, each piece pushed it further.
+- **Limits.** Seen on one house. An arc that meets a wall square, or whose wall is not held, stays not measured, and is said. One side of the box is 11 to 27 pieces; they are one wall to a builder (P513).
+
+Code: `bim/reader/job/boxed.py` (`boxed_in`), called by `proto/w1232/build.py`.
 
 <a id="slanted-walls-meet"></a>
 ### Slanted walls meet (built, W1.367)
@@ -1920,7 +1949,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
+## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `boxed.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
 
 | Planned | What |
 |---|---|
@@ -1929,6 +1958,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/curved.py` | step 3: a curved wall measured on two drawn arcs, as short straight walls, **built** (W1.336); tests in `tests/test_curved.py` |
+| `bim/reader/job/boxed.py` | step 3: [a wall with a line on one face and an arc on the other](#walls-curved-on-one-face), as short pieces, **built** (W1.383); tests in `tests/test_boxed.py` |
 | `bim/reader/job/meets.py` | step 3: [slanted walls that end at one point, met face to face](#slanted-walls-meet), **built** (W1.367); tests in `tests/test_wall_meets.py` |
 | `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |

@@ -48,10 +48,10 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves=(), traces=(), gaps="open between rooms", space=None, said=None, at=(2, 0.6), inside=()):
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves=(), traces=(), gaps="open between rooms", space=None, said=None, at=(2, 0.6), inside=(), piers=()):
     """`words`: more text on the plan, with its place; `said`: what the AI calls each text, None when it was not asked; `broken`: strips whose faces `drawn` draws, in pieces;
     `curves`: true curves drawn on the page; `traces`: the AI's inside walls, two rough faces each; `gaps`: its word for every gap, or its words by id; `space`: for every space;
-    `inside`: the strips it calls inside walls."""
+    `inside`: the strips it calls inside walls; `piers`: the solid pieces it boxes, two corners each."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
     ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
@@ -74,7 +74,8 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves
         {"id": i, "finder": "test", "finder_id": i, "face_a": [paper(p) for p in a], "face_b": [paper(p) for p in b]} for i, (a, b) in strips.items()]})
     put(run / "trace.json", {"H": {i: "inside wall" if i in inside else "outside wall" for i in strips}, "walls": [
         {"id": f"T{n}", "side": "inside", "where": "", **{f: [round(v * 10) for p in line for v in paper(p)] for f, line in zip(("face_a", "face_b"), t, strict=True)}}
-        for n, t in enumerate(traces, 1)], "piers": [], "doubts": []})
+        for n, t in enumerate(traces, 1)], "piers": [
+        {"id": f"M{n}", "box": [round(v * 10) for p in ((x0, y1), (x1, y0)) for v in paper(p)]} for n, (x0, y0, x1, y1) in enumerate(piers, 1)], "doubts": []})
     if isinstance(gaps, dict):
         put(run / "words.json", {"G": gaps, "RG": {}})
     if said is not None:
@@ -539,3 +540,28 @@ def test_three_walls_at_a_y_part_three_rooms_and_a_line_square_across_one_stops_
     assert rooms["Store"][0] == pytest.approx((1 - half) ** 2, abs=0.01)                              # the triangle between the two slanted walls
     for name in ("Study", "Bedroom"):
         assert rooms[name][0] == pytest.approx(5 * 1.95 - (1 - 0.05 + half) ** 2 / 2, abs=0.01)
+
+
+def bent(at, r, d0, d1):
+    """A quarter or less of a circle, as one true curve."""
+    k = 4 / 3 * math.tan(math.radians(d1 - d0) / 4)
+    (c0, s0), (c1, s1) = ((math.cos(math.radians(d)), math.sin(math.radians(d))) for d in (d0, d1))
+    return tuple((at[0] + r * x, at[1] + r * y) for x, y in ((c0, s0), (c0 - k * s0, s0 + k * c0), (c1 + k * s1, s1 - k * c1), (c1, s1)))
+
+
+def test_a_round_stair_boxed_in_square_parts_the_rooms_on_both_sides(tmp_path):
+    """W1.383: a stair with a round end 1 m wide each way from (2, 2), its lower right corner filled solid. The upper right quarter is a curved wall, 0.2 m thick."""
+    at = (2, 2)
+    top, low = level(3, 3.2, 0, 2), level(0.65, 1, 0, 2)
+    chord = [tuple((at[0] + r * math.cos(math.radians(d)), at[1] + r * math.sin(math.radians(d))) for d in (0, 45)) for r in (1.2, 1)]
+    more = [tuple((at[0] + r * math.cos(math.radians(d)), at[1] + r * math.sin(math.radians(d))) for d in (45, 90)) for r in (1.2, 1)]
+    side = ((3.2, 1.3), (3.2, 2)), ((2.72, 1.3), (3, 2))
+    under = ((2, 0.65), (2.7, 0.65)), ((2, 1), (2.7, 1.28))
+    got = read(tmp_path, SIDES | WHOLE, [*top, *low, ((3.2, 0.65), (3.2, 2)), ((2, 0.65), (3.2, 0.65))], words=[("Store", (0.8, 2))], traces=[top, low, chord, more, side, under],
+               curves=[bent(at, 1, a, a + 90) for a in (-90, 0)] + [bent(at, 1.2, 0, 90)], piers=[(2.7, 0.65, 3.2, 1.3)], at=(4, 0.3))
+    rooms = {r["names"][0]: r for r in got["rooms"].values() if r["names"]}
+    assert set(rooms) == {"Bedroom", "Store"} and not got["not_held"]
+    assert rooms["Store"]["outline_m2"] == pytest.approx(2 * 2 + math.pi / 2, abs=0.02) and {r["outline_basis"] for r in rooms.values()} == {"assumed"}
+    boxed = [w for w in got["walls"].values() if "average thickness" in w["source"]]
+    assert boxed and {w["basis"] for w in boxed} == {"assumed"} and len({w["question"] for w in boxed}) == 2             # one question for each side of the box
+    assert sum("is it solid between the two sides" in q["cause"] for q in got["questions"]) == 2

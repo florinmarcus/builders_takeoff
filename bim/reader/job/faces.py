@@ -106,6 +106,13 @@ def faces(face_a: Line, face_b: Line, drawn: Sequence[Line], scale: float) -> li
     return out
 
 
+def one_line(face: Line, other: Line, drawn: Sequence[Line], scale: float) -> Line | None:
+    """One rough face alone, on the one drawn line along it from end to end; none when there is no line, or when it steps."""
+    run = _Run(face)
+    found = _stretches(run, other, drawn, 1000 / scale)
+    return run.line(found[0][1]) if len(found) == 1 else None
+
+
 def moved_out(face: Line, other: Line, drawn: Sequence[Line], scale: float) -> Line:
     """A found strip's face, moved out to the plaster line drawn along it; the face itself when there is none. A line that runs on past
     both ends of the wall, by more than any wall is thick, is no plaster: a site's boundary, say (W1.379)."""
