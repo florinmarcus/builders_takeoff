@@ -93,6 +93,13 @@ for _t in ("push review", "headless review"):
 TOPICS["review"] = [GATES, "architecture/design/review-file.md", EVALS]
 for _t in ("nrm", "rics", "rule cards"):
     TOPICS[_t] = ["context/README.md", "method/nrm1-rules.v1.json", "decisions/0049-nrm-quotes-live-in-a-private-repo.md"]
+# measuring work: the definition of done for a measurement, on every topic that names a thing we measure (W1.455)
+DONE = "architecture/design/measurements.md"
+for _t in ("measurement", "measurements", "second measurement", "definition of done", "done"):
+    TOPICS[_t] = [DONE, "architecture/design/measuring.md"]
+for _t in ("room", "rooms", "inside wall", "inside walls", "walls", "wall height", "wall heights", "door", "doors", "inside door", "inside doors",
+           "opening", "openings", "window", "windows", "quantities", "quantity"):
+    TOPICS[_t] = [*TOPICS[_t], DONE]
 for _t in ("parking", "parking lot", "ship"):
     TOPICS[_t] = ["requirements/parking-lot.md", "tools/parking.py", "decisions/0069-parking-lot-priority-and-cap.md"]
 for _t in ("context", "problem", "users"):

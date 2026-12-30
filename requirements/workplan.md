@@ -36,14 +36,17 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | Finishes from rooms | - | - | - | - | - | - | - | - | - | - |
 
 <a id="next"></a>
-**Now (30 Dec, [ADR 0212](../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)): the reading rules are frozen, and one run with human gates comes first.** In this order:
+**Now (30 Dec, [ADR 0213](../decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md), after [ADR 0212](../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)): the measurements first, by [five rules](../architecture/design/measurements.md). No new reading rules.** In this order:
 
 | | Item | What | State |
 |---|---|---|---|
-| 1 | W1.451 | [The single run](../architecture/design/run.md): PDFs to a draft, three human gates, a clock; floors, ceilings, inside walls, inside doors | [brief](briefs/W1.451.md) |
-| 2 | W1.452 | `main` against the joined version (`claude/saved-w1.431-joined`) on the same code and the same saved readings of the known houses; take one. Net and gross | not started |
-| 3 | W1.453 | The run on four houses nobody has opened, public drawings only; marks fixed before | after 1 and 2 |
-| 4 | W1.454 | The timed test: an estimator checks our draft on two houses and measures two by hand on screen, then swaps. Keep this way at half the time or less on three of four, with no more unflagged error | after 3; Florin finds the estimator |
+| 1 | W1.452 | Bring in the finished measurements: rooms and stairs of the joined version first (`claude/saved-w1.431-joined`), then heights, windows and doors from their saved branches | next: Florin's yes, 30 Dec, once the five rules are on `main` |
+| 2 | W1.456 | The second measurement as a part of the product: one written way of working, one shape for its result, the comparing | not started |
+| 3 | W1.457 | All known houses measured again on that one version, both ways; net and gross | after 1 and 2 |
+| 4 | W1.458 | The prototype middle (`proto/w1232/`, `proto/w1272/`) turned into product code, no number changed | after 3 |
+| 5 | W1.451 | [The single run](../architecture/design/run.md) with its three human gates | built once, waits: PR 291, not merged ([brief](briefs/W1.451.md)) |
+| 6 | W1.453 | Four houses nobody has opened, public drawings only; marks fixed before | after 5 |
+| 7 | W1.454 | The timed test: an estimator checks our draft on two houses and measures two by hand on screen, then swaps. Keep this way at half the time or less on three of four, with no more unflagged error | after 6; Florin finds the estimator |
 
 The pieces below wait for that test; their order stands ([28 Dec](../decisions/0125-the-order-of-work-by-money.md)). Shares of a whole job, rough ([how](../architecture/results/money.md)); today's
 rooms and inside doors are about 13% at best. One order for every firm: the scope of a job, not the firm, decides which pieces run on it:
