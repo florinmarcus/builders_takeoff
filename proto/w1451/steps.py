@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -35,6 +36,7 @@ ASKS = ("trace_walls", "label", "look_again", "glass", "doors", "stairs")       
 
 
 FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
+PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
 ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
 
 
@@ -48,6 +50,15 @@ def plain(how: str) -> str:
     for a, b in AS_ANSWER:
         how = how.replace(a, b)
     return how
+
+
+def shared(failed: str) -> str:
+    """Why a step failed, for the draft and the status file: they are passed on, and a path may hold a person's name. Of a crash only its kind; the terminal and the step's log say all."""
+    step, _, said = failed.partition(": ")
+    if said.startswith(FAULT):
+        kind = said.removeprefix(FAULT).split(":")[0]
+        return f"{step}: {FAULT}{kind if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]*', kind) else 'the terminal says which'}"
+    return f"{step}: the terminal says why" if PATH.search(said) else failed
 
 
 class Scripts:
@@ -103,25 +114,20 @@ class Scripts:
                 r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
                 (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
                 if r.returncode:
-                    got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{self._no_path((r.stderr.strip().splitlines() or ['it gave no reason'])[-1], at)}"
+                    got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
                 else:
                     got["done"].append(step)
                 _save(log, got)
                 if got["failed"]:
-                    tell(step, FAILED, why=got["failed"])
+                    tell(step, FAILED, why=shared(got["failed"]))
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                why = f"{got['failed'].rstrip('.')}. {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, "
-                self.failed[f.name] = f"{why}type: {self.command(f.name)}"           # for the terminal alone: a path may hold a person's name, and a draft is passed on
-                return Read(got["scale"], plain(got["how"]), f"{why}start the same run again with --read-again '{f.name}'")
+                on = f". {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, "
+                self.failed[f.name] = f"{got['failed'].rstrip('.')}{on}type: {self.command(f.name)}"
+                return Read(got["scale"], plain(got["how"]), f"{shared(got['failed']).rstrip('.')}{on}start the same run again with --read-again '{f.name}'")
         with PDF:
             return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(hold([self.reading(f, at)])))})
-
-    def _no_path(self, said: str, at: Path) -> str:
-        for folder in (at, self.folder, ROOT):
-            said = said.replace(str(folder), "...")
-        return said
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""

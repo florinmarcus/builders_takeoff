@@ -391,7 +391,8 @@ def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, 
     monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err.format(at=tmp_path / "at")))
     scripts = steps.Scripts(job.home / "in", command=lambda floor: f"go {floor}")
     why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: None).failed
-    assert why.endswith("go on from that step, start the same run again with --read-again 'Ground floor'") and str(tmp_path) not in why and ("made up" if ours else "ids missing: L3") in why
+    assert why.endswith("go on from that step, start the same run again with --read-again 'Ground floor'") and str(tmp_path) not in why and ("FileNotFoundError" if ours else "ids missing: L3") in why
+    assert not ours or f"{tmp_path / 'at'}/run/x.json" in scripts.failed["Ground floor"]                   # the terminal says all
     assert scripts.failed["Ground floor"].endswith("go on from that step, type: go Ground floor")
     assert all(("a fault in the program" in x and "will not mend" in x and "Once that is mended, to go on" in x) == ours for x in (why, scripts.failed["Ground floor"]))
 
@@ -400,3 +401,17 @@ def test_the_command_is_written_for_the_shell_it_is_typed_in():
     from proto.w1451.run import typed
     assert typed(["C:\\Program Files\\py.exe", "run.py", "O'Neil", "--read-again", "First floor"], windows=True) == "& 'C:\\Program Files\\py.exe' 'run.py' 'O''Neil' '--read-again' 'First floor'  # in PowerShell"
     assert typed(["/usr/bin/python", "run.py", "First floor"], windows=False) == "/usr/bin/python run.py 'First floor'"
+
+
+@pytest.mark.parametrize("said", ["{F}FileNotFoundError: [Errno 2] No such file: 'C:\\\\Users\\\\A Person\\\\x.json'", "{F}OSError: /home/a person/lib/x.py", "{F}/home/a person/x: odd", "FileNotFoundError: no such file: '/home/person/x.json'",
+                                  "can't open file 'C:\\Users\\person\\x.py'", "no room on \\\\office\\person\\x", "look in ~/person/x"])
+def test_no_reason_that_is_passed_on_holds_a_path(said):
+    from proto.w1451 import steps
+    got = steps.shared(f"step 22 stairs: {said.replace('{F}', steps.FAULT)}")
+    assert got.startswith("step 22 stairs: ") and "erson" not in got and "home" not in got
+
+
+def test_a_reason_in_our_own_words_is_passed_on_whole():
+    from proto.w1451 import steps
+    for said in ("step 21 stairs: said: the answer is refused twice: ids missing: L3", "step 01 find: Stopped, nothing measured. The sheet prints 1:50 and 1:100, 1/50 / 1/100."):
+        assert steps.shared(said) == said
