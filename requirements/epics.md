@@ -75,10 +75,11 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.1 | The key number: of all the amount we got wrong, how much had a question or a mark on it. By house, on every score from now on | parts are counted; not one number |
 | E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
+| E4.7 | **Sharper doubts**: a doubt says why, and falls away once something proves the size. 13 known houses, 30 Dec: about half of the listed floor carries a doubt, 98% of what is wrong is caught, and three in four doubts are for nothing. Two numbers, always together: how much of the wrong floor is caught, and how much right floor is doubted. The second falls; the first must not | first after tonight's musts, next to W1.461; judged once Florin has labelled rooms, as the reference is unsure too |
 | W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | on `main`, 30 Dec |
 | W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and can be asked about | must, before the trial; after W1.452 |
 | E4.6 | No question spent on what changes no number, or on the same fact twice | next |
-| E4.4 | Minutes a person spends on a job | the clock is in PR 291 |
+| E4.4 | Minutes a person spends on a job | the clock is on `main` |
 
 ## E5. Proof
 
