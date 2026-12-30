@@ -39,8 +39,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   `Work plan:`. `Review:` is for review record commits only.
 - **Blocked files**: drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.doc`, `.docx`, `.zip`);
   take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
-  `tests/`, except the score ledgers `evals/scores.csv` and `evals/totals.csv` (counts and
-  ratios, no firm lines; ADR 0030); images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
+  `tests/`, except the score ledgers `evals/scores.csv`, `evals/totals.csv` and `evals/history.csv` (numbers
+  only, no firm lines; ADR 0030); images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
   outside `architecture/img/`; anything that looks like a key or a password.
 - **File names are read as they are** (W1.449, `name_status`): git puts a name with a dash, an accent or a quote mark in quotes and escapes unless
   asked with `-z`; read that way, such a drawing did not end in `.pdf` and passed. 30 Dec 2026: found by the push review; no such file is in the history.

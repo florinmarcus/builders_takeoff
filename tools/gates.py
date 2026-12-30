@@ -93,7 +93,8 @@ What blocks (exit 2, reason on stderr):
 Blocked files (the one list; architecture/design/loop.md must agree, tests/test_gates.py checks):
   - drawings and documents: .pdf .dwg .dxf .xlsx .xls .doc .docx .zip
   - take-off outputs outside tests/: review.v*.json review.md review.csv and any .csv,
-    except the score ledgers evals/scores.csv and evals/totals.csv (counts and ratios, no firm lines; ADR 0030)
+    except the score ledgers evals/scores.csv, evals/totals.csv and evals/history.csv (numbers only, no firm
+    lines; ADR 0030)
   - images (.png .jpg .jpeg .gif .tif .tiff .webp .bmp .heic) outside architecture/img/
 
 See architecture/design/loop.md.
@@ -123,7 +124,7 @@ BLOCKED_EXT = {".pdf", ".dwg", ".dxf", ".xlsx", ".xls", ".doc", ".docx", ".zip"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".bmp", ".heic"}
 IMAGE_OK_DIRS = ("architecture/img/",)
 OUTPUT_OK_DIRS = ("tests/",)
-LEDGERS = ("evals/scores.csv", "evals/totals.csv")    # score ledgers (ADR 0030): counts and ratios, no firm lines
+LEDGERS = ("evals/scores.csv", "evals/totals.csv", "evals/history.csv")    # score ledgers (ADR 0030): numbers only, no firm lines
 OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
 GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
 RECORDS = "reviews/"
