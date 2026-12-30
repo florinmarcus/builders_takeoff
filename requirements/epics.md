@@ -17,7 +17,7 @@ E8, clean lists, runs beside all of them. What the person sees and does: [the us
 **A piece may come in unfinished** if: its result goes into the BIM model through the validator; it says its doubts; what is not trusted stays off the list, or is marked; its row in
 [the table](../architecture/design/measurements.md#where-each-measurement-stands) says what is missing; the tests pass. **It may not** give a wrong number with no doubt on it, or stand beside the BIM model.
 
-In the manager's order. "No clash" is each branch alone against today's `main`, not all of them together, and **nobody has judged yet how well each works**.
+In the manager's order. "No clash" is each branch alone against today's `main`, not all of them together, and **nobody has judged yet how well each works**: the manager has read them all, and run none. The evidence by branch goes on a page of its own.
 
 | Ticket | What | From | State |
 |---|---|---|---|
@@ -35,7 +35,12 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E1.10 | Finding the sheets, so nobody names them by hand | `saved-bim-w1.287-folder` | needs work, 8 clashes |
 | E1.11 | What floors are made of | `saved-w1.333-floor-layers` | needs work, 8 clashes |
 | E1.12 | A faster reading | `regions-w1.420` | small, no clash |
-| E1.13 | The rest of the 42 branches with work of their own: covered by the above, or worth something | the manager looks at each | not started |
+| E1.13 | A landing or hall taken for a stair is not lost from floor and ceiling | `saved-w1.404-stair-and-void` or `saved-w1.358-named-spaces`, one rule of the two | tonight only the warning, E4.5; the number after a score |
+| E1.15 | Outside wall area less its openings | `saved-w1.435-outside-openings`, on E1.4, with `w1.390` | the worst clash |
+| E1.16 | The ring of outside walls closed where walls touch | `saved-w1.398-shut-ring` | waits for Florin's yes |
+| E1.17 | The hole beside a stair; roof lights | `saved-w1.420-hole-by-stairs`, `w1.419` | after E1.2 |
+| E1.18 | The history of every measurement, with its trend | `saved-w1.385-measure-history` | no clash with the reader; changes no number |
+| E1.19 | Small ones: fewer questions a floor, a door in front of an opening, a curved wall | `w1.304`, `w1.402`, `w1.413` | later |
 | E1.14 | One place where a measurement registers its doubts, questions and lines. Today a new one edits five shared files or more, and `held.py` is changed by 7 of 9 saved branches (the architect) | after the joining | not started |
 | W1.458 | The prototype folders become product code in `bim/`, no number changed | `proto/w1232/`, `proto/w1272/` | not started |
 | W1.457 | Then one score of that one version: the known houses, net and gross, by house, on a results page | all above | not started |
