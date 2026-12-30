@@ -111,8 +111,8 @@ def lay(upper: Iterable[Sequence[float]], lower: Iterable[Sequence[float]]) -> t
     return sum(d[0] for d in moves) / len(moves), sum(d[1] for d in moves) / len(moves)
 
 
-def bare(face: Sequence[Sequence[float]], over: Sequence[Sequence[Sequence[tuple[float, float]]]], sliver: float) -> float:
-    """How many metres of a wall's face have none of the outlines `over` it: those of the storey above, laid over this one. A stretch no longer than `sliver` is a corner's."""
+def bare(face: Sequence[Sequence[float]], over: Sequence[Sequence[Sequence[tuple[float, float]]]], sliver: float) -> list[tuple[float, float]]:
+    """The stretches of a wall's face, from where to where along it, with none of the outlines `over` them: those of the storey above, laid over this one. One no longer than `sliver` is a corner's."""
     a, b = face
     long = math.dist(a, b)
     u = (b[0] - a[0]) / long, (b[1] - a[1]) / long
@@ -129,7 +129,7 @@ def bare(face: Sequence[Sequence[float]], over: Sequence[Sequence[Sequence[tuple
     at = [long * (k + 0.5) / many for k in range(many)]
     marks = [0.0, *(edge(x, y) for x, y in pairwise(at) if under_one(x) is not under_one(y)), long]
     first = under_one(at[0])
-    return sum(y - x for n, (x, y) in enumerate(pairwise(marks)) if (first is (n % 2 == 1)) and y - x > sliver)
+    return [(x, y) for n, (x, y) in enumerate(pairwise(marks)) if (first is (n % 2 == 1)) and y - x > sliver]
 
 
 def smaller_both_ways(m: BimModel, st: str, low: str) -> bool:

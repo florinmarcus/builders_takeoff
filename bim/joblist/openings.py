@@ -2,15 +2,16 @@
 both readings: each window goes on the outside wall that stands at its place. No answer takes one off, and nothing found is dropped."""
 from __future__ import annotations
 
+import math
 import re
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING
 
 from bim.bimmodel import Basis, OpeningIn, Source, Value
 from bim.bimmodel import geometry as g
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
-from bim.joblist.doubts import Doubt, text
+from bim.joblist.doubts import KINDS, OUTSIDE_NET, Doubt, text
 from bim.reader.job.door_offer import offset
 
 if TYPE_CHECKING:
@@ -70,6 +71,7 @@ def hold(h: Held, r: Reading, none: Value, status: str) -> None:
     if n := sum(o["what"] in DOORS for o in (*x["openings"], *x["not_held"])):
         h.other_openings[st] = n
     _asked(h, r)
+    _left_in(h, r)
 
 
 def _offer(h: Held, r: Reading, o: dict, wall: str, start: float, wide: Value, high: Value, none: Value, status: str):
@@ -97,6 +99,29 @@ def _asked(h: Held, r: Reading) -> None:
         h.roof_lights[st] = tuple(x["roof_lights"])
 
 
+def _left_in(h: Held, r: Reading) -> None:
+    """The outside doors and open ways that look found, and the gaps nobody named, where the list holds no opening: nothing comes off for them, and it is said once a storey.
+    One of the look's is one we hold where the two places lie in one hole's width, or by its tag where ours stands at a guessed place: one tag may be the type of two doors."""
+    st, m, x = r.storey, h.model, r.openings
+    def one_hole(p: Sequence[float], q: Sequence[float], *wide: float | None) -> bool:
+        return math.dist(p, q) <= max((NEAR_M, *((w or 0.0) / 2 for w in wide)))
+    here = {o.id: o for o in m.openings.values() if o.storey == st and m.walls[o.wall].external}
+    free = {i: o for i, o in here.items() if o.kind != "window"}
+    asked = [*(d.at for d in h.doubts if d.storey == st and d.at and OUTSIDE_NET in KINDS[d.kind].adds), *(t.at for t in h.taken if t.storey == st)]      # told already, or taken out by an answer
+    found = [o for o in (*x["openings"], *x["not_held"]) if o["what"] in DOORS]
+    for same in (lambda o, y: one_hole(o["at"], pl.middle(m, y), o["drawn_m"], y.width.number), lambda o, y: y.offset.basis is Basis.ASSUMED and key(o["mark"]) == key(y.mark) != ""):
+        for o in tuple(found):
+            if (i := next((i for i, y in free.items() if same(o, y)), None)) is not None:
+                del free[i]
+                found.remove(o)
+    left = [(o["at"], f"{'an' if o['what'][0] in 'aeiou' else 'a'} {o['what']}, {o['mark'] or 'with no tag'}", o["why"]) for o in found if not any(one_hole(o["at"], p, o["drawn_m"]) for p in asked)]
+    for d in (d for d in r.doors["outside"] if not d.get("mark") and not r.doors.get("places", {}).get(d["id"], {}).get("leaves")):
+        if not any(one_hole(d["at"], o["at"], o["drawn_m"]) for o in (*x["openings"], *x["not_held"])) and not any(one_hole(d["at"], pl.middle(m, y), y.width.number) for y in here.values()) and not any(one_hole(d["at"], p) for p in asked):
+            left.append((d["at"], "a gap with no tag and no swing", ()))
+    if left:
+        h.note(st, "outside_left_in", st, "; ".join(f"{says} at ({at[0]:.1f}, {at[1]:.1f})" + (f" ({_words(why)})" if why else "") for at, says, why in left), "it" if len(left) == 1 else "them", who="left in")
+
+
 def called(h: Held, i: str) -> str:
     """A window by its tag; none: by the place the one look gives it, the same in both readings."""
     return h.model.openings[i].mark or "no tag, at ({:.1f}, {:.1f})".format(*h.windows[i])
@@ -107,9 +132,13 @@ def _wall(h: Held, r: Reading, o: dict) -> str | None:
     def off(i: str) -> float:
         w = h.model.walls[i]
         return g.distance_to_segment(tuple(o["at"]), (w.start, w.end)) - w.thickness / 2
-    named = h.ids.get((r.storey, eye.wall_at(r.answers.get("parted", {}), o["wall"], o["at"])))
-    walls = [w.id for w in h.model.walls.values() if w.storey == r.storey and w.external and off(w.id) <= OFF_M]
-    return named if named in walls else min(walls, key=off, default=None)
+    return nearest({w.id: off(w.id) for w in h.model.walls.values() if w.storey == r.storey and w.external}, h.ids.get((r.storey, eye.wall_at(r.answers.get("parted", {}), o["wall"], o["at"]))))
+
+
+def nearest(off: Mapping[str, float], named: str | None) -> str | None:
+    """The outside wall at a window's place, of those this far off it: the one it was found in if that stands there, else the nearest."""
+    walls = [i for i, far in off.items() if far <= OFF_M]
+    return named if named in walls else min(walls, key=off.__getitem__, default=None)
 
 
 def with_rooms(h: Held, i: str) -> tuple[str, ...]:
@@ -155,4 +184,4 @@ def _lost(h: Held, st: str, o: dict, why: Iterable[str]) -> None:
            about=pl.rooms_near(h.model, st, o["at"], NEAR_M), at=tuple(o["at"]), who=f"window {o['id']}")
 
 
-__all__ = ["called", "hold", "key", "names", "pair_windows", "windows_apart"]
+__all__ = ["called", "hold", "key", "names", "nearest", "pair_windows", "windows_apart"]

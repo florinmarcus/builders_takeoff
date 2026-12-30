@@ -1734,6 +1734,16 @@ def test_opening_quantities_are_missing_while_a_size_is():
     assert t.perimeter.basis is Basis.MISSING
 
 
+def test_opening_with_no_sill_read_comes_off_whole_wherever_it_sits():
+    """W1.435: no height of its foot can change the area, as nothing else may stand above or below it."""
+    m = two_storeys_and_wing()
+    q = m.ask("how high does it start?", "00", ["W1"]).id
+    m.add_opening(opening(sill_value=Value(None, Basis.MISSING, q)))
+    assert isinstance(m.add_opening(opening(offset=1.5, sill=2.2, height=0.3)), Refused)      # none over it, so the place it is counted at cannot matter
+    got = qty.wall_areas(m, "W1")
+    assert [round(x.number, 9) for x in got.deducted] == [1.44, 1.44] and got.deducted[0].basis is Basis.CALCULATED
+
+
 def test_opening_in_a_gable_has_no_rectangle_net_area():
     m = new()
     m.add_wall(wall((0, 0), (10, 0), height=Value(4.0, Basis.SCALED), spans="gable"))

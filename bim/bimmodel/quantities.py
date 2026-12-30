@@ -119,7 +119,7 @@ def wall_areas(model: BimModel, wid: str, left_in: Collection[str] = ()) -> Wall
     off a face only where it lies on that face, between the wall's foot and head: a face mitred short at a corner
     is shorter than the wall's axis, so an opening as long as the wall takes less off it. Where two openings share the 10 mm `openings-overlap` allows,
     the shared strip comes off once. So a net area is never below 0. A gable raises ValueError, as `face_areas`
-    does. `left_in`: openings the caller leaves in the wall, such as those with no size, and says so."""
+    does. A sill not read changes nothing: the validator lets such an opening share no stretch of the wall, and it is no taller than the wall. `left_in`: openings the caller leaves in the wall, such as those with no size, and says so."""
     w = model.walls[wid]
     gross = face_areas(model, wid)
     h = wall_height(model, wid)
@@ -129,10 +129,10 @@ def wall_areas(model: BimModel, wid: str, left_in: Collection[str] = ()) -> Wall
     deducted, net = [], []
     for face, g_area in zip((w.face_a, w.face_b), gross, strict=True):
         lo, hi = _along(w, face)
-        inputs = [v for o in held for v in (o.offset, o.sill, o.width, o.height, *_shape(o))]
+        inputs = [v for o in held for v in (o.offset, *([o.sill] if o.sill.number is not None else []), o.width, o.height, *_shape(o))]
         d = _of([*inputs, h, foot] if held else [], lambda lo=lo, hi=hi: _covered(
             [(_clip(o.offset.number, o.width.number, lo, hi),
-              _clip(o.sill.number, o.height.number, -foot.number, h.number)) for o in held]))
+              _clip(-foot.number if o.sill.number is None else o.sill.number, o.height.number, -foot.number, h.number)) for o in held]))
         n = _of([g_area, d], lambda g_area=g_area, d=d: max(0.0, g_area.number - d.number))   # float noise only
         deducted.append(d)
         net.append(n)

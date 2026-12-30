@@ -27,7 +27,7 @@ class NotMeasured:
 
 NOT_FOUND = "Looked for on this storey; nothing was found or could be held."
 PLAN = "The floor plan."
-HEIGHT = "No height was given for these walls: no top of their own, none from floor to floor, and none from floor to ceiling."
+HEIGHT = "No height was given for these walls: no top of their own, none from floor to floor, and none from floor to ceiling; or a door or a window in them is taller than the one given."
 SECTIONS = "The section and elevation drawings."
 NEEDS = (
     Need("Floor area", NOT_FOUND, PLAN, li.FLOOR),
@@ -103,7 +103,7 @@ def left_out(h: Held) -> list[NotMeasured]:
     late = {st: names for st in m.storeys if (got := li.outside_areas(h, st)) and (names := li.unsized_names(h, got.unsized))}
     seen = [NotMeasured("Window sills and lintels", None, "Where a window starts above the floor is not read.", SECTIONS)] if h.windows else []
     seen += [NotMeasured(f"Roof lights, by their tags: {len(tags)}", st, f"{', '.join(tags)}. Their tags are read, and no size.", "The window schedule and the roof plan.") for st, tags in h.roof_lights.items()]
-    seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, n in h.other_openings.items()]
+    seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not counted: the list counts those with a door tag. One it does not hold is asked about.", PLAN) for st, n in h.other_openings.items()]
     return seen + [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Room: {called}", st, words, PLAN) for (st, words), called in h.lost_rooms.items() if (st, words) not in none] + [

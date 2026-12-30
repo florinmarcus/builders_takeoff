@@ -50,10 +50,12 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | two ceiling heights, or a slope, beside a wall (W1.399) | the wall goes up to the highest flat ceiling beside it: at least that high | both areas of those walls |
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | where the outside wall stops: taken to the ceiling, all of it or a stretch (W1.363) | no level above was read; an extension with one storey | both areas of the storey's outside walls |
-| an outside wall with no height; windows, which nobody handed us | | both areas; the net one |
+| an outside wall with no height | none was read beside it | both areas of the storey's outside walls |
+| a door or a window taller than its outside wall (W1.435) | which of the two is wrong is not known: that wall waits | both areas; the walls of the rooms beside that opening |
+| windows of a storey nobody looked at; what is asked about a window; an outside door or a gap found and not on the list (W1.435) | | the net area |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
-| a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls, and their two areas (W1.406): too much, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
+| a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls, and their two areas (W1.435): too much, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
@@ -98,7 +100,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
-| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
+| Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. One that only the look at the openings found is on no line yet (P890): the "not measured" page says how many that look found, and [the net area asks](#openings-in-outside-walls) about each we do not hold |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
 | Inside walls, length | along the middle, openings not taken off, by drawn thickness: under 60, 60 to 120, 120 to 200, 200 to 280, 280 mm and over |
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
@@ -144,8 +146,9 @@ flowchart LR
     what -- window --> w{"an outside wall held<br/>at its place?"}
     w -- no --> lost["not counted: a question,<br/>with its tag"]
     w -- yes --> add["add_opening:<br/>BIM model validator"]
+    w -- "yes, and taller than<br/>the height we read for it" --> tall["that wall waits for a height;<br/>one question a storey"] --> add
     add -- "refused, as where<br/>a door is held" --> lost
-    add -- "too tall for its wall" --> noh["held without its height;<br/>its line keeps the size"]
+    add -- "still too tall<br/>for its wall" --> noh["held without its height;<br/>its line keeps the size"]
     add --> line["a line by size,<br/>its tags in the note"]
     add -- "width and height known" --> off["off the walls of<br/>its room"]
     noh --> named["left in the wall area,<br/>by name, and asked"]
@@ -154,7 +157,7 @@ flowchart LR
 
 - **No answer takes a window off or changes a number.** "No window there" is written down and its line stays a question. ([One thing an answer](questions.md#one-thing) holds for windows with nothing to take off.)
 - **One look, both readings** ([ADR 0167](../../decisions/0167-one-look-at-the-windows-is-given-to-both-readings.md)). The step runs once a floor. Its windows are given to both readings, each on the outside wall that stands at its place, whatever that wall is called. The two readings do not check it: a line that rests on it says "looked for once" and is read by eye at best, never clear.
-- **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting, and nothing off the outside walls' own area (W1.363).
+- **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting. Off the outside walls' area comes the whole hole: [the table](#openings-in-outside-walls).
 - **At a wall's end:** a window that runs past it is moved in by at most 150 mm, as the doors are; further is refused, and asked.
 - **Who it is:** the window's id in that file, never its tag, never a mark of the reading it came from. Every place where that could slip, and what it must be:
 
@@ -314,13 +317,51 @@ flowchart TD
 - **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used. **With no listed room beside it** (a stair, a void, or a space not held) the wall goes to the highest ceiling
   of the storey's rooms: no more than a likely height, so it is assumed and under the same question.
 - **A wall or a door held as assumed** keeps its area assumed, whatever is answered about the height.
-- **A door taller than the height we have** says that the height is wrong for its wall: that wall waits, and the door keeps its size. A door an answer took out says nothing of its wall.
 - **Gables are never guessed.** The lines say that no gable above that height is in them; a wall the BIM model holds as a gable is left out by name, with its length.
 - **A wall that waits** is said on both lines, in metres, with a doubt: "at least", never the whole.
-- **Windows** are not handed to the list yet (P412). Those held come off; the net line always carries the doubt that others may be there. So today no net line is clear.
+- **Doors, windows and open ways**: [the table below](#openings-in-outside-walls).
 - **No height at all**: no line, no new question; "not measured" names the storey.
 - **What the two lines do not know**: what the wall is made of; its foot below the floor, down to the ground line (P350); a projection (P463).
 - **Where:** `held._outside_heights`, `places.bare`, `lines.outside_areas`, `quantities.outer_wall_areas` and, for a ring that is open, `quantities.open_wall_areas`.
+
+<a id="openings-in-outside-walls"></a>
+
+### Openings in the outside walls (W1.435, [ADR 0198](../../decisions/0198-an-opening-found-comes-off-or-is-told.md))
+
+**One rule over all: whatever was found and does not come off is told**: on the net line, and where that line cannot stand, on the gross line and on the "not measured" page. This shows the way of one opening; the table has every way there is.
+
+```mermaid
+flowchart TD
+    f["found in an outside wall, by the doors' step<br/>or the look at the openings"] --> t{"taller than the stretch<br/>of wall it stands in?"}
+    t -- yes --> w["that wall alone waits, in both areas;<br/>asked: which is right"]
+    t -- no --> h{"held by the<br/>BIM model?"}
+    h -- no --> a["stays in the net area;<br/>asked by name"]
+    h -- yes --> s{"width and height<br/>both known?"}
+    s -- yes --> o["comes off, once"]
+    s -- no --> n["no net line; the gross line<br/>says which it waits for"]
+```
+
+| | How an opening meets its outside wall | Net line | Told or asked |
+|---|---|---|---|
+| 1 | held, width and height known | comes off, once | its own doubts, if any, on the net line |
+| 2 | no height read | no net line | the gross line and "not measured" name it; a window's height is asked for |
+| 3 | no width read | no net line | the same; a door's width is asked for |
+| 4 | no sill read | comes off: [how high it sits changes no area](bim-model.md#openings-in-walls-w1216) | nothing on the area |
+| 5 | taller than the height we have for its wall | that wall waits, never the storey; the opening keeps its size | `outside_tall`, one question a storey, names each with its height and the wall's. The line says the wall waits for that, not that no height was read |
+| 6 | in a wall with two heights | held against the stretch it stands in; over the edge, against the lower one | as 1 or 5 |
+| 7 | refused, as another opening stands there | stays in | asked by its tag. If it is also too tall, its wall waits and it is named in the question of 5 |
+| 8 | its wall is not held | the wall is in neither area | the lost wall, and the opening by its tag |
+| 9 | an outside door, garage door or open way that the look found and the list does not hold | stays in | `outside_left_in`, one question a storey, names each. No line counts them yet (P890) |
+| 10 | a gap in an outside wall with no tag and no swing, where the look found nothing | stays in | the same question |
+| 11 | a tag at no opening | stays in | asked by its tag |
+| 12 | the storey's windows were not looked for | stays in | `outside_windows` |
+| 13 | an answer took it out | stays in | not asked again |
+| 14 | a wall with no opening held | the whole wall | the line gives the number of such walls and their metres. "By one look" only if the storey was looked at and nothing found is left without a place; else "one may stand there". An opening the look missed is told by nothing else |
+
+- **Which are the same door** (row 9). The look's door is one we hold where the two places lie in one hole's width; or by its tag, where ours stands at a guessed place. A tag alone does not do: one tag may be the type of two doors. Not asked again where a lost door is already asked about at that place.
+- **Row 5 also reaches the room walls** beside the opening, as the ceiling there may be read too low. A tag at no one place counts for the wall it is held in, a window for the wall that stands at its place.
+- **No net line is clear** today: its heights are read by eye.
+- **Where:** `held._outside_heights`, `held._openings_in`, `openings.hold`, `openings._left_in`, `lines.outside_areas`, `lines._none_held`. Tests: `tests/test_joblist_outside.py`, one or more a row.
 
 <a id="read-by-eye-from-another-sheet"></a>
 

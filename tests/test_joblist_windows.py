@@ -233,7 +233,8 @@ def test_a_window_where_an_outside_door_is_held_is_asked_about_and_the_door_is_a
 def test_an_outside_door_the_look_found_is_on_no_line_and_named_as_not_compared():
     look = found(opening(1, SOUTH, 6.5, (1.0, 2.1), "outside door", "D9"), opening(2, NORTH, 6.5, (0.8, 2.0), "open way"), not_held=[{**not_held(3, "D8", 2.0), "what": "outside door"}])
     held = hold(look)
-    assert held.model.openings == {} and not any("D9" in q or "D8" in q for x in li.lines(held) for q in x.questions)
+    asked, = [x for x in held.doubts if x.kind == "outside_left_in"]                    # W1.435: it is on no line, and it is told
+    assert held.model.openings == {} and "D9" in asked.text and "D8" in asked.text and "an open way" in asked.text
     assert ("Outside doors and open ways our look at the outside walls found: 3", G) in {(x.name, x.storey) for x in needs.left_out(held)}
 
 
