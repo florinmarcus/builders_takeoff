@@ -17,19 +17,25 @@ E8, clean lists, runs beside all of them. What the person sees and does: [the us
 **A piece may come in unfinished** if: its result goes into the BIM model through the validator; it says its doubts; what is not trusted stays off the list, or is marked; its row in
 [the table](../architecture/design/measurements.md#where-each-measurement-stands) says what is missing; the tests pass. **It may not** give a wrong number with no doubt on it, or stand beside the BIM model.
 
+In the manager's order. "No clash" is each branch alone against today's `main`, not all of them together, and **nobody has judged yet how well each works**.
+
 | Ticket | What | From | State |
 |---|---|---|---|
-| W1.451 | The single run: the spine every piece hangs on | PR 291 | built, open; its ADR 0213 needs another number |
+| W1.451 | The single run: the spine every piece hangs on | PR 291 | built, open; needs a second reading and another ADR number |
 | W1.452 | Rooms and stairs | `saved-w1.431-joined`; closes PR 271, perhaps 272 | started |
 | E1.1 | The stairs step joined to the run | after the two above | not started |
-| E1.2 | Outside walls | `saved-w1.444-one`, `w1.398` | near ready |
-| E1.3 | Wall heights | `saved-w1.440`, `w1.390` | needs work |
-| E1.4 | Windows and outside doors | `saved-w1.447`, `w1.437`, `w1.446`, `w1.435` | needs work, the largest |
-| E1.5 | Ceilings and roof lights | PR 288, `saved-w1.424-step2`, `w1.412`, `w1.419` | needs work |
-| E1.6 | Finding the sheets, so nobody names them by hand | `saved-bim-w1.287-folder`, `w1.291` | clashes with `main` |
-| E1.7 | Floors stacked; one staircase across them | `saved-w1.353-storeys-laid`, `w1.421`, `w1.393-joined` | unfinished |
-| E1.8 | What floors are made of | `saved-w1.333-floor-layers` | unfinished, clashes |
-| E1.9 | Work on a session's machine or in storage and on no branch: found, and on a branch | the manager | to check |
+| E1.2 | One staircase across the floors | `saved-w1.393-joined` | clashes in 5 places |
+| E1.3 | Outside walls, and the roof space behind them | `saved-w1.444-one` | no clash |
+| E1.4 | Wall heights | `saved-w1.440-wall-heights` | no clash, unfinished |
+| E1.5 | Window heights | `saved-w1.437-window-heights` | no clash, used by nothing yet |
+| E1.6 | Outside doors | `saved-w1.447-outside-doors` | no clash |
+| E1.7 | Schedule sheets | `saved-w1.446-schedule-sheets` | no clash, a known fault |
+| E1.8 | A ceiling cut into parts | PR 288, then `saved-w1.424-step2` | unfinished |
+| E1.9 | Floors stacked on one another | `saved-w1.421-floors-over`, `saved-w1.353-storeys-laid` | unfinished, 1 clash |
+| E1.10 | Finding the sheets, so nobody names them by hand | `saved-bim-w1.287-folder` | needs work, 8 clashes |
+| E1.11 | What floors are made of | `saved-w1.333-floor-layers` | needs work, 8 clashes |
+| E1.12 | A faster reading | `regions-w1.420` | small, no clash |
+| E1.13 | The rest of the 42 branches with work of their own: covered by the above, or worth something | the manager looks at each | not started |
 | W1.458 | The prototype folders become product code in `bim/`, no number changed | `proto/w1232/`, `proto/w1272/` | not started |
 | W1.457 | Then one score of that one version: the known houses, net and gross, by house, on a results page | all above | not started |
 
@@ -39,14 +45,14 @@ E8, clean lists, runs beside all of them. What the person sees and does: [the us
 
 | Ticket | What | State |
 |---|---|---|
-| W1.456 | Every job measured again, blind to the tool, as a person with a ruler would; where the two differ, a doubt. It never changes a number | not started; **right after E1** |
+| W1.456 | Every job measured again, blind to the tool, as a person with a ruler would; where the two differ, a doubt. It never changes a number | not started; **right after E1**. Written new: the scripts used so far hold values off private drawings |
 | E2.1 | A measure for scoring that the product never sees. We score today against a blind AI measure; once the product uses one too, that score is not independent ([ADR 0160](../decisions/0160-our-own-measure-is-the-reference-not-the-print.md)) | to design before W1.456 is scored |
 
 ## E3. The user journey
 
 | Ticket | What | State |
 |---|---|---|
-| E3.1 | The job in a few words: new build, extension or refurbishment; floors; what was found and what is missing | not built; needs E1.6 |
+| E3.1 | The job in a few words: new build, extension or refurbishment; floors; what was found and what is missing | not built; needs E1.10 |
 | E3.2 | The scope: the whole job, or a subcontractor's part (P244) | asked by hand in PR 291 |
 | E3.3 | Stop and ask when a doubt arises, and go on with what does not stand on it (P276) | PR 291 has three fixed stops |
 | E3.4 | Two or three jobs at once, each waiting for its own answers | not started |
