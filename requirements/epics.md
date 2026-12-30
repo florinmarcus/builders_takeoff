@@ -69,13 +69,16 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.1 | The key number: of all the amount we got wrong, how much had a question or a mark on it. By house, on every score from now on | parts are counted; not one number |
 | E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
+| W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | must, before the trial |
+| E4.5 | Floor that is seen but not counted is named in the draft, marked in the totals and can be asked about | must, before the trial; after W1.452 |
+| E4.6 | No question spent on what changes no number, or on the same fact twice | next |
 | E4.4 | Minutes a person spends on a job | the clock is in PR 291 |
 
 ## E5. Proof
 
 | Ticket | What | State |
 |---|---|---|
-| E5.1 | One known house, Florin answering, as soon as the run is on `main` | proposed |
+| E5.1 | One known house, Florin answering ([guide](trial-guide.md)) | planned for the morning of 31 Dec; two real houses went from PDFs to a draft on 30 Dec with no crash, an AI answering |
 | E5.2 | An estimator for half a day, and how long this work takes them today | Florin; start looking now |
 | W1.453 | Four houses nobody has opened, marks fixed before | after E1 and E2 |
 | W1.454 | The timed test: checking our draft against measuring by hand | after W1.453 |
