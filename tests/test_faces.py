@@ -119,6 +119,19 @@ def test_a_face_drawn_on_a_short_part_of_a_long_wall_runs_the_way_the_wall_runs(
     assert len(answers(walls)) == 1 and abs(answers(walls)[0] - 600) <= 3
 
 
+def test_a_short_face_drawn_from_end_to_end_keeps_its_own_direction():
+    """W1.373: a bay's side, 0.64 m. Its two faces are parallel to 0.2 degrees; a longer line of the window's sill, 2 mm off on paper, is turned a hair the other way."""
+    own, other, sill = ((0, 0), (6.3, 0.0088)), ((0, 4), (6.4, 4.0302)), ((-0.4, -1.98), (6.8, -2.0114))
+    for drawn in ([own, other], [own, other, sill]):
+        walls = faces(across(0.0, 0, 6.4), across(4.0, 0, 6.4), drawn)
+        assert g.angle_between_deg(walls[0][0], own) < 0.01 and answers(walls) in ([400], [401])
+
+
+@pytest.mark.parametrize("what", [turned(across(0.0, -1, 1), 45), ((0, 0.0), (6.4, 0.24)), ((0, -0.1), (6.4, 0.1))], ids=["a dimension's tick", "a door's leaf nearly shut", "a kitchen unit's side"])
+def test_a_short_line_that_leans_off_a_short_face_is_not_that_face(what):
+    assert faces(across(0.0, 0, 6.4), across(4.0, 0, 6.4), [what, across(4.0, 0, 6.4)]) == []
+
+
 def test_two_stretches_with_a_window_between_are_one_wall():
     """The sill line stands a little further out, only under the window."""
     drawn = [across(0.0, 0, 18), across(0.0, 32, 50), across(3.0, 0, 18), across(3.0, 32, 50), across(-0.3, 18, 32), across(2.6, 18, 32)]
@@ -186,6 +199,28 @@ def test_a_plaster_line_drawn_in_pieces_a_hair_apart_is_still_the_plaster():
     plaster = [across(-0.59, 0, 16), across(-0.55, 18, 48), across(-0.508, 50, 76), across(-0.466, 88, 98)]
     assert f.moved_out(core, other, [core, other, *plaster], 50) == across(-0.55, 0, 100)
     assert f.moved_out(core, other, [core, other, *plaster[:1], *plaster[3:]], 50) == core        # a quarter of it: not its plaster
+
+
+WALL = [across(0.0, -3, 20), across(0.0, 45, 60), across(3.0, 0, 45)]                              # its outer line, with an opening in it, and its inner one
+
+
+@pytest.mark.parametrize("line", [
+    [across(-0.24, -20, 90)],
+    [((-70, -1.13), (1, -0.75)), ((1, -0.75), (24, -0.63)), ((24, -0.63), (80, -0.2))],
+], ids=["straight", "in three pieces, each turned a little"])
+def test_a_line_that_runs_on_past_both_ends_of_the_wall_is_not_its_plaster(line):
+    """W1.379: a site's boundary drawn just outside a wall. The strip is one piece of that wall."""
+    face, other = across(0.0, 0, 45), across(3.0, 0, 45)
+    assert moved_out(face, other, [*WALL, *line]) == face
+    assert moved_out(face, other, [*WALL, *line, across(-0.15, -3.15, 60.15)])[0][1] == pytest.approx(-0.15)      # its plaster is still found, beside the boundary
+
+
+@pytest.mark.parametrize("line", [across(-0.24, -3.24, 60.24), across(-0.24, 0, 45), across(-0.24, -3.24, 90), across(-0.24, -40, 45), across(-0.24, -6.0, 90)],
+                         ids=["round both corners", "on the strip only", "on past one end", "on past the other",
+                              "on past one end, and at the other through the wall that crosses there"])
+def test_a_line_that_stops_with_the_wall_at_either_end_is_its_plaster(line):
+    face, other = across(0.0, 0, 45), across(3.0, 0, 45)
+    assert moved_out(face, other, [*WALL, line])[0][1] == pytest.approx(-0.24)
 
 
 def test_a_step_past_the_end_of_the_shorter_face_cuts_nothing():

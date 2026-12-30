@@ -2,7 +2,7 @@
 
     python proto/w1232/stairs.py CONFIG.json RUN_DIR find
     python proto/w1232/stairs.py CONFIG.json RUN_DIR ask [--model opus]      two blind looks at each place
-    python proto/w1232/stairs.py CONFIG.json RUN_DIR measure                 also writes RUN_DIR/stairs.json, which nothing reads yet (W1.416)
+    python proto/w1232/stairs.py CONFIG.json RUN_DIR measure                 also writes RUN_DIR/stairs.json, which the list reads (W1.372)
 
 CONFIG: {"pdf": ..., "page": 0, "scale": 100, "box": [left, top, right, bottom] of the plan as parts of the page}. It and the run stay outside git.
 Design: architecture/design/bim-reader-job.md, "Stairs and their openings".
@@ -167,7 +167,7 @@ def _on(cut: tuple, ring: Sequence) -> bool:
 
 
 def saved(found: list[Found], cuts: Sequence[tuple] = (), solid: Sequence[tuple] = (), words: Sequence[Word] = ()) -> list[dict]:
-    """What the list is to read, metres, y up: each stair with the well between its flights as one outline, none where it could not be measured; and the break lines
+    """What the list reads (`bim/joblist/stairs.py`), metres, y up: each stair with the well between its flights as one outline, none where it could not be measured; and the break lines
     on it, which either look names; and the stair up to that line (`up_to`, empty where the drawing does not tell), with whether it says that it starts here (`climbs`)."""
     out = []
     for f in found:
