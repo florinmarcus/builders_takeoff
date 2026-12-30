@@ -121,12 +121,11 @@ def test_an_assumed_hole_makes_its_areas_assumed():
     assert (qty.floor_area(m, "R3").basis, qty.ceiling_area(m, "R1").question) == (Basis.ASSUMED, q)
 
 
-def test_an_area_printed_in_a_room_with_a_hole_is_not_used_for_its_floor():
-    # The print does not say whether the hole is in it.
+def test_a_hole_comes_off_our_outline_whatever_is_printed():
     m = new(*shell(), PARTITION)
     q = m.ask("Which wall?", "00", ("00",)).id
     assert m.add_room(room(basis=Basis.ASSUMED, outline_question=q, printed=12.4)).accepted
-    assert qty.floor_area(m, "R1").number == 12.4
+    assert qty.floor_area(m, "R1") == Value(pytest.approx(12.0), Basis.ASSUMED, q)
     assert m.add_hole(HoleIn("00", box(0, 0, 1, 1), EYE, Basis.BY_EYE)).accepted
     assert qty.floor_area(m, "R1") == Value(pytest.approx(11.0), Basis.ASSUMED, q)
 
