@@ -1,0 +1,160 @@
+{
+  "tree": "d93a2e8f90f3b7f05db72694255ab1f6e7e00e02",
+  "head": "02b04d9eb28ee6cd56f086f5c217416f5f2dfad8",
+  "base": "fb8de419c5cfa8103462924a5669a6f678783972",
+  "branch": "claude/bim-w1.437",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:01:23Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.424.md",
+    "requirements/briefs/W1.437.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row 'An opening's height off an elevation (W1.437)' has only three cells, while the neighbouring rows have five. It does not say whether its limits are a guess or seen on real sheets, or what would break them. A reader cannot tell that these limits are unproven.",
+      "fix": "Add the two missing cells: status 'guess', and the breaking case, for example a pale band or a lintel as wide as the frame (P1190)."
+    },
+    {
+      "file": "requirements/briefs/W1.437.md",
+      "kind": "remark",
+      "problem": "'Out of scope' still says tying an elevation to a side by code (step 2) is excluded. The change brings in opening_side.py, which does that, with its test and a design section. The Landing note only says to bring in the saved branch, so a fresh session reads the two as contradicting.",
+      "fix": "Add one line under Landing: the unfinished step 2 code (opening_side.py) comes in on purpose, used by nothing."
+    },
+    {
+      "file": "architecture/design/heights-off-elevations.md",
+      "kind": "remark",
+      "problem": "The table 'What was given by hand' says 'step 2 below' for which side the elevation shows. The section on that is above the table ('Which side it shows, and the shift, by code'), is not called step 2 there, and 'Next steps' below does not cover it.",
+      "fix": "Replace 'step 2 below' with a link to #which-side and call that section step 2."
+    },
+    {
+      "file": "architecture/design/heights-off-elevations.md",
+      "kind": "remark",
+      "problem": "The page and ADR 0206 say a level is carried only when the ground-to-eaves distance and one more agree. `carried` in opening_heights.py accepts any two levels shared by both drawings and never requires eaves. A caller naming two other levels would carry a floor line that the decision does not allow.",
+      "fix": "Make `carried` require 'eaves' among the shared levels and add a test for two levels without it. Or change the page to say any two named distances, with a new ADR."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/ceiling_cut.py",
+        "bim/bimmodel/ceiling_heights.py",
+        "bim/reader/job/opening_heights.py",
+        "bim/reader/job/opening_lines.py",
+        "bim/reader/job/opening_side.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 77.1,
+      "tokens": {
+        "input": 197342,
+        "output": 11007
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_ceiling_cut.py",
+        "tests/test_bim_ceiling_heights.py",
+        "tests/test_bim_opening_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.8,
+      "tokens": {
+        "input": 381132,
+        "output": 3454
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_opening_side.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.2,
+      "tokens": {
+        "input": 27523,
+        "output": 361
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-ceiling.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/heights-off-elevations.md",
+        "architecture/design/measurements.md",
+        "architecture/design/measuring.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/heights.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0202-a-ceiling-is-the-rooms-outline-cut-once-by-lines.md",
+        "decisions/0203-a-height-crosses-a-ceiling-line-only-at-a-fold.md",
+        "decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md",
+        "requirements/briefs/W1.422.md",
+        "requirements/briefs/W1.424.md",
+        "requirements/briefs/W1.437.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row 'An opening's height off an elevation (W1.437)' has only three cells, while the neighbouring rows have five. It does not say whether its limits are a guess or seen on real sheets, or what would break them. A reader cannot tell that these limits are unproven.",
+          "fix": "Add the two missing cells: status 'guess', and the breaking case, for example a pale band or a lintel as wide as the frame (P1190)."
+        },
+        {
+          "file": "requirements/briefs/W1.437.md",
+          "kind": "remark",
+          "problem": "'Out of scope' still says tying an elevation to a side by code (step 2) is excluded. The change brings in opening_side.py, which does that, with its test and a design section. The Landing note only says to bring in the saved branch, so a fresh session reads the two as contradicting.",
+          "fix": "Add one line under Landing: the unfinished step 2 code (opening_side.py) comes in on purpose, used by nothing."
+        },
+        {
+          "file": "architecture/design/heights-off-elevations.md",
+          "kind": "remark",
+          "problem": "The table 'What was given by hand' says 'step 2 below' for which side the elevation shows. The section on that is above the table ('Which side it shows, and the shift, by code'), is not called step 2 there, and 'Next steps' below does not cover it.",
+          "fix": "Replace 'step 2 below' with a link to #which-side and call that section step 2."
+        },
+        {
+          "file": "architecture/design/heights-off-elevations.md",
+          "kind": "remark",
+          "problem": "The page and ADR 0206 say a level is carried only when the ground-to-eaves distance and one more agree. `carried` in opening_heights.py accepts any two levels shared by both drawings and never requires eaves. A caller naming two other levels would carry a floor line that the decision does not allow.",
+          "fix": "Make `carried` require 'eaves' among the shared levels and add a test for two levels without it. Or change the page to say any two named distances, with a new ADR."
+        }
+      ],
+      "seconds": 44.1,
+      "tokens": {
+        "input": 119133,
+        "output": 6755
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 150.4,
+  "tokens": {
+    "input": 725130,
+    "output": 21577
+  }
+}

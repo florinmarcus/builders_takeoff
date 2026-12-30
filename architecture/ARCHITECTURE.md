@@ -163,9 +163,11 @@ flowchart TD
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
     reader --> rjob["design/bim-reader-job.md<br/>a whole job: walls, rooms, inside<br/>doors, windows, outside doors,<br/>level finders, roofs built;<br/>the rest designed"]
     rjob --> hts["design/heights.md<br/>ceiling heights and storey levels"]
+    rjob --> hoe["design/heights-off-elevations.md<br/>window heights by numbered lines<br/>(the checks built, nothing calls them)"]
     bim --> bm["design/bim-model.md"]
     bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (all built but linings:<br/>designed)"]
     bm --> bmr["design/bim-model-roof.md<br/>roofs: slopes, sides, checks"]
+    bmi --> bmc["design/bim-model-ceiling.md<br/>a sloping ceiling, cut once<br/>(cut and heights built,<br/>nothing calls it)"]
     bim --> list["design/quantities.md<br/>the list of a whole job"]
     list --> asked["design/questions.md<br/>its questions and answers"]
     list --> meas["design/measurements.md<br/>when a measurement is done,<br/>measured two ways"]
@@ -192,12 +194,14 @@ flowchart TD
 | Doc | What |
 |---|---|
 | [design/heights.md](design/heights.md) | each room's ceiling height and each storey's levels, off the numbers the sheets print (W1.332) |
+| [design/heights-off-elevations.md](design/heights-off-elevations.md) | the height of a window or an outside door that no sheet prints: numbered lines, two blind looks, code's checks (step 1 built, W1.437, nothing calls it) |
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/run.md](design/run.md) | the single run: one command from a job's drawings to the draft, its three human gates and the clock; built, run on drawn houses and tried on two real ones (W1.451) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, windows and outside doors, level finders, roofs; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
+| [design/bim-model-ceiling.md](design/bim-model-ceiling.md) | a sloping or stepped ceiling: the room's outline cut once by lines, into pieces that share their edges (the cut and a height for each piece built, W1.424, nothing calls it; measuring designed) |
 | [design/bim-model-roof.md](design/bim-model-roof.md) | roofs as flat slopes: what is held, the checks, the slope area and the lengths by kind (built, W1.330) |
 | [results/blind-test.md](results/blind-test.md), [results/inside.md](results/inside.md), [results/fresh-measure.md](results/fresh-measure.md), [results/first-real-run.md](results/first-real-run.md), [results/outside-and-openings.md](results/outside-and-openings.md), [results/night-28-dec.md](results/night-28-dec.md), [results/evals.md](results/evals.md), [results/gates.md](results/gates.md), [results/first-lists.md](results/first-lists.md), [results/money.md](results/money.md), [results/roofs.md](results/roofs.md), [results/heights.md](results/heights.md) | what each run found: inside the building, our numbers against a fresh measure, the first real run from PDFs to a draft, windows and outside walls and wall areas, one night on a whole draft and two new houses and doubts and heights and windows and roofs, our scoring, the gates, the first rough lists, where the money of a job is, six known roofs, ceiling heights; nobody has to read them, no rule lives only there |
 | [design/gates.md](design/gates.md) | every gate: what it checks, and how; for a session one has stopped, and for whoever changes one |

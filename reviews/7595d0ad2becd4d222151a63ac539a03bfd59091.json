@@ -1,0 +1,171 @@
+{
+  "tree": "7595d0ad2becd4d222151a63ac539a03bfd59091",
+  "head": "53fee034defdf0097f96668215be350fc9275173",
+  "base": "565bd81ed99a0ce206f88d0db02ada9376794c78",
+  "branch": "claude/bim-w1.437",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T20:03:47Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.437.md",
+    "requirements/briefs/W1.424.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/opening_heights.py",
+      "kind": "wrong number",
+      "problem": "In `_one`, an arched opening with no ring takes the plan's own jambs as its frame (`ring = next(..., (s.left, s.right))`). `_only_here` then counts those jambs as \"frames found\", although nothing was measured there. Input: the side or shift given by hand is wrong, one strip is `not-found`, and two openings are called arched by both looks with `sides` None. If the plan's spacing is irregular, `_only_here` returns True on the plan's positions alone. Heights are then given for those two openings off the wrong side or place, where the design says the whole side is asked.",
+      "fix": "Record on `_Found` whether its sides came from a ring. In `settle`, pass only ring-backed frames to `_only_here`, so fewer than two of them asks the whole side. Add a drawn case with two arched openings, no ring and one strip not found."
+    },
+    {
+      "file": "architecture/design/measuring.md",
+      "kind": "remark",
+      "problem": "In the 'hall open to the floor above' table, the wall showing above a landing or last steps that hang in the opening 'goes with the stair'. No rule or list line measures walls with the stair, and it does not say which storey counts that area. Whoever builds this could leave it out of every total, although the next sentence says nothing is lost.",
+      "fix": "Say which storey and which list item counts the wall above the landing, for example the storey above, from the landing up. If that is not decided, say it is asked and not dropped, and add a parking row."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row for an opening's height off an elevation (W1.437) has three cells in a five-column table. 'Sure' and 'What would change it' are missing.",
+      "fix": "Add both cells, for example 'guess' and 'a band or a lintel as wide as the frame taken for the hole by both looks (P1190)'."
+    },
+    {
+      "file": "architecture/design/heights-off-elevations.md",
+      "kind": "remark",
+      "problem": "The W1.437 brief's done means includes the tester's verdict word for word on the known houses, with the marks of 90% within 25 mm and none in another's place. The page speaks of 'the proof' and cites numbers from real houses, but never says whether the marks were met, missed or not judged.",
+      "fix": "Add the known-house verdict word for word, with the share held and what was not run. If the proof was not run or not judged, say so next to 'Built: step 1'."
+    },
+    {
+      "file": "architecture/design/heights-off-elevations.md",
+      "kind": "remark",
+      "problem": "The W1.437 brief puts 'tying an elevation to a side by code (step 2)' out of scope. This change brings in opening_side.py, its test and a design section for it, and the page itself says it is not good enough and nothing uses it.",
+      "fix": "Record in the W1.437 brief, under Landing, that the unfinished step 2 code is brought in on purpose and why. Otherwise leave opening_side.py on its saved branch."
+    },
+    {
+      "file": "decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md",
+      "kind": "remark",
+      "problem": "Under Consequences, the ADR says code has one sign against a band taken for the hole by both looks. The design page's table of silent faults says 'nothing' catches that case.",
+      "fix": "While the ADR is still proposed, make the two agree. Say that the ring catches a sill or lintel wider than the frame, and that nothing catches a band that closes like the hole (P1190)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/ceiling_cut.py",
+        "bim/bimmodel/ceiling_heights.py",
+        "bim/reader/job/opening_heights.py",
+        "bim/reader/job/opening_lines.py",
+        "bim/reader/job/opening_side.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/opening_heights.py",
+          "kind": "wrong number",
+          "problem": "In `_one`, an arched opening with no ring takes the plan's own jambs as its frame (`ring = next(..., (s.left, s.right))`). `_only_here` then counts those jambs as \"frames found\", although nothing was measured there. Input: the side or shift given by hand is wrong, one strip is `not-found`, and two openings are called arched by both looks with `sides` None. If the plan's spacing is irregular, `_only_here` returns True on the plan's positions alone. Heights are then given for those two openings off the wrong side or place, where the design says the whole side is asked.",
+          "fix": "Record on `_Found` whether its sides came from a ring. In `settle`, pass only ring-backed frames to `_only_here`, so fewer than two of them asks the whole side. Add a drawn case with two arched openings, no ring and one strip not found."
+        }
+      ],
+      "seconds": 67.0,
+      "tokens": {
+        "input": 116011,
+        "output": 9785
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_ceiling_cut.py",
+        "tests/test_bim_ceiling_heights.py",
+        "tests/test_bim_opening_heights.py",
+        "tests/test_bim_opening_side.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.0,
+      "tokens": {
+        "input": 130091,
+        "output": 1494
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-ceiling.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/heights-off-elevations.md",
+        "architecture/design/measurements.md",
+        "architecture/design/measuring.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/heights.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0202-a-ceiling-is-the-rooms-outline-cut-once-by-lines.md",
+        "decisions/0203-a-height-crosses-a-ceiling-line-only-at-a-fold.md",
+        "decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md",
+        "requirements/briefs/W1.422.md",
+        "requirements/briefs/W1.424.md",
+        "requirements/briefs/W1.437.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/measuring.md",
+          "kind": "remark",
+          "problem": "In the 'hall open to the floor above' table, the wall showing above a landing or last steps that hang in the opening 'goes with the stair'. No rule or list line measures walls with the stair, and it does not say which storey counts that area. Whoever builds this could leave it out of every total, although the next sentence says nothing is lost.",
+          "fix": "Say which storey and which list item counts the wall above the landing, for example the storey above, from the landing up. If that is not decided, say it is asked and not dropped, and add a parking row."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row for an opening's height off an elevation (W1.437) has three cells in a five-column table. 'Sure' and 'What would change it' are missing.",
+          "fix": "Add both cells, for example 'guess' and 'a band or a lintel as wide as the frame taken for the hole by both looks (P1190)'."
+        },
+        {
+          "file": "architecture/design/heights-off-elevations.md",
+          "kind": "remark",
+          "problem": "The W1.437 brief's done means includes the tester's verdict word for word on the known houses, with the marks of 90% within 25 mm and none in another's place. The page speaks of 'the proof' and cites numbers from real houses, but never says whether the marks were met, missed or not judged.",
+          "fix": "Add the known-house verdict word for word, with the share held and what was not run. If the proof was not run or not judged, say so next to 'Built: step 1'."
+        },
+        {
+          "file": "architecture/design/heights-off-elevations.md",
+          "kind": "remark",
+          "problem": "The W1.437 brief puts 'tying an elevation to a side by code (step 2)' out of scope. This change brings in opening_side.py, its test and a design section for it, and the page itself says it is not good enough and nothing uses it.",
+          "fix": "Record in the W1.437 brief, under Landing, that the unfinished step 2 code is brought in on purpose and why. Otherwise leave opening_side.py on its saved branch."
+        },
+        {
+          "file": "decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md",
+          "kind": "remark",
+          "problem": "Under Consequences, the ADR says code has one sign against a band taken for the hole by both looks. The design page's table of silent faults says 'nothing' catches that case.",
+          "fix": "While the ADR is still proposed, make the two agree. Say that the ring catches a sill or lintel wider than the frame, and that nothing catches a band that closes like the hole (P1190)."
+        }
+      ],
+      "seconds": 56.6,
+      "tokens": {
+        "input": 217617,
+        "output": 8616
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 135.8,
+  "tokens": {
+    "input": 463719,
+    "output": 19895
+  }
+}

@@ -197,6 +197,41 @@ of the metres on 3 houses or more. **Missed: 1 house of 5.**
 - **Bigger than the tops:** floors with no ceiling height taken. F-012 has none on 118 m of its two lower floors. On F-009's attic and F-011's second floor, 52 m, a height is printed and we take none; whether it is flat there was not looked at.
 - **Limits:** one look, no second blind one; seven marked sections and one detail sheet are not in the sets we hold.
 
+<a id="heights-off-the-elevations"></a>
+
+## Window and door heights off the elevations: not ready (W1.422, a look, 30 Dec 2026)
+
+Can code read a hole's height off an elevation? One look by one session on seven houses: F-005, F-011 and five planning houses. No product code. The marks were fixed before a sheet was opened. **Two of three are missed, so nothing is built.** Half of the second was not judged.
+
+```mermaid
+flowchart LR
+    p["an opening on the plan:<br/>place and width"] --> f["code finds the boxes<br/>on the elevation"] --> w{"a box of its width,<br/>within 50 mm?"}
+    w -- no --> n["cannot tell"]
+    w -- "one height" --> h["its height"]
+    w -- "several heights" --> n
+```
+
+| Mark | Needed | Got | |
+|---|---|---|---|
+| paired by width, of the openings shown | 70% on 5 houses of 7 | F-005 27 of 32, F-011 29 of 34, the five planning houses together 42 of 60; 5 houses of 7 | met, just |
+| wrong pairs on F-005 and F-011, code alone | 0 | 3 of 68 on the plan; 36 right, 18 asked, 11 with no pair | **missed** |
+| wrong pairs on the five planning houses | at most 1 in 50 | code was not run alone there: the look stopped when the row above was missed | not judged |
+| height within 25 mm of the schedule, judged blind | 9 in 10 | 39 of 49: F-005 14 of 21, F-011 25 of 28 | **missed** |
+
+For the first mark the session pointed at each opening by eye and code compared the widths; for the second, code was told only which side a drawing shows.
+
+| House | Given a height | Net | Gross | Not told | Net, not told as wrong | Gross, not told as wrong |
+|---|---|---|---|---|---|---|
+| F-005 | 21, 57.0 m2 | +1.1% | 1.6% | 50.5 m2 | about -46% | 47.8% |
+| F-011 | 28, 75.9 m2 | -0.2% | 1.2% | 23.7 m2 | about -24% | 24.6% |
+
+- **The money is in what code could not tell**, not in what it told wrong.
+- **Why 42 of 126 openings got no single height:** several boxes as wide as the hole, a sill, a lintel or a head (14); plan and elevation differ in width (11); an arched head (8); an outer frame not closed (8); hidden (1).
+- **This look paired by width only.** The elevations of F-005 and F-011 print each opening's tag in or beside it, as text code can read, and the look did not use it. Paired by the tag, the three wrong pairs would be right.
+- **What a next try must do, in this order** (P1160): the printed tag first; the width as its witness, or alone where no tag is printed; then the ring, which box is the hole. The tag does not mend the third mark.
+- **Traps seen:** on 3 of 8 drawings, all of F-005, the mirrored way fitted as many openings as the right one; frames of two floors stand in one column.
+- **Not shown:** that it works where no schedule is printed. On F-005 and F-011 most plan widths come from our reading of the schedule; no planning house has a true height to compare with, and their plan widths were measured by hand.
+
 ## Outside walls, by hand: length x printed height, less the openings
 
 **GO by the letter, and weak: 4 of 5 houses are within 10% (mark: net, else gross), but on net alone 3 of 5, one of them in one reading only, and two of the five stand beside the
