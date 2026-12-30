@@ -2692,7 +2692,7 @@ def main_merge(c: str) -> bool:
     on_main = [p for p in parents[1:] if is_ancestor(p, mref)]
     if not on_main:
         return False
-    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    changed = [p for _, p in name_status("diff", parents[0], c) if is_gate_path(p)]
     return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in on_main)
                for f in changed)
 
@@ -2707,7 +2707,7 @@ def pr_brought(c: str, first_parent: set[str]) -> bool:
     parents = _git("log", "-1", "--format=%P", c).split()
     if len(parents) < 2:
         return False
-    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    changed = [p for _, p in name_status("diff", parents[0], c) if is_gate_path(p)]
     return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in parents[1:])
                for f in changed)
 
