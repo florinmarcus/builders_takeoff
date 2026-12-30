@@ -184,6 +184,16 @@ def test_an_opening_behind_another_wing_is_known_before_any_look():
     assert not covered(Opening("B", 0, False, ((4.0, 5.0), (5.0, 5.0))), SOUTH, wing)
 
 
+def test_a_door_the_plan_calls_a_window_still_needs_the_floor_line():
+    """A balcony door: its foot is behind the coping, and the coping's line is named. The plan's symbol said window, a look says door."""
+    cut = strips([window("A", 2, 3.2, 1)], SOUTH)
+    levels, sides = {"S1": [5.6, 3.8]}, {("S1", 1, 2): (2, 3.2)}
+    door, plain = {"S1": [Seen(1, 2, door=True)]}, {"S1": [Seen(1, 2)]}
+    assert rules(settle(cut, levels, (door, plain), sides, FLOORS, 0.0)) == {("foot", ("A",))}
+    assert rules(settle(cut, levels, (door, plain), sides, {}, 0.0)) == {("floor-line", ("A",))}
+    assert not settle(cut, levels, (plain, plain), sides, FLOORS, 0.0).asked
+
+
 def test_a_window_well_above_the_ground_needs_no_floor_line():
     got = one(read(Sheet().frame(2, 1.0, 3.2, 2.4), [window("A", 2, 3.2)], {"A": [(2.4, 1.0)]}, floors={}))
     assert abs(got.height - 1.4) < 0.01 and got.sill is None

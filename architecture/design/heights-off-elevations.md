@@ -21,7 +21,7 @@ flowchart LR
 1. **The place.** `Side` holds the way the wall faces. Left and right follow from it, as seen from outside, so a mirror is never guessed. Each opening's jambs on the plan give a left and a right place on the drawing. A wall at an angle comes out narrower, as it is drawn.
 2. **The strips** (`strips`). Openings that stand over each other with both jambs within 0.12 m share one strip, from the ground up; another opening has its own.
 3. **The lines** (`level_lines`). The drawing is taken as a picture, a drawing in lines too, with the printed words left out. A level line is a row where the middle of the strip changes from dark to light or back. They are numbered from the top.
-4. **The looks.** Each names, for each opening whose two sides stand at the ticks, from the bottom up: its head and its foot as line numbers, whether a part is hidden, whether it is arched.
+4. **The looks.** Each names, for each opening whose two sides stand at the ticks, from the bottom up: its head and its foot as line numbers, whether it is a door, whether a part is hidden, whether it is arched.
 5. **The checks** (`settle`). A height comes out only when all hold.
 
 <a id="ring"></a>
@@ -50,6 +50,7 @@ Each row has a test in `tests/test_bim_opening_heights.py`, but the wall that no
 | two storeys in one column | as many openings as the plans have there, from the bottom up; between its own floor and the next, where these are known | asked |
 | a foot or a head behind a roof or a wall | the look says so; the ring does not close | asked |
 | a door measured to a step or the ground | [the floor line](#floor-line) | from the floor, or asked |
+| a door the plan's symbol calls a window, its foot behind a coping or a rail | a look that says door makes it one: its foot must stand by the floor line | asked |
 | an arched head | the look says so | given to the crown, as arched, with a question of its own |
 | a sill or a lintel taken for the hole | [the ring](#ring), where it is not as wide as the frame | asked |
 | a band taken for the hole by both looks | **nothing** | told as the main risk |

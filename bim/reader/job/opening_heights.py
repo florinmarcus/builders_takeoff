@@ -66,11 +66,12 @@ class Strip:
 
 @dataclass(frozen=True)
 class Seen:
-    """What a look named for one opening: numbers of lines, 1 the topmost. `part`: some of it is hidden."""
+    """What a look named for one opening: numbers of lines, 1 the topmost. `part`: some of it is hidden. `door`: it looks like one."""
     head: int | None
     foot: int | None
     part: bool = False
     arched: bool = False
+    door: bool = False
 
 
 @dataclass(frozen=True)
@@ -134,6 +135,7 @@ class _Found:
     foot: float
     sides: tuple[float, float]
     arched: bool
+    door: bool                   # by the plan or by either look
 
 
 Sides = Mapping[tuple[str, int, int], tuple[float, float] | None]
@@ -204,7 +206,7 @@ def _one(s: Strip, o: Opening, levels: Sequence[float], a: Seen, b: Seen, sides:
     if abs(ring[0] - s.left) > TICKS_M or abs(ring[1] - s.right) > TICKS_M:
         return no("place", "The frame drawn does not stand where the plan has it.")
     (h1, h2), (f1, f2) = at
-    return _Found(o, (h1 + h2) / 2, (f1 + f2) / 2, ring, a.arched)
+    return _Found(o, (h1 + h2) / 2, (f1 + f2) / 2, ring, a.arched, o.door or a.door or b.door)
 
 
 def _same_frame(a: _Found, b: _Found) -> bool:
@@ -218,13 +220,13 @@ def _height(f: _Found, floors: Mapping[int, float], ground: float, own: Mapping[
         return Asked((o.id,), rule, why)
 
     floor, above = own.get(o.id, floors.get(o.storey)), floors.get(o.storey + 1)
-    if floor is None and (o.door or (o.storey == 0 and f.foot - ground < NEAR_GROUND_M)):
+    if floor is None and (f.door or (o.storey == 0 and f.foot - ground < NEAR_GROUND_M)):
         return no("floor-line", "It reaches down to the floor, and no floor line is known on this elevation.")
     if (above is not None and f.head > above) or (floor is not None and f.head <= floor):
         return no("storey", "It is not drawn between its own floor and the next.")
-    if floor is not None and (f.foot < floor - UNDER_FLOOR_M or (o.door and f.foot > floor + OVER_FLOOR_M)):
+    if floor is not None and (f.foot < floor - UNDER_FLOOR_M or (f.door and f.foot > floor + OVER_FLOOR_M)):
         return no("foot", "Its foot is far from its floor line.")
-    foot = f.foot if floor is None or (not o.door and f.foot > floor) else floor
+    foot = f.foot if floor is None or (not f.door and f.foot > floor) else floor
     height = f.head - foot
     if not HEIGHT_M[0] <= height <= HEIGHT_M[1]:
         return no("size", f"{height:.2f} m is no height of an opening.")
