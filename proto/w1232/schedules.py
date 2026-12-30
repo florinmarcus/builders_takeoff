@@ -165,23 +165,30 @@ def plan_tags(config: Path) -> set[str]:
     return {t.key for t in tags_on(read_printed(Path(cfg["plan"]))) if x0 - ROUND_MM <= t.at[0] <= x1 + ROUND_MM and y0 - ROUND_MM <= t.at[1] <= y1 + ROUND_MM}
 
 
-def _every(files: list[str]) -> Iterator[Page]:
+def _every(files: list[str], broken: list[str]) -> Iterator[Page]:
+    """The pages of every file; `broken` gets the name of each that cannot be read: it does not stop the search of the others."""
     for f in files:
-        yield from pages_of(f)
+        try:
+            pages = pages_of(f)
+        except (OSError, RuntimeError, ValueError):                            # damaged, not there, or behind a password
+            broken.append(Path(f).name)
+            continue
+        yield from pages
 
 
 def main(out: Path, floors: list[Path], files: list[str]) -> None:
     start = time.time()
     tags = {str(c): plan_tags(c) for c in floors}
     files = list(dict.fromkeys(str(Path(f).absolute()) for f in files))                  # the list is read from other folders too
-    got = find(_every(files), set().union(*tags.values()))
+    broken: list[str] = []
+    got = find(_every(files, broken), set().union(*tags.values()))
     shut = list(dict.fromkeys(Path(f).name for f in files if closed(f)))                  # once, also when its folder is given twice
     gone = list(dict.fromkeys(x for d in dict.fromkeys(Path(f).parent for f in files) for x in never(d) if x.casefold() not in {p.name.casefold() for p in d.iterdir()}))
-    said = [*got.said(), *([f"{NEVER} names what is not there: {'; '.join(gone)}. Is the name right?"] if gone else []), *([f"not opened, as {NEVER} says: {'; '.join(shut)}"] if shut else []), *(f"the plan of {json.loads(Path(c).read_text())['storey']} prints no tag: a schedule of its openings cannot be told" for c, t in tags.items() if not t)]
+    said = [*got.said(), *([f"could not be read (damaged, not there, or behind a password): {'; '.join(broken)}"] if broken else []), *([f"{NEVER} names what is not there: {'; '.join(gone)}. Is the name right?"] if gone else []), *([f"not opened, as {NEVER} says: {'; '.join(shut)}"] if shut else []), *(f"the plan of {json.loads(Path(c).read_text())['storey']} prints no tag: a schedule of its openings cannot be told" for c, t in tags.items() if not t)]
     out.write_text(json.dumps({
         "sheets": [{"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.sheets],
         "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.doubted],
-        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1))
+        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "not_read": broken, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1))
     print("\n".join(said))
 
 

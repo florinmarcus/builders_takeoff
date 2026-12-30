@@ -255,8 +255,9 @@ def pick(tag: str, sheets: Iterable[Sheet], drawn: tuple[float, float] | None, s
     status, aside = (tuple(dict.fromkeys(x for r in rows for x in getattr(r, of))) for of in ("status", "aside"))
     doubts = unsure((s.name if len(has) > 1 else "", r) for s, r in has)
     twice = [s.name for s, r in has if TWICE in r.doubts]
+    also = "".join(f"; {d}" for d in doubts if TWICE not in d)                     # a size nobody can hold yet may be chosen by its answer: what is unsure of it is said with the question
     if twice:
-        return Picked(Row(mark, status=status), why=f"{' and '.join(twice)}: {TWICE}")
+        return Picked(Row(mark, status=status), why=f"{' and '.join(twice)}: {TWICE}{also}")
     options = [o for s, r in has for o in _options(s, r)]
     if not options:
         return Picked(Row(mark, (), doubts, status, tuple(x for x in aside if len(has) == 1 or not x.of)))           # one with a name is among the doubts
@@ -264,7 +265,7 @@ def pick(tag: str, sheets: Iterable[Sheet], drawn: tuple[float, float] | None, s
     options = [o for o in options if o.said.of in (HOLE, "") or not any(_goes_in(o, h) for h in holes)]
     group, how, why = _choose(mark, options, drawn, side)
     if not group:
-        return Picked(Row(mark, status=status), how, why)
+        return Picked(Row(mark, status=status), how, why + also)
     got = _best(group)
     size = replace(got.said, **{x: next((getattr(o, x) for o in group if o.said.of == got.said.of and getattr(o, x) is not None), None) for x in SIDES if getattr(got, x) is None})
     rest = [x for r in rows for x in r.sizes if x != got.said]

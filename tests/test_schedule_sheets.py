@@ -256,6 +256,15 @@ def test_two_sheets_with_the_same_sizes_and_other_titles_are_both_heard():
     assert not got.row.sizes and "Which is right?" in got.why
 
 
+@pytest.mark.parametrize("twice", [False, True])
+def test_the_question_on_two_sizes_says_which_one_is_in_doubt(twice):
+    b = sheet("b.pdf", "1500 x 2130")
+    if twice:
+        b = find([page([HEAD, ["Q-01", "1500 x 2130"], ["Q-01", "1600 x 2130"]], "b.pdf")], {"Q01"}).sheets[0]
+    got = pick("Q01", [sheet("a.pdf", "1110 x 2130 TBC"), b], None)
+    assert not got.row.sizes and "a.pdf" in got.why and "TBC" in got.why
+
+
 def test_a_title_never_wins_over_the_width_drawn():
     a, b = sheet("a.pdf", "1110 x 2130", "Internal door schedule"), sheet("b.pdf", "3060 x 2650", "External door schedule")
     assert pick("Q01", [a, b], (1.1, 1.15), "outside").row.sizes[0].width == 1.11
@@ -382,14 +391,17 @@ def test_the_step_finds_the_schedule_on_the_other_sheet_and_openings_takes_it(tm
     again.write_text("no pdf either")
     for folder in (tmp_path, again.parent):
         (folder / "never_open.txt").write_text("\ufeffShut.PDF\nmoved.pdf\n", encoding="utf-8")
+    broken = tmp_path / "broken.pdf"
+    broken.write_text("no pdf either, and nobody said so")
     cfg = tmp_path / "floor.json"
     cfg.write_text(json.dumps({"plan": plan, "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
-    run = subprocess.run([sys.executable, str(Path(__file__).parents[1] / "proto/w1232/schedules.py"), str(tmp_path / "found.json"), "--floors", str(cfg), "--files", plan, other, priced, blank, shut, str(again)],
+    run = subprocess.run([sys.executable, str(Path(__file__).parents[1] / "proto/w1232/schedules.py"), str(tmp_path / "found.json"), "--floors", str(cfg), "--files", str(broken), plan, other, priced, blank, shut, str(again)],
                          capture_output=True, text=True, check=False)
     assert run.returncode == 0, run.stderr
     got = json.loads((tmp_path / "found.json").read_text())
     assert [(Path(s["file"]).name, s["page"]) for s in got["sheets"]] == [("elevations.pdf", 1)] and (got["looked"], got["no_words"]) == (4, 1)
     assert got["priced"] == ["offer.pdf, page 1"] and "12" not in " ".join(got["said"])
+    assert got["not_read"] == ["broken.pdf"] and any("broken.pdf" in s and "could not be read" in s for s in got["said"])
     assert got["never_opened"] == ["shut.pdf"] and any("not opened" in s and "shut.pdf" in s for s in got["said"])
     assert got["never_open_not_there"] == ["moved.pdf"] and any("moved.pdf" in s and "not there" in s for s in got["said"])
     from schedules import sheets_of
