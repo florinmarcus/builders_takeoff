@@ -527,6 +527,19 @@ def test_regions_a_wall_standing_free_is_a_second_loop():
     held(m, as_room(one))
 
 
+@pytest.mark.parametrize("off", [0.0, 0.000001, 0.000004, 0.00004])
+def test_regions_two_corners_a_hair_apart_leave_no_edge_without_a_length(off):
+    """W1.417: two lengths of one wall, the second a hair out of line with the first: where they meet, the two corners are one point."""
+    def length(y0, y1, x0, x1):
+        return WallIn(storey="00", face_a=((x0, y0), (x1, y1)), face_b=((x0 + 0.3, y0), (x1 + 0.3, y1)), external=True, source=SRC, basis=Basis.SCALED, height=None, status="existing")
+    south, _, north, west = shell()
+    m = new(south, north, west, length(0.0, 2.0, 6.0, 6.0), length(2.0, 4.0, 6.0 + off, 6.0 + 300 * off))
+    one, = empty_regions(m.walls.values())
+    assert len(one.loops[0]) == 5 and all(e.end == n.start for e, n in zip(one.loops[0], one.loops[0][1:] + one.loops[0][:1], strict=True))
+    held(m, as_room(one))
+    assert m.rooms["R1"].outline_area == pytest.approx(24.0 + 300 * off, abs=0.001)
+
+
 @pytest.mark.parametrize("gap,rooms", [(0.0, 2), (0.009, 2), (0.012, 1)])
 def test_regions_a_gap_over_10_mm_is_never_closed(gap, rooms):
     m = new(*shell(), body(3.0, 0.0, 3.1, 4.0 - gap))

@@ -41,6 +41,8 @@ A kind of doubt is one question; its **places** (`Spot`) are the parts of the pl
 all. A total that is off by its rooms alone is asked about at the rooms.
 What a door schedule leaves in doubt on many doors (W1.316) is one place a storey, showing all of them, and is named by its cause, not by its doors: it stays the same place when a door goes.
 
+**A room we could not hold** (`room_lost`, W1.417, [why it happens](quantities.md#a-lost-wall)) is asked about by its name, or as a space with no name, with its m2 as read where the reading saved it. The m2 is no part of the place's name (`questions.SIZE`): two readings that differ only in it ask once. "No, it is none" settles; "yes, it is a room" is written down and adds none yet.
+
 <a id="one-thing"></a>
 **An answer that takes something off takes off one thing** (W1.388, [ADR 0183](../../decisions/0183-an-answer-that-takes-something-off-takes-off-one-thing.md)). A door, a wall or a room is itself, whatever tag it prints and whatever cause it shares.
 
