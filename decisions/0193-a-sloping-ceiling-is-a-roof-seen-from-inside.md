@@ -24,7 +24,7 @@ A room under a slope has no wall area and no ceiling area: 285 m round of rooms 
 ## Not chosen
 
 - **A shape of its own for ceilings**: a second geometry, with every slope rule written twice.
-- **The low wall's height as a field of the slope**: only one of the three things sheets print; two known houses print lines, none a dimension on the low wall.
+- **The low wall's height as a field of the slope**: only one of the three things sheets print; three of four known houses print lines, none a dimension on the low wall.
 - **The flat height for every wall**: 17% too much on the first drawn room.
 
 ## What it costs

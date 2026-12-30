@@ -402,7 +402,7 @@ def rooms_by_storey(model: BimModel) -> tuple[RoomTotals, ...]:
         out.append(RoomTotals(
             storey, tuple(r.id for r in rooms), _cover([(i, v, "no outline and no printed area") for i, v in floor.items()]),
             _cover([(r.id, ceiling_area(model, r.id), "no outline and no printed area") if r.ceiling == "flat" else
-                    (r.id, ceiling_area(model, r.id), "a part of its ceiling has no height") if ceiling_quantities.ceiling_of(model, r.id) else
+                    (r.id, ceiling_area(model, r.id), ceiling_quantities.why_missing(model, name)) if (name := ceiling_quantities.ceiling_of(model, r.id)) else
                     (r.id, Value(None, Basis.MISSING), f"ceiling {r.ceiling}") for r in has]),
             tuple(r.id for r in rooms if r.ceiling == "none"), _unique([r.source for r in rooms])))
     return tuple(out)

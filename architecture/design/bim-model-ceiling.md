@@ -48,7 +48,7 @@ All of [the roof's](bim-model-roof.md#roof-checks) that fit, unchanged: `bad-geo
 | `planes-close` | close | two parts side by side are as high along the line between them. **Not judged so: a dormer's upright sides**, where the heights differ on purpose; its own ceiling is only never under the slope it stands in | 0.05 m |
 | `opening-over-ceiling` | close | an opening on the room's sides that is higher than the ceiling over it is named in `cut`, with a question held | 0.02 m |
 
-`heights-agree` and `planes-close` judge sure numbers only: one that is `assumed` or `missing` has its question already. Where a sure and an assumed height are given for one part, the sure one counts. `close_roof` with a question works as for a roof: every total is then `assumed`, and `ceiling-cover` and `sides-shared` are not run.
+`heights-agree` and `planes-close` judge sure numbers only: one that is `assumed` or `missing` has its question already. Where a sure and an assumed height are given for one part, the sure one counts. `close_roof` with a question works as for a roof: every total is then `assumed`, one of a kind of part that none was read of is `missing`, and `ceiling-cover` and `sides-shared` are not run.
 
 A step (a boxed part, a hall open above) breaks `planes-close` on purpose: the upright face between its two flats is an area nobody gave. It stays a question, as today (P1061).
 
@@ -58,7 +58,7 @@ A step (a boxed part, a hall open above) breaks `planes-close` on purpose: the u
 
 | Quantity | How |
 |---|---|
-| ceiling | the slopes' true area, plan area / cos(pitch), and the flats'. Holes in the floor above come off, by the slope they are over. `quantities.ceiling_area` gives this for a room with such a ceiling; for every other room it does what it did |
+| ceiling | the slopes' true area, plan area / cos(pitch), and the flats'. Holes in the floor above come off, by the slope they are over. `quantities.ceiling_area` gives this for a room with such a ceiling; for every other room it does what it did. While the ceiling is not closed it is `missing`, and `rooms_by_storey` leaves that room out by name |
 | a room's wall side, gross (`room_sides`) | along each side of the room with something on it: the area under the ceiling, piece by piece; a new piece where the side passes from one part to the next |
 | openings in it | the part of each opening that is under the ceiling there |
 | the side, net | gross less openings |

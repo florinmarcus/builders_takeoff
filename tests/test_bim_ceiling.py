@@ -298,7 +298,23 @@ def test_closed_in_doubt_every_number_is_assumed():
     m = put(house(), LOW, close=False)
     q = m.ask("gap", "02", ("R1",)).id
     assert m.close_roof(NAME, q).accepted
-    assert {v.basis for v in (totals(m).slope, totals(m).gross, qty.ceiling_area(m, "R1"))} == {Basis.ASSUMED}
+    t = totals(m)
+    assert {(v.basis, v.question) for v in (t.slope, t.gross, t.openings, t.net, t.cheeks, qty.ceiling_area(m, "R1"))} == {(Basis.ASSUMED, q)}
+    assert (t.flat.number, t.flat.basis, t.flat.question) == (None, Basis.MISSING, q)                    # none was read: that is not nought
+
+
+def test_closed_in_doubt_with_no_slope_the_slope_is_missing():
+    m = put(house(), FLAT, close=False)
+    q = m.ask("gap", "02", ("R1",)).id
+    assert m.close_roof(NAME, q).accepted
+    assert (totals(m).slope.number, totals(m).slope.question, totals(m).flat.basis) == (None, q, Basis.ASSUMED)
+
+
+def test_a_ceiling_never_closed_leaves_its_room_out_and_stops_nothing_else():
+    m = put(house(), LOW, close=False)
+    got = qty.rooms_by_storey(m)[0]
+    assert (qty.ceiling_area(m, "R1").number, qty.ceiling_area(m, "R1").basis) == (None, Basis.MISSING)
+    assert [(o.id, o.why) for o in got.ceiling.left_out] == [("R1", "its sloping ceiling is not closed")] and got.floor.total.number == near(20)
 
 
 # ---- each rule refuses its own fault ---------------------------------------------------------------------------

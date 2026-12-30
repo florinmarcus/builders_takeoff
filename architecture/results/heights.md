@@ -158,9 +158,9 @@ Five known houses, first readings: the saved heights runs sorted by code, then o
 | both looks do one sum, and it is only assumed: not shown on the list | 0 | 0 | 0 | 0 | 50% | 262 |
 | the looks are 20 mm apart, on two sums that both found | 0 | 0 | 0 | 0 | 41% | 218 |
 | a space with no name, and the storey's height is held back for another room's sake | 38% | 24% | 7% | 16% | 0 | 148 |
-| other: not printed, two heights printed, an open porch | 24% | 60% | 32% | 20% | 0 | 200 |
+| other: not printed, two heights printed, an open porch; or a wall between rooms of two causes | 24% | 60% | 32% | 20% | 0 | 200 |
 
-- **The mark for a rule**, set before: one cause with half or more on 3 houses of 5, or two together. No one cause makes it. Slopes and spaces with no name do together: 80%, 69% and 79% on F-005, F-009 and F-011.
+- **The mark for a rule**, set before: one cause with half or more on 3 houses of 5, or two together. No one cause makes it. Slopes and spaces with no name do together: 80%, 69% and 79% on F-005, F-009 and F-011. That is over the two rows added up on F-005: 10.5 m of wall stand between a room of each, and count only when both are taken together.
 - **Slopes.** The flat part's height is printed for 333 of the 336 m round those rooms. It is not the height of the walls under the slope, so it is not used: [the next look](#what-sheets-print-of-a-slope).
 - **Spaces with no name.** Most are pieces of a named room that the reader cut (P681).
 - **Only assumed**: a number held and not shown is a silent gap. W1.378 puts it on the list with its question; a second way, built here by mistake, was taken out. Seen on one known house only.

@@ -56,18 +56,25 @@ def ceiling_totals(model: BimModel, name: str) -> CeilingTotals:
     sides = room_sides(model, name)
     cheeks = [_cheek(model, name, p) for p in known if p.on]
     return CeilingTotals(
-        _total([_part_area(model, roof, p) for p in known if p.kind == "slope"], any(p.kind == "slope" for p in unknown), unknown),
-        _total([_part_area(model, roof, p) for p in known if p.kind == "flat"], any(p.kind == "flat" for p in unknown), unknown),
-        *(_total([getattr(s, what) for s in sides], False, unknown) for what in ("gross", "openings", "net")),
-        _total(cheeks, any(p.on for p in unknown), unknown),
+        *(_total(roof, [_part_area(model, roof, p) for p in known if p.kind == kind], [p for p in unknown if p.kind == kind], read=any(p.kind == kind for p in parts)) for kind in ("slope", "flat")),
+        *(_total(roof, [getattr(s, what) for s in sides], []) for what in ("gross", "openings", "net")),
+        _total(roof, cheeks, [p for p in unknown if p.on]),
         (*((p.id, _bad(p).question) for p in unknown), *dict.fromkeys((s.id, s.net.question) for s in sides if s.net.number is None and s.gross.number is not None)))
 
 
 def ceiling_true_area(model: BimModel, name: str) -> Value:
-    """The whole ceiling: slopes and flats, a dormer's own among them, less the holes in the floor above. Missing where one part is."""
+    """The whole ceiling: slopes and flats, a dormer's own among them, less the holes in the floor above. Missing where one part is, and while
+    the ceiling is not closed."""
+    if not model.roofs[name].closed:
+        return Value(None, Basis.MISSING)
     roof, parts = _closed(model, name)
     each = [_bad(p) or _part_area(model, roof, p) for p in pl.surfaces(parts)]
     return _sum(each) if each else Value(None, Basis.MISSING, roof.closed_with)
+
+
+def why_missing(model: BimModel, name: str) -> str:
+    """Why `ceiling_true_area` has no number, for a list of what is left out."""
+    return "a part of its ceiling has no height" if model.roofs[name].closed else "its sloping ceiling is not closed"
 
 
 def room_sides(model: BimModel, name: str) -> tuple[SideArea, ...]:
@@ -180,12 +187,13 @@ def _bad(p: RoofPart) -> Value | None:
     return next((v for v in pl.rests_on(p) if v.number is None), None)
 
 
-def _total(values: list[Value], lost: bool, unknown: list[RoofPart]) -> Value:
-    """The sum of what is known; nothing known where something was lost is missing, not nought."""
+def _total(roof: Roof, values: list[Value], unknown: list[RoofPart], read: bool = True) -> Value:
+    """The sum of what is known. Nothing known where something is, or none read of a ceiling closed in doubt, is missing, not nought."""
+    if not read and roof.closed_with:
+        return Value(None, Basis.MISSING, roof.closed_with)
     known = [v for v in values if v.number is not None]
-    if not known and (lost or values):
-        return next((v for v in values if v.number is None), None) or next(b for p in unknown if (b := _bad(p)))
-    return _sum(known)
+    lost = [v for v in values if v.number is None] + [b for p in unknown if (b := _bad(p))]
+    return lost[0] if lost and not known else _value([*_whole(roof), *known], sum(v.number for v in known))
 
 
 def _sum(values: list[Value]) -> Value:
@@ -197,4 +205,4 @@ def _value(inputs: list[Value], number: float | None) -> Value:
     return Value(None if weak is Basis.MISSING else number, weak or Basis.CALCULATED, pl.question_of(inputs, weak) if weak else None)
 
 
-__all__ = ["CeilingTotals", "SideArea", "ceiling_of", "ceiling_totals", "ceiling_true_area", "room_sides"]
+__all__ = ["CeilingTotals", "SideArea", "ceiling_of", "ceiling_totals", "ceiling_true_area", "room_sides", "why_missing"]
