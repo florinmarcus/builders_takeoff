@@ -332,10 +332,10 @@ box was drawn round. **Only the scale step does**: rooms, walls and texts are re
 
 ```mermaid
 flowchart TD
-    box["the box a person drew"] --> p{"do its own lines prove a scale,<br/>or hold drawings of two?"}
-    p -- "a proof" --> use["decided on the box, as ever"]
-    p -- "two scales" --> ask["one question: which id?"]
-    p -- "neither" --> ink["the page's ink in cells of 1 mm,<br/>the sheet's frame left out"]
+    box["the box a person drew"] --> p{"what do its own<br/>lines say?"}
+    p -- "a proof, or witnesses<br/>that disagree" --> use["decided on the box, as ever"]
+    p -- "drawings of<br/>two scales" --> ask["one question: which id?"]
+    p -- "none of these" --> ink["the page's ink in cells of 1 mm,<br/>the sheet's frame left out"]
     ink --> g["groups, by the white round them:<br/>gaps of 2 to 30 mm, each tried"]
     g --> like{"the group most like the box:<br/>do they share over 40%?"}
     like -- no --> use
@@ -353,7 +353,8 @@ flowchart TD
 - **Written down:** `DrawingScale.looked`, and `scale_looked_mm` in a reading's `found.json` and `measured.json`, paper mm.
 
 How often the extent holds the whole drawing (every printed length, 95% of its ink, at most 5% of a neighbour's), with the box drawn 0 to 25 mm too small on each side by chance: 55 of 59 known floor plans, 147 of 165 sections,
-elevations and roofs. Known drawings only. Where it falls short, a title or a loose edge is left out; two elevations and sections took a neighbour in. It takes 0.8 s at most, and only where the box proves nothing.
+elevations and roofs. Known drawings only. Where it falls short, a title or a loose edge is left out; two elevations and sections took a neighbour in. It takes under 1.2 s, on the densest known sheet 1.9 s
+(2.3 s on its first run), and only where the box proves nothing and nothing in it disagrees.
 
 **Result, 29 Dec 2026**, drawings all known, so it proves no new house: 255 drawings, 0 wrong and none lost; 1,120 boxes moved 5 to 20 mm (the door check left out), 0 wrong where the code before had 3, none lost, 1 more
 right. The four boxes of the blind test that were tried read 1:100; two of them were asked about before. **How it came about:** the first version lost two right plans of the 1,120, and let a neighbour's two lengths in on a drawn case. Both were
