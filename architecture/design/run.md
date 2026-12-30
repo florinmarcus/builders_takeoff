@@ -80,11 +80,13 @@ flowchart LR
 | `time` | when it was written, with its offset. The program's time, never a person's minutes: those are the clock's |
 | `floor` | the floor's name; empty for the whole job |
 | `step` | "run", "reading" (a whole floor), a step of the reading ("01 find"), a gate, or "draft" |
-| `state` | "started", "done", "failed" or "waiting" (at a gate) |
+| `state` | "started", "done", "failed" or "waiting" (at a gate; a reading with no known scale waits for gate 2) |
 | `at` | where its result stands in the run's folder: a reading, a gate's question, the draft |
-| `why` | why it failed |
+| `why` | why it failed, or waits |
 
-- **The last fact of a floor and a step is the one that holds.** Each start of the command says "run started", and "reading" again for each floor, also one read before; a step of the reading is told only when it is done now.
+- **Only the facts after the last "run started" count**, and among them the last one of a floor and a step. So a gate answered since, or a draft moved to `earlier/`, is not shown as if it still held. Each start tells "reading" again for every floor, also one read before; a step inside a
+  reading is told only by the start that does it.
+- **"Run done" means that this start is over**: it waits at a gate, or there is a draft. A run that was killed says neither "done" nor "failed".
 - A line that is no fact is one cut short when a run was stopped: a reader passes over it.
 - It names a job's floors and files, so it stays outside git with the rest.
 

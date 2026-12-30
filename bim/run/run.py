@@ -83,6 +83,7 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
             status.tell(GATES[got.gate - 1], WAITING, floor, at=folder.relative_to(home).as_posix())
     else:
         status.tell("draft", DONE, at=got.path.relative_to(home).as_posix())
+    status.tell(RUN, DONE)                                    # this start is over: it waits at a gate, or there is a draft
     return got
 
 
@@ -165,6 +166,8 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
     got = steps.read(f, at, lambda step, state, **more: status.tell(step, state, f.name, at=where, **more))
     if got.failed:
         status.tell(READING, FAILED, f.name, at=where, why=got.failed)
+    elif got.scale is None:                                   # nothing was read: gate 2 asks for its scale
+        status.tell(READING, WAITING, f.name, at=where, why=got.how)
     else:
         status.tell(READING, DONE, f.name, at=where)
     return got

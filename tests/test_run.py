@@ -28,7 +28,7 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     assert (look["scale"], look["printed_m"], look["measured_m"]) == (50, 8.6, pytest.approx(8.6, abs=0.01))
     told = [json.loads(x) for x in (job.run / "status.jsonl").read_text().splitlines()]
     steps = [x["step"] for x in told if x["state"] == "done" and x["step"][:2].isdigit()]
-    assert steps[0] == "01 find" and steps[-1].endswith("doors") and steps == sorted(steps) and told[-1]["state"] == "waiting"
+    assert steps[0] == "01 find" and steps[-1].endswith("doors") and steps == sorted(steps) and [x["state"] for x in told[-2:]] == ["waiting", "done"]
     calls = len(job.asked)
     job.yes()
     asked = job.doubts()

@@ -221,10 +221,19 @@ def test_the_status_file_says_floor_step_state_and_the_gate_it_waits_at_and_is_o
     of = {n: [(x["step"], x["state"]) for x in got if x["floor"] == n] for n in (G, F)}
     assert of[G][:4] == [("reading", "started"), ("01 look", "started"), ("01 look", "done"), ("reading", "done")] and of[G][-1] == ("gate 2, scale and outline", "waiting")
     assert of[F][-1] == ("reading", "failed") and any(x.get("why") == "refused twice" for x in got)
-    assert (tmp_path / got[-1]["at"] / "question.json").exists()
+    assert (tmp_path / got[-2]["at"] / "question.json").exists() and (got[-1]["step"], got[-1]["state"]) == ("run", "done")
     job.look()
     job.doubts()
-    assert (tmp_path / "status.jsonl").read_text().startswith(first) and facts(tmp_path)[-1].items() >= {"step": "draft", "state": "done", "at": "draft/draft.txt"}.items()
+    now = facts(tmp_path)
+    assert (tmp_path / "status.jsonl").read_text().startswith(first) and now[-2].items() >= {"step": "draft", "state": "done", "at": "draft/draft.txt"}.items()
+    last = now[max(n for n, x in enumerate(now) if (x["step"], x["state"]) == ("run", "started")):]
+    assert not any(x["state"] == "waiting" for x in last) and {x["floor"] for x in last if x["step"] == "reading"} == {G, F}      # the last start alone tells how all stands
+
+
+def test_a_floor_with_no_known_scale_is_not_told_as_read(tmp_path):
+    job = Job(tmp_path, Fake({G: house()[G]}, scales={G: None}))
+    job.go()
+    assert [(x["state"], x.get("why")) for x in facts(tmp_path) if x["step"] == "reading"] == [("started", None), ("waiting", "as the test says")] * 2
 
 
 def test_a_status_file_that_cannot_be_written_changes_nothing_in_the_draft(tmp_path):
