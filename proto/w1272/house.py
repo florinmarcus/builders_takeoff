@@ -86,16 +86,14 @@ def _ref(x):
 def _eye(x: dict):
     """One thing read by eye: {"kind", its sizes, "sheet", "page", "how"}."""
     source = Source(x["sheet"], x["page"], f"read by eye: {x['how']}")
-    # "basis": the heights step's own word, on what the AI picked by id and code read (ADR 0208); none: somebody read it by eye
-    known = (Source(x["sheet"], x["page"], f"{eye.CODE}: {x['how']}"), Basis(x["basis"])) if x.get("basis") in ("dimensioned", "calculated") else (source,)
     if x["kind"] == "level":
-        return eye.Level(x["number"], *known)
+        return eye.Level(x["number"], source)
     if x["kind"] == "floor to floor":
-        return eye.Rise(x["number"], *known)
+        return eye.Rise(x["number"], source)
     if x["kind"] == "ceiling":
         return eye.Ceiling(tuple(map(_ref, x["rooms"])), x["word"], source)
     if x["kind"] == "height" and x["of"] == "outside walls":  # from the storey's floor line to the eaves or the coping
-        return eye.Top(x["number"], *known)
+        return eye.Top(x["number"], source)
     if x["kind"] == "height":                                 # "of": "ceiling" (of "rooms", or of the whole storey) or "walls"; "how": the printed words
         return eye.Height(x["number"], source, tuple(map(_ref, x.get("rooms", ()))), {"ceiling": False, "walls": True}[x["of"]], printed=tuple(map(_ref, x.get("printed", ()))))
     if x["kind"] == "hole":

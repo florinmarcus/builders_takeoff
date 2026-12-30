@@ -11,7 +11,7 @@ The first try (W1.363, W1.435, neither merged) took the ceiling beside an outsid
 
 - Outside, a wall is measured from the floor line it stands on to the floor line of the storey above; on the top storey to the eaves, or the coping of a flat roof.
 - Inside, a room's walls go up to the room's own ceiling. The two are held apart, and neither is read for the other.
-- No such height known: the highest ceiling beside the wall is taken as "at least", assumed, with one question a storey.
+- No such height known: the ceiling beside each stretch is taken as "at least", assumed, with one question a storey; with no height read there, the lowest of the storey. A stretch under a slope waits.
 - A level or a height picked by id and read by code is used: it comes from the heights step's file, put on the list by code ([ADR 0173](0173-the-heights-step-feeds-the-list-by-code.md)). One read by eye is not, and where the two differ both are said, until Florin says yes ([ADR 0131](0131-heights-read-by-eye-on-any-house.md)).
 
 ## Not chosen

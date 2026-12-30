@@ -12,6 +12,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import held as hd
 from bim.joblist import lines as li
 from bim.joblist import needs
+from bim.joblist import places as pl
 from tests import joblist_house as d
 from tests.test_joblist_answers import read, run
 from tests.test_joblist_doubts import F, G, house, one, outside_wall_refused, random_storey
@@ -116,6 +117,21 @@ def test_no_other_line_moves_on_floors_drawn_at_random(seed):
         assert rest(now) == was and area(now)
 
 
+@pytest.mark.parametrize("seed", range(12))
+def test_at_least_is_the_ceiling_straight_inside_every_centimetre_of_wall(seed):
+    """Worked out another way: walk the outer face in steps of 10 mm and take the ceiling of the room straight inside, the nearest one across an inside wall or at a corner."""
+    rnd = random.Random(seed)
+    a, rooms, _ = random_storey(rnd)
+    tall = {name: round(rnd.uniform(2.2, 4.5), 2) for _, name, *_ in rooms}
+    held, want = one(a, seen=[ceiling(m, name) for name, m in tall.items()]), 0.0
+    for (p, q), inward in ((w["face_a"], n) for w, n in zip((a["walls"][k] for k in "SENW"), ((0, 1), (-1, 0), (0, -1), (1, 0)), strict=True)):
+        n = round(max(abs(q[0] - p[0]), abs(q[1] - p[1])) / 0.01)
+        for k in range(n):
+            x, y = (p[c] + (q[c] - p[c]) * (k + 0.5) / n + inward[c] * 0.35 for c in (0, 1))
+            want += 0.01 * min(((max(x0 - x, x - x1, 0.0) + max(y0 - y, y - y1, 0.0), tall[name]) for _, name, x0, x1, y0, y1, _ in rooms))[1]
+    assert m2(held) == pytest.approx(want, rel=0.002)
+
+
 # ---- how high: one test a row of the table --------------------------------------------------------------------------
 
 def test_a_printed_height_from_floor_line_to_floor_line():
@@ -132,9 +148,35 @@ def test_two_levels_of_one_sheet_and_never_of_two():
 
 
 @pytest.mark.parametrize("high", [1.9, 6.1])
-def test_a_height_that_no_storey_has_is_not_used_and_said(high):
-    held = house(seen_g=[rise(high), ceiling(2.4)], seen_f=[])
-    assert m2(held) == pytest.approx(ROUND * 2.4, abs=0.006) and any("is not used: a storey is" in x.text for x in held.doubts)
+@pytest.mark.parametrize("kind", [rise, top])
+def test_a_height_that_no_storey_has_is_not_used_and_said(kind, high):
+    held = house(seen_g=[rise(high), ceiling(2.4)], seen_f=[]) if kind is rise else one(seen=[top(high), ceiling(2.4)])
+    assert m2(held) == pytest.approx(ROUND * 2.4, abs=0.006) and any("is not used: a" in x.text for x in held.doubts)
+
+
+@pytest.mark.parametrize(("held", "words"), [
+    (lambda: house(seen_g=[rise(2.8), ceiling(3.2)], seen_f=[]), "a ceiling of 3.200 m stands beside walls that go 2.800 m high, to the floor line above"),
+    (lambda: one(seen=[top(2.1), ceiling(2.4)]), "a ceiling of 2.400 m stands beside walls that go 2.100 m high")])
+def test_a_ceiling_higher_than_the_wall_beside_it_is_asked_about(held, words):
+    held = held()
+    asked, = of(held, "outside_differ")
+    assert words in asked.text and asked in area(held).doubts and not area(held).clear
+
+
+def test_a_ceiling_a_little_past_the_storey_above_is_only_a_corner():
+    held = house(u=small_upper(), seen_g=[rise(2.8), ceiling(2.4), ceiling(3.2, "Garage")], seen_f=[])
+    assert not of(held, "outside_differ")
+
+
+@pytest.mark.parametrize("two", [[rise(2.7), rise(2.9)], [top(2.7), top(2.9)]])
+def test_two_heights_for_one_storeys_walls_stop_the_run(two):
+    with pytest.raises(ValueError, match="more than one height"):
+        house(seen_g=two, seen_f=[])
+
+
+def test_two_levels_of_one_sheet_but_two_pages_are_not_subtracted():
+    held = house(seen_g=[level(0.15), ceiling(2.4)], seen_f=[level(3.0, Source("S-1", 4, "a section"))])
+    assert m2(held) == pytest.approx(ROUND * 2.4, abs=0.006)
 
 
 @pytest.mark.parametrize("seen", [[rise(2.9, Basis.BY_EYE)], [level(0.0, basis=Basis.BY_EYE)], [top(2.9, Basis.BY_EYE)]])
@@ -189,20 +231,32 @@ def test_a_storey_above_drawn_elsewhere_on_the_sheet_is_the_same():
     assert m2(here) == m2(far)
 
 
-def test_a_wall_with_no_height_waits_and_is_said_in_metres():
+def test_a_stretch_under_a_slope_waits_and_is_said_in_metres():
+    """Half the inside wall at x = 5.0 to 5.1 goes to each side: 5.05 + 0.3 m of the south and the north wall stand beside flat ceilings, 3.25 m beside the garage's slope."""
     a = d.ground()
     a["rooms"]["R3"]["ceiling"] = "sloping or stepped"
-    held = one(a, seen=[ceiling(2.4, "Kitchen", "Dining Room", "Hall")])
+    held = one(a, seen=[ceiling(2.4, "Kitchen", "Dining Room", "Utility")])
     x = area(held)
-    assert of(held, "outside_wait") and "not in it: 1 wall, 6.60 m, no height is known" in x.how and of(held, "outside_wait")[0] in x.doubts
+    assert m2(held) == pytest.approx((2 * 5.35 + 6.6) * 2.4, abs=0.006) and of(held, "outside_wait")[0] in x.doubts
+    assert "not in it: 2 walls, 6.50 m, a stretch each, no height is known" in x.how and "1 wall, 6.60 m, no height is known" in x.how
 
 
-@pytest.mark.parametrize("no_room", [{"ceiling": "none"}, {"outline_m2": 0.04}])
-def test_a_wall_beside_no_listed_room_goes_by_the_highest_ceiling_of_the_storey(no_room):
+def test_at_least_goes_by_the_ceiling_beside_each_stretch_and_never_by_a_higher_one():
+    """The review: a garage of 2.4 m beside a kitchen of 3.2 m, with no storey over it, was taken 3.2 m high."""
+    held = house(u=small_upper(), seen_g=[rise(3.5), ceiling(3.2, "Kitchen", "Dining Room", "Utility"), ceiling(2.4, "Garage")], seen_f=[])
+    assert m2(held) == pytest.approx(UP * 3.5 + FREE * 2.4, abs=0.006) and "3.200" not in area(held).how
+    high = one(seen=[ceiling(2.4, "Kitchen", "Dining Room", "Utility"), ceiling(5.0, "Garage")])
+    assert m2(high) == pytest.approx((2 * 5.35 + 6.6) * 2.4 + (2 * 3.25 + 6.6) * 5.0, abs=0.006)
+
+
+@pytest.mark.parametrize(("no_room", "half"), [({"ceiling": "none"}, 0.0), ({"outline_m2": 0.04}, 0.0), ({}, 0.05)])
+def test_a_stretch_beside_no_room_with_a_height_goes_by_the_lowest_ceiling_and_says_so(no_room, half):
     a = d.ground()
     a["rooms"]["R3"] |= no_room
-    held = one(a, seen=[ceiling(2.4, "Kitchen", "Utility")])
-    assert m2(held) == pytest.approx(ROUND * 2.4, abs=0.006) and not of(held, "outside_wait")
+    held = one(a, seen=[ceiling(2.4, "Kitchen", "Dining Room"), ceiling(2.2, "Utility")])
+    # at 2.4, the kitchen's: south 5.3 m, north 2.95, west 4.25; and half the wall beside the garage, 0.05 m twice, where that is a room of the list. The rest at 2.2, of it 13.2 m by the garage
+    assert m2(held) == pytest.approx(ROUND * 2.2 + (5.3 + 2.95 + 4.25 + 2 * half) * 0.2, abs=0.006) and not of(held, "outside_wait")
+    assert f"{13.2 - 2 * half:.2f} m x at least 2.200 m high, to the lowest ceiling read on the storey, as none is read beside it" in area(held).how and "to the lowest of the storey" in of(held, "outside_top")[0].text
 
 
 def test_with_no_height_at_all_there_is_no_line_and_no_new_question():
@@ -224,15 +278,41 @@ def test_a_ring_that_does_not_close_goes_along_the_middle_with_its_two_heights()
     held = house(open_ring(), small_upper(), seen_g=[rise(2.8), ceiling(2.4)], seen_f=[])
     x = area(held)
     assert "as they do not all meet" in x.how and of(held, "no_ring")[0] in x.doubts and "at least 2.400 m high" in x.how and " x 2.800 m high" in x.how
+    long = sum(w.length for w in held.model.walls.values() if w.storey == G and w.external)
+    free = sum(sum(s.up_to.along) / 2 for of_ in held.outer.values() for s in of_ if s.up_to.height.number == 2.4)
+    assert x.quantity == pytest.approx(long * 2.8 - free * 0.4, abs=0.006)
 
 
-def test_a_drop_seen_in_the_ceiling_a_wall_is_taken_to_is_in_doubt_here_too():
-    looked = replace(ceiling(2.4, "Garage"), printed=("Garage",))
+def test_a_door_with_only_its_leaf_printed_and_a_loose_tag_are_held_against_the_wall_too():
+    leaf = d.door(1, "E", (8.15, 3.0), hole_h=None, leaf_h=[2.9, "schedule"])
+    tag = {"mark": "X9", "at": [8.15, 3.0], "hole": [1.0, 2.9]}
+    for doors in (d.doors(leaf), d.doors(loose=[tag])):
+        held = one(doors=doors, seen=[ceiling(2.4)])
+        assert "2.900 m, in a wall 2.400 m high" in of(held, "outside_tall")[0].text and m2(held) == pytest.approx((ROUND - 6.6) * 2.4, abs=0.006)
+
+
+@pytest.mark.parametrize(("past", "covered"), [(0.25, True), (0.4, False)])
+def test_a_storey_above_set_back_a_little_still_stands_over_the_wall(past, covered):
+    """Its walls stand `past` m inside the outer face of ours; `places.bare` looks 0.3 m to each side."""
+    box = [[(past, past), (9 - past, past), (9 - past, 7 - past), (past, 7 - past)]]
+    gaps = pl.bare(((0.0, 0.0), (9.0, 0.0)), [box], 0.45)
+    assert gaps == ([] if covered else [(0.0, 9.0)])
+
+
+@pytest.mark.parametrize(("sliver", "gaps"), [(0.3, 0), (0.1, 1)])
+def test_a_stretch_no_longer_than_the_wall_is_thick_is_a_corners(sliver, gaps):
+    assert len(pl.bare(((0.0, 0.0), (9.0, 0.0)), [[[(0.2, -1), (9.5, -1), (9.5, 7), (0.2, 7)]]], sliver)) == gaps
+
+
+def test_a_drop_seen_in_one_room_is_said_on_the_outside_walls_and_on_no_other_room():
+    """The review: the garage's drop once stood on the utility's walls, as both stand along the north wall."""
     a = d.ground()
     a["rooms"]["R3"]["ceiling"] = "sloping or stepped"
-    least, line = (one(a, seen=[looked, ceiling(2.4, "Kitchen", "Utility"), *more]) for more in ([], [top(3.0)]))
-    drop, = of(least, "drop")
-    assert drop in area(least).doubts and "drop" not in {x.kind for x in area(line).doubts}
+    seen = [replace(ceiling(2.4, "Garage"), printed=("Garage",)), ceiling(2.4, "Kitchen", "Utility")]
+    held, flat = one(a, seen=seen), one(seen=seen)
+    utility, same = (next(x for x in li.lines(y) if x.item == li.ROOM_WALLS and x.what == "Utility") for y in (held, flat))
+    assert (utility.basis, utility.how, {x.kind for x in utility.doubts}) == (same.basis, same.how, {x.kind for x in same.doubts}) and of(held, "drop")
+    assert "A drop or a slope is seen in one of those ceilings" in of(held, "outside_top")[0].text and m2(held) == pytest.approx(ROUND * 2.4, abs=0.006)
 
 
 def test_a_wall_that_is_not_held_is_in_doubt_on_this_line_too():
@@ -255,10 +335,9 @@ def test_a_door_an_answer_takes_out_no_longer_makes_its_wall_wait():
     assert m2(held) == pytest.approx(ROUND * 2.4 - 6.6 * 2.4, abs=0.006) and m2(out) == pytest.approx(ROUND * 2.4, abs=0.006) and not of(out, "outside_tall")
 
 
-def test_the_house_file_says_which_levels_code_read():
+def test_what_is_typed_by_hand_in_the_house_file_is_read_by_eye_whatever_it_says():
     pytest.importorskip("pymupdf")
     from proto.w1272 import house as command
-    item = {"kind": "floor to floor", "number": 2.9, "sheet": "S-1", "page": 3, "how": "FFL to FFL"}
-    code, person, other = (command._eye({**item, **more}) for more in ({"basis": "dimensioned"}, {}, {"basis": "assumed"}))
-    assert [eye.printed(x) for x in (code, person, other)] == [True, False, False] and code.basis is Basis.DIMENSIONED
-    assert [str(x.source).count("read by eye") for x in (code, person, other)] == [0, 1, 1]
+    item = {"number": 2.9, "sheet": "S-1", "page": 3, "how": "FFL to FFL", "basis": "dimensioned"}
+    got = [command._eye({**item, **x}) for x in ({"kind": "floor to floor"}, {"kind": "level"}, {"kind": "height", "of": "outside walls"})]
+    assert [type(x) for x in got] == [eye.Rise, eye.Level, eye.Top] and not any(map(eye.printed, got))

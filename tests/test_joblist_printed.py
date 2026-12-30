@@ -273,6 +273,20 @@ def test_two_levels_off_the_steps_file_make_a_height_and_two_that_agree_say_noth
         assert areas(held, (li.OUTSIDE_AREA,)) == {(li.OUTSIDE_AREA, "all"): pytest.approx(ROUND * 2.7)} and said(held) == []
 
 
+def test_the_steps_height_and_its_own_two_levels_that_differ_are_asked_about():
+    held = two(file((G, PLACES[G], {"floor": h(0.0), "floor_to_floor": h(2.7)}), (F, PLACES[F], {"floor": h(3.0)})))
+    x = next(x for x in li.lines(held) if (x.storey, x.item) == (G, li.OUTSIDE_AREA))
+    assert x.quantity == pytest.approx(ROUND * 2.7) and any("gives 2.700 m" in q and "3.000 m apart" in q for q in x.questions)
+
+
+@pytest.mark.parametrize("change", [lambda x: x.pop("storeys"), lambda x: x["storeys"][0].pop("levels")])
+def test_a_file_the_step_did_not_write_stops_the_run_in_words(change):
+    got = ground(rest=h(2.4))
+    change(got)
+    with pytest.raises(ValueError, match="not what the step writes"):
+        pr.storeys(got, [G])
+
+
 def test_both_said_is_never_asked():
     assert {KINDS[k].who for k in ("two_heights", "two_levels")} == {US}
 

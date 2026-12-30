@@ -486,7 +486,7 @@ def test_a_printed_height_stands_against_a_bulkhead_seen_and_one_question_says_b
     held = one(dropped("Garage"), DOOR, [looked(2.4, "Garage"), high(2.4, "Kitchen", "Utility")])
     assert areas(held) == areas(one(doors=DOOR, seen=[high(2.4)]))
     room, asked = held.ids[G, "R3"], whole(held, "drop")
-    assert [x.text for x in asked] == [text("drop", "2.400")] and "2.400 m" in asked[0].text and set(asked[0].about) == {room, *(held.ids[G, w] for w in "PSEN")}
+    assert [x.text for x in asked] == [text("drop", "2.400")] and "2.400 m" in asked[0].text and set(asked[0].about) == {room, held.ids[G, "P"]}
     assert not whole(held, "slopes") and room not in [i for x in whole(held, "ceiling") for i in x.about]
     r = held.model.rooms[room]
     assert (r.height.number, r.height.basis, r.ceiling, r.ceiling_told.basis) == (2.4, Basis.ASSUMED, "flat", Basis.ASSUMED) and held.model.questions[r.height.question].cause == asked[0].text

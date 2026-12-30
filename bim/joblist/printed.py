@@ -42,6 +42,8 @@ class Joined:
 
 def storeys(file: Mapping, names: Sequence[str]) -> dict[str, Storey]:
     """The step's file by the list's own storeys. A file that the step cannot have written is an error."""
+    if lacks := next((k for x in file.get("storeys", ({},)) for k in ("name", "by_eye", "ceilings", "levels") if k not in x), None):
+        raise ValueError(f"the heights step's file has no {'storeys' if 'storeys' not in file else repr(lacks) + ' for a storey'}: it is not what the step writes. Run the step again")
     ours, theirs = {_plain(n): n for n in names}, {_plain(x["name"]): x for x in file["storeys"]}
     if len(ours) < len(names) or len(theirs) < len(file["storeys"]):
         raise ValueError("two storeys go by one name, so no height can be put on either")

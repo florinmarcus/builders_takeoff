@@ -34,7 +34,7 @@ from bim.joblist.doubts import (
     WINDOW,
     Doubt,
 )
-from bim.joblist.held import AT_LEAST, FLAT, SCRAP_M2, Held, is_listed
+from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
@@ -400,7 +400,7 @@ def _walls(h: Held, st: str) -> list[Line]:
 
 def outside_area(h: Held, st: str, only: Sequence[str] = ()) -> tuple[tuple[qty.OutsideWall, ...], qty.Covered]:
     """The outside walls of a storey, or some of them, openings left in, each to where it stops outside (`Held.outer`), never by the height the rooms beside it have."""
-    return qty.outside_area(h.model, st, {i: x.up_to for i, x in h.outer.items()}, only)
+    return qty.outside_area(h.model, st, {i: tuple(x.up_to for x in of) for i, of in h.outer.items()}, only)
 
 
 def _outside(h: Held, st: str) -> list[Line]:
@@ -410,20 +410,25 @@ def _outside(h: Held, st: str) -> list[Line]:
         return []
     long = {x.id: x.length.number or m.walls[x.id].length for x in walls}
     high: dict[tuple[float, str], float] = {}                 # metres of wall, by height and where that is from
-    for x in (x for x in walls if x.id in got.covered):
-        of = h.outer[x.id]
-        for metres, v, says in ((long[x.id] - x.bare, of.up_to.height, of.says), *([(x.bare, of.up_to.lower, of.lower_says)] if x.bare else [])):
-            high[v.number, says] = high.get((v.number, says), 0.0) + metres
-    why: dict[str, list[float]] = {}
-    for x in got.left_out:
-        why.setdefault("a door or a window in it is taller than the height read" if x.id in h.too_tall else x.why.partition(":")[0], []).append(long[x.id])
+    why: dict[str, list[float]] = {}                          # metres of wall not in it, a wall each
+    sources = []
+    for x in walls:
+        if x.id not in got.covered:
+            why.setdefault("a door or a window in it is taller than the height read" if x.id in h.too_tall else "a gable" if m.walls[x.id].spans == "gable" else "no height is known", []).append(long[x.id])
+            continue
+        for metres, of in zip(x.along, h.outer[x.id], strict=True):
+            if of.up_to.height.number is None:
+                why.setdefault("a stretch each, no height is known", []).append(metres)
+            elif metres > 0:
+                high[of.up_to.height.number, of.says] = high.get((of.up_to.height.number, of.says), 0.0) + metres
+                sources += of.sources
     how = (("each wall on its outer face, corner to corner: " if m.is_closed(st) else "each outside wall read, along its middle, added up, as they do not all meet: ")
-           + " and ".join(f"{metres:.2f} m x {'at least ' if says == AT_LEAST else ''}{tall:.3f} m high, {says}" for (tall, says), metres in sorted(high.items(), key=lambda y: -y[1]))
+           + " and ".join(f"{metres:.2f} m x {'at least ' if 'as at least' in says else ''}{tall:.3f} m high, {says}" for (tall, says), metres in sorted(high.items(), key=lambda y: -y[1]))
            + "; no gable above that height is in it" + "".join(f"; not in it: {len(of)} wall{'s' * (len(of) > 1)}, {sum(of):.2f} m, {said}" for said, of in why.items()) + "; openings not taken off")
     basis = got.total.basis
     if basis is Basis.CALCULATED or basis is Basis.ASSUMED and Basis.ASSUMED not in {m.walls[x.id].basis for x in walls}:         # never clear: no fresh house has tried the levels; nor by an answer, where only its height was taken
         basis = Basis.BY_EYE
-    return [Line(st, OUTSIDE_AREA, "all", got.total.number, "m2", basis, got.covered, _once((*(m.walls[i].source for i in got.covered), *(s for i in got.covered for s in h.outer[i].sources))), how)]
+    return [Line(st, OUTSIDE_AREA, "all", got.total.number, "m2", basis, got.covered, _once((*(m.walls[i].source for i in got.covered), *sources)), how)]
 
 
 def _once(x: Iterable) -> tuple:

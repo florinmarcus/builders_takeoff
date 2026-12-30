@@ -294,10 +294,11 @@ flowchart TD
     a -- "no, or it is<br/>the top storey" --> e{"eaves or coping<br/>printed?"}
     e -- yes --> top["floor line to there"]
     a -- "their places on each<br/>other are not known" --> c
-    f -- no --> c{"a flat ceiling height<br/>beside the wall?"}
+    f -- no --> c{"a flat ceiling height<br/>beside this stretch?"}
     e -- no --> c
-    c -- yes --> least["the highest one, as 'at least':<br/>assumed, one question a storey"]
-    c -- no --> none["this wall waits; no wall<br/>left: no line"]
+    c -- yes --> least["that one, as 'at least':<br/>assumed, one question a storey"]
+    c -- "no: a slope" --> none["this stretch waits; nothing<br/>left: no line"]
+    c -- "no height read there" --> low["the lowest flat ceiling of<br/>the storey, as 'at least'"] --> area
     ff --> area["length x height, stretch by stretch"]
     top --> area
     least --> area
@@ -315,8 +316,9 @@ flowchart TD
 | two floor levels, `by_eye.Level` | the same file, on one sheet and page; of two sheets they are never subtracted | the same; and, as before, the validator's storeys and the tallest a door may be | the rooms |
 | eaves or coping, `by_eye.Top` | printed; no step reads one yet (P350) | the outside walls, or stretches, with no storey over them | the walls a storey stands over; the rooms |
 | any of the last three, read by eye | by eye | nobody here, until Florin says yes: the question says one is there | the outside area |
-| under 2.0 or over 6.0 m from floor to floor | | nobody; said | the outside area |
-| none of them known | | the outside walls, to the highest flat ceiling beside them, as "at least"; with no such room beside a wall, the highest of the storey | |
+| under 2.0 or over 6.0 m, from floor to floor or to the eaves | | nobody; said | the outside area |
+| none of them known | | the outside walls, to the flat ceiling beside each stretch, as "at least"; with no height read there, the lowest of the storey, and the line says so; under a slope, that stretch waits | |
+| two that do not fit: a ceiling higher than the wall beside it; the step's height and its own two levels | | the wall as said above; one question names both (`outside_differ`) | |
 | an opening taller than its wall's height | the schedule or the look | that wall alone waits, and one question names it; the opening keeps its size | |
 
 - **Where it is held:** `Held.outer`, beside the BIM model: that holds one height a wall, and the rooms read it (P1210). So no other line can move.

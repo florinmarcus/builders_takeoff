@@ -225,38 +225,41 @@ def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
 
 @dataclass(frozen=True)
 class UpTo:
-    """How high an outside wall goes on the outside, metres from the floor line it stands on: the caller's to give, never the wall's own height in the BIM model, which the rooms read.
-    A stretch of it, so long on face a and on face b, may stop at another height, `lower`."""
+    """One stretch of an outside wall: how long on face a and on face b, and how high it goes on the outside, metres from the floor line it stands on. No number: not known.
+    The caller's to give, never the wall's own height in the BIM model, which the rooms read."""
+    along: tuple[float, float]
     height: Value
-    bare: tuple[float, float] = (0.0, 0.0)
-    lower: Value | None = None
 
 
 @dataclass(frozen=True)
 class OutsideWall:
-    """One outside wall, its openings left in: how long, of that how much stops at the other height, and its area, missing where its height or length is."""
+    """One outside wall, its openings left in: how long, how long each of its stretches is, in the order given, and the area of those with a height; missing where none has one."""
     id: str
     length: Value
-    bare: float
+    along: tuple[float, ...]
     area: Value
 
 
-def outside_area(model: BimModel, storey: str, up_to: Mapping[str, UpTo], only: Iterable[str] = ()) -> tuple[tuple[OutsideWall, ...], Covered]:
-    """The outside walls x how high each goes outside: on the outer face where the ring closes; else, or for `only` some of them, each along its middle. What has no height, and a gable, is left out by name."""
+def outside_area(model: BimModel, storey: str, up_to: Mapping[str, Sequence[UpTo]], only: Iterable[str] = ()) -> tuple[tuple[OutsideWall, ...], Covered]:
+    """The outside walls x how high each goes outside, stretch by stretch: on the outer face where the ring closes; else, or for `only` some of them, each along its middle.
+    What has no height, all of a wall or a stretch, is left out by name; so is a gable."""
     walls, only, out, each = model.walls, tuple(only), [], []
     if model.is_closed(storey) and not only:
         long = [(y.id, y.length, 0 if y.face == walls[y.id].face_a else 1) for y in outer_wall_areas(model, storey).walls]
     else:
         long = [(w.id, _of(_faces(w), lambda w=w: w.length), None) for w in walls.values() if w.storey == storey and w.external and (not only or w.id in only)]
     for wid, length, side in long:
-        x, why = up_to.get(wid), "no height is known"
-        bare = 0.0 if x is None or x.lower is None else min(sum(x.bare) / 2 if side is None else x.bare[side], length.number or 0.0)
-        if walls[wid].spans == "gable" or x is None:
-            area, why = Value(None, Basis.MISSING), "a gable: no rectangle" if walls[wid].spans == "gable" else why
-        else:
-            area = _of([length, x.height, *([x.lower] if bare else [])], lambda length=length, x=x, bare=bare: (length.number - bare) * x.height.number + (bare * x.lower.number if bare else 0.0))
-        out.append(OutsideWall(wid, length, bare, area))
+        of = () if walls[wid].spans == "gable" else tuple(up_to.get(wid, ()))
+        along = [sum(x.along) / 2 if side is None else x.along[side] for x in of]
+        if of and length.number is not None:                  # the small return at a thinner neighbour goes with the longest stretch
+            along[along.index(max(along))] += length.number - sum(along)
+        known = [(n, x.height) for n, x in zip(along, of, strict=True) if x.height.number is not None and n > 0]
+        why = "a gable: no rectangle" if walls[wid].spans == "gable" else "no height is known"
+        area = _of([length, *(v for _, v in known)], lambda known=known: sum(n * v.number for n, v in known)) if known else Value(None, Basis.MISSING)
+        out.append(OutsideWall(wid, length, tuple(along), area))
         each.append((wid, area, why))
+        if known and any(x.height.number is None and n > 0 for n, x in zip(along, of, strict=True)):
+            each.append((wid, Value(None, Basis.MISSING), f"{why} for a stretch of it"))
     return tuple(out), _cover(each)
 
 

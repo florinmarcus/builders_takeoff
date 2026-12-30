@@ -182,8 +182,15 @@ def test_the_outside_area_takes_the_height_it_is_given_and_names_a_gable(only):
     """W1.440: never the wall's own height, 2.7 or 5.4 m here. On the outer face 10, 8, 10, 8 m; `only` some walls: along the middle, 9.7 and 7.7 m."""
     walls = ring(BOX)
     walls[1] = wall(BOX[1], BOX[2], height=dim(5.4), spans="gable")
-    up = qty.UpTo(dim(3.0))
-    got, area = qty.outside_area(model_of(*walls), "00", {"W1": up, "W2": up, "W3": qty.UpTo(dim(3.0), (2.0, 2.0), dim(2.5))}, only)
+    up = (qty.UpTo((10.0, 9.4), dim(3.0)),)
+    unknown = (qty.UpTo((8.0, 7.4), dim(3.0)), qty.UpTo((2.0, 2.0), dim(2.5)), qty.UpTo((0.0, 0.0), Value(None, Basis.MISSING)))
+    got, area = qty.outside_area(model_of(*walls), "00", {"W1": up, "W2": up, "W3": unknown}, only)
     long = 9.7 if only else 10
     assert area.total == Value(pytest.approx(2 * long * 3.0 - 2.0 * 0.5), Basis.CALCULATED) and area.covered == ("W1", "W3")
     assert [(x.id, x.why) for x in area.left_out] == [("W2", "a gable: no rectangle"), *([] if only else [("W4", "no height is known")])] and len(got) == (3 if only else 4)
+
+
+def test_a_stretch_with_no_height_is_left_out_by_name_and_the_rest_counts():
+    up = (qty.UpTo((7.0, 6.4), dim(3.0)), qty.UpTo((3.0, 3.0), Value(None, Basis.MISSING)))
+    area = qty.outside_area(model_of(*ring(BOX)), "00", {"W1": up})[1]
+    assert area.total.number == pytest.approx(21.0) and ("W1", "no height is known for a stretch of it") in [(x.id, x.why) for x in area.left_out] and not area.is_whole
