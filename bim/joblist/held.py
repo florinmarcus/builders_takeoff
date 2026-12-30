@@ -726,7 +726,7 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
                 taken.append(hole)
         found.append((s, about, why))
     for x in sr.groups(found):
-        off, kept = sr.said_of(x, listed)
+        off, kept = sr.said_of(x, own)
         if off:
             asked = h.note(st, "stair_more" if kept else "stair_off", off, *([kept] if kept else []), about=x.rooms)
             for s in x.off:

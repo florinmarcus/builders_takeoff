@@ -111,9 +111,9 @@ def groups(stairs: Iterable[tuple[Seen, tuple[str, ...], str]]) -> list[Group]:
     return out
 
 
-def said_of(x: Group, rooms: Mapping[str, list[list[Pt]]]) -> tuple[str, str]:
-    """What is off, and what is not and why: every area by its size. `rooms`: the listed ones; a part in a space of its own is in no floor, so it is not said to come off (W1.452)."""
-    return " and ".join(f"{sum(g.shared_area([list(s.outline)], shape) for shape in rooms.values()):.2f}" for s in x.off), "; ".join(f"{f'{s.area:.2f} m2' if s.measured else 'a stair of no known size'}, as {why.rstrip('.')}" for s, why in x.kept)
+def said_of(x: Group, own: Sequence[list[list[Pt]]]) -> tuple[str, str]:
+    """What is off, and what is not and why: every area by its size. `own`: the spaces with no floor, a stair's own; what lies there was in no floor, so it is not said to come off (W1.452)."""
+    return " and ".join(f"{s.area - sum(g.shared_area([list(s.outline)], shape) for shape in own):.2f}" for s in x.off), "; ".join(f"{f'{s.area:.2f} m2' if s.measured else 'a stair of no known size'}, as {why.rstrip('.')}" for s, why in x.kept)
 
 
 def rooms_of(s: Seen, rooms: Mapping[str, list[list[Pt]]]) -> tuple[str, ...]:

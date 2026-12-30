@@ -329,7 +329,7 @@ def test_a_stair_in_a_space_of_its_own_that_spills_a_little_into_the_hall_asks_n
     half = house((Seen(box(4.0, 0, 2.0, 3.0), True, True),), upper=u)                  # 1.0 x 3.0 m of it on the landing
     assert floor(half).quantity == pytest.approx(27.0) and kinds(half).count("stair_off") == 1
     said, = (q.text for q in half.doubts if q.kind == "stair_off")
-    assert ": 3.00 m2" in said and "6.00" not in said                                  # what is off the floor, not the whole stair (W1.452)
+    assert ": 3.30 m2" in said                                                         # 0.3 of it in the wall between; not the 2.7 in its own space, which is in no floor (W1.452)
 
 
 def test_the_same_stair_in_a_space_of_its_own_or_inside_the_landing_leaves_the_same_floor():
