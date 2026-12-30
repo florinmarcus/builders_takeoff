@@ -3,6 +3,7 @@ or table drawn here in metres or paper mm; no firm's sheet. Design: architecture
 from __future__ import annotations
 
 import math
+import random
 
 import pytest
 
@@ -1774,3 +1775,26 @@ def test_every_page_of_a_schedule_file_is_read(tmp_path):
     doc.save(tmp_path / "a.pdf")
     rows = read_pages((s.words, s.rules) for s in read_door_sheets(tmp_path / "a.pdf"))
     assert {m: r.leaves[0][0] for m, r in rows.items()} == {"D1": 0.79, "D2": 0.74, "D3": 0.69}
+
+
+# ---- the same curves, sooner (W1.387) ----------------------------------------------------------------------------------------------------------
+
+def test_the_look_up_by_place_finds_every_piece_on_a_circle():
+    from bim.reader.job.doors import NEAR_M, ROUND_M, _by_place, _on_circle
+    rnd = random.Random(387)
+    for _ in range(60):
+        c, r = (rnd.uniform(-3, 3), rnd.uniform(-3, 3)), rnd.uniform(0.35, 1.4)
+        if rnd.random() < 0.3:
+            c = (round(c[0] / NEAR_M) * NEAR_M, round(c[1] / NEAR_M) * NEAR_M)                 # on the squares' own corners
+        def at(off, c=c, r=r):
+            t = rnd.choice([rnd.uniform(0, math.tau), rnd.randrange(8) * math.pi / 4])
+            return tuple((c[0] + (r + off) * math.cos(t + d), c[1] + (r + off) * math.sin(t + d)) for d in (0, 0.1))
+        pieces = [at(rnd.choice([0, ROUND_M * 0.999, -ROUND_M * 0.999, ROUND_M * 1.001, rnd.uniform(-0.2, 0.2)])) for _ in range(200)]
+        every = [s for s in pieces if all(abs(math.dist(p, c) - r) <= ROUND_M for p in s)]
+        assert every and sorted(_on_circle(_by_place(pieces), c, r)) == sorted(every)
+
+
+def test_a_dash_of_a_found_curve_is_still_no_second_one_where_the_curve_is_drawn_in_long_pieces():
+    small = arc((2.03, 0.1), 0.36, 0, 180, 6)                                                 # each piece cuts well inside its circle
+    assert len(swings(small)) == 1
+    assert len(swings(small + arc((2.03, 0.1), 0.36, 0, 180, 6))) == len(swings(small))
