@@ -209,6 +209,19 @@ def test_a_hole_in_one_room_does_not_silence_the_stair_in_the_next(monkeypatch, 
     assert floor(held).quantity == pytest.approx(28.5) and floor(held, what="Bathroom").quantity == pytest.approx(17.4) and q in floor(held, what="Bathroom").doubts
 
 
+NO_STAIR = Seen(box(5.0, 0, 0.9, 2.0), False, False)                                   # treads in the bathroom that the AI says are no stair
+
+
+@pytest.mark.parametrize(("stairs", "upper", "rooms"), [
+    ((NO_STAIR,), None, [("Bathroom",), ("Landing",)]),                                # so the storey's stair is still somewhere: its landing is asked about, as with none found
+    ((NO_STAIR, Seen(box(5.2, 0, 0.9, 2.0), True, False)), None, [("Bathroom",)]),     # a stair there too, not sure: it is in there
+    ((NO_STAIR,), (5.4, 1.0), [("Bathroom",)])])                                       # its word is printed there
+def test_what_is_no_stair_does_not_say_where_the_stair_is(stairs, upper, rooms):
+    """W1.452: the landing was counted as all floor, with nobody asked."""
+    held = house(stairs, upper=printed(*upper) if upper else None)
+    assert sorted(held.model.rooms[i].names for x in held.doubts if x.storey == F and x.kind == "stair_in" for i in x.about) == rooms
+
+
 def test_a_refused_opening_leaves_no_question_that_says_it_is_off():
     held = house((Seen(box(-1.0, 0, 1.9, 3.0), True, True),))
     assert not any("aken off this floor" in x.cause for x in held.model.questions.values())

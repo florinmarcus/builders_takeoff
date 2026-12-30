@@ -113,6 +113,7 @@ class Held:
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
     stair_parts: list[tuple[str, str]] = field(default_factory=list)                 # (storey, room held) a stair ran into when a wall was taken out, not asked about yet
     stair_told: set[str] = field(default_factory=set)         # the rooms held whose stair `_stairs` took off or asked about
+    stair_not: set[str] = field(default_factory=set)          # those where all it found is, the AI says, no stair: asked about, and no sign of where the storey's stair is (W1.452)
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
         """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
@@ -624,6 +625,8 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     for t, p in texts:
         room = next((x for x in rooms if g.point_in(p, x.points)), None)
         kind = _hole_word(t)
+        if kind == "stair_in" and room:
+            h.stair_not.discard(room.id)                      # its word says so
         if kind is None and not (room and not room.names):
             words.setdefault(t, []).append(room.id if room else None)
         elif kind and room is None:
@@ -639,7 +642,7 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     is_ = {h.ids.get((st, y)): x["is"] for y, x in r.answers["rooms"].items()}
     if stacked and not any(is_.get(x.id) == "stair" and x.ceiling == "none" and x.outline_area >= SCRAP_M2 for x in rooms):
         known, listed = h.stair_told | {i for d in h.doubts if d.kind == "stair_in" and d.storey == st for i in d.about}, [x for x in rooms if is_listed(x)]
-        where = [x.id for x in listed if x.id in known or is_.get(x.id) == "stair" or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
+        where = [x.id for x in listed if x.id in known - h.stair_not or is_.get(x.id) == "stair" or any(WORDS[1][0].search(n) for n in x.names)] or [x.id for x in listed if is_.get(x.id) == "corridor" or any(HALL.search(n) for n in x.names)]
         if listed and not where:
             h.note(st, "no_stair")
             h.open_up.append((st, None, None))
@@ -701,11 +704,12 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
     here = [x for x in m.rooms.values() if x.storey == st]
     listed, own = {x.id: x.points for x in here if is_listed(x)}, [x.points for x in here if x.ceiling == "none"]
     taken: list[HoleIn] = [x for x in m.holes.values() if x.storey == st]
-    found = []
+    found, stood = [], set()                                  # `stood`: the rooms a real stair stands in
     for s in sorted((sr.where_it_starts(s, low is None, top) for s in r.stairs or ()), key=lambda s: (not s.sure, -s.area)):          # the sure and large first, so that a part of one is not taken in its place
         about = sr.rooms_of(s, listed)
         if not about or sr.in_its_own(s, listed, own):
             continue
+        (stood if s.is_stair else h.stair_not).update(about)
         over = [(x, n) for x in taken if (n := g.shared_area([list(s.outline)], [list(x.outline)])) >= OVERLAP_M2 - rules.EPS]
         if same := [x for x, n in over if (x.basis is Basis.BY_EYE or x.source.how == sr.DRAWN) and n >= sr.SAME * s.area]:
             off = {i for x in same for i in sr.rooms_of(sr.Seen(x.outline, True, True), listed)}
@@ -730,6 +734,7 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
             h.note(st, "stair_in", about=x.rooms, said=f"This area may hold a stair, and we did not take it off, so the area may be too big: {kept}.")
         h.stair_told.update(x.rooms)
         h.open_up.extend((st, i, None) for i in x.rooms)
+    h.stair_not -= stood | {i for x, i in h.stair_parts if x == st}
     for i in (i for x, i in h.stair_parts if x == st and i not in h.stair_told):
         h.note(st, "stair_in", about=(i,))
 

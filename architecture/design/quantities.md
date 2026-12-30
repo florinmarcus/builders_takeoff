@@ -179,12 +179,14 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    no["no stair held<br/>on this storey"] --> w{"a room whose label or<br/>printed words say stair?"}
+    no["no stair held<br/>on this storey"] --> w{"a room whose label or<br/>printed words say stair, or one<br/>the stairs step found a stair in?"}
     w -- yes --> r["that room, its total,<br/>and the ceiling under it"]
     w -- no --> c{"a corridor, hall or landing,<br/>by label or printed name?"}
     c -- yes --> h["each of them, but for one with<br/>its hole known; the same"]
     c -- no --> t["the storey's totals alone, and<br/>the ceiling total under them"]
 ```
+
+Treads that the AI says are no stair are asked about in their own room, and do not say where the storey's stair is: the hall or landing is asked about too (W1.452, `Held.stair_not`).
 
 **Known limits.** A stair in a living room with no word: that room's own line is too big by the stair and says nothing. The doubt stands on a corridor, hall or landing if there is one, else only on
 the totals. A note about a stair, or the name of a cupboard under one, printed in another room than the stair: the doubt stands there, not on the hall. Treads and arrows are not looked at.
