@@ -52,11 +52,19 @@ def test_another_name_input_drawing_or_code_is_another_piece(tmp_path, plan, mon
     assert kept()("a", lambda: "new code", 1.0, 50) == "new code"
 
 
-def test_any_change_in_the_readers_code_counts(tmp_path, monkeypatch):
+def test_any_change_in_the_readers_code_or_settings_counts(tmp_path, monkeypatch):
     for part in k.CODE:
         (tmp_path / part).mkdir(parents=True, exist_ok=True)
         (tmp_path / part / "x.py").write_text("a = 1")
+    (tmp_path / "bim" / "reader").mkdir()
+    (tmp_path / "bim" / "reader" / "tolerances.json").write_text("{}")
     monkeypatch.setattr(k, "ROOT", tmp_path)
+    before = k._code()
+    (tmp_path / "bim" / "__pycache__").mkdir()
+    (tmp_path / "bim" / "__pycache__" / "x.pyc").write_bytes(b"python's own")
+    assert k._code() == before
+    (tmp_path / "bim" / "reader" / "tolerances.json").write_text('{"white": 0.9}')
+    assert k._code() != before
     before = k._code()
     for part in k.CODE:
         (tmp_path / part / "x.py").write_text("a = 2")

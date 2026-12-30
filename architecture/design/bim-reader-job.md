@@ -509,7 +509,7 @@ flowchart LR
 ```
 
 - **Kept**: the sheet as the doors read it, the grid's step, each strip moved out to its plaster lines, each trace and pier measured, the curved walls, the door curves.
-- **Never an old answer for a new input.** A trace is measured beside the walls held so far, so those are among its inputs: a wall that moved makes it new. Any change in `bim/`, `proto/w1228/` or `proto/w1232/` makes everything new.
+- **Never an old answer for a new input.** A trace is measured beside the walls held so far, so those are among its inputs: a wall that moved makes it new. Any change in `bim/`, `proto/w1228/` or `proto/w1232/`, code or settings, makes everything new.
 - **Never kept**: the BIM model, a room, a question, an AI's word. Those are built anew at every run.
 - It changes the time, not one byte of what comes out. It lies in `kept/` beside the config, outside git with the job's files; a piece not used for two days is deleted, and deleting the folder costs time only.
 
