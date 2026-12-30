@@ -162,4 +162,4 @@ becomes a question.
 | W1.401 | A door drawn with no wall held still counts | developer | done (30 Dec): PR #280 |
 | W1.417 | A room outlives a wall that is not held | developer | done (30 Dec): PR #286 |
 | W1.427 | The BIM model holds a hole in a room's own ceiling (W1.419, step 1); nothing reads one yet | developer | done (30 Dec): PR #287 |
-| W1.439 | The pages after the night of 29 December: how stairs, voids and small places are measured, how amounts are scored, what is done | manager | done (30 Dec) |
+| W1.439 | The pages after the night of 29 December: how stairs, voids and small places are measured, how amounts are scored, what is done ([brief](briefs/W1.439.md)) | manager | done (30 Dec) |

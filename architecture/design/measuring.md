@@ -33,7 +33,7 @@ flowchart TD
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
 | Stair | not measured yet; its space is in no floor. The ceiling over its well [is counted once](#stairs-voids-and-roofs): the rule, not built yet; today the list has no ceiling there | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |
-| Void | no floor; no ceiling in the room under it | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
+| Void | no floor; no ceiling in the room under it, where it is open. The ceiling over it [counts once](#stairs-voids-and-roofs), not built yet | - | 3.2.1, 28 | a void printed in a room and not placed: a question |
 | Hole in a floor | [its outline](bim-model-inside.md#a-hole-in-a-floor) | - | 3.2.1, 28: [by size and place](#holes) | nothing comes off, and a question |
 | Skirting | the sides of the room along walls and boxings | doors and open ways; none on glass screens and open sides | 22 if timber, else 28 | a door of no known width: no line, the room is named |
 | Inside wall, length | along its middle | nothing | 14, 20 | an open end: a question |
@@ -117,12 +117,12 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 <a id="stairs-voids-and-roofs"></a>
 ## Stairs, voids, roofs and small places (rulings of 29 and 30 December)
 
-Ours, where NRM 2 does not say. **Florin** marks what Florin said; the rest the manager settled. A row here is the rule, not a claim that code does it: what each reading holds is on [the page of the reader's pieces](bim-reader-job.md).
+Ours, where NRM 2 does not say ([ADR 0205](../../decisions/0205-how-stairs-voids-and-small-places-are-measured.md)). **Florin** marks what Florin said; the rest the manager settled. A row here is the rule, not a claim that code does it: what each reading holds is on [the page of the reader's pieces](bim-reader-job.md).
 
 | The place | How it is measured |
 |---|---|
 | Staircase (**Florin**) | one staircase for each floor climbed, all its runs and landings together. It is every flight in one well that is climbed without walking through a room; the number of flights stands beside it. Strings and rails belong to it |
-| Lift, void | the lift is a hole of its own in every floor it passes. A void is what its edge closes, less the stair, less the lift. A void takes the floor, not the ceiling |
+| Lift, void | the lift is a hole of its own in every floor it passes. A void is what its edge closes, less the stair, less the lift. A void has no floor. The room under it has no ceiling where it is open; the ceiling over it, at the top of the well, counts: the row on that ceiling, below |
 | Hole of a stair and a void together | judged by its whole size, steps and opening together, against [the limit](#holes) |
 | Ceiling over a stair or a void | a ceiling, counted once, whole, on the storey where the well ends. A room below that is open to the floor above has no ceiling under the opening; the rest of its ceiling is counted |
 | A printed name (**Florin**: a room under a stair keeps its floor) | a space with a room's printed name is a room, if the word says what the space is used for: "lift lobby" and "stair hall" do. "Void", "light well", "lift", "riser" and "open to below" do not. A word we do not know: held, and asked |
