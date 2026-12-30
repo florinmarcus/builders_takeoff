@@ -993,7 +993,7 @@ flowchart TD
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
 - **A printed area that cannot be the space's (W1.337)** is not used as its area: one over **twice** the space (`PRINT_MOST`), since then more than half of what it
   measures lies somewhere else; or one that does not fit its space (5%) and fits all the floor's spaces together. The space is held as measured, assumed, with a question that gives both.
-- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. It is the floor's number, but only as assumed, with a question that says it is larger than the space
+- **A print larger than its space by over 5%, up to twice,** may be right: a false wall may cut the room. The floor's number is still our outline, assumed, with a question that gives both
   ([floor area](bim-model-inside.md#the-quantities)).
 - **The label of a home or a storey** names no room. The homes' areas are added up and compared with all the floor's spaces; more than 5% apart is one question, since a home may have more than one floor.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
