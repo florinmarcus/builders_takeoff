@@ -199,7 +199,7 @@ flowchart TD
 | [design/gates.md](design/gates.md) | every gate: what it checks, and how; for a session one has stopped, and for whoever changes one |
 | [design/golden-set.md](design/golden-set.md) | how the golden set and our calibrated take-offs are built, checked and changed; for the answer-key builder and the manager |
 | [design/quantities.md](design/quantities.md) | the list of a whole job from the BIM model: what each line is, what is read by eye, questions to the estimator and their answers, what is not measured (W1.272) |
-| [design/roof-space.md](design/roof-space.md) | which stretches of outside wall have the roof space behind them; built, its marks not run yet (W1.408) |
+| [design/roof-space.md](design/roof-space.md) | which stretches of outside wall have the roof space behind them; built, its marks met, waiting for Florin (W1.408) |
 | [design/questions.md](design/questions.md) | the questions of that list: who can answer which, the order, what each answer does, what it changed, and what fewer questions would have cost (W1.284) |
 | [design/measuring.md](design/measuring.md) | how we measure: where each thing starts and stops, what comes off, the NRM 2 section, what a room is, where we differ from NRM (W1.311) |
 | [design/draft.md](design/draft.md) | the draft take-off: the list by NRM 2 work section, what is not settled, what is not measured, the workbook (W1.317) |

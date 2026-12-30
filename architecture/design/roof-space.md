@@ -1,6 +1,6 @@
 # What is behind an outside wall: open air, or the roof space (W1.408)
 
-**Status: built (W1.408, W1.414), not used yet: its marks are not run.** The manager read the design and said go (30 Dec 2026). The question it takes over is built: [walls to the roof space](quantities.md#roof-space) (W1.400).
+**Status: built (W1.408, W1.414), all its marks met ([result](../results/outside-and-openings.md#result-of-the-roof-space), 30 Dec 2026). Not on a list for a firm before [Florin says yes](#not-approved).** The question it takes over is built: [walls to the roof space](quantities.md#roof-space) (W1.400).
 
 **Purpose:** on a floor that may stand inside the roof, say of each stretch of outside wall what is on its other side, so that the list counts as outside wall only what meets open air.
 
@@ -81,6 +81,7 @@ Tiles drawn right behind a wall say little: they are drawn behind a low wall at 
 | the same, "roof space" | off both lengths, on the line of their own, read by eye | none; the line is never clear |
 
 **How often the floor below helps, counted on the saved readings:** the product lays none of the four F attics on the floor below (1 to 3 corners agree, it needs 4) and says a wrong place on none of them. It lays P-012's floor, by 7 corners. So on the F attics only the window check stands beside the two looks.
+On P-012 the check against the walls below caught two looks that were wrong together; on F-009's first floor the room below made 4 needless questions (P1035).
 
 Thickness, the number of lines across and dashed lines are **not** used: on the 13 floors counted each one also speaks against real outside walls.
 
@@ -110,7 +111,7 @@ A wall with no `Backing` is as today. So every saved BIM model stays valid, and 
 The one question a floor (W1.400) is asked only where this step did not run. Where it ran, each stretch not said is a question of its own, `wall_behind`, placed by the stretch's name in the saved looks: "open air" settles it; "the roof space" is written down and moves no number yet (P1032).
 A second reading takes the same looks by place, as it does for windows. A part of a wall that no look covers is asked about too.
 
-**Known limits.** Where every wall of a floor is to the roof space it has no outside wall line, and the "not measured" page then says that none was found. Two looks by one AI can be wrong together.
+**Known limits.** **Two looks that agree are one witness, not two: on all 118 stretches of the marks they said the same word, and once both were wrong (P-012). Only the check against the floor below caught it, and that check runs on none of the four F attics (P1034).** Where every wall of a floor is to the roof space it has no outside wall line, and the "not measured" page then says that none was found.
 
 ## Marks and evaluation
 
@@ -124,16 +125,18 @@ Fixed here, before the code. This step alone is run, on saved readings, so the w
 - d) P-012 is the trap: it has real outside walls on most of its sides. All of them stay.
 - **Told apart, no mark:** b) for the floors where the laying checks ran, and for those where they did not. That shows whether these checks matter.
 - **Decision rule:** b) or d) missed: it is not used, and the question of W1.400 stays. Only c) missed: used, for what it is sure of.
+- **Result:** [a) to d) met, both readings](../results/outside-and-openings.md#result-of-the-roof-space): 0.0% sure and wrong, 96% held. By the rule it is used, once Florin has said yes.
 - **Known:** all five. **Fresh:** none here; two attics nobody has looked at before it goes to a firm (P1030).
 
 ## Tests
 
 `tests/test_bim_behind.py` (the rules and the lengths), `tests/test_joblist_behind.py` (from two looks to the list, every way out, each limit), `tests/test_behind_step.py` (the step, no AI). Drawn cases, invented sizes: a wall with a room and then a loft beside it; a floor set back over a wider one; a wall with a window; two looks that differ; a floor that cannot be laid; a loft door; a ring that does not close; a longer wall in the second reading; a reading with no such file. **Not drawn:** a dormer in a long low wall; only the real floors show what the looks say of one.
 
+<a id="not-approved"></a>
 ## Not approved yet: the lengths rest on something read by eye
 
 Only heights read by eye are approved for every house ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)); all else is on trial for the F-007 list ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
-This step moves two lengths on such a reading. So it runs for its marks only, and goes into no firm's list before Florin says yes. With no `behind` in HOUSE.json nothing of it runs.
+This step moves two lengths on such a reading. So it has run for its marks only, and goes into no firm's list before Florin says yes. With no `behind` in HOUSE.json nothing of it runs.
 
 ## Settled by the manager (30 Dec 2026)
 
