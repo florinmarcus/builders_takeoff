@@ -222,6 +222,18 @@ def test_what_is_no_stair_does_not_say_where_the_stair_is(stairs, upper, rooms):
     assert sorted(held.model.rooms[i].names for x in held.doubts if x.storey == F and x.kind == "stair_in" for i in x.about) == rooms
 
 
+@pytest.mark.parametrize(("word", "kind"), [("Void", "void_in"), ("Lift", "lift_in"), (None, "void_in")])
+def test_a_drawn_stair_does_not_answer_for_a_void_whose_word_or_middle_is_on_it(word, kind):
+    """W1.452: the void may reach past the steps, and only the steps are off."""
+    u = printed(0.45, 1.5)
+    if word:
+        u["unsure_texts"][0]["text"] = word
+    else:
+        u["unsure_texts"], u["voids"] = [], [{"space": u["rooms"]["R1"]["region"], "what": "a crossed box", "at": [0.45, 1.5]}]
+    held = house((STRAIGHT,), upper=u)
+    assert floor(held).quantity == pytest.approx(27.3) and {"stair_off", kind} <= {q.kind for q in floor(held).doubts}
+
+
 def test_a_refused_opening_leaves_no_question_that_says_it_is_off():
     held = house((Seen(box(-1.0, 0, 1.9, 3.0), True, True),))
     assert not any("aken off this floor" in x.cause for x in held.model.questions.values())

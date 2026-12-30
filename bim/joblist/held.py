@@ -631,7 +631,8 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
             words.setdefault(t, []).append(room.id if room else None)
         elif kind and room is None:
             h.lost(st, "hole_lost", f'"{t}"')
-        elif kind and is_listed(room) and not (kind == "stair_in" and room.id in h.stair_told) and not any(x.storey == st and g.point_in(p, [list(x.outline)]) for x in m.holes.values()):
+        elif kind and is_listed(room) and not (kind == "stair_in" and room.id in h.stair_told) and not any(
+                x.storey == st and g.point_in(p, [list(x.outline)]) and (kind == "stair_in" or x.source.how != sr.DRAWN) for x in m.holes.values()):       # a void may reach past the steps drawn on it (W1.452)
             h.note(st, kind, about=(room.id,))
         else:
             continue
