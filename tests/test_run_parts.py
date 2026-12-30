@@ -239,6 +239,14 @@ def test_a_floor_with_no_known_scale_is_not_told_as_read(tmp_path):
     assert [(x["state"], x.get("why")) for x in facts(tmp_path) if x["step"] == "reading"][-1] == ("failed", "A person left this floor out at gate 2.")
 
 
+def test_a_floor_left_out_is_told_so_while_another_still_waits(tmp_path):
+    job = Job(tmp_path, Fake({G: house()[G], F: house()[F]}))
+    ground = next(x for x in job.go().folders if "ground" in x.name)
+    job.say(ground, says="leave it out")
+    assert len(job.go().folders) == 1
+    assert {x["floor"]: x["state"] for x in facts(tmp_path) if x["step"] == "reading"} == {G: "failed", F: "done"}
+
+
 def test_with_no_answer_a_floor_nobody_looked_at_is_not_told_as_waiting(tmp_path):
     Job(tmp_path, Fake({G: house()[G], F: house()[F]}, scales={G: None})).go(no_answer=True)
     last = {x["floor"]: x["state"] for x in facts(tmp_path) if x["step"] == "reading"}

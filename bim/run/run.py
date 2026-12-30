@@ -103,12 +103,12 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
         list(pool.map(lambda f: _read(steps, home, f, steps.key(f), status), floors))
     looked = [_floor(steps, home, f, clock, status) for f in floors]
+    for x in looked:
+        if x.storey.reading is None and (no_answer or not x.waits):          # whatever its reading came to, the draft has no number of it
+            status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why)
     if (wait := tuple(x.waits for x in looked if x.waits)) and not no_answer:
         return Stop(2, wait)
     storeys = [x.storey for x in looked]
-    for x in looked:
-        if x.storey.reading is None:                          # whatever its reading came to, the draft has no number of it
-            status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why)
     keys = {x.storey.name: x.key for x in looked}
     done = _doubts(steps, home, storeys, {f.name: f for f in (x.floor for x in looked)}, keys, not_yours, no_answer, clock)
     if isinstance(done, Stop):
