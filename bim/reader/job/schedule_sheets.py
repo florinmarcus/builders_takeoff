@@ -219,7 +219,7 @@ def one_of_each(sheets: Iterable[Sheet]) -> list[Sheet]:
     """Sheets that print the same for the same tags are one: the first, with the others' places."""
     out: dict[frozenset, Sheet] = {}
     for s in sheets:
-        same = frozenset((k, frozenset((x.of, x.width, x.height, x.known) for x in (*r.sizes, *r.aside)), r.doubts, r.status) for k, r in s.rows.items())
+        same = s.title, frozenset((k, frozenset((x.of, x.width, x.height, x.known) for x in (*r.sizes, *r.aside)), r.doubts, r.status) for k, r in s.rows.items())
         old = out.get(same)
         out[same] = s if old is None else replace(old, copies=tuple(x for x in dict.fromkeys((*old.places, *s.places)) if x != (old.file, old.page)))
     return list(out.values())

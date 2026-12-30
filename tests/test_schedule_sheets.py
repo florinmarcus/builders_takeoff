@@ -17,6 +17,7 @@ from bim.reader.job.schedule_sheets import (
     Sheet,
     by_file,
     find,
+    one_of_each,
     other_sizes,
     pick,
     pick_door,
@@ -248,6 +249,13 @@ def test_one_title_alone_or_a_note_that_names_a_schedule_breaks_no_tie():
     assert c.title == "" and sheet("d.pdf", "1110 x 2230", "Interior finishes schedule").title == ""
 
 
+def test_two_sheets_with_the_same_sizes_and_other_titles_are_both_heard():
+    """The outside sheets differ, so no title picks between them, though one prints what the inside doors' sheet prints."""
+    a, b, c = sheet("a.pdf", "1110 x 2130", "Internal door schedule"), sheet("b.pdf", "1110 x 2130", "External door schedule"), sheet("c.pdf", "1110 x 2230", "External door schedule")
+    got = pick("Q01", one_of_each([a, b, c]), (1.1, 1.15), "outside")
+    assert not got.row.sizes and "Which is right?" in got.why
+
+
 def test_a_title_never_wins_over_the_width_drawn():
     a, b = sheet("a.pdf", "1110 x 2130", "Internal door schedule"), sheet("b.pdf", "3060 x 2650", "External door schedule")
     assert pick("Q01", [a, b], (1.1, 1.15), "outside").row.sizes[0].width == 1.11
@@ -373,7 +381,7 @@ def test_the_step_finds_the_schedule_on_the_other_sheet_and_openings_takes_it(tm
     again.parent.mkdir()
     again.write_text("no pdf either")
     for folder in (tmp_path, again.parent):
-        (folder / "never_open.txt").write_text("\ufeffshut.pdf\nmoved.pdf\n", encoding="utf-8")
+        (folder / "never_open.txt").write_text("\ufeffShut.PDF\nmoved.pdf\n", encoding="utf-8")
     cfg = tmp_path / "floor.json"
     cfg.write_text(json.dumps({"plan": plan, "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
     run = subprocess.run([sys.executable, str(Path(__file__).parents[1] / "proto/w1232/schedules.py"), str(tmp_path / "found.json"), "--floors", str(cfg), "--files", plan, other, priced, blank, shut, str(again)],

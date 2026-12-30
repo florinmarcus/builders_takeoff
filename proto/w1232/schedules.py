@@ -47,7 +47,7 @@ def never(folder: Path) -> list[str]:
 
 
 def closed(file: str) -> bool:
-    return Path(file).name in never(Path(file).parent)
+    return Path(file).name.casefold() in {x.casefold() for x in never(Path(file).parent)}          # a disk may take "A.PDF" and "a.pdf" for one file
 
 
 def pages_of(file: str, only: set[int] | None = None) -> list[Page]:
@@ -133,7 +133,7 @@ def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
 
 
 def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
-    """The words and rules of each file with door schedules, by its name: those listed by hand, then those found that print anything new; where each file is; and where
+    """The words and rules of each file with door schedules, by its name: those listed by hand, then those found whose rows print anything else, word for word; where each file is; and where
     the rows stand in a file left out because it prints the same rows."""
     out: dict[str, list] = {}
     where: dict[str, str] = {}
@@ -145,7 +145,10 @@ def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
             continue
         pages = [(p.words, p.rules) for p in _good(f)]
         taken: list[list[ds.Box]] = []
-        rows = ds.read_pages(pages, taken=taken)
+        asked: dict[str, dict] = {}
+        rows = ds.read_pages(pages, taken=taken, asked=asked)
+        prints = [[w for w, at in p[0] if any(b[0] <= (at[0] + at[2]) / 2 <= b[2] and b[1] <= (at[1] + at[3]) / 2 <= b[3] for b in boxes)] for p, boxes in zip(pages, taken, strict=True) if boxes]
+        rows = rows, asked, prints                                             # what is not read yet too: the AI may say what a heading means, and two files differ under it
         if f in hand or rows not in had:
             name = _named(f, out)
             out[name], where[name] = pages, f
@@ -173,7 +176,7 @@ def main(out: Path, floors: list[Path], files: list[str]) -> None:
     files = list(dict.fromkeys(str(Path(f).absolute()) for f in files))                  # the list is read from other folders too
     got = find(_every(files), set().union(*tags.values()))
     shut = list(dict.fromkeys(Path(f).name for f in files if closed(f)))                  # once, also when its folder is given twice
-    gone = list(dict.fromkeys(x for d in dict.fromkeys(Path(f).parent for f in files) for x in never(d) if not (d / x).exists()))
+    gone = list(dict.fromkeys(x for d in dict.fromkeys(Path(f).parent for f in files) for x in never(d) if x.casefold() not in {p.name.casefold() for p in d.iterdir()}))
     said = [*got.said(), *([f"{NEVER} names what is not there: {'; '.join(gone)}. Is the name right?"] if gone else []), *([f"not opened, as {NEVER} says: {'; '.join(shut)}"] if shut else []), *(f"the plan of {json.loads(Path(c).read_text())['storey']} prints no tag: a schedule of its openings cannot be told" for c, t in tags.items() if not t)]
     out.write_text(json.dumps({
         "sheets": [{"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.sheets],

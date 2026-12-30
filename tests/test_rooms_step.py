@@ -315,11 +315,11 @@ def test_a_wall_found_in_layers_is_held_as_one(tmp_path):
     assert room["outline_basis"] == "calculated" and room["outline_m2"] == pytest.approx(20, abs=0.05)
 
 
-def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height", other="826"):
+def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height", other="826", high="2040"):
     """A door schedule that prints D7 with this leaf."""
     page = (pdf := pymupdf.open()).new_page()
     page.insert_text((60, 70), "Door Schedule", fontsize=9)
-    for y, row in ((95, ("Ref", width, height)), (115, ("D7", leaf, "2040")), (135, ("D8", other, "2040"))):
+    for y, row in ((95, ("Ref", width, height)), (115, ("D7", leaf, high)), (135, ("D8", other, "2040"))):
         for x, t in zip((60, 160, 260), row, strict=True):
             page.insert_text((x, y), t, fontsize=8)
     for a, b in (*(((50, y), (350, y)) for y in (80, 100, 120, 140)), *(((x, 80), (x, 140)) for x in (50, 150, 250, 350))):
@@ -570,6 +570,26 @@ def test_a_card_in_doubt_beside_the_door_schedule_is_not_lost(tmp_path, where):
     (tmp_path / "found.json").write_text(json.dumps({"sheets": [{"file": f, "page": 1, "copies": []} for f in files], "doors": files[:1]}))
     door, = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"found": str(tmp_path / "found.json")})["doors"]
     assert door["leaf_w"] == [1.5, "assumed"] and ["TBC" in d for d in door["doubts"]].count(True) == 1, door["doubts"]
+
+
+@pytest.mark.parametrize("which", ["under a heading only the AI knows", "in a second height alone"])
+@pytest.mark.parametrize("turned", [False, True])
+def test_two_schedules_found_that_differ_where_the_first_reading_does_not_show_it_are_both_read(tmp_path, which, turned):
+    a_door(tmp_path)
+    ai = "AI" in which
+    files = []
+    for name, leaf, high in (("a", "1500", "2040"), ("b", "1400", "2040")) if ai else (("a", "1500 x 2040", "1500 x 2040"), ("b", "1500 x 2040", "1500 x 1981")):
+        schedule(tmp_path, leaf, "Leaf Width nib" if ai else "Leaf Size", "Leaf Height" if ai else "Door Leaf Size", other="826" if ai else "826 x 2040", high=high)
+        (tmp_path / "schedule.pdf").rename(tmp_path / f"{name}.pdf")
+        files.append(str(tmp_path / f"{name}.pdf"))
+    files = files[::-1] if turned else files
+    (tmp_path / "doors").mkdir()
+    if ai:
+        (tmp_path / "doors" / "columns.json").write_text(json.dumps({"C": {f"C{n}": {"schedule": Path(f).name, "heading": "leaf width nib", "what": "door leaf"} for n, f in enumerate(files, 1)}}))
+    (tmp_path / "found.json").write_text(json.dumps({"sheets": [{"file": f, "page": 1, "copies": []} for f in files], "doors": files}))
+    door, = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"found": str(tmp_path / "found.json")})["doors"]
+    says = " ".join(door["doubts"])
+    assert "b.pdf" in says and ("a.pdf" in says or not ai) and (door["leaf_w"] is None or not ai), door
 
 
 def test_the_same_door_schedule_on_a_page_that_prints_more_asks_its_question_once(tmp_path):
