@@ -17,13 +17,13 @@ E8, clean lists, runs beside all of them. What the person sees and does: [the us
 **A piece may come in unfinished** if: its result goes into the BIM model through the validator; it says its doubts; what is not trusted stays off the list, or is marked; its row in
 [the table](../architecture/design/measurements.md#where-each-measurement-stands) says what is missing; the tests pass. **It may not** give a wrong number with no doubt on it, or stand beside the BIM model.
 
-In the manager's order. "No clash" is each branch alone against today's `main`, not all of them together, and **nobody has judged yet how well each works**: the manager has read them all, and run none. The evidence by branch goes on a page of its own.
+In the manager's order. "No clash" is each branch alone against today's `main`, not all of them together, and **nobody has judged yet how well each works**: the manager has read them all, and run none. The evidence, branch by branch: [the saved branches](saved-branches.md).
 
 | Ticket | What | From | State |
 |---|---|---|---|
 | W1.451 | The single run: the spine every piece hangs on | PR 291 | **on `main`, 30 Dec** |
 | W1.452 | Rooms and stairs | `saved-w1.431-joined`; closes PR 271, perhaps 272 | started |
-| E1.1 | The stairs step joined to the run | after the two above | not started |
+| W1.463 | The stairs step joined to the run | after the two above | not started |
 | E1.2 | One staircase across the floors | `saved-w1.393-joined` | clashes in 5 places |
 | E1.3 | Outside walls, and the roof space behind them | `saved-w1.444-one` | no clash |
 | E1.4 | Wall heights | `saved-w1.440-wall-heights` | no clash, unfinished |
@@ -35,7 +35,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E1.10 | Finding the sheets, so nobody names them by hand | `saved-bim-w1.287-folder` | needs work, 8 clashes |
 | E1.11 | What floors are made of | `saved-w1.333-floor-layers` | needs work, 8 clashes |
 | E1.12 | A faster reading | `regions-w1.420` | small, no clash |
-| E1.13 | A landing or hall taken for a stair is not lost from floor and ceiling | `saved-w1.404-stair-and-void` or `saved-w1.358-named-spaces`, one rule of the two | tonight only the warning, W1.461; the number after a score |
+| W1.462 | A landing or hall taken for a stair is not lost from floor and ceiling | `saved-w1.404-stair-and-void`, the architect's choice | tonight only the warning, W1.461; the number after a score |
 | E1.15 | Outside wall area less its openings | `saved-w1.435-outside-openings`, on E1.4, with `w1.390` | the worst clash |
 | E1.16 | The ring of outside walls closed where walls touch | `saved-w1.398-shut-ring` | waits for Florin's yes |
 | E1.17 | The hole beside a stair; roof lights | `saved-w1.420-hole-by-stairs`, `w1.419` | after E1.2 |
@@ -63,7 +63,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E3.3 | Stop and ask when a doubt arises, and go on with what does not stand on it (P276) | PR 291 has three fixed stops |
 | E3.4 | Two or three jobs at once, each waiting for its own answers | not started |
 | E3.5 | The screen: how far each job is, the question on its drawing; later the house in 3D | the run writes a status file; no screen |
-| E3.6 | Two readings of each floor in the run (Florin) | not started |
+| W1.464 | Two readings of each floor in the run (Florin) | not started |
 
 ## E4. Know where we are wrong
 
@@ -74,7 +74,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.1 | The key number: of all the amount we got wrong, how much had a question or a mark on it. By house, on every score from now on | parts are counted; not one number |
 | E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
-| W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | must, before the trial |
+| W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | PR 295, before the trial |
 | W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and can be asked about | must, before the trial; after W1.452 |
 | E4.6 | No question spent on what changes no number, or on the same fact twice | next |
 | E4.4 | Minutes a person spends on a job | the clock is in PR 291 |
