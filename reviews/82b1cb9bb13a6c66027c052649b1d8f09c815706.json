@@ -1,0 +1,67 @@
+{
+  "tree": "82b1cb9bb13a6c66027c052649b1d8f09c815706",
+  "head": "a5f83f9aba26f47bc5c640617094f7be3f1d3967",
+  "base": "5f392e36d49b6278de760d121e5eecff4f90ec37",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T04:27:34Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.400.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/places.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_roof_space.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.8,
+      "tokens": {
+        "input": 200029,
+        "output": 2907
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "decisions/0189-a-floor-that-may-stand-in-the-roof-is-asked-about.md",
+        "requirements/briefs/W1.400.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.0,
+      "tokens": {
+        "input": 152669,
+        "output": 3565
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 48.8,
+  "tokens": {
+    "input": 352698,
+    "output": 6472
+  }
+}
