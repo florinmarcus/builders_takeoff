@@ -20,7 +20,10 @@ GRID = 1_000_000             # points come in on a grid of 1 / GRID m: a side dr
 NEAR_M = Fraction(5, 100)    # a line's end is moved no farther
 APART_M = Fraction(1, 10)    # a place where lines or walls meet is on a side, or at least this far from it
 HAIR_M = Fraction(1, 1000)   # a line that passes a corner or a joint nearer than this goes through it
+MOST_BITS = 1000             # an exact point grows with each slanted line that ends on another: about five in a row
 STRAIGHT = 0.01              # two sides that turn less than this (a sine) meet in a joint, not a corner
+
+CROSSED = "The room's outline crosses or touches itself.", "Offer the loops of a room held."
 
 XPt = tuple[Fraction, Fraction]
 Seg = tuple[XPt, XPt]
@@ -88,9 +91,9 @@ def cut_ceiling(outline: Sequence[Sequence[Edge]], lines: Sequence[CeilingLine])
     """The ceiling of a room, cut once by all its lines. `outline`: the loops of a room held, the outer one first."""
     try:
         sides = _sides_of(outline)
-        drawn = _drawn(lines)
+        lines, drawn, turned = _drawn(lines)
         placing = _Placing(sides, lines, drawn)
-        return _cut(sides, lines, drawn, placing.all(), [placing.way(k) for k in range(len(lines))])
+        return _cut(sides, lines, drawn, turned, placing.all(), [placing.way(k) for k in range(len(lines))])
     except _No as no:
         return no.refused
 
@@ -115,11 +118,16 @@ def _f(p: XPt) -> Pt:
     return float(p[0]), float(p[1])
 
 
+def _turn(pts: list[XPt]) -> Fraction:
+    """Twice the area of a loop, above nought when it runs left about."""
+    return sum((_cross(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)), Fraction(0))
+
+
 def _sides_of(outline: Sequence[Sequence[Edge]]) -> _Outline:
     out = _Outline([], [], [], [])
     for n, loop in enumerate(outline):
         pts, edges = [_x(e.start) for e in loop], list(loop)
-        turn = sum(_cross(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts))
+        turn = _turn(pts)
         if len(set(pts)) < 3 or turn == 0:
             raise _No("bad-geometry", "A loop of the room's outline has no area.", "Offer the loops of a room held.")
         if (turn > 0) != (n == 0):                      # the outer loop runs left about, the others right about
@@ -139,11 +147,15 @@ def _sides_of(outline: Sequence[Sequence[Edge]]) -> _Outline:
     return out
 
 
-def _drawn(lines: Sequence[CeilingLine]) -> list[Seg]:
+def _drawn(lines: Sequence[CeilingLine]) -> tuple[list[CeilingLine], list[Seg], list[bool]]:
+    """The lines in an order of their own, by place, each from its lower left end, and whether that turned it: so one sheet
+    gives one cut, however its lines come in."""
     ids = [x.id for x in lines]
     if twice := [i for i in ids if ids.count(i) > 1]:
         raise _No("bad-geometry", f"Two lines have the id {twice[0]}.", "Give each line an id of its own.", twice)
-    return [(_x(x.start), _x(x.end)) for x in lines]
+    ends = {x.id: (_x(x.start), _x(x.end)) for x in lines}
+    order = sorted(lines, key=lambda x: (*sorted(ends[x.id]), x.id))
+    return order, [tuple(sorted(ends[x.id])) for x in order], [ends[x.id][0] > ends[x.id][1] for x in order]  # type: ignore[misc]
 
 
 # ---- where each end goes ------------------------------------------------------------------------------------
@@ -236,6 +248,8 @@ class _Placing:
         to = _nearest(j.at, (x for v, w in combinations(ways, 2) for a in v for b in w for x in _meet(*a, *b)))
         if to is None and final:
             to = min((_onto(j.at, s) for s in final), key=lambda q: _far2(j.at, q))
+        if to is not None and max(v.denominator.bit_length() for v in to) > MOST_BITS:
+            raise self._no("line-chain", [j.ends[0][0], *j.on], "is the last of many slanted lines, each ending on the one before", "End one of them at a wall or a corner.")
         for k, n in j.ends:
             self.at[(k, n)] = to or j.at
             if not _near(self.drawn[k][n], self.at[(k, n)]):
@@ -248,7 +262,7 @@ class _Placing:
 
 # ---- the cut ------------------------------------------------------------------------------------------------
 
-def _cut(outline: _Outline, lines: Sequence[CeilingLine], drawn: list[Seg], placed: list[Seg], through: list[list[Seg]]) -> CeilingCut:
+def _cut(outline: _Outline, lines: Sequence[CeilingLine], drawn: list[Seg], turned: list[bool], placed: list[Seg], through: list[list[Seg]]) -> CeilingCut:
     first = len(outline.segs)                           # the pieces of line are numbered: the outline's sides, then the lines
     whose = [*range(first), *(first + k for k, way in enumerate(through) for _ in way)]
     halves = _halves([], [*outline.segs, *(s for way in through for s in way)])
@@ -256,6 +270,7 @@ def _cut(outline: _Outline, lines: Sequence[CeilingLine], drawn: list[Seg], plac
     loops, loop_of = _trace(halves)
     ways = [[(a, b) for a, b, _ in loop] for loop in loops]
     inner = _inner(outline, number)
+    _sound(outline, inner)
     out = {loop_of[(b, a)] for a, b in inner}
     for i in out:
         for half in ways[i]:
@@ -264,6 +279,8 @@ def _cut(outline: _Outline, lines: Sequence[CeilingLine], drawn: list[Seg], plac
                 raise _No("line-outside", f"Line {k} runs out of the room between its ends.", "Stop it where it meets the outline.", [k])
     outer = [i for i in range(len(loops)) if i not in out and _twice_area(loops[i]) > 0]
     home = {i: i if i in outer else _around(loops, i, outer) for i in range(len(loops)) if i not in out}
+    if any(i not in outer for i in home.values()) or sum(_twice_area(loops[i]) for i in home) != sum(_turn(p) for p in outline.shape):
+        raise _No("bad-geometry", *CROSSED)
     for (a, b), k in number.items():
         if k >= first and home[loop_of[(a, b)]] == home[loop_of[(b, a)]]:
             raise _No("line-divides", f"Line {lines[k - first].id} has the same piece on both sides.", "Offer the line that closes the shape, or leave this one out.",
@@ -274,9 +291,16 @@ def _cut(outline: _Outline, lines: Sequence[CeilingLine], drawn: list[Seg], plac
     edges, of = _edges(outline, lines, number, first, inner, lambda half: name[home[loop_of[half]]])
     pieces = tuple(Piece(name[i], tuple(tuple(of[h] for h in ways[j]) for j in [i, *(j for j in home if j != i and home[j] == i)])) for i in outer)
     used = {k - first for k in number.values() if k >= first}
-    moved = tuple(Moved(lines[k].id, ("start", "end")[n], math.sqrt(_far2(seg[n], placed[k][n])), _f(placed[k][n]))
+    moved = tuple(Moved(lines[k].id, ("start", "end")[n != turned[k]], math.sqrt(_far2(seg[n], placed[k][n])), _f(placed[k][n]))
                   for k, seg in enumerate(drawn) for n in (0, 1) if seg[n] != placed[k][n])
     return CeilingCut(pieces, edges, moved, tuple(x.id for k, x in enumerate(lines) if k not in used))
+
+
+def _sound(outline: _Outline, inner: set[Seg]) -> None:
+    """Each side of the outline has the room on one side of it only, and all of it is there."""
+    length = sum(math.sqrt(_far2(a, b)) for a, b in inner)
+    if any((b, a) in inner for a, b in inner) or abs(length - sum(math.sqrt(_far2(a, b)) for a, b in outline.segs)) > 1 / GRID:
+        raise _No("bad-geometry", *CROSSED)
 
 
 def _inner(outline: _Outline, number: dict[Seg, int]) -> set[Seg]:
@@ -309,6 +333,8 @@ def _far_apart(outline: _Outline, lines: Sequence[CeilingLine], number: dict[Seg
             q = _onto(p, (a, b))
             if not ids and p not in corners and q in on_wall:
                 continue                                # a joint, and a line that ends beside it on the wall
+            if p in corners and q in corners:
+                continue                                # the room's own step
             gap2 = _far2(p, q)
             if gap2 == 0 or gap2 >= APART_M ** 2:
                 continue

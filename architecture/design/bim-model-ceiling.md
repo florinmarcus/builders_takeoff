@@ -66,6 +66,7 @@ flowchart TD
 ```
 
 - An end on another line waits until both ends of that line are placed. Lines that wait for each other in a ring are refused (`line-loose`).
+- **One sheet, one cut.** The lines are placed in an order of their own, by where they lie, each from its lower left end. So neither the order they come in nor which end is called the start changes anything.
 - **Points are exact fractions.** What comes in is put on a grid of 0.001 mm; after that nothing is rounded until the cut is given out. So an end put on a slanting wall is on it, not beside it.
 - **A line that passes a corner of the outline, or the joint of two walls, within 1 mm goes through it.** A slanting wall held in two pieces is never quite straight, and a line along it would cut a sliver or leave the room by a hair.
 - The cutting is `bim/bimmodel/regions.py`'s own, the same that finds the rooms between walls, called as it is.
@@ -74,11 +75,15 @@ flowchart TD
 
 | Id | Rule | Tolerance | Must refuse |
 |---|---|---|---|
-| `bad-geometry` | every line has an id of its own, finite ends, and a length once its ends are placed; every loop of the outline has 3 corners or more, and an area | - | one id twice; a line 20 mm long |
+| `bad-geometry` | every line has an id of its own, finite ends, and a length once its ends are placed; every loop of the outline has 3 corners or more, and an area, and the outline touches and crosses itself nowhere | - | one id twice; a line 20 mm long; a column that shares a side with a wall |
 | `line-outside` | an end lies in the room or on its outline, and no line runs out of the room between its ends | 50 mm | a dormer drawn 0.1 m past the low wall; a line across the notch of an L |
 | `line-loose` | an end stands on the outline, on another line or at its end | 50 mm | a dormer 80 mm short of the wall |
+| `line-chain` | not many slanted lines in a row, each ending on the one before: the exact points double in length with each | about five | twelve in a row |
 | `line-divides` | every stretch of a line has two different pieces beside it, unless the line cuts nothing at all | - | a line from the wall to a ring of lines standing free |
-| `places-close` | where lines or walls meet, and where a line runs past a corner, the place is on a side or this far from it. Judged inside the room and along its walls, never through one; the room's own corners are not judged against its own walls | 0.1 m | two ends 20 mm and 60 mm from one corner; a dormer drawn as a closed ring 80 mm off the low wall; a strip 80 mm wide |
+| `places-close` | where lines or walls meet, and where a line runs past a corner, the place is on a side or this far from it. Judged inside the room and along its walls, never through one; the room's own corners are not judged against its own walls or each other | 0.1 m | two ends 20 mm and 60 mm from one corner; a dormer drawn as a closed ring 80 mm off the low wall; a strip 80 mm wide |
+
+- **A line straight over a free-standing column** leaves the room there, so it is refused (`line-outside`): give it as two lines, one each side.
+- **A line that lies along a wall cuts nothing**, so where it ends is not judged.
 
 **Between 50 mm and 0.1 m nothing is moved and nothing is cut**, so a drawing a little too far off is asked about, not measured as if the gap were real. A slope or a boxed step 0.1 m wide or more is cut as drawn.
 

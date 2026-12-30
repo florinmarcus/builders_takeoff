@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import math
 import random
+import time
 from collections import Counter
 from fractions import Fraction
 
@@ -298,6 +299,80 @@ def test_a_line_along_two_walls_whose_joint_is_a_hair_off_it(off):
 def test_a_line_past_a_joint_that_stands_out_4_mm_is_refused():
     room = ring((0, 0), (2, -0.004), (4, 0), (4, 5), (0, 5))
     refused(cut_ceiling([room], path("a", (0, 0), (4, 0))), "places-close")
+
+
+@pytest.mark.parametrize("loops", [
+    [[(0, 0), (4, 5), (4, 0), (0, 5)]],                                          # a bow tie
+    [box(0, 0, 4, 5), box(0, 2, 0.4, 2.4)],                                      # a column that shares a side with a wall
+    [box(0, 0, 4, 5), box(-0.2, 2, 0.4, 2.4)],                                   # through a wall
+    [box(0, 0, 4, 5), box(6, 2, 6.4, 2.4)],                                      # outside
+    [box(0, 0, 4, 5), box(1, 2, 2, 3), box(1.5, 2.5, 2.5, 3.5)],                 # two that overlap
+    [box(0, 0, 4, 5), box(1, 2, 2, 3), box(2, 2, 3, 3)],                         # two side by side
+    [[(0, 0), (4, 0), (4, 5), (4, 7), (4, 5), (0, 5)]],                          # a spike
+], ids=["bow tie", "on a wall", "through a wall", "outside", "overlap", "side by side", "spike"])
+def test_an_outline_no_room_has_is_refused(loops):
+    for drawn in ([], [CeilingLine("a", (0, 1.2), (4, 1.2))], [CeilingLine("a", (0, 4), (4, 4))]):
+        assert cut_ceiling([ring(*p) for p in loops], drawn).rule in ("bad-geometry", "line-outside", "places-close")
+
+
+def test_a_small_step_in_a_wall_can_take_a_line():
+    """The room's own corners may stand nearer than 0.1 m to each other."""
+    room = ring((0.09, 0), (4, 0), (4, 5), (0, 5), (0, 1.2), (0.09, 1.2))
+    for x in (0.09, 0):
+        assert areas(cut_ceiling([room], [CeilingLine("a", (x, 1.2), (4, 1.2))]), [room]) == [4.692, 15.2]
+
+
+def test_a_place_is_a_tenth_of_a_metre_from_a_side_to_the_millimetre():
+    refused(cut_ceiling([ROOM], path("a", (0.099, 0), (0.099, 5))), "places-close")
+    refused(cut_ceiling([ROOM], [*EDGE, *path("b", (0, 1.299), (4, 1.299))]), "places-close")
+    assert len(areas(cut_ceiling([ROOM], [*EDGE, *path("b", (0, 1.3), (4, 1.3))]))) == 3
+
+
+def flat(cut):
+    """All a cut says, whichever end of a line was called its start."""
+    return cut if isinstance(cut, Refused) else (cut.pieces, cut.edges, cut.idle, sorted((m.line, m.by, m.to) for m in cut.moved))
+
+
+def test_the_order_of_the_lines_and_of_their_ends_does_not_matter():
+    """Two ends 40 mm apart go to one place: the same one, whichever line comes first."""
+    a, b, c = CeilingLine("a", (0, 0), (2, 2)), CeilingLine("b", (4, 0), (2.03, 2.01)), CeilingLine("c", (2.01, 2.04), (2, 5))
+    want = flat(cut_ceiling([ROOM], [a, b, c]))
+    for drawn in ([c, b, a], [b, c, a], [CeilingLine(x.id, x.end, x.start) for x in (c, a, b)]):
+        assert flat(cut_ceiling([ROOM], drawn)) == want
+    got = cut_ceiling([ROOM], [CeilingLine("a", (4, 1.2), (0.03, 1.2))])
+    assert [(m.line, m.at) for m in got.moved] == [("a", "end")]
+
+
+def test_random_lines_shuffled_and_turned_give_the_same_cut():
+    r = random.Random(SEED + 1)
+    cuts = 0
+    for _ in range(200):
+        outline = _random_room(r)
+        drawn = _random_lines(r, outline)
+        other = [CeilingLine(x.id, x.end, x.start) if r.random() < 0.5 else x for x in r.sample(drawn, len(drawn))]
+        got = cut_ceiling(outline, drawn)
+        assert flat(cut_ceiling(outline, other)) == flat(got)
+        cuts += isinstance(got, CeilingCut)
+    assert cuts > 50
+
+
+def chain(n):
+    """Slanted lines, each from a wall to the one before it."""
+    out = [CeilingLine("L0", (0, 0.31), (20, 1.17))]
+    for k in range(1, n + 1):
+        p = out[-1]
+        t = 0.61 if k % 2 else 0.37
+        x, y = p.start[0] + (p.end[0] - p.start[0]) * t, p.start[1] + (p.end[1] - p.start[1]) * t
+        out.append(CeilingLine(f"L{k}", (x + 0.011, y), (1 + k, 20) if k % 2 else (20, 1 + k)))
+    return out
+
+
+def test_a_long_chain_of_slanted_lines_ends_soon():
+    big = ring(*box(0, 0, 20, 20))
+    assert isinstance(cut_ceiling([big], chain(3)), CeilingCut)
+    began = time.monotonic()
+    refused(cut_ceiling([big], chain(12)), "line-chain")
+    assert time.monotonic() - began < 5
 
 
 # ---- mark 2: random rooms, random lines ------------------------------------------------------------------------
