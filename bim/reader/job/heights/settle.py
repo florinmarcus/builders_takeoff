@@ -20,6 +20,7 @@ from bim.reader.job.heights.sums import Sum, floor_to_floor, level, work_out
 
 SAME_M = 0.010                # two looks
 AGAINST_M = 0.025             # two sheets
+ONLY_ITS_FLOOR = "its floor level"
 NOT_SURE, DISAGREE, NOT_PRINTED = CAUSES = ("not sure", "sheets disagree", "not printed")
 
 
@@ -52,12 +53,16 @@ class Settled:
     storey: str
     heights: list[Height] = field(default_factory=list)
     assumed: list[Height] = field(default_factory=list)      # a sum from a number of another room: asked about, never sure
+    printed: list[str] = field(default_factory=list)         # rooms whose height is one printed number, no sum, in both looks
     rest: Height | None = None
     sloping: list[str] = field(default_factory=list)
     no_ceiling: list[str] = field(default_factory=list)      # a stair, a lift, a void: both looks say so
     floor: Height | None = None
     floor_to_floor: Height | None = None
     asked: list[Asked] = field(default_factory=list)
+    floor_picks: tuple[PrintedNumber, ...] = ()               # every level a look calls this storey's finished floor
+    above_picks: tuple[PrintedNumber, ...] = ()               # and the floor's above, where its floor to floor ends
+    span_picks: tuple[PrintedNumber, ...] = ()                # the levels its floor to floor stands on
 
 
 @dataclass(frozen=True)
@@ -79,11 +84,13 @@ def settle(storey: str, rooms: Sequence[Room], looks: Sequence[dict], numbers: M
         cause, says = _question(a, b)
         if cause:
             asked.setdefault((cause, says), []).append(r.id)
-        elif a.word == "height" and (far := next((x.sum.start for x in (a, b) if not _stands(x.sum, storey, r.name, names)), None)):
+        elif a.word == "height" and (why := _not_sure(a.sum, b.sum, storey, r.name, names)):
             assumed.setdefault(a.sum, []).append(r.id)
-            asked.setdefault((NOT_PRINTED, _from(a.sum, far)), []).append(r.id)
+            asked.setdefault((NOT_PRINTED, why), []).append(r.id)
         elif a.word == "height":
             given.setdefault(a.sum, []).append(r.id)
+            if a.sum.basis is b.sum.basis is Basis.DIMENSIONED:
+                out.printed.append(r.id)
         elif a.word == SLOPES:
             out.sloping.append(r.id)
         elif a.word == NO_CEILING:
@@ -92,12 +99,15 @@ def settle(storey: str, rooms: Sequence[Room], looks: Sequence[dict], numbers: M
     out.assumed = [replace(_height(s, ids), basis=Basis.ASSUMED) for s, ids in assumed.items()]
     out.asked = [Asked(cause, tuple(ids), says) for (cause, says), ids in asked.items()]
     rest = [_sum(x, x["rest_of_storey"], numbers) for x in looks]
-    out.rest = _agreed(*rest) if all(x is None or _stands(x, storey) for x in rest) else None
+    out.rest = _agreed(*rest) if all(x is None or (_stands(x, storey) and not x.doubt) for x in rest) else None
     out.floor = _agreed(*(level(i, numbers) if (i := x["storey"].get("floor")) else None for x in looks))
     ups = [floor_to_floor(k, numbers) if (k := x["storey"].get("floor_to_floor") or {}).get("id") else None for x in looks]
     out.floor_to_floor = _agreed(*ups)
-    if (not out.floor and any(x["storey"].get("floor") for x in looks)) or (not out.floor_to_floor and any(ups)):
+    out.floor_picks, out.above_picks, out.span_picks = _picked_levels(looks, numbers)
+    if not out.floor_to_floor and any(ups):
         out.asked.append(Asked(NOT_SURE, (), "its floor level, or the height from floor to floor"))
+    elif not out.floor and any(x["storey"].get("floor") for x in looks):
+        out.asked.append(Asked(NOT_SURE, (), ONLY_ITS_FLOOR))
     return out
 
 
@@ -109,6 +119,27 @@ def _stands(s: Sum, storey: str, room: str = "", names: Mapping[str, int] | None
     if (mine := storeys_in(storey)) and storeys_in(" ".join((s.start.text, *s.start.beside))) == mine:
         return True
     return bool(room) and plain(s.start.room) == plain(room) and names[plain(room)] == 1
+
+
+def _not_sure(a: Sum, b: Sum, storey: str, room: str, names: Mapping[str, int]) -> str:
+    """Why a height both looks give is only assumed, or "". One look is enough."""
+    if doubt := a.doubt or b.doubt:
+        return doubt
+    far = next((x.start for x in (a, b) if not _stands(x, storey, room, names)), None)
+    return _from(a, far) if far else ""
+
+
+def _picked_levels(looks: Sequence[dict], numbers: Mapping[str, PrintedNumber]) -> tuple[tuple[PrintedNumber, ...], ...]:
+    """Refused picks left out: this storey's floor, the floor above, and both ends of its floor to floor."""
+    floors, above, span = [], [], []
+    for x in looks:
+        if (i := x["storey"].get("floor")) and level(i, numbers).metres is not None:
+            floors.append(numbers[i])
+        if (k := x["storey"].get("floor_to_floor") or {}).get("id") and floor_to_floor(k, numbers).metres is not None and k.get("less"):
+            above.append(numbers[k["id"]])
+            floors.append(numbers[k["less"][0]])
+            span += [above[-1], floors[-1]]
+    return tuple(tuple(dict.fromkeys(x)) for x in (floors, above, span))
 
 
 def _from(s: Sum, far: PrintedNumber) -> str:

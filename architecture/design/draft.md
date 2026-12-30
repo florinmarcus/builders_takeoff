@@ -87,7 +87,7 @@ flowchart LR
 **"The number is our best reading, and at least one open question may change it. Look at those questions before you use it."** It does not say that the number is wrong, nor by how much. A line whose number may be wrong
 never says "No doubt found".
 
-**Proposed, not built (P491): an assumption the whole house shares.** Two questions are of that kind: is each ceiling flat, and do the inside walls stop at the ceiling. Nothing on the plan speaks against the number; one yes from the estimator
+**Proposed, not built (P491): an assumption the whole house shares.** Two questions are of that kind: is each ceiling flat, and do the inside walls stop at the ceiling. (A wall with a height read on one side only is not of that kind: it is a case of its own, Q6.1, on its own lines, W1.364. Nor is a printed height with a drop or slope seen: each of its lines says the height, W1.366.) Nothing on the plan speaks against the number; one yes from the estimator
 clears them all. Today such a line says "In doubt", like a door that may not be there.
 
 | Lines of 40 houses drawn at random | |

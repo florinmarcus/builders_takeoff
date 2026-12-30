@@ -120,6 +120,28 @@ Marks: at least 90% right; 0 wrong without a flag; at most 15% right but flagged
 - Every area is a question, none is sure. **F-007, tried first:** both storeys get areas; on the ground floor only the two garage walls wait. Three walls round a cupboard under the stair take the wrong height, as a question (P344).
 - **Cannot show:** that the areas are right where they are given: on 8 of the 10 floors the missing length hides it.
 
+<a id="a-wall-with-one-known-side"></a>
+
+## A wall with one known side (W1.364)
+
+The rule of [ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md) on 17 fresh readings of 14 floors of five known houses, heights from the heights step. Before: main `d265e5c0`. The reference is our own sealed measure
+of three ground floors, made before any result was seen. Areas are of one side.
+
+| Inside walls before openings | Before: net, gross | After: net, gross | Too large, m2 |
+|---|---|---|---|
+| F-007 ground, reading 1 | -30%, 30% | -13%, 15% | 1.1 |
+| F-007 ground, reading 2 | -30%, 30% | -12%, 14% | 1.1 |
+| F-009 ground, reading 1 | -54%, 54% | -13%, 13% | 0 |
+| F-009 ground, reading 2 | -43%, 43% | -13%, 13% | 0 |
+| F-011 ground, reading 1 | -80%, 80% | -68%, 68% | 0 |
+| F-011 ground, reading 2 | -39%, 39% | -1%, 1% | 0 |
+
+- **Less openings**, gross: 32% to 17% and 16%; 54% and 49% to 29%; 83% to 72%, 38% to 5%. On F-009 what is too large grows from 7.9 and 17.6 m2 to 33.3 m2: all 17 inside doors are found and none has a size read, so none comes off.
+- **All 17 readings:** 403 to 568 of 949 m have a height, 48 walls more. No wall with an area changes, no other line of the list changes, and every new area is assumed with its own question.
+- **What still waits, 381 m:** no room beside it has a height 157 m, a side slopes 151 m, two heights 41 m, one height with no side known whole 22 m, a taller door 9 m, no listed room beside it 1 m.
+- **With the slopes handed on to the list too** (one house at a time may, [heights](../design/heights.md#5-handed-on)): 403 to 504 m, and gross after is 23% and 22%, 42% and 30%, 73% and 32%.
+- **No proof for new houses:** the gain was seen on these houses before the rule was written. The second blind test judges it.
+
 ## Outside walls, by hand: length x printed height, less the openings
 
 **GO by the letter, and weak: 4 of 5 houses are within 10% (mark: net, else gross), but on net alone 3 of 5, one of them in one reading only, and two of the five stand beside the
