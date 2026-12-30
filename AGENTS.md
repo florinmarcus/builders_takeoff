@@ -95,13 +95,14 @@ asks before any code. The eval, the marks and the decision rule are fixed before
 - **Evaluate** any change that can alter what the drawing reader finds: [five steps](architecture/design/evals-standard.md), stop at the first
   failure. Walls, and which check for which change: [testing](architecture/design/testing.md#which-check). Output identical: show it, no eval.
   Cannot run it here? Say so; not done until the manager has it run.
+- **Save it**, whatever the verdict: its rows in `evals/history.csv`, by the script ([how](architecture/design/evals-standard.md#save-it)). Not in the table: not reported.
 - **Report** the verdict word for word (better, worse, not proven), per job, known and fresh floors apart; what was not run and why;
   "helps one job only" if so.
 
 **4. Verify (manager), before a merge.**
 - CI green, push review `ship` on the last commit; the diff read, not only the report; scope kept; the tests would fail without the change;
   no firm data; docs match the code; new parking rows make sense.
-- The evaluation is there, its totals add up, its marks are the brief's, its claims are no wider than its jobs.
+- The evaluation is there, its rows are in `evals/history.csv`, its totals add up, its marks are the brief's, its claims are no wider than its jobs.
 - **Fresh eyes**, once per task, if it changes what the drawing reader finds, a number, or how we score.
 - Then merge, update the grid, archive the session, tell Florin the result in business terms. Two "fix first" in a row on a branch: stop, new
   brief, new branch.
@@ -121,6 +122,7 @@ uv sync --group bim                       # dev tools and the BIM route
 uv run pytest -q
 python tools/where.py <topic>             # where a topic lives
 python tools/next_id.py adr|p|w [N]       # next free number
+python -m evals.history add FILE          # save a scored version (public houses: --private FILE); then `python -m evals.history page`
 python tools/parking.py [--stale]         # the ship list; --stale: later rows unchanged 4 weeks
 python tools/gates.py install             # git commit-msg hook, outside Claude Code
 python tools/review.py [--model sonnet]   # review your unpushed change

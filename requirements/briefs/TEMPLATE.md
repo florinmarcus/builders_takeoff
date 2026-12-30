@@ -57,6 +57,7 @@ line: "No score can change, because ...".
 - **Decision rule**: <what result means keep, drop, or stop>.
 - **Marks**, as numbers (an amount: [net and gross](../../architecture/design/evals-standard.md#what-we-measure)): <what, how much, on which floors>.
 - **Compared on**: <jobs and floors>, before and after, two readings a side.
+- **Saved**: whoever scores adds the rows to `evals/history.csv` ([how](../../architecture/design/evals-standard.md#save-it)): <who, and with which pull request>.
 - **Known**: <jobs and floors this was built on, or that the builder has seen>. **Fresh**: <the rest, or none>.
 
 ## Done means (testable)

@@ -98,7 +98,8 @@ flowchart TD
     look -- "ours: back, or stop" --> c
     look -- "the count's, or the measuring rule's:<br/>put that right, count both sides again" --> ev
     look -- "the mark's: the miss stands,<br/>a better mark in the next brief" --> b
-    ev -- "verdict, or not run and why" --> cm
+    ev -- "verdict" --> sv["save it: its rows in<br/>evals/history.csv, the trend page"] --> cm
+    ev -- "not run, and why" --> cm
     no --> cm
     ci -- report --> fr
     ru -- "fix now: developer,<br/>once" --> c
@@ -145,6 +146,7 @@ fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alon
   manager the failing cases, worst first, at most ten: sheet and page, the place on the paper, what the count says, what we say, the cause. The manager shows them to Florin one at a
   time: the plain drawing first, then the count's answer and ours. Florin's answer is a human label: it says whose the error is. Ours: back to the code, or stop. The count's, or the [measuring rule](measuring.md)'s: that is
   put right, and both sides are counted again against the same mark. The mark's: the miss stands, and a better mark goes into the next brief. The mark and the decision rule never move for the piece in hand. The branch waits, other work goes on. Never a holdout or a blind set.
+- **Then [save it](evals-standard.md#save-it)**, whatever the verdict: whoever scored adds the rows to `evals/history.csv` and writes the trend page again. A result not in the table is not reported.
 - **Three verdicts: better, worse, not proven.** "Not proven" comes with its reason. Such a change is kept only if it fixes a known, named fault and harms nothing, and it is labelled so.
 - On known floors the tool says "better on known floors: helps us decide, not proof". Report it in those words, in the order the
   tool prints, with every floor that got worse.
@@ -157,7 +159,7 @@ fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alon
 - Code changed after the comparison: test and compare again.
 
 **Verify.** The manager reads for what no gate can see: is the claim wider than the jobs it was run on, do the totals add
-up, would the tests fail with the change taken out. A push that changes only the work plan or the parking lot has the
+up, are its rows in `evals/history.csv`, would the tests fail with the change taken out. A push that changes only the work plan or the parking lot has the
 record `skipped` in place of `ship`; that is enough.
 
 **Fresh eyes** (part of verify). A new look at the code by someone who has not been told what to think of it, and an end

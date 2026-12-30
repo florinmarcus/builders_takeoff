@@ -25,6 +25,7 @@ flowchart LR
     judge & plain --> bands["bands: within 10 / 25 / 50%,<br/>>50%, unit mismatch, not found"]
     bands --> ledger[("evals/scores.csv")]
     bands --> cmp["before vs after<br/>evals.compare (McNemar)"]
+    rd["the drawing reader's floor areas,<br/>scored against our own measure"] --> hist[("evals/history.csv")] --> trend["results/trend.md"]
     classDef todo stroke-dasharray: 5 5
     class ours,gaps todo
 ```
@@ -152,6 +153,7 @@ are unchanged (P238 moves them later).
   `evals/qty_compare.py`. **Second units** (nr or m2, m or m3): `evals/alt_units.py`.
 - **Ledger** (`evals/ledger.py`, from Florin's terminal until P238): one row per job per judge run in `evals/scores.csv`; after every ledger run the new
   file goes to Florin's private page "Take-off scores".
+- **The history of our own measuring** is another table: [below](#history). The ledger scores the firm's lines, the history what the drawing reader measures.
 - **Older pieces still used by the above:** the word matcher (`match.py`, `words.json`), the importer for firm
   spreadsheets (`importer.py`), the source check (`source_check.py`, `pdftext.py`), job scores (`score.py`), the
   runner (`run.py`: golden folder, split, contestants; no default drafter until the BIM route drafts).
@@ -273,6 +275,58 @@ more go down and none up). Tried on made-up changes, the count says "worse" wron
 reads no file; `evals.compare` takes `binom_p` from it), `evals/reader_scores.py` (the adapter), `evals/reader_compare.py` (pairing,
 verdict, report, command), `evals/reader_rules_sim.py` (the two rules). Written rule only: no gate checks that it was run.
 
+<a id="history"></a>
+## The history of our measurements (W1.385)
+
+Purpose: what the drawing reader measured, version by version, in one table, so that a trend can be seen. When a row is added, and by whom: [save it](evals-standard.md#save-it). Why: [ADR 0181](../../decisions/0181-every-measurement-is-saved-in-git.md).
+The pages made from it: [the trend](../results/trend.md), and one a job.
+
+```mermaid
+flowchart LR
+    f["a scorer's csv:<br/>whole versions"] --> r{"each row"}
+    r -- "holdout, unknown house,<br/>text, m2 of a public house,<br/>net or gross not theirs" --> x["refused:<br/>nothing is added"]
+    r --> v{"each version"}
+    v -- "public houses'<br/>own rows" --> pf[("a private file,<br/>outside git")] --> pp["private pages:<br/>every house"]
+    v -- "a house, floor or reading left out,<br/>floors or groups that do not add up" --> x
+    v --> o{"beside the table"}
+    o -- "there already, other houses, or<br/>an old row changed without naming it" --> x
+    o -- "known houses whole;<br/>public ones by group" --> t[("evals/history.csv")] --> p["a page a job: floor x type,<br/>a column a version"]
+    t --> q["the trend page: each type across<br/>the jobs; groups of jobs last"]
+```
+
+One row for each scored version, type, house, floor and reading, and two for each group. Numbers, hashes, ids and fixed words only.
+
+| Column | What |
+|---|---|
+| `date`, `made`, `commit`, `merged` | the day it was scored; when the code was made (UTC: the order of the columns); the code; was it in `main` then, `yes` or `no` |
+| `what`, `blanks`, `truth` | the type measured, one of the fixed list in `WHAT`, each with its one unit (`rooms, floor area` is what the reader holds, `the list, floor area` what the quantity list says of it: whole halls were lost between the two); what the list left empty is counted as `wrong` or `left out`; the sha256 of the sealed set of true amounts (one file a house: of their hashes, sorted and joined, the same on every row). **Only rows alike in all three stand on one trend** |
+| `scorer`, `base` | the scorer's hash; the commit whose AI readings were used, its own when read afresh; two with a `+` when known and public houses were read at two, `none` when the scorer did not say. A change of either is marked on the page |
+| `group` | `known`: houses we build on. `new`: public ones, first opened for a blind test, and no longer unseen. `tuned`: those of them we tuned a rule on. No row adds two groups up |
+| `house`, `floor`, `reading` | an id with `r1` or `r2`; or `total` with `worse`, each house's reading with the larger gross, or `other`. `floor`: `b`, `g`, `1`, `2`, `3`, `loft`, and always `all`: the floors that were measured, together |
+| `unit`, `true` | `m2`, `m` or `no.`, as the type has it, with the true amount: known houses and their total. Units are never added up together. `%` with `true` empty: public houses, [by group only](#public-houses) |
+| `over`, `under`, `missed` | in that unit: [what we measure](evals-standard.md#what-we-measure) |
+| `silent_count`, `silent` | wrong by more than 5%, or missed, with no question asked: how many, how much. Both empty: not counted. A length of wall has only how much; public doors and windows only the share |
+| `net`, `gross` | % of the true amount |
+| `note` | empty, `stopped`, `crashed`, `none given` (the list has no number of it), `none there` (a floor of a known house that has none in truth: no net or gross, only what we hold too much), `a floor stopped`; or `not scored`: a sealed measuring is there and no version is scored on it, so the row holds no number |
+| `houses` | the hash of the private rows behind a group of public houses; the code writes it |
+| `replaces` | empty; or the id of a wrong row that this one stands for |
+
+<a id="public-houses"></a>
+**Public houses stand in git by group only, `new` and `tuned`: no house, no floor, no sum of two groups; their doors and windows in steps of 5%.** Shares by house beside sums over the same houses, over several versions, can be solved for the true amounts, and in whole % one number of doors alone fits.
+The scorer still hands in every house: the code checks that they add up, then puts their rows in the private file (`--private`) and rounds the group's. The private pages show every house: `page --private FILE --to FOLDER`.
+
+<a id="put-right"></a>
+**A wrong row is put right by a new one** that names it in `replaces`. Both stay in the table; the pages show the new one and say how many were put right. `python -m evals.history ids COMMIT HOUSE` gives the ids. A floor that changes changes its house and totals too: all of them in one file, and the version must add up again. A row already replaced cannot be named again: name the one that stands now.
+
+**Checked:** net and gross from the three amounts, within rounding; what stopped or crashed is all missed, and what is all missed says why; every house and floor is there with both readings, and the same ones as in the versions before; a house is the sum of its floors, and the known
+total of its houses (public ones: between their parts, checked before they go in the private file); silent items add up; the private file is the one the table was made with, by its hash.
+
+**Two words, kept apart:** `not measured`: we hold no measuring of our own. `not scored`: we do, and nobody scored that version. No cell is blank, and nothing is worked out backwards.
+
+**Kept so by tests, on every push:** the pages are what the table gives; every row in git passes the same rules; no old row differs from `main`.
+
+**Not on this trend:** [the first blind test](../results/blind-test.md), counted another way. `evals/scores.csv` stays as it is. **Code:** `evals/history.py`; tests: `tests/test_history.py`.
+
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count
 
@@ -287,6 +341,7 @@ python -m evals.drawn_set ...                                 # build the drawin
 python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (answer-key builder only)
 python -m evals.expected_judge ...                            # our lines against our calibrated take-offs: the one a session runs
 python -m evals.reader_compare --before READING ... --after READING ...  # two versions of the drawing reader (a session runs it)
+python -m evals.history add FILE [--private FILE]             # save a scored version; then: python -m evals.history page
 python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4 (builder only)
 # the rest read the firm's lines: from Florin's own terminal only, until P238
 python -m evals.judge_flow ...                                # pair judge, count once: the headline

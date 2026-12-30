@@ -1,7 +1,7 @@
 # Evals standard: is the output better? (W1.269)
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [evals](evals.md) → **this page**. How to score any result: [what we measure](#what-we-measure). The standard and its five steps are Florin's
-> ([ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md)); parts of steps 1, 3 and 5 are changed by the manager ([ADR 0120](../../decisions/0120-holes-closed-in-the-reader-comparison.md)). Step 4's tool:
+> ([ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md)); parts of steps 1, 3 and 5 are changed by the manager ([ADR 0120](../../decisions/0120-holes-closed-in-the-reader-comparison.md)). After the last step, the result is [saved](#save-it). Step 4's tool:
 > [evals.md](evals.md#reader-compare).
 
 **Tests prove the code runs. Evals prove the output is better.** A change to a prompt, a model setting, a tool, a reading step or a
@@ -68,11 +68,11 @@ flowchart LR
 - When a reference is put right, the old and the new count are both shown: a better reference is not a better reader.
 - Not built: `evals.reader_compare` still holds a room against its printed area (P630).
 
-No pass mark is set here: the brief sets it before the work. Not built: no tool in `evals/` prints net and gross yet (P531). The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
+No pass mark is set here: the brief sets it before the work. Not built: no scorer in `evals/` gives net and gross yet (P531); the history only checks and keeps them. The first table made this way: [the blind test](../results/blind-test.md#in-square-metres).
 
 ## The five steps
 
-Cheapest first. Stop at the first failure.
+Cheapest first. Stop at the first failure. However it ends, what was measured is [saved](#save-it).
 
 ```mermaid
 flowchart LR
@@ -80,6 +80,7 @@ flowchart LR
     s2 -->|"all pass"| s3["3. three real floors,<br/>three jobs"]
     s3 -->|"no loss in<br/>both readings"| s4["4. all known floors,<br/>two readings a side"]
     s4 -->|"milestones only"| s5["5. a job never seen,<br/>mark set beforehand"]
+    s4 & s5 -->|"better, worse<br/>or not proven"| sv[("save it:<br/>evals/history.csv,<br/>the trend page")]
 ```
 
 | Step | What | Stop when |
@@ -93,6 +94,28 @@ flowchart LR
 **A missed mark is looked at by Florin before the piece is stopped**: the failing cases as pictures, to see whether the error is ours or the count's ([how](loop.md#florin-looks-first)).
 
 A fix that helps no second job is never "better". Each try on the same floors is counted (`--try`).
+
+<a id="save-it"></a>
+## Then save it
+
+Florin, 29 Dec 2026: every measurement is kept in git, so that trends can be compared ([ADR 0181](../../decisions/0181-every-measurement-is-saved-in-git.md)). **A result that is not in the table is not reported.**
+
+```mermaid
+flowchart LR
+    sc["whoever scored:<br/>its rows, by the scorer"] --> add{"python -m<br/>evals.history add"}
+    add -- "refused, with<br/>every reason" --> sc
+    add --> t[("evals/history.csv<br/>append only")] --> pg["python -m<br/>evals.history page"] --> tr["results/trend.md"]
+    tr --> m{"is the scored<br/>piece merged?"}
+    m -- yes --> pr["with that piece's<br/>pull request"]
+    m -- "no, or it was<br/>on main already" --> mp["with the manager's next<br/>pull request of pages"]
+```
+
+- **What**: every amount measured of the drawing reader on real houses: better, worse or not proven, and a run that stopped (100% missed). By floor and by type: rooms, walls, lining, doors, windows, ceilings, openings. A sealed measuring nobody scored yet gets a row too, with no number, so that the page says so.
+- **Both ways**: once with what the list left empty counted as wrong, once with it left out; and for floors, the reader's rooms and the list's lines apart.
+- **Public houses**: hand them in by house and floor like the others; [git gets their groups only](evals.md#public-houses).
+- **Which reading**: both, by floor; the page shows the one that is worse for the whole house.
+- **Who**: whoever scores makes the rows, by the scorer, never by hand. The row says whether the version was in `main` when it was scored: `yes` or `no`. It stays so: an old row is never changed. A wrong one is [put right by a new row that names it](evals.md#put-right).
+- **How it is read**: [the trend](../results/trend.md); the columns and what is refused: [the history](evals.md#history).
 
 ## The two measures
 
@@ -125,6 +148,7 @@ from it comes [what we compare with](#what-we-compare-with).
 4. A few outputs read by a person are a look, not a proof.
 5. Name the eval and the decision rule before the change, and never move them after.
 6. To evaluate a change, an amount is reported net and gross, names apart: [what we measure](#what-we-measure).
+7. A result is [saved](#save-it) before it is reported.
 
 ## The report
 
