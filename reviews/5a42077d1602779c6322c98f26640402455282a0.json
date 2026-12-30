@@ -1,0 +1,85 @@
+{
+  "tree": "5a42077d1602779c6322c98f26640402455282a0",
+  "head": "51f2d11bfe25cf554595348381f2a69fe7eb5f1e",
+  "base": "03abdfa95ca93d90b948440f96b72c2582989488",
+  "branch": "claude/gates-w1.448",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T09:00:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.448.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "A saved push does not refuse a hand-made record, although brief W1.448 (done item 2) and ADR 0210 say it does. `saved_problems` relies on `commit_problems`, where a commit that only adds files under reviews/ passes: it is treated as a record commit and hits `continue` before `file_problem` and `secret_problem`. So a hand-made reviews/x.json, a secret in a file there, or a blocked file type there goes up with no check and no review. The test case for reviews/abc.json passes only because the later `git rm` trips 'never changed or deleted'; without the rm the push is allowed.",
+      "fix": "On the saved path, check every file added under reviews/ in every commit. It must be named reviews/<40-hex tree>.json and parse as a push-gate record whose `tree` matches its name, and it must pass `secret_problem`. Refuse anything else. Add tests in tests/test_gates.py that add a hand-made record, and a secret under reviews/, each in its own commit with no `git rm`, and assert the push is refused. Genuine 'fix first' record commits must still go up."
+    },
+    {
+      "file": "decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md",
+      "problem": "Decision 2 says hand-made review records are looked for in every commit and refused. The code does not do this. `saved_problems` relies on `commit_problems`, which passes a commit that only adds `reviews/<tree>.json` (`record_commit` is true and the status is A). The record case in `test_saved_branch_still_refuses_what_never_goes_up` passes only because the test then removes the file, which trips \"never changed or deleted\". The same claim is in done-means 2 of `requirements/briefs/W1.448.md` and in the \"records, in every commit\" box of the new diagram in `architecture/design/gates.md`. A reader would think the saved push catches a forged record, and a branch cut from that work could then carry it.",
+      "fix": "Either say what is really checked, in the ADR, the brief and the gates page: \"a record changed, deleted, or added beside other files is refused, as on any branch; a record added in a commit of its own is not told apart from the push gate's, and only the edit and commit gates stop a session writing one\". Or make `saved_problems` refuse such records and add a test with a record-only commit that is not removed afterwards."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "A saved push does not refuse a hand-made record, although brief W1.448 (done item 2) and ADR 0210 say it does. `saved_problems` relies on `commit_problems`, where a commit that only adds files under reviews/ passes: it is treated as a record commit and hits `continue` before `file_problem` and `secret_problem`. So a hand-made reviews/x.json, a secret in a file there, or a blocked file type there goes up with no check and no review. The test case for reviews/abc.json passes only because the later `git rm` trips 'never changed or deleted'; without the rm the push is allowed.",
+          "fix": "On the saved path, check every file added under reviews/ in every commit. It must be named reviews/<40-hex tree>.json and parse as a push-gate record whose `tree` matches its name, and it must pass `secret_problem`. Refuse anything else. Add tests in tests/test_gates.py that add a hand-made record, and a secret under reviews/, each in its own commit with no `git rm`, and assert the push is refused. Genuine 'fix first' record commits must still go up."
+        }
+      ],
+      "seconds": 43.9,
+      "tokens": {
+        "input": 201319,
+        "output": 6233
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md",
+        "requirements/briefs/W1.448.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md",
+          "problem": "Decision 2 says hand-made review records are looked for in every commit and refused. The code does not do this. `saved_problems` relies on `commit_problems`, which passes a commit that only adds `reviews/<tree>.json` (`record_commit` is true and the status is A). The record case in `test_saved_branch_still_refuses_what_never_goes_up` passes only because the test then removes the file, which trips \"never changed or deleted\". The same claim is in done-means 2 of `requirements/briefs/W1.448.md` and in the \"records, in every commit\" box of the new diagram in `architecture/design/gates.md`. A reader would think the saved push catches a forged record, and a branch cut from that work could then carry it.",
+          "fix": "Either say what is really checked, in the ADR, the brief and the gates page: \"a record changed, deleted, or added beside other files is refused, as on any branch; a record added in a commit of its own is not told apart from the push gate's, and only the edit and commit gates stop a session writing one\". Or make `saved_problems` refuse such records and add a test with a record-only commit that is not removed afterwards."
+        }
+      ],
+      "seconds": 39.0,
+      "tokens": {
+        "input": 356073,
+        "output": 5418
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 83.0,
+  "tokens": {
+    "input": 557392,
+    "output": 11651
+  }
+}
