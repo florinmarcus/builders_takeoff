@@ -164,6 +164,8 @@ of their own, `ceilings` (sloping or stepped) and `levels` (floor level, floor t
 ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)), so nobody puts them in the list by accident. The outside walls' top (W1.331) may read `levels`.
 
 - A room goes by its printed name; two rooms of one name by a place in each, metres on the storey's plan.
+- **`printed`** beside a height names the rooms for which both looks picked it as one printed number, no sum; a storey's height names them too. Where the look at the rooms calls such a room's ceiling not flat, the list takes
+  the height and asks ([wall areas](quantities.md#wall-areas), W1.366). A room that this step itself calls sloping, or is not sure of, has no height here, so its word stands.
 - **An assumed height** stands in a list of its own, `assumed`, not in `by_eye`: the list has no way to hold it as one, and would take it as read.
 - **A height for the whole storey** is handed on only where both looks say so and no space of the storey slopes, is asked about, or has no ceiling (a lift, a stair): the list would
   give it to that one too.
