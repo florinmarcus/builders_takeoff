@@ -1,7 +1,36 @@
-# Epics: the work that is left
+# Epics and tickets: the one list of the work that is left
 
-**The priority is Florin's, 30 Dec 2026: first everything in one `main` that looks like a product and can grow, all of it round the BIM model; the second measurement right after.** Written by the product owner.
-The order inside an epic is a proposal. The manager gives each new ticket its `W` number and brief; a ticket named `E1.2` has none yet.
+**Every open ticket is here and nowhere else** (Florin, 30 Dec 2026; [ADR 0216](../decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md)). The product owner keeps this page: what is a ticket, in which order, and when it is closed.
+**The priority is Florin's:** first everything in one `main` that looks like a product and can grow, all of it round the BIM model; the second measurement right after.
+
+## The life of a ticket
+
+```mermaid
+flowchart LR
+    p["proposed<br/>anyone"] --> o["ordered<br/>product owner"] --> w["in work<br/>manager: number, brief,<br/>developer"] --> m["merged<br/>manager"] --> d["reported done<br/>manager: proof"] --> v{"product owner<br/>checks it on main"}
+    v -- "holds" --> c["closed"]
+    v -- "does not: the reason" --> w
+```
+
+**Merged is not closed.** The report says: the commit on `main`, each mark of the brief with its number, what was not run, what is left. The product owner closes a ticket only when all of these hold:
+
+1. It is on `main`, and `main` is green.
+2. Each mark holds, by a result the product owner opened, not by the report. A missed mark is said, and only Florin or the brief's own rule lets it pass.
+3. What a person sees was looked at: the picture, the question or the draft of a real or a drawn house.
+4. What is left over has a ticket of its own, or a parking row.
+
+A ticket named `E1.2` has no `W` number yet: the manager gives it one with its brief.
+
+## The order now
+
+| | Ticket | Why now |
+|---|---|---|
+| 1 | Both known houses once more through the run on `main`; W1.468, a failed stairs step loses no floor | Florin's trial stands on it |
+| 2 | E5.1, the trial; then W1.466, Florin's eye on the rooms | it decides what "right" means |
+| 3 | W1.462, lost landings and halls counted | 5 to 7% of the floor on five known houses, by the branch's own page |
+| 4 | W1.437, W1.446, W1.447, then the rest of E1 | one `main` |
+| 5 | W1.456, the second measurement | Florin: right after |
+| 6 | W1.467, sharper doubts | too many doubts are for nothing (first figures, in its row); judged by Florin's labels |
 
 ```mermaid
 flowchart LR
@@ -21,21 +50,23 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 
 | Ticket | What | From | State |
 |---|---|---|---|
-| W1.451 | The single run: the spine every piece hangs on | PR 291 | **on `main`, 30 Dec** |
-| W1.452 | Rooms and stairs | `saved-w1.431-joined`; PRs 271 and 272 hold older versions | **on `main`, 30 Dec** (PR 297) |
-| W1.463 | The stairs step joined to the run | after the two above | PR 300 |
+| W1.451 | The single run: the spine every piece hangs on | PR 291 | merged 30 Dec (PR 291); **to check** |
+| W1.452 | Rooms and stairs | `saved-w1.431-joined`; PRs 271 and 272 hold older versions | merged 30 Dec (PR 297); **to check** |
+| W1.463 | The stairs step joined to the run | after the two above | merged 30 Dec (PR 300); **to check**, with a real house |
+| W1.468 | A floor whose stairs step fails is still listed, in doubt, instead of lost (P1141) | after W1.463 | starting |
 | E1.2 | One staircase across the floors | `saved-w1.393-joined` | clashes in 5 places |
 | E1.3 | Outside walls, and the roof space behind them | `saved-w1.444-one` | no clash |
 | E1.4 | Wall heights | `saved-w1.440-wall-heights` | no clash, unfinished |
-| E1.5 | Window heights | `saved-w1.437-window-heights` | no clash, used by nothing yet |
-| E1.6 | Outside doors | `saved-w1.447-outside-doors` | no clash |
-| E1.7 | Schedule sheets | `saved-w1.446-schedule-sheets` | no clash, a known fault |
-| E1.8 | A ceiling cut into parts | PR 288, then `saved-w1.424-step2` | unfinished |
+| W1.437 | Window heights | `saved-w1.437-window-heights` | PR 301; used by nothing yet |
+| W1.447 | Outside doors | `saved-w1.447-outside-doors` | no clash |
+| W1.446 | Schedule sheets | `saved-w1.446-schedule-sheets` | in work |
+| W1.469 | The run shows the door and window schedules it found, at the first stop | after W1.446 | next |
+| W1.424 | A ceiling cut into parts | PR 288, then `saved-w1.424-step2` | PR 301; step 2 missed its mark, two heights wrong and called sure (P1184); used by nothing yet |
 | E1.9 | Floors stacked on one another | `saved-w1.421-floors-over`, `saved-w1.353-storeys-laid` | unfinished, 1 clash |
 | E1.10 | Finding the sheets, so nobody names them by hand | `saved-bim-w1.287-folder` | needs work, 8 clashes |
 | E1.11 | What floors are made of | `saved-w1.333-floor-layers` | needs work, 8 clashes |
 | E1.12 | A faster reading | `regions-w1.420` | small, no clash |
-| W1.462 | A landing or hall taken for a stair is not lost from floor and ceiling | `saved-w1.404-stair-and-void`, the architect's choice | tonight only the warning, W1.461; the number after a score |
+| W1.462 | A landing or hall taken for a stair is not lost from floor and ceiling | `saved-w1.404-stair-and-void`, the architect's choice | in work |
 | E1.15 | Outside wall area less its openings | `saved-w1.435-outside-openings`, on E1.4, with `w1.390` | the worst clash |
 | E1.16 | The ring of outside walls closed where walls touch | `saved-w1.398-shut-ring` | waits for Florin's yes |
 | E1.17 | The hole beside a stair; roof lights | `saved-w1.420-hole-by-stairs`, `w1.419` | after E1.2 |
@@ -76,8 +107,9 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
 | W1.467 | **Sharper doubts**: a doubt says why, and falls away once something proves the size. **First figures, not verified, and on no results page yet** (the tester's, 30 Dec, by message; 13 known houses; wrong = more than 5% off our own blind measure): about half of the listed floor carries a doubt, 98% of what is wrong is caught, three in four doubts are for nothing. The baseline is measured and written down, by house and version, before any work starts. Two numbers, always together: how much of the wrong floor is caught, and how much right floor is doubted. The second falls; the first must not | first after tonight's musts, next to W1.461; judged once Florin has labelled rooms, as the reference is unsure too |
-| W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | on `main`, 30 Dec |
-| W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and shown at the second stop | **on `main`, 30 Dec** (PR 298) |
+| W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | merged 30 Dec (PR 295); **to check** |
+| W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and shown at the second stop | merged 30 Dec (PR 298); **to check** |
+| W1.465 | The second stop names each space it does not count; clearer words | merged 30 Dec (PR 296); **to check** |
 | E4.6 | No question spent on what changes no number, or on the same fact twice | next |
 | E4.4 | Minutes a person spends on a job | the clock is on `main` |
 
@@ -108,8 +140,16 @@ The roof, 12% of a job; floor build-ups, 9% ([rough shares](../architecture/resu
 
 | Ticket | What | State |
 |---|---|---|
-| W1.459 | At most four measuring pieces open at once, so this mess cannot come back | with the manager; Florin merges |
+| W1.459 | At most four measuring pieces open at once, so this mess cannot come back | PR 293; Florin merges |
 | E8.1 | The saved branches left after E1: Florin sees the list, then they go | after E1 |
 | E8.2 | The parking lot, 273 open rows (75 on 22 Dec): each to an epic, or dropped | not started |
 | E8.3 | Work plan rows that say "started" though merged: W1.351, W1.354 to W1.356, W1.360, W1.362, W1.364, W1.366 | not started |
+| E8.4 | Rows left open in the old work plan: W1.11, W1.16, W1.160, W1.270, W1.304, W3.1, W4.8. Each into an epic, or dropped | not started |
 | PR 121 | An old change to the reader's core: take it or close it | Florin looks first |
+
+## Closed
+
+One row a ticket, with what was checked. None yet: the five merged on 30 Dec are checked first.
+
+| Ticket | Closed | What the product owner checked |
+|---|---|---|
