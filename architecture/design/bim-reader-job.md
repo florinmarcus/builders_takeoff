@@ -1355,6 +1355,52 @@ flowchart LR
 
 Run by `proto/w1232/openings.py`, after `build.py`; prompt `prompts/openings.v1.md`; tests in `tests/test_outside_openings.py`. [What it found on the known houses](../results/outside-and-openings.md#windows-and-outside-doors-by-place-w1318).
 
+### One set of outside doors (W1.438)
+
+Two steps see outside doors. The windows' step finds each by its jambs. The doors' step finds swings and breaks, and holds an outside one only by its printed tag. The list reads the doors' step, so a door with no tag, or whose tag is in no
+door schedule, was found and never listed: 26 of 37 on five known houses, and all 11 on four planning houses, which print no tag. Now `doors.py --openings` takes in the windows' step and hands on one set
+([ADR 0207](../../decisions/0207-one-set-of-outside-doors.md)).
+
+```mermaid
+flowchart LR
+    look["an outside or garage door<br/>of the windows' step"] --> wall{"an outside wall held<br/>at its place?"}
+    wall -- no --> lost["listed as lost: asked"]
+    wall -- yes --> over{"another door of the doors' step<br/>overlaps it in that wall?"}
+    over -- "yes: one door" --> theirs["the doors' step's stands,<br/>with its tag and size"]
+    over -- "a break, or a place that<br/>look called no door" --> ours
+    over -- nothing --> ours["held as found: its own printed size,<br/>else its width as drawn, assumed"]
+    ours --> near{"another door near,<br/>not overlapping?"}
+    near -- yes --> both["both held, both asked"]
+    near -- no --> one["one door, one question<br/>if anything is in doubt"]
+```
+
+**Every way out.** A row is a case in `tests/test_one_set_of_doors.py`.
+
+| # | What stands there | What is handed on |
+|---|---|---|
+| | *To fall out* | |
+| 1 | no tag, no swing: a sliding or folding door | held, width as drawn, assumed, one question |
+| 2 | no tag, a swing drawn | the same, and the swing is not asked about beside it |
+| 3 | a tag and a size in the window schedule only | held with that size; no question if it is sure |
+| 4 | a tag the doors' step read at no door | held once, with the tag; the loose tag is used up when it stands within 1.5 m, or the plan prints it once. By a door with no tag it is asked of that door, and still told itself |
+| 5 | no outside wall is held there; or the windows' step could not hold it | the first is handed on with no wall, never with the wall of that number: lost, asked. The second is tried again as any other |
+| 6 | the doors' step has the tag and no width | held once, that tag, the width as drawn, assumed |
+| | *To be counted twice* | |
+| 7 | the doors' step's door overlaps it by over 50 mm, in that wall or one lying on it | one door, the doors' step's |
+| 8 | a door that only this step or only the other has, under 0.5 m from the next | both held, both asked |
+| 9 | a door drawn with no wall held, under 0.5 m away | both held, asked |
+| 10 | one print of a tag, given to two places | both held; the tag stays with the doors' step's, the other has no tag and is asked |
+| 11 | two found where the doors' step has one, or one where it has two | the doors' step's stand, asked |
+| | *To be the wrong kind* | |
+| 12 | a glazed front called a door | with no tag it is asked, in words that say so; one with a sure tag and size is not |
+| 13 | the doors' step says an inside door with rooms on both sides | the inside door stands, once |
+| 14 | the doors' step's look says no door, a lift door, or "outside door or window" | held, with the other look's words in its one question |
+| 15 | the doors' step holds an open way there | the open way stands, asked |
+| 16 | a window, a curtain wall | not taken in: the windows' step's own |
+
+- **The second reading** uses the same openings: each goes to the outside wall held at its place, not by its id.
+- **Known limits.** Open ways are not handed on (P1200). A door both looks miss is not found. The list's "not measured" page still counts the windows' step's doors as not compared (P1201). Without `--openings` nothing changes.
+
 <a id="inside-doors"></a>
 ### Inside doors (built, W1.254)
 
@@ -1924,6 +1970,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/heights/` | step 5: ceiling heights and storey levels, **built** (W1.332): [heights.md](heights.md); tests in `tests/test_heights.py` |
+| `bim/reader/job/outside_doors.py` | step 6, [one set of outside doors](#one-set-of-outside-doors-w1438) from the two looks, **built** (W1.438); run by `proto/w1232/doors.py --openings` |
 | `bim/reader/job/openings.py`, `opening_tags.py`, `opening_schedule.py`, `opening_sheet.py`, `opening_words.json` | step 6, windows and outside doors: the places in a held outside wall, whose tag it is, the size the schedule or a card prints, a page's words and rules, the words as data, **built** (W1.318, W1.325); tests in `tests/test_outside_openings.py` |
 | boxes on the elevations (heights, sills, arched heads) | step 6, the rest: planned |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
