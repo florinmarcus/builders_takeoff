@@ -99,6 +99,7 @@ def test_a_table_of_something_else_that_prints_sizes_is_named():
 
 
 @pytest.mark.parametrize(("rows", "title"), [
+    ([["Room", "Ref", "Size"], ["Bed 1", "Q-01", "900 x 1200"], ["Bed 2", "Q-02", "600 x 1200"]], ""), ([["Room", "Tag", "Width", "Height"], ["Bed 1", "Q-01", "900", "1200"]], "Bed 1"),
     (ONE, ""), (ONE, "Windows"), (ONE, "Schedule, revision C"), (ONE, "Living room windows"), ([["Ref", "Room", "Finish", "Size"], ["Q-01", "Kitchen", "White", "900 x 1200"]], ""),
     ([["Window ref", "Size", "Lintel size"], ["Q-01", "900 x 1200", "1200 x 215"]], "Finishes"), ([["Ref", "Structural opening", "Tile size"], ["Q-01", "900 x 1200", "300 x 600"]], "Window finishes schedule")])
 def test_a_schedule_with_a_word_of_rooms_or_finishes_in_it_is_still_taken(rows, title):

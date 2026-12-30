@@ -197,7 +197,8 @@ def _says_other(t: ds._Table, box: ds.Box, title: list[str], words: Sequence[ds.
         return False
     title = [*title, *(c for r in rows[:n] if sum(map(bool, r)) == 1 for c in r if c)]             # a title may stand in the table's first row
     sized = [c for c in rows[n] if ds._column(c).side]
-    tags = [c for i, c in enumerate(rows[n]) if any(key(r[i]) and MARK.fullmatch(key(r[i])) for r in rows[n + 1:])]
+    named = [c for c in rows[n] if (x := ds._column(c)).kind == "mark" and x.sure]                 # "Room, Ref": the tags are under "Ref", though "Bed 1" looks like one
+    tags = named or [c for i, c in enumerate(rows[n]) if any(key(r[i]) and MARK.fullmatch(key(r[i])) for r in rows[n + 1:])]
     return any(_is_title(x) for x in title) or any(OTHER.search(c) for c in tags[:1]) or all(OTHER.search(c) for c in sized)
 
 
