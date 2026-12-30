@@ -185,3 +185,9 @@ coordinator's yes (ADR 0052).
 | A leaf fits its hole (W1.254, `leaf-size`) | each side not over the hole's by more than 10 mm, or 25 mm where that side of the hole is `scaled`; not for a sliding leaf. The hole's height from the leaf: plus 50 mm, `assumed` | W1.227 design; two schedules print both: the hole is 47 mm (B-004) and 49 mm (F-007) taller than the leaf | the 50 mm: seen (2 work jobs); the 10 and 25 mm: guess | a schedule whose "opening" is the clear way through, narrower than the leaf (B-004 prints that column too) |
 | A judged size, an arched head (`size-judged`, `arched-head`) | a size the AI judged from a picture is `assumed` with a question; an arched opening is held as its rectangle to the crown, `assumed` with a question | W1.210: one job's elevations are pictures with nothing printed (34 sizes by eye); two arched garage doors of 16.5 m2 | seen (1 work job) | the arch's springing and rise are read (P250) |
 | Chain sum (check 7) | 1 mm per part | set before the code: each part printed to the mm | guess | chains printed in metres to 2 places (10 mm rounding) |
+
+## The list of a job (`bim/joblist/`; [quantities](quantities.md))
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| A floor that may stand inside the roof (W1.400, [asked about](quantities.md#roof-space)) | a listed room's ceiling seen or said to slope or step; or over 1 m smaller than the floor below both ways | 13 known floors above another: all 5 attics by one sign or the other, and 1 needless of 8 first floors | seen (picked on those 13 floors) | the count on floors nobody has looked at (P982) |

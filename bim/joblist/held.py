@@ -50,6 +50,7 @@ HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
+SLOPES = "sloping or stepped"
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
 
@@ -250,6 +251,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         _hole(h, x, r, low)
     if low:
         _open_spaces(h, r, low, top)
+        _roof_behind(h, r, low)
     _printed(h, r, stacked)
     if not m.close_storey(st).accepted:
         h.note(st, "no_ring", about=[w.id for w in m.walls.values() if w.storey == st and w.external])
@@ -261,6 +263,16 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r
+
+
+def _roof_behind(h: Held, r: Reading, low: Reading) -> None:
+    """One question for a storey whose side walls may have the roof space behind them: a ceiling seen or said to slope, whatever it is held as, or a storey
+    smaller than the one below both ways. It moves no number (W1.400, ADR 0189)."""
+    m, st = h.model, r.storey
+    walls = [w.id for w in m.walls.values() if w.storey == st and w.external]
+    slopes = any(_as_seen(r, h.asks, i)[0] == SLOPES for i in r.answers["rooms"] if (now := h.ids.get((st, i))) and h.is_listed(now))
+    if walls and (slopes or pl.smaller_both_ways(m, st, low.storey)):
+        h.note(st, "roof_behind", about=walls)
 
 
 def _texts(r: Reading) -> list[tuple[str, tuple[float, float]]]:
