@@ -126,13 +126,14 @@ def test_a_void_with_a_door_and_no_flight_is_clear_all_over_but_only_where_someo
 @pytest.mark.parametrize("label", ["stair", "void", "lift"])
 @pytest.mark.parametrize("name", ["Void over hall", "VOID", "Hall void", "Stairwell", "Stairs up", "UP", "Dn", "Up to loft", "13 risers up", "Acme lift", "LIFT SHAFT", "Plant riser", "Stair core", "Light well", "Lightwell 2",
                                   "OPEN TO BELOW", "Open to hall below", "Double height", "Flat roof", "Loft hatch",
-                                  "Dining below", "KITCHEN (BELOW)", "Bedroom above", "Void area", "Stair area"])
+                                  "Dining below", "KITCHEN (BELOW)", "Bedroom above", "Void area", "Stair area",
+                                  "Stairway", "Lifts", "Shafts", "Light-well", "LIFT-SHAFT", "Risers", "Goods hoist"])
 def test_a_word_for_an_opening_a_shaft_or_the_stair_itself_is_no_rooms_name(name, label):
     held = house(upper(label, name))
     assert east(held)[0] == {} and len(nc.not_counted(held)) == 1
 
 
-@pytest.mark.parametrize("name", ["LIFT LOBBY", "Stair hall", "Riser cupboard", "Store under stairs", "Landing / void", "Lightwell and store", "W/C", "Zephyr", "Open plan", "Dining area", "Landing with void below"])
+@pytest.mark.parametrize("name", ["LIFT LOBBY", "Stair hall", "Riser cupboard", "Store under stairs", "Landing / void", "Lightwell and store", "W/C", "Zephyr", "Open plan", "Dining area", "Landing with void below", "Lift-lobby", "En-suite", "Stores"])
 def test_a_word_for_what_a_space_is_used_for_or_one_not_known_is_a_rooms_name(name):
     got, asked = east(house(upper("lift", name)))
     assert got == COUNTED and "walked" in asked

@@ -392,8 +392,9 @@ def names_no_room(name: str) -> bool:
 
 
 def _no_floor(part: str) -> bool:
-    known = [w for w in _words(part) if w in WORDS["no_floor"] or (w in WORDS["room"] and w != "area")]
-    return known[-1] in WORDS["no_floor"] if known else _blocked(part) or bool(OPEN.match(part))
+    words = [w for word in _words(part) for w in ([word] if word in WORDS["room"] else word.split("-"))]          # "Light-well"; "en-suite" is one word
+    known = [open_ for w in words if (open_ := w.removesuffix("s") in WORDS["no_floor"]) or (w in WORDS["room"] and w != "area")]
+    return known[-1] if known else _blocked(part) or bool(OPEN.match(part))
 
 
 def _blocked(name: str) -> bool:
