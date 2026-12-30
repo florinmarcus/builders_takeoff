@@ -1,0 +1,126 @@
+{
+  "tree": "35a8566ae4898b55fd392758a9ce79a1fc6ee77a",
+  "head": "913162098e9916cb33588db7a6fbdbac0c919b2e",
+  "base": "8286a86e2ad3377d3adbd7538246cbc94a867419",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:22:11Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/walked_into.py",
+      "kind": "wrong number",
+      "problem": "`_why` reads only `x[\"names\"]`. A lone \"Void\" (or \"Open to below\") is not a room word, so it can sit in `unsure_texts` with `names == []`, as the tests' `word=\"Void\"` does. Input: an upper space labelled void, no names, \"Void\" printed in it, a swing door in one of its walls, and the stairs step run. It is then counted with full floor and ceiling, with the reason \"no stair is drawn in it\". `_printed` drops the \"Void\" word because `h.walked` holds `void_in`. `_open_spaces` also no longer cuts its hole from the ceiling below, since the space is no longer `ceiling == \"none\"`. So the sheet's own word that there is no floor is overridden, although the brief says a void printed as one stays off. No test covers an unnamed space with the word printed.",
+      "fix": "Give `with_rooms` the texts printed inside each space (`unsure_texts`, placed as `_texts(r)` places them). In the no-name door path, keep the space out when one of them says there is no floor: void, open to or over below, or lift. Leave \"Stair\", \"Up\" and \"Dn\" on a stair-labelled hall to the flight test. Add a case with `upper(\"void\", word=\"Void\")` and a swing door, asserting that it stays off and the ceiling below is still cut."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "Line 120 says a `walked` space is \"of the second kind\". In the section's terms the first kind is the one whose lines each say their own case (line 119, EACH), and the second is the one whose cases are listed under the question (LISTED). `SHORT[\"walked\"]` in `bim/draft/causes.py` has `{0}` and `{1}`, so `walked` is EACH. The same sentence goes on to say that each line says the label and the sign.",
+      "fix": "Change \"is of the second kind\" to \"is of the first kind\"."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row gives the rule as \"a room's name in it; or a door within 0.3 m of a side of it and over 1.0 m2 beside the drawn stair\". It leaves out that the door route is only for a space with no name printed, never for a lift, and only for a swing door. It also leaves out that a void with no stair drawn counts its whole area. Read alone, it says a lift with a door is a room. Its \"seen\" cell also says \"the rule\" was scored on five known houses on the old branch, but that branch used a different rule (a second stair finder, per ADR 0216).",
+      "fix": "Write: \"a room's name in it; or, not a lift and with no name printed, a swing door within 0.3 m of a side and over 1.0 m2 beside the drawn stair (a void with no stair drawn: in all)\". In the last-but-one cell write \"guess: drawn cases only; an earlier form of the rule (W1.404, its own stair finder) was scored on five known houses\"."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The unchanged line 40 still says \"A stair, a void or a scrap under 0.25 m2 is on no line: grey\". After W1.462 a space labelled a stair or a void can be a listed room, shown green.",
+      "fix": "Say \"A stair or a void that is no room (see [which ones](quantities.md#walked-into)), or a scrap under 0.25 m2, is on no line\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/walked_into.py",
+          "kind": "wrong number",
+          "problem": "`_why` reads only `x[\"names\"]`. A lone \"Void\" (or \"Open to below\") is not a room word, so it can sit in `unsure_texts` with `names == []`, as the tests' `word=\"Void\"` does. Input: an upper space labelled void, no names, \"Void\" printed in it, a swing door in one of its walls, and the stairs step run. It is then counted with full floor and ceiling, with the reason \"no stair is drawn in it\". `_printed` drops the \"Void\" word because `h.walked` holds `void_in`. `_open_spaces` also no longer cuts its hole from the ceiling below, since the space is no longer `ceiling == \"none\"`. So the sheet's own word that there is no floor is overridden, although the brief says a void printed as one stays off. No test covers an unnamed space with the word printed.",
+          "fix": "Give `with_rooms` the texts printed inside each space (`unsure_texts`, placed as `_texts(r)` places them). In the no-name door path, keep the space out when one of them says there is no floor: void, open to or over below, or lift. Leave \"Stair\", \"Up\" and \"Dn\" on a stair-labelled hall to the flight test. Add a case with `upper(\"void\", word=\"Void\")` and a swing door, asserting that it stays off and the ceiling below is still cut."
+        }
+      ],
+      "seconds": 84.8,
+      "tokens": {
+        "input": 392030,
+        "output": 11842
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "Line 120 says a `walked` space is \"of the second kind\". In the section's terms the first kind is the one whose lines each say their own case (line 119, EACH), and the second is the one whose cases are listed under the question (LISTED). `SHORT[\"walked\"]` in `bim/draft/causes.py` has `{0}` and `{1}`, so `walked` is EACH. The same sentence goes on to say that each line says the label and the sign.",
+          "fix": "Change \"is of the second kind\" to \"is of the first kind\"."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row gives the rule as \"a room's name in it; or a door within 0.3 m of a side of it and over 1.0 m2 beside the drawn stair\". It leaves out that the door route is only for a space with no name printed, never for a lift, and only for a swing door. It also leaves out that a void with no stair drawn counts its whole area. Read alone, it says a lift with a door is a room. Its \"seen\" cell also says \"the rule\" was scored on five known houses on the old branch, but that branch used a different rule (a second stair finder, per ADR 0216).",
+          "fix": "Write: \"a room's name in it; or, not a lift and with no name printed, a swing door within 0.3 m of a side and over 1.0 m2 beside the drawn stair (a void with no stair drawn: in all)\". In the last-but-one cell write \"guess: drawn cases only; an earlier form of the rule (W1.404, its own stair finder) was scored on five known houses\"."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The unchanged line 40 still says \"A stair, a void or a scrap under 0.25 m2 is on no line: grey\". After W1.462 a space labelled a stair or a void can be a listed room, shown green.",
+          "fix": "Say \"A stair or a void that is no room (see [which ones](quantities.md#walked-into)), or a scrap under 0.25 m2, is on no line\"."
+        }
+      ],
+      "seconds": 48.6,
+      "tokens": {
+        "input": 479839,
+        "output": 7404
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 133.5,
+  "tokens": {
+    "input": 871869,
+    "output": 19246
+  }
+}
