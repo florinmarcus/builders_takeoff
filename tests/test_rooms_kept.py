@@ -6,6 +6,7 @@ import os
 import shutil
 import sys
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -50,6 +51,11 @@ def test_another_name_input_drawing_or_code_is_another_piece(tmp_path, plan, mon
     assert kept()("a", lambda: "new drawing", 1.0, 50) == "new drawing"
     monkeypatch.setattr(k, "_code", lambda: "other code")
     assert kept()("a", lambda: "new code", 1.0, 50) == "new code"
+    monkeypatch.setattr(k.platform, "python_version", lambda: "another")
+    assert kept()("a", lambda: "new python", 1.0, 50) == "new python"
+    every = list(k.metadata.distributions())
+    monkeypatch.setattr(k.metadata, "distributions", lambda: [SimpleNamespace(metadata=d.metadata, version="0.0.1") if d.metadata["Name"].lower() == "pymupdf" else d for d in every])
+    assert kept()("a", lambda: "new package", 1.0, 50) == "new package"
 
 
 def test_any_change_in_the_readers_code_or_settings_counts(tmp_path, monkeypatch):
