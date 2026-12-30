@@ -37,8 +37,12 @@ BROKEN = 0.8                  # a doorway: at least one face is drawn over less 
                               # and a label or a leaf cross it. A wall drawn through is drawn all the way
 BREAK_M = (0.45, 2.6)         # a break in both faces as wide as one narrow leaf, or as two wide ones
 ELSEWHERE_M = 0.3             # a place this near the middle of a shut leaf is that door's
+NEAR_M = 0.1                  # lines are looked up by squares of this size; it changes no answer, only the time
 FRAME_M = 0.15                # a hole is wider than its leaf by at most this at each side
 
+ROUND_ABOUT = tuple((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1))          # a square and the eight about it
+
+Places = dict[tuple[int, int], list[Line]]
 Ink = Callable[[Pt], bool]    # whether anything is drawn at a place, or within FACE_M of it
 
 
@@ -91,12 +95,17 @@ def swings(drawn: Sequence[Line]) -> list[Swing]:
     dashes with even gaps. A true curve comes here cut into short pieces."""
     out: list[Swing] = []
     pieces = [s for s in drawn if JOIN_M < g.length(s) <= PIECE_M]
+    near = _by_place(pieces)
+    round_it: list[tuple[float, float, float, float]] = []    # well round each curve found: what starts outside does not lie on it
     for chain in [*_dashed(pieces, drawn), *map(_trimmed, _chains(pieces))]:
-        if any(_lies_on(chain, o.curve) for o in out):
+        x, y = chain[0]
+        if any(x0 <= x <= x1 and y0 <= y <= y1 and _lies_on(chain, o.curve) for o, (x0, y0, x1, y1) in zip(out, round_it, strict=True)):
             continue                                          # a dash of a curve that is found
-        s = _swing(chain, pieces)
+        s = _swing(chain, near)
         if s and not any(_same(s, o) for o in out):
             out.append(s)
+            xs, ys = zip(*s.curve, strict=True)
+            round_it.append((min(xs) - 2 * ROUND_M, min(ys) - 2 * ROUND_M, max(xs) + 2 * ROUND_M, max(ys) + 2 * ROUND_M))
     return out
 
 
@@ -159,8 +168,8 @@ def _chains(pieces: Sequence[Line]) -> list[list[Pt]]:
     def following(p: Pt, way: Pt, turn: float, last: float) -> tuple[int, int] | None:
         x, y = _cell(p)
         best = None
-        for c in ((x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)):
-            for i, e in at.get(c, ()):
+        for a, b in ROUND_ABOUT:
+            for i, e in at.get((x + a, y + b), ()):
                 if i in mine or math.dist(pieces[i][e], p) > JOIN_M:
                     continue
                 t = _turn(way, g.sub(pieces[i][1 - e], pieces[i][e]))
@@ -276,7 +285,7 @@ def _dashes(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
 
     def met(i: int, e: int) -> list[tuple[int, int]]:
         x, y = _cell(every[i][e])
-        return [(j, f) for a in (-1, 0, 1) for b in (-1, 0, 1) for j, f in at.get((x + a, y + b), ())
+        return [(j, f) for a, b in ROUND_ABOUT for j, f in at.get((x + a, y + b), ())
                 if (j, f) != (i, e) and math.dist(every[j][f], every[i][e]) <= JOIN_M]
     out = []
     seen: set[int] = set()
@@ -317,7 +326,7 @@ def _along_circle(chain: Sequence[Sequence[Pt]]) -> bool:
     return True
 
 
-def _swing(chain: Sequence[Pt], pieces: Sequence[Line]) -> Swing | None:
+def _swing(chain: Sequence[Pt], near: Places) -> Swing | None:
     """The door's curve the joints draw, or None: they lie on one circle, of a leaf's size, open as far as a door."""
     c = _circle(chain) if len(chain) > PIECES else None
     if c is None:
@@ -325,18 +334,18 @@ def _swing(chain: Sequence[Pt], pieces: Sequence[Line]) -> Swing | None:
     r = sum(math.dist(p, c) for p in chain) / len(chain)
     if not RADIUS_M[0] <= r <= RADIUS_M[1] or any(abs(math.dist(p, c) - r) > ROUND_M for p in chain):
         return None
-    chain = _carried_on(chain, c, r, pieces)
+    chain = _carried_on(chain, c, r, near)
     sweep = abs(sum(_turn(g.sub(p, c), g.sub(q, c)) for p, q in zip(chain, chain[1:], strict=False)))
     if not SWEEP_DEG[0] <= sweep <= SWEEP_DEG[1]:
         return None
     return Swing(c, r, (chain[0], chain[-1]), tuple(chain))
 
 
-def _carried_on(chain: Sequence[Pt], c: Pt, r: float, pieces: Sequence[Line]) -> list[Pt]:
+def _carried_on(chain: Sequence[Pt], c: Pt, r: float, near: Places) -> list[Pt]:
     """The curve with the pieces that go on along its circle, past a short part that is hidden."""
     swept = sum(_turn(g.sub(p, c), g.sub(q, c)) for p, q in zip(chain, chain[1:], strict=False))
     way, swept = math.copysign(1, swept), abs(swept)
-    here = [x for s in pieces if all(abs(math.dist(p, c) - r) <= ROUND_M for p in s) for x in (s, s[::-1])]
+    here = [x for s in _on_circle(near, c, r) for x in (s, s[::-1])]
     out = list(chain)
     for on in (way, -way):
         while swept <= SWEEP_DEG[1]:                          # further round than a door opens: no need to go on
@@ -349,6 +358,22 @@ def _carried_on(chain: Sequence[Pt], c: Pt, r: float, pieces: Sequence[Line]) ->
             out.append(min(ahead)[1])
         out.reverse()
     return out
+
+
+def _by_place(pieces: Sequence[Line]) -> Places:
+    """The pieces by the square their first end is in."""
+    at: Places = defaultdict(list)
+    for s in pieces:
+        at[_cell(s[0], NEAR_M)].append(s)
+    return at
+
+
+def _on_circle(near: Places, c: Pt, r: float) -> list[Line]:
+    """The pieces with both ends on the circle. Only the squares the circle may pass through are looked in."""
+    (x, y), reach = _cell(c, NEAR_M), math.ceil((r + ROUND_M) / NEAR_M) + 1
+    passes = (n for n in ((x + i, y + j) for i in range(-reach, reach + 1) for j in range(-reach, reach + 1))
+              if abs(math.dist(((n[0] + 0.5) * NEAR_M, (n[1] + 0.5) * NEAR_M), c) - r) <= ROUND_M + NEAR_M)
+    return [s for n in passes for s in near.get(n, ()) if all(abs(math.dist(p, c) - r) <= ROUND_M for p in s)]
 
 
 def _trimmed(chain: Sequence[Pt]) -> Sequence[Pt]:

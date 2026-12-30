@@ -1381,6 +1381,7 @@ flowchart LR
 
 - **The curve** (`doors.py`). Short lines joined end to end, all turning one way, on one circle 0.35 to 1.4 m in radius and open 50 to 200 degrees. A true curve is cut into short pieces first
   (`door_sheet.py`), so both are found alike. A part hidden by another leaf is bridged, up to 0.15 m.
+- **Looked up by place (W1.387).** The pieces that carry a curve on are looked for in the squares of 0.1 m its circle passes through, not among every line of the sheet. This changes the time only, never what is found.
 - **A curve drawn dashed (W1.260).** The dashes are joined first; then every test above applies, as for a whole curve.
   - A dash is a piece, or a few joined end to end, 6 to 300 mm long, free at both ends: no other line ends there.
   - The next dash is the nearest one ahead, within 0.15 m, in line with the last and on the circle of those before it. So a line that crosses, or a second swing, does not lead it astray.
