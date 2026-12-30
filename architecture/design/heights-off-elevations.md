@@ -74,6 +74,24 @@ Each row has a test in `tests/test_bim_opening_heights.py`, but the wall that no
 | a door's foot by the floor line | not over 0.1 m above it, nor 0.3 m under it | further off it is another line, or another floor |
 | a height that can be | 0.3 to 4.5 m | outside it: asked |
 
+<a id="which-side"></a>
+## Which side it shows, and the shift, by code
+
+```mermaid
+flowchart LR
+    pic["the elevation,<br/>as a picture"] --> fr["frames: two uprights with<br/>one head and one foot,<br/>0.3 m high or more"]
+    plan["each side of the house:<br/>its openings, by storey"] --> slide["each side slid along<br/>the drawing, and its mirror"]
+    fr --> slide --> fit{"places where<br/>it fits"}
+    fit -- "one side, one place" --> ok["the side and its shift"]
+    fit -- "none, two, or a mirror" --> ask["asked: the whole drawing"]
+```
+
+- **A side fits in a place** (`where`) when three of its openings at least, and two in three of them, have a frame there: as wide within 0.2 m, both sides within 0.2 m of the plan's jambs. The storeys' frames stand over each other in the plan's order.
+- **The shift** is the middle of what the matched frames say. Places less than 0.4 m apart are one.
+- **A side with fewer than three openings** is never found this way, and a front that is its own mirror image is asked.
+- **Where it stands: built (`opening_side.py`), used by nothing, and not good enough.** On the 12 elevations of three known houses, the side known by hand, the true side and place is among the fits on 11 and the only fit on 2. The 12th shows two openings. So nearly every drawing would be asked.
+- **Why:** a drawing gives 26 to 4,700 frames, since panes, bricks and panels count too, and a side of 3 to 7 openings fits some of them by chance. A near-even front fits its mirror as well.
+
 <a id="given-by-hand"></a>
 ## What was given by hand in the proof, and what code can give today
 
@@ -99,7 +117,7 @@ So the step cannot run without a person yet: the side and the shift come first.
 
 ## Next steps, designed, not built
 
-- **Which side an elevation shows, by code:** two witnesses that must agree. The AI ties the drawing's title to a side of the plan, by id; code lays the side's corners and jambs on the drawing and counts what fits. Shape alone is not enough: in W1.422 the mirrored way fitted as well on 3 of 8 drawings.
+- **The sheet's printed name of an elevation** as a second witness on the side: it helps, it never decides alone.
 - **The list**, after Florin's yes on heights by eye.
 
 ## Code map
@@ -107,5 +125,6 @@ So the step cannot run without a person yet: the side and the shift come first.
 | Where | What |
 |---|---|
 | `bim/reader/job/opening_lines.py` | level lines and the ring, from pixels |
+| `bim/reader/job/opening_side.py` | which side it shows and the shift; used by nothing yet |
 | `bim/reader/job/opening_heights.py` | places, strips, the checks, the carried level; plain numbers |
 | `tests/test_bim_opening_heights.py` | the drawn cases |

@@ -30,6 +30,7 @@ flowchart LR
 | `bim/reader/job/heights/` | `architecture/design/heights.md` |
 | `bim/reader/job/opening_heights.py` | `architecture/design/heights-off-elevations.md` |
 | `bim/reader/job/opening_lines.py` | `architecture/design/heights-off-elevations.md` |
+| `bim/reader/job/opening_side.py` | `architecture/design/heights-off-elevations.md` |
 | `proto/w1332/` | `architecture/design/heights.md` |
 | `tools/real_run.py` | `architecture/design/bim-reader.md` |
 | `tools/expert_run.py` | `architecture/design/bim-reader.md` |

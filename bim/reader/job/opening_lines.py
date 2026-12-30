@@ -21,6 +21,7 @@ TAG_M = 0.35           # a tag hides no more of it than this in one piece
 END_M = 0.03           # and it is there, with no gap, this near to each of them
 OUT_M = 0.35           # uprights are looked for this far outside and inside the ticks
 WIDTH_M = 0.2          # the frame is as wide as the plan's opening, within this: 0.1 m a side
+LEAST_M, MOST_M = 0.3, 8.0   # a frame is no smaller either way, and no wider
 ONE_M = 0.025          # uprights nearer than this are one; heads or feet farther apart than this are two
 
 
@@ -96,3 +97,34 @@ def _whole(there: NDArray[np.bool_], tag: float) -> bool:
     at = np.flatnonzero(there)
     gap = int(np.diff(at).max()) - 1
     return gap <= tag and len(at) >= WHOLE * (len(there) - gap)
+
+
+def frames(grey: Grey, m_per_px: float) -> list[tuple[float, float, float, float]]:
+    """Upright frames on a whole elevation: left and right column, head and foot row. Two uprights with one head and one foot, each
+    with no gap but one a printed tag can make. Many are no opening: `opening_side` asks which stand where the plan has one."""
+    one, least, tag = max(1, round(ONE_M / m_per_px)), LEAST_M / m_per_px, TAG_M / m_per_px
+    edge = np.zeros((grey.shape[0] + 2, grey.shape[1]), np.int8)
+    edge[1:-1, 1:-1] = np.abs(grey[:, 2:] - grey[:, :-2]) >= UPRIGHT
+    turn = np.diff(edge, axis=0)
+    ups: list[tuple[int, int, int]] = []                              # column, head, foot
+    for c in np.flatnonzero(edge.any(0)).tolist():
+        starts, ends = np.flatnonzero(turn[:, c] == 1).tolist(), np.flatnonzero(turn[:, c] == -1).tolist()
+        for i, (a, b) in enumerate(zip(starts, ends, strict=True)):
+            if b - a >= least:
+                ups.append((c, a, b))
+            if i and a - ends[i - 1] <= tag and b - starts[i - 1] >= least and min(b - a, ends[i - 1] - starts[i - 1]) >= one:
+                ups.append((c, starts[i - 1], b))
+    lines: list[list[tuple[int, int, int]]] = []
+    for u in sorted(ups):
+        near = next((x for x in reversed(lines) if u[0] - x[-1][0] <= 2 and abs(u[1] - x[0][1]) <= one and abs(u[2] - x[0][2]) <= one), None)
+        if near:
+            near.append(u)
+        else:
+            lines.append([u])
+    mid = [tuple(sum(v) / len(v) for v in zip(*x, strict=True)) for x in lines]
+    out = []
+    for i, (c, a, b) in enumerate(mid):
+        for d, e, f in mid[i + 1:]:
+            if LEAST_M <= (d - c) * m_per_px <= MOST_M and abs(a - e) <= one and abs(b - f) <= one:
+                out.append((c, d, (a + e) / 2, (b + f) / 2))
+    return out
