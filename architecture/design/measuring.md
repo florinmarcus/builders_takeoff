@@ -39,7 +39,8 @@ flowchart TD
 | Inside wall, length | along its middle | nothing | 14, 20 | an open end: a question |
 | Inside wall, area | the length, by the height [to where it really stops](#inside-walls) | two lines: nothing; and openings of known size | 14 masonry, 20 framed | the ceiling's height, assumed, with a question |
 | Wall finish: room walls | the skirting's sides, floor to ceiling | the doors, and the windows [where they were read](quantities.md#windows) | 28; 29 paint | no height given, or a slope: no area, and said |
-| Outside wall | length along the middle, and round the outside. Its outer face: from corner to corner of the outer face, from the ground line or the floor to the wall's read top, a gable left out by name ([W1.331](bim-model.md#the-outer-face-w1331)); not on the list yet | nothing | 14 if masonry | where it stops at the top: open (P350) |
+| Outside wall, length | along the middle, and round the outside | nothing | 14 if masonry | an open ring: a question |
+| Outside wall, area | on the outer face, corner to corner; from the storey's floor up to [the first height that is there](quantities.md#outside-wall-area): the wall's own top; the floor above, for a stretch with a storey over it; else the ceiling, assumed. The strip below the lowest floor, down to the ground line, is not in it (P350) | two lines: nothing; and the openings held | 14 if masonry | where it stops at the top: a question. A gable: left out by name. An opening of no known size: no net line, and said |
 | Door | counted, by leaf, size and fire rating; an outside door by its hole | - | 24 | the size as drawn, and said |
 | Window | counted, by the size of its hole, [where they were read](quantities.md#windows) | - | 23 | a line of its own, by its tag or place, and asked; not read at all: "not measured" |
 
@@ -133,6 +134,7 @@ Listed, not settled. Not in order of size: only the doorway has been measured.
 |---|---|---|
 | Small holes in walls | one of 1 m2 or less inside the area stays in, for framed walls (20) and for wall finishes (28); for masonry the limit is half a square metre (14). One at the edge always comes off (3.2.1) | every hole and opening we know the size of comes off, however small (P248) |
 | Windows in room walls | those over 1 m2 come off (28) | every one of known size comes off [where they were read](quantities.md#windows), however small (P248); where they were not, they all stay in, and the line says so |
+| Small openings in outside walls | in masonry, one of half a square metre or less stays in (14); one at the edge comes off (3.2.1) | every one held comes off, however small (P248) |
 | Openings of no known size | the rule is by size | stay in; the line says how many |
 | Reveals round openings | the area the finish touches (28), so they count | not measured |
 | Floor in a doorway | the area the finish touches (28), so it counts | [a line of its own](#doorway), in no room and in no total. Under an open way with no door: left out (P422) |

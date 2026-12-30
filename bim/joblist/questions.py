@@ -82,6 +82,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "wall_side": ("We read a ceiling height on one side of these inside walls only. Do they stop at that ceiling?", (C("yes", "Yes, at that ceiling", SETTLES), C("no", "No, they go on above it, or stop below it"))),
     "wall_two": ("These inside walls stand beside ceilings of two heights, or beside a slope. Where do they stop?", (C("highest", "At the highest flat ceiling beside them", SETTLES), C("above", "Above it, at the floor or the roof"), C("lower", "At the lower ceiling"))),
     "wall_door": ("A door in these inside walls is taller than the ceiling we read beside it. Which is right?", (C("wall", "The wall goes on above that ceiling"), C("ceiling", "The ceiling is higher than we read"), C("door", "The door is lower than we read"))),
+    "outside_top": ("Where do the outside walls stop at the top?", (C("so", "As high as we took them", SETTLES), C("plate", "At the wall plate or the soffit, and that is another height"), C("parapet", "At a parapet"))),
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
     "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
@@ -156,7 +157,7 @@ def bare(d: Doubt) -> str:
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "roof_behind", "no_rooms", "wall_head", "wall_wait", "no_height")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "roof_behind", "no_rooms", "wall_head", "wall_wait", "outside_top", "no_height")                        # or of a storey
 
 
 AT = re.compile(r"(?<=\S) at -?\d+\.\d\d;-?\d+\.\d\d$")                               # the end of `held.tag_id`, where a tag stands twice

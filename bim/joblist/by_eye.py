@@ -24,6 +24,20 @@ class Level:
 
 
 @dataclass(frozen=True)
+class Rise:
+    """The storey's height from its floor to the floor above, as a sheet prints it, metres."""
+    number: float
+    source: Source
+
+
+@dataclass(frozen=True)
+class Top:
+    """Where the storey's outside walls stop, as a sheet prints it: metres above the storey's floor."""
+    number: float
+    source: Source
+
+
+@dataclass(frozen=True)
 class Ceiling:
     """Rooms whose ceiling a section draws: `flat`, or `sloping or stepped`."""
     rooms: tuple[Ref, ...]

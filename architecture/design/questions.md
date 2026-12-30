@@ -136,7 +136,7 @@ reads it in the same words (`THEN`):
 | `drops` | the door or open way goes from both readings: count and skirting are worked out again. A door with no wall held (W1.377) goes from the count alone |
 | `other` | the second reading's number is taken, for each line of that room |
 | `shorter` | the length beside the hole comes off the skirting |
-| `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
+| `less` | the walls named come off the outside length and [the outside areas](quantities.md#outside-wall-area), where those are a sum of walls, not measured round the ring; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
@@ -190,6 +190,8 @@ flowchart LR
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
 which, but for one to [a tag that stands at two doors](#one-thing); one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.
+
+**Where the outside walls stop at the top** (W1.363) is one question a storey: "as high as we took them" settles it, and the area stays "read by eye"; the plate, the soffit or a parapet is written down, and the lines stay a question.
 
 ## What it changed, and stopping sooner
 

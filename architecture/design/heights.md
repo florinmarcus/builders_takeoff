@@ -160,8 +160,8 @@ It is asked once: where only its floor level was "not sure", this question stand
 ## 5. Handed on
 
 `hand_on.py` writes, a storey: `by_eye`, the "height" items that [HOUSE.json](quantities.md#read-by-eye-from-another-sheet) takes, so the list needs no change; and beside them, in lists
-of their own, `ceilings` (sloping or stepped) and `levels` (floor level, floor to floor). Those two are allowed on one house only
-([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)), so nobody puts them in the list by accident. The outside walls' top (W1.331) may read `levels`.
+of their own, `ceilings` (sloping or stepped) and `levels` (floor level, floor to floor). Levels are used on any house, each with its sheet
+and page: decided by the manager, waiting for Florin ([ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)); a ceiling's shape is still on trial. The list takes `levels` for one thing: [how high the outside walls go](quantities.md#outside-wall-area) (W1.363, [ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)).
 
 - A room goes by its printed name; two rooms of one name by a place in each, metres on the storey's plan.
 - **`printed`** beside a height names the rooms for which both looks picked it as one printed number, no sum; a storey's height names them too. Where the look at the rooms calls such a room's ceiling not flat, the list takes

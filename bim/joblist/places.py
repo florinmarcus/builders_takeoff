@@ -1,6 +1,7 @@
 """What stands beside, under or along what, by place and not by id (design: architecture/design/quantities.md, "By place"). Metres; reads the BIM model only."""
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Sequence
 from itertools import pairwise
 
@@ -14,6 +15,8 @@ UNDER_M2 = 0.05                           # two outlines that share less only to
 BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
 ROOF_M = 1.0                              # a storey this much smaller than the one below, both ways, may stand inside the roof
 IN_M = 0.03                               # this far in from a wall, a hole that runs along it has begun
+STEP_M = 0.25                             # an outside wall is looked at this often along its length: does the storey above stand over it?
+ACROSS_M = (0.05, -0.05, 0.15, -0.15, 0.3, -0.3)          # and this far to each side: the storey above may be set back or stand out a little
 BARE = ("open", "assumed")                # a side with nothing drawn on it: no skirting
 
 
@@ -86,8 +89,12 @@ def under(m: BimModel, shift: tuple[float, float] | None, low: str, r: Room | No
 def shift_down(m: BimModel, st: str, low: str) -> tuple[float, float] | None:
     """What to add to a place on one storey's plan to stand on the same place of the storey below: the move that lays most corners of the outside
     walls on each other. None: too few agree, or two moves do as well."""
-    a, b = ([p for p in dict.fromkeys((round(x, 3), round(y, 3)) for w in m.walls.values() if w.storey == s and w.external for face in (w.face_a, w.face_b) for x, y in face)]
-            for s in (st, low))
+    return lay(*([p for w in m.walls.values() if w.storey == s and w.external for face in (w.face_a, w.face_b) for p in face] for s in (st, low)))
+
+
+def lay(upper: Iterable[Sequence[float]], lower: Iterable[Sequence[float]]) -> tuple[float, float] | None:
+    """`shift_down`, of the corners of two storeys' outside walls."""
+    a, b = (list(dict.fromkeys((round(x, 3), round(y, 3)) for x, y in of)) for of in (upper, lower))
     cells: dict[tuple[int, int], list] = {}
     for p in a:
         for q in b:
@@ -102,6 +109,27 @@ def shift_down(m: BimModel, st: str, low: str) -> tuple[float, float] | None:
         return None
     moves = [d for _, d in near(best)]
     return sum(d[0] for d in moves) / len(moves), sum(d[1] for d in moves) / len(moves)
+
+
+def bare(face: Sequence[Sequence[float]], over: Sequence[Sequence[Sequence[tuple[float, float]]]], sliver: float) -> float:
+    """How many metres of a wall's face have none of the outlines `over` it: those of the storey above, laid over this one. A stretch no longer than `sliver` is a corner's."""
+    a, b = face
+    long = math.dist(a, b)
+    u = (b[0] - a[0]) / long, (b[1] - a[1]) / long
+
+    def under_one(t: float) -> bool:
+        return any(g.point_in((a[0] + u[0] * t - u[1] * n, a[1] + u[1] * t + u[0] * n), loops) for n in ACROSS_M for loops in over)
+
+    def edge(lo: float, hi: float) -> float:
+        was = under_one(lo)
+        while hi - lo > 0.0001:
+            lo, hi = ((lo + hi) / 2, hi) if under_one((lo + hi) / 2) is was else (lo, (lo + hi) / 2)
+        return (lo + hi) / 2
+    many = max(2, math.ceil(long / STEP_M))
+    at = [long * (k + 0.5) / many for k in range(many)]
+    marks = [0.0, *(edge(x, y) for x, y in pairwise(at) if under_one(x) is not under_one(y)), long]
+    first = under_one(at[0])
+    return sum(y - x for n, (x, y) in enumerate(pairwise(marks)) if (first is (n % 2 == 1)) and y - x > sliver)
 
 
 def smaller_both_ways(m: BimModel, st: str, low: str) -> bool:
@@ -134,4 +162,4 @@ def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     return found
 
 
-__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]
+__all__ = ["BARE", "along_holes", "bare", "doorway", "faced", "lay", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]
