@@ -14,6 +14,7 @@ from bim.reader.job.opening_heights import (
     Side,
     beside,
     carried,
+    covered,
     settle,
     strips,
 )
@@ -166,6 +167,21 @@ def test_a_door_upstairs_needs_its_own_floor_line():
     door, said = [window("D", 2, 3, 1, door=True)], {"D": [(5.2, 3.0)]}
     assert rules(read(s, door, said, floors={0: 0.15})) == {("floor-line", ("D",))}
     assert abs(one(read(s, door, said)).height - 2.15) < 0.01
+
+
+def test_a_garage_with_a_floor_of_its_own_is_measured_from_that():
+    cut = strips([window("G", 2, 4.4, door=True), window("D", 6, 7, door=True)], SOUTH)
+    looks = ({"S1": [Seen(1, 2)], "S2": [Seen(1, 2)]},) * 2
+    levels, sides = {"S1": [2.2, 0.0], "S2": [2.2, 0.0]}, {("S1", 1, 2): (2, 4.4), ("S2", 1, 2): (6, 7)}
+    got = settle(cut, levels, looks, sides, FLOORS, 0.0, own={"G": 0.0})
+    assert {h.opening: round(h.height, 3) for h in got.heights} == {"G": 2.2, "D": 2.05}
+
+
+def test_an_opening_behind_another_wing_is_known_before_any_look():
+    back = Opening("A", 0, False, ((2.0, 5.0), (3.0, 5.0)))
+    wing = [((0.0, 0.0), (2.5, 0.0)), ((2.5, 0.0), (2.5, 5.0)), ((2.5, 5.0), (9.0, 5.0))]
+    assert covered(back, SOUTH, wing) and not covered(back, Side((0, 1), 0), wing)
+    assert not covered(Opening("B", 0, False, ((4.0, 5.0), (5.0, 5.0))), SOUTH, wing)
 
 
 def test_a_window_well_above_the_ground_needs_no_floor_line():

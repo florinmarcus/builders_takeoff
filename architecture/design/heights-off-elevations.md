@@ -54,6 +54,8 @@ Each row has a test in `tests/test_bim_opening_heights.py`, but the wall that no
 | a sill or a lintel taken for the hole | [the ring](#ring), where it is not as wide as the frame | asked |
 | a band taken for the hole by both looks | **nothing** | told as the main risk |
 | a wall no elevation shows | it has no strip | listed by name |
+| an opening behind another wing | a wall of its storey over 0.5 m nearer, from the plan (`covered`) | no strip, listed by name |
+| a room with a floor level of its own: a garage, a sunk room | whoever calls gives its floor line (`own`); **left out, code cannot tell**: within 0.3 m the height is wrong by the difference | its own floor line |
 | a wall at an angle | the ticks stand as near as it is drawn | given |
 | an old elevation | the numbers of openings differ | asked |
 | a printed size there too | `beside`: over 25 mm apart | the printed one stays, and a question |

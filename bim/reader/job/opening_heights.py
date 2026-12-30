@@ -17,6 +17,7 @@ ONE_STRIP_M = 0.12           # openings over each other share a strip when both 
 NEAR_GROUND_M = 0.3          # on the lowest storey, a foot this low needs the floor line, whatever the opening is
 OVER_FLOOR_M, UNDER_FLOOR_M = 0.1, 0.3
 HEIGHT_M = (0.3, 4.5)
+NEARER_M = 0.5               # a wall this much nearer to who looks stands before an opening
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,20 @@ class Opening:
     storey: int
     door: bool
     jambs: tuple[Pt, Pt]
+
+
+def covered(o: Opening, side: Side, walls: Sequence[tuple[Pt, Pt]]) -> bool:
+    """An outside wall of its own storey stands before some of it, so the elevation cannot show it whole: it has no strip, it is listed."""
+    x, y = side.out
+    far = (x * x + y * y) ** 0.5
+    left, right = sorted(side.at(p) for p in o.jambs)
+    near = max((x * p[0] + y * p[1]) / far for p in o.jambs) + NEARER_M
+    for a, b in walls:
+        (u, d), (v, e) = sorted((side.at(p), (x * p[0] + y * p[1]) / far) for p in (a, b))
+        lo, hi = max(u, left), min(v, right)
+        if hi - lo > AGREE_M and max(d + (e - d) * (t - u) / (v - u) for t in (lo, hi)) > near:
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -125,9 +140,11 @@ Sides = Mapping[tuple[str, int, int], tuple[float, float] | None]
 
 
 def settle(strip_list: Sequence[Strip], levels: Mapping[str, Sequence[float]], looks: tuple[Mapping[str, Sequence[Seen]], Mapping[str, Sequence[Seen]]],
-           sides: Sides, floors: Mapping[int, float], ground: float) -> Settled:
+           sides: Sides, floors: Mapping[int, float], ground: float,
+           own: Mapping[str, float] | None = None) -> Settled:
     """`levels`: by strip, the height of each numbered line. `sides`: by strip, head and foot, the frame's two sides, or None
-    where the ring does not close. `floors`: by storey, its floor line on this elevation, where known. All of one elevation."""
+    where the ring does not close. `floors`: by storey, its floor line on this elevation, where known; `own`: by opening, where its room has another level,
+    such as a garage. All of one elevation."""
     asked: list[Asked] = []
     found: list[_Found] = []
     for s in strip_list:
@@ -138,9 +155,9 @@ def settle(strip_list: Sequence[Strip], levels: Mapping[str, Sequence[float]], l
         for x in [got] if isinstance(got, Asked) else got:
             (asked if isinstance(x, Asked) else found).append(x)  # type: ignore[arg-type]
     twice = {f.opening.id for f in found for h in found if f is not h and _same_frame(f, h)}
-    heights = []
+    heights: list[Height] = []
     for f in found:
-        got2 = Asked((f.opening.id,), "one-frame", "One frame is drawn where the plans have two openings.") if f.opening.id in twice else _height(f, floors, ground)
+        got2 = Asked((f.opening.id,), "one-frame", "One frame is drawn where the plans have two openings.") if f.opening.id in twice else _height(f, floors, ground, own or {})
         (asked if isinstance(got2, Asked) else heights).append(got2)  # type: ignore[arg-type]
     return Settled(tuple(heights), tuple(asked))
 
@@ -194,13 +211,13 @@ def _same_frame(a: _Found, b: _Found) -> bool:
     return all(abs(p - q) <= 2 * AGREE_M for p, q in ((a.head, b.head), (a.foot, b.foot), *zip(a.sides, b.sides, strict=True)))
 
 
-def _height(f: _Found, floors: Mapping[int, float], ground: float) -> Height | Asked:
+def _height(f: _Found, floors: Mapping[int, float], ground: float, own: Mapping[str, float]) -> Height | Asked:
     o = f.opening
 
     def no(rule: str, why: str) -> Asked:
         return Asked((o.id,), rule, why)
 
-    floor, above = floors.get(o.storey), floors.get(o.storey + 1)
+    floor, above = own.get(o.id, floors.get(o.storey)), floors.get(o.storey + 1)
     if floor is None and (o.door or (o.storey == 0 and f.foot - ground < NEAR_GROUND_M)):
         return no("floor-line", "It reaches down to the floor, and no floor line is known on this elevation.")
     if (above is not None and f.head > above) or (floor is not None and f.head <= floor):
