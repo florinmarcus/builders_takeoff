@@ -1522,8 +1522,6 @@ def saved_record_problems(commits: list[str]) -> list[str]:
 MEASURING = ("bim/", "proto/")                          # the code that measures; everything else is free
 OPEN_CAP = 4                                            # Florin, 30 Dec 2026 (ADR 0214, rules register)
 OPEN_SINCE = 1798639200                                 # 2026-12-30T14:00Z: a branch last touched before it is old, not counted
-STARTED_LOG = "bt-open-work.log"                        # one JSON line per measuring session let through, until its branch shows
-STARTED_SECONDS = 24 * 3600
 WORK_LINE = re.compile(r"^\s*Work: (?:other, .*\S|measuring, (W\d+\.\d+[a-z]?))\s*$", re.M)
 WORK_SHAPE = ("its first message must say on a line of its own `Work: measuring, W1.2` (the item of its brief) or "
               "`Work: other, <what it is>`")
@@ -1578,40 +1576,15 @@ def push_slot_problem(branch: str) -> str | None:
     return None if (item_id(branch) or branch) in have else too_many(f"push of {branch}", have)
 
 
-def started_items(work: list[str]) -> list[str]:
-    """The items let through in the last day with no branch on GitHub yet and no commit of theirs on main since: so
-    five sessions started in one go do not all pass before the first of them pushes."""
-    out: dict[str, None] = {}
-    try:
-        lines = (git_dir() / STARTED_LOG).read_text(encoding="utf-8").splitlines()
-    except FileNotFoundError:
-        return []
-    for row in map(json.loads, lines):
-        item, at = row["item"], int(row["at"])
-        if (time.time() - at < STARTED_SECONDS and item not in map(item_id, work)
-                and not re.search(rf"(?m)^{re.escape(item)}\b", _git("log", f"--since=@{at}", "--format=%s", "refs/remotes/origin/main"))):
-            out[item] = None
-    return list(out)
-
-
 def session_problem(prompt: object) -> str | None:
-    """A new session says in its first message what work it is. Measuring work needs its brief and a free place."""
+    """A new session says in its first message what work it is. Measuring work needs a free place, or its own."""
     m = WORK_LINE.search(prompt if isinstance(prompt, str) else "")
     if not m:
         return f"start a session: {WORK_SHAPE} (architecture/design/gates.md, Open measuring work)"
     if not (item := m.group(1)):
         return None
-    work = open_work()
-    if not (brief_of(item, "HEAD") or brief_of(item, "refs/remotes/origin/main")):
-        return f"start a session: no brief for {item} in {BRIEFS}, on this branch or on main"
-    started = started_items(work)
-    if item in started or item in map(item_id, work):
-        return None                                     # another session on a piece that has its place
-    if (r := too_many(f"start a session for {item}", pieces(work) + started)):
-        return r
-    with open(git_dir() / STARTED_LOG, "a", encoding="utf-8") as f:
-        f.write(json.dumps({"item": item, "at": int(time.time())}) + "\n")
-    return None
+    have = pieces(open_work())
+    return None if item in have else too_many(f"start a session for {item}", have)
 
 
 def push_gate(call: Call, t0: float) -> list[str]:

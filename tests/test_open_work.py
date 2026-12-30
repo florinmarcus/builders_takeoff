@@ -30,7 +30,7 @@ def repo(tmp_path, monkeypatch):
     g(r, "config", "user.email", "t@example.com")
     g(r, "config", "user.name", "t")
     g(r, "remote", "add", "origin", str(origin))
-    for n in ("bim/a.py", "docs.md", *(f"requirements/briefs/W1.{k}.md" for k in range(1, 9))):
+    for n in ("bim/a.py", "docs.md"):
         (r / n).parent.mkdir(parents=True, exist_ok=True)
         (r / n).write_text("x\n")
     g(r, "add", "-A")
@@ -137,27 +137,6 @@ def test_other_work_opens_a_session_when_all_places_are_taken(repo):
     assert gates.session_problem("You are a developer.\nWork: other, the progress screen\n") is None
     assert "limit is 4" in gates.session_problem("Work: measuring, W1.5")
     assert gates.session_problem("Work: measuring, W1.4") is None          # a second session on an open piece
-
-
-def test_measuring_work_needs_a_brief(repo):
-    assert "no brief for W9.9" in gates.session_problem("Work: measuring, W9.9")
-
-
-def test_five_sessions_in_a_row_do_not_all_pass(repo, monkeypatch):
-    assert [gates.session_problem(f"Work: measuring, W1.{k}") for k in (1, 2, 3, 4, 4)] == [None] * 5
-    assert "limit is 4" in gates.session_problem("Work: measuring, W1.5")
-    branch(repo, "claude/bim-w1.1")                                # its branch shows: one place, not two
-    assert len(gates.started_items(gates.open_work())) == 3
-    now = time.time()
-    monkeypatch.setattr(gates.time, "time", lambda: now + gates.STARTED_SECONDS + 1)
-    assert gates.session_problem("Work: measuring, W1.5") is None   # never came to anything: free after a day
-
-
-def test_a_started_piece_that_landed_is_free(repo):
-    gates.session_problem("Work: measuring, W1.1")
-    branch(repo, "claude/bim-w1.1")
-    g(repo, "push", "-q", "origin", "claude/bim-w1.1:refs/heads/main", ":refs/heads/claude/bim-w1.1")
-    assert gates.started_items(gates.open_work()) == []
 
 
 def test_the_hook_refuses_the_session(repo, monkeypatch, capsys):

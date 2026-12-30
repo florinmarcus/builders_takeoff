@@ -288,7 +288,7 @@ flowchart LR
     s["open a session"] --> w{"first message:<br/>Work: ..."}
     w -- "no such line" --> x["refused: names<br/>the open pieces"]
     w -- "other, what it is" --> ok["goes through"]
-    w -- "measuring, W1.2" --> b{"has a brief, and<br/>a place is free?"}
+    w -- "measuring, W1.2" --> b{"its item is open already,<br/>or a place is free?"}
     p["git push"] --> sv{"claude/saved-*?"} -- "yes: it goes up,<br/>and holds a place" --> ok
     sv -- no --> f{"changes bim/ or proto/,<br/>against main?"}
     f -- no --> ok
@@ -304,8 +304,7 @@ flowchart LR
 - **A place comes free** when the branch is merged, or Florin deletes it. A gate refuses a session that tries to delete one.
 - **Old branches**: those last touched before 30 Dec 2026, 14:00 UTC, are not counted until someone picks one up again.
 - **Starting** (`session_problem`; any `create_session`): the line is read from the first message. The push does not trust it: it looks at the files.
-- **Started and not pushed yet** (`started_items`): holds a place for a day, noted in `.git/bt-open-work.log`. A second session on the same item takes no second place.
-- **What it cannot do**: see work that is on no branch on GitHub, on this machine or in a helper agent; tell whether two open pieces measure the same thing (the manager sees to that); see a session
+- **What it cannot do**: see work that is on no branch on GitHub: five sessions started in one go all pass, and the fifth is stopped at its push, where it can still save; on this machine or in a helper agent; tell whether two open pieces measure the same thing (the manager sees to that); see a session
   Florin starts by hand or a scheduled task (its push is still judged).
 
 ## Specs and the sync gate (W1.12)

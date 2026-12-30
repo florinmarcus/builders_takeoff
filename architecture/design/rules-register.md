@@ -71,7 +71,6 @@ coordinator's yes (ADR 0052).
 |---|---|---|---|---|
 | Pieces open at once | at most 4 (`OPEN_CAP`): unmerged `claude/*` branches that change `bim/` or `proto/` | about 65 saved branches by 30 Dec; one at a time is too slow (Florin) | guess | Florin raises or lowers it |
 | Old branches | last commit before 30 Dec 2026, 14:00 UTC (`OPEN_SINCE`): not counted until touched again | else all places are taken from the first minute | - | - |
-| A session let through | holds its place for a day (`STARTED_SECONDS`), or until its branch shows or its item lands | five started in one go would all pass | guess | sessions that push their first commit later than that |
 
 ## Big picture first (`tools/gates.py` `big_picture`, `brief_problem`; [gates](gates.md#big-picture-first-w42), ADR 0113)
 
