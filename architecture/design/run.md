@@ -30,7 +30,7 @@ The estimator's check of the draft is not a gate of the run: the draft is the en
 3. **A person's scale is a number with a basis**: "given by a person", with the gate ([principle 4](../ARCHITECTURE.md#principles)). Its lines and their totals are "by your answer", never "no doubt found"; a count needs no scale. An outline is never drawn by the AI. A person who says it is wrong names the place. In the first version nothing mends it (P1133): that floor is not measured, and the draft says why and where.
 4. **Never silent.** A floor that fails, a kind of work ruled out and one we do not cover each stand in the draft with the reason.
 5. **The clock** counts from a question shown to its answer, by gate and floor, and apart from it the time a person spends on set-up by hand. Whoever shows the question (today the Claude session) writes both times, `shown` and `answered`, in the
-   answer file; the time a question file was written is never used. A break is written as a pause and taken off. A time that is missing is "not timed", counted and shown as such, never taken as zero. No name of a person is kept.
+   answer file; the time a question file was written is never used. A break is written as a pause and taken off. Times put right in the same answer take the place of the old ones; another answer adds its own. A time that is missing is "not timed", counted and shown as such, never taken as zero. No name of a person is kept.
 6. **No firm is named in the code**, and the run knows no single job: what is true of one job stands in its own files, outside git.
 
 ## How it runs

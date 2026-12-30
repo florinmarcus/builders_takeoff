@@ -7,8 +7,9 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 
+from bim.run.clock import TIMES
+
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
-TIMES = ("shown", "answered", "pauses")
 YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
 
 

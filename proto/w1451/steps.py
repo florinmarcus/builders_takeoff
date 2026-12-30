@@ -32,6 +32,9 @@ PDF = threading.Lock()                    # two floors are read at once, and PyM
 ASKS = ("trace_walls", "label", "look_again", "glass", "doors")          # those that ask the AI, by its name
 
 
+ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
+
+
 class Scripts:
     """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it."""
 
@@ -152,7 +155,7 @@ class Scripts:
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[Answer], to: Path) -> list[str]:
         """The checks of `house.py` on these floors, its list and what it printed saved beside each other. Returns those that did not pass."""
         to.mkdir(parents=True, exist_ok=True)
-        _save(to / "house.json", {"job": self.folder.name, "storeys": [self._storey(*x) for x in floors]})
+        _save(to / "house.json", {"job": self.folder.name, "notes": [ONCE], "storeys": [self._storey(*x) for x in floors]})
         _save(to / "answers.json", {"answers": [{"question": a.question, "spots": dict(a.spots)} for a in answers]})
         said = io.StringIO()
         try:
@@ -161,7 +164,7 @@ class Scripts:
         except SystemExit as e:
             raise Refused(str(e)) from e
         finally:
-            (to / "checks.txt").write_text(said.getvalue())
+            (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}")
         return json.loads((to / "list.json").read_text())["missed_marks"]
 
     def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path:

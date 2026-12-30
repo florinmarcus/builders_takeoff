@@ -136,9 +136,38 @@ def test_an_answer_changed_later_keeps_the_first_ones_minutes(tmp_path):
     c.add("gate 2", G, "a", {**SHOWN, "says": "yes"})
     c.add("gate 2", G, "a", {**SHOWN, "says": "yes"})         # the next start of the run
     c.add("gate 2", G, "a", {**SHOWN, "says": "leave it out"})                               # changed, and nobody wrote new times
+    c.add("gate 2", G, "a", {**SHOWN, "says": "leave it out"})
     c.add("gate 2", G, "a", {"shown": "2026-03-03T09:00:00+00:00", "answered": "2026-03-03T09:02:00+00:00", "says": "yes"})
     (row,) = c.rows()
     assert (row.minutes, row.timed, row.not_timed) == (3.0, 2, 1)
+
+
+def test_times_put_right_in_an_answer_take_the_place_of_the_old_ones(tmp_path):
+    def at(x):
+        return f"2026-03-02T{x}:00+00:00"
+    c = clock.Clock(tmp_path / "clock.json")
+
+    def row():
+        c.save()
+        (r,) = clock.Clock(c.path).rows()
+        return r.minutes, r.timed, r.not_timed
+    c.add("gate 2", G, "a", {"says": "yes", "shown": at("09:00")})
+    assert row() == (None, 0, 1)
+    c.add("gate 2", G, "a", {"says": "yes", "shown": at("09:00"), "answered": at("10:00")})
+    assert row() == (60.0, 1, 0)
+    c.add("gate 2", G, "a", {"says": "yes", "shown": at("09:00"), "answered": at("10:00"), "pauses": [{"from": at("09:01"), "to": at("09:31")}]})
+    assert row() == (30.0, 1, 0)
+    c.add("gate 2", G, "a", {"says": "yes", "shown": at("09:00"), "answered": at("09:02")})
+    assert row() == (2.0, 1, 0)
+
+
+def test_the_set_up_counts_again_only_when_somebody_set_something_up_again(tmp_path):
+    c = clock.Clock(tmp_path / "clock.json")
+    c.add(clock.SET_UP, "", "gate1", {"floors": [1]}, SHOWN)
+    c.add(clock.SET_UP, "", "gate1", {"floors": [1, 2]}, SHOWN)
+    assert [(r.minutes, r.timed, r.not_timed) for r in c.rows()] == [(1.0, 1, 0)]
+    c.add(clock.SET_UP, "", "gate1", {"floors": [1, 2]}, {"shown": "2026-03-03T09:00:00+00:00", "answered": "2026-03-03T09:05:00+00:00"})
+    assert [(r.minutes, r.timed, r.not_timed) for r in c.rows()] == [(6.0, 2, 0)]
 
 
 # ---- what an answer may hold -----------------------------------------------------------------------------------------------------------------

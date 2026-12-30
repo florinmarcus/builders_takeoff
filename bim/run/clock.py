@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+TIMES = ("shown", "answered", "pauses")
 SET_UP = "set-up"                         # what a person did by hand before the run could start: boxes, scales
 
 
@@ -50,16 +51,20 @@ class Clock:
         self.path = path
         self.entries: list[dict] = json.loads(path.read_text())["answers"] if path.exists() else []
 
-    def add(self, gate: str, floor: str, at: str, answer: Mapping) -> None:
-        """`at`: where the answer stands. The same answer read again counts once. One changed with the old times left in it is a change nobody timed."""
-        mark = hashlib.sha256(json.dumps(answer, sort_keys=True).encode()).hexdigest()[:12]
-        t = {k: answer.get(k) for k in ("shown", "answered", "pauses")}
+    def add(self, gate: str, floor: str, at: str, answer: Mapping, times: Mapping | None = None) -> None:
+        """`at`: where the answer stands; `times`: where its times do, if not in it. The last answer there read again counts once, and times put right in it take the
+        place of the old ones. Another answer is one more; with the old times left in it, it is a change nobody timed."""
+        t = {k: (answer if times is None else times).get(k) for k in TIMES}
+        mark = hashlib.sha256(json.dumps({k: v for k, v in answer.items() if k not in TIMES}, sort_keys=True).encode()).hexdigest()[:12]
         had = [x for x in self.entries if (x["gate"], x["at"]) == (gate, at)]
-        if any(x["mark"] == mark for x in had):
+        old = any((x["shown"], x["answered"]) == (t["shown"], t["answered"]) for x in had)
+        if had and had[-1]["mark"] == mark:
+            if not (old and minutes(had[-1]) is None and any(minutes(x) is not None for x in had)):           # else: a change nobody timed, read again
+                had[-1].update(t)
             return
-        if any((x["shown"], x["answered"]) == (t["shown"], t["answered"]) for x in had):
-            t = {"shown": None, "answered": None, "pauses": None}
-        self.entries.append({"gate": gate, "floor": floor, "at": at, "mark": mark, **t})
+        if old and gate == SET_UP:
+            return                                            # the sheets changed, and nobody set anything up again
+        self.entries.append({"gate": gate, "floor": floor, "at": at, "mark": mark, **(dict.fromkeys(TIMES) if old else t)})
 
     def rows(self) -> list[Row]:
         out = []
@@ -86,4 +91,4 @@ def said(rows: Sequence[Row]) -> list[str]:
     return [*(f"{r.gate}{f', {r.floor}' if r.floor else ''}: {much([r])}" for r in gates), f"All gates: {much(gates)}", *([f"Set-up by hand, apart from them: {much(by_hand)}"] if by_hand else [])]
 
 
-__all__ = ["SET_UP", "Clock", "Row", "minutes", "said"]
+__all__ = ["SET_UP", "TIMES", "Clock", "Row", "minutes", "said"]

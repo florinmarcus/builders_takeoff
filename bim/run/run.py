@@ -84,7 +84,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock) -> Stop | Done:
         return Stop(1, (first,))
     floors, not_yours = gates.sheets(got, pages, work.NAMES)
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
-    clock.add(SET_UP, "", "gate1", got.get("set_up") or {})
+    clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
 
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
         list(pool.map(lambda f: steps.read(f, _at(home, f, steps.key(f))), floors))
