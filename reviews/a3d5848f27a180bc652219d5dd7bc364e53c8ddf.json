@@ -1,0 +1,63 @@
+{
+  "tree": "a3d5848f27a180bc652219d5dd7bc364e53c8ddf",
+  "head": "0c1b7fcbb918cc57a7c9283d304ed7b21dca459c",
+  "base": "03abdfa95ca93d90b948440f96b72c2582989488",
+  "branch": "claude/pages-w1.348",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T06:06:39Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/measuring.md",
+      "problem": "The new row 'Ceiling over a stair or a void' says it is a ceiling, counted once, whole, on the storey where the well ends. The same page still says the opposite. The 'Stair' row of 'What we measure' says its space is in no floor or ceiling. The 'a stair or a void' row of 'When a room is a room' says 'no floor, no ceiling'. A session cannot tell whether that ceiling belongs in the list or a reference count.",
+      "fix": "Edit those two older rows so they agree with the new rule: no floor and no room, but the ceiling over the well is counted once as in #stairs-voids-and-roofs. If the list does not do this yet, say 'not built yet' there, kept apart from the rule."
+    },
+    {
+      "file": "architecture/design/measuring.md",
+      "problem": "The new row 'Opening taller than its wall' says that the wall alone waits. 'Inside walls' on the same page, ADR 0177 and quantities.md (W1.380) say a taller printed door raises a wall of assumed height to the door's head, assumed and asked. That wall waits only when the door is also higher than the storey. The new row states no such limit, so it reads as the opposite rule.",
+      "fix": "Narrow the row to the cases where the wall really waits, for example: 'a door higher than the storey: the door keeps its size, that wall alone waits and is asked about; under that, see #inside-walls'. Say what happens for an opening taller than a wall whose height is printed. If the ruling is meant to replace ADR 0177, write a new ADR and update 'Inside walls' and quantities.md to match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals-standard.md",
+        "architecture/design/measuring.md",
+        "architecture/design/testing.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/measuring.md",
+          "problem": "The new row 'Ceiling over a stair or a void' says it is a ceiling, counted once, whole, on the storey where the well ends. The same page still says the opposite. The 'Stair' row of 'What we measure' says its space is in no floor or ceiling. The 'a stair or a void' row of 'When a room is a room' says 'no floor, no ceiling'. A session cannot tell whether that ceiling belongs in the list or a reference count.",
+          "fix": "Edit those two older rows so they agree with the new rule: no floor and no room, but the ceiling over the well is counted once as in #stairs-voids-and-roofs. If the list does not do this yet, say 'not built yet' there, kept apart from the rule."
+        },
+        {
+          "file": "architecture/design/measuring.md",
+          "problem": "The new row 'Opening taller than its wall' says that the wall alone waits. 'Inside walls' on the same page, ADR 0177 and quantities.md (W1.380) say a taller printed door raises a wall of assumed height to the door's head, assumed and asked. That wall waits only when the door is also higher than the storey. The new row states no such limit, so it reads as the opposite rule.",
+          "fix": "Narrow the row to the cases where the wall really waits, for example: 'a door higher than the storey: the door keeps its size, that wall alone waits and is asked about; under that, see #inside-walls'. Say what happens for an opening taller than a wall whose height is printed. If the ruling is meant to replace ADR 0177, write a new ADR and update 'Inside walls' and quantities.md to match."
+        }
+      ],
+      "seconds": 43.8,
+      "tokens": {
+        "input": 231925,
+        "output": 6080
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 43.8,
+  "tokens": {
+    "input": 231925,
+    "output": 6080
+  }
+}
