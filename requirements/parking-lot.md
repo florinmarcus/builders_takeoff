@@ -265,6 +265,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P661 | later | bim | W1.356: one door of F-005's ground floor (D3 of our count) is offered no place: the held wall stands 1 m from where its leaves shut. | Look at it with W1.359, the walls not traced. | One door, in both readings. |
 | P662 | later | bim | W1.356: the rule is proven on one floor. A stretch in line, and an arch inside a house, are drawn cases only. | Score it on the next houses nobody has read. | It asks about all it does, so a mistake is seen. |
 | P663 | later | bim | W1.356: one run-on stretch of 12 has no door in it (P-011). The AI said "not a door" there once and "cannot tell" once: then a door too many is held, with a question. After "not a door" the stretch stays, assumed, and its question does not say what the AI saw. | Put the answer into the stretch's question; look at "cannot tell" with nothing drawn as a door. | It is asked about each time. |
+| P860 | later | bim | W1.386: where two readings of one plan differ by over 1 m2, no sign is proven to say which to hold; such a place stays a question. The reading that calls the place sure was right in 2 of 2, on known houses only: too few to claim anything. | After the second blind test, score that one sign again on its double readings, the script unchanged, by [the mark frozen for it](briefs/W1.386.md#marks-and-evaluation). | 10 such places on 27 floors read twice |
 
 ## Dropped
 
