@@ -234,6 +234,15 @@ def test_a_floor_with_no_known_scale_is_not_told_as_read(tmp_path):
     job = Job(tmp_path, Fake({G: house()[G]}, scales={G: None}))
     job.go()
     assert [(x["state"], x.get("why")) for x in facts(tmp_path) if x["step"] == "reading"] == [("started", None), ("waiting", "as the test says")] * 2
+    job.look(Ground={"says": "leave it out"})
+    job.doubts()
+    assert [(x["state"], x.get("why")) for x in facts(tmp_path) if x["step"] == "reading"][-1] == ("failed", "A person left this floor out at gate 2.")
+
+
+def test_with_no_answer_a_floor_nobody_looked_at_is_not_told_as_waiting(tmp_path):
+    Job(tmp_path, Fake({G: house()[G], F: house()[F]}, scales={G: None})).go(no_answer=True)
+    last = {x["floor"]: x["state"] for x in facts(tmp_path) if x["step"] == "reading"}
+    assert last == {G: "failed", F: "failed"} and not any(x["state"] == "waiting" for x in facts(tmp_path)[-3:])
 
 
 def test_a_status_file_that_cannot_be_written_changes_nothing_in_the_draft(tmp_path):

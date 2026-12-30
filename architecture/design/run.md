@@ -86,6 +86,7 @@ flowchart LR
 
 - **Only the facts after the last "run started" count**, and among them the last one of a floor and a step. So a gate answered since, or a draft moved to `earlier/`, is not shown as if it still held. Each start tells "reading" again for every floor, also one read before; a step inside a
   reading is told only by the start that does it.
+- **A floor that ends up not measured is "reading failed"**, with why: also one a person left out or whose outline is wrong.
 - **"Run done" means that this start is over**: it waits at a gate, or there is a draft. A run that was killed says neither "done" nor "failed".
 - A line that is no fact is one cut short when a run was stopped: a reader passes over it.
 - It names a job's floors and files, so it stays outside git with the rest.
@@ -120,7 +121,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 ## Gate 1 to come (not built)
 
-Florin's two points, 30 Dec 2026. Until the [front door](discovery.md#what-exists-and-how-it-is-tested) is back, the page and the box given by hand stay as the first version.
+Florin's two points, 30 Dec 2026 ([ADR 0213](../../decisions/0213-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md), proposed). Until the [front door](discovery.md#what-exists-and-how-it-is-tested) is back, the page and the box given by hand stay as the first version.
 
 ```mermaid
 flowchart LR
