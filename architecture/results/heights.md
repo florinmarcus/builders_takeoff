@@ -185,3 +185,31 @@ Twelve rooms on the top floors of four known houses, 285 m round; one session lo
 - **On F-011 and F-012 only the dormers stop it.** Lines and pitch agree there. With each dormer's height asked, both reach 100%; that was seen after the mark, so it stays a miss.
 - **Inside walls** on these floors: 46 m run into a slope, 44 m stand all under the flat part, 33 m of them where its edge is known (P1063).
 - **What came of it:** nothing in the code yet. Sloping ceilings in the BIM model were tried on drawn cases (W1.412), mended six times, then checked again by fresh eyes (W1.423), and parked: areas came out wrong and called sure where two parts lie a small gap apart, or a part passes an edge. The parts were held as loose shapes, so every measure had to guess which of them touch (P1060).
+
+## A height for each piece, on real rooms (W1.424 step 2, 30 Dec 2026)
+
+**Verdict: the mark is missed, on both its parts.** Printed heights, room outlines of one saved reading, lines picked by a look at the sheets. The true areas were sealed with the tester, who gave a verdict only. **Known houses.** The product was not changed after it.
+
+| Room | Walls, gross, within 10% | Why |
+|---|---|---|
+| F-005 second floor, RG2 and RG9 | yes, yes | -2.0%, -0.4% |
+| F-005 second floor, RG7 | no | our outline stops at an open side, the room runs on |
+| F-005 second floor, RG3 | no, blank | a corner line 64 mm beside the corner: the cut refused the room |
+| F-005 second floor, the four together | **no** | blanks as wrong: -31%; -13% without the blank room |
+| F-011 ground hall, RG5 | yes in the sum | but with a wrong height in it, below |
+| F-009 ground hall, RG4 | no, blank | the lines round the opening do not close; our outline has a straight side for a curved wall |
+| F-005 first floor, RG13 (told, no bar) | no, blank | the boxed part's height is not printed |
+| F-007 under the stair (told, no bar) | not judged | nothing printed, and no true value |
+
+- **Wrong and called sure, two.** (1) The low wall under the north slope of F-005: one pitch is printed on a detail, and it was taken for every slope. (2) part of F-011's hall: [the cause](#a-landing-in-the-corner).
+- **Every printed height was right** as a number. The low walls on three other sides of F-005 were not judged: the truth is not sharp enough there. Net areas were not judged: the sealed file holds gross only.
+- **"Not checked" was told on each piece that was wrong**, and on some that were right. No piece told as checked was found wrong. That is too few to rely on.
+- **One mend was made**, as the rules fixed beforehand allow: a line of F-011's opening that ran on into it was taken from the last riser only.
+- **A fault of our own was found on the way:** a pitch printed once and used on two slopes confirmed itself. It is [mended](../design/bim-model-ceiling.md#heights), and changed none of these figures.
+
+<a id="a-landing-in-the-corner"></a>
+**The wrong height in F-011's hall.** Not the cut, and not the place of a line: every line lies where the floor above draws it. It was the word. The stair turns in the corner of the hall: a landing, then the last steps along the next wall. All of
+that lies inside the opening of the floor above, so I said "open above" of it. But a landing hangs over that corner: two stretches of wall have a stair over them, not air. Its underside is the ceiling there, and its height is not printed. So those
+stretches wait. Above the landing the wall is seen again, from the stair. The rule for a hall open above said nothing of a stair inside the opening; [now it does](../design/measuring.md#hall-open-above). No reader applies it yet (P1185).
+
+**What it says of the design:** where the outline is whole and the lines fit, walls under a slope come out close. What costs is one line that does not fit, which loses the whole room, and a number put in the wrong place, which nothing sees.

@@ -32,10 +32,11 @@ ONCE = "Each floor was read once. No second reading was laid beside it, so nothi
 
 @dataclass(frozen=True)
 class Read:
-    """What came of one floor's reading. `scale` None: `how` says why, and nothing was read. `failed`: why it could not be read."""
+    """What came of one floor's reading. `scale` None: `how` says why, and nothing was read. `failed`: why it could not be read. `no_stairs`: it was, but for its stairs, and why."""
     scale: float | None
     how: str
     failed: str = ""
+    no_stairs: str = ""
     seen: Mapping[str, object] = field(default_factory=dict)              # the longest printed size and what we measure for it; the spaces not counted
 
 
@@ -204,7 +205,8 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
             return out("A person said at gate 2 that its outline is wrong, and nothing mends an outline yet.", f"{a.where} ({here})")
         if a.says == gates.YES:
             by = f"scale 1:{f.scale:g} given by a person at gate {f.scale_gate}" if f.scale else ""
-            return _Looked(f, Storey(f.name, steps.reading(f, at), note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.")
+            short = " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
+            return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{short}")
         tried.add((f.scale, f.sure))
         f = f.at(a.scale, a.sure, 2)
         if (f.scale, f.sure) in tried:

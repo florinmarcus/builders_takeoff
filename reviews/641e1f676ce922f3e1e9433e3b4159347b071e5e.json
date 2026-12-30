@@ -1,0 +1,67 @@
+{
+  "tree": "641e1f676ce922f3e1e9433e3b4159347b071e5e",
+  "head": "f21f0a4619d221c81053a6303ab6084c33574633",
+  "base": "940167ece40dbb74c797ac002f1d89e37dceacae",
+  "branch": "claude/docs-night-30-dec",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:27:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "\"Next\" steps 3 and 6 tell the next manager to merge and run W1.447, but the open-work table has no row for it: no branch, PR or state. No brief or work plan row for it turned up in a search of the Markdown files, so a session on another account cannot tell what it is or whether it has started.",
+      "fix": "Add a W1.447 row to the \"Open on GitHub\" table with what it is, its branch and its state, or say where its brief is. If it has not started, say so."
+    },
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "\"Waiting for Florin\" item 2 calls `claude/saved-bim-w1.254-finder` an older copy \"to delete\". `requirements/saved-branches.md` says a look is still owed before any row from bim-w1.254-finder down is dropped. `requirements/briefs/W1.254.md` also says the finder branch is kept unchanged as evidence. The handover does not say the look was done, or that this is a different copy.",
+      "fix": "Say that the branch is to be looked at before deletion, or record in saved-branches.md that the look was done and why this copy is not the evidence branch named in W1.254."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "\"Next\" steps 3 and 6 tell the next manager to merge and run W1.447, but the open-work table has no row for it: no branch, PR or state. No brief or work plan row for it turned up in a search of the Markdown files, so a session on another account cannot tell what it is or whether it has started.",
+          "fix": "Add a W1.447 row to the \"Open on GitHub\" table with what it is, its branch and its state, or say where its brief is. If it has not started, say so."
+        },
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "\"Waiting for Florin\" item 2 calls `claude/saved-bim-w1.254-finder` an older copy \"to delete\". `requirements/saved-branches.md` says a look is still owed before any row from bim-w1.254-finder down is dropped. `requirements/briefs/W1.254.md` also says the finder branch is kept unchanged as evidence. The handover does not say the look was done, or that this is a different copy.",
+          "fix": "Say that the branch is to be looked at before deletion, or record in saved-branches.md that the look was done and why this copy is not the evidence branch named in W1.254."
+        }
+      ],
+      "seconds": 19.0,
+      "tokens": {
+        "input": 70651,
+        "output": 2670
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 19.0,
+  "tokens": {
+    "input": 70651,
+    "output": 2670
+  }
+}

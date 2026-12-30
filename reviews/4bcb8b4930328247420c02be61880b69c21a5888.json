@@ -1,0 +1,20 @@
+{
+  "tree": "4bcb8b4930328247420c02be61880b69c21a5888",
+  "head": "61eb83f1d57b8cdbdfed5b3252317394af11bc95",
+  "base": "e0e8b2f61fee21aa5e9d220a8699fdf10990196c",
+  "branch": "claude/docs-night-30-dec",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T21:50:29Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

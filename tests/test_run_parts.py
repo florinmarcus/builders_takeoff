@@ -394,6 +394,20 @@ def test_a_line_measured_at_a_persons_scale_is_no_better_than_said_and_so_are_it
     assert {known[k] for k in ((F, li.FLOOR, "Landing"), (F, li.FLOOR, li.TOTAL), (li.HOUSE, li.FLOOR, li.TOTAL), (F, li.INSIDE_WALL, "60 to 120 mm thick"))} == {"said by the estimator"}
 
 
+@pytest.mark.parametrize("floors", [(G,), (G, F)])
+def test_stairs_that_were_not_read_put_the_floor_and_ceiling_totals_of_that_floor_in_doubt_and_change_no_number(floors):
+    of = [Storey(n, Reading(n, h.upper(), tagged(1 + 10 * k, 1.5), 50, "P")) for k, n in enumerate(floors)]
+    unread = [*of[:-1], replace(of[-1], no_stairs="step 21 stairs: made up.", where="P-9")]
+    was, now = (listing.draft(x, listing.works(x, {})) for x in (of, unread))
+    assert [(x.line.storey, x.line.item, x.line.what, x.line.quantity) for x in was.lines] == [(x.line.storey, x.line.item, x.line.what, x.line.quantity) for x in now.lines]
+    new = [x.line for a, x in zip(was.lines, now.lines, strict=True) if a.line.own != x.line.own]
+    assert {(x.storey, x.item, x.what) for x in new} == {(floors[-1], i, li.TOTAL) for i in (li.FLOOR, li.CEILING)}
+    assert all("the stairs could not be read, no stair is taken off this floor" in x.how and not x.clear for x in new)
+    assert [(x.storey, x.why, x.where) for x in now.not_measured if x.name == listing.NO_STAIRS] == [(floors[-1], "step 21 stairs: made up.", "P-9")]
+    if len(floors) > 1:
+        assert all(not x.line.clear for x in now.lines if x.line.storey == li.HOUSE and x.line.item in (li.FLOOR, li.CEILING))
+
+
 def test_a_floor_that_cannot_be_read_and_one_left_out_are_in_the_draft_by_name(tmp_path):
     job = Job(tmp_path, Fake(house(), fails={F: "step 02 trace_walls: refused twice"}))
     job.look(Second={"says": "leave it out"})

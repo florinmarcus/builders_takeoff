@@ -63,7 +63,7 @@ flowchart TD
     q1 -- yes --> f["each floor: is this sheet, box<br/>and scale read already?"]
     f -- "no" --> read["read it, step by step;<br/>a step done is not done again"]
     f -- "yes: 0 AI calls" --> q2
-    read -- "a step refused twice" --> out["not measured,<br/>with the reason"]
+    read -- "a step refused twice,<br/>but not the stairs" --> out["not measured,<br/>with the reason"]
     read --> q2{"gate 2<br/>answered?"}
     q2 -- "no" --> stop
     q2 -- "another scale" --> f
@@ -82,7 +82,7 @@ flowchart TD
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
 - **Ten is ten put to a person**, those no longer used too.
-- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. Of such a fault they say its kind alone, and the terminal says all. A floor that was read is not read again: its answers stand on it.
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason; [the stairs](#the-stairs-step-w1463) alone do not stop a floor. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down; the terminal gives the whole command to type; the draft and the status file say `--read-again` and the floor, with no path, as a path may hold a person's name (W1.463). The reason tells an AI that refused, which `--read-again` may cure, from "a fault in the program", which it does not. Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all. A floor that was read whole is not read again: its answers stand on it.
 
 ### The stairs step (W1.463)
 
@@ -97,7 +97,17 @@ flowchart LR
 - **What it costs**: on the 14 known floors of W1.326 there were 20 places, so 40 looks a reading: about 3 a floor, some 15 seconds each. Counted there, not on a run.
 - Its settings are a file of its own (`stairs/settings.json`): the scale there is the one found, and in `config.json` a scale is one that a person gave.
 - A run begun before this step does it at its next start, also for a floor already answered at gate 2.
-- It fails as any other step: the floor is not measured, and `--read-again` goes on with the stairs alone (P1141 asks for less than that).
+- **When it fails, the floor is still listed** (W1.468): its rooms and doors were read. Any other failed step stops the floor.
+
+```mermaid
+flowchart LR
+    s["the stairs step<br/>of a floor"] -- "fails" --> l["the floor is listed,<br/>no stair taken off"] --> t["its floor and ceiling<br/>totals: in doubt"] --> n["'Not measured' says why,<br/>and how to go on"]
+    n -- "--read-again FLOOR" --> s
+    s -- "done" --> ok["the list with its stairs,<br/>the doubt gone"]
+```
+
+- Those two totals, and the house's with them, say "the stairs could not be read, no stair is taken off this floor". It is a mark: gate 3 does not ask it. A room's own line does not say it, as nobody knows which room holds a stair.
+- `--read-again` does the stairs alone. Gate 2 is not asked again, and an answer of gate 3 counts where its question is still asked in the same words.
 
 ## The status file
 
