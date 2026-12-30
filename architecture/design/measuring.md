@@ -111,7 +111,7 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 | plaster, paint, tiles | the finished ceiling, or the height given past a hung ceiling | section 28 |
 
 - **The sheet does not say where the studs stop:** the ceiling's height, assumed, with one question a storey ([ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)).
-  A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). A taller door printed in the wall: up to its head, assumed and asked ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Between ceilings of two heights, or beside a slope: up to the highest flat one, assumed, "at least this high", and asked ([ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md), proposed).
+  A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). That is what the list does today also beside a hall open above, and under a landing or a stair, where [the rows below](#stairs-voids-and-roofs) are the rule and are not built. A taller door printed in the wall: up to its head, assumed and asked ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Between ceilings of two heights, or beside a slope: up to the highest flat one, assumed, "at least this high", and asked ([ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md), proposed).
 - **Holes:** in a framed partition, one of 1 m2 or less stays in (section 20). A door stands at the wall's foot, so at the edge of the area: it always comes off (3.2.1, our reading).
 
 <a id="stairs-voids-and-roofs"></a>
@@ -130,14 +130,14 @@ Ours, where NRM 2 does not say ([ADR 0205](../../decisions/0205-how-stairs-voids
 | Dormer | its recess is floor where the floor runs on to the low wall under the window |
 | Bay window (**Florin**) | the strip under the glass is a low wall or a sill, no floor |
 | Fitted wardrobes (**Florin**) | their floor counts |
-| Roof light | off the ceiling of the room it lies in. Seen on two plans, it comes off the upper room's; whether the lower one is a light too is asked |
-| Wall beside a hall open above | on its own storey from the floor to the floor level of the storey above, the higher part with the storey above; along the closed part of the hall, up to the ceiling |
-| Wall under a landing, or under a stair | up to the underside. Not printed: it waits |
+| Roof light | off the ceiling of the room it lies in. Drawn on two plans: the upper one comes off; the lower one only where it is clear of the floor above, never under it; which of the two, not known: asked ([roof lights](bim-reader-job.md#roof-lights-w1419-element-built-reader-designed)) |
+| Wall beside a hall open above (not built) | on its own storey from the floor to the floor level of the storey above, the higher part with the storey above; along the closed part of the hall, up to the ceiling |
+| Wall under a landing, or under a stair (not built) | up to the underside. Not printed: it waits |
 | Outside wall beside a stair | whole from the floor, where the stair is open below; only above the steps, where a closed cupboard is under it: the lower part is the cupboard's |
 | Glass screen; terrace screen | no wall: a line of its own |
 | Pier joined to a wall | a row of its own |
 | Where a wall starts and stops | at the floor it stands on. Where the roof comes down to the floor there is no wall on that floor |
-| Opening taller than its wall | the opening keeps its size. A wall whose height is only assumed goes up to its head ([inside walls](#inside-walls)). Where the wall's height was read off a sheet, or the opening is higher than the storey, that wall alone waits, and is asked about |
+| Opening taller than its wall | the opening keeps its size. A wall whose height is only assumed goes up to its head ([inside walls](#inside-walls)). A wall whose height was read off a sheet keeps its height and its area; the opening is counted, asked about, and comes off no wall. An opening higher than the storey: that wall alone waits, and is asked about |
 
 <a id="do-not-scale"></a>
 ## "Do not scale" and "not to scale"

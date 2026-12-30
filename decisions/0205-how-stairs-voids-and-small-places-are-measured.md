@@ -21,10 +21,10 @@ NRM 2 says what is measured, not where a room ends at a bay window or who has th
 - the ceiling over a well counts once, on the storey where the well ends; a room open to the floor above has no ceiling under the opening;
 - which printed words make a space a room; a word we do not know is asked about;
 - a dormer's recess is floor; a roof light comes off its own room's ceiling;
-- walls beside an open hall, under a landing, a stair or a roof; screens and piers apart;
-- an opening taller than its wall keeps its size. ADR 0177 stands: a wall of assumed height still goes up to it.
+- walls beside an open hall, under a landing, a stair or a roof; screens and piers apart. Once built, the first two take the place of [ADR 0164](0164-a-wall-with-one-known-side-takes-that-sides-height.md) there; till then it stands;
+- an opening taller than its wall keeps its size. [ADR 0177](0177-a-printed-door-wins-over-an-assumed-wall-height.md) stands whole, and so does [ADR 0198](0198-a-roof-light-is-a-hole-in-its-own-room-s-ceiling.md) on roof lights.
 
 ## Consequences
 
 - The reference for the known houses was put right by these rules, with the old and the new score both shown.
-- Not all of it is built. The page says which part is not: the ceiling over a well is one.
+- Not all of it is built. The page says which part is not: the ceiling over a well, and walls beside an open hall or under a landing.
