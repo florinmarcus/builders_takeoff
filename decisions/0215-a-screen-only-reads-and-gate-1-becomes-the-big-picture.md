@@ -1,4 +1,4 @@
-# 0213. A screen only reads, and gate 1 becomes the big picture
+# 0215. A screen only reads, and gate 1 becomes the big picture
 
 Date: 2026-12-30. Status: **proposed**. Florin's points of 30 Dec 2026, as the manager passed them on; the manager adds Florin's own words and accepts it.
 Design: [the single run](../architecture/design/run.md).

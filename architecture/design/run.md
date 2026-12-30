@@ -121,7 +121,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 ## Gate 1 to come (not built)
 
-Florin's two points, 30 Dec 2026 ([ADR 0213](../../decisions/0213-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md), proposed). Until the [front door](discovery.md#what-exists-and-how-it-is-tested) is back, the page and the box given by hand stay as the first version.
+Florin's two points, 30 Dec 2026 ([ADR 0215](../../decisions/0215-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md), proposed). Until the [front door](discovery.md#what-exists-and-how-it-is-tested) is back, the page and the box given by hand stay as the first version.
 
 ```mermaid
 flowchart LR
