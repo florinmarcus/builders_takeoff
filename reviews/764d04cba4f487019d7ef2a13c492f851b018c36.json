@@ -1,0 +1,77 @@
+{
+  "tree": "764d04cba4f487019d7ef2a13c492f851b018c36",
+  "head": "3de252ba27306450a1f43ae134c1a9eb4be68dd1",
+  "base": "2c4167a6db7d8e96aee57379104ec686f1d93613",
+  "branch": "claude/gates-w1.450",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T11:21:52Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.450.md",
+    "requirements/briefs/W1.449.md",
+    "requirements/briefs/W1.448.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_review_runner.py",
+        "tests/test_sync.py",
+        "tests/test_worktree_gates.py",
+        "tools/gates.py",
+        "tools/review.py",
+        "tools/review/code.md",
+        "tools/review/context.md",
+        "tools/review/findings.schema.json",
+        "tools/review/system.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 53.8,
+      "tokens": {
+        "input": 352777,
+        "output": 6866
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/gates.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md",
+        "decisions/0211-a-review-stops-only-real-harm.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.448.md",
+        "requirements/briefs/W1.449.md",
+        "requirements/briefs/W1.450.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.1,
+      "tokens": {
+        "input": 164765,
+        "output": 3934
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 84.1,
+  "tokens": {
+    "input": 517542,
+    "output": 10800
+  }
+}
