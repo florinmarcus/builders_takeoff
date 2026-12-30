@@ -1,0 +1,65 @@
+{
+  "tree": "3ff6130205b32daca93c4b84f2113504690f76dc",
+  "head": "93c414fd622137076f2d2de6badb41b12c8ec1da",
+  "base": "9e381fd0eb207d125eba263e3f5f6e72a491c003",
+  "branch": "claude/bim-w1.332",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T00:19:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.388.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_page.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 52.7,
+      "tokens": {
+        "input": 172880,
+        "output": 7011
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/questions.md",
+        "decisions/0183-an-answer-that-takes-something-off-takes-off-one-thing.md",
+        "proto/w1272/page.html",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.388.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 37.3,
+      "tokens": {
+        "input": 235064,
+        "output": 5103
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 90.1,
+  "tokens": {
+    "input": 407944,
+    "output": 12114
+  }
+}
