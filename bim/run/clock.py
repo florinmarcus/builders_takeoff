@@ -38,7 +38,7 @@ def _time(x: object) -> datetime | None:
 class Row:
     gate: str
     floor: str
-    minutes: float
+    minutes: float | None                 # None: nothing here was timed
     timed: int
     not_timed: int
 
@@ -65,18 +65,23 @@ class Clock:
         out = []
         for gate, floor in dict.fromkeys((x["gate"], x["floor"]) for x in self.entries):
             of = [minutes(x) for x in self.entries if (x["gate"], x["floor"]) == (gate, floor)]
-            out.append(Row(gate, floor, sum(x for x in of if x is not None), sum(x is not None for x in of), sum(x is None for x in of)))
+            timed = [x for x in of if x is not None]
+            out.append(Row(gate, floor, sum(timed) if timed else None, len(timed), len(of) - len(timed)))
         return sorted(out, key=lambda r: (r.gate == SET_UP, r.gate))
 
     def save(self) -> None:
-        self.path.write_text(json.dumps({"answers": self.entries, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}, indent=1))
+        new = self.path.with_suffix(".new")                   # whole or not at all: a run stopped here loses no minutes
+        new.write_text(json.dumps({"answers": self.entries, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}, indent=1))
+        new.replace(self.path)
 
 
 def said(rows: Sequence[Row]) -> list[str]:
     """The clock in words: the gates, then their sum, then the set-up apart."""
     def much(of: Sequence[Row]) -> str:
         n = sum(r.not_timed for r in of)
-        return f"{sum(r.minutes for r in of):.1f} minutes" + (f", and {n} answer{'s' if n > 1 else ''} not timed" if n else "")
+        late = f"{n} answer{'s' if n > 1 else ''} not timed" if n else ""
+        timed = [r.minutes for r in of if r.minutes is not None]
+        return ", and ".join(x for x in (f"{sum(timed):.1f} minutes" if timed else "", late) if x) or "nothing answered yet"
     gates, by_hand = [r for r in rows if r.gate != SET_UP], [r for r in rows if r.gate == SET_UP]
     return [*(f"{r.gate}{f', {r.floor}' if r.floor else ''}: {much([r])}" for r in gates), f"All gates: {much(gates)}", *([f"Set-up by hand, apart from them: {much(by_hand)}"] if by_hand else [])]
 

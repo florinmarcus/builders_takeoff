@@ -120,8 +120,9 @@ def test_the_clock_adds_up_a_day_with_a_pause_and_a_missing_time(tmp_path):
     c.add("gate 3", G, "01", {"shown": at("13:00:00"), "answered": "2026-03-02T15:00:30+02:00"})
     c.save()
     rows = {(r.gate, r.floor): (r.minutes, r.timed, r.not_timed) for r in clock.Clock(tmp_path / "clock.json").rows()}
-    assert rows == {("gate 1", ""): (5.0, 1, 0), ("gate 2", G): (1.5, 1, 0), ("gate 2", F): (0.0, 0, 1), ("gate 3", G): (0.5, 1, 0), (clock.SET_UP, ""): (20.0, 1, 0)}
+    assert rows == {("gate 1", ""): (5.0, 1, 0), ("gate 2", G): (1.5, 1, 0), ("gate 2", F): (None, 0, 1), ("gate 3", G): (0.5, 1, 0), (clock.SET_UP, ""): (20.0, 1, 0)}
     assert clock.said(c.rows())[-2:] == ["All gates: 7.0 minutes, and 1 answer not timed", "Set-up by hand, apart from them: 20.0 minutes"]
+    assert "gate 2, First floor: 1 answer not timed" in clock.said(c.rows())
 
 
 @pytest.mark.parametrize("t", [{}, {"shown": "2026-03-02T09:00:00", "answered": "2026-03-02T09:01:00"}, {"shown": SHOWN["answered"], "answered": SHOWN["shown"]}, {"shown": "nine", "answered": SHOWN["answered"]},
