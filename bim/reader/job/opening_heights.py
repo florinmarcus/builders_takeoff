@@ -129,13 +129,14 @@ def beside(printed: float, read: float) -> str | None:
 
 @dataclass(frozen=True)
 class _Found:
-    """An opening whose two lines hold: `sides` are its frame's, along the drawing."""
+    """An opening whose two lines hold: `sides` are its frame's, along the drawing; an arch with no frame seen (`seen`) has the plan's own."""
     opening: Opening
     head: float
     foot: float
     sides: tuple[float, float]
     arched: bool
     door: bool                   # by the plan or by either look
+    seen: bool
 
 
 Sides = Mapping[tuple[str, int, int], tuple[float, float] | None]
@@ -154,7 +155,7 @@ def settle(strip_list: Sequence[Strip], levels: Mapping[str, Sequence[float]], l
         for x in [got] if isinstance(got, Asked) else got:
             (asked if isinstance(x, Asked) else found).append(x)  # type: ignore[arg-type]
     if missing := [i for a in asked if a.rule == "not-found" for i in a.openings]:
-        if not _only_here(found, strip_list):
+        if not _only_here([f for f in found if f.seen], strip_list):
             every = tuple(o.id for x in strip_list for o in x.openings)
             return Settled((), (Asked(every, "side", f"No opening is drawn where the plans have {', '.join(missing)}: is this the right side of the house?"),))
     twice = {f.opening.id for f in found for h in found if f is not h and _same_frame(f, h)}
@@ -207,7 +208,7 @@ def _one(s: Strip, o: Opening, levels: Sequence[float], a: Seen, b: Seen, sides:
     if abs(ring[0] - s.left) > TICKS_M or abs(ring[1] - s.right) > TICKS_M:
         return no("place", "The frame drawn does not stand where the plan has it.")
     (h1, h2), (f1, f2) = at
-    return _Found(o, (h1 + h2) / 2, (f1 + f2) / 2, ring, a.arched, o.door or a.door or b.door)
+    return _Found(o, (h1 + h2) / 2, (f1 + f2) / 2, ring, a.arched, o.door or a.door or b.door, any(rings))
 
 
 def _only_here(found: Sequence[_Found], strip_list: Sequence[Strip]) -> bool:

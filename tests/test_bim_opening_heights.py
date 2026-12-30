@@ -121,6 +121,19 @@ def test_one_opening_not_found_asks_that_one_when_the_rest_fits_only_there():
     assert {h.opening for h in got.heights} == {"A", "B", "C"} and rules(got) == {("not-found", ("D",))}
 
 
+def test_arches_with_no_frame_seen_do_not_say_where_the_side_lies():
+    """An arch with no ring has the plan's own place: that proves nothing about the plan."""
+    cut = strips([window("A", 1, 2), window("B", 4, 5.5), window("C", 8, 9)], SOUTH)
+    arch = [Seen(1, 2, arched=True)]
+    look = {cut[0].id: arch, cut[1].id: arch, cut[2].id: []}
+    levels = {s.id: [2.2, 1.0] for s in cut}
+    got = settle(cut, levels, (look, look), {}, FLOORS, 0.0)
+    assert got.heights == () and rules(got) == {("side", ("A", "B", "C"))}
+    seen = {(s.id, 1, 2): (s.left, s.right) for s in cut[:2]}                      # the same two, their frames seen
+    got = settle(cut, levels, (look, look), seen, FLOORS, 0.0)
+    assert {h.opening for h in got.heights} == {"A", "B"} and rules(got) == {("not-found", ("C",))}
+
+
 def test_a_row_of_like_windows_one_off_still_asks_the_whole_side():
     s = Sheet().frame(3, 1.0, 4.2, 2.4).frame(5, 1.0, 6.2, 2.4).frame(7, 1.0, 8.2, 2.4)
     plan = [window(i, x, x + 1.2) for i, x in zip("ABCD", (3, 5, 7, 9), strict=True)]
