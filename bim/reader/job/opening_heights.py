@@ -151,11 +151,12 @@ def settle(strip_list: Sequence[Strip], levels: Mapping[str, Sequence[float]], l
     found: list[_Found] = []
     for s in strip_list:
         got = _strip(s, levels[s.id], looks[0].get(s.id), looks[1].get(s.id), sides)
-        if isinstance(got, Asked) and got.rule == "nothing-there":
-            every = tuple(o.id for x in strip_list for o in x.openings)
-            return Settled((), (Asked(every, "side", f"No opening is drawn where the plans have {', '.join(got.openings)}: is this the right side of the house?"),))
         for x in [got] if isinstance(got, Asked) else got:
             (asked if isinstance(x, Asked) else found).append(x)  # type: ignore[arg-type]
+    if missing := [i for a in asked if a.rule == "not-found" for i in a.openings]:
+        if not _only_here(found, strip_list):
+            every = tuple(o.id for x in strip_list for o in x.openings)
+            return Settled((), (Asked(every, "side", f"No opening is drawn where the plans have {', '.join(missing)}: is this the right side of the house?"),))
     twice = {f.opening.id for f in found for h in found if f is not h and _same_frame(f, h)}
     heights: list[Height] = []
     for f in found:
@@ -169,7 +170,7 @@ def _strip(s: Strip, levels: Sequence[float], a: Sequence[Seen] | None, b: Seque
     if a is None or b is None:
         return Asked(ids, "not-looked", "A look gave no answer.")
     if not a and not b:
-        return Asked(ids, "nothing-there", "")
+        return Asked(ids, "not-found", "No opening is drawn where the plans have it.")
     if len(a) != len(ids) or len(b) != len(ids):
         return Asked(ids, "number", f"The plans have {len(ids)} here, the looks saw {len(a)} and {len(b)}.")
     out: list[_Found | Asked] = []
@@ -207,6 +208,21 @@ def _one(s: Strip, o: Opening, levels: Sequence[float], a: Seen, b: Seen, sides:
         return no("place", "The frame drawn does not stand where the plan has it.")
     (h1, h2), (f1, f2) = at
     return _Found(o, (h1 + h2) / 2, (f1 + f2) / 2, ring, a.arched, o.door or a.door or b.door)
+
+
+def _only_here(found: Sequence[_Found], strip_list: Sequence[Strip]) -> bool:
+    """The frames found, two at least, stand on the plan's openings in this place only: the whole side slid along fits nowhere else."""
+    plan = [(o.storey, s.left, s.right) for s in strip_list for o in s.openings]
+    if len(found) < 2:
+        return False
+    first = found[0]
+    for storey, left, _ in plan:
+        by = left - first.sides[0]
+        if storey != first.opening.storey or abs(by) <= TICKS_M:
+            continue
+        if all(any(n == f.opening.storey and abs(f.sides[0] + by - a) <= TICKS_M and abs(f.sides[1] + by - b) <= TICKS_M for n, a, b in plan) for f in found):
+            return False
+    return True
 
 
 def _same_frame(a: _Found, b: _Found) -> bool:

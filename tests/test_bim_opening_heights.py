@@ -113,6 +113,23 @@ def test_the_wrong_side_or_a_shift_of_one_window_asks_the_whole_side():
     assert not got.heights and rules(got) == {("side", ("A", "B"))}
 
 
+def test_one_opening_not_found_asks_that_one_when_the_rest_fits_only_there():
+    s = Sheet().frame(1, 1.0, 2.2, 2.4).frame(3, 1.0, 3.8, 2.4).frame(6, 1.0, 7.2, 2.4)
+    plan = [window("A", 1, 2.2), window("B", 3, 3.8), window("C", 6, 7.2), window("D", 9, 10)]
+    said = {i: [(2.4, 1.0)] for i in "ABC"} | {"D": []}
+    got = read(s, plan, said)
+    assert {h.opening for h in got.heights} == {"A", "B", "C"} and rules(got) == {("not-found", ("D",))}
+
+
+def test_a_row_of_like_windows_one_off_still_asks_the_whole_side():
+    s = Sheet().frame(3, 1.0, 4.2, 2.4).frame(5, 1.0, 6.2, 2.4).frame(7, 1.0, 8.2, 2.4)
+    plan = [window(i, x, x + 1.2) for i, x in zip("ABCD", (3, 5, 7, 9), strict=True)]
+    got = read(s, plan, {i: [(2.4, 1.0)] for i in "ABC"} | {"D": []})
+    assert not got.heights and rules(got) == {("side", tuple("ABCD"))}
+    alone = read(s, [plan[0], window("Z", 9, 9.8)], {"A": [(2.4, 1.0)], "Z": []})       # one frame proves no place
+    assert not alone.heights and rules(alone) == {("side", ("A", "Z"))}
+
+
 def test_left_and_right_follow_from_the_way_a_wall_faces():
     a, b = (1.0, 5.0), (4.0, 5.0)
     assert Side((0, -1), 0).at(a) < Side((0, -1), 0).at(b) and Side((0, 1), 0).at(a) > Side((0, 1), 0).at(b)

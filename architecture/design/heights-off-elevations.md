@@ -43,7 +43,7 @@ Each row has a test in `tests/test_bim_opening_heights.py`, but the wall that no
 
 | What | What catches it | Then |
 |---|---|---|
-| the wrong side of the house, or the shift one window off | a strip in which neither look finds an opening | the whole side is asked |
+| the wrong side of the house, or the shift one window off | a strip in which neither look finds an opening, and the frames found, two at least, would fit the plan's openings in another place too (`_only_here`) | the whole side is asked; where they fit here only, just the one not found |
 | a mirror | left and right come from the way the wall faces | cannot be given |
 | a neighbour stands in the strip | the frame's sides within 0.2 m of the ticks | asked |
 | one frame taken for two openings | a frame is used once | both asked |
