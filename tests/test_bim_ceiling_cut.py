@@ -448,3 +448,19 @@ def test_random_rooms_with_random_lines():
             check(got, outline)
     print(dict(said))
     assert said["cut"] > ROOMS / 3 and said["cut in 3 or more"] > ROOMS / 10, said
+
+
+def test_a_corner_given_twice_is_still_a_corner():
+    twice = ring((0, 0), (0, 0), (5, 0), (5, 0), (5, 4), (0, 4), (0, 0))
+    got = cut_ceiling([twice], [CeilingLine("a", (0.04, 0), (5, 4))])
+    assert [(m.line, m.to) for m in got.moved] == [("a", (0.0, 0.0))]
+    assert got.pieces == cut_ceiling([ring((0, 0), (5, 0), (5, 4), (0, 4))], [CeilingLine("a", (0.04, 0), (5, 4))]).pieces
+    refused(cut_ceiling([twice], [CeilingLine("a", (0.06, 0), (5, 4))]), "places-close")
+
+
+def test_an_outline_that_touches_itself_at_a_point_is_refused():
+    refused(cut_ceiling([ring((0, 0), (2, 0), (2, 2), (4, 2), (4, 4), (2, 4), (2, 2), (0, 2))], []), "bad-geometry")
+    room = ring((0, 0), (5, 0), (5, 4), (0, 4))
+    refused(cut_ceiling([room, ring((0, 2), (1, 3), (1, 1))], []), "bad-geometry")          # a column's corner on a wall
+    refused(cut_ceiling([room, ring((0, 0), (1, 2), (2, 1))], []), "bad-geometry")          # and in the room's corner
+    assert cut_ceiling([room, ring((1, 2), (2, 3), (2, 1))], []).pieces

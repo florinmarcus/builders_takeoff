@@ -126,7 +126,9 @@ def _turn(pts: list[XPt]) -> Fraction:
 def _sides_of(outline: Sequence[Sequence[Edge]]) -> _Outline:
     out = _Outline([], [], [], [])
     for n, loop in enumerate(outline):
-        pts, edges = [_x(e.start) for e in loop], list(loop)
+        given = [(_x(e.start), e) for e in loop]
+        given = [(p, e) for i, (p, e) in enumerate(given) if p != given[(i + 1) % len(given)][0]]         # a point given twice is one
+        pts, edges = [p for p, _ in given], [e for _, e in given]
         turn = _turn(pts)
         if len(set(pts)) < 3 or turn == 0:
             raise _No("bad-geometry", "A loop of the room's outline has no area.", "Offer the loops of a room held.")
@@ -136,14 +138,16 @@ def _sides_of(outline: Sequence[Sequence[Edge]]) -> _Outline:
         out.shape.append(pts)
         for i, (p, e) in enumerate(zip(pts, edges, strict=True)):
             q = pts[(i + 1) % len(pts)]
-            if p != q:
-                out.segs.append((p, q))
-                out.edges.append(e)
+            out.segs.append((p, q))
+            out.edges.append(e)
             a, b = _sub(p, pts[i - 1]), _sub(q, p)
             if abs(_cross(a, b)) > STRAIGHT * math.hypot(*map(float, a)) * math.hypot(*map(float, b)):
                 out.corners.append(p)
     if not out.segs:
         raise _No("bad-geometry", "The room has no outline.", "Offer the loops of a room held.")
+    pts = [p for p, _ in out.segs]
+    if len(set(pts)) < len(pts) or any(p not in s and _onto(p, s) == p for p in pts for s in out.segs):
+        raise _No("bad-geometry", *CROSSED)             # not even at one point: that would be two pieces with no side between them
     return out
 
 

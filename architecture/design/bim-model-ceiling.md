@@ -75,7 +75,7 @@ flowchart TD
 
 | Id | Rule | Tolerance | Must refuse |
 |---|---|---|---|
-| `bad-geometry` | every line has an id of its own, finite ends, and a length once its ends are placed; every loop of the outline has 3 corners or more, and an area, and the outline touches and crosses itself nowhere | - | one id twice; a line 20 mm long; a column that shares a side with a wall |
+| `bad-geometry` | every line has an id of its own, finite ends, and a length once its ends are placed; every loop of the outline has 3 corners or more, and an area, and the outline touches and crosses itself nowhere, not even at one point | - | one id twice; a line 20 mm long; a column that shares a side with a wall |
 | `line-outside` | an end lies in the room or on its outline, and no line runs out of the room between its ends | 50 mm | a dormer drawn 0.1 m past the low wall; a line across the notch of an L |
 | `line-loose` | an end stands on the outline, on another line or at its end | 50 mm | a dormer 80 mm short of the wall |
 | `line-chain` | not many slanted lines in a row, each ending on the one before: the exact points double in length with each | about five | twelve in a row |
