@@ -1,0 +1,59 @@
+{
+  "tree": "b94ae1effb7388d93748168f647c849664aacc5e",
+  "head": "d40203b321fb7330b7d492a481fb56525f1246de",
+  "base": "03abdfa95ca93d90b948440f96b72c2582989488",
+  "branch": "claude/regions-w1.420",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T06:54:18Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.420.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/regions.py",
+        "tests/slow_regions.py",
+        "tests/test_bim_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.9,
+      "tokens": {
+        "input": 94059,
+        "output": 2958
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.420.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.5,
+      "tokens": {
+        "input": 80132,
+        "output": 2544
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 44.6,
+  "tokens": {
+    "input": 174191,
+    "output": 5502
+  }
+}
