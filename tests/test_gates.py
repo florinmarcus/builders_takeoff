@@ -677,7 +677,7 @@ def test_saved_branch_reads_every_file_under_reviews(repo, monkeypatch, name, te
     assert any(why in p for p in push(repo))
 
 
-ODD = "plan \u2013 caf\u00e9 \"a\"\t1"                                             # git quotes such a name unless asked with -z
+ODD = "plan \u2013 caf\u00e9"                                                      # git quotes such a name unless asked with -z; legal on Windows
 
 
 @pytest.mark.parametrize("name, text, why", [
