@@ -15,11 +15,16 @@ from bim.bimmodel.elements import Line, Pt
 from bim.reader.job import stair_lines
 from bim.reader.job.second_space import crosses
 
-DASH_M = 0.15                # from one dash to the next, at the most
-BREAK_M = 0.5                # a wider break in a line that goes on: a tag, or its circle, stands on it
+NEAR_M = 0.15                # pieces of one line this near each other are looked at together first; it bridges nothing by itself
+TOUCH_M = 0.03               # two pieces this near are one stretch
+TIMES = 3                    # a gap that comes so often along one line is how that line is dashed
+ALIKE_M, ALIKE = 0.01, 0.1   # two gaps are alike within this, or this share of the gap
+WIDEST_MM = 7.0              # on paper: a wider gap is no dash's
+BREAK_M = 0.5                # a break in a line that goes on: a tag, or its circle, stands on it. It is not drawn there, but it is one line
 ON_M = 0.01                  # as far off a line as its own pieces, and the box's four corners from where they should be, twice
 TURN_DEG = 1.0               # two lines that run one way
 SHARE_SIDE, SHARE_CROSS = 0.75, 0.6           # so much of each side, and of each diagonal, is drawn
+SQUARE_M = 0.5               # squares to find the lines near a line in
 SLANT_DEG = 5.0              # diagonals that cross at less are of no box: too narrow
 SQUARE_DEG = 1.0             # its corners are square
 NARROW_M = 0.25              # no side is shorter
@@ -41,27 +46,38 @@ class Box:
         return g.shoelace_area(list(self.corners))
 
 
-def boxes(drawn: Sequence[Line], least_m2: float, dash: float = DASH_M) -> list[Box]:
+def boxes(drawn: Sequence[Line], least_m2: float, scale: float) -> list[Box]:
     """Every box of `least_m2` or more, from the lowest left. Crossed: the four sides and both diagonals are drawn, for the most part; or the two diagonals alone, each as one
-    whole line. Plain: four sides that end on one another. `dash`: the widest gap between two dashes."""
+    whole line. Plain: four sides that end on one another. `scale`: 50 for 1:50; it says how wide a gap between dashes can be."""
     pieces = [s for s in drawn if math.dist(*s) > 1e-4]
     if not pieces:
         return []
-    ink = _Ink(pieces, dash)
+    ink = _Ink(pieces, WIDEST_MM * scale / 1000, math.sqrt(2 * least_m2))
     found = _crossed(ink, least_m2)
-    found += [b for s, t in crosses(drawn, least_m2) if not _held(b := Box((s[0], t[0], s[1], t[1]), None, WHOLE), found)]
+    found += [b for s, t in crosses(drawn, least_m2) if min(math.dist(s[0], t[0]), math.dist(t[0], s[1])) >= NARROW_M - ON_M and not _held(b := Box((s[0], t[0], s[1], t[1]), None, WHOLE), found)]
     found += [b for b in _plain(ink, least_m2) if not _held(b, found)]
     return sorted(found, key=lambda b: min((round(p[1], 3), round(p[0], 3)) for p in b.corners))
 
 
 class _Ink:
-    """The lines as drawn (`pieces`), with their dashes joined (`runs`), and with the breaks in them bridged too (`long`)."""
+    """The lines as drawn (`pieces`); the same with every break of up to `BREAK_M` bridged (`long`); and with only its own dashes joined (`runs`, `gaps`: how wide each one's
+    gaps are, 0 for a whole line). How a line is dashed is read off the line: one gap, again and again."""
 
-    def __init__(self, pieces: Sequence[Line], dash: float) -> None:
-        self.dash = dash
+    def __init__(self, pieces: Sequence[Line], widest: float, diagonal: float) -> None:
         self.pieces = _Lines(pieces)
-        self.runs = _Lines([s for s in stair_lines.rows(pieces, dash) if math.dist(*s) >= SHORT_M])
-        self.long = _Lines(stair_lines.rows(self.runs.lines, max(BREAK_M, dash), through=True) if self.runs.lines else [])
+        near = [s for s in stair_lines.rows(pieces, NEAR_M) if math.dist(*s) >= SHORT_M]
+        long = stair_lines.rows(near, BREAK_M, through=True)
+        on = [self.pieces.on(*s, TOUCH_M) for s in long]
+        own = [_dash(x, widest) for x in on]
+        styles = sorted({round(x, 3) for x in own if x})
+        runs, self.gaps = [], []
+        for s, x, gap in zip(long, on, own, strict=True):
+            for (lo, hi), g_ in _joined(x, [gap] if gap else styles):        # too few dashes to say: as another line of the sheet is dashed
+                if hi - lo >= SHORT_M:
+                    runs.append((_at(s, lo), _at(s, hi)))
+                    self.gaps.append(g_)
+        self.runs = _Lines(runs)
+        self.long = _Lines([s for s in long if math.dist(*s) >= 0.75 * diagonal])       # the only use of these is as a diagonal
 
     def share(self, a: Pt, b: Pt) -> float:
         """How much of the line from a to b is drawn, a dash's gaps counted as drawn."""
@@ -69,6 +85,43 @@ class _Ink:
 
     def how(self, lines: Sequence[Line]) -> str:
         return DASHED if sum(len(self.pieces.on(a, b, 0.002)) for a, b in lines) > PIECES * len(lines) else WHOLE
+
+
+def _dash(on: Sequence[tuple[float, float]], widest: float) -> float:
+    """The gap that comes `TIMES` or more along the line, the most often first; 0: none. It is no wider than most of the dashes are long: else they are marks in a row."""
+    gaps = [r - q for (_, q), (r, _) in pairwise(on)]
+    long = sorted(q - p for p, q in on)[len(on) // 2] if on else 0.0
+    times, most = max(((sum(_alike(x, y) for y in gaps), -x) for x in gaps if x <= min(widest, long + ALIKE_M)), default=(0, 0.0))
+    same = [y for y in gaps if _alike(-most, y)]
+    return sum(same) / len(same) if times >= TIMES else 0.0
+
+
+def _alike(x: float, y: float) -> bool:
+    return abs(x - y) <= max(ALIKE_M, ALIKE * x)
+
+
+def _joined(on: Sequence[tuple[float, float]], styles: Sequence[float]) -> list[tuple[tuple[float, float], float]]:
+    """The stretches with those one dash's gap apart put together, each with that gap."""
+    out: list[tuple[tuple[float, float], float]] = []
+    for lo, hi in on:
+        if out:
+            (first, last), had = out[-1]
+            gap = next((x for x in styles if _alike(x, lo - last) and had in (0.0, x)), 0.0)
+            if gap and max(last - first, hi - lo) >= gap - ALIKE_M:
+                out[-1] = (first, hi), gap
+                continue
+        out.append(((lo, hi), 0.0))
+    return out
+
+
+def _at(s: Line, by: float) -> Pt:
+    n = math.dist(*s)
+    return s[0][0] + (s[1][0] - s[0][0]) * by / n, s[0][1] + (s[1][1] - s[0][1]) * by / n
+
+
+def _squares(a: Pt, b: Pt) -> set[tuple[int, int]]:
+    n = max(1, math.ceil(math.dist(a, b) / SQUARE_M * 2))
+    return {(int((a[0] + (b[0] - a[0]) * k / n) // SQUARE_M), int((a[1] + (b[1] - a[1]) * k / n) // SQUARE_M)) for k in range(n + 1)}
 
 
 class _Lines:
@@ -79,15 +132,38 @@ class _Lines:
         d = self.b - self.a
         self.n = np.hypot(d[:, 0], d[:, 1])
         self.u = d / np.maximum(self.n, 1e-9)[:, None]
+        way = np.degrees(np.arctan2(self.u[:, 1], self.u[:, 0])) % 180
+        self.by_way = np.argsort(way)
+        self.ways = way[self.by_way]
+
+        self.cells: dict[tuple[int, int], list[int]] | None = None
+
+    def along(self, w: np.ndarray) -> np.ndarray:
+        """The lines that run this way, by number."""
+        at, out = math.degrees(math.atan2(w[1], w[0])) % 180, []
+        for lap in (-180, 0, 180):
+            lo, hi = np.searchsorted(self.ways, (at + lap - TURN_DEG, at + lap + TURN_DEG))
+            out.append(self.by_way[lo:hi])
+        return np.concatenate(out)
+
+    def near(self, a: Pt, b: Pt) -> np.ndarray:
+        """The lines that may lie by the one from a to b, by number: found in squares, as a sheet has tens of thousands."""
+        if self.cells is None:
+            self.cells = {}
+            for i, s in enumerate(self.lines):
+                for c in _squares(*s):
+                    self.cells.setdefault(c, []).append(i)
+        return np.array(sorted({i for x, y in _squares(a, b) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for i in self.cells.get((x + dx, y + dy), ())}), int)
 
     def on(self, a: Pt, b: Pt, join: float) -> list[tuple[float, float]]:
         """The stretches of the line from a to b that lie under these lines, in metres from a; those `join` apart or less are one."""
         n = math.dist(a, b)
         u = np.array([(b[0] - a[0]) / n, (b[1] - a[1]) / n])
         v = np.array([-u[1], u[0]])
-        p, q = self.a - a, self.b - a
-        near = np.nonzero((np.abs(p @ v) <= ON_M) & (np.abs(q @ v) <= ON_M))[0]
-        at = np.sort(np.stack([p[near] @ u, q[near] @ u], axis=1), axis=1)
+        some = self.near(a, b)
+        p, q = self.a[some] - a, self.b[some] - a
+        under = np.nonzero((np.abs(p @ v) <= ON_M) & (np.abs(q @ v) <= ON_M))[0]
+        at = np.sort(np.stack([p[under] @ u, q[under] @ u], axis=1), axis=1)
         out: list[tuple[float, float]] = []
         for lo, hi in sorted((max(float(x), 0.0), min(float(y), n)) for x, y in at):
             if hi <= lo:
@@ -112,7 +188,7 @@ def _crossed(ink: _Ink, least: float) -> list[Box]:
                 v = -v
             e, f = (u + v) / np.linalg.norm(u + v), (u - v) / np.linalg.norm(u - v)
             cos, sin = float(u @ e), float(u @ f)
-            far = min(max(math.dist(x, p) for p in t) for t in (s, long.lines[j])) + ink.dash
+            far = min(max(math.dist(x, p) for p in t) for t in (s, long.lines[j])) + NEAR_M
             for r in _radii(ink, np.array(x), e, f, cos, sin, far):
                 if 2 * r * min(cos, sin) < NARROW_M - ON_M or 4 * r * r * cos * sin < least:
                     continue
@@ -136,40 +212,49 @@ def _meeting(long: _Lines, ways: np.ndarray, i: int) -> list[int]:
 
 def _radii(ink: _Ink, x: np.ndarray, e: np.ndarray, f: np.ndarray, cos: float, sin: float, far: float) -> list[float]:
     """How far from the middle the corners may be: where a line runs along each of the two ways, on both sides, all giving one distance."""
-    runs, turn = ink.runs, math.sin(math.radians(TURN_DEG))
-    if not len(runs.lines):
-        return []
-    mid = (runs.a + runs.b) / 2 - x
-    found = []
+    runs, found = ink.runs, []
     for way, across, reach in ((e, f, sin), (f, e, cos)):
-        on = np.abs(runs.u @ across) <= turn
-        off = mid[on] @ across
-        found += [off[off > 0] / reach, -off[off < 0] / reach]
-    if any(not len(z) for z in found):
-        return []
+        on = runs.along(way)
+        r = (((runs.a[on] + runs.b[on]) / 2 - x) @ across) / reach
+        for z in (r[r > 0], -r[r < 0]):
+            found.append(np.sort(z[z <= far]))
+            if not len(found[-1]):
+                return []
+    first = found[0]
+    best = [first]
+    for z in found[1:]:                                       # the nearest of each way to each distance of the first
+        k = np.searchsorted(z, first)
+        low, high = z[np.maximum(k - 1, 0)], z[np.minimum(k, len(z) - 1)]
+        best.append(np.where(np.abs(low - first) <= np.abs(high - first), low, high))
+    fits = np.all([np.abs(b - first) <= 2 * ON_M for b in best], axis=0)
     out: list[float] = []
-    for r in np.sort(found[0]):
-        if r <= far and all(np.abs(z - r).min() <= 2 * ON_M for z in found[1:]) and (not out or r - out[-1] > ON_M):
-            out.append(float(np.mean([z[np.abs(z - r).argmin()] for z in found])))
+    for r in np.mean(best, axis=0)[fits]:
+        if not out or r - out[-1] > ON_M / 2:
+            out.append(float(r))
     return out
 
 
 def _plain(ink: _Ink, least: float) -> list[Box]:
     """Four lines, each ending where the next one does."""
-    lines = [s for s in ink.long.lines if math.dist(*s) >= NARROW_M - ON_M - 2 * ink.dash]
+    ok = [k for k, s in enumerate(ink.runs.lines) if math.dist(*s) >= NARROW_M - ON_M - 2 * ink.gaps[k]]
+    lines, gaps = [ink.runs.lines[k] for k in ok], [ink.gaps[k] for k in ok]
     at: dict[tuple[int, int], list[tuple[int, int]]] = {}
-    cell = max(ink.dash, ON_M) * 2
+    cell = max([TOUCH_M, *gaps]) * 1.5 + TOUCH_M
     for i, s in enumerate(lines):
         for k in (0, 1):
             at.setdefault((int(s[k][0] // cell), int(s[k][1] // cell)), []).append((i, k))
+
+    def short(i: int, j: int) -> float:
+        """How far from each other two dashed sides may stop at their corner."""
+        return TOUCH_M + 1.5 * max(gaps[i], gaps[j])
 
     def turns(i: int, k: int) -> list[tuple[int, int]]:
         """The lines square to line i that end where its end k is."""
         p = lines[i][k]
         cx, cy = int(p[0] // cell), int(p[1] // cell)
         return [(j, m) for dx in (-1, 0, 1) for dy in (-1, 0, 1) for j, m in at.get((cx + dx, cy + dy), ())
-                if j != i and math.dist(p, lines[j][m]) <= 1.5 * ink.dash and abs(g.angle_between_deg(lines[i], lines[j]) - 90) <= SQUARE_DEG]
-    out: list[Box] = []
+                if j != i and math.dist(p, lines[j][m]) <= short(i, j) and abs(g.angle_between_deg(lines[i], lines[j]) - 90) <= SQUARE_DEG]
+    found: list[tuple[Box, frozenset[int]]] = []
     seen: set[frozenset[int]] = set()
     for i in range(len(lines)):
         for j, m in turns(i, 1):
@@ -177,7 +262,7 @@ def _plain(ink: _Ink, least: float) -> list[Box]:
                 if k <= i or g.angle_between_deg(lines[i], lines[k]) > TURN_DEG:
                     continue
                 for o, z in turns(k, 1 - n):
-                    if (key := frozenset((i, j, k, o))) in seen or o == j or math.dist(lines[o][1 - z], lines[i][0]) > 1.5 * ink.dash:
+                    if (key := frozenset((i, j, k, o))) in seen or o == j or math.dist(lines[o][1 - z], lines[i][0]) > short(i, o):
                         continue
                     seen.add(key)
                     round_ = [lines[y] for y in (i, j, k, o)]
@@ -185,9 +270,16 @@ def _plain(ink: _Ink, least: float) -> list[Box]:
                     if any(c is None for c in corners):
                         continue
                     sides = [*pairwise((*corners, corners[0]))]
+                    if min(math.dist(*c) for c in sides) < NARROW_M - ON_M or g.shoelace_area(list(corners)) < least or any(ink.share(*c) < SHARE_SIDE for c in sides):
+                        continue
                     box = Box(corners, ink.how(sides), None)       # type: ignore[arg-type]
-                    if min(math.dist(*c) for c in sides) >= NARROW_M - ON_M and box.area >= least and all(ink.share(*c) >= SHARE_SIDE for c in sides) and not _held(box, out):
-                        out.append(box)
+                    found.append((box, key))
+    out: list[Box] = []
+    kept: list[frozenset[int]] = []
+    for box, key in sorted(found, key=lambda x: x[0].area):      # two boxes near each other do not borrow a side: of those with three sides in common, the smallest
+        if not any(len(key & other) == 3 for other in kept) and not _held(box, out):
+            out.append(box)
+            kept.append(key)
     return out
 
 

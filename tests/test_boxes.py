@@ -50,8 +50,8 @@ def turned(lines, by):
     return [tuple((x * c - y * s, x * s + y * c) for x, y in line) for line in lines]
 
 
-def found(lines, least=0.3, **more):
-    return [(round(b.area, 2), b.sides, b.cross) for b in boxes(lines, least, **more)]
+def found(lines, least=0.3):
+    return [(round(b.area, 2), b.sides, b.cross) for b in boxes(lines, least, 100)]
 
 
 def near(b, want, by=0.03):
@@ -64,7 +64,7 @@ def near(b, want, by=0.03):
     (whole, whole, (1.54, WHOLE, WHOLE)), (dashes, dashes, (1.54, DASHED, DASHED)), (whole, dashes, (1.54, WHOLE, DASHED)), (dashes, whole, (1.54, DASHED, WHOLE))])
 def test_a_crossed_box_whole_or_dashed_at_any_turn(by, sides, diagonals, said):
     lines = turned(ring(*BOX, draw=sides) + cross(*BOX, draw=diagonals), by)
-    (b,) = boxes(lines, 0.3)
+    (b,) = boxes(lines, 0.3, 100)
     assert (b.sides, b.cross) == said[1:]
     assert abs(b.area - said[0]) <= 0.05
     for p in turned([((BOX[0], BOX[1]), (BOX[2], BOX[3]))], by)[0]:
@@ -77,32 +77,32 @@ def test_a_tag_on_the_middle_breaks_both_diagonals(scale, draw):
     """1 mm dashes, 0.5 mm apart, and 3 mm of nothing where the tag's circle stands."""
     def on_paper(a, b, gap=None):
         return draw(a, b, gap=gap) if draw is whole else dashes(a, b, scale / 1000, scale / 2000, gap)
-    (b,) = boxes(ring(*BOX, draw=on_paper) + cross(*BOX, draw=on_paper, tag=3 * scale / 1000), 0.3)
+    (b,) = boxes(ring(*BOX, draw=on_paper) + cross(*BOX, draw=on_paper, tag=3 * scale / 1000), 0.3, 100)
     assert near(b, BOX) and b.cross == (WHOLE if draw is whole else DASHED)
 
 
 def test_an_oblong_box_whose_diagonals_do_not_cross_square():
-    (b,) = boxes(ring(0, 0, 3.0, 0.6, dashes) + cross(0, 0, 3.0, 0.6, dashes), 0.3)
+    (b,) = boxes(ring(0, 0, 3.0, 0.6, dashes) + cross(0, 0, 3.0, 0.6, dashes), 0.3, 100)
     assert near(b, (0, 0, 3.0, 0.6)) and b.cross == DASHED
 
 
 def test_every_box_of_a_room_is_found_from_the_lowest_left():
     three = [(x, 1.0, x + 0.9, 2.2) for x in (1.0, 2.6, 4.2)]
-    got = boxes([s for t in three for s in ring(*t, draw=dashes) + cross(*t, draw=dashes)] + ring(0, 0, 6, 4), 0.3)
+    got = boxes([s for t in three for s in ring(*t, draw=dashes) + cross(*t, draw=dashes)] + ring(0, 0, 6, 4), 0.3, 100)
     assert [b.cross for b in got] == [None, DASHED, DASHED, DASHED]
     assert all(near(b, t) for b, t in zip(got[1:], three, strict=True))
 
 
 def test_boxes_side_by_side_that_share_a_line_are_each_one():
     lines = [s for x in (0, 1) for y in (0, 1) for s in ring(x, y, x + 1, y + 1) + cross(x, y, x + 1, y + 1)]
-    got = [b for b in boxes(lines, 0.3) if b.cross and b.area < 1.1]
+    got = [b for b in boxes(lines, 0.3, 100) if b.cross and b.area < 1.1]
     assert [min(b.corners) for b in got] == [(0, 0), (1, 0), (0, 1), (1, 1)]
 
 
 def test_a_box_whose_sides_are_longer_lines_of_the_plan():
     """Two sides are the faces of walls that run on."""
     lines = [((0, 1.0), (6, 1.0)), ((0, 2.1), (6, 2.1)), ((2.0, 1.0), (2.0, 2.1)), ((3.4, 1.0), (3.4, 2.1)), *cross(*BOX, draw=dashes)]
-    assert [near(b, BOX) for b in boxes(lines, 0.3) if b.cross] == [True]
+    assert [near(b, BOX) for b in boxes(lines, 0.3, 100) if b.cross] == [True]
 
 
 def test_the_least_size_is_the_askers():
@@ -113,7 +113,7 @@ def test_the_least_size_is_the_askers():
 
 def test_a_plain_box():
     assert found(ring(*BOX)) == [(1.54, WHOLE, None)]
-    (b,) = boxes(ring(*BOX, draw=dashes), 0.3)
+    (b,) = boxes(ring(*BOX, draw=dashes), 0.3, 100)
     assert near(b, BOX) and (b.sides, b.cross) == (DASHED, None)
 
 
@@ -130,7 +130,7 @@ def test_two_whole_lines_that_cross_and_no_side_drawn_are_a_box_as_for_a_void():
     ([((0, 0), (4, 0)), ((2, -2), (2, 2))], "two lines of a grid that cross, and no more", ),
 ])
 def test_what_is_no_crossed_box_and_no_plain_one(lines, why):
-    assert [b for b in boxes(lines, 0.3) if b.sides] == [], why
+    assert [b for b in boxes(lines, 0.3, 100) if b.sides] == [], why
 
 
 def test_slanted_hatching_both_ways_in_a_room_is_no_crossed_box():
@@ -139,21 +139,21 @@ def test_slanted_hatching_both_ways_in_a_room_is_no_crossed_box():
     for k in range(-13, 17):
         for a, b in (((k * 0.3, 0), (k * 0.3 + 4, 4)), ((k * 0.3 + 4, 0), (k * 0.3, 4))):
             lines.append((a, b))
-    assert [b for b in boxes(lines, 0.3) if b.cross and b.sides] == []
+    assert [b for b in boxes(lines, 0.3, 100) if b.cross and b.sides] == []
 
 
 def test_the_whole_crosses_are_the_ones_the_voids_step_takes():
     lines = ring(*BOX) + cross(*BOX) + cross(5, 1, 8, 2)
-    assert len(crosses(lines)) == 2 == len([b for b in boxes(lines, 1.0) if b.cross == WHOLE])
+    assert len(crosses(lines)) == 2 == len([b for b in boxes(lines, 1.0, 100) if b.cross == WHOLE])
 
 
 def test_nothing_drawn_gives_nothing():
-    assert boxes([], 0.3) == []
+    assert boxes([], 0.3, 100) == []
 
 
 def test_the_corners_run_round_the_box():
     for lines in (ring(*BOX) + cross(*BOX), ring(*BOX), cross(*BOX)):
-        (b,) = boxes(lines, 0.3)
+        (b,) = boxes(lines, 0.3, 100)
         assert abs(g.shoelace_area(list(b.corners)) - 1.54) < 0.01
 
 
@@ -164,7 +164,7 @@ def test_a_small_mark_at_the_middle_is_no_cross():
 
 
 def test_a_crossed_strip_is_no_box():
-    assert boxes(ring(0, 0, 3.0, 0.2) + cross(0, 0, 3.0, 0.2, dashes), 0.3) == []
+    assert boxes(ring(0, 0, 3.0, 0.2) + cross(0, 0, 3.0, 0.2, dashes), 0.3, 100) == []
 
 
 def test_a_diagonal_broken_where_the_other_runs_through_whole():
@@ -192,31 +192,64 @@ def sizes(got):
 
 @pytest.mark.parametrize(("on", "off"), [(0, 0), (1.2, 0.6), (0.8, 0.4), (3.0, 1.0)])
 def test_dashes_of_any_length(on, off):
-    (b,) = boxes(on_sheet(100, 200, 26, 18, on=on, off=off), 0.3)
+    (b,) = boxes(on_sheet(100, 200, 26, 18, on=on, off=off), 0.3, 100)
     assert sizes([b]) == [(0.9, 1.3)] and (b.sides, b.cross) == ((DASHED, DASHED) if on else (WHOLE, WHOLE))
 
 
 def test_a_tag_off_the_middle_of_one_diagonal():
     n = math.hypot(30, 20)
-    got = boxes(on_sheet(100, 200, 30, 20, breaks=((n / 2 + 1, n / 2 + 4.4), (n / 2 - 1.7, n / 2 + 1.7))), 0.3)
+    got = boxes(on_sheet(100, 200, 30, 20, breaks=((n / 2 + 1, n / 2 + 4.4), (n / 2 - 1.7, n / 2 + 1.7))), 0.3, 100)
     assert sizes(got) == [(1.0, 1.5)] and got[0].cross
 
 
 def test_two_dashed_boxes_with_a_side_in_common():
-    got = boxes(on_sheet(100, 200, 20, 16) + on_sheet(120, 200, 20, 16), 0.3)
+    got = boxes(on_sheet(100, 200, 20, 16) + on_sheet(120, 200, 20, 16), 0.3, 100)
     assert sizes(b for b in got if b.cross) == [(0.8, 1.0)] * 2
 
 
 def test_a_dashed_box_that_does_not_stand_square_on_the_page():
-    assert sizes(boxes(on_sheet(100, 200, 26, 18, turn=12), 0.3)) == [(0.9, 1.3)]
+    assert sizes(boxes(on_sheet(100, 200, 26, 18, turn=12), 0.3, 100)) == [(0.9, 1.3)]
 
 
 def test_a_plain_dashed_box_on_paper():
-    (b,) = boxes(on_sheet(100, 200, 22, 40, crossed=False), 0.3)
+    (b,) = boxes(on_sheet(100, 200, 22, 40, crossed=False), 0.3, 100)
     assert sizes([b]) == [(1.1, 2.0)] and (b.sides, b.cross) == (DASHED, None)
 
 
 def test_hatching_both_ways_in_a_strip_is_no_row_of_boxes():
     lines = [((5, 10), (8.3, 10)), ((5, 10.3), (8.3, 10.3))]
     lines += [s for n in range(20) for x in [5 + 0.15 * n] for s in (((x, 10), (x + 0.3, 10.3)), ((x + 0.3, 10), (x, 10.3)))]
-    assert [b for b in boxes(lines, 0.05) if b.sides] == []
+    assert [b for b in boxes(lines, 0.05, 100) if b.sides] == []
+
+
+def test_long_dashes_far_apart():
+    """6 mm dashes, 3.2 mm between them, at 1:50."""
+    (b,) = boxes(on_sheet(100, 200, 30, 50, crossed=False, on=6, off=3.2), 0.3, 100)
+    assert sizes([b]) == [(1.5, 2.5)] and (b.sides, b.cross) == (DASHED, None)
+
+
+def test_short_dashes_far_apart_are_no_line():
+    """0.5 mm of line and 3.2 mm of nothing: dots of something else."""
+    assert boxes(on_sheet(100, 200, 30, 50, crossed=False, on=0.5, off=3.2), 0.3, 100) == []
+
+
+def test_two_lines_from_one_point_closed_at_both_ends():
+    """A wedge: its two long sides start at one point, so one of the four sides has no length."""
+    wedge = [((0, 0), (1, 0)), ((0, 0), (1, 0.0101)), ((0, 0), (0, 0.2)), ((1, 0), (1, 0.2))]
+    assert boxes(wedge, 0.0, 100) == []
+
+
+def test_two_dash_styles_on_one_sheet():
+    lines = on_sheet(100, 200, 30, 50, crossed=False, on=6, off=3.2) + on_sheet(200, 200, 26, 18, on=1.2, off=0.6)
+    assert [(sizes([b]), b.cross) for b in boxes(lines, 0.3, 50)] == [([(1.5, 2.5)], None), ([(0.9, 1.3)], DASHED)]
+
+
+@pytest.mark.parametrize("crossed", [True, False])
+@pytest.mark.parametrize(("apart", "on", "off"), [(1.0, 3.0, 2.0), (1.8, 6.0, 3.2), (0.8, 0, 0)])
+def test_two_boxes_nearer_to_each_other_than_a_gap_stay_two(crossed, apart, on, off):
+    lines = [s for x in (100, 130 + apart) for s in on_sheet(x, 200, 30, 40, crossed=crossed, on=on, off=off)]
+    assert sizes(b for b in boxes(lines, 0.3, 50) if bool(b.cross) == crossed) == [(1.5, 2.0)] * 2
+
+
+def test_a_wider_gap_than_any_dash_has_on_paper_is_no_dash():
+    assert boxes(on_sheet(100, 200, 120, 120, crossed=False, on=9, off=8), 0.3, 50) == []

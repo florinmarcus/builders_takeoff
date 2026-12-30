@@ -54,11 +54,14 @@ Principles 1, 2, 3 and 4: the hole goes in through `add_hole`, the area is read 
 <a id="boxes"></a>
 ### The one finder of boxes (built, `boxes.py`)
 
-It gives each box's four corners, and how its sides and its cross are drawn: whole, dashed or not at all. **Never what it is.** The caller gives the least size.
+It gives each box's four corners, and how its sides and its cross are drawn: whole, dashed or not at all. **Never what it is.** The caller gives the least size and the scale.
 
 ```mermaid
 flowchart TD
-    ink["the drawn lines"] --> run["dashes joined, 150 mm apart or less;<br/>then wider breaks too, up to 0.5 m:<br/>a tag stands there"]
+    ink["the drawn lines"] --> one["the pieces that lie on one line,<br/>breaks of up to 0.5 m between them"]
+    one --> gap{"the same gap three times or more<br/>along it, 7 mm on paper at the most,<br/>no wider than its dashes are long?"}
+    gap -- "yes: this line is dashed so" --> run["the line, its own gaps bridged;<br/>any other break stays open"]
+    gap -- "too few to say: as another<br/>line of the sheet is dashed" --> run
     run --> pair{"two lines that cross?"}
     pair -- yes --> four{"outwards from the crossing: four lines<br/>that fit one box with those diagonals;<br/>75% of each side and 60% of<br/>each diagonal drawn?"}
     four -- yes --> crossed["a crossed box"]
@@ -68,10 +71,13 @@ flowchart TD
     end4 -- yes --> plain["a plain box"]
 ```
 
+- **How wide a gap is, the line says itself.** No number is picked: 150 mm for every sheet missed one known house, and a wider one for all lost a cross on another. A short side holds one or two gaps only, so it takes a gap that a longer line of the sheet shows three times. Gaps are alike within 10 mm or a tenth.
+- **Two boxes nearer to each other than a gap** stay two, as the space between them is not that gap. Where it is, by chance, the same, they are read as one line, and a plain box may be lost; a crossed one is not. Of plain boxes with three sides in common the smallest stays.
 - **Dashed** says that a line has more than two and a half stretches on average: a whole line with a tag on it has two.
 - **The sides of a crossed box** may be longer lines of the plan: a wall's face, the side of the next box. A plain box's sides must stop at its corners.
+- **What it costs:** 15 to 20 seconds on a made-up sheet of 58,000 lines; the most of it goes into joining pieces that lie on one line, the rest into trying pairs of long lines as diagonals.
 - **A void's own sign stays as it was**: two whole lines, over 1 m2 (`second_space.crosses`). With dashed crosses in it, every roof light would be asked about as a void.
-- **Not found:** corners that are not square; an oval; a dashed cross with no sides; a plain box in line with the next, its dashes running on. Each side is 0.25 m or more.
+- **Not found:** corners that are not square; an oval; a dashed cross with no sides; a dashed box on a sheet where no line shows its gap three times. Each side is 0.25 m or more.
 
 ## 2. The words (the AI)
 
