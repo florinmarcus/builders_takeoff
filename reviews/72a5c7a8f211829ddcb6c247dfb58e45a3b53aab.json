@@ -1,0 +1,107 @@
+{
+  "tree": "72a5c7a8f211829ddcb6c247dfb58e45a3b53aab",
+  "head": "9a5c624ab8eb52eb3ac148cdc419645ff288c065",
+  "base": "9e381fd0eb207d125eba263e3f5f6e72a491c003",
+  "branch": "claude/bim-w1.363",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T00:46:06Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.363.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model.md",
+      "problem": "The 'Answers and what is read by eye' bullet (about lines 259-261) still says only storey and room heights are allowed on any house, and that all else read by eye is on trial for the F-007 list only. This change uses floor levels on any house, and quantities.md, heights.md and ADR 0163 now say so. A session reading the BIM model design would conclude that floor levels may not be used.",
+      "fix": "Update that bullet to match quantities.md: floor levels on any house are the manager's decision, waiting for Florin (ADR 0163). The rest (holes, bays, ceilings) stays a trial for the F-007 list only."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/places.py",
+        "bim/joblist/questions.py",
+        "tests/test_draft.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 73.3,
+      "tokens": {
+        "input": 500347,
+        "output": 10088
+      },
+      "turns": 21
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_joblist_outside.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.8,
+      "tokens": {
+        "input": 100190,
+        "output": 1858
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/heights.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0163-how-high-an-outside-wall-is-taken.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.363.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model.md",
+          "problem": "The 'Answers and what is read by eye' bullet (about lines 259-261) still says only storey and room heights are allowed on any house, and that all else read by eye is on trial for the F-007 list only. This change uses floor levels on any house, and quantities.md, heights.md and ADR 0163 now say so. A session reading the BIM model design would conclude that floor levels may not be used.",
+          "fix": "Update that bullet to match quantities.md: floor levels on any house are the manager's decision, waiting for Florin (ADR 0163). The rest (holes, bays, ceilings) stays a trial for the F-007 list only."
+        }
+      ],
+      "seconds": 41.9,
+      "tokens": {
+        "input": 453954,
+        "output": 6229
+      },
+      "turns": 27
+    }
+  ],
+  "seconds": 130.1,
+  "tokens": {
+    "input": 1054491,
+    "output": 18175
+  }
+}
