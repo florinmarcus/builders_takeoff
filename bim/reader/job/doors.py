@@ -7,6 +7,7 @@ import math
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from functools import cache
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
@@ -41,6 +42,8 @@ NEAR_M = 0.1                  # lines are looked up by squares of this size; it 
 FRAME_M = 0.15                # a hole is wider than its leaf by at most this at each side
 
 ROUND_ABOUT = tuple((a, b) for a in (-1, 0, 1) for b in (-1, 0, 1))          # a square and the eight about it
+
+STEEP = 1.01 * math.tan(math.radians(TURN_DEG))           # a little more than `TURN_DEG`, so that it leaves the angle to say
 
 Places = dict[tuple[int, int], list[Line]]
 Ink = Callable[[Pt], bool]    # whether anything is drawn at a place, or within FACE_M of it
@@ -209,14 +212,19 @@ def _dashed(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
         for e in (0, -1):
             at[_cell(d[e], HIDDEN_M)].append((i, e))
 
-    def ahead(chain: list[list[Pt]]) -> list[tuple[float, int, list[Pt]]]:
-        """The dashes that carry on in line with the last one, nearest first, each with the gap before it."""
-        tip, way = chain[-1][-1], g.sub(chain[-1][-1], chain[-1][0])
+    @cache                                                    # a sheet full of hatches asks the same of a dash many times
+    def ahead(start: Pt, tip: Pt) -> list[tuple[float, int, list[Pt]]]:
+        """The dashes that carry on in line with one that runs from `start` to `tip`, nearest first, each with the gap before it."""
+        way = g.sub(tip, start)
         x, y = _cell(tip, HIDDEN_M)
         near = []
-        for i, e in (n for a in (-1, 0, 1) for b in (-1, 0, 1) for n in at.get((x + a, y + b), ())):
+        for i, e in (n for a, b in ROUND_ABOUT for n in at.get((x + a, y + b), ())):
+            p = dashes[i][e]
+            step = p[0] - tip[0], p[1] - tip[1]
+            on = way[0] * step[0] + way[1] * step[1]
+            if on < 0 or abs(way[0] * step[1] - way[1] * step[0]) > STEEP * on:
+                continue                                      # well to the side, or behind: no need to work out the angle
             d = dashes[i] if e == 0 else dashes[i][::-1]
-            step = g.sub(d[0], tip)
             if JOIN_M < (gap := math.hypot(*step)) <= HIDDEN_M and (
                     max(abs(_turn(way, step)), abs(_turn(step, g.sub(d[-1], d[0])))) <= TURN_DEG):
                 near.append((gap, i, d))
@@ -231,7 +239,7 @@ def _dashed(pieces: Sequence[Line], drawn: Sequence[Line]) -> list[list[Pt]]:
                 r = math.dist(chain[-1][-1], c) if c else math.inf
                 if len(chain) >= DASHES and run > STRAIGHT_M and r > 2 * RADIUS_M[1]:
                     return [], mine                           # no door in any case: this only saves the walk
-                near = ahead(chain)
+                near = ahead(chain[-1][0], chain[-1][-1])
                 on = next((n for n in near if c is None or all(abs(math.dist(p, c) - r) <= ROUND_M for p in n[2])), None)
                 if on is None:
                     if c and any(_bends_on(chain, c, gap, d) for gap, _, d in near):
