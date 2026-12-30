@@ -98,8 +98,10 @@ DONE = "architecture/design/measurements.md"
 for _t in ("measurement", "measurements", "second measurement", "definition of done", "done"):
     TOPICS[_t] = [DONE, "architecture/design/measuring.md"]
 for _t in ("room", "rooms", "inside wall", "inside walls", "walls", "wall height", "wall heights", "door", "doors", "inside door", "inside doors",
-           "opening", "openings", "window", "windows", "quantities", "quantity"):
+           "opening", "openings", "window", "windows", "quantities", "quantity", "partition", "partitions", "inside wall height", "inside wall heights"):
     TOPICS[_t] = [*TOPICS[_t], DONE]
+for _t in ("floor", "floors", "ceiling", "ceilings", "skirting", "wall", "outside wall", "outside walls", "roof", "roofs", "stair", "stairs"):
+    TOPICS[_t] = [DONE, "architecture/design/measuring.md", JOB]
 for _t in ("parking", "parking lot", "ship"):
     TOPICS[_t] = ["requirements/parking-lot.md", "tools/parking.py", "decisions/0069-parking-lot-priority-and-cap.md"]
 for _t in ("context", "problem", "users"):

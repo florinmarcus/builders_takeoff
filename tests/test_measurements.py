@@ -2,6 +2,7 @@
 import ast
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,9 @@ from bim.draft import sections
 from bim.joblist import lines as li
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import where  # noqa: E402
+
 PAGE = ROOT / "architecture" / "design" / "measurements.md"
 RULES = ("1 product", "2 any house", "3 BIM model", "4 both ways", "5 merged")
 # The prototypes there were on 30 Dec 2026, and the single run's command (W1.451). This list only gets shorter.
@@ -57,13 +61,29 @@ def test_no_new_experiment_starts_in_proto():
     assert not new, f"{new}: a measurement is built in bim/ (rule 1 of architecture/design/measurements.md)"
 
 
+def leans(text: str) -> bool:
+    """A string that is a path or a module in proto/, not a sentence that names one."""
+    return " " not in text and "proto" in re.split(r"[/.\\]", text)
+
+
+@pytest.mark.parametrize(("text", "is_one"), [("proto", True), ("proto/w1232", True), ("../proto/w1232", True), ("/proto/w1/a.py", True),
+                                              ("proto.w1232.doors", True), ("prototype", False), ("bim/reader", False), ("see proto/w1232", False)])
+def test_what_leans_on_a_prototype(text, is_one):
+    assert leans(text) == is_one
+
+
+def test_every_word_for_what_we_measure_leads_to_the_page():
+    words = ("room", "door", "window", "opening", "wall", "inside wall", "outside wall", "wall height", "floor", "ceiling", "skirting", "roof", "stairs", "quantities")
+    assert [w for w in words if "architecture/design/measurements.md" not in where.TOPICS.get(w, [])] == []
+
+
 def test_the_product_never_leans_on_a_prototype():
     found = []
     for p in (ROOT / "bim").rglob("*.py"):
         for x in ast.walk(ast.parse(p.read_text())):
             names = [a.name for a in x.names] if isinstance(x, ast.Import) else [x.module or ""] if isinstance(x, ast.ImportFrom) else []
             found += [f"{p.relative_to(ROOT)}: {n}" for n in names if n.split(".")[0] == "proto"]
-            if isinstance(x, ast.Constant) and isinstance(x.value, str) and re.fullmatch(r"(\./)?proto(/[\w./-]*)?", x.value):
+            if isinstance(x, ast.Constant) and isinstance(x.value, str) and leans(x.value):
                 found.append(f"{p.relative_to(ROOT)}: the path {x.value!r}")
     assert not found
 
