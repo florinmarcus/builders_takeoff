@@ -15,6 +15,7 @@ from bim.bimmodel import (
     Edge,
     HoleIn,
     LeafSize,
+    LoneDoorIn,
     OpeningIn,
     Room,
     RoomIn,
@@ -24,17 +25,18 @@ from bim.bimmodel import (
     Under,
     Value,
     WallIn,
+    rules,
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel.leaf import FRAME_M
 from bim.bimmodel import quantities as qty
-from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.hole_rules import hole_in_storey
 from bim.bimmodel.regions import Pier
 from bim.bimmodel.room_rules import AREA_PCT, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
+from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
@@ -55,6 +57,15 @@ LOOSE = "its tag stands by the outside wall, but we could not tell its exact pla
 
 
 @dataclass(frozen=True)
+class Taken:
+    """A door an answer took out of a reading, by itself or with its wall, as it was held (architecture/design/questions.md#does-not-come-back)."""
+    storey: str
+    tag: str | None
+    at: tuple[float, float]
+    wall_m: float = 0.0                   # it went with its wall, this thick; 0: by itself
+
+
+@dataclass(frozen=True)
 class Reading:
     """One storey as read: `answers` and `doors` as `proto/w1232` saves them. `scale` turns their paper mm into metres."""
     storey: str
@@ -64,6 +75,7 @@ class Reading:
     sheet: str
     page: int = 1
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
+    openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -91,31 +103,37 @@ class Held:
     names: dict[str, str] = field(default_factory=dict)       # a room held: the name an answer gave it
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
+    taken: tuple[Taken, ...] = ()                             # the doors that went with them: no step that compares the readings asks about one again
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
     tops: dict[str, str] = field(default_factory=dict)        # an outside wall held: where its height is from, as its lines say it
     steps: dict[str, qty.Step] = field(default_factory=dict)  # one of which a stretch has no storey over it: what stops lower
+    windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
+    printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
+    looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
+    roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
+    other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
 
-    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
+    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, who: str = "") -> str:
         """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
         Over several things that an answer to it may take off or change, it is one doubt a thing: such an answer is for one (W1.388)."""
         about = tuple(dict.fromkeys(about))
         held = getattr(self.model, t) if (t := qs.touches(kind)) and waits is None else {}
         if len(things := [i for i in about if i in held]) > 1:
             others = [i for i in about if i not in held]
-            return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at) for i in things][0]
-        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at)
+            return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at, who=who) for i in things][0]
+        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at, who=who)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
-    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None) -> None:
+    def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "") -> None:
         """Something found and not held. Two lost in the same words are two."""
         first = said = text(kind, *words)
         n = 1
         while any((d.storey, d.text) == (st, said) for d in self.doubts):
             n += 1
             said = f"{first} (Number {n} like this.)"
-        self.note(st, kind, about=about, said=said, at=at)
+        self.note(st, kind, about=about, said=said, at=at, who=who)
 
     def question(self, words: str, st: str, *on: str) -> str:
         return self.model.ask(words, st, on or (st,)).id
@@ -136,9 +154,9 @@ def is_listed(r: Room) -> bool:
     return r.ceiling != "none" and (r.outline_area or 0.0) >= SCRAP_M2
 
 
-def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = ()) -> Held:
-    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out."""
-    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without))
+def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = (), taken: Sequence[Taken] = ()) -> Held:
+    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out; `taken`: the doors that went, as they were held."""
+    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without), taken=tuple(taken))
     for x in h.asks:
         if lost := sorted({st for st, _ in (*x.rooms, *x.units)} - {r.storey for r in readings}):
             raise ValueError(f"question {x.number}: no storey {', '.join(lost)}")
@@ -259,6 +277,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
         h.screens.add((st, x["id"]))
         h.lost(st, "screen")
     _doors(h, r, none, status)
+    _lone_doors(h, r)
+    if r.openings is not None:
+        op.hold(h, r, none, status)
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(h, x, r, low)
     if low:
@@ -803,6 +824,33 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
 
 
+def _lone_doors(h: Held, r: Reading) -> None:
+    """The doors drawn where no wall is held (W1.377): an inside one is held by itself and counted, always in question. No room is named by it: nothing of theirs changes."""
+    st = r.storey
+    for d in (d for d in r.doors.get("alone", ()) if (st, d["id"]) not in h.without):
+        at = tuple(d["at"])
+        if d["held"]:
+            source = Source(r.sheet, r.page, "place and width from its leaf as drawn; no wall held")
+            q = h.question(text("lone_door"), st)
+            held = h.answer(h.model.add_lone_door(LoneDoorIn(st, tuple(map(tuple, d["shut"])), Value(d["width_m"], Basis.ASSUMED, q), source, d["leaf"], d["mark"])), st, d["id"])
+            if held:
+                h.note(st, "lone_door", about=(held,))
+                continue
+        if d.get("faces") and (behind := h.model.openings.get(h.ids.get((st, d["faces"]["id"]), ""))):
+            h.note(st, "door_in_front" if behind.kind == "door" else "door_before_way", "A pair of doors" if d["leaf"] == "pair" else "A door", f"{d['faces']['far_m']:.2f}", about=(behind.id,))
+            continue
+        said = {"outside door": ("outside_door_lost", "What looks like an outside door is drawn here, and we hold no wall. It is not counted."),
+                "screen or shower door": ("screen_door", None), "not a door": None}.get(
+                    d["what"], ("inside_door_lost", "What may be a door is drawn here, and we hold no wall it can stand in. Is there a door here? It is not counted."))
+        if said is None:
+            continue
+        kind, words = said
+        if kind == "screen_door":
+            h.lost(st, kind, at=at)
+        elif all(math.dist(x.at, at) > ASKED_M for x in h.doubts if x.storey == st and x.kind.endswith("door_lost") and x.at):
+            h.lost(st, kind, words, about=pl.rooms_near(h.model, st, at, NEAR_M), at=at)
+
+
 def _named(cause: str, r: Reading) -> str:
     """The reading's question with its own ids said in words: they mean nothing beside ours."""
     rooms = {k: x["names"][0] if x["names"] else "a space with no name" for i, x in r.answers["rooms"].items() for k in (i, x["region"], x.get("was"))}
@@ -815,4 +863,4 @@ def _edge(e: dict, st: str, ids: dict) -> Edge:
     return Edge(tuple(e["from"]), tuple(e["to"]), e["kind"], ids.get((st, e["id"]), e["id"]) if held else e["id"], e["face"])
 
 
-__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "hold", "is_listed"]
+__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "Taken", "hold", "is_listed"]

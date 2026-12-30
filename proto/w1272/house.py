@@ -5,7 +5,7 @@
 ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "date"}, ..]}, in the order they were given, as the page of questions saves it;
 a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
-HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json], [..]],
+HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json, openings.json], [..]],
 "by_eye": [what a look at other sheets adds], "sheet", "page"}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
 "notes": [what a person must know of this one house, printed on the first sheet]}.
 "sheet" and "page" stand on a storey when it has its own (W1.294); a storey with none has the house's. A house needs none of its own when every storey has one.
@@ -32,16 +32,16 @@ from bim.joblist import lines as li
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
-from bim.joblist.doubts import A_DOOR, KINDS, Doubt
+from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 
 SCALING = "scaling"                       # a question older HOUSE.json files hold about a "do not scale" note: no longer asked (ADR 0134)
 
 
-def shown(i: str) -> str:
-    """An id as a person reads it. The sheet's own window tags are W1, W2 ...: our walls must not look like them."""
-    return re.sub(r"^([WROH])(\d+)$", lambda x: {"W": "wall ", "R": "room ", "O": "door ", "H": "hole "}[x[1]] + x[2], i)
+def shown(i: str, kind: str = "door") -> str:
+    """An id as a person reads it. `kind`: what an opening is; an open way is shown as a door. The sheet's own window tags are W1, W2 ...: our walls must not look like them."""
+    return re.sub(r"^([WROH])(\d+)$", lambda x: {"W": "wall ", "R": "room ", "O": "window " if kind == "window" else "door ", "H": "hole "}[x[1]] + x[2], i)
 
 
 def sheet(house: dict, s: dict) -> tuple[str, int]:
@@ -58,7 +58,9 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     the sheets, boxes, storeys and scale itself (W1.274) can feed it."""
     out = []
     for s in house["storeys"]:
-        out.append(held.Reading(s["name"], *(json.loads(Path(f).read_text()) for f in s["readings"][n]), s["scale"], *sheet(house, s),
+        answers, doors = (json.loads(Path(f).read_text()) for f in s["readings"][n][:2])
+        found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
+        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text()) if found else None,
                                 seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
     return out
 
@@ -234,7 +236,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
             z = y or x
             changes.append({"by": name, "storey": z.storey, "item": z.item, "what": z.what, "before": said(x), "after": said(y), "number": None if not x or not y else [x.quantity, y.quantity]})
     storeys = [s["name"] for s in house["storeys"]]
-    missing = needs.not_measured(lines, storeys) + needs.left_out(both[0])
+    missing = needs.not_measured(lines, storeys, looked=both[0].looked) + needs.left_out(both[0])
     fault = []
 
     def check(name: str, ok: bool, said: str = "") -> None:
@@ -242,7 +244,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         if not ok:
             fault.append(name)
     print("refused by the validator:", [x.refused for x in both])
-    known = {*a.walls, *a.rooms, *a.openings, *a.holes}
+    known = {*a.walls, *a.rooms, *a.openings, *a.lone_doors, *a.holes}
     check("every line has an element id held", all(x.elements and set(x.elements) <= known for x in lines), f"{len(lines)} lines")
     check("every line has a source", all(x.sources for x in lines))
     check("no number without a basis", all(isinstance(x.basis, Basis) and x.basis is not Basis.MISSING for x in lines))
@@ -253,9 +255,11 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
           and not any(x.clear for x in lines if x.basis is Basis.BY_EYE))
     check("an answer is on its question in the BIM model", all(any(q.cause == x.text and q.answer == x.said for q in a.questions.values()) for x in asks if x.said), f"{sum(bool(x.said) for x in asks)} answered of {len(asks)}")
     counted = Counter(e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) for e in x.elements)
-    doors = {i for i, o in a.openings.items() if o.kind == "door"}
+    doors = {i for i, o in a.openings.items() if o.kind == "door"} | set(a.lone_doors)
     check("every door held is counted once", set(counted) == doors and set(counted.values()) <= {1}, f"{len(doors)} doors")
-    marks = Counter(o.mark for o in a.openings.values() if o.mark)
+    seen = Counter(e for x in lines if x.item == li.WINDOW for e in x.elements)
+    check("every window held is counted once", set(seen) == {i for i, o in a.openings.items() if o.kind == "window"} and set(seen.values()) <= {1}, f"{len(seen)} windows")
+    marks = Counter(o.mark for o in (*(o for o in a.openings.values() if o.kind == "door"), *a.lone_doors.values()) if o.mark)
     check("no door tag twice", max(marks.values(), default=1) == 1, f"{sorted(marks)}")
     roomed = {x.room for x in lines if x.item == li.FLOOR and x.room}
     asked = {e for d in both[0].doubts if d.kind in ("stair", "scrap", "all_hole") for e in d.about}
@@ -286,7 +290,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
                "warnings": [f"{KINDS[q.id].warns} {s.text}" for s in q.spots if KINDS[q.id].warns and not s.settled]} for q in now.questions if not q.id.startswith(an.ASK)]
     asked_on = {n: [q["id"] for q in causes if n in q["lines"]] for n in range(1, len(lines) + 1)}
     causes += [{"id": only_second(x), "cause": only_second(x), "who": "plan", "storeys": [x.storey], "elements": [], "lines": [], "places": 1, "spots": [only_second(x)], "says": [], "answers": [""], "warnings": []}
-               for x in extra if x.item not in A_DOOR and not any(only_second(x) in q["says"] for q in causes)]
+               for x in extra if x.item not in ONE_BY_ONE and not any(only_second(x) in q["says"] for q in causes)]
     check("every question on a line is on the questions page", all(asked_on[n] for n, x in enumerate(lines, 1) if x.questions))
     to = {v: k for k, v in pair_rooms(first.both[0].model, a).items()}
     waited = {k: x.waits for k, x in li.keyed(first.lines, lambda r: to.get(r, f"before {r}")).items()}
@@ -295,7 +299,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
         n = sum(x.number in y for y in waiting) if x.said else 0
         if n:
             changes.append({"by": "your answers", "storey": "", "item": f"Question {x.number}: {x.said[0].lower() + x.said[1:]}", "what": f"{n} lines waited for it", "before": "waiting", "after": "no longer waiting", "number": None})
-    unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
+    unsure = {e for x in lines if x.item in (li.INSIDE_DOOR, li.OUTSIDE_DOOR, li.WINDOW) and status(x) == "question" for e in x.elements} | {e for d in both[0].doubts if d.moves(li.PERIMETER) for e in d.about}
     out.mkdir(parents=True, exist_ok=True)
     (out / "list.json").write_text(json.dumps({
         "job": house["job"], "sheet": ", ".join(dict.fromkeys(sheet(house, s)[0] for s in house["storeys"])), "notes": [*house.get("notes", []), *(f"{x}, page {page} ({', '.join(on)}), scale {how}" for (x, page, how), on in scales.items())],
@@ -310,7 +314,8 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
             status(x) in ("readings agree", "said by the estimator") for x in lines if x.item == li.FLOOR and x.room == i), "eye": any(status(x) == "read by eye" for x in lines if x.item == li.FLOOR and x.room == i)} for i, r in a.rooms.items()},
         "walls": {i: {"storey": w.storey, "external": w.external, "start": w.start, "end": w.end, "faces": [w.face_a, w.face_b]} for i, w in a.walls.items()},
         "holes": {i: {"storey": x.storey, "outline": x.outline} for i, x in a.holes.items()},
-        "doors": {i: {"storey": o.storey, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()},
+        "doors": {i: {"storey": o.storey, "kind": o.kind, "mark": o.mark, "at": pl.middle(a, o), "clear": i not in unsure} for i, o in a.openings.items()}
+        | {i: {"storey": o.storey, "kind": "door", "mark": o.mark, "at": o.middle, "clear": False} for i, o in a.lone_doors.items()},
         "missed_marks": fault}, indent=1))
     for x in changes:
         print("      changed by", x["by"], "|", x["storey"], "|", x["item"], "|", x["what"], "|", x["before"], "->", x["after"])

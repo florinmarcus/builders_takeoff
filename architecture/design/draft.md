@@ -40,6 +40,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 
 | Item | NRM 2 section | If not settled: what decides |
 |---|---|---|
+| Window | 23 | |
 | Inside door, outside door | 24 | |
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
@@ -118,6 +119,7 @@ flowchart LR
 - **The order: what hangs on it.** Of each item, the share of the whole house's amount that the question can change, added up; then how many lines. Not yet by money, as [principle 9](questions.md#biggest-money-first) wants (P340).
 - A question says who can answer it, its storeys, how many lines it can change and which, how many of those have nothing else in doubt, how much they hold by unit, and where it is only named.
 - **The amount** counts a total only where the question is the total's own, and then not its lines too. It adds floors, ceilings and walls together, and a wall with two area lines twice. So it shows what hangs on a question and is nothing to price from; the sheet says so.
+- A door drawn with no wall held (W1.377) is a line of its own among the inside doors, always "In doubt". One drawn in front of an opening we hold is a question on that opening, and a screen's or a shower's door is under "not measured" ([the list](quantities.md)).
 - A number, Q4 or 28.3, lasts for one draft only.
 
 ## The workbook

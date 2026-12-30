@@ -1,0 +1,107 @@
+{
+  "tree": "9d1537495cef6e636e631038829357efeb11997a",
+  "head": "0719fd3e250974cd9755eaaeefd7b63b91fe6823",
+  "base": "7df7296a88914f303a85182dacc622879e1430aa",
+  "branch": "claude/bim-w1.377",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T00:24:05Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.377.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model.md",
+      "problem": "The new \"A door that stands by itself\" section was inserted between the anchor `the-outer-face-w1331` (line 516) and its heading \"The outer face of the outside walls\" (line 538). Existing links to that anchor now land on the door section. These include the `outer_wall_areas` table row in this file, measuring.md, ADR 0146 (accepted, so its link cannot be edited) and brief W1.331.",
+      "fix": "Move `<a id=\"the-outer-face-w1331\"></a>` down so it sits directly above `### The outer face of the outside walls (W1.331)`, after the new section."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "The new \"## Doors with no wall\" section was inserted between `<a id=\"doubts\"></a>` (line 27) and `## Doubts` (line 35). Links to `quantities.md#doubts`, such as the one in accepted ADR 0135, now land on the doors section.",
+      "fix": "Move `<a id=\"doubts\"></a>` to directly above `## Doubts`, or put the new section above the anchor."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/lone_door_rules.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "bim/reader/job/lone_doors.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_lone_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 63.1,
+      "tokens": {
+        "input": 502468,
+        "output": 8244
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0174-a-door-drawn-with-no-wall-held-still-counts.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/prompts/door_alone.v1.md",
+        "proto/w1272/house.py",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.377.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model.md",
+          "problem": "The new \"A door that stands by itself\" section was inserted between the anchor `the-outer-face-w1331` (line 516) and its heading \"The outer face of the outside walls\" (line 538). Existing links to that anchor now land on the door section. These include the `outer_wall_areas` table row in this file, measuring.md, ADR 0146 (accepted, so its link cannot be edited) and brief W1.331.",
+          "fix": "Move `<a id=\"the-outer-face-w1331\"></a>` down so it sits directly above `### The outer face of the outside walls (W1.331)`, after the new section."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "The new \"## Doors with no wall\" section was inserted between `<a id=\"doubts\"></a>` (line 27) and `## Doubts` (line 35). Links to `quantities.md#doubts`, such as the one in accepted ADR 0135, now land on the doors section.",
+          "fix": "Move `<a id=\"doubts\"></a>` to directly above `## Doubts`, or put the new section above the anchor."
+        }
+      ],
+      "seconds": 51.6,
+      "tokens": {
+        "input": 271542,
+        "output": 7291
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 114.8,
+  "tokens": {
+    "input": 774010,
+    "output": 15535
+  }
+}

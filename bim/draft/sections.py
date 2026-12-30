@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from bim.joblist import lines as li
 
-NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
+NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
          29: "Painting and decorating", 30: "Hung ceilings"}
 
 
@@ -25,6 +25,7 @@ MADE_OF = "14 if it is brick or block, 20 if it is a framed partition: what each
 OUTSIDE = "14 if it is brick or block: what the outside wall is made of was not read."
 SAME_WALLS = " Two lines measure the same walls, one with the openings left in and one less them: use one of the two."
 ITEMS = {                                 # in the order they stand inside a section
+    li.WINDOW: Place("Window", 23, "Looked for once. Sills and lintels are not read."),
     li.INSIDE_DOOR: Place("Inside door", 24),
     li.OUTSIDE_DOOR: Place("Outside door", 24),
     li.FLOOR: Place("Floor, area to finish", 28, "Which finish was not read."),

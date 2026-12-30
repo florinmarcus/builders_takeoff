@@ -88,10 +88,20 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "door": ("Is this door right?", DOOR),
     "schedule": ("The door schedule leaves these sizes in doubt. Are they right as printed?", (C("yes", "Yes, as printed", SETTLES), C("no", "No, they will change"))),
     "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),
+    "window": ("Is this window right?", (C("yes", "Yes, that window", SETTLES), C("size", "A window, but of another size"), C("no", "No window there"))),
+    "no_height": ("We read no height for these windows. Can you tell us their sizes?", (C("have", "Yes, I can give them"), C("out", "They are not in our price"))),
+    "window_lost": ("Is there a window here that we do not list?", (C("no", "No, there is none", SETTLES), C("yes", "Yes, there is one"))),
+    "opening_lost": ("Is there a window or an outside door here that we do not list?", (C("no", "No, there is none", SETTLES), C("yes", "Yes, there is one"))),
+    "windows_asked": ("The sheets leave something open about the windows. Are the ones we list right?", (C("yes", "Yes, they are right", SETTLES), C("no", "No, something is missing or wrong"))),
+    "openings_asked": ("The sheets leave something open about the windows and outside doors. Are the ones we list right?", (C("yes", "Yes, they are right", SETTLES), C("no", "No, something is missing or wrong"))),
     "no_width": ("We could not read how wide this door is. Is there a door here?", (C("yes", "Yes, a door"), C("no", "No door there", DROPS))),
     "inside_door_lost": ("Is there an inside door here that we do not list?", LOST_DOOR),
     "outside_door_lost": ("Is there an outside door here that we do not list?", LOST_DOOR),
     "door_lost": ("Is there a door that we do not list?", LOST_DOOR),
+    "lone_door": ("A door is drawn here and we hold no wall. What is there?", (
+        C("yes", "A door, in a screen or a thin partition", SETTLES), C("wall", "A door, in a wall you do not list"), C("no", "No door there", DROPS))),
+    "door_in_front": ("A door is drawn in front of one we list. Is it the same door?", (C("same", "Yes, it is one door", SETTLES), C("second", "No, there are two doors"))),
+    "door_before_way": ("A door is drawn in front of an opening we list with no door. Is there a door?", (C("no", "No, there is no door", SETTLES), C("yes", "Yes, there is one"))),
     "lift_door": ("Is the lift, with its doors, in your price?", (C("no", "No", SETTLES), C("yes", "Yes, it is"))),
     "differ": ("Our two readings are a little apart here. Which one follows the plan?", (C("first", "The first, in blue", SETTLES), C("second", "The second, in red", OTHER), C("neither", "Neither"))),
     "second": ("Only our second reading doubts this. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
@@ -126,19 +136,24 @@ def is_asked(d: Doubt) -> bool:
 
 def place(d: Doubt, name) -> str:
     """The place a doubt is about, as every run and both readings call it. `name`: an element held to its lasting name."""
+    if d.who and d.asks.endswith("_lost"):
+        return "|".join((d.asks, d.storey, d.who))
     ways = [i for i in d.about if i.startswith("O")]
     on = [] if d.asks in (*WHOLE, "schedule") else sorted({name(i) for i in ways or d.about})
     said = [re.sub(r"\b[WROH]\d+\b", "", d.text)] if d.asks.endswith("_lost") or d.asks in ("reader", "looked", "only_second", "second") or not on and d.asks not in WHOLE else []
     return "|".join((d.asks, "" if d.asks in ONCE else d.storey, ",".join(on), *said))
 
 
-def bare(words: str) -> str:
-    """The words of a doubt without its sizes, the ids held and its count among its like: read a little otherwise, or counted anew after an answer, it is no other doubt."""
-    return re.sub(r"\d+\.\d+|\b[WROH]\d+\b| \(Number \d+ like this\.\)", "", words)
+def bare(d: Doubt) -> str:
+    """The words of a doubt without its sizes, the ids held and its count among its like: read a little otherwise, or counted anew after an answer, it is no other doubt.
+    A tag printed on the sheet may look like an id of ours: it stands apart, in `who`. Of what was not held `who` says it all, whatever stopped each reading."""
+    if d.who and d.asks != "window":
+        return d.who
+    return re.sub(r"\d+\.\d+|\b[WROH]\d+\b| \(Number \d+ like this\.\)", "", d.text) + d.who
 
 
 ONCE = ("status", "finish", "type")                  # asked of the whole house
-WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top")                        # or of a storey
+WHOLE = (*ONCE, "no_ring", "no_rooms", "wall_head", "wall_wait", "outside_top", "no_height")                        # or of a storey
 
 
 AT = re.compile(r"(?<=\S) at -?\d+\.\d\d;-?\d+\.\d\d$")                               # the end of `held.tag_id`, where a tag stands twice

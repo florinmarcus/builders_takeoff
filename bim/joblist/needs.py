@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from bim.joblist import lines as li
@@ -42,7 +42,7 @@ NEEDS = (
     Need("Inside walls, area", "No height was given for these walls, and the rooms beside them do not have one height and a flat ceiling, as far as we know.", SECTIONS, li.WALL_GROSS),
     Need("Walls of the rooms, area (plaster, tiling, paint)", "No height from floor to ceiling was given, or no flat ceiling is over them.", SECTIONS, li.ROOM_WALLS),
     Need("Outside walls, area (brick, block, cladding)", HEIGHT, SECTIONS, li.OUTSIDE_GROSS),
-    Need("Windows: count, size, sills, lintels", "Windows are not read yet.", "The window schedule and the window tags on the plan."),
+    Need("Windows: count, size, sills, lintels", "Windows are not read yet.", "The window schedule and the window tags on the plan.", li.WINDOW),
     Need("Door frames, linings, architraves, ironmongery and lintels", "Only the doors are counted.", "The door schedule and the specification."),
     Need("Finishes: floors, walls, ceilings, decoration", "No finish is read against a room.", "The finishes schedule or the specification."),
     Need("Insulation, screeds, membranes, boarding", "The build-up of floors, walls and roof is not read.", "The construction notes and section drawings."),
@@ -59,10 +59,13 @@ NEEDS = (
 )
 
 
-def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], needs: Sequence[Need] = NEEDS) -> list[NotMeasured]:
-    """Every need no line meets: for the whole house, or for the storeys that have none."""
-    out = []
+def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], needs: Sequence[Need] = NEEDS, looked: Iterable[str] = ()) -> list[NotMeasured]:
+    """Every need no line meets: for the whole house, or for the storeys that have none. `looked`: the storeys whose windows were looked for."""
+    out, looked = [], set(looked)
     for n in needs:
+        if n.met_by == li.WINDOW and looked:                  # storey by storey: looked for and not there is not the same as not read
+            out += [NotMeasured(n.name, s, NOT_FOUND if s in looked else n.why, n.where) for s in storeys if not any((x.item, x.storey) == (n.met_by, s) for x in lines)]
+            continue
         without = [s for s in storeys if not any(x.item == n.met_by and x.storey == s for x in lines)] if n.met_by else list(storeys)
         if len(without) == len(storeys):
             out.append(NotMeasured(n.name, None, n.why, n.where))
@@ -75,7 +78,8 @@ GONE = {"all_hole": ("Floor", "Its floor is all hole.", "The stair drawings and 
         "no_width": ("Skirting", "The width of a door in its walls was not read, so its length is in no total.", "The door schedule and the plan.")}
 
 
-OURS = {"slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN), "wall_out": ("A wall left out by your answer", PLAN)}
+OURS = {"slopes": ("Ceiling and wall areas where the ceiling slopes", "The section drawings."), "units": ("Kitchen units along the walls", "The kitchen layout."), "unfilled": ("What stands in the part of the storey no room or wall fills", PLAN), "door_out": ("A door left out by your answer", PLAN), "lone_door_out": ("A door left out by your answer", PLAN),
+        "screen_door": ("A screen's or a shower's door", PLAN), "wall_out": ("A wall left out by your answer", PLAN)}
 
 
 def left_out(h: Held) -> list[NotMeasured]:
@@ -97,7 +101,10 @@ def left_out(h: Held) -> list[NotMeasured]:
         sides = [li.called(h, r) for r in m.rooms.values() if any((e.kind, e.id) == ("wall", w.id) for loop in r.loops for e in loop)]
         wait.setdefault(w.storey, Counter())[f"between {' and '.join(sides)}" if len(sides) > 1 else f"beside {sides[0]}" if sides else "beside no room we hold"] += w.length
     late = {st: names for st in m.storeys if (got := li.outside_areas(h, st)) and (names := li.unsized_names(h, got.unsized))}
-    return [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
+    seen = [NotMeasured("Window sills and lintels", None, "Where a window starts above the floor is not read.", SECTIONS)] if h.windows else []
+    seen += [NotMeasured(f"Roof lights, by their tags: {len(tags)}", st, f"{', '.join(tags)}. Their tags are read, and no size.", "The window schedule and the roof plan.") for st, tags in h.roof_lights.items()]
+    seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, n in h.other_openings.items()]
+    return seen + [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [
         NotMeasured(li.DOORWAY, st, "The width of no door on this storey was read.", "The door schedule and the plan.") for st in bare] + [
