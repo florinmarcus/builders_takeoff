@@ -22,8 +22,8 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | Ticket | What | From | State |
 |---|---|---|---|
 | W1.451 | The single run: the spine every piece hangs on | PR 291 | **on `main`, 30 Dec** |
-| W1.452 | Rooms and stairs | `saved-w1.431-joined`; closes PR 271, perhaps 272 | started |
-| W1.463 | The stairs step joined to the run | after the two above | not started |
+| W1.452 | Rooms and stairs | `saved-w1.431-joined`; PRs 271 and 272 hold older versions | **on `main`, 30 Dec** (PR 297) |
+| W1.463 | The stairs step joined to the run | after the two above | PR 300 |
 | E1.2 | One staircase across the floors | `saved-w1.393-joined` | clashes in 5 places |
 | E1.3 | Outside walls, and the roof space behind them | `saved-w1.444-one` | no clash |
 | E1.4 | Wall heights | `saved-w1.440-wall-heights` | no clash, unfinished |
@@ -77,7 +77,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
 | W1.467 | **Sharper doubts**: a doubt says why, and falls away once something proves the size. **First figures, not verified, and on no results page yet** (the tester's, 30 Dec, by message; 13 known houses; wrong = more than 5% off our own blind measure): about half of the listed floor carries a doubt, 98% of what is wrong is caught, three in four doubts are for nothing. The baseline is measured and written down, by house and version, before any work starts. Two numbers, always together: how much of the wrong floor is caught, and how much right floor is doubted. The second falls; the first must not | first after tonight's musts, next to W1.461; judged once Florin has labelled rooms, as the reference is unsure too |
 | W1.460 | The scale picture never shows a size that is not one; a space not counted has a colour of its own | on `main`, 30 Dec |
-| W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and can be asked about | must, before the trial; after W1.452 |
+| W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and shown at the second stop | **on `main`, 30 Dec** (PR 298) |
 | E4.6 | No question spent on what changes no number, or on the same fact twice | next |
 | E4.4 | Minutes a person spends on a job | the clock is on `main` |
 
