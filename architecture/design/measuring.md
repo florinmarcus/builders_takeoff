@@ -114,6 +114,20 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
   A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). A taller door printed in the wall: up to its head, assumed and asked ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Between ceilings of two heights, or beside a slope: up to the highest flat one, assumed, "at least this high", and asked ([ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md), proposed).
 - **Holes:** in a framed partition, one of 1 m2 or less stays in (section 20). A door stands at the wall's foot, so at the edge of the area: it always comes off (3.2.1, our reading).
 
+<a id="hall-open-above"></a>
+### A hall open to the floor above
+
+The wall beside the opening runs through two storeys. Each part counts once, with the storey it stands on (ours, W1.424):
+
+| The wall | On this storey | On the storey above |
+|---|---|---|
+| beside the opening | from the floor up to the floor level of the storey above | from that level up |
+| along the closed part of the hall | from the floor to the ceiling, as any wall | nothing |
+| under a stair's landing or last steps that hang in the opening | from the floor up to their underside; not printed: it waits | what shows above them goes with the stair |
+| beside the rising flight | as beside the opening | the same |
+
+So nothing counts twice, and the depth of the floor between is not lost. That floor level is printed, or read with its sheet; where it is not known, that length waits and the rest of the hall counts. Not on the list yet: nothing reads such a hall in two parts.
+
 <a id="do-not-scale"></a>
 ## "Do not scale" and "not to scale"
 
