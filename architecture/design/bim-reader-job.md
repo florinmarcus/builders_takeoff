@@ -463,6 +463,9 @@ flowchart TD
   The only thing the plaster line decides is where the wall's face is, so its thickness. Pieces within one 5 mm band give thicknesses the BIM model
   calls the same, so they are one face to it. Pieces more than 5 mm apart would be two thicknesses, and are never added up. The face
   still lies on one drawn line, never on an average.
+- **A line that runs on past both ends of the wall is no plaster** (W1.379): a site's boundary drawn just outside a house, say. The wall's ends are those of its own drawn line, over its openings; the outer line
+  is followed end to end, also where its pieces turn a little. It must pass each end by more than 600 mm, the thickest a wall may be (`THICK_INSIDE_M`): a real face runs on through a wall that crosses there.
+  Limits: a boundary that stops with the wall at one end, or drawn in loose dashes, is still taken; and where code found only a short leaf in a long wall, with that wall's face over 600 mm longer at both ends, the face stays on the leaf (P780).
 - **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
   scratch reading. A face drawn as a curve is on no straight line: [curved walls](#curved-walls).
 
