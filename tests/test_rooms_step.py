@@ -449,6 +449,28 @@ def test_the_two_rooms_it_parts_are_both_asked_about(tmp_path):
     assert sorted(asked["elements"]) == sorted(r["region"] for r in got["rooms"].values())
 
 
+REFUSING = """import runpy, sys
+from bim.bimmodel import Basis, BimModel, Refused
+sys.path.insert(0, {here!r})
+add = BimModel.add_wall
+BimModel.add_wall = lambda m, w: Refused("made-up", "refused for this test", {{}}, (), "") if w.basis is Basis.ASSUMED else add(m, w)
+sys.argv[0] = {build!r}
+runpy.run_path({build!r}, run_name="__main__")
+"""
+
+
+def test_a_stretch_nobody_drew_is_no_sign_of_a_wall_when_the_bim_model_refuses_it(tmp_path, monkeypatch):
+    """No drawing we know makes the BIM model refuse such a stretch, so here it is made to. Nobody saw a wall there: the two spaces are one, and asked about."""
+    step = tmp_path / "refusing.py"
+    step.write_text(REFUSING.format(here=str(BUILD.parent), build=str(BUILD)))
+    monkeypatch.setitem(globals(), "BUILD", step)
+    monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[1]))
+    _, got = read_twice(tmp_path, SIDES | WHOLE | ACROSS, "wall line through an opening")
+    assert [x["rule"] for x in got["not_held"]] == ["made-up"] and len(got["walls"]) == 5
+    (room,) = got["rooms"].values()
+    assert room["outline_m2"] == pytest.approx(20 - 4.1 * 0.1, abs=0.02)
+
+
 def test_a_labelled_gap_wider_than_an_opening_is_one_question_and_no_wall(tmp_path):
     _, got = read_twice(tmp_path, SIDES | WHOLE | {"H5": level(1.95, 2.05, 0, 1.5)}, "wall line through an opening")
     assert not [w for w in got["walls"].values() if "/on" in w["id"]]
