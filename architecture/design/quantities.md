@@ -117,7 +117,7 @@ flowchart LR
 ```
 
 The sizes are over the outside faces of the outside walls, so the two plans need not be laid on each other. A slope counts also where the ceiling is held flat for its printed height (W1.366), and where one part of a space found again [without a wall](questions.md#a-wall-that-is-none) has it. **Known limits:** a real floor set back both ways under a flat roof is asked about
-for nothing; an attic whose ceilings nobody read as sloping, and that is not smaller both ways, is not asked about; nor is the lowest floor in the list, or one read alone. The 1 m was picked on 13 floors already seen: a fit, not a proof.
+for nothing; an attic whose ceilings nobody read as sloping, and that is not smaller both ways, is not asked about; nor is the lowest floor in the list, or one read alone. A store under the roof that lies inside the ring of outside walls may be asked about for nothing too: the walls to it are inside walls already (P983). **The 1 m was picked on 13 floors already seen: a fit, not a proof.** On 3 fresh upper floors, by a tester's eye, 2 were asked about rightly and 1 was rightly not; the slope asked both, and the 1 m asked about none, so it is still not proven (P982).
 
 Skirting, room walls and net area all lose what a door in doubt may take.
 
