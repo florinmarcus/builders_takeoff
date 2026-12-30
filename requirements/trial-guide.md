@@ -37,3 +37,19 @@ flowchart LR
 **We do not learn** how right the tool is on a new house, or whether checking is faster than measuring. That needs an estimator.
 
 **After:** tell Florin the known faults, count caught and missed, and turn what annoyed them into tickets. Drawings and answers stay in private storage; git gets counts and minutes only.
+
+## Then: Florin labels rooms by hand
+
+Florin, 30 Dec: the values we expect are unclear, the architects' printed areas and the expected take-offs too, so a missed score does not prove a wrong measurement. **The best measuring stick is Florin's eye, image by image.** **After the trial, never before**, so that the labels do not colour it.
+
+```mermaid
+flowchart LR
+    l["20 to 30 rooms with the most<br/>m2 in dispute, and about<br/>10 agreed ones mixed in"] --> p["one room at a time:<br/>outline A and outline B,<br/>nobody says which is ours"] --> a["A, B, both fine,<br/>neither, or can't tell"] --> r["mend the reference,<br/>score everything again"]
+```
+
+- **"Neither" matters most**: one or two words on what is wrong with both.
+- A and B change sides from room to room. The key stays off the page. The list is fixed before the first answer.
+- No holdout house, and no house kept for the next blind test.
+- **Then, if there is time, one whole house**, every room of it, image by image: right, or what is wrong. Only a whole house gives a score we can quote for a house.
+- An eye sees a wrong outline. It does not see a wrong scale: that is checked against a printed size, as at the second stop of the run.
+- **What the disputed rooms tell**: who was right on these rooms, and which rooms of the reference to mend. **Not** how right the tool is on a whole house: these rooms were picked because they are in dispute.

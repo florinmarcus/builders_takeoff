@@ -53,6 +53,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 |---|---|---|
 | W1.456 | Every job measured again, blind to the tool, as a person with a ruler would; where the two differ, a doubt. It never changes a number | not started; **right after E1**. Written new: the scripts used so far hold values off private drawings |
 | E2.1 | A measure for scoring that the product never sees. We score today against a blind AI measure; once the product uses one too, that score is not independent ([ADR 0160](../decisions/0160-our-own-measure-is-the-reference-not-the-print.md)) | to design before W1.456 is scored |
+| E2.2 | Florin validates rooms by eye, image by image ([guide](trial-guide.md)): the measuring stick above printed areas, expected take-offs and any AI's measure (Florin, 30 Dec) | 31 Dec, after the trial; then the reference is mended and all is scored again |
 
 ## E3. The user journey
 
