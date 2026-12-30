@@ -160,16 +160,16 @@ The rule of [ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-t
 
 - **50 walls, 171 m, get a height**, the same 50 that were counted before the rule was written. Each is assumed and in a question of its own. One of them goes up to a taller door. No wall that had a height moves, and no lining.
 - **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still a little too low: [by how much](#where-an-inside-wall-stops).
-- **Beside our own measuring** (the tester, 30 Dec 2026): inside walls of three known ground floors, area before openings, in % of what was measured. Gross adds every difference; net sets too much against too little. Each cell is before to after.
+- **Beside our own measuring** (the tester, 30 Dec 2026): inside walls of three known ground floors, area before openings. A wall with no area counts as wrong, but in the last column. Gross adds every difference; net sets too much against too little. Each cell is before to after. No new house was measured.
 
-  | House, reading | Gross, a wall with no area counts as missing | Net, the same | Gross, such walls left out |
-  |---|---|---|---|
-  | F-007, 1 | 21.5 to 2.9 | -21.3 to -0.2 | 0.1 to 1.3 |
-  | F-007, 2 | 21.9 to 4.2 | -20.3 to +1.3 | 0.8 to 2.7 |
-  | F-009, 1 | 41.6 to 7.0 | -41.6 to -7.0 | 5.9 to 5.9 |
-  | F-009, 2 | 31.0 to 7.6 | -29.8 to -6.4 | 6.5 to 6.5 |
-  | F-011, 1 | 31.9 to 1.2 | -30.9 to -0.2 | 1.2 to 1.2 |
-  | F-011, 2 | 31.4 to 0.7 | -31.4 to -0.7 | 0.7 to 0.7 |
+  | House, reading | Measured, m2 | Gross, m2 | Gross, % | Net, m2 | Net, % | Gross, %, walls with no area left out |
+  |---|---|---|---|---|---|---|
+  | F-007, 1 | 92.2 | 19.9 to 2.6 | 21.5 to 2.9 | -19.7 to -0.2 | -21.3 to -0.2 | 0.1 to 1.3 |
+  | F-007, 2 | 92.2 | 20.2 to 3.9 | 21.9 to 4.2 | -18.8 to +1.1 | -20.3 to +1.3 | 0.8 to 2.7 |
+  | F-009, 1 | 251.6 | 104.6 to 17.6 | 41.6 to 7.0 | -104.6 to -17.6 | -41.6 to -7.0 | 5.9 to 5.9 |
+  | F-009, 2 | 251.6 | 78.1 to 19.2 | 31.0 to 7.6 | -74.9 to -16.0 | -29.8 to -6.4 | 6.5 to 6.5 |
+  | F-011, 1 | 157.3 | 50.2 to 1.9 | 31.9 to 1.2 | -48.6 to -0.3 | -30.9 to -0.2 | 1.2 to 1.2 |
+  | F-011, 2 | 157.3 | 49.4 to 1.1 | 31.4 to 0.7 | -49.4 to -1.1 | -31.4 to -0.7 | 0.7 to 0.7 |
 
   - What the rule newly gives an area is 281 m2 over the six readings, each wall in both. It is 2.2 m2 too much there, all of it one F-007 wall under a stair, where the ceiling slopes: 1.1 m2 a reading. So with blanks left out F-007 is a little worse than before.
   - What stays off on F-009 is mostly a wall we do not hold at all.
