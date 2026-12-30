@@ -1,0 +1,79 @@
+{
+  "tree": "5bd91a8b6903beddaeb474d1ee67385c9fb724ea",
+  "head": "b3045619c675b897e03f86080c6039ff3443bf2f",
+  "base": "9e381fd0eb207d125eba263e3f5f6e72a491c003",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T00:41:37Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.355.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/measuring.md",
+      "problem": "Line 124 still says the list goes by the printed size \"for a floor with a side in doubt\". After this change `quantities.floor_area` gives our outline there, assumed, and uses the print only where a room has no outline. The design doc now contradicts the code, and also line 31 of the same page and bim-model-inside.md, \"A print beside its space\".",
+      "fix": "Reword line 124 to say the list goes by a printed size today for a door's size only; elsewhere it measures. If needed, add that a floor with a side in doubt is our outline, assumed, with the printed area said beside it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "tests/test_bim_holes.py",
+        "tests/test_bim_rooms.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_no_wall.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/measuring.md",
+          "problem": "Line 124 still says the list goes by the printed size \"for a floor with a side in doubt\". After this change `quantities.floor_area` gives our outline there, assumed, and uses the print only where a room has no outline. The design doc now contradicts the code, and also line 31 of the same page and bim-model-inside.md, \"A print beside its space\".",
+          "fix": "Reword line 124 to say the list goes by a printed size today for a door's size only; elsewhere it measures. If needed, add that a floor with a side in doubt is our outline, assumed, with the printed area said beside it."
+        }
+      ],
+      "seconds": 27.1,
+      "tokens": {
+        "input": 162358,
+        "output": 3682
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.355.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.2,
+      "tokens": {
+        "input": 275445,
+        "output": 5006
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 62.4,
+  "tokens": {
+    "input": 437803,
+    "output": 8688
+  }
+}
