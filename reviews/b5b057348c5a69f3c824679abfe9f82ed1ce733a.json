@@ -1,0 +1,70 @@
+{
+  "tree": "b5b057348c5a69f3c824679abfe9f82ed1ce733a",
+  "head": "17f1a3a0bc0b9e548d24a6ee2bda311526106b11",
+  "base": "7df7296a88914f303a85182dacc622879e1430aa",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T23:57:03Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.380.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 44.4,
+      "tokens": {
+        "input": 299480,
+        "output": 5888
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md",
+        "requirements/briefs/W1.380.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.1,
+      "tokens": {
+        "input": 139279,
+        "output": 3991
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 73.6,
+  "tokens": {
+    "input": 438759,
+    "output": 9879
+  }
+}
