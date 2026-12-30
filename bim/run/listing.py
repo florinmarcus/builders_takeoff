@@ -68,15 +68,17 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
 def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:
     """The ceilings that hang on a floor nobody measured: those of the floor below it, and those the list opened as if there were no such floor."""
     top, m = b[-1].name, w.both[0].model
-    open_ = {i for i, h in m.holes.items() if h.storey == top}
+    opened = {i for i, h in m.holes.items() if h.storey == top}
+    named = {e for x in lines if x.item == li.CEILING and x.what != li.TOTAL for e in x.elements}
 
     def found(x: li.Line) -> list[db.Doubt]:
-        if x.item != li.CEILING or x.what == li.TOTAL:
+        if x.item != li.CEILING:
             return []
-        if x.storey == top:
-            return [db.Doubt("open_above", top, db.text("open_above"), (x.room,) if x.room else (), found="the floor above is not measured")]
-        on = open_ & set(x.elements)
-        return [db.Doubt("reader", x.storey, STAIR_ABOVE.format(top), tuple(on))] if on else []
+        if x.storey == top and x.what != li.TOTAL:
+            return [db.Doubt("open_above", top, db.text("open_above"), (x.room,), found="the floor above is not measured")]
+        here = {i for i in opened if m.holes[i].under and m.holes[i].under.storey == x.storey}
+        on = here - named if x.what == li.TOTAL else here & set(x.elements)              # a ceiling that is all hole has no line: its storey's total says it
+        return [db.Doubt("reader", x.storey, STAIR_ABOVE.format(top), tuple(sorted(on)))] if on else []
     return li.doubted(lines, found)
 
 

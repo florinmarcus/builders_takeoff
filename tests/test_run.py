@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -37,6 +38,7 @@ class Job:
         return self.said
 
     def answer(self, folder: Path, **said) -> None:
+        folder.mkdir(parents=True, exist_ok=True)
         (folder / "answer.json").write_text(json.dumps({**TIMES, **said}))
 
     def sheets(self, not_yours=(), **changed) -> None:
@@ -98,3 +100,125 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     assert sum(r[3] for r in got["lines"] if r[2].startswith("Inside door")) == 1
     assert len(job.asked) == calls                            # every stop, and going on, asked the AI nothing
     assert "read once" in got["first"]
+
+
+def in_scope(d) -> list[tuple]:
+    """The lines of a draft made by hand that the run covers. To nine decimals: a workbook keeps 15 digits."""
+    from bim.run import work
+    return [(x.line.storey, x.description, round(x.line.quantity, 9), x.line.unit, x.state) for x in d.lines if x.line.item in work.kept(())]
+
+
+def by_hand(job: Job, name: str, n: int) -> dict:
+    """The steps of `proto/w1232/README.md` for one floor, one after another, with no run: its part of HOUSE.json."""
+    import pymupdf
+    at = job.home / "hand" / name.split()[0]
+    at.mkdir(parents=True)
+    (blank := pymupdf.open()).new_page()
+    blank.save(at / "blank.pdf")
+    (at / "new_walls.json").write_text('{"types": {}, "walls": {}}')
+    (at / "sheets.json").write_text(json.dumps({"schedules": [str(job.home / "in" / "doors.pdf")], "plans": []}))
+    plan, c, r = str(job.home / "in" / FILES[name]), str(at / "config.json"), at / "run"
+    (at / "config.json").write_text(json.dumps({"plan": plan, "ceilings": str(at / "blank.pdf"), "new_walls": str(at / "new_walls.json"), "plan_number": f"P-10{n}", "ceilings_number": "none", "storey": name, "plan_box_mm": h.BOX, "not_covered": []}))
+    again, glass = r / "again", r / "again" / "glass"
+    for step in (f"find {c} {r}", f"trace_walls {r}", f"label {c} {r} names", f"build {c} {r}", f"label {c} {r} gaps", f"build {c} {r}", f"label {c} {r} rooms", f"build {c} {r}", f"look_again {c} {r}", f"build {c} {again}",
+                 f"label {c} {again} gaps --before {r}", f"build {c} {again}", f"label {c} {again} rooms --before {r}", f"build {c} {again}", f"glass {c} {again}", f"build {c} {glass}", f"label {c} {glass} rooms --before {again}",
+                 f"build {c} {glass}", f"doors {c} {glass} {at / 'sheets.json'} {r / 'doors'}"):
+        script, *args = step.split()
+        subprocess.run([sys.executable, str(ROOT / "proto" / "w1232" / f"{script}.py"), *args], capture_output=True, check=True, env=job.env)
+    of = [str(glass / "answers.json"), str(r / "doors" / "doors.json")]
+    return {"name": name, "plan": plan, "box_mm": h.BOX, "scale": 50, "readings": [of, of], "sheet": f"P-10{n}", "page": 1}
+
+
+def test_the_run_gives_every_line_of_the_same_steps_by_hand_and_a_changed_scale_reads_its_own_floor_only(tmp_path):
+    job = Job(tmp_path, ("Ground floor", "First floor"))
+    job.sheets()
+    job.go()
+    calls = job.asked
+    job.yes()
+    asked = job.doubts(lambda q: "flat" if q["question"] == "ceiling" else "unknown")
+    lines = job.draft()["lines"]
+
+    from proto.w1272 import house
+    out = tmp_path / "hand"
+    (out / "list").mkdir(parents=True)
+    with ThreadPoolExecutor(2) as pool:
+        storeys = list(pool.map(lambda x: by_hand(job, *x), (("Ground floor", 1), ("First floor", 2))))
+    (out / "house.json").write_text(json.dumps({"job": "drawn", "storeys": storeys}))
+    (out / "answers.json").write_text(json.dumps({"answers": [{"question": q["question"], "spots": dict.fromkeys(q["places"], "flat" if q["question"] == "ceiling" else "unknown")} for q in asked]}))
+    hand = in_scope(house.main(out / "house.json", out / "list", out / "answers.json"))
+    assert len(hand) == len(lines) >= 17 and [(r[1], r[2], round(r[3], 9), r[4], r[7]) for r in lines] == hand            # every line, 0 different
+
+    # the scale of one floor changed after the draft: the drawing speaks against it, so the person is asked once more
+    n = len(job.asked)
+    was, = (job.run / "gate2").glob("first-floor-*")
+    job.answer(was, says="another scale", scale=100)
+    job.go()
+    (again,) = job.open(2).values()
+    assert "What is the scale" in json.loads((again / "question.json").read_text())["text"] and len(job.asked) == n and not (job.run / "draft").exists()
+    job.answer(again, says="another scale", scale=100, sure=True)
+    job.go()
+    assert job.asked[n:] == [x for x in calls if x[0] == "First floor"] and list(job.open(2)) == ["First floor"]
+    job.yes()
+    job.doubts()
+    got = job.draft()
+    floors = {(r[1], r[2]): r for r in got["lines"]}
+    assert floors["Ground floor", "Floor, area to finish: Kitchen"][3] == pytest.approx(30.0) and floors["First floor", "Floor, area to finish: Bedroom"][3] == pytest.approx(120.0)
+    assert "scale 1:100 given by a person at gate 2" in floors["First floor", "Floor, area to finish: Bedroom"][5] and "was not used, as its floor was read again" in got["first"]
+    assert job.asked[n:] == [x for x in calls if x[0] == "First floor"]
+
+
+def test_a_refused_floor_and_one_with_a_wrong_outline_are_named_in_the_draft_with_no_number(tmp_path):
+    job = Job(tmp_path, ("Ground floor", "First floor", "Second floor"))
+    said = job.ai / "said.json"
+    said.write_text(json.dumps({**json.loads(said.read_text()), "fails": {"Second floor": ["trace"]}}))
+    job.sheets()
+    job.go()
+    assert sorted(job.open(2)) == ["First floor", "Ground floor"]
+    tried = job.asked.count(("Second floor", "trace"))
+    job.answer(job.open(2)["First floor"], says="outline wrong", where="the wall between the two rooms")
+    job.yes()
+    job.doubts()
+    got = job.draft()
+    assert {r[1] for r in got["lines"]} == {"Ground floor"} and job.asked.count(("Second floor", "trace")) == tried >= 1
+    gone = {r[2]: r for r in got["missing"] if r[2] != "Whole house"}
+    assert "outline is wrong" in gone["First floor"][3] and "the wall between the two rooms" in gone["First floor"][4] and "could not be read: step 02 trace_walls" in gone["Second floor"][3]
+    said.write_text(json.dumps({**json.loads(said.read_text()), "fails": {}}))
+    job.go("--read-again", "Second floor")                    # the line was down: it goes on from the step that failed
+    assert list(job.open(2)) == ["Second floor"]
+    job.go("--read-again", "Ground floor")
+    assert job.code == 1 and "nothing to read again" in job.said
+
+
+def test_a_plan_on_a_later_page_with_no_scale_waits_for_a_persons_and_says_whose_it_is(tmp_path):
+    import pymupdf
+    job = Job(tmp_path, **{"Ground floor": {"printed": None, "sizes": False}})
+    with pymupdf.open(job.home / "in" / "doors.pdf") as cover, pymupdf.open(job.home / "in" / "ground.pdf") as plan:
+        cover.insert_pdf(plan)
+        cover.save(job.home / "both.pdf")
+    (job.home / "both.pdf").replace(job.home / "in" / "ground.pdf")
+    job.sheets(**{"Ground floor": {"page": 2}})
+    job.go()
+    folder = job.open(2)["Ground floor"]
+    assert "What is the scale" in json.loads((folder / "question.json").read_text())["text"] and job.asked == []
+    job.go("--no-answer")
+    assert "Nobody knows its scale" in str(job.draft()["missing"]) and job.draft()["lines"] == []
+    job.answer(folder, says="another scale", scale=50)
+    job.go()
+    job.yes()
+    job.doubts()
+    (row,) = (r for r in job.draft()["lines"] if r[2] == "Floor, area to finish: Kitchen")
+    assert row[3] == pytest.approx(30.0) and "scale 1:50 given by a person at gate 2" in row[5] and row[6] == "P-101, page 2"
+
+
+def test_the_command_refuses_to_keep_a_firms_drawings_in_the_repo_or_in_the_jobs_folder(tmp_path):
+    job = Job(tmp_path)
+    for run in (ROOT / "run-of-a-job", tmp_path / "in" / "run"):
+        job.run = run
+        assert "must be outside" in job.go() and job.code == 1 and not run.exists()
+
+
+def test_an_answer_the_run_cannot_use_stops_it_with_the_reason(tmp_path):
+    job = Job(tmp_path)
+    job.go()
+    job.answer(job.run / "gate1", floors=[], not_yours=[], answered_by="somebody")
+    assert "may not hold 'answered_by'" in job.go() and job.code == 1

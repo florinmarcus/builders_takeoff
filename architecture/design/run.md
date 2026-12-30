@@ -27,7 +27,7 @@ The estimator's check of the draft is not a gate of the run: the draft is the en
 
 1. **Stop and go on.** The run writes a gate's question to a file and stops. The answer is a file too. Started again, it goes on from there and repeats nothing: no AI call and no question twice.
 2. **A changed answer reruns what stands on it, and only that.**
-3. **A person's scale is a number with a basis**: "given by a person", with the gate ([principle 4](../ARCHITECTURE.md#principles)). An outline is never drawn by the AI. A person who says it is wrong names the place. In the first version nothing mends it: that floor is not measured, and the draft says why and where.
+3. **A person's scale is a number with a basis**: "given by a person", with the gate ([principle 4](../ARCHITECTURE.md#principles)). An outline is never drawn by the AI. A person who says it is wrong names the place. In the first version nothing mends it (P1133): that floor is not measured, and the draft says why and where.
 4. **Never silent.** A floor that fails, a kind of work ruled out and one we do not cover each stand in the draft with the reason.
 5. **The clock** counts from a question shown to its answer, by gate and floor, and apart from it the time a person spends on set-up by hand. Whoever shows the question (today the Claude session) writes both times, `shown` and `answered`, in the
    answer file; the time a question file was written is never used. A break is written as a pause and taken off. A time that is missing is "not timed", counted and shown as such, never taken as zero. No name of a person is kept.
@@ -56,11 +56,12 @@ flowchart TD
 ```
 
 - **Nothing is remembered but files.** Every start goes through all the steps again and finds what is done. A floor's reading is kept under a mark of all it stands on: its sheets' bytes, its box, its name, its scale. A changed scale is another mark, so that floor alone is read again; the
-  old scale said again finds its old reading.
+  old answer put back finds the old reading. Two floors are read at the same time.
+- **An earlier draft is moved, never deleted** (`earlier/`), at every start: it never stands beside answers it was not made from.
 - **Gate 2 asks all floors that are read at once**, each in a file of its own, to be shown one at a time.
 - **Gate 3 asks one doubt at a time**, as an answer may settle the next one. An answer counts for the readings it was given on: ids are named by a reading, and another reading may give one to another door. So after a floor is read again its old answers are not used, and the run says so.
 - **Ten is ten put to a person**, those no longer used too.
-- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` forgets a reading, for a call that failed because the line was down.
+- **A step that asks the AI and is refused twice is not run a third time**: that floor is not measured, with the reason. `--read-again FLOOR` goes on from the step that failed, for a call that failed because the line was down. A floor that was read is not read again: its answers stand on it.
 
 ## An answer
 
@@ -74,7 +75,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 ## Which doubts
 
-`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. Then, inside one size, by the share of the measured work it can change.
+`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. The whole-job ones (all new? which finishes? which wall type?) come first; then, inside one size, the share of the measured work it can change.
 
 - **Only what bears on this draft**: a doubt that can change no line of a kind we measure and that is the person's work is not asked. What is asked of the whole job (all new? which finishes? which wall type?) is, though no number moves yet.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
@@ -86,7 +87,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 |---|---|
 | `proto/w1272/house.py` lays two readings side by side; the run makes one | It is given the same one twice. That finds no difference **and proves nothing**, so the draft's first sheet says each floor was read once, and the workbook "two readings agree" and the marked plans are not made |
 | The list takes each storey as standing on the one before it. With a floor out in the middle, a void upstairs would come off the wrong ceiling | The floors on each side of a gap are listed apart, and their totals added up after |
-| A floor under one that is not measured: nobody can say what a stair or a void takes off its ceiling | Its ceilings are "in doubt", with that question |
+| A floor under one that is not measured: nobody can say what a stair or a void takes off its ceiling | Its ceilings are "in doubt", with that question; so is the ceiling a stair or shaft of the floor beside the gap opens. These are marks: gate 3 does not ask them (P1135) |
 | The list says "nothing was found" of a kind of work that is not on it | For a kind the run does not cover it says so instead |
 
 ## The first version
@@ -99,7 +100,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 ## Tests
 
 `tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand.
-`tests/test_run_parts.py`, with no PDF: the clock; the ten doubts cut by money; a floor out in the middle; what an answer may hold.
+`tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; what an answer may hold.
 
 ## Code map
 

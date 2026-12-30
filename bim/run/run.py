@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol
@@ -22,6 +23,7 @@ from bim.run.gates import Floor, Page, Refused
 from bim.run.listing import Storey
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
+AT_ONCE = 2                               # floors read at the same time
 ONCE = "Each floor was read once. No second reading was laid beside it, so nothing here says that two readings agree."
 
 
@@ -84,6 +86,8 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock) -> Stop | Done:
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
     clock.add(SET_UP, "", "gate1", got.get("set_up") or {})
 
+    with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
+        list(pool.map(lambda f: steps.read(f, _at(home, f, steps.key(f))), floors))
     looked = [_floor(steps, home, f, clock) for f in floors]
     if (wait := tuple(x.waits for x in looked if x.waits)) and not no_answer:
         return Stop(2, wait)
@@ -135,12 +139,16 @@ def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "floor"
 
 
+def _at(home: Path, f: Floor, key: str) -> Path:
+    return home / "floors" / slug(f.name) / key
+
+
 def _floor(steps: Steps, home: Path, f: Floor, clock: Clock) -> _Looked:
     """One floor read, looked at, and read again at each other scale a person gives."""
     tried = set()
     while True:
         key = steps.key(f)
-        at, here = home / "floors" / slug(f.name) / key, f"{f.number}, page {f.plan.page} of {f.plan.file}"
+        at, here = _at(home, f, key), f"{f.number}, page {f.plan.page} of {f.plan.file}"
         got = steps.read(f, at)
 
         def out(why: str, where: str = here, waits: Path | None = None, f=f, key=key, at=at) -> _Looked:
