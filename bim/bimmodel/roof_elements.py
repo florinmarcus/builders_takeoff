@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from bim.bimmodel.elements import Basis, Pt, Source, Value
+from bim.bimmodel.elements import Basis, Line, Pt, Source, Value
 
 ROOF_PARTS = ("slope", "flat", "dormer", "chimney")
 LEVEL_SIDES = ("ridge", "eaves", "top")
@@ -23,9 +23,19 @@ class RoofIn:
 
 @dataclass(frozen=True)
 class Roof(RoofIn):
-    """An accepted roof. `closed_with`: the question it was closed with, when a doubt stayed."""
+    """An accepted roof, or a room's sloping ceiling. `closed_with`: the question it was closed with, when a doubt stayed. A ceiling only
+    (bim-model-ceiling.md): `room`, whose it is; `cut`, each opening that rises above it, with the question that asks why."""
     closed: bool = False
     closed_with: str | None = None
+    room: str | None = None
+    cut: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True)
+class HeightAt:
+    """Along this level line on plan a part of a ceiling is this high above the room's floor, metres (bim-model-ceiling.md)."""
+    line: Line
+    height: Value
 
 
 @dataclass(frozen=True)
@@ -47,6 +57,7 @@ class RoofPartIn:
     question: str | None = None
     pitch: Value | None = None                   # degrees; a slope only
     on: str | None = None                        # the id of the dormer it is on
+    heights: tuple[HeightAt, ...] = ()           # of a ceiling's slope or flat only
 
 
 @dataclass(frozen=True)

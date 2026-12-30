@@ -5,12 +5,13 @@ Each answer is a `Value`: `calculated`, or as weak as its weakest input.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel import roof_rules
 from bim.bimmodel.bimmodel import BimModel
-from bim.bimmodel.elements import UNANSWERED, Basis, Value
+from bim.bimmodel.elements import UNANSWERED, Basis, Pt, Value
 from bim.bimmodel.roof_elements import SHARED_SIDES, SIDE_KINDS, RoofPart
 
 
@@ -23,18 +24,18 @@ class RoofTotals:
     sides: dict[str, Value]
 
 
-def slope_plan_area(model: BimModel, pid: str) -> Value:
-    """The area on plan inside a slope's or a flat's outline, less what dormers and chimneys cover. What takes area off brings its doubt."""
+def slope_plan_area(model: BimModel, pid: str, holes: Sequence[Sequence[Pt]] = ()) -> Value:
+    """The area on plan inside a slope's or a flat's outline, less what dormers and chimneys cover, and `holes`. What takes area off brings its doubt."""
     p = model.roof_parts[pid]
     over = [o for o in model.roof_parts.values() if o.roof == p.roof and o.kind in ("dormer", "chimney") and o.id != p.on and g.shared_area([p.points], [o.points]) > 1e-9]
-    number = g.area_where([[p.points], *([o.points] for o in over)], lambda i: i[0] and not any(i[1:]))[0]
+    number = g.area_where([[p.points], *([o.points] for o in over), *([h] for h in holes)], lambda i: i[0] and not any(i[1:]))[0]
     return _value([Value(0.0, q.basis, q.question) for q in (p, *over)], number)
 
 
-def slope_area(model: BimModel, pid: str) -> Value:
+def slope_area(model: BimModel, pid: str, holes: Sequence[Sequence[Pt]] = ()) -> Value:
     """The true area: on plan, over the cosine of the pitch."""
     pitch = _pitch(model.roof_parts[pid])
-    plan = slope_plan_area(model, pid)
+    plan = slope_plan_area(model, pid, holes)
     return _value([pitch, plan], None if pitch.number is None else plan.number / math.cos(math.radians(pitch.number)))
 
 
@@ -53,6 +54,8 @@ def roof_totals(model: BimModel, name: str) -> RoofTotals:
     """A closed roof only (raises ValueError else). A total is missing when one of its parts is, and when a roof closed in doubt holds none of them:
     nothing read is not nought."""
     roof = model.roofs[name]
+    if roof.room is not None:
+        raise ValueError(f"{name} is a room's ceiling: ceiling_quantities.ceiling_totals")
     if not roof.closed:
         raise ValueError(f"roof {name} is not closed: nothing says its slopes cover it")
     whole = [Value(0.0, roof.basis, roof.question)] + ([Value(0.0, Basis.ASSUMED, roof.closed_with)] if roof.closed_with else [])

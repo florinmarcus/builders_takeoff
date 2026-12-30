@@ -10,6 +10,7 @@ import math
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 
+from bim.bimmodel import ceiling_quantities
 from bim.bimmodel import geometry as g
 from bim.bimmodel import rules
 from bim.bimmodel.bimmodel import BimModel
@@ -340,8 +341,10 @@ def floor_is_printed(model: BimModel, rid: str) -> bool:
 
 
 def ceiling_area(model: BimModel, rid: str) -> Value:
-    """The room's ceiling if it is flat, m2: as its floor, less the holes in the floor above and not those in its own. Its basis is no better
-    than that of what told us it is flat."""
+    """The room's ceiling, m2: the true area of its slopes and flats where they are held (bim-model-ceiling.md). Else its ceiling if it is flat: as its
+    floor, less the holes in the floor above and not those in its own. Its basis is no better than that of what told us it is flat."""
+    if held := ceiling_quantities.ceiling_of(model, rid):
+        return ceiling_quantities.ceiling_true_area(model, held)
     area, told = _area_less(model, rid, holes_in_ceiling(model, rid)), model.rooms[rid].ceiling_told
     if told is None or told.basis not in (*UNANSWERED, Basis.BY_EYE, Basis.SAID):
         return area
@@ -399,6 +402,7 @@ def rooms_by_storey(model: BimModel) -> tuple[RoomTotals, ...]:
         out.append(RoomTotals(
             storey, tuple(r.id for r in rooms), _cover([(i, v, "no outline and no printed area") for i, v in floor.items()]),
             _cover([(r.id, ceiling_area(model, r.id), "no outline and no printed area") if r.ceiling == "flat" else
+                    (r.id, ceiling_area(model, r.id), "a part of its ceiling has no height") if ceiling_quantities.ceiling_of(model, r.id) else
                     (r.id, Value(None, Basis.MISSING), f"ceiling {r.ceiling}") for r in has]),
             tuple(r.id for r in rooms if r.ceiling == "none"), _unique([r.source for r in rooms])))
     return tuple(out)
