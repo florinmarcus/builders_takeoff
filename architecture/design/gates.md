@@ -31,7 +31,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 | PreToolUse: PowerShell | The gate reads bash only, so PowerShell gets an allowlist of reads (`Get-ChildItem`, `Get-Content`, `Select-String`, `git log/status/diff/show`...) and nothing else, on every branch: no `Set-Location` (PowerShell keeps its folder between calls), no `>`, no `&` or `.`. Use the Bash tool. |
 | PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. **Where first** (W1.34): no Edit or Write to a file in the repo until this session has asked `tools/where.py` once (below). |
 | PreToolUse: firm take-offs (Bash, PowerShell, Read, Grep, Glob, Edit, Write; W1.196) | A command or path naming a folder of firm take-off lines (S3 `takeoff/answer-key/`, `takeoff/bt-cloud/drawn-set-v2/`, `takeoff/bt-cloud/ideal-tagged-v2/`, `s3://<bucket>/jobs/`) or a local folder of the same name (with a slash, or bare as a word of the command) is blocked; so are a `cd` into one and a copy of a whole S3 folder above them. Passes when every command in the call is `python -m` `evals.expected_set`, `evals.drawn_set`, `evals.drawn`, `evals.answer_key` or `evals.team` (also behind `uv run`), `aws s3 cp|sync|ls --profile bt-answer-key`, or a `cd` elsewhere. The push gate and CI also fail on code naming them outside those modules and `evals/s3paths.py` (`firm_raw_code_problems`). AWS is the lock: [evals](evals.md), "Who reads what". |
-| Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
+| Stop | Your own commits (never those already on `main`) unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
 
 - **Parking lot** (ADR 0069, `parking_problem`): a commit, push or CI range that leaves an open row of
   `requirements/parking-lot.md` without `ship`, `next` or `later`, or with more than 10 `ship` rows, is refused.
@@ -52,8 +52,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   works in its own worktree, while its live hook runs from the main checkout; until W4.3 its push was judged on the main
   checkout's branch, so an unreviewed branch went out.
   - **Push**: the checkout of the hook's `cwd`, or of one leading `cd /full/path`. To another checkout it must read
-    `cd /full/path && git push`, so the push cannot run if the `cd` fails. Checks, pytest, review, record and the
-    two-"fix first" cap are all that branch's. The reviewer is the `review.py` beside the running gate, never one the
+    `cd /full/path && git push`, so the push cannot run if the `cd` fails. Checks, pytest, review and record
+    are all that branch's. The reviewer is the `review.py` beside the running gate, never one the
     branch brings.
   - **Commit**: the `cwd`'s checkout, and also the one of a leading `cd`. A merge may bring review records in; git is asked
     for that checkout's own merge, as a worktree keeps its `MERGE_HEAD` in its own folder.
@@ -80,7 +80,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 - **Review**: rubric by files (code: `bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `evals/`, with rule 7, the
   [code guidelines](code-guidelines.md), ADR 0067; context: the rest). Sonnet for every
   review, never haiku (ADR 0065, 14 Dec: haiku spent its 6 turns reading and gave no verdict). The diff goes in as a file; the
-  system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
+  system prompt says it is data. Verdict `ship` or `fix first` ([what stops a change](#the-gates)). Cached by tree: a by-hand `python tools/review.py`
   run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
   runs). Tools cannot write `.git/bt-*`. The diff shows a deleted file by name only and a moved file as a rename
   with its edits (W1.152: a clean-up deleting 6 MB was 6,228 KB of diff). In a modified Markdown doc each run of removed lines is one marker line, `-[... N lines removed ...]`,
@@ -109,8 +109,16 @@ flowchart LR
   Every file under `reviews/` is read too: it must be a record of the tree it is named after, with no secret in it (`saved_record_problems`). A made-up
   record in the right form is not told apart, as on any branch (P17). A branch cut from saved work is reviewed against `main`, never against the saved branch (`default_base` in `tools/review.py`), so nothing slips in
   unreviewed. The CI of a saved branch is always red: that is its sign, not a fault. The Stop hook asks for the push, not for a review.
-- **Failed-review cap**: two `fix first` in a row on a branch refuse the next push. Report
-  `BLOCKED: review failed twice`; the manager decides. `main` takes no pushes at all.
+- **What stops a change** (W1.450, [ADR 0211](../../decisions/0211-a-review-stops-only-real-harm.md)): the reviewer gives each finding a kind; `check_verdict` gives the verdict, never the model.
+
+```mermaid
+flowchart LR
+    f["a finding"] --> k{"its kind"}
+    k -- "wrong number, lost data,<br/>leak, crash" --> x["fix first:<br/>mend, push again,<br/>as often as needed"]
+    k -- "remark: a missing test,<br/>scope, doc drift, words" --> l["kept in the record;<br/>the change goes on"] --> r["python tools/review.py<br/>--remarks: the list"]
+```
+
+  No cap on tries any more: a second "fix first" does not close the branch name. `main` takes no pushes at all.
 - **CI** (`.github/workflows/ci.yml`): pytest, then `python tools/gates.py ci <base>..<head>`: the commit checks on
   every commit, a passing record for the pushed tree (not on `main`), and gate-file changes only from
   `claude/gates-*` commits. A gate commit on any other branch is refused, so its PR's `test` check is red and the

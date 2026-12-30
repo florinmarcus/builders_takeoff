@@ -103,8 +103,8 @@ asks before any code. The eval, the marks and the decision rule are fixed before
   no firm data; docs match the code; new parking rows make sense.
 - The evaluation is there, its totals add up, its marks are the brief's, its claims are no wider than its jobs.
 - **Fresh eyes**, once per task, if it changes what the drawing reader finds, a number, or how we score.
-- Then merge, update the grid, archive the session, tell Florin the result in business terms. Two "fix first" in a row on a branch: stop, new
-  brief, new branch.
+- Then merge, update the grid, archive the session, tell Florin the result in business terms. The review stops only a wrong number, lost data,
+  a leak or a crash; read its remarks (`python tools/review.py --remarks`). Unfinished work is saved on `claude/saved-*`, never merged.
 
 ## Branches and S3
 

@@ -616,16 +616,20 @@ def test_push_bad_commit_in_range_blocks(repo, monkeypatch):
     assert "item ID" in push(repo)[0]
 
 
-def test_failed_review_cap(repo, monkeypatch):
-    monkeypatch.setattr(gates, "run_review", fake_review(["fix first", "fix first", "ship"]))
-    change(repo, text="x = 2\n")
-    assert "fix first" in push(repo)[0]
-    assert "fix first" in push(repo)[0]                                     # same tree: cached, not counted twice
-    change(repo, text="x = 3\n")
-    out = push(repo)[0]
-    assert "fix first" in out and "BLOCKED: review failed twice" in out
-    change(repo, text="x = 4\n")
-    assert "BLOCKED: review failed twice" in push(repo)[0]                  # the next push is refused
+def test_a_branch_may_mend_as_often_as_it_needs(repo, monkeypatch):                # W1.450: no cap
+    monkeypatch.setattr(gates, "run_review", fake_review(["fix first", "fix first", "fix first", "ship"]))
+    for text in ("x = 2\n", "x = 3\n", "x = 4\n"):
+        change(repo, text=text)
+        assert "fix first" in push(repo)[0]
+        assert "said 'fix first' for this tree" in push(repo)[0]                # the same tree is still refused
+    change(repo, text="x = 5\n")
+    assert push(repo) == []
+
+
+def test_a_push_names_what_stops_it_and_not_the_remarks():
+    f = {"file": "a.py", "problem": "wrong", "fix": "mend"}
+    out = gates.findings_text({"findings": [{**f, "kind": "crash"}, {**f, "kind": "remark", "problem": "small"}, f]})
+    assert out.count("wrong") == 2 and "small" not in out                       # a record from before kinds shows in full
 
 
 def on_saved(repo, monkeypatch):
@@ -638,11 +642,9 @@ def on_saved(repo, monkeypatch):
 
 
 def test_saved_branch_goes_up_with_no_review(repo, monkeypatch):                 # W1.448, ADR 0210
-    monkeypatch.setattr(gates, "run_review", fake_review(["fix first", "fix first"]))
-    for text in ("x = 2\n", "x = 3\n"):
-        change(repo, text=text)
-        push(repo)
-    assert "BLOCKED: review failed twice" in push(repo)[0]
+    monkeypatch.setattr(gates, "run_review", fake_review(["fix first"]))
+    change(repo)
+    assert "fix first" in push(repo)[0]                                        # turned down on its own branch
     on_saved(repo, monkeypatch)
     change(repo, text="x = 4\n")
     assert push(repo) == []
@@ -715,6 +717,14 @@ def test_saved_branch_is_red_in_ci_and_ends_the_turn_once_pushed(repo, monkeypat
     assert gates.stop_reasons({"start": base}) == []
     assert gates.ci(f"{base}..HEAD", "claude/saved-w1.5") == 1
     assert "never reviewed" in capsys.readouterr().err
+
+
+def test_stop_does_not_ask_for_mains_own_work(repo):                               # W1.450
+    base = g(repo, "rev-parse", "HEAD").strip()
+    change(repo)
+    assert "1 commit(s) of yours" in gates.stop_reasons({"start": base})[0]
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    assert gates.stop_reasons({"start": base}) == []                            # a new branch at main: nothing to push
 
 
 def test_a_branch_cut_from_saved_work_is_reviewed_in_full(repo, monkeypatch):

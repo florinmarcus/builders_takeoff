@@ -117,23 +117,18 @@ def test_the_main_checkout_is_judged_as_before(two, capsys):
     assert bash(main, PUSH) == 2 and "detached" in capsys.readouterr().err
 
 
-def test_two_fix_first_stop_the_branch_from_every_folder(two, capsys):
+def test_fix_first_stops_the_tree_from_every_folder(two, capsys):
     main, wt, ran, verdicts = two
-    verdicts += ["fix first", "fix first"]
+    verdicts += ["fix first", "ship"]
     change(wt)
-    assert bash(wt, PUSH) == 2
-    change(wt, text="x = 3\n")
-    assert bash(main, f"cd {wt} && {PUSH}") == 2 and "failed twice" in capsys.readouterr().err
-    change(wt, text="x = 4\n")
     for cwd, cmd in ((wt, PUSH), (main, f"cd {wt} && {PUSH}")):
-        assert bash(cwd, cmd) == 2 and "failed twice" in capsys.readouterr().err
+        assert bash(cwd, cmd) == 2 and "fix first" in capsys.readouterr().err
     g(wt, "checkout", "-q", "--detach")
     g(main, "checkout", "-q", HELPER)                                  # the same branch, now in the main checkout
-    assert bash(main, PUSH) == 2 and "failed twice" in capsys.readouterr().err
-    assert ran == [HELPER] * 2
-    g(main, "checkout", "-q", MAIN)
-    change(main, text="x = 9\n", msg="W1.1: mine")
-    assert bash(main, PUSH) == 0                                       # another branch is not stopped by it
+    assert bash(main, PUSH) == 2 and "fix first" in capsys.readouterr().err
+    assert ran == [HELPER]                                             # one review for one tree
+    change(main, text="x = 3\n")
+    assert bash(main, PUSH) == 0
 
 
 @pytest.mark.parametrize("cmd", [

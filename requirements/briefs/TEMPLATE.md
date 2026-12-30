@@ -65,7 +65,7 @@ line: "No score can change, because ...".
    commit, shortcuts in the parking lot with new IDs.
 
 ## When to stop
-The point where this piece ends, and what ends it early (two "fix first"; a mark missed after <n> tries). Stuck: say
+The point where this piece ends, and what ends it early (a mark missed after <n> tries). Stuck: say
 `BLOCKED: <reason>` and stop.
 
 ## Report

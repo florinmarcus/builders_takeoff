@@ -1,6 +1,6 @@
 # Code rubric (bim/, ai/, takeoff/, tools/, tests/, evals/)
 
-Give "fix first" only for these:
+Look for these, and give each finding its kind (system prompt, rule 3):
 1. Wrong: the code does not do what its docstring, its design doc or the brief says; an obvious bug; an edge case
    that breaks (empty input, missing file, bad JSON, timeout).
 2. Fails open: a check or gate that lets something through on a crash, bad input or timeout.
@@ -17,4 +17,7 @@ Give "fix first" only for these:
 8. Says one thing, does another: a line under the brief's "Principles that apply" that the diff does not bear out
    (the principles: architecture/ARCHITECTURE.md, "Principles").
 
-Not reasons for "fix first": naming taste beyond rule 7, formatting, comments, small refactors, ideas for later.
+A missing test, scope, doc drift, the guidelines and the brief's words are remarks, unless the fault behind them is one of the
+four kinds that stop.
+
+Not findings: naming taste beyond rule 7, formatting, comments, small refactors, ideas for later.

@@ -23,7 +23,7 @@ What blocks (exit 2, reason on stderr):
               or merge in the same call would go out unreviewed (309bc5a). It is judged in the checkout it runs
               in, a helper agent's worktree too (W4.3). Also any other change of folder or repo with a push;
               anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
-              force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
+              force); any pushed commit failing the commit checks;
               the sync gate (also in CI, sync_problems): a picture in architecture/img/ whose .src.sha256 is
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
@@ -35,7 +35,7 @@ What blocks (exit 2, reason on stderr):
               by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
   saved       claude/saved-* (W1.448, ADR 0210): unfinished work goes up with the commit checks (firm files, secrets,
-              gate files, records) and the firm take-off scan, but no tests, review or cap. It never reaches main: the
+              gate files, records) and the firm take-off scan, but no tests and no review. It never reaches main: the
               merge gate refuses it and its CI is always red. A new branch cut from it is reviewed in full.
   layers      (push gate and CI, layer_problems; W1.178, lists in tools/layers.json): bim/reader/core/ importing
               finders, habits, expert or labels; finders importing habits; a habit importing another habit; a
@@ -851,23 +851,6 @@ def records_in(commit: str) -> list[dict]:
     return out
 
 
-def cap_problem(branch: str) -> str | None:
-    """Two 'fix first' verdicts in a row on this branch refuse the next push (main takes no pushes at all)."""
-    recs = sorted((r for r in records_in("HEAD") if r.get("branch") == branch and r.get("verdict") != "skipped"),
-                  key=lambda r: r.get("created", ""))
-    tail = []
-    for r in reversed(recs):
-        if r.get("verdict") != "fix first":
-            break
-        tail.append(r)
-    if len(tail) >= 2:
-        detail = "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}"
-                           for r in reversed(tail[:2]) for f in r.get("findings", []))
-        return (f"BLOCKED: review failed twice on {branch}. Stop and report both sets of findings to the manager; "
-                f"the work goes on only in a new branch under a new brief.\n{detail}")
-    return None
-
-
 def commit_problems(c: str, branch: str) -> list[str]:
     """The plain-code commit checks on one commit already made (push gate and CI)."""
     probs = []
@@ -1223,7 +1206,9 @@ def load_cached(tree: str, base: str, models: list[str]) -> dict | None:
 
 
 def findings_text(rec: dict) -> str:
-    return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in rec.get("findings", []))
+    """What stops the change. Remarks are left out: they stay in the record (`python tools/review.py --remarks`)."""
+    fs = [f for f in rec.get("findings", []) if f.get("kind") != "remark"]
+    return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in fs)
 
 
 # ---------- sync gate (W1.12, ADR 0005 s4): plain code, no renderer ----------
@@ -1502,7 +1487,7 @@ BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 def saved_problems(branch: str) -> list[str]:
     """A claude/saved-* branch keeps unfinished work safe on GitHub (W1.448, ADR 0210). What must never be on GitHub is
     still looked for in every commit that main does not hold: firm files, secrets, gate files, and anything under
-    reviews/ that is not a review record. No tests, no review and no cap: the branch can never be merged (merge_gate, ci)."""
+    reviews/ that is not a review record. No tests and no review: the branch can never be merged (merge_gate, ci)."""
     commits = _git("rev-list", "--reverse", "HEAD", *not_on_main(branch)).split()
     return commits_problems(commits, branch) + saved_record_problems(commits) + firm_raw_code_problems("HEAD")
 
@@ -1542,8 +1527,6 @@ def push_gate(call: Call, t0: float) -> list[str]:
         if not (probs := saved_problems(branch)):
             _log(f"push {branch}: saved, not reviewed")
         return probs
-    if (r := cap_problem(branch)):
-        return [r]
     base = review.default_base(ROOT, branch)
     commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD",
                    *not_on_main(branch)).split()
@@ -1586,9 +1569,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return []
     if v == "fix first":
         commit_record(rec, branch)
-        more = cap_problem(branch)
-        note = f"\n{more}" if more else ""
-        return [f"review: fix first. Fix these, commit, push again:\n{findings_text(rec)}{note}"]
+        return [f"review: fix first. Fix these, commit, push again:\n{findings_text(rec)}"]
     if v == "too big":
         return [f"review: {rec.get('reason')}"]
     reason = rec.get("reason", "no reason given")
@@ -2591,12 +2572,12 @@ def stop_reasons(st: dict) -> list[str]:
     start = st.get("start")
     if not start or not review.rev(ROOT, start):
         return []
-    own = _git("rev-list", f"{start}..HEAD").split()
+    own = _git("rev-list", f"{start}..HEAD", *not_on_main(current_branch())).split()       # main's own work is not "yours"
     if not own:
         return []
     branch = current_branch()
     up = f"refs/remotes/origin/{branch}"
-    unpushed = own if not review.rev(ROOT, up) else _git("rev-list", f"{up}..HEAD").split()
+    unpushed = own if not review.rev(ROOT, up) else _git("rev-list", f"{up}..HEAD", *not_on_main(branch)).split()
     if unpushed:
         return [f"{len(unpushed)} commit(s) of yours on {branch} are not pushed. Run git push: the push gate "
                 f"tests and reviews them. If you cannot, write 'BLOCKED: <reason>'."]
