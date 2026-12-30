@@ -228,7 +228,7 @@ def main(config: Path, out: Path) -> None:
         for (_, e0), (s1, _) in zip(pieces, pieces[1:], strict=False):
             gaps.append({"id": f"G{len(gaps) + 1}", "in": cid, "from_mm": e0, "to_mm": s1,
                          "width_m": round((s1 - e0) * m, 3)})
-    got = {"scale": scale, "scale_how": how, "page_mm": [page.rect.width * MM, page.rect.height * MM],
+    got = {"scale": scale, "scale_how": how, "scale_looked_mm": known.looked, "page_mm": [page.rect.width * MM, page.rect.height * MM],
            "finders": {f.id: sum(c.finder == f.id for c in found) for f in FINDERS}, "rows": rows,
            "candidates": cands, "gaps": gaps,
            "heights": height_chains(pymupdf.open(cfg["sections"])[cfg.get("sections_page", 1) - 1])}
