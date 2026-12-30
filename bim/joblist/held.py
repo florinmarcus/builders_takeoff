@@ -15,6 +15,7 @@ from bim.bimmodel import (
     Edge,
     HoleIn,
     LeafSize,
+    LoneDoorIn,
     OpeningIn,
     Room,
     RoomIn,
@@ -24,11 +25,11 @@ from bim.bimmodel import (
     Under,
     Value,
     WallIn,
+    rules,
 )
 from bim.bimmodel import geometry as g
 from bim.bimmodel.leaf import FRAME_M
 from bim.bimmodel import quantities as qty
-from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.hole_rules import hole_in_storey
 from bim.bimmodel.regions import Pier
@@ -237,6 +238,7 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         h.screens.add((st, x["id"]))
         h.lost(st, "screen")
     _doors(h, r, none, status)
+    _lone_doors(h, r)
     for x in (x for x in r.seen if isinstance(x, eye.Hole)):
         _hole(h, x, r, low)
     if low:
@@ -706,6 +708,33 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
             lost("inside_door_lost", "A door's swing is drawn here, and it does not shut in the wall we tried. Is there a door here? It is not counted.", d)
     for mark in (x for x in doors.get("tags_with_no_door", ()) if x not in {d["mark"] for d in doors.get("loose_tags", ())}):       # it has no place on this sheet
         lost("door_lost", f"Another sheet prints a tag for door {mark} and no door was found by it. Where is it?", {})
+
+
+def _lone_doors(h: Held, r: Reading) -> None:
+    """The doors drawn where no wall is held (W1.377): an inside one is held by itself and counted, always in question. No room is named by it: nothing of theirs changes."""
+    st = r.storey
+    for d in (d for d in r.doors.get("alone", ()) if (st, d["id"]) not in h.without):
+        at = tuple(d["at"])
+        if d["held"]:
+            source = Source(r.sheet, r.page, "place and width from its leaf as drawn; no wall held")
+            q = h.question(text("lone_door"), st)
+            held = h.answer(h.model.add_lone_door(LoneDoorIn(st, tuple(map(tuple, d["shut"])), Value(d["width_m"], Basis.ASSUMED, q), source, d["leaf"], d["mark"])), st, d["id"])
+            if held:
+                h.note(st, "lone_door", about=(held,))
+                continue
+        if d.get("faces") and (behind := h.model.openings.get(h.ids.get((st, d["faces"]["id"]), ""))):
+            h.note(st, "door_in_front" if behind.kind == "door" else "door_before_way", "A pair of doors" if d["leaf"] == "pair" else "A door", f"{d['faces']['far_m']:.2f}", about=(behind.id,))
+            continue
+        said = {"outside door": ("outside_door_lost", "What looks like an outside door is drawn here, and we hold no wall. It is not counted."),
+                "screen or shower door": ("screen_door", None), "not a door": None}.get(
+                    d["what"], ("inside_door_lost", "What may be a door is drawn here, and we hold no wall it can stand in. Is there a door here? It is not counted."))
+        if said is None:
+            continue
+        kind, words = said
+        if kind == "screen_door":
+            h.lost(st, kind, at=at)
+        elif all(math.dist(x.at, at) > ASKED_M for x in h.doubts if x.storey == st and x.kind.endswith("door_lost") and x.at):
+            h.lost(st, kind, words, about=pl.rooms_near(h.model, st, at, NEAR_M), at=at)
 
 
 def _named(cause: str, r: Reading) -> str:

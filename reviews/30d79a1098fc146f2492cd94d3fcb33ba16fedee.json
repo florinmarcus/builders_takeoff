@@ -1,0 +1,87 @@
+{
+  "tree": "30d79a1098fc146f2492cd94d3fcb33ba16fedee",
+  "head": "1dc25bdbf639c66b007c9e7905ec84f6d15e30f5",
+  "base": "aee2b4f60562c8b820fedb560dc92d2afbce5dbd",
+  "branch": "claude/bim-w1.401",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T01:58:23Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.401.md",
+    "requirements/briefs/W1.377.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/lone_door_rules.py",
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "bim/reader/job/lone_doors.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_lone_doors.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.6,
+      "tokens": {
+        "input": 330201,
+        "output": 5846
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/results/inside.md",
+        "decisions/0174-a-door-drawn-with-no-wall-held-still-counts.md",
+        "proto/w1232/README.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/prompts/door_alone.v1.md",
+        "proto/w1272/house.py",
+        "proto/w1272/page.py",
+        "requirements/briefs/W1.377.md",
+        "requirements/briefs/W1.401.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 37.9,
+      "tokens": {
+        "input": 149916,
+        "output": 5634
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 81.6,
+  "tokens": {
+    "input": 480117,
+    "output": 11480
+  }
+}

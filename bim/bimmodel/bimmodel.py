@@ -1,14 +1,14 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_room`, `add_hole`, `add_roof`, `add_roof_part`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_lone_door`, `add_room`, `add_hole`, `add_roof`, `add_roof_part`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
 from dataclasses import fields, replace
 
 from bim.bimmodel import geometry as g
-from bim.bimmodel import hole_rules, room_rules, rules
+from bim.bimmodel import hole_rules, lone_door_rules, room_rules, rules
 from bim.bimmodel.elements import (
     Accepted,
     Basis,
@@ -16,6 +16,8 @@ from bim.bimmodel.elements import (
     Hole,
     HoleIn,
     Line,
+    LoneDoor,
+    LoneDoorIn,
     Opening,
     OpeningIn,
     Pt,
@@ -44,6 +46,7 @@ class BimModel(RoofAdds):
         self._walls: dict[str, Wall] = {}
         self._dimensions: dict[str, DimensionString] = {}
         self._openings: dict[str, Opening] = {}
+        self._lone_doors: dict[str, LoneDoor] = {}
         self._rooms: dict[str, Room] = {}
         self._holes: dict[str, Hole] = {}
         self._closed: set[str] = set()
@@ -69,6 +72,11 @@ class BimModel(RoofAdds):
     @property
     def openings(self) -> dict[str, Opening]:
         return dict(self._openings)
+
+    @property
+    def lone_doors(self) -> dict[str, LoneDoor]:
+        """The doors held with no wall (W1.377): never among the openings, which each have one."""
+        return dict(self._lone_doors)
 
     @property
     def rooms(self) -> dict[str, Room]:
@@ -104,7 +112,7 @@ class BimModel(RoofAdds):
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
                 tuple(self._questions.items()), tuple(self._wall_types.items()),
-                tuple(self._rooms.items()), tuple(self._holes.items()),
+                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._lone_doors.items()),
                 self._roof_snapshot(), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
@@ -204,6 +212,20 @@ class BimModel(RoofAdds):
         self._openings[oid] = Opening(oid, w.storey, o.wall, o.kind, o.offset, o.sill, o.width, o.height, o.source,
                                       o.size_judged, o.shape, o.shape_question, o.mark, o.leaf, o.leaf_size, o.fire,
                                       o.status, o.status_question)
+        return Accepted(oid)
+
+    def add_lone_door(self, d: LoneDoorIn) -> Result:
+        """A door drawn where no wall is held (bim-model.md, "A door that stands by itself"): assumed, with its question; no wall held runs along it and
+        no other door stands there. Its id is of the openings' row."""
+        refused = rules.source_missing(d.source) or rules.storey_unknown(d.storey, self._storeys) or rules.storey_closed(d.storey, self._closed)
+        refused = (refused or lone_door_rules.bad_door_geometry(d) or lone_door_rules.never_sure(d, self._questions)
+                   or lone_door_rules.has_wall(d, self._on(d.storey))
+                   or lone_door_rules.door_there(d, [o for o in self._lone_doors.values() if o.storey == d.storey],
+                                                 [o for o in self._openings.values() if o.storey == d.storey], self._walls))
+        if refused:
+            return refused
+        oid = self._take("O")
+        self._lone_doors[oid] = LoneDoor(**{f.name: getattr(d, f.name) for f in fields(LoneDoorIn)}, id=oid)
         return Accepted(oid)
 
     def add_room(self, r: RoomIn) -> Result:

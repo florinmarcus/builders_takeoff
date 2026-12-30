@@ -305,18 +305,19 @@ class Gone:
     words: str                            # the answer
     place: str = ""                       # a wall: under one name in both readings, so that a line says it once
     rooms: tuple[Name, ...] = ()          # a door: the rooms beside it, by their lasting names
+    kind: str = ""                        # the doubt that says so, where it is not the usual one
 
     def said(self, h: Held, names: Mapping[str, Name]) -> Doubt:
         """What the rooms beside it say, once the reading is held again without it."""
         about = h.into.get(self.key, ()) if self.does == qs.NO_WALL else tuple(i for st, x in self.rooms for i in _held(names, st, (x,)))
-        return told(Doubt("wall_out" if self.does == qs.NO_WALL else "door_out", self.key[0], self.text, tuple(dict.fromkeys(about)), place=self.place), self.words, True)
+        return told(Doubt(self.kind or ("wall_out" if self.does == qs.NO_WALL else "door_out"), self.key[0], self.text, tuple(dict.fromkeys(about)), place=self.place), self.words, True)
 
 
 def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> list[list[Gone]]:
     """The doors and the walls an answer took out, in each reading, whichever of them had the doubt. A wall of another shape at the same place, as a thin one
     where the other reading has a thick one, is not what was asked about: it stays, and the two readings differ there."""
     gone = {n[i]: c for h, n in zip(both, names, strict=True) for d in h.doubts if d.waits is None and (c := chosen.get(d.place)) and c.does in (qs.DROPS, qs.NO_WALL)
-            for i in d.about if i in (h.model.openings if c.does == qs.DROPS else h.model.walls)}
+            for i in d.about if i in ({**h.model.openings, **h.model.lone_doors} if c.does == qs.DROPS else h.model.walls)}
     shapes = [(n[i], body_of(h.model.walls[i])) for h, n in zip(both, names, strict=True) for d in h.doubts if d.kind == "not_new" for i in d.about]
     out = []
     for h, n in zip(both, names, strict=True):
@@ -324,6 +325,8 @@ def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen
         for o in (o for o in h.model.openings.values() if n.get(o.id) in gone):
             mark = f"door {o.mark}" if o.mark else "a door with no tag" if o.kind == "door" else "the open way"
             mine.append(Gone(ids[o.id], qs.DROPS, text("door_out", mark), gone[n[o.id]].words, rooms=tuple(n[r] for r in pl.doorway(h.model, o))))
+        for x in (x for x in h.model.lone_doors.values() if n.get(x.id) in gone):
+            mine.append(Gone(ids[x.id], qs.DROPS, text("lone_door_out", f"door {x.mark}" if x.mark else "a door with no tag"), gone[n[x.id]].words, kind="lone_door_out"))
         for w in (w for w in h.model.walls.values() if n.get(w.id) in gone and any(k == n[w.id] and same_shape(body_of(w), x) for k, x in shapes)):
             mine.append(Gone(ids[w.id], qs.NO_WALL, text("wall_out", f"what we read as a wall {w.thickness:.3f} m thick"), gone[n[w.id]].words, "|".join(("wall_out", *n[w.id]))))
         out.append(mine)

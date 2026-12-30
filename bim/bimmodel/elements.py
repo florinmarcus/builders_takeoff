@@ -168,6 +168,28 @@ class OpeningIn:
     status_question: str | None = None    # the question an opening in an inside wall with no status raises
 
 
+@dataclass(frozen=True)
+class LoneDoorIn:
+    """A door drawn where no wall is held (W1.377; bim-model.md, "A door that stands by itself"). `shut`: its leaf, or both of a pair, shut, as a
+    line on the plan. `width` is always assumed, with the question whether there is a wall."""
+    storey: str
+    shut: Line
+    width: Value
+    source: Source
+    leaf: str = "not said"                # one of LEAVES
+    mark: str | None = None               # its tag as printed; None: no tag
+
+    @property
+    def middle(self) -> Pt:
+        (ax, ay), (bx, by) = self.shut
+        return (ax + bx) / 2, (ay + by) / 2
+
+
+@dataclass(frozen=True)
+class LoneDoor(LoneDoorIn):
+    id: str = ""
+
+
 EDGE_KINDS = ("wall", "lining", "end", "other", "open", "assumed")
 CEILINGS = ("flat", "sloping or stepped", "none", "not said")     # none: a stair or a void, no floor and no ceiling
 

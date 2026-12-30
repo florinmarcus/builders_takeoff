@@ -66,6 +66,8 @@ def shapes(w: an.Work, q: an.Question, s: an.Spot, storey: str) -> list[Shape]:
                 out += [Shape([e.start, e.end], RED, closed=False, dashed=True, wide=4) for loop in h.model.rooms[i].loops for e in loop if q.id in ("joined", "side") and e.kind in pl.BARE]
             elif i in h.model.walls:
                 out.append(Shape(body_of(h.model.walls[i]), _other(pick, i, colour), fill=True, dashed=bool(reading) and q.id == "differ"))
+        for d in (h.model.lone_doors[i] for i in about if i in h.model.lone_doors):
+            out.append(Shape(list(d.shut), MARK, closed=False, wide=8))
         for i in doors:
             o, wall = h.model.openings[i], h.model.walls[h.model.openings[i].wall]
             u = tuple(c / wall.length for c in g.sub(wall.end, wall.start))
@@ -87,7 +89,7 @@ def _second_walls(w: an.Work, s: an.Spot) -> list[str]:
 
 def _storey(h, i: str) -> str | None:
     m = h.model
-    return next((of[i].storey for of in (m.rooms, m.walls, m.openings, m.holes) if i in of), None)
+    return next((of[i].storey for of in (m.rooms, m.walls, m.openings, m.holes, m.lone_doors) if i in of), None)
 
 
 def _small(marked: list[Shape]) -> tuple:
@@ -155,6 +157,9 @@ def why(w: an.Work, q: an.Question, s: an.Spot) -> list[str]:
                 out.append(f"{name}: the first says {x.quantity:.2f} {x.unit}, the second {two[x.key].quantity:.2f} {x.unit}.")
         return out
     for i in s.about[0]:
+        if i in w.both[0].model.lone_doors:
+            x = w.both[0].model.lone_doors[i]
+            out.append(f"We list it as an inside door{f', tag {x.mark}' if x.mark else ', with no tag'}, about {x.width.number * 1000:.0f} mm wide as drawn.")
         if i in w.both[0].model.openings:
             line = next((x for x in w.lines if i in x.elements and x.unit == "nr"), None)
             o = w.both[0].model.openings[i]
