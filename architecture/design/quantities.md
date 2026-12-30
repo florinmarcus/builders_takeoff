@@ -46,6 +46,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | the rooms beside a wall differ in height, none is known whole, or one slopes | the same; the length stands, and carries the question |
+| a door printed taller than the ceiling beside its wall (W1.380) | the wall goes up to the head of that door, for now | both areas of the inside walls that hold such a door |
 | a printed height, and a drop or slope seen (W1.366) | both blind looks of the heights step give one printed height for a room that the look at the rooms calls not flat | that room's ceiling and walls, and the inside walls beside it that go by it |
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
@@ -121,7 +122,7 @@ the totals. A note about a stair, or the name of a cupboard under one, printed i
 
 <a id="wall-areas"></a>
 
-## Wall areas (W1.293, W1.295, W1.364)
+## Wall areas (W1.293, W1.295, W1.364, W1.380)
 
 A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
 On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
@@ -133,11 +134,14 @@ flowchart TD
     of -- "floor to ceiling:<br/>a storey, or rooms named" --> room["RoomIn.height<br/>a room's own wins"]
     of -- "the inside walls'<br/>own height" --> wall["WallIn.height"]
     room -- "no wall height given" --> each{"wall by wall: the rooms<br/>on its two sides?"}
-    each -- "all one height,<br/>all flat" --> wall2["WallIn.height, assumed"]
-    each -- "one side has one, all flat;<br/>the other side has none" --> tall{"a door in it taller<br/>than that ceiling?"}
-    tall -- no --> wall3["WallIn.height, assumed"]
-    tall -- yes --> wait
-    wall3 --> ask3["its own question: the group,<br/>both sides, the height"]
+    each -- "all one height,<br/>all flat" --> tall{"a door printed in it<br/>taller than that ceiling?"}
+    each -- "one side has one, all flat;<br/>the other side has none" --> tall
+    tall -- no --> wall2["WallIn.height, the ceiling's,<br/>assumed"]
+    tall -- yes --> storey{"taller than<br/>the storey too?"}
+    storey -- no --> wall3["WallIn.height, up to the<br/>head of the tallest door,<br/>assumed"]
+    storey -- yes --> wait
+    storey --> ask4["one question a storey:<br/>the tallest such door<br/>of each wall"]
+    wall2 -- "one side only" --> ask3["its own question: the group,<br/>both sides, the height"]
     each -- "they differ, one slopes,<br/>or no side is known" --> wait["this wall waits: no area,<br/>named on 'not measured'"]
     wall2 --> ask["one question a storey: do<br/>the walls stop at the ceiling?"]
     wait --> ask
@@ -151,12 +155,15 @@ flowchart TD
 - **Walls wait one by one** ([ADR 0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md)). A side with no listed room (a shaft, a stair, the outside) says nothing; a wall with none on either side goes by all
   the rooms of its storey. The area line holds the walls with a height, and says how many metres of its group wait: the two add up to the length line.
 - **One side known** (W1.364, [ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed): the rooms along one side all have one flat height, and a room on the other has none (a hall open above, a
-  garage, a cupboard, a space with no name). The wall takes that height, assumed, with a question that names its group, both sides and the height. The room with none keeps no lining. A side known only in part is not known. A door in the wall more than 10 mm taller than that
-  ceiling shows that the wall goes higher: it waits, and the door keeps its size.
+  garage, a cupboard, a space with no name). The wall takes that height, assumed, with a question that names its group, both sides and the height. The room with none keeps no lining. A side known only in part is not known.
   A space found again [without a false wall](questions.md#a-wall-that-is-none) speaks with each of its parts: one that slopes or has another height makes the wall wait.
+- **A wall is at least as high as the tallest door printed in it** (W1.380, [ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Where that is over the ceiling the wall would take, on both sides or on one, the wall
+  goes up to the door's head, assumed, and one question a storey names the tallest such door of each wall, with both heights. The door keeps its size. The rooms' linings stay at their own ceiling. Printed is the hole's height, or else the leaf's, also of a door with a question
+  on it. A hole's height we worked out (leaf and 50 mm) is no print: where only that is over the ceiling, the wall stays and the door is asked about. The wall waits only where the door is higher than the storey: from floor to floor where a sheet
+  prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
-- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall is counted, asked about, and
+- **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
   comes off no wall.
 - **No room wall area**: under a ceiling known to slope, in a stair, or where the floor above is all open. The total says more may be there.
 - **A printed height and a drop or slope seen** (W1.366, [ADR 0178](../../decisions/0178-a-printed-height-stands-against-a-drop-seen.md), proposed): the look at the rooms calls the ceiling sloping or stepped, and both blind
