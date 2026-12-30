@@ -46,7 +46,7 @@ flowchart LR
 
 | Measurement | List items | Code | 1 product | 2 any house | 3 BIM model | 4 both ways | 5 merged | Done | Missing |
 |---|---|---|---|---|---|---|---|---|---|
-| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `bim/joblist/stairs.py`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code: the joined rooms work (W1.452) is not scored yet; a stair comes off a floor only where the stairs step was run by hand, always asked about; a sloping ceiling's [cut and heights](bim-model-ceiling.md) are on `main`, not finished: no area, its mark missed, used by nothing |
+| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `bim/joblist/stairs.py`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; scored on known houses after the joined rooms work ([house by house](../results/fresh-measure.md)); a stair comes off a floor where the stairs step was run, by [the single run](run.md#the-stairs-step-w1463) or by hand, always asked about; a sloping ceiling's [cut and heights](bim-model-ceiling.md) are on `main`, not finished: no area, its mark missed, used by nothing |
 | Skirting | `PERIMETER` | `bim/joblist/lines.py`, `proto/w1232/` | no | no | yes | no | yes | no | comes from the rooms, as they do |
 | Inside walls, length | `INSIDE_WALL` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code |
 | Inside wall areas | `WALL_GROSS` `WALL_NET` `ROOM_WALLS` | `bim/joblist/lines.py`, `proto/w1332/` | no | no | yes | no | yes | no | heights are read by a prototype and put in by hand; under a slope none, as [the cut](bim-model-ceiling.md) is used by nothing |
