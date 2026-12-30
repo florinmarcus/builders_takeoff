@@ -43,7 +43,7 @@ NEVER = "never_open.txt"
 def never(folder: Path) -> list[str]:
     """The names a person wrote in this folder's list of files nobody may open."""
     said = folder / NEVER
-    return [x.strip() for x in said.read_text().splitlines() if x.strip()] if said.exists() else []
+    return [x.strip() for x in said.read_text(encoding="utf-8-sig").splitlines() if x.strip()] if said.exists() else []
 
 
 def closed(file: str) -> bool:

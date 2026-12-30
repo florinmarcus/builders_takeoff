@@ -121,10 +121,9 @@ class _Option:
 # ---- which pages ------------------------------------------------------------------------------------------------
 
 def left_out(pages: Sequence[Page]) -> set[tuple[str, int]]:
-    """The pages that print a price, and every page of a file with such a page that calls itself a quotation, in a heading of its own on any page."""
+    """The pages that print a price, and every page of a file that calls itself a quotation, in a heading of its own on any page: its amounts may stand with no pound."""
     priced = {(p.file, p.number) for p in pages if PRICE.search(" ".join(w[0] for w in p.words))}
-    files = {f for f, _ in priced}
-    quotes = {p.file for p in pages if p.file in files and any(QUOTATION.match(t) and _heading(t) for t in read_lines(p.words))}
+    quotes = {p.file for p in pages if any(QUOTATION.match(t) and _heading(t) for t in read_lines(p.words))}
     return {*priced, *((p.file, p.number) for p in pages if p.file in quotes)}
 
 

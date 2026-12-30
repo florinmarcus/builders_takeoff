@@ -1598,7 +1598,7 @@ flowchart TD
   (`opening_words.json`, `something_else`), and no word in it or above it is a window's or a door's (`ours`). A word of rooms or finishes alone is not enough: a window schedule may have both columns. The run names each such table that prints a size for a tag of ours. One with no title and no such heading ("Ref, Finish, Size") cannot be told from a window schedule, and is taken.
 - **A page that prints no size and a doubt for a tag of ours** ("Q-01: to be confirmed", or "existing") is no schedule sheet, and is not lost: it is listed apart (`doubted`), the run names it, and what it says goes with that tag's size.
 - **A sheet is a page.** The same page again inside a joined set, with the same sizes, doubts and status words for the same tags, is one sheet.
-- **A price** is an amount of money (`opening_words.json`, `price`). Its page is left out, and so is its whole file when any page of it calls itself a quotation in a heading of its own (`quotation`: a short line that starts with the word, or with one word before it). A note does not: "refer to the supplier's quote" stands on architects' schedules. The run says how many pages were left out, why, and names each; never the amount.
+- **A price** is a pound sign or "GBP" anywhere on the page, in a heading too (`opening_words.json`, `price`). Its page is left out, and so is every page of a file that calls itself a quotation in a heading of its own (`quotation`: a short line that starts with the word, or with one word before it). A note does not: "refer to the supplier's quote" stands on architects' schedules. The run says how many pages were left out, why, and names each; never the amount.
 - **A file nobody may open** stands by name in `never_open.txt` in its own folder. It is skipped before it is opened, by the finder and by the two steps that read its list, and the run names it. A name there with no such file is said too.
 - **The drawing picks between two sizes** (`pick`). The printed width must be within 15% of the opening as drawn (`OFF`, the limit [a single size](#outside-openings) is held against).
 - **One rule over all:** any doubt on any sheet that prints the tag goes with the size, whether that sheet's size is used or not, and names its sheet: [when a printed size is unsure](#when-a-printed-size-is-unsure). A sheet that prints no size and no doubt says nothing; its status words ("existing") still count. Where no size is held, a doubt has nothing to go with: the question on the sizes stands alone.
@@ -1612,7 +1612,8 @@ flowchart TD
   | one sheet the width, another the height | fits | held, both together |
   | two or more sizes | fits one | held; the source says which sheet, and names every other size with its sheet |
   | the same, and any of those sheets has a doubt | fits one | held, asked |
-  | two or more sizes | fits two or more, none, or not known | asked: every size with its sheet, never the nearest |
+  | two or more sizes | fits two or more, and the titles say inside and outside doors | held; the source says "by its title" |
+  | two or more sizes | fits two or more with no such titles, none, or not known | asked: every size with its sheet, never the nearest |
   | the tag twice on one sheet, with two sizes | any | asked, whatever the other sheets print |
   | no size on any sheet | any | asked |
 

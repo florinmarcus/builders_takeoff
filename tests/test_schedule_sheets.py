@@ -142,6 +142,16 @@ def test_a_page_that_prints_a_price_is_named_and_left_out_and_the_amount_is_not_
     assert not got.sheets and got.priced == ("a.pdf, page 1",) and "1 page left out" in " ".join(got.said()) and "123" not in " ".join(got.said())
 
 
+def test_a_quotation_with_no_pound_beside_an_amount_gives_no_size():
+    got = find([page(says="Quotation"), page([[*HEAD, "Price"], [*ONE[1], "450.00"]], number=2), page(ONE, "b.pdf")], {"Q01"})
+    assert names(got) == ["b.pdf, page 1"] and got.priced == ("a.pdf, page 1", "a.pdf, page 2")
+
+
+@pytest.mark.parametrize("head", ["Price (£)", "Total GBP"])
+def test_a_pound_in_a_heading_is_a_price(head):
+    assert not find([page([[*HEAD, head], [*ONE[1], "450.00"]])], {"Q01"}).sheets
+
+
 def test_no_page_of_a_quotation_gives_a_size():
     got = find([page(says="Quotation\nTotal £123.45"), page(ONE, number=2), page(ONE, "b.pdf")], {"Q01"})
     assert names(got) == ["b.pdf, page 1"] and got.priced == ("a.pdf, page 1", "a.pdf, page 2")
@@ -363,7 +373,7 @@ def test_the_step_finds_the_schedule_on_the_other_sheet_and_openings_takes_it(tm
     again.parent.mkdir()
     again.write_text("no pdf either")
     for folder in (tmp_path, again.parent):
-        (folder / "never_open.txt").write_text("shut.pdf\nmoved.pdf\n")
+        (folder / "never_open.txt").write_text("\ufeffshut.pdf\nmoved.pdf\n", encoding="utf-8")
     cfg = tmp_path / "floor.json"
     cfg.write_text(json.dumps({"plan": plan, "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
     run = subprocess.run([sys.executable, str(Path(__file__).parents[1] / "proto/w1232/schedules.py"), str(tmp_path / "found.json"), "--floors", str(cfg), "--files", plan, other, priced, blank, shut, str(again)],

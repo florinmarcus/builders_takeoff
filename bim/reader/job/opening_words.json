@@ -5,7 +5,7 @@
  "label": "(?:(?:window|door|opening)s? )?(?:reference|ref|mark|tag|no|number|id)s?",
  "wide": ["wide", "width", "w"],
  "high": ["high", "height", "h"],
- "price": ["£\\s*\\d", "\\bGBP\\s*\\d", "\\d\\s*GBP\\b"],
+ "price": ["£", "\\bGBP", "\\dGBP\\b"],
  "quotation": ["(?:(?!to\\s)\\S+\\s+)?(?:quotation|quote)\\b(?!\\s+(?:from|by)\\b)"],
  "inside": ["internal", "inside", "interior"],
  "outside": ["external", "outside", "exterior"],
