@@ -242,7 +242,7 @@ def test_the_printed_area_is_laid_beside_the_room_found_again(area, basis, asked
     a["rooms"]["R2"] |= {"printed_m2": area, "outline_basis": "assumed"}
     a["questions"] = asked(f"R2 is 16.50 m2 between its walls and {area:.2f} m2 printed: a wall that is none, or in the wrong place?", "R2")
     x = get(run(read(a), said=NO).lines, G, FLOORS, "Landing")
-    assert (x.quantity, x.basis, any("30.00 m2 between its walls and 40.00" in q for q in x.questions)) == (area, basis, asked_) and not any("16.50" in q for q in x.questions)
+    assert (x.quantity, x.basis, any("30.00 m2 between its walls and 40.00" in q for q in x.questions)) == (30.0, basis, asked_) and not any("16.50" in q for q in x.questions)
 
 
 def test_a_room_that_rests_on_a_line_code_drew_still_does():
