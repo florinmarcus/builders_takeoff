@@ -1,0 +1,77 @@
+{
+  "tree": "a2ef476211019c5f78d0efd7f57c0922373da43c",
+  "head": "a2c264a6067c273a4b8d0fd05c57bcc07cabc31a",
+  "base": "2c4167a6db7d8e96aee57379104ec686f1d93613",
+  "branch": "claude/gates-w1.449",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T09:31:44Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.449.md",
+    "requirements/briefs/W1.448.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_gates.py",
+      "problem": "`ODD` holds a double quote and a tab. Windows does not allow either in a file name, so `write_text` and `change` raise OSError there. `test_a_name_git_quotes_is_still_checked` here, and `test_names_git_quotes_are_still_in_sync` in tests/test_sync.py (which imports `ODD`), would fail on Windows. The repo supports pushes from Windows (P117), so the full test run, and the gate suite on a gate-file push, would be red there. CI runs only on Ubuntu and will not show it.",
+      "fix": "Make `ODD` a name that is legal on Windows and that git still quotes, for example `\"plan \\u2013 caf\\u00e9\"`, since non-ASCII alone triggers the quoting. If the quote and tab cases are wanted too, run them as a separate case marked `skipif(os.name == \"nt\")`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_sync.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_gates.py",
+          "problem": "`ODD` holds a double quote and a tab. Windows does not allow either in a file name, so `write_text` and `change` raise OSError there. `test_a_name_git_quotes_is_still_checked` here, and `test_names_git_quotes_are_still_in_sync` in tests/test_sync.py (which imports `ODD`), would fail on Windows. The repo supports pushes from Windows (P117), so the full test run, and the gate suite on a gate-file push, would be red there. CI runs only on Ubuntu and will not show it.",
+          "fix": "Make `ODD` a name that is legal on Windows and that git still quotes, for example `\"plan \\u2013 caf\\u00e9\"`, since non-ASCII alone triggers the quoting. If the quote and tab cases are wanted too, run them as a separate case marked `skipif(os.name == \"nt\")`."
+        }
+      ],
+      "seconds": 60.1,
+      "tokens": {
+        "input": 283713,
+        "output": 8313
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0210-unfinished-work-goes-up-on-a-saved-branch.md",
+        "requirements/briefs/W1.448.md",
+        "requirements/briefs/W1.449.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.7,
+      "tokens": {
+        "input": 516918,
+        "output": 4462
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 94.0,
+  "tokens": {
+    "input": 800631,
+    "output": 12775
+  }
+}
