@@ -234,6 +234,15 @@ def test_a_drawn_stair_does_not_answer_for_a_void_whose_word_or_middle_is_on_it(
     assert floor(held).quantity == pytest.approx(27.3) and {"stair_off", kind} <= {q.kind for q in floor(held).doubts}
 
 
+def test_a_small_stair_that_the_standard_leaves_in_is_not_said_to_be_off():
+    """W1.452: 0.9 m2, clear of every side: the line leaves it in, and its question said it was off."""
+    held = house((Seen(box(2.0, 2.0, 0.9, 1.0), True, True),))
+    x, = (x for x in listed(held) if (x.storey, x.item, x.what) == (F, li.FLOOR, "Landing"))
+    q, = (q for q in x.doubts if q.kind == "stair_off")
+    assert x.quantity == pytest.approx(30.0) and "0.90 m2, left in" in x.how
+    assert "but for a small one that its line says is left in" in q.text and "off" not in causes.short(q)
+
+
 def test_a_refused_opening_leaves_no_question_that_says_it_is_off():
     held = house((Seen(box(-1.0, 0, 1.9, 3.0), True, True),))
     assert not any("aken off this floor" in x.cause for x in held.model.questions.values())
@@ -249,7 +258,7 @@ def test_a_stair_that_ran_into_the_landing_when_a_wall_was_taken_out_is_asked_ab
 
 def test_the_draft_says_the_opening_on_its_line_and_that_it_is_assumed():
     q = next(x for x in house((STRAIGHT,)).doubts if x.kind == "stair_off")
-    assert causes.short(q) == "2.70 m2 is taken off for stairs, as assumed"
+    assert causes.short(q) == "2.70 m2 is taken as stair, assumed"
 
 
 def test_two_runs_and_their_landing_in_one_outline_come_off_as_one_and_found_apart_they_leave_the_landing():

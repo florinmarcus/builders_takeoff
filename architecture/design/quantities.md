@@ -280,7 +280,7 @@ flowchart TD
 | under 0.05 m2 in a room | nothing | 0 | - | - |
 | in a space of its own, a tenth or less over the line into a hall | nothing off the hall | 0 | - | - |
 
-Small holes stay in by [the standard](measuring.md#holes), as any other. The skirting beside the stair is asked about, as beside any hole.
+Small holes stay in by [the standard](measuring.md#holes), as any other: the line says "left in", and the question says that such a one is not off (W1.452). The skirting beside the stair is asked about, as beside any hole.
 
 <a id="wall-areas"></a>
 
