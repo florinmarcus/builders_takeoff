@@ -289,16 +289,18 @@ flowchart LR
     w -- "no such line" --> x["refused: names<br/>the open pieces"]
     w -- "other, what it is" --> ok["goes through"]
     w -- "measuring, W1.2" --> b{"has a brief, and<br/>a place is free?"}
-    p["git push"] --> f{"changes bim/ or proto/,<br/>against main?"}
+    p["git push"] --> sv{"claude/saved-*?"} -- "yes: it goes up,<br/>and holds a place" --> ok
+    sv -- no --> f{"changes bim/ or proto/,<br/>against main?"}
     f -- no --> ok
-    f -- yes --> o{"its branch is open already,<br/>or a place is free?"}
+    f -- yes --> o{"its item is open already,<br/>or a place is free?"}
     b -- no --> x
     b -- yes --> ok
     o -- no --> x
     o -- yes --> ok
 ```
 
-- **Open** (`open_work`): a `claude/*` branch on GitHub that changes `bim/` or `proto/` and is not on `main`. `claude/saved-*` counts: parking frees nothing. Read afresh each time; GitHub out of reach blocks.
+- **Open** (`open_work`): a `claude/*` branch on GitHub that changes `bim/` or `proto/` and is not on `main`. `claude/saved-*` counts: parking frees nothing. Branches with the same item ID are one piece (`pieces`).
+- **Saving is never refused** (ADR 0210): unfinished work goes up on `claude/saved-*` with all places taken, and then holds a place itself. Read afresh each time; GitHub out of reach blocks.
 - **A place comes free** when the branch is merged, or Florin deletes it. A gate refuses a session that tries to delete one.
 - **Old branches**: those last touched before 30 Dec 2026, 14:00 UTC, are not counted until someone picks one up again.
 - **Starting** (`session_problem`; any `create_session`): the line is read from the first message. The push does not trust it: it looks at the files.

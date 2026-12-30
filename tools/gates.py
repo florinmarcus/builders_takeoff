@@ -1564,12 +1564,18 @@ def too_many(what: str, taken: list[str]) -> str | None:
             f"(architecture/design/gates.md, Open measuring work)")
 
 
+def pieces(work: list[str]) -> list[str]:
+    """The pieces these branches are: one for each item, so a branch and its saved copy are one."""
+    return list(dict.fromkeys(item_id(b) or b for b in work))
+
+
 def push_slot_problem(branch: str) -> str | None:
-    """A branch that changes the measuring code needs a place. One that has its place already goes on to its end."""
-    if not measuring_change("HEAD"):
+    """A branch that changes the measuring code needs a place. One that has its place already goes on to its end. A save
+    is never refused, or work would be lost (ADR 0210): it goes up and holds a place."""
+    if is_saved_branch(branch) or not measuring_change("HEAD"):
         return None
-    work = open_work()
-    return None if branch in work else too_many(f"push of {branch}", work)
+    have = pieces(open_work())
+    return None if (item_id(branch) or branch) in have else too_many(f"push of {branch}", have)
 
 
 def started_items(work: list[str]) -> list[str]:
@@ -1601,7 +1607,7 @@ def session_problem(prompt: object) -> str | None:
     started = started_items(work)
     if item in started or item in map(item_id, work):
         return None                                     # another session on a piece that has its place
-    if (r := too_many(f"start a session for {item}", work + started)):
+    if (r := too_many(f"start a session for {item}", pieces(work) + started)):
         return r
     with open(git_dir() / STARTED_LOG, "a", encoding="utf-8") as f:
         f.write(json.dumps({"item": item, "at": int(time.time())}) + "\n")

@@ -74,9 +74,20 @@ def test_merged_or_dropped_frees_the_place(repo):
 
 def test_a_fifth_branch_is_refused_whatever_its_name(repo):
     full(repo)
-    for name in ("claude/bim-w1.5", "claude/saved-w1.5", "claude/screen-w1.5"):
+    for name in ("claude/bim-w1.5", "claude/screen-w1.5"):
         branch(repo, name, up=False)
         assert "limit is 4" in gates.push_gate(gates.Call("git:push", []), time.monotonic())[0]
+
+
+def test_unfinished_work_can_always_be_saved_and_holds_its_place(repo):
+    full(repo)
+    for name in ("claude/saved-w1.4", "claude/saved-w1.5"):
+        branch(repo, name, up=False)
+        assert gates.push_slot_problem(name) is None
+        g(repo, "push", "-q", "origin", f"HEAD:refs/heads/{name}")
+    assert gates.pieces(gates.open_work()) == ["W1.1", "W1.2", "W1.3", "W1.4", "W1.5"]     # W1.4 and its saved copy are one
+    branch(repo, "claude/bim-w1.6", up=False)
+    assert "limit is 4" in gates.push_slot_problem("claude/bim-w1.6")
 
 
 def test_an_open_piece_and_other_work_always_go_on(repo):

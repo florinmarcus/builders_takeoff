@@ -15,7 +15,7 @@ flowchart LR
 
 ## Decision
 
-1. At most four unmerged branches that change `bim/` or `proto/`. Saved branches count. Only a merge, or Florin deleting one, frees a place.
+1. At most four unmerged branches that change `bim/` or `proto/`. Saved branches count, and a branch with its saved copy (the same item) is one piece. Saving itself is never refused, so no work is lost. Only a merge, or Florin deleting one, frees a place.
 2. It is checked twice: when a session is opened, by the line `Work: measuring, <item>` or `Work: other, <what>` in its first message; and at every push, by the files it changes, whatever that line said.
 3. All other work is free: the screen, pages, reviews, look-ups.
 4. The branches from before this rule are not counted until one is picked up again.
