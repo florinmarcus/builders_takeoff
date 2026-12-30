@@ -1,0 +1,114 @@
+{
+  "tree": "6070a0fca4579dce24852238cb40ffd722e0f393",
+  "head": "3b2bb6fb9fb7f8f098f33cb35bb0da9dc2167f42",
+  "base": "9e381fd0eb207d125eba263e3f5f6e72a491c003",
+  "branch": "claude/bim-w1.363",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T00:33:37Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.363.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "problem": "`_seen` turns every ASSUMED total into BY_EYE, not only one that is assumed because the height came from a ceiling. The area total's basis also carries the walls' own basis, through length, faces and thickness. One case is an outside wall taken to run on through an opening (W1.356, `Basis.ASSUMED` in `held._storey`) because of a `door` or `way` cause. Those doubt kinds do not list `OUTSIDE_GROSS`, so no doubt puts the line back to assumed. The gross area then says 'read by eye' and has no question, although its length is assumed.",
+      "fix": "Lower ASSUMED to BY_EYE only when the height is the sole assumed input. Keep the line ASSUMED if any covered wall's own length, faces or thickness is assumed, and make sure that wall's question still reaches the area lines, for example by adding `OUTSIDE_GROSS` to what those doubts change. Add a test with an outside wall taken through an opening, on a closed ring, asserting that the gross and net area lines stay assumed and carry the question, including after `outside_top` is answered 'so'."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "problem": "The outside-wall height rule does not match the code. The flowchart takes the highest ceiling of \"the rooms beside the wall\", and says a wall with none waits. `held._outside_heights` does something else for a wall with no listed room beside it: it takes the highest flat ceiling of any room on the storey (`... if i in sides] or [x for _, x in rooms]`). So such a wall gets an area where the doc says it waits. The stated reason, \"a wall goes at least that far up\", does not cover that case. ADR 0163 point 1 leaves it out too.",
+      "fix": "Add the fallback to the flowchart and text (\"no listed room beside the wall: the highest of the storey's rooms, assumed\"), and to point 1 of the new ADR 0163. If the fallback is not intended, remove it in `held._outside_heights` so that the wall waits."
+    },
+    {
+      "file": "decisions/0163-how-high-an-outside-wall-is-taken.md",
+      "problem": "It lifts ADR 0131 point 3 (floor levels stay on trial for F-007 only) by quoting Florin as saying only that \"heights read by eye may be used on any house\". ADR 0131 records that same permission and says it does not cover levels, because Florin was asked about heights. The step \"so levels may be used too\" is an inference. Yet quantities.md says floor levels are \"allowed by Florin on any house\", and heights.md and parking row P670 rely on it.",
+      "fix": "If Florin said this about levels, record the question asked, Florin's answer and the date in ADR 0163. If not, ask Florin. Until Florin answers, do not say in ADR 0163, quantities.md, heights.md or P670 that Florin allowed levels; mark their use on other houses as the manager's decision, waiting for Florin."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/quantities.py",
+        "bim/draft/causes.py",
+        "bim/draft/sections.py",
+        "bim/draft/takeoff.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/by_eye.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/places.py",
+        "bim/joblist/questions.py",
+        "tests/test_draft.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_joblist_outside.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "problem": "`_seen` turns every ASSUMED total into BY_EYE, not only one that is assumed because the height came from a ceiling. The area total's basis also carries the walls' own basis, through length, faces and thickness. One case is an outside wall taken to run on through an opening (W1.356, `Basis.ASSUMED` in `held._storey`) because of a `door` or `way` cause. Those doubt kinds do not list `OUTSIDE_GROSS`, so no doubt puts the line back to assumed. The gross area then says 'read by eye' and has no question, although its length is assumed.",
+          "fix": "Lower ASSUMED to BY_EYE only when the height is the sole assumed input. Keep the line ASSUMED if any covered wall's own length, faces or thickness is assumed, and make sure that wall's question still reaches the area lines, for example by adding `OUTSIDE_GROSS` to what those doubts change. Add a test with an outside wall taken through an opening, on a closed ring, asserting that the gross and net area lines stay assumed and carry the question, including after `outside_top` is answered 'so'."
+        }
+      ],
+      "seconds": 48.2,
+      "tokens": {
+        "input": 127207,
+        "output": 6435
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/draft.md",
+        "architecture/design/heights.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "decisions/0163-how-high-an-outside-wall-is-taken.md",
+        "proto/w1272/house.py",
+        "requirements/briefs/W1.363.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "problem": "The outside-wall height rule does not match the code. The flowchart takes the highest ceiling of \"the rooms beside the wall\", and says a wall with none waits. `held._outside_heights` does something else for a wall with no listed room beside it: it takes the highest flat ceiling of any room on the storey (`... if i in sides] or [x for _, x in rooms]`). So such a wall gets an area where the doc says it waits. The stated reason, \"a wall goes at least that far up\", does not cover that case. ADR 0163 point 1 leaves it out too.",
+          "fix": "Add the fallback to the flowchart and text (\"no listed room beside the wall: the highest of the storey's rooms, assumed\"), and to point 1 of the new ADR 0163. If the fallback is not intended, remove it in `held._outside_heights` so that the wall waits."
+        },
+        {
+          "file": "decisions/0163-how-high-an-outside-wall-is-taken.md",
+          "problem": "It lifts ADR 0131 point 3 (floor levels stay on trial for F-007 only) by quoting Florin as saying only that \"heights read by eye may be used on any house\". ADR 0131 records that same permission and says it does not cover levels, because Florin was asked about heights. The step \"so levels may be used too\" is an inference. Yet quantities.md says floor levels are \"allowed by Florin on any house\", and heights.md and parking row P670 rely on it.",
+          "fix": "If Florin said this about levels, record the question asked, Florin's answer and the date in ADR 0163. If not, ask Florin. Until Florin answers, do not say in ADR 0163, quantities.md, heights.md or P670 that Florin allowed levels; mark their use on other houses as the manager's decision, waiting for Florin."
+        }
+      ],
+      "seconds": 50.6,
+      "tokens": {
+        "input": 268574,
+        "output": 7345
+      },
+      "turns": 22
+    }
+  ],
+  "seconds": 98.9,
+  "tokens": {
+    "input": 395781,
+    "output": 13780
+  }
+}

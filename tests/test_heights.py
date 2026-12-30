@@ -610,6 +610,168 @@ def test_the_run_settles_no_answer_that_was_refused(tmp_path):
     assert not (tmp_path / "heights.json").exists()
 
 
+LEVEL_LESS_LEVEL = "ceiling level less floor level"
+
+
+def from_levels(words, beside=(), rest="", less="S1.L1"):
+    """Both looks work the kitchen's height out from this level, 2.4 m up, less the floor's. It stands in the kitchen, so only its words can make it doubtful."""
+    numbers = {**NUMBERS, "S1.L9": replace(num("S1.L9", 2.4, words, beside), room="Kitchen")}
+    said = both({"K1": pick("S1.L9", less, says=LEVEL_LESS_LEVEL)}, {"RM1": ("flat", "K1"), "RM2": ("none", "")}, rest=rest)
+    return settle("Ground floor", ROOMS, said, numbers)
+
+
+@pytest.mark.parametrize("words", [
+    "Ceiling level 2.400", "FCL 2.400", "Ground floor ceiling 2.400", "Soffit 2.400", "SOFFIT LEVEL +2.400", "U/S of first floor 2.400", "u/s first floor +2.400", "2.400 underside of the floor above", "UNDERSIDE OF ROOF 2.400",
+    "U.S. of roof 2.400", "under side of flat roof 2.400", "2.400 u/s floor over", "u/s ceiling 2.400", "first floor soffit 2.400", "soffit of first floor 2.400", "U/S of roof at 2.400m AOD", "u/s next floor level 2.400"])
+def test_a_level_its_words_call_a_ceiling_a_soffit_or_an_underside_is_the_top_of_a_room(words):
+    got = from_levels(words)
+    assert [h.metres for h in got.heights] == [2.4] and got.assumed == got.asked == []
+
+
+def test_a_storeys_height_from_a_level_needs_the_ceilings_word_too():
+    """The rest of the storey: the level names this storey, so only the ceiling's word is wanting."""
+    for words, metres in (("Ground +2.400", None), ("Ground ceiling +2.400", 2.4)):
+        got = from_levels(words, rest="K1").rest
+        assert (got and got.metres) == metres
+
+
+@pytest.mark.parametrize("words, beside", [
+    ("+2.400", ()), ("Level 2.400", ()), ("2.400 AOD", ()), ("top of upstand 2.400", ()), ("toe 2.400", ()), ("Copings 2.400", ()), ("Zorb 2.400", ()), ("u/s of rooflight 2.400", ()), ("U/S roof light 2.400", ()),
+    ("u/s of duct 2.400", ()), ("U/S of roof upstand 2.400", ()), ("u/s of floor duct 2.400", ()), ("underside of roof fascia 2.400", ()), ("duct soffit 2.400", ()), ("ceiling void 2.400", ()), ("Soffit FFL 2.400", ()), ("soffit of upstand 2.400", ()), ("soffit vent 2.400", ()), ("u/s roof-fascia 2.400", ()),
+    ("+2.400", ("u/s of roof upstand",)), ("+2.400", ("top of upstand", "Ceiling")), ("+2.400", ("Ceiling", "top of upstand")), ("Level 2.400", ("Soffit", "toe")), ("top of upstand 2.400", ("Ceiling",)), ("T.O.W. +2.400", ("Ceiling",)), ("T/W 2.400", ("Ceiling",)), ("T 2.400", ("Ceiling",)), ("+2.400", ("FCL 2.450",)), ("+2.400", ("upstand",)), ("+2.400", ("ceiling 2.450, floor 0.000",))])
+def test_a_level_no_word_calls_a_ceiling_is_assumed_and_asked_with_both_levels_as_printed(words, beside):
+    got = from_levels(words, beside, rest="K1")
+    assert got.heights == [] and got.rest is None and [(h.rooms, h.metres, h.basis) for h in got.assumed] == [(("RM1",), 2.4, Basis.ASSUMED)]
+    asked = hand_on([(got, ROOMS, 50)])["questions"]
+    assert len(asked) == 1 and all(w in asked[0]["text"] for w in (repr(words), "'FFL 0.000'", "Kitchen", "2.400 m", "assumed", "ceiling"))
+
+
+@pytest.mark.parametrize("words", ["+2.400", "Level +2.400", "2.400m AOD", "2.400m A.O.D.", "LVL. +2.400", "at 2.400 m"])
+def test_a_ceiling_word_beside_a_level_that_names_nothing_is_its_own(words):
+    assert [h.metres for h in from_levels(words, ("FCL",)).heights] == [2.4]
+
+
+@pytest.mark.parametrize("words", ["FFL 2.400", "First floor 2.400", "u/s of floor joists 2.400", "soffit of slab 2.400", "eaves soffit 2.400", "u/s first floor beams 2.400", "toe of floor 2.400"])
+def test_a_floors_level_or_another_things_is_refused_whatever_underside_it_names(words):
+    got = from_levels(words)
+    assert not got.heights and not got.assumed and "cannot be it" in got.asked[0].says
+
+
+def less_a_lining(words, beside=()):
+    """The same sum with a printed layer taken off: the upper level is what the lining hangs from."""
+    numbers = {**NUMBERS, "S1.L9": replace(num("S1.L9", 2.4, words, beside), room="Kitchen")}
+    said = both({"K1": pick("S1.L9", "S1.L1", "S1.N3", says=LESS_BOARD)}, {"RM1": ("flat", "K1"), "RM2": ("none", "")})
+    return settle("Ground floor", ROOMS, said, numbers)
+
+
+@pytest.mark.parametrize("words, beside", [
+    ("SSL 2.400", ()), ("FFL 2.400", ()), ("First floor 2.400", ()), ("Finished first floor level 2.400", ()), ("top of concrete slab 2.400", ()), ("T.O.S. +2.400", ()), ("u/s of joists 2.400", ()), ("underside of roof 2.400", ()), ("U/S rafters 2.400", ()),
+    ("Soffit of slab 2.400", ()), ("FCL 2.400", ()), ("+2.400", ("SSL",)), ("+2.400", ("toe 2.650", "level", "SSL")), ("Level 2.400", ("First floor",))])
+def test_a_level_less_its_layers_is_sure_where_words_say_what_the_layers_come_off(words, beside):
+    got = less_a_lining(words, beside)
+    assert [h.metres for h in got.heights] == [2.385] and got.asked == []
+
+
+@pytest.mark.parametrize("words, beside", [
+    ("+2.400", ()), ("toe 2.400", ()), ("top of upstand 2.400", ()), ("T.O.W. 2.400", ()), ("toe of floor 2.400", ()), ("slab upstand 2.400", ()), ("top of upstand 2.400", ("SSL",)), ("+2.400", ("SSL 2.650",)), ("+2.400", ("toe",)), ("+2.400", ("toe", "SSL")), ("+2.400", ("SSL", "toe")), ("eaves 2.400", ()), ("top 2.400", ())])
+def test_a_level_less_its_layers_is_asked_about_where_no_word_says_what_they_come_off(words, beside):
+    got = less_a_lining(words, beside)
+    assert got.heights == [] and [(h.metres, h.basis) for h in got.assumed] == [(2.385, Basis.ASSUMED)]
+    assert all(w in got.asked[0].says for w in (repr(words), "'FFL 0.000'", "assumed", "layers"))
+
+
+def test_one_look_from_a_level_with_no_ceiling_word_is_enough_to_ask():
+    numbers = {**NUMBERS, "S1.L9": num("S1.L9", 2.45, "+2.450", ("Ground",))}
+    looks = [look({"K1": k}, {"RM1": ("flat", "K1"), "RM2": ("none", "")}) for k in (pick("S1.V1"), pick("S1.L9", "S1.L1", says=LEVEL_LESS_LEVEL))]
+    for pair in (looks, looks[::-1]):
+        got = settle("Ground floor", ROOMS, pair, numbers)
+        assert not got.heights and len(got.assumed) == 1 and "'+2.450'" in got.asked[0].says
+
+
+# ---- one storey's floor level on two sheets ----
+
+def two_storeys(upper, lower="S1.L2", names=("Ground floor", "First floor"), less="S1.L1", level=None):
+    """Ground: its floor S1.L1, floor to floor up to `lower`. First: its floor `upper`."""
+    numbers = {**NUMBERS, "S1.L10": num("S1.L10", 0.02, "FFL 0.020"), **{x.id: x for x in (num("S2.L2", 2.725, "FFL 2.725"), num("S2.L3", 2.726, "FFL 2.726"), num("S2.L4", 2.89, "FFL 2.890"), num("S2.L5", 5.6, "FFL 5.600"), num("S1.L6", 2.89, "FFL 2.890"))}}
+    none = {r.id: ("none", "") for r in ROOMS}
+    done = [(settle(name, ROOMS, both({}, none, floor=floor, up=up), numbers), ROOMS, 50)
+            for name, floor, up in zip(names, ("S1.L1", upper), ({"id": lower, "less": [less]}, None), strict=True)]
+    return hand_on(done)
+
+
+def test_two_sheets_that_print_two_levels_for_one_storey_are_one_question_and_no_level():
+    got = two_storeys("S2.L4")
+    assert len(got["questions"]) == 1 and got["questions"][0]["cause"] == "sheets disagree"
+    text_ = got["questions"][0]["text"]
+    assert all(w in text_ for w in ("floor level", "First floor", "2.700 m", "2.890 m", "'FFL 2.700'", "'FFL 2.890'", "sheet S1", "sheet S2")) and "Ground floor" not in text_
+    ground, first = (s["levels"] for s in got["storeys"])
+    assert ground["floor_level"]["number"] == 0.0 and ground["floor_to_floor"] is None and first["floor_level"] is None
+
+
+@pytest.mark.parametrize("upper, asks", [("S2.L2", 0), ("S2.L3", 1), ("S1.L2", 0), ("S1.L6", 0)])
+def test_levels_within_25_mm_or_on_one_sheet_are_no_question(upper, asks):
+    got = two_storeys(upper)
+    assert len(got["questions"]) == asks and (got["storeys"][1]["levels"]["floor_level"] is None) == bool(asks)
+
+
+@pytest.mark.parametrize("names, asks", [(("Ground floor", "Second floor"), 0), (("First floor", "Second floor"), 1), (("Block A", "Block B"), 0), (("Lower ground floor", "Ground floor"), 1), (("GF", "FF"), 1)])
+def test_the_storey_below_is_known_by_its_name(names, asks):
+    assert len(two_storeys("S2.L4", names=names)["questions"]) == asks
+
+
+def test_the_storeys_own_two_places_are_compared_too():
+    """Its floor is on one sheet, and the lower end of its floor to floor on another."""
+    numbers = {**NUMBERS, "S2.L8": num("S2.L8", 0.19, "FFL 0.190"), "S2.L9": num("S2.L9", 2.9, "FFL 2.900")}
+    got = settle("Block A", ROOMS, both({}, {r.id: ("none", "") for r in ROOMS}, floor="S1.L1", up={"id": "S2.L9", "less": ["S2.L8"]}), numbers)
+    out = hand_on([(got, ROOMS, 50)])
+    assert [q["cause"] for q in out["questions"]] == ["sheets disagree"] and out["storeys"][0]["levels"] == {"floor_level": None, "floor_to_floor": None}
+
+
+@pytest.mark.parametrize("ends_on", [2.75, 2.7, 2.89])
+def test_where_a_storeys_level_clashes_no_floor_to_floor_ends_on_any_of_its_levels(ends_on):
+    """Three sheets: the storey below ends on a third one's level, the same as one of the two or between them."""
+    none = {r.id: ("none", "") for r in ROOMS}
+    numbers = {x.id: x for x in (num("S1.L1", 0.0, "FFL 0.000"), num("S1.L2", ends_on, "FFL up"), num("S2.L1", 2.7, "FFL 2.700"), num("S3.L1", 2.89, "FFL 2.890"), num("S3.L2", 5.6, "FFL 5.600"))}
+    low = settle("Ground floor", ROOMS, both({}, none, floor="S1.L1", up=pick("S1.L2", "S1.L1")), numbers)
+    high = settle("First floor", ROOMS, both({}, none, floor="S2.L1", up=pick("S3.L2", "S3.L1")), numbers)
+    out = hand_on([(low, ROOMS, 50), (high, ROOMS, 50)])
+    assert len(out["questions"]) == 1 and [s["levels"]["floor_to_floor"] for s in out["storeys"]] == [None, None]
+    assert out["storeys"][0]["levels"]["floor_level"]["number"] == 0.0 and out["storeys"][1]["levels"]["floor_level"] is None
+
+
+def two_looks_at_a_floor(second_up):
+    """The first floor's two looks take its floor from two sheets, 0.19 m apart. Its floor to floor: the first look says 2.7 m, the second as given."""
+    none = {r.id: ("none", "") for r in ROOMS}
+    numbers = {**NUMBERS, "S2.L4": num("S2.L4", 2.89, "FFL 2.890")}
+    looks = look({}, none, floor="S1.L2", up=pick("S1.V2")), look({}, none, floor="S2.L4", up=second_up)
+    return hand_on([(settle("First floor", ROOMS, looks, numbers), ROOMS, 50)])
+
+
+def test_a_level_two_sheets_print_is_asked_once_not_also_as_not_sure():
+    assert [q["cause"] for q in two_looks_at_a_floor(pick("S1.V2"))["questions"]] == ["sheets disagree"]
+    assert [q["cause"] for q in two_looks_at_a_floor(None)["questions"]] == ["not sure", "sheets disagree"]      # its floor to floor is in doubt too: another thing
+
+
+def test_what_was_settled_is_written_as_it_is_handed_on():
+    got = two_storeys("S2.L4")
+    assert [s["floor_to_floor"] for s in got["settled"]] == [None, None] and got["settled"][1]["floor"] is None
+    assert [q["cause"] for q in got["settled"][1]["asked"]] == ["sheets disagree"]
+
+
+def test_a_floor_to_floor_of_one_printed_number_needs_no_empty_list():
+    got = settle("Ground floor", ROOMS, both({}, {r.id: ("none", "") for r in ROOMS}, floor="S1.L1", up={"id": "S1.V2"}), NUMBERS)
+    assert got.floor_to_floor.metres == 2.7 and got.above_picks == () and [x.id for x in got.floor_picks] == ["S1.L1"]
+
+
+def test_a_clash_of_levels_and_one_of_heights_share_one_question():
+    ks, none = {"K1": pick("S1.V1"), "K2": pick("S2.T2")}, {"RM2": ("none", "")}
+    numbers = {**NUMBERS, "S2.L4": num("S2.L4", 2.89, "FFL 2.890")}
+    low = settle("Ground floor", ROOMS, both(ks, {"RM1": ("flat", "K1", "K2"), **none}, floor="S1.L1", up={"id": "S1.L2", "less": ["S1.L1"]}), numbers)
+    high = settle("First floor", ROOMS, both({}, {"RM1": ("none", ""), **none}, floor="S2.L4"), numbers)
+    [q] = hand_on([(low, ROOMS, 50), (high, ROOMS, 50)])["questions"]
+    assert all(w in q["text"] for w in ("Kitchen", "2.550", "First floor", "2.890")) and q["rooms"] == [["Ground floor", "Kitchen"], ["First floor"]]
+
+
 # ---- 6. handed on ----
 
 def handed(a, b, rooms=ROOMS, scale=50):
@@ -624,7 +786,7 @@ def test_the_items_are_the_shape_the_list_takes():
     items = got["storeys"][0]["by_eye"]
     assert [_eye(x).rooms for x in items] == [("Kitchen",)]                  # not the whole storey: the hall slopes
     h = _eye(items[0])
-    assert isinstance(h, eye.Height) and h.number == 2.45 and h.source.drawing == "sheet S1" and h.source.page == 1 and not h.of_walls
+    assert isinstance(h, eye.Height) and h.number == 2.45 and h.source.drawing == "sheet S1" and h.source.page == 1 and not h.of_walls and h.printed == ("Kitchen",)
     assert got["storeys"][0]["ceilings"][0]["rooms"] == ["Hall"] and got["storeys"][0]["levels"]["floor_level"]["number"] == 0.0
 
 
@@ -632,6 +794,22 @@ def test_a_whole_storey_is_one_item_with_a_rooms_own_beside_it():
     k = {"K1": pick("S1.V1"), "K2": pick("S2.T2")}
     items = handed(*both(k, {"RM1": ("flat", "K1"), "RM2": ("flat", "K2")}, rest="K1"))["storeys"][0]["by_eye"]
     assert [(x["number"], x.get("rooms")) for x in items] == [(2.45, None), (2.55, ["Hall"])]
+    assert [x["printed"] for x in items] == [["Kitchen"], ["Hall"]]          # the storey's too: said of this very room, not only of the storey
+
+
+def test_a_sum_is_not_handed_on_as_a_printed_height():
+    got = handed(*both({"K1": pick("S1.V1", "S1.N3", says=LESS_BOARD)}, {"RM1": ("flat", "K1"), "RM2": ("none", "")}))["storeys"][0]
+    items = [*got["by_eye"], *got["assumed"]]
+    assert items and not any("printed" in x for x in items)
+
+
+def test_a_height_printed_to_one_look_and_a_sum_to_the_other_is_not_handed_on_as_printed():
+    numbers = {**NUMBERS, "S1.L9": num("S1.L9", 2.45, "Ground floor FCL 2.450")}
+    one = look({"K1": pick("S1.V1")}, {"RM1": ("flat", "K1")})
+    two = look({"K1": pick("S1.L9", "S1.L1", says="ceiling level less floor level")}, {"RM1": ("flat", "K1")})
+    for looks, printed in (((one, one), ["RM1"]), ((one, two), []), ((two, one), []), ((two, two), [])):
+        got = settle("Ground floor", ROOMS[:1], looks, numbers)
+        assert [h.metres for h in got.heights] == [2.45] and got.printed == printed
 
 
 def test_two_rooms_of_one_name_go_by_a_place_in_each():

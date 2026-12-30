@@ -5,7 +5,7 @@ wall finishes wait for them ([the list, wall areas](quantities.md#wall-areas)).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader, a whole job](bim-reader-job.md#5-heights) → **this page**. Code:
 > `bim/reader/job/heights/`; run by a Claude session: `proto/w1332/`. Built on [the level finders](bim-reader-job.md#level-finders-as-built-w1230).
-> Why: [ADR 0147](../../decisions/0147-ceiling-heights-are-picked-by-id-in-two-blind-looks.md).
+> Why: [ADR 0147](../../decisions/0147-ceiling-heights-are-picked-by-id-in-two-blind-looks.md), [ADR 0161](../../decisions/0161-a-level-is-a-ceilings-only-where-words-say-so.md).
 
 ## The picture
 
@@ -21,12 +21,15 @@ flowchart TD
     chk -- "no: asked once more,<br/>then the run stops" --> ai
     chk -- yes --> su["sums.py: code reads the numbers,<br/>does the sum"]
     su --> st{"settle.py: both looks<br/>the same, 10 mm?"}
-    st -- yes --> wh{"a sum: does its first<br/>number stand in this room,<br/>or name this storey?"}
+    st -- yes --> wh{"a sum: does its first<br/>number stand in this room,<br/>or name this storey? A level:<br/>do words say ceiling?"}
     wh -- "yes, or no sum" --> h["a height, with sheet, page,<br/>printed words and the sum"]
     st -- "no; or two sheets<br/>disagree; or not printed" --> q["no number: a question,<br/>one a cause for the house"]
-    wh -- "no" --> as["assumed, and a question<br/>that names both rooms"]
+    wh -- "no" --> as["assumed, and a question<br/>that names both rooms,<br/>or both levels"]
     st -- "both: sloping or stepped" --> sl["said, and no number"]
     h & as --> on["hand_on.py: the file<br/>the list takes"]
+    st -- "a storey's levels" --> lv{"floor_levels.py: do two sheets<br/>print it over 25 mm apart?"}
+    lv -- yes --> q
+    lv -- no --> on
 ```
 
 Principles 3 and 4: code lists every number and does every sum; the AI says by id what a number is. It never writes a number.
@@ -86,6 +89,7 @@ One answer a storey, closed sets ([prompt](../../proto/w1332/prompts/heights.v3.
 |---|---|
 | both looks give a height, within 10 mm | the first look's: `dimensioned` when it is one printed number, `calculated` when it is a sum |
 | the same, but in either look the height is a sum whose first number stands in another room, or in none we can name | `assumed`: the number, marked so and never sure, and a question that names both rooms |
+| the same, but in either look it starts from a level, and no word says that one is the top of a room ([below](#a-ceilings-level)) | `assumed`, and a question that names both levels as printed |
 | both say sloping or stepped | said by name, with no number |
 | both say "none": a stair, a lift, a void | nothing, and no height for the whole storey either |
 | both find nothing printed | no number; the cause "not printed" |
@@ -123,6 +127,23 @@ flowchart TD
   label, and a ceiling's label still clears it.
 - **Limit:** so a right height with both labels is asked about too (P570).
 
+<a id="a-ceilings-level"></a>
+**A ceiling's level** (`names_ceiling`, W1.351). A dimension runs to something that is drawn; a level can be anything's. So a level less a level is a sure height only where the upper level's own words say it is a ceiling, a soffit,
+or the underside of a floor or a roof. Every word with it has to be one we know
+(`KNOWN`: of, the, finished, first, floor, above ...): "U/S of roof upstand" and "duct soffit" are asked about. There is no list of things to rule out.
+
+| The upper level's words | What comes out |
+|---|---|
+| its own say ceiling, soffit, or underside of the floor, storey or roof ("U/S of first floor 2.400") | sure, by the rules of this page |
+| its own name nothing ("+2.400", "Level 2.400"), and every text beside it that names something, with no other number, says it | sure, the same |
+| two texts beside it, and one names something else ("top of upstand" and "Ceiling"), near or far | `assumed`, and asked: nobody can say which is its label |
+| its own name something we do not know ("top of upstand 2.400", a room's name), or no word says anything | `assumed`, and asked |
+| another thing's, a floor's or a storey's: a floor's level less a floor's level is floor to floor | refused, as above |
+
+- **Where the layers under it are taken off** (`height less thicknesses`), the upper level is what they hang from. So the same holds with other words: it is sure where they say a floor, a slab, a joist, a rafter, a truss, a purlin, a roof, or a ceiling, and
+  nothing we do not know: "SSL 2.650" is, "toe of floor 2.400" and "+2.400" are assumed and asked.
+- **Limit:** a room's name with the ceiling's word ("Kitchen ceiling 2.400") is asked about too: a question more, never a wrong height. "Soffit" alone may be the eaves' soffit outside; "CL" may be a cover's level. Both count as a ceiling's.
+
 An answer with a word outside the closed sets stops the run, also when it is settled later from disk.
 
 **Where a sum may start.** A height is sure when its number is printed for that room, or for the storey the room lies in. So a sum is sure only from a number that stands in this very room, or whose own words,
@@ -132,12 +153,20 @@ is assumed too. **Limit:** one printed height, with no sum, still counts for the
 **At most three questions a house**, one a cause, each naming its rooms by storey; a doubt about a storey's levels stands in it in words of its own. **Nothing is measured off a section** where no number is printed: that would be a
 height at the drawing's scale, and is not built (P470).
 
+**One storey, two levels** (`floor_levels.py`, W1.351). A look says a level is a storey's finished floor in three places: the storey's own floor; the lower end of its floor to floor; the upper end of the floor to floor of the storey below.
+Where two of these stand on two sheets over 25 mm apart, it is a question with both levels and their sheets (cause "sheets disagree"), and neither that floor level nor a floor to floor that ends on any level said for that storey is handed on.
+It is asked once: where only its floor level was "not sure", this question stands in for that one. **Limits:** the storey below is known by its name (ground, first, second ...), else only the storey's own places are compared; two sheets with two datums are asked about too; two levels of one sheet are not (a floor may step).
+
 ## 5. Handed on
 
 `hand_on.py` writes, a storey: `by_eye`, the heights with their rooms; `ceilings` (sloping or stepped); `levels` (floor level, floor to floor). The run adds the house's name.
 [The list takes the file by itself](quantities.md#from-the-heights-step), by house, storey and room name (W1.376, [ADR 0173](../../decisions/0173-the-heights-step-feeds-the-list-by-code.md)). The key `by_eye` is the old name: these numbers are code's.
+Levels are used on any house, each with its sheet and page: decided by the manager, waiting for Florin ([ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)). The list takes them for [how high the outside walls go](quantities.md#outside-wall-area) and for the most a door in a wall can be.
+A ceiling this step calls sloping goes on the list on any house too: the manager's decision (ADR 0173).
 
 - A room goes by its printed name; two rooms of one name by a place in each, metres on the storey's plan, with the name beside it in `called`.
+- **`printed`** beside a height names the rooms for which both looks picked it as one printed number, no sum; a storey's height names them too, and then `printed_called` holds their names where one goes by a place. Where the look at the rooms calls such a room's
+  ceiling not flat, the list takes the height and asks ([wall areas](quantities.md#wall-areas), W1.366). A room that this step itself calls sloping, or is not sure of, has no height here, so its word stands.
 - **An assumed height** stands in a list of its own, `assumed`, not in `by_eye`: the list has no way to hold it as one, and would take it as read.
 - **A height for the whole storey** is handed on only where both looks say so and no space of the storey slopes, is asked about, or has no ceiling (a lift, a stair): the list would
   give it to that one too.
@@ -157,7 +186,7 @@ height at the drawing's scale, and is not built (P470).
 ## Tests
 
 `tests/test_heights.py`, on small made-up sheets: each way to write a height; what is no height; a sheet by its title; what is left out, and why; a copy; each kind of sum; each refusal; whose words are they; in which room a number stands; each row of the
-table of two looks; one question a cause, and one about levels; two issues of a sheet; the hand-on read by the list's own code. `proto/w1332/score.py` compares a run with a sealed list made by eye.
+table of two looks; a ceiling's level by its words; one storey's level on two sheets; one question a cause, and one about levels; two issues of a sheet; the hand-on read by the list's own code. `proto/w1332/score.py` compares a run with a sealed list made by eye.
 
 ## Code map
 
@@ -166,8 +195,9 @@ table of two looks; one question a cause, and one about levels; two issues of a 
 | `bim/reader/job/heights/sheets.py` | which sheets, which left out |
 | `bim/reader/job/heights/printed.py` | L, V, T, N with ids, the words beside them and the room they stand in |
 | `bim/reader/job/heights/labels.py` | the shape of an answer, and why one is refused |
-| `bim/reader/job/heights/own_words.py` | what the printed words say about one number: a limit, another thing, a ceiling |
+| `bim/reader/job/heights/own_words.py` | what the printed words say about one number: a limit, another thing, a ceiling; is a level a ceiling's |
 | `bim/reader/job/heights/sums.py`, `settle.py` | a sum from ids; two looks into heights, ceilings, levels and questions |
+| `bim/reader/job/heights/floor_levels.py` | one storey's floor level, said on two sheets |
 | `bim/reader/job/heights/hand_on.py` | the shape the list takes |
 | `proto/w1332/heights.py`, `prompts/heights.v3.md` | the run: pictures with ids, two sessions a storey, the result |
 | `proto/w1332/score.py` | the marks, against a sealed list |

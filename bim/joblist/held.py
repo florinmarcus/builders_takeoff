@@ -26,6 +26,7 @@ from bim.bimmodel import (
     WallIn,
 )
 from bim.bimmodel import geometry as g
+from bim.bimmodel.leaf import FRAME_M
 from bim.bimmodel import quantities as qty
 from bim.bimmodel import rules
 from bim.bimmodel.floor_check import floor_check
@@ -36,6 +37,7 @@ from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
 from bim.joblist import printed as pr
+from bim.joblist import questions as qs
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
 
@@ -97,8 +99,14 @@ class Held:
     open_up: list[tuple] = field(default_factory=list)        # where a storey's floor may be open: (storey, room held or None, place or None)
 
     def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
-        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's."""
-        d = Doubt(kind, st, said or text(kind, *words), tuple(dict.fromkeys(about)), waits, at=at)
+        """A doubt into the table and the BIM model: its question's id. `said`: its words, when they are not the table's.
+        Over several things that an answer to it may take off or change, it is one doubt a thing: such an answer is for one (W1.388)."""
+        about = tuple(dict.fromkeys(about))
+        held = getattr(self.model, t) if (t := qs.touches(kind)) and waits is None else {}
+        if len(things := [i for i in about if i in held]) > 1:
+            others = [i for i in about if i not in held]
+            return [self.note(st, kind, about=(i, *(x for x in others if t != "openings" or x in pl.doorway(self.model, held[i]))), said=said or text(kind, *words), at=at) for i in things][0]
+        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at)
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
@@ -139,12 +147,23 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
         h.asked[x.number] = set(), set()
     done: list[Reading] = []                                  # as held, bays and splits put in
     for n, r in enumerate(readings):
-        done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, readings[n + 1] if n + 1 < len(readings) else None))
+        done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, readings[n + 1] if n + 1 < len(readings) else None, _storey_high(r, readings[n + 1] if n + 1 < len(readings) else None)))
     _open_above(h, done)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
             _room_as_held(h, r)
     return h
+
+
+def _storey_high(r: Reading, up: Reading | None) -> float:
+    """From this floor to the next, as a sheet prints it or both levels, by hand before the heights step's; else the most that any storey is (`rules.STOREY_H_M`)."""
+    lo, hi = rules.STOREY_H_M
+    for hand in (True, False):
+        rise = next((x for x in r.seen if isinstance(x, eye.Rise)), None) if hand else r.printed.rise
+        rise = rise or next(iter(_apart(r, up, hand) or ()), None)
+        if rise and lo <= rise.number <= hi:
+            return rise.number
+    return hi
 
 
 def _room_as_held(h: Held, r: Room) -> None:
@@ -174,13 +193,13 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
                 h.note(low.storey, "open_above", about=below)
 
 
-def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading | None) -> Reading:
+def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading | None, tallest: float) -> Reading:
     st, m = r.storey, h.model
     _one_room_a_name(r, h.asks)
     code = pr.join(r.printed, r.seen, lambda ref: _find(r, ref), {i: x["names"] for i, x in r.answers["rooms"].items()}, Source(r.sheet, r.page, ""))
     highs, own = _heights(h, r)
     highs |= {k: x for i, x in code.heights.items() if (k := r.answers["rooms"][i]["region"]) not in highs or highs[k].number is None}       # by hand before the step's
-    r = replace(r, seen=(*r.seen, *code.ceilings))
+    r = _drops(replace(r, seen=(*r.seen, *code.ceilings)), h.asks, highs)
     a, lost, into = _changed(r, h)
     highs |= _heights_again(a, highs)
     r = replace(r, answers=a)
@@ -195,11 +214,13 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
     held = m.add_storey(StoreyIn(st, at[0], none, at[1]))
     if not held.accepted:
         raise ValueError(held.message)
-    status, gone, (high, head) = h.note(st, "status"), [], _wall_heights(h, r, highs, own, none)
+    status, gone, (high, head, sides) = h.note(st, "status"), [], _wall_heights(h, r, highs, own, none, tallest)
+    causes = {x["id"]: x["cause"] for x in a["questions"] if x["cause"] != rules.UNEVEN}       # an uneven wall the BIM model marks itself
     tall, low_why = _outside_heights(h, r, up, highs, none)
     for i, w in a["walls"].items():
+        taken = None if w.get("by_eye") else causes.get(w.get("question"))                       # W1.356: a wall taken to run on through an opening
         got = m.add_wall(WallIn(st, *(tuple(map(tuple, w[f])) for f in ("face_a", "face_b")), w["external"], w.get("by_eye") or Source(r.sheet, r.page, w["source"]),
-                                Basis.BY_EYE if w.get("by_eye") else Basis.SCALED, height=tall[i].value if w["external"] else high[i][0], status_question=status,
+                                Basis.BY_EYE if w.get("by_eye") else Basis.ASSUMED if taken else Basis.SCALED, question=h.question(of_reader(_named(taken, r))[1], st) if taken else None, height=tall[i].value if w["external"] else high[i][0], status_question=status,
                                 type_question=None if w["external"] else h.question(text("type"), st), own_wall=True,
                                 grid_step=w.get("grid_step_m")))
         if (now := h.answer(got, st, i)) is None:
@@ -215,6 +236,9 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, up: Reading
         h.note(st, "type", about=inside)
         if head:
             h.note(st, head, about=inside)
+        for (kind, words), walls in sides.items():
+            if on := [h.ids[st, i] for i in walls if (st, i) in h.ids]:
+                h.note(st, kind, words, about=on)
     if some := [w.id for w in m.walls.values() if w.storey == st and w.external and w.height.number is not None]:
         h.note(st, "outside_windows", about=some)
         if wait := [w.id for w in m.walls.values() if w.storey == st and w.external and w.height.number is None]:
@@ -336,29 +360,92 @@ def _region(x: dict) -> str:
     return x.get("was", x["region"])
 
 
-def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.Height | None, none: Value) -> tuple[dict[str, tuple[Value, tuple[Source, ...]]], str]:
-    """The height of each inside wall of the reading with its sheets, and the kind of question the storey's raise. Their own where a sheet prints it; else that of the
-    listed rooms on its two sides, assumed, where they have one and are flat; else none. With no listed room on either side: that of all the storey's."""
-    walls = [i for i, w in r.answers["walls"].items() if not w["external"]]
+def _wall_heights(h: Held, r: Reading, highs: dict[str, eye.Height], own: eye.Height | None, none: Value, tallest: float) -> tuple[dict[str, tuple[Value, tuple[Source, ...]]], str, dict[tuple[str, str], list[str]]]:
+    """The height of each inside wall of the reading with its sheets, the kind of question the storey's raise, and the walls with a question of their own, by its kind and words.
+    Their own where a sheet prints it; else that of the listed rooms on its two sides, assumed, where they have one and are flat; or of one side, where nothing is
+    known of the other (ADR 0164); else none. With no listed room on either side: that of all the storey's. Such a wall goes up to the head of a taller door printed in it
+    (ADR 0177), and has none where that is over the storey, `tallest`."""
+    walls, sides = [i for i, w in r.answers["walls"].items() if not w["external"]], {}
     if own and own.number:
-        return dict.fromkeys(walls, (Value(own.number, own.basis), (own.source,))), ""
+        return dict.fromkeys(walls, (Value(own.number, own.basis), (own.source,))), "", sides
     if not walls or not any(x.number for x in highs.values()):
-        return dict.fromkeys(walls, (none, ())), ""
-    rooms = [({e["id"] for loop in x["loops"] for e in loop if e["kind"] == "wall"}, highs.get(_region(x)) if _ceiling(r, h.asks, i)[0] in FLAT else None)
+        return dict.fromkeys(walls, (none, ())), "", sides
+    rooms = [(x, _ceiling(r, h.asks, i)[0] in FLAT, y if (y := highs.get(_region(x))) and y.number else None)
              for i, x in r.answers["rooms"].items() if x["ceiling"] != "none" and x["outline_m2"] >= SCRAP_M2]
-    beside = {i: [x for sides, x in rooms if i in sides] or [x for _, x in rooms] for i in walls}
-    one = {i: next(iter(n)) if len(n := {x and x.number for x in of}) == 1 else None for i, of in beside.items()}
-    kind = "wall_head" if all(one.values()) else "wall_wait"
+    doors: dict[str, list[dict]] = {}                         # by the wall they stand in
+    for d in (d for d in r.doors["doors"] if (r.storey, d["id"]) not in h.without):
+        doors.setdefault(d["wall"], []).append(d)
+    lifted: dict[str, str] = {}                               # a wall with a door taller than its ceiling: that door, in words
+    out: dict[str, tuple[float, tuple[Source, ...], str] | None] = {}
+    for i, w in ((i, r.answers["walls"][i]) for i in walls):
+        beside = [(e["face"], *room) for room in rooms for loop in room[0]["loops"] for e in loop if (e["kind"], e["id"]) == ("wall", i)] or [(None, *room) for room in rooms]
+        known, blank, flat = [x for x in beside if x[3]], [x for x in beside if not x[3]], all(x[2] for x in beside)
+        heights = {y.number for *_, y in known}
+        out[i], one = None, next(iter(heights)) if flat and len(heights) == 1 else None
+        if one and blank:                                     # one side must be known whole
+            whole = {x[0] for x in known} - {x[0] for x in blank}
+            other = any(word not in (*FLAT, "none") or n not in (None, one) for x in beside for word, n in _parts(r, h.asks, highs, x[1]))
+            one = one if whole and not other else None
+        door, head = max(((x, _door_head(x, one)) for x in doors.get(i, ())), key=lambda x: x[1], default=(None, 0.0)) if one else (None, 0.0)
+        if head:
+            over = head > tallest + rules.EPS
+            then = f", and higher than the storey, {tallest:.3f} m: the wall has no area yet" if over else ": the wall goes up to the door for now"
+            lifted[i] = f"door {door['mark'] or 'with no tag'}, {head:.3f} m, under a ceiling of {one:.3f} m{' read on one side only' if blank else ''}{then}"
+            one = None if over else head
+        if one:
+            words = f"{pl.wall_group(_thick(w))}, between {_called(blank)} with no height, and {_called(known)}, {one:.3f} m" if blank and not head else ""
+            out[i] = one, tuple(dict.fromkeys(y.source for *_, y in known)), words
+            if words:
+                sides.setdefault(("wall_side", words), []).append(i)
+    kind = "wall_head" if all(out.values()) else "wall_wait"
     q = h.question(text(kind), r.storey)
-    return {i: (Value(n, Basis.ASSUMED, q), tuple(dict.fromkeys(x.source for x in beside[i]))) if n else (Value(None, Basis.MISSING, q), ()) for i, n in one.items()}, kind
+    if lifted:                                                # one question a storey, whatever the number of doors
+        sides["wall_door", "; ".join(lifted.values())] = list(lifted)
+    own_q = {i: h.question(text(*of), r.storey) for of, on in sides.items() for i in on}
+    return {i: (Value(x[0], Basis.ASSUMED, own_q.get(i, q)), x[1]) if x else (Value(None, Basis.MISSING, own_q.get(i, q)), ()) for i, x in out.items()}, kind, sides
+
+
+def _door_head(d: dict, ceiling: float) -> float:
+    """How high a door goes that is printed taller than the ceiling, also under a doubt (then its basis is `assumed`): its hole's head. 0: none is printed taller. A hole's
+    height we worked out, the leaf's and the frame, is no print: there the leaf says whether it is taller."""
+    hole, leaf = ((d.get(k) or [None])[0] or 0.0 for k in ("hole_h", "leaf_h"))
+    worked_out = hole and leaf and d["hole_h"][1] == Basis.ASSUMED.value and abs(hole - leaf - FRAME_M) <= rules.EPS
+    return max(hole, leaf) if (leaf if worked_out else hole or leaf) > ceiling + rules.EPS else 0.0
+
+
+def _thick(w: dict) -> float:
+    a, b = (tuple(map(tuple, w[f])) for f in ("face_a", "face_b"))
+    return (g.distance_to_line(b[0], a) + g.distance_to_line(b[1], a)) / 2
+
+
+def _called(beside: Iterable[Sequence]) -> str:
+    """The rooms on a side of a wall, by the names read."""
+    return " and ".join(dict.fromkeys(" + ".join(x["names"]) or "a space with no name" for _, x, *_ in beside))
+
+
+def _parts(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height], room: dict) -> list[tuple[str, float | None]]:
+    """The ceiling and the height of each room that a space found again without a wall is made of; the space itself does not say where they differ."""
+    old = replace(r, answers={**r.answers, "rooms": room.get("parts", {})})
+    return [(_ceiling(old, asks, p)[0], y.number if (y := highs.get(_region(x))) else None) for p, x in room.get("parts", {}).items()]
+
+
+def _drops(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height]) -> Reading:
+    """The reading with that height as the `drop` of each room whose ceiling only the look at the rooms calls not flat, where two blind looks at the sheets both picked one
+    printed height for it (ADR 0178). It goes as flat, assumed and asked; the word seen is kept. What an answer or a section says of it stands."""
+    def is_drop(i: str, x: dict) -> bool:
+        word, says = _ceiling(r, asks, i)
+        return word not in (*FLAT, "none") and says is None and (y := highs.get(_region(x))) is not None and bool(y.number) and any(i in _find(r, ref) for ref in y.printed)
+    return replace(r, answers={**r.answers, "rooms": {i: {**x, "drop": highs[_region(x)].number} if is_drop(i, x) else x for i, x in r.answers["rooms"].items()}})
 
 
 def _outside_heights(h: Held, r: Reading, up: Reading | None, highs: dict[str, eye.Height], none: Value) -> tuple[dict[str, High], str]:
     """The height of each outside wall of the reading: the first that is there of their own top, floor to floor where the storey above stands over it, and the highest ceiling
     beside it, assumed. And why some go to the ceiling. A door taller than that says it is wrong for its wall: none."""
-    a, doors = r.answers, [(x["wall"], x["at"], x["hole_h"][0]) for x in r.doors["doors"] if "wall" in x and x.get("hole_h")]
-    doors += [(x["wall"], x["at"], x["hole"][1]) for x in r.doors["outside"] if x.get("mark") and x.get("hole")]
-    parted, loose = a.get("parted", {}), [x["hole"][1] for x in r.doors.get("loose_tags", ()) if x.get("hole")]
+    def there(i: str) -> bool:                                # not taken out by an answer
+        return (r.storey, i) not in h.without
+    a, doors = r.answers, [(x["wall"], x["at"], x["hole_h"][0]) for x in r.doors["doors"] if "wall" in x and x.get("hole_h") and there(x["id"])]
+    doors += [(x["wall"], x["at"], x["hole"][1]) for x in r.doors["outside"] if x.get("mark") and x.get("hole") and there(f"tag {x['mark']}")]
+    parted, loose = a.get("parted", {}), [x["hole"][1] for x in r.doors.get("loose_tags", ()) if x.get("hole") and there(f"tag {x['mark']}")]
     own, rise = next((x for x in r.seen if isinstance(x, eye.Top)), None), _rise(h, r, up)
     over = _over(h, a, up) if rise and up and not own else None
     why = "No height up to a floor above was read" if not rise else "No storey stands over them" if over or not up else "We could not lay the storey above over this one"
@@ -405,16 +492,19 @@ def _level(r: Reading, hand: bool = False) -> eye.Level | None:
     return next((x for x in r.seen if isinstance(x, eye.Level)), None if hand else r.printed.level)
 
 
+def _apart(r: Reading, up: Reading | None, hand: bool) -> tuple[eye.Rise, Source] | None:
+    """This storey's floor level from the next one's, where one sheet prints both, with the source of the upper one."""
+    here, above = _level(r, hand), _level(up, hand) if up else None
+    if not (here and above) or (here.source.drawing, here.source.page) != (above.source.drawing, above.source.page):
+        return None
+    return eye.Rise(round(above.number - here.number, 6), here.source, Basis.BY_EYE if Basis.BY_EYE in (here.basis, above.basis) else Basis.CALCULATED), above.source
+
+
 def _rise(h: Held, r: Reading, up: Reading | None) -> tuple[Value, tuple[Source, ...]] | None:
     """Floor to floor: as printed, else this storey's level from the next one's, where one sheet prints both. By hand before the heights step's, and then both are said."""
-    def apart(hand: bool) -> tuple[eye.Rise, Source] | None:
-        here, above = _level(r, hand), _level(up, hand) if up else None
-        if not (here and above) or (here.source.drawing, here.source.page) != (above.source.drawing, above.source.page):
-            return None
-        return eye.Rise(round(above.number - here.number, 6), here.source, Basis.BY_EYE if Basis.BY_EYE in (here.basis, above.basis) else Basis.CALCULATED), above.source
     (lo, hi), step = rules.STOREY_H_M, r.printed.rise
-    hand = next(((x, x.source) for x in r.seen if isinstance(x, eye.Rise)), None) or apart(True)
-    for rise, last in (x for x in (hand, (step, step.source) if step else apart(False)) if x):
+    hand = next(((x, x.source) for x in r.seen if isinstance(x, eye.Rise)), None) or _apart(r, up, True)
+    for rise, last in (x for x in (hand, (step, step.source) if step else _apart(r, up, False)) if x):
         if lo <= rise.number <= hi:
             if step and rise is not step:
                 h.note(r.storey, "two_levels", about=(r.storey,), said=pr.two_levels(f"{rise.number:.3f} m from floor to floor", rise.source, f"{step.number:.3f} m", step.source))
@@ -423,12 +513,27 @@ def _rise(h: Held, r: Reading, up: Reading | None) -> tuple[Value, tuple[Source,
     return None
 
 
+def _by_ceiling(h: Held, wall: str, high: float) -> bool:
+    """Whether a wall held beside a room of this height goes by its ceiling. An outside one may go by the higher ceiling of another room, and by a ceiling along a stretch only."""
+    w = h.model.walls[wall]
+    of = [w.height, *([h.steps[wall].height] if wall in h.steps else [])]
+    return any(x.basis is Basis.ASSUMED and (not w.external or x.number == high) for x in of)
+
+
 def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | None]:
-    """What a room's ceiling is, and what says so: an answer, before a section."""
+    """What a room's ceiling goes as, and what says so. Flat where one printed height stands against the drop or slope seen (`_drops`), in each part of a space found
+    again; a drop joined to a slope, or to another height, is as seen."""
+    word, says = _as_seen(r, asks, i)
+    drops = {p.get("drop") for p in r.answers["rooms"][i].get("parts", {}).values() or [r.answers["rooms"][i]]}
+    return ("flat", None) if says is None and len(drops) == 1 and drops != {None} else (word, says)
+
+
+def _as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | None]:
+    """An answer, before a section, before the look at the rooms."""
     def about(refs) -> bool:
         return any(i in _find(r, ref) for ref in refs)
     if parts := r.answers["rooms"][i].get("parts"):           # found again without a wall: what is said of one part is not said of the whole
-        got = [_ceiling(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
+        got = [_as_seen(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
         return got[0] if all(x == got[0] for x in got) else ("not said", None)
     word = r.answers["rooms"][i]["ceiling"]
     if word == "none":
@@ -473,10 +578,14 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
             told = Told(Basis.ASSUMED if says.waits else Basis.SAID, Source(r.sheet, r.page, f"question {says.number}"), h.question(says.text, st))
         elif says:
             told = Told(Basis.BY_EYE, says.source)
+        drop = None
+        if high and high.number and says is None and word in FLAT and any(p.get("drop") for p in (x, *x.get("parts", {}).values())):
+            drop = text("drop", f"{high.number:.3f}")
+            word, told = "flat", Told(Basis.ASSUMED, high.source, h.question(drop, st))
         named = None if len(x["names"]) == 1 else h.question(split.text if split and not what else text(*(what[0], *what[1])), st)
         got = h.answer(h.model.add_room(RoomIn(
             st, Source(r.sheet, r.page, f"the space between the walls held, scaled at 1:{r.scale:g}" + (f"; parted where the answer to question {by.number} says" if by else "")),
-            tuple(tuple(_edge(e, st, h.ids) for e in loop) for loop in x["loops"]), known, Value(high.number, high.basis) if high and high.number else none, names=tuple(x["names"]),
+            tuple(tuple(_edge(e, st, h.ids) for e in loop) for loop in x["loops"]), known, none if not high or not high.number else Value(high.number, Basis.ASSUMED, told.question) if drop else Value(high.number, high.basis), names=tuple(x["names"]),
             label_at=tuple(p for p in names if g.point_in(p, _shape(x))) if x["names"] else (), names_question=named, outline_question=h.question(unsure, st) if unsure else None,
             ceiling=word, ceiling_told=told, printed_area=Value(x["printed_m2"], Basis.DIMENSIONED) if x["printed_m2"] else None)), st, i)
         if got is None:
@@ -484,6 +593,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
             continue
         if high and high.number:
             h.high[got] = (high.source,)
+        if drop:                                              # and the walls beside it that were taken to that ceiling
+            beside = [i for i in dict.fromkeys(e.id for loop in h.model.rooms[got].loops for e in loop if e.kind == "wall") if _by_ceiling(h, i, high.number)]
+            h.note(st, "drop", about=(got, *beside), said=drop)
         for kind, said in about:
             h.note(st, kind, about=(got,), said=said)
         if stair:
@@ -607,6 +719,11 @@ def _open_spaces(h: Held, r: Reading, low: Reading, top: bool) -> None:
             h.open_up.remove((r.storey, room.id, None))
 
 
+def tag_id(d: dict, twice: bool) -> str:
+    """The id of a door the sheet names by its tag alone. `twice`: that tag stands at another place of the storey too, so its own place says which."""
+    return f"tag {d['mark']}" + (" at {:.2f};{:.2f}".format(*d["at"]) if twice else "")
+
+
 def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
     st, m, doors = r.storey, h.model, r.doors
     parted = r.answers.get("parted", {})
@@ -620,11 +737,13 @@ def _doors(h: Held, r: Reading, none: Value, status: str) -> None:
         along = g.dot(g.sub(tuple(at), m.walls[wall].start), g.sub(m.walls[wall].end, m.walls[wall].start)) / m.walls[wall].length if wall else 0.0
         h.lost(st, kind, *([said] if said else []), about=pl.faced(m, m.walls[wall], along - 0.1, along + 0.1) if wall else pl.rooms_near(m, st, at, reach) if at else (), at=tuple(at) if at else None)
 
+    tags = Counter(d.get("mark") for d in (*doors["outside"], *doors.get("loose_tags", ())))
+
     def printed(d: dict, wall: str, **more) -> dict:
         """An outside door, in the shape of an inside one: the schedule prints its hole, and nothing says its leaf."""
         why = d.get("by_schedule", [])
         basis = "assumed" if why else "schedule"
-        return {"id": f"tag {d['mark']}", "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
+        return {"id": tag_id(d, tags[d["mark"]] > 1), "kind": "door", "wall": wall, "at": d["at"], "hole_w": [d["hole"][0], basis], "hole_h": [d["hole"][1], basis], "leaf": "not said", "leaf_w": None,
                 "mark": d["mark"], "source": "place from the plan; size of the hole from the door schedule by its tag", **more, "by_schedule": why, "doubts": [*more.get("doubts", []), *why]}
     found = [*doors["doors"], *(printed(d, d["wall"], outside=True) for d in doors["outside"] if d.get("mark"))]
     for d in doors.get("loose_tags", ()):                     # tagged, and at no one place: held by the outside wall it stands at, as a question

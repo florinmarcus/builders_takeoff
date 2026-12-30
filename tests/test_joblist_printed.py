@@ -96,6 +96,56 @@ def test_a_line_says_who_read_the_heights_it_holds():
     assert "taken from the ceiling, read by code;" in get(li.lines(one(ground(rest=h(2.4)))), G, li.WALL_GROSS).how
 
 
+def seen_to_drop(*rooms):
+    """The ground floor, and the look at the rooms calls these ceilings sloping or stepped."""
+    a = d.ground()
+    for x in a["rooms"].values():
+        x["ceiling"] = "sloping or stepped" if set(x["names"]) & set(rooms) else x["ceiling"]
+    return a
+
+
+@pytest.mark.parametrize(("found", "drop"), [
+    ({"heights": [h(2.4, "Garage", "Kitchen", "Dining Room", "Utility")], "printed": ["Garage"]}, True),
+    ({"rest": h(2.4), "heights": [h(2.4, "Garage")], "printed": ["Garage"]}, True),                   # the storey's height, and both looks gave it to this room too
+    ({"heights": [h(2.4, "Garage", "Kitchen", "Dining Room", "Utility")]}, False),                    # a sum, or one look
+    ({"rest": h(2.4), "heights": [h(2.4, "Kitchen")], "printed": ["Kitchen"]}, False),                # said of another room
+])
+def test_one_printed_number_of_both_looks_stands_against_a_slope_seen_and_is_asked(found, drop):
+    """W1.366, by the step's own file."""
+    held = one(ground(**found), seen_to_drop("Garage"))
+    garage = held.model.rooms[held.ids[G, "R3"]]
+    assert ([x.kind for x in held.doubts].count("drop"), garage.ceiling) == ((1, "flat") if drop else (0, "sloping or stepped"))
+    assert ((li.ROOM_WALLS, "Garage") in areas(held)) is drop
+    if drop:
+        x = get(li.lines(held), G, li.ROOM_WALLS, "Garage")
+        assert garage.height.basis is Basis.ASSUMED and x.basis is Basis.ASSUMED and "read by code, though a drop or a slope is seen" in x.how
+        assert get(li.lines(held), G, li.ROOM_WALLS, "Utility").known is Basis.BY_EYE
+
+
+def test_a_printed_height_of_one_of_two_rooms_of_a_name_is_the_ones_at_its_place():
+    a = d.ground()
+    a["rooms"]["R2"]["names"] = ["Garage"]                    # two garages: R2 at (1, 5) and R3 at (6.5, 3)
+    for x in a["rooms"].values():
+        x["ceiling"] = "sloping or stepped" if "Garage" in x["names"] else x["ceiling"]
+    of = (*PLACES[G][:2], ("Garage#1", (1.0, 5.0)), ("Garage#2", (6.5, 3.0)))
+    both = [i for i, _ in of]
+    for whole in ({"heights": [h(2.4, *both)]}, {"rest": h(2.4), "heights": [h(2.4, *both)]}):
+        held = one(file((G, of, {**whole, "printed": ["Garage#2"]})), a)
+        assert [held.model.rooms[held.ids[G, i]].ceiling for i in ("R2", "R3")] == ["sloping or stepped", "flat"]
+
+
+@pytest.mark.parametrize("levels", [{"floor_to_floor": h(2.7, basis=Basis.CALCULATED)}, {"floor": h(0.0)}])
+def test_a_door_higher_than_the_steps_own_storey_gives_its_wall_no_height(levels):
+    """W1.380: a door of 2.9 m is printed, and the floors are 2.7 m apart by the step's file. With no storey known, the wall goes up to the door."""
+    tall = d.doors(d.door(1, "P", (5.05, 3.0), hole_h=[2.9, "schedule"], leaf_h=[2.85, "schedule"]))
+    def wall(got):
+        of = pr.storeys(got, [G, F])
+        held = hd.hold([hd.Reading(st, a, x, 50, "P-1", printed=of[st]) for st, a, x in ((G, d.ground(), tall), (F, d.upper(), d.doors()))])
+        return held.model.walls[held.ids[G, "P"]].height.number
+    up = (F, PLACES[F], {"floor": h(2.7)})
+    assert wall(file((G, PLACES[G], {"rest": h(2.4), **levels}), up)) is None and wall(file((G, PLACES[G], {"rest": h(2.4)}), up)) == 2.9
+
+
 # ---- b: no match by name is a question, and nothing is put on another --------------------------------------------
 
 def asks(held_or_work, kind):
@@ -129,7 +179,8 @@ def test_a_storey_with_nothing_found_asks_nothing_of_its_name():
 def test_a_room_that_is_none_of_ours_by_name_is_asked_about_and_the_rest_stands():
     assert said(one(ground(heights=[h(2.4, "Garage")]))) == []
     held = one(file((G, (*PLACES[G], ("Study", (6.5, 5.0))), {"heights": [h(2.4, "Garage"), h(2.6, "Study")]})))
-    assert areas(held) == {(li.ROOM_WALLS, "Garage"): pytest.approx(42.72), (li.ROOM_WALLS, ALL): pytest.approx(42.72)}
+    # the garage's own 6.0 m wall goes by its one known side, assumed (W1.364); no wall gets the 2.6
+    assert areas(held) == {(li.ROOM_WALLS, "Garage"): pytest.approx(42.72), (li.ROOM_WALLS, ALL): pytest.approx(42.72), (li.WALL_GROSS, BAND): pytest.approx(14.4), (li.WALL_NET, BAND): pytest.approx(14.4)}
     (kind, words), = said(held)
     assert kind == "height_lost" and "2.600 m" in words and "for Study" in words and "S-1, page 3" in words
     assert get(li.lines(held), G, li.ROOM_WALLS, ALL).basis is Basis.ASSUMED

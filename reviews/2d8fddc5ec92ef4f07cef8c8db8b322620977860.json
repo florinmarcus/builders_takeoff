@@ -1,0 +1,78 @@
+{
+  "tree": "2d8fddc5ec92ef4f07cef8c8db8b322620977860",
+  "head": "d588458dbc73496a689040b6182570821896335c",
+  "base": "d686f4094509027c45457e1f96cecbea13e1db64",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-29T20:34:43Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.351.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/heights/own_words.py",
+      "problem": "A level can be called sure when the nearer words beside it name something else. `_only_says` returns True if ANY beside text says ceiling (or, for layers, a slab or floor). It ignores what the other beside texts say, although `beside` is ordered nearest first. So \"+2.400\" with beside (\"top of upstand\", \"Ceiling\") gives a sure height with no question. `denied` does not stop it, because \"upstand\" is not in OTHER_THING. This is the case W1.351 exists to stop. It also goes against \"words that may be another number's can deny it, never clear it\". The tests only cover a single beside text, or an upstand in the level's own text.",
+      "fix": "Let a farther beside text clear the level only when no nearer one names something else. For example, the first beside text that is about this number and has letters left after NAMES_NOTHING must pass `says`; or require every such text to pass. Add red cases for (\"+2.400\", (\"top of upstand\", \"Ceiling\")) and the same for the layers route with (\"toe\", \"SSL\"). Make the matching line in architecture/design/heights.md (\"A ceiling's level\") say which beside words win."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/heights/floor_levels.py",
+        "bim/reader/job/heights/hand_on.py",
+        "bim/reader/job/heights/own_words.py",
+        "bim/reader/job/heights/settle.py",
+        "bim/reader/job/heights/sums.py",
+        "tests/test_heights.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/heights/own_words.py",
+          "problem": "A level can be called sure when the nearer words beside it name something else. `_only_says` returns True if ANY beside text says ceiling (or, for layers, a slab or floor). It ignores what the other beside texts say, although `beside` is ordered nearest first. So \"+2.400\" with beside (\"top of upstand\", \"Ceiling\") gives a sure height with no question. `denied` does not stop it, because \"upstand\" is not in OTHER_THING. This is the case W1.351 exists to stop. It also goes against \"words that may be another number's can deny it, never clear it\". The tests only cover a single beside text, or an upstand in the level's own text.",
+          "fix": "Let a farther beside text clear the level only when no nearer one names something else. For example, the first beside text that is about this number and has letters left after NAMES_NOTHING must pass `says`; or require every such text to pass. Add red cases for (\"+2.400\", (\"top of upstand\", \"Ceiling\")) and the same for the layers route with (\"toe\", \"SSL\"). Make the matching line in architecture/design/heights.md (\"A ceiling's level\") say which beside words win."
+        }
+      ],
+      "seconds": 30.6,
+      "tokens": {
+        "input": 149762,
+        "output": 4232
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/heights.md",
+        "architecture/results/heights.md",
+        "decisions/0161-a-level-is-a-ceilings-only-where-words-say-so.md",
+        "proto/w1332/heights.py",
+        "requirements/briefs/W1.351.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.9,
+      "tokens": {
+        "input": 114028,
+        "output": 3914
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 57.6,
+  "tokens": {
+    "input": 263790,
+    "output": 8146
+  }
+}

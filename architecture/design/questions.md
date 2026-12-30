@@ -27,8 +27,8 @@ One column of the table of doubts, `doubts.KINDS`:
 
 | `who` | What it is | Examples |
 |---|---|---|
-| `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, skirting beside a hole |
-| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, two readings apart |
+| `estimator` | scope or taste, on no sheet | new work, finishes, wall types, a flat ceiling, whether inside walls stop at it, or at the one ceiling read beside them (W1.364), which is right where a door is printed taller than that (W1.380), skirting beside a hole |
+| `plan` | anyone who looks: a picture settles it | a door in doubt, a wall's open end, a wall too thick to be a new one (W1.299), a space in no room, a drop or slope seen in a ceiling whose height is printed (W1.366), two readings apart |
 | `us` | we have not built it | a height nobody gave, the size of a stair, how steep a ceiling is, kitchen units |
 
 A "do not scale" note is no question: [we always measure](measuring.md#do-not-scale). An answer once given to that old question is read, said to be needless, and changes nothing (`house.given`, W1.334).
@@ -40,6 +40,23 @@ What is ours is never asked. It stands on the "not measured" page. Which kinds o
 A kind of doubt is one question; its **places** (`Spot`) are the parts of the plan it is about. Each place takes its own answer, or one answer serves
 all. A total that is off by its rooms alone is asked about at the rooms.
 What a door schedule leaves in doubt on many doors (W1.316) is one place a storey, showing all of them, and is named by its cause, not by its doors: it stays the same place when a door goes.
+
+<a id="one-thing"></a>
+**An answer that takes something off takes off one thing** (W1.388, [ADR 0183](../../decisions/0183-an-answer-that-takes-something-off-takes-off-one-thing.md)). A door, a wall or a room is itself, whatever tag it prints and whatever cause it shares.
+
+```mermaid
+flowchart LR
+    c["a doubt,<br/>one cause"] --> n{"over one thing?"}
+    n -- no --> p["one place"]
+    n -- yes --> t{"can an answer to it take<br/>off or change a thing?<br/>(drops, no wall, shorter, names)"}
+    t -- "no: it settles" --> p
+    t -- yes --> each["one place a thing,<br/>the same words"]
+```
+
+- **In one place, for every kind:** `Held.note` splits it, by what the choices do (`questions.TOUCHES`). A door keeps the rooms on its two sides.
+- **A tag is no name where it stands twice.** An outside door known by its tag alone is `tag D9`. Where that tag stands at two places of a storey, each is `tag D9 at 2.00;-0.15`, its place in metres (`held.tag_id`).
+- **An answer saved before** under `tag D9` fits the one door it stands at. Where it now fits two it is used for neither: the run goes on, "Your answers" says "not used", and both are asked (`answers.in_words`).
+- **The page's tick** "same answer here and in the next places" carries an answer that settles, never one that takes off or changes a thing. It says so.
 
 **Names that last.** The ids held in the BIM model are handed out in order: a door left out, or a space parted, moves them all. So no doubt and no answer
 goes by one. `answers.work` first holds the house with no answers, and names each element once: its storey and the first reading's own id; the second
@@ -97,7 +114,7 @@ reads it in the same words (`THEN`):
 | `drops` | the door or open way goes from both readings: count and skirting are worked out again |
 | `other` | the second reading's number is taken, for each line of that room |
 | `shorter` | the length beside the hole comes off the skirting |
-| `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |
+| `less` | the walls named come off the outside length and [the outside areas](quantities.md#outside-wall-area), where those are a sum of walls, not measured round the ring; an inside wall comes off its length and its areas |
 | `names` | the room gets its name; no number changes |
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `kept` | written down, on the line too, and **the line stays a question**: the code cannot work it into the number yet |
@@ -134,8 +151,10 @@ flowchart TD
 **Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
 
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
-which; one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
+which, but for one to [a tag that stands at two doors](#one-thing); one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.
+
+**Where the outside walls stop at the top** (W1.363) is one question a storey: "as high as we took them" settles it, and the area stays "read by eye"; the plate, the soffit or a parapet is written down, and the lines stay a question.
 
 ## What it changed, and stopping sooner
 
