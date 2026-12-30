@@ -142,6 +142,26 @@ of three ground floors, made before any result was seen. Areas are of one side.
 - **With the slopes handed on to the list too** (one house at a time may, [heights](../design/heights.md#5-handed-on)): 403 to 504 m, and gross after is 23% and 22%, 42% and 30%, 73% and 32%.
 - **No proof for new houses:** the gain was seen on these houses before the rule was written. The second blind test judges it.
 
+<a id="a-wall-between-two-heights"></a>
+
+## A wall between two heights, or beside a slope (W1.399)
+
+The rule of [ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md) on the same 17 readings, heights and slopes handed on. Before: main `aee2b4f6`. Areas are of one side, all storeys of a reading together; a second reading holds fewer storeys.
+
+| Inside walls, m2 | Gross, before to after | Net, before to after |
+|---|---|---|
+| F-005, reading 1 | 200.7 to 384.8 | 177.6 to 344.1 |
+| F-007, reading 1 | 181.5 to 200.8 | 150.3 to 167.6 |
+| F-007, reading 2 | 72.6 to 92.5 | 58.5 to 76.4 |
+| F-009, reading 1 | 452.0 to 542.6 | 452.0 to 542.6 |
+| F-009, reading 2 | 180.2 to 242.8 | 180.2 to 242.8 |
+| F-011, reading 1 | 272.8 to 321.0 | 233.1 to 275.0 |
+| F-011, reading 2 | 107.0 to 155.3 | 88.5 to 130.3 |
+
+- **50 walls, 171 m, get a height**, the same 50 that were counted before the rule was written. Each is assumed and in a question of its own. One of them goes up to a taller door. No wall that had a height moves, and no lining.
+- **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still too low. Set beside our own measuring: not yet.
+- **No proof for new houses:** the rule was written after these were seen.
+
 ## Outside walls, by hand: length x printed height, less the openings
 
 **GO by the letter, and weak: 4 of 5 houses are within 10% (mark: net, else gross), but on net alone 3 of 5, one of them in one reading only, and two of the five stand beside the
