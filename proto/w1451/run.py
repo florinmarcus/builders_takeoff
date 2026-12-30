@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shlex
 import sys
 from pathlib import Path
 
@@ -18,6 +20,11 @@ from bim.run import gates
 from bim.run import run as single
 from bim.run.status import Status
 from proto.w1451.steps import Scripts
+
+
+def typed(words: list[str], windows: bool = os.name == "nt") -> str:
+    """The command as a person types it: in PowerShell on Windows, else in a shell of Linux or a Mac."""
+    return "& " + " ".join("'" + w.replace("'", "''") + "'" for w in words) + "  # in PowerShell" if windows else shlex.join(words)
 
 
 def main() -> None:
@@ -34,7 +41,8 @@ def main() -> None:
     if ROOT == home or ROOT in home.parents or folder == home or folder in home.parents:
         raise SystemExit("Stopped: RUN must be outside this repo and outside FOLDER. It will hold the job's drawings.")
     home.mkdir(parents=True, exist_ok=True)
-    steps = Scripts(folder, a.model)
+    same = [sys.executable, str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
+    steps = Scripts(folder, a.model, lambda floor: typed([*same, "--read-again", floor]))
     if a.read_again and not steps.again(a.read_again, home / "floors"):
         raise SystemExit(f"Stopped: no reading of {a.read_again!r} failed, so there is nothing to read again.")
     status = Status(home / single.STATUS)
@@ -48,6 +56,8 @@ def main() -> None:
             print(f"  {f / gates.QUESTION}: {json.loads((f / gates.QUESTION).read_text())['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
+    for floor, why in steps.failed.items():
+        print(f"\n{floor} is not read: {why}")
     print("\nThe clock:", *json.loads((home / "clock.json").read_text())["says"], sep="\n  ")
     if status.fault:
         print(f"\n{status.fault}")
