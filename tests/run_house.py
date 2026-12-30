@@ -18,14 +18,16 @@ from pathlib import Path
 T, P, W, D, HOLE = 0.3, 5.0, 8.0, 6.0, (2.5, 3.4)                     # metres; HOLE: the door's, along the wall between the rooms
 AT, PT = (80, 200), 72 / 25.4                                         # where the inside corner stands on the sheet, mm
 BOX = [50, 45, 270, 235]
+STAIR = (0.9, 1.5, 4.5)                                               # metres: its width, and its first and last line along the wall
 ROOT = Path(__file__).resolve().parents[1]
 ROOMS = {"Ground floor": ("Kitchen", "Study"), "First floor": ("Bedroom", "Office"), "Second floor": ("Playroom", "Store")}
 FILES = {"Ground floor": "ground.pdf", "First floor": "first.pdf", "Second floor": "second.pdf"}
 TIMES = {"shown": "2026-03-02T09:00:00+00:00", "answered": "2026-03-02T09:02:00+00:00", "pauses": []}
 
 
-def sheet(path: Path, name: str, rooms: tuple[str, str], tag: str, scale: int = 50, printed: str | None = "1:50", sizes: bool = True, number: str = "P-101", note: str = "") -> None:
-    """One floor plan. `printed`: the scale the sheet says; `sizes`: whether it prints dimensions; `note`: a number that is no size of the line it stands by."""
+def sheet(path: Path, name: str, rooms: tuple[str, str], tag: str, scale: int = 50, printed: str | None = "1:50", sizes: bool = True, number: str = "P-101", note: str = "", stair: bool = False) -> None:
+    """One floor plan. `printed`: the scale the sheet says; `sizes`: whether it prints dimensions; `note`: a number that is no size of the line it stands by;
+    `stair`: 12 steps of 0.25 m, 0.9 m wide, up the west wall: 0.9 x 3.0 = 2.70 m2."""
     import pymupdf
     page = (pdf := pymupdf.open()).new_page(width=420 * PT, height=297 * PT)
 
@@ -54,6 +56,11 @@ def sheet(path: Path, name: str, rooms: tuple[str, str], tag: str, scale: int = 
             for x in stops:
                 line((x - 0.04, y - 0.04), (x + 0.04, y + 0.04))
             words(((stops[0] + stops[1]) / 2 - 0.2, y + 0.05), f"{(stops[1] - stops[0]) * 1000:.0f}", 7)
+    if stair:
+        line((STAIR[0], STAIR[1]), (STAIR[0], STAIR[2]))
+        for n in range(13):
+            line((0, y := STAIR[1] + 0.25 * n), (STAIR[0], y))
+        words((0.3, STAIR[1] + 0.06), "UP", 7)
     if note:                                                  # over a cut line of 1.5 m with a tick at each end
         line((1.0, 1.0), (2.5, 1.0))
         for x in (1.0, 2.5):
@@ -94,7 +101,7 @@ import json, os, re, sys
 from pathlib import Path
 here, prompt = Path(os.environ["RUN_HOUSE_AI"]), sys.argv[-1]
 said = json.loads((here / "said.json").read_text())
-STEPS = {{"You trace the walls": "trace", "You read the words": "names", "You label a building plan": None, "You look once more": "look", "You look at one floor plan of a building, in": "doors"}}
+STEPS = {{"You trace the walls": "trace", "You read the words": "names", "You label a building plan": None, "You look once more": "look", "You look at one floor plan of a building, in": "doors", "You look at one small part of a floor plan": "stairs"}}
 step = next((s for k, s in STEPS.items() if prompt.startswith(k)), "unknown")
 if step is None:
     step = "rooms" if "Spaces: " in prompt else "gaps"
@@ -109,7 +116,17 @@ with (here / "asked.jsonl").open("a") as f:
 if step in said.get("fails", {{}}).get(floor["storey"], []):
     sys.exit("no answer")
 word = said["words"]
-answer = {{"trace": lambda: said["trace"][floor["storey"]], "names": lambda: {{"T": {{i: "room" if t in word["rooms"] else "no room name" for i, t in texts.items()}}}},
+
+
+def of_stair():                          # the prompt gives ids alone, so the stand-in looks at the lines that code saved, not at the picture
+    lines = json.loads((Path.cwd().parent / "place.json").read_text())["lines"]
+    def is_(p):
+        flat, long = abs(p[0][1] - p[-1][1]) < 0.01, abs(p[0][0] - p[-1][0])
+        return "tread" if flat and 0.85 < long < 0.95 else "side" if not flat and abs(p[0][1] - p[-1][1]) > 2.9 else "not of the stair"
+    return {{"L": {{i: is_(p) for i, p in lines.items()}}, "doubts": []}}
+
+
+answer = {{"stairs": of_stair, "trace": lambda: said["trace"][floor["storey"]], "names": lambda: {{"T": {{i: "room" if t in word["rooms"] else "no room name" for i, t in texts.items()}}}},
           "gaps": lambda: {{"G": {{i: {{"what": "already closed", "why": ""}} for i in ids}}}},
           "rooms": lambda: {{"RG": {{i: {{"is": "room", "ceiling": "cannot tell", "height": "", "why": ""}} for i in re.findall(r"RG\\d+(?= at)", prompt)}}}},
           "look": lambda: {{"open": {{i: {{"what": "nothing there"}} for i in ids if i[0] in "AE"}}, "H": {{}}, "drop": [], "walls": [], "piers": [], "doubts": []}},

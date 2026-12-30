@@ -826,9 +826,9 @@ flowchart TD
 - **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces. "Void over" on the floor below asks too, though the floor is there.
 
 <a id="stairs"></a>
-### Stairs and their openings (built, W1.326, W1.345; do not join it to a reading yet)
+### Stairs and their openings (built, W1.326, W1.345; joined for one use only, the floor area)
 
-**Do not join it to a reading yet.** On five houses it was not mended on, W1.326's code found 20 of 33 flights and was sure of 4 of 22 outlines, one of them wrong with no question (W1.340, [the test](../results/inside.md#result-of-the-stairs-on-new-houses)). W1.345 mended the causes, on those same houses,
+**Do not join it to a reading yet, but for one use:** the floor that a stair takes off its room, always asked about, which [the single run](run.md#the-stairs-step-w1463) does (W1.463). On five houses it was not mended on, W1.326's code found 20 of 33 flights and was sure of 4 of 22 outlines, one of them wrong with no question (W1.340, [the test](../results/inside.md#result-of-the-stairs-on-new-houses)). W1.345 mended the causes, on those same houses,
 so its marks ([the numbers](../results/inside.md#result-of-the-stairs-mended)) are of known houses only. A second blind test, on houses not used, comes first (P430).
 **No quantity reads the stairs before a new blind test, with one exception (W1.372): the floor that a stair takes off the room it is drawn in, as it is always assumed and always asked about.** [How](quantities.md#stair-opening).
 
@@ -931,6 +931,7 @@ flowchart TD
 
 - **One line:** all its pieces within 0.25 m of the straight line from end to end (a zigzag, or two lines beside each other). It may stop 0.3 m short of the flight's side, or run past it. One that crosses two steps at 55 degrees or more runs along the flight, as an arrow does, and is no break line (W1.452).
 - **Solid:** one piece drawn with no gap over 60% of the step on that side of the line. The file's own dashed lines (`DoorSheet.dashed`) never count; loose dashes are short pieces. Pieces of a step under 0.3 m say nothing.
+- **A number** is one or two decimal digits. A lone "²" or a number in a ring, as an area printed in the stair may leave, is none, and stops nothing (W1.463).
 - **An arrow points up**, as plans in the UK draw it. The word DN or DOWN in the stair makes it say nothing.
 - `stairs.json` holds both, `up_to` and `climbs`; a file without them stops the list's run, so the step `measure` is run again on the saved looks (no AI). Tests: `tests/test_stair_cut.py`.
 
@@ -1562,7 +1563,7 @@ Run by `proto/w1232/openings.py`, after `build.py`; prompt `prompts/openings.v1.
 <a id="which-sheets-print-the-sizes"></a>
 ### Which sheets print the sizes (built, W1.415, W1.434, W1.446)
 
-**Code lists the schedule sheets of a job; nobody has to.** (The [single run](run.md) still takes its list from a person at gate 1: P1142.) Two known houses "with no schedule" print one, on a floor plan sheet and on an elevations sheet ([ADR 0195](../../decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md)).
+**Code lists the schedule sheets of a job; nobody has to.** (The [single run](run.md) still takes its list from a person at gate 1: P1145.) Two known houses "with no schedule" print one, on a floor plan sheet and on an elevations sheet ([ADR 0195](../../decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md)).
 This shows how a page becomes a schedule sheet, and how one of two printed sizes is picked. No AI call in it.
 
 ```mermaid

@@ -55,6 +55,13 @@ def test_a_line_along_a_flight_is_no_break_line(x, by):
     assert up_to_cut(whole(turned(T, by)), turned([((x, 0.0), (x, 2.25))], by), turned(T, by)).outline == ()
 
 
+@pytest.mark.parametrize("sign", ["\u00b2", "\u2460", "\u00bd", "\u0663"])
+def test_a_lone_sign_that_is_nearly_a_digit_stops_nothing(sign):
+    """W1.463: a raised 2 of an area, a number in a ring, a half, or a digit of another script, printed in the stair."""
+    plain, got = (up_to_cut(whole(T), LEVEL, drawn(T, LEVEL[0]), words) for words in ([], [Word(sign, (0.45, 0.5))]))
+    assert plain.outline and got == plain
+
+
 def test_the_side_drawn_solid_stays_and_never_the_smaller_or_the_larger():
     low, high = [((-0.05, 0.6), (0.95, 0.6))], [((-0.05, 1.65), (0.95, 1.65))]
     for line, m in ((low, 0.6), (high, 1.65)):

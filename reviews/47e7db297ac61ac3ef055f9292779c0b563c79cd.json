@@ -1,0 +1,103 @@
+{
+  "tree": "47e7db297ac61ac3ef055f9292779c0b563c79cd",
+  "head": "e7737dc0f062f3b4ba9fa5ff17546de7ac341a31",
+  "base": "2565b4ccd69d0d110688fb304637ba6089fd4536",
+  "branch": "claude/bim-w1.463",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T21:48:32Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.463.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The section still says \"**Do not join it to a reading yet.**\" until a second blind test (P430). The changed lines just below, run.md and proto/w1451/steps.py now join the stairs step to every floor's reading in the single run. A fresh session cannot tell which rule holds.",
+      "fix": "Reword that sentence to carry the exception. For example: \"Join it to a reading only for the one use below (the floor a stair takes off, assumed and asked); no other quantity reads it before the blind test (P430).\""
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "architecture/design/measurements.md (row 'Floors and ceilings') still says a stair comes off a floor \"only where the stairs step was run by hand\". The single run now runs the step itself (run.md, \"The stairs step\"), so the two docs contradict each other.",
+      "fix": "Update that row in measurements.md to say the single run now does the stairs step, that it is still not scored, and that the stair is always asked about."
+    },
+    {
+      "file": "proto/w1451/run.py",
+      "kind": "remark",
+      "problem": "The command to type holds the full paths of Python, run.py, FOLDER and RUN. steps.py puts it in the floor's reason, which goes into status.jsonl and the draft workbook's 'Not measured' sheet. On a normal Windows or Mac account those paths include the user's name, so a draft passed on carries it (AGENTS.md rule 6).",
+      "fix": "Keep the full command in the terminal and the stop message. In the draft and status.jsonl, give it without personal paths, for example \"start the same run again with --read-again 'First floor'\". Or record in the design that the full path in the draft is accepted."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/stair_cut.py",
+        "tests/run_house.py",
+        "tests/test_run.py",
+        "tests/test_stair_cut.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.7,
+      "tokens": {
+        "input": 132119,
+        "output": 2768
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/run.md",
+        "proto/w1232/README.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.463.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The section still says \"**Do not join it to a reading yet.**\" until a second blind test (P430). The changed lines just below, run.md and proto/w1451/steps.py now join the stairs step to every floor's reading in the single run. A fresh session cannot tell which rule holds.",
+          "fix": "Reword that sentence to carry the exception. For example: \"Join it to a reading only for the one use below (the floor a stair takes off, assumed and asked); no other quantity reads it before the blind test (P430).\""
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "architecture/design/measurements.md (row 'Floors and ceilings') still says a stair comes off a floor \"only where the stairs step was run by hand\". The single run now runs the step itself (run.md, \"The stairs step\"), so the two docs contradict each other.",
+          "fix": "Update that row in measurements.md to say the single run now does the stairs step, that it is still not scored, and that the stair is always asked about."
+        },
+        {
+          "file": "proto/w1451/run.py",
+          "kind": "remark",
+          "problem": "The command to type holds the full paths of Python, run.py, FOLDER and RUN. steps.py puts it in the floor's reason, which goes into status.jsonl and the draft workbook's 'Not measured' sheet. On a normal Windows or Mac account those paths include the user's name, so a draft passed on carries it (AGENTS.md rule 6).",
+          "fix": "Keep the full command in the terminal and the stop message. In the draft and status.jsonl, give it without personal paths, for example \"start the same run again with --read-again 'First floor'\". Or record in the design that the full path in the draft is accepted."
+        }
+      ],
+      "seconds": 46.5,
+      "tokens": {
+        "input": 285209,
+        "output": 6991
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 66.3,
+  "tokens": {
+    "input": 417328,
+    "output": 9759
+  }
+}
