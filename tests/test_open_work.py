@@ -113,6 +113,20 @@ def test_github_out_of_reach_blocks(repo):
         gates.push_slot_problem("claude/bim-w1.5")
 
 
+def test_a_github_that_hangs_blocks_well_before_the_hook_is_killed(repo, monkeypatch):
+    real = gates._git
+
+    def hangs(*args, **kw):
+        if args[0] == "fetch":
+            raise subprocess.TimeoutExpired("git fetch", 60)
+        return real(*args, **kw)
+    monkeypatch.setattr(gates, "_git", hangs)
+    with pytest.raises(gates.Block, match="cannot read the branches"):
+        gates.session_problem("Work: measuring, W1.1")
+    hooks = json.loads((Path(__file__).resolve().parents[1] / ".claude" / "settings.json").read_text())["hooks"]["PreToolUse"]
+    assert [h["hooks"][0]["timeout"] for h in hooks if "create_session" in h["matcher"]] == [600]     # one git call: 60 s at most
+
+
 @pytest.mark.parametrize("prompt", [None, "", "You are a developer.", "Work: measuring", "Work: other", "Work: other, ", "Homework: other, x"])
 def test_a_session_that_does_not_say_its_work_is_refused(repo, prompt):
     assert "Work: measuring" in gates.session_problem(prompt)
