@@ -220,7 +220,7 @@ def data(path: Path, answers: Path | None) -> dict:
                     pictures.append({"img": img, "storey": st, "where": where, "rooms": rooms(w, s, st)})
             colours = iter((", in blue", ", in red"))
             places.append({"place": s.place, "why": ["The red ring shows where."] * ringed + why(w, q, s), "pictures": pictures, "lines": len(s.lines), "moves": len(s.moves), "choices": [
-                {"key": c.key, "words": c.words + (next(colours) if c.less else ""), "then": NOT_KNOWN if c is qs.DONT_KNOW else "The list is worked out again with it." if ask else qs.THEN[c.does], "gone": gone.get(s.place, {}).get(c.key, [])} for c in (*s.choices, qs.DONT_KNOW)]})
+                {"key": c.key, "words": c.words + (next(colours) if c.less else ""), "then": NOT_KNOWN if c is qs.DONT_KNOW else "The list is worked out again with it." if ask else qs.THEN[c.does], "one": c.does not in (qs.SETTLES, qs.KEPT), "gone": gone.get(s.place, {}).get(c.key, [])} for c in (*s.choices, qs.DONT_KNOW)]})
         out.append({"id": q.id, "who": q.who, "text": q.text, "lines": len(q.lines), "moves": bool(q.order[0]), "places": places})
     return {"job": house["job"], "before": before, "questions": out, "floors": {st: plans.picture(st, [], whole=True)[0] for st in plans.storeys}}
 

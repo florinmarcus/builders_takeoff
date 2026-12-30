@@ -38,7 +38,7 @@ class Asked:
 @dataclass(frozen=True)
 class Storey:
     """What the step found for one storey of the list. `strays`: storeys of its file that are none of the list's by name."""
-    heights: tuple[tuple[eye.Height, tuple[At, ...]], ...] = ()       # no rooms named: the rest of the storey
+    heights: tuple[tuple[eye.Height, tuple[At, ...], tuple[At, ...]], ...] = ()       # its rooms, none named: the rest of the storey; and those both looks gave it as one printed number
     ceilings: tuple[At, ...] = ()                             # sloping or stepped, by both looks
     level: eye.Level | None = None
     rise: eye.Rise | None = None
@@ -91,7 +91,8 @@ def _storey(x: Mapping) -> Storey:
     if "asked" not in x:
         raise ValueError(f"{x['name']}: this file of the heights step is from before W1.378 and does not say which rooms it asks about; settle it again (`--only settle`, no AI)")
     floor, up = x["levels"]["floor_level"], x["levels"]["floor_to_floor"]
-    return Storey((*((_height(i), _rooms(i)) for i in x["by_eye"]), *((_height(i, (Basis.ASSUMED,)), _rooms(i)) for i in x["assumed"])), tuple(a for i in x["ceilings"] for a in _rooms(i)),
+    return Storey((*((_height(i), _rooms(i), _rooms(i, "printed", "printed_called")) for i in x["by_eye"]), *((_height(i, (Basis.ASSUMED,)), _rooms(i), ()) for i in x["assumed"])),
+                  tuple(a for i in x["ceilings"] for a in _rooms(i)),
                   eye.Level(floor["number"], *_known(floor)) if floor else None, eye.Rise(up["number"], *_known(up)) if up else None,
                   asked=tuple(Asked(q["cause"], _rooms(q), q["says"]) for q in x["asked"]))
 
@@ -111,10 +112,10 @@ def _known(i: Mapping, may: Sequence[Basis] = SURE) -> tuple[Source, Basis]:
     return Source(i["sheet"], i["page"], f"{eye.CODE}: {word}: {how}"), basis
 
 
-def _rooms(i: Mapping) -> tuple[At, ...]:
+def _rooms(i: Mapping, key: str = "rooms", names: str = "called") -> tuple[At, ...]:
     """A place with no name beside it cannot be checked by name, so it goes on as a room with none."""
-    refs = i.get("rooms", ())
-    return tuple(At(x) if isinstance(x, str) else At(name, tuple(x)) for x, name in zip(refs, i.get("called") or [""] * len(refs), strict=True))
+    refs = i.get(key, ())
+    return tuple(At(x) if isinstance(x, str) else At(name, tuple(x)) for x, name in zip(refs, i.get(names) or [""] * len(refs), strict=True))
 
 
 def join(s: Storey, given: Sequence, find: Callable[[eye.Ref], list[str]], names: Mapping[str, Sequence[str]], plan: Source) -> Joined:
@@ -129,7 +130,7 @@ def join(s: Storey, given: Sequence, find: Callable[[eye.Ref], list[str]], names
     twice: dict[tuple[eye.Height, eye.Height], list[str]] = {}
     for i in list(heights):
         if hand := own.get(i, whole):
-            twice.setdefault((hand, replace(heights.pop(i), rooms=())), []).append(i)
+            twice.setdefault((hand, replace(heights.pop(i), rooms=(), printed=())), []).append(i)
     out.said += [Said("two_heights", _both(f"{hand.number:.3f} m", hand.source, f"{code.number:.3f} m", code.source), tuple(on)) for (hand, code), on in twice.items()]
     ceilings, by_hand = [], {i: x for x in reversed(given) if isinstance(x, eye.Ceiling) for ref in x.rooms for i in find(ref)}
     source = Source(plan.drawing, plan.page, f"{eye.EYE}: two looks at the job's sheets both call it {SLOPES}; they do not say on which sheet")
@@ -185,8 +186,9 @@ class _Rooms:
     def heights(self) -> dict[str, eye.Height]:
         """Each room's height: the one that all the names printed in it have. The rest of the storey's goes to no room that may be one the step gave another."""
         on: dict[str, dict[At, eye.Height]] = {}
-        rest = next((x for x, rooms in self.s.heights if not rooms), None)
-        for x, rooms in self.s.heights:
+        rest = next((x for x, rooms, _ in self.s.heights if not rooms), None)
+        shown = [(got[0], x.number, a.place or a.name) for x, _, of in self.s.heights for a in of if len(got := self._of(a)[1]) == 1]
+        for x, rooms, _ in self.s.heights:
             for a in rooms:
                 if i := self.one(a, f"The sheets give {x.number:.3f} m from floor to ceiling ({x.source.drawing}, page {x.source.page}){', assumed,' if x.basis is Basis.ASSUMED else ''}"):
                     on.setdefault(i, {})[a] = x
@@ -202,7 +204,7 @@ class _Rooms:
                 continue
             if whole and len({x.number for x in of}) == 1:
                 x = next((x for x in of if x.basis is Basis.ASSUMED), of[0])          # no better than the weakest
-                out[i] = replace(x, rooms=() if x is rest and not self.missed and not self.unsure else (i,))
+                out[i] = replace(x, rooms=() if x is rest and not self.missed and not self.unsure else (i,), printed=tuple(ref for k, n, ref in shown if (k, n) == (i, x.number)))
             elif i not in self.by_hand:
                 tall = "; ".join(dict.fromkeys(f"{x.number:.3f} m for {'the rest of the storey' if x is rest else ' and '.join(a.name for a, y in on[i].items() if y is x)} ({x.source.drawing}, page {x.source.page})" for x in of))
                 more = "".join(f" {_words(q, rooms)}." for q, rooms in asked.pop(i, {}).items())      # one question a room
