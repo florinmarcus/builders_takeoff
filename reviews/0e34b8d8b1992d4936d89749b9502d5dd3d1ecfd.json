@@ -1,0 +1,99 @@
+{
+  "tree": "0e34b8d8b1992d4936d89749b9502d5dd3d1ecfd",
+  "head": "e3816ffea4cd9dddfb85c08bf4b5906513334552",
+  "base": "b41b3b640900093489eadede2b99cccd1daf8f7c",
+  "branch": "claude/bim-w1.452",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:16:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.452.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/stair_cut.py",
+      "kind": "remark",
+      "problem": "`_climbs` filters words with `str.isdigit()` and then calls `int(w.text)`. A lone superscript or circled digit, such as \"\u00b2\" or \"\u2461\", inside the solid part of a stair passes `isdigit()` but makes `int()` raise ValueError, which stops `measure` before it writes `stairs.json`.",
+      "fix": "Match step numbers as `stairs._numbered` does, with `re.fullmatch(r\"\\d{1,2}\", w.text.strip())`, and add a small case with \"\u2461\" in the outline."
+    },
+    {
+      "file": "bim/reader/job/stair_cut.py",
+      "kind": "remark",
+      "problem": "`_climbs` keeps one place for each number (`at = {int(w.text): ...}`). If another word with the same number lies in the stair, such as a section or detail mark \"3\", the later one silently replaces the step's number. A stair that does climb can then come out as `climbs` false.",
+      "fix": "Keep every place for each number, as a list like `stairs._numbered` does, test the runs over all of them, and add a case with a stray repeated number."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The \"Up to the break line\" diagram says the arrow is looked at only \"with no numbers\". `_climbs` in `stair_cut.py` also looks at the arrow when numbers are there but settle nothing, for example only two in turn rising to the line, or numbers not in sequence. It skips the arrow only if three in turn rise to the line, two in turn rise the other way, or DN/DOWN is printed.",
+      "fix": "Change the node text to: \"else, unless two numbers in turn rise the other way, is an arrow's head at its end by the line?\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_sheet.py",
+        "bim/reader/job/stair_cut.py",
+        "tests/test_stair_cut.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/stair_cut.py",
+          "kind": "remark",
+          "problem": "`_climbs` filters words with `str.isdigit()` and then calls `int(w.text)`. A lone superscript or circled digit, such as \"\u00b2\" or \"\u2461\", inside the solid part of a stair passes `isdigit()` but makes `int()` raise ValueError, which stops `measure` before it writes `stairs.json`.",
+          "fix": "Match step numbers as `stairs._numbered` does, with `re.fullmatch(r\"\\d{1,2}\", w.text.strip())`, and add a small case with \"\u2461\" in the outline."
+        },
+        {
+          "file": "bim/reader/job/stair_cut.py",
+          "kind": "remark",
+          "problem": "`_climbs` keeps one place for each number (`at = {int(w.text): ...}`). If another word with the same number lies in the stair, such as a section or detail mark \"3\", the later one silently replaces the step's number. A stair that does climb can then come out as `climbs` false.",
+          "fix": "Keep every place for each number, as a list like `stairs._numbered` does, test the runs over all of them, and add a case with a stray repeated number."
+        }
+      ],
+      "seconds": 44.3,
+      "tokens": {
+        "input": 129975,
+        "output": 6356
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "proto/w1232/stairs.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The \"Up to the break line\" diagram says the arrow is looked at only \"with no numbers\". `_climbs` in `stair_cut.py` also looks at the arrow when numbers are there but settle nothing, for example only two in turn rising to the line, or numbers not in sequence. It skips the arrow only if three in turn rise to the line, two in turn rise the other way, or DN/DOWN is printed.",
+          "fix": "Change the node text to: \"else, unless two numbers in turn rise the other way, is an arrow's head at its end by the line?\""
+        }
+      ],
+      "seconds": 35.3,
+      "tokens": {
+        "input": 151319,
+        "output": 5132
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 79.7,
+  "tokens": {
+    "input": 281294,
+    "output": 11488
+  }
+}

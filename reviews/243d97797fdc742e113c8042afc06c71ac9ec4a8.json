@@ -1,0 +1,76 @@
+{
+  "tree": "243d97797fdc742e113c8042afc06c71ac9ec4a8",
+  "head": "190c62f70aa093ea8149bb966c361c4ac830d9da",
+  "base": "565bd81ed99a0ce206f88d0db02ada9376794c78",
+  "branch": "claude/bim-w1.465",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T20:15:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.465.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_run.py",
+      "kind": "remark",
+      "problem": "`not_counted` in proto/w1451/steps.py also adds the rooms the BIM model refused (`h.lost_rooms`), and run.md says gate 2's question names them. The new tests cover only a stair, with and without a name. If `*h.lost_rooms.values()` were removed, every test would still pass, and a person could say \"yes\" without being told of a refused room.",
+      "fix": "Add a drawn case to test_the_spaces_that_are_not_counted_are_named_with_their_size where the reading has a `not_held` room (what \"room\", with names and `outline_m2`). Assert that `steps.not_counted` returns its name with \"m2 as read\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_run.py",
+          "kind": "remark",
+          "problem": "`not_counted` in proto/w1451/steps.py also adds the rooms the BIM model refused (`h.lost_rooms`), and run.md says gate 2's question names them. The new tests cover only a stair, with and without a name. If `*h.lost_rooms.values()` were removed, every test would still pass, and a person could say \"yes\" without being told of a refused room.",
+          "fix": "Add a drawn case to test_the_spaces_that_are_not_counted_are_named_with_their_size where the reading has a `not_held` room (what \"room\", with names and `outline_m2`). Assert that `steps.not_counted` returns its name with \"m2 as read\"."
+        }
+      ],
+      "seconds": 33.4,
+      "tokens": {
+        "input": 263784,
+        "output": 4622
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.465.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.0,
+      "tokens": {
+        "input": 163275,
+        "output": 4847
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 68.4,
+  "tokens": {
+    "input": 427059,
+    "output": 9469
+  }
+}

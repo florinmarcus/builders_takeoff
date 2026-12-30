@@ -32,7 +32,7 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     calls = len(job.asked)
     job.yes()
     asked = job.doubts()
-    assert asked[0]["text"] == "Is all of this new work?" and "Is the ceiling flat here?" in [q["text"] for q in asked]
+    assert asked[0]["text"] == "Is all of this new work?" and any(q["text"].startswith("Is the ceiling flat here?") for q in asked)
     got = job.draft()
     assert {(r[2], round(r[3], 2)) for r in got["lines"]} >= {("Floor, area to finish: Kitchen", 30.0), ("Floor, area to finish: Study", 17.4), ("Ceiling, area: total of the storey", 47.4), ("Inside walls, length: 60 to 120 mm thick", 6.0)}
     assert sum(r[3] for r in got["lines"] if r[2].startswith("Inside door")) == 1
@@ -172,8 +172,12 @@ def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, mon
     """PyMuPDF is for one thread at a time. The scripts are left out: only what the run itself does with a PDF counts here."""
     import time
 
+    from bim.joblist.held import Reading
     from bim.run.gates import Floor, Page
     from proto.w1451 import steps
+    from tests import joblist_house as j
+    up = j.upper()
+    up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
     job, inside, most = Job(tmp_path, ("Ground floor", "First floor")), [], []
 
     def alone(real):
@@ -190,12 +194,13 @@ def test_two_floors_read_at_once_never_open_a_pdf_at_the_same_time(tmp_path, mon
     monkeypatch.setattr(steps, "drawing_scale", alone(steps.drawing_scale))
     monkeypatch.setattr(steps.pictures, "longest", alone(steps.pictures.longest))
     monkeypatch.setattr(steps.Scripts, "_one", alone(steps.Scripts._one))
+    monkeypatch.setattr(steps.Scripts, "reading", alone(lambda self, f, at: Reading(f.name, up, j.doors(), 50, "P")))
     monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
     scripts = steps.Scripts(job.home / "in")
     floors = [Floor(n, Page(FILES[n], 1), tuple(h.BOX), "P", schedules=(Page("doors.pdf", 1),)) for n in job.floors]
     with ThreadPoolExecutor(2) as pool:
         got = list(pool.map(lambda f: scripts.read(f, tmp_path / f.name, lambda *a, **k: None), floors))
-    assert [x.scale for x in got] == [50, 50] and all(x.seen["printed_m"] == 8.6 for x in got)
+    assert [x.scale for x in got] == [50, 50] and all(x.seen["printed_m"] == 8.6 and x.seen["not_counted"] == ["Stairs, 30.00 m2"] for x in got)
     assert len(most) >= 10 and max(most) == 1
 
 
@@ -224,3 +229,120 @@ def test_a_doubt_of_the_whole_job_open_above_a_gap_only_is_shown_on_a_floor_ther
     x = next(x for x in money.doubts([above], work.kept(())) if x.question == "status")
     pictures.doubt(tmp_path, x, {s.name: (Floor(s.name, Page("a.pdf", 1), tuple(h.BOX), "P"), s.reading) for s in of if s.reading}, tmp_path / "p.png")
     assert (tmp_path / "p.png").stat().st_size > 1000
+
+
+# ---- what the first real run found (W1.460) -----------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("sizes", [False, True])
+def test_a_notes_number_by_a_line_is_never_set_beside_what_we_measure(tmp_path, sizes):
+    """A note "9300" stands over a cut line of 1.5 m, longer than any size of the house. The scale is right."""
+    from bim.reader.job.scale_check import drawing_scale
+    from proto.w1451 import pictures
+    h.sheet(tmp_path / "a.pdf", "Ground floor", ROOMS["Ground floor"], "D1", sizes=sizes, note="9300")
+    got = drawing_scale(tmp_path / "a.pdf", 0, h.BOX)
+    assert got.scale == 50 and ("not checked by any dimension" in got.how) == (not sizes)
+    seen = pictures.longest(tmp_path / "a.pdf", h.BOX, got.scale, got.how)
+    if sizes:
+        assert (seen["printed_m"], seen["measured_m"]) == (8.6, pytest.approx(8.6, abs=0.01)) and seen["scale_check"] == "The scale fits 3 printed dimensions; the longest we could read is marked."
+    else:
+        assert seen == {"printed_m": None, "measured_m": None, "line_mm": None, "scale_check": "No printed size checks this scale."}
+
+
+def test_gate_2_says_in_its_question_and_on_its_picture_that_nothing_checks_the_scale(tmp_path, monkeypatch):
+    from bim.run.gates import Floor, Page
+    from proto.w1451 import pictures
+    job = Job(tmp_path, **{"Ground floor": {"sizes": False, "note": "9300"}})
+    job.sheets()
+    job.go()
+    q = json.loads((job.open(2)["Ground floor"] / "question.json").read_text())
+    assert (q["scale"], q["printed_m"], q["measured_m"], q["scale_check"]) == (50, None, None, "No printed size checks this scale.") and "not checked by any dimension" in q["scale_how"]
+    words = []
+    monkeypatch.setattr(pictures.Sheet, "words", lambda self, p, text, *a: words.append(text))
+    from bim.joblist.held import Reading
+    from tests import joblist_house as j
+    up = j.upper()
+    up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
+    colours = []
+    monkeypatch.setattr(pictures.Sheet, "shape", lambda self, loops, colour, *a, **k: colours.append(colour))
+    pictures.floor(tmp_path / "in" / "ground.pdf", Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), Reading("Ground floor", up, j.doors(), 50, "P"), q, tmp_path / "p.png")
+    assert sorted(words) == ["No printed size checks this scale.", "not counted"] and colours.count(pictures.GREY) == 1 and pictures.GREEN in colours
+
+
+def test_a_refused_scale_names_the_word_that_the_answer_takes(tmp_path):
+    job = Job(tmp_path)
+    job.sheets()
+    job.go()
+    job.answer(job.open(2)["Ground floor"], says="another scale", scale=100)
+    job.go()
+    (again,) = job.open(2).values()
+    text = json.loads((again / "question.json").read_text())["text"]
+    assert 'add "sure": true to your answer' in text and "scale_sure" not in text and "settings" not in text
+    job.answer(again, says="another scale", scale=100, sure=True)
+    job.go()
+    q = json.loads((job.open(2)["Ground floor"] / "question.json").read_text())
+    assert q["scale"] == 100 and q["printed_m"] is None and q["scale_check"] == "No printed size checks this scale."          # the dimensions say 1:50
+
+
+def test_gate_1_keeps_a_long_file_name_over_its_own_page_and_gives_each_page_a_larger_picture(tmp_path):
+    import pymupdf
+
+    from bim.run.gates import Page
+    from proto.w1451 import pictures
+    names = [f"{'a very long name of a drawing, as an office gives it, ' * 3}{n}.pdf" for n in (1, 2)]
+    for n in names:
+        h.sheet(tmp_path / n, "Ground floor", ROOMS["Ground floor"], "D1")
+    for n in names:
+        said = pictures._short("1. ", n, ", page 1: 420 x 297 mm", names)
+        assert pymupdf.get_text_length(said, "hebo", 9) <= pictures.WIDE and said.startswith("1. ") and f"{n[-5]}" in said.removesuffix(", page 1: 420 x 297 mm")[2:]
+    (tmp_path / "gate1").mkdir()
+    pictures.pages(tmp_path, [Page(n, 1) for n in names], tmp_path / "gate1" / "picture.png")
+    each = sorted((tmp_path / "gate1" / "pages").glob("*.png"))
+    assert [x.name for x in each] == ["01.png", "02.png"] and pymupdf.Pixmap(each[0]).width == pictures.PAGE
+
+
+# ---- the words of gates 1 and 2 (W1.465) --------------------------------------------------------------------------------------------------------
+
+def test_a_shortened_file_name_keeps_the_words_that_tell_two_sheets_apart():
+    from proto.w1451 import pictures
+    names = [f"24-0000 Application for a made up house, issued for planning, {state} {floor} floor plan, drawn for the applicant at the same address {n}.pdf"
+             for n, (state, floor) in enumerate(((s, f) for s in ("existing", "proposed") for f in ("ground", "first", "second")), 7000001)]
+    after = ", page 1: 420 x 297 mm"
+    said = [pictures._short("12. ", n, after, names) for n in names]
+    for n, x in zip(names, said, strict=True):
+        assert all(w in x for w in ("existing", "proposed", "ground", "first", "second") if w in n), x
+        assert pictures.pymupdf.get_text_length(x, "hebo", 9) <= pictures.WIDE
+    assert len(set(said)) == len(names)
+    assert pictures._short("1. ", "ground.pdf", after, ["ground.pdf", "first.pdf"]) == f"1. ground.pdf{after}"                    # it fits: nothing is cut
+
+
+def test_a_sheet_number_that_repeats_the_job_number_still_tells_the_sheet_apart():
+    from proto.w1451 import pictures
+    names = [f"24-01 Application for a made up house, issued for planning, {what} plan, drawn for the applicant at the same address-0{n}.pdf" for n, what in enumerate(("existing", "proposed", "roof"), 1)]
+    for n, what in enumerate(("existing", "proposed", "roof")):
+        said = pictures._short("1. ", names[n], ", page 1: 420 x 297 mm", names)
+        assert what in said and f"0{n + 1}..., page 1" in said, said
+    same = [f"24-01 Application for a made up house, issued for planning, a plan drawn for the applicant at the same address-0{n}.pdf" for n in (1, 2, 3)]
+    cut = [pictures._short("", n, "", same) for n in same]
+    assert len(set(cut)) == 3 and all(x.removesuffix(".pdf").removesuffix("...").endswith(f"0{n}") for n, x in enumerate(cut, 1)), cut
+
+
+def test_a_file_name_is_cut_to_its_page_whatever_it_is():
+    from proto.w1451 import pictures
+    for names in (["x" * 300 + ".pdf"], ["a plan of the house " * 12 + ".pdf"], ["w " * 150 + ".pdf", "w " * 150 + "w.pdf"]):
+        for n in names:
+            assert pictures.pymupdf.get_text_length(pictures._short("1. ", n, ", page 1: 420 x 297 mm", names), "hebo", 9) <= pictures.WIDE
+
+
+def test_the_spaces_that_are_not_counted_are_named_with_their_size():
+    from bim.joblist.held import Reading
+    from proto.w1451 import steps
+    from tests import joblist_house as j
+    up = j.upper()
+
+    def left(r):
+        return steps.named(steps.not_counted(steps.hold([r])))
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == []
+    up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
+    up["rooms"]["R1"]["names"] = []
+    assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]

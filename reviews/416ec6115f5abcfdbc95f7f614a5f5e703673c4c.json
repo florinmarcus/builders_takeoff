@@ -1,0 +1,126 @@
+{
+  "tree": "416ec6115f5abcfdbc95f7f614a5f5e703673c4c",
+  "head": "7c2434558580875821c964bc1bf8e53483423208",
+  "base": "02fb7c041dce2c3904a7e6de29b9b02be1ca4f0d",
+  "branch": "claude/bim-w1.461",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T21:25:54Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.461.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/needs.py",
+      "kind": "remark",
+      "problem": "A room the BIM model refused with a size under 0.25 m2 (for example a named cupboard of 0.20 m2 as read) now counts as a scrap. Its 'Not measured' entry loses its name and its refusal reason, and the text says it is 'Leftovers between the drawn lines: a boxing, or a gap in the drawing'. Before this change it was listed by name with its reason.",
+      "fix": "Fold only held scraps (spaces that came from `h.model.rooms`) into the scrap count, and keep every refused room named with its own reason. Add a test with a refused room under 0.25 m2."
+    },
+    {
+      "file": "bim/run/work.py",
+      "kind": "remark",
+      "problem": "If a person rules out both Floors and Ceilings at gate 1, the 'Not counted: ...' entries are still listed. They tell the person to add the m2 to floor and ceiling totals that the draft does not have, because no `Work.parts` prefix matches 'Not counted: '.",
+      "fix": "In `not_measured`, drop the 'Not counted: ' entries when neither Floors nor Ceilings is in `live`, and add a test for it."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The new bullet says every space on no line, a scrap included, is named under 'not measured' with its floor, its m2 and why. In the code, scraps under 0.25 m2 are not named one by one: `needs.left_out` writes one count per storey with no m2. This also differs from the 'scraps as one count' rule in quantities.md and the brief.",
+      "fix": "Say that a stair, a void or a refused room is named with its floor, m2 and why, and that scraps under 0.25 m2 are one count per floor, with no m2."
+    },
+    {
+      "file": "requirements/briefs/W1.461.md",
+      "kind": "remark",
+      "problem": "The brief says to report to 'the architect, who merges'. AGENTS.md says the manager merges (Florin for the checks and the reader core) and defines no architect role. A fresh session cannot tell who may merge this PR.",
+      "fix": "Change it to 'PR to `main`. Report to the manager, who merges once part 4 holds'. If Florin has given merging to another role, record that in AGENTS.md first."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/not_counted.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "bim/run/work.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_lost_rooms.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/needs.py",
+          "kind": "remark",
+          "problem": "A room the BIM model refused with a size under 0.25 m2 (for example a named cupboard of 0.20 m2 as read) now counts as a scrap. Its 'Not measured' entry loses its name and its refusal reason, and the text says it is 'Leftovers between the drawn lines: a boxing, or a gap in the drawing'. Before this change it was listed by name with its reason.",
+          "fix": "Fold only held scraps (spaces that came from `h.model.rooms`) into the scrap count, and keep every refused room named with its own reason. Add a test with a refused room under 0.25 m2."
+        },
+        {
+          "file": "bim/run/work.py",
+          "kind": "remark",
+          "problem": "If a person rules out both Floors and Ceilings at gate 1, the 'Not counted: ...' entries are still listed. They tell the person to add the m2 to floor and ceiling totals that the draft does not have, because no `Work.parts` prefix matches 'Not counted: '.",
+          "fix": "In `not_measured`, drop the 'Not counted: ' entries when neither Floors nor Ceilings is in `live`, and add a test for it."
+        }
+      ],
+      "seconds": 67.1,
+      "tokens": {
+        "input": 539035,
+        "output": 9719
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.461.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The new bullet says every space on no line, a scrap included, is named under 'not measured' with its floor, its m2 and why. In the code, scraps under 0.25 m2 are not named one by one: `needs.left_out` writes one count per storey with no m2. This also differs from the 'scraps as one count' rule in quantities.md and the brief.",
+          "fix": "Say that a stair, a void or a refused room is named with its floor, m2 and why, and that scraps under 0.25 m2 are one count per floor, with no m2."
+        },
+        {
+          "file": "requirements/briefs/W1.461.md",
+          "kind": "remark",
+          "problem": "The brief says to report to 'the architect, who merges'. AGENTS.md says the manager merges (Florin for the checks and the reader core) and defines no architect role. A fresh session cannot tell who may merge this PR.",
+          "fix": "Change it to 'PR to `main`. Report to the manager, who merges once part 4 holds'. If Florin has given merging to another role, record that in AGENTS.md first."
+        }
+      ],
+      "seconds": 53.0,
+      "tokens": {
+        "input": 286359,
+        "output": 7772
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 120.1,
+  "tokens": {
+    "input": 825394,
+    "output": 17491
+  }
+}

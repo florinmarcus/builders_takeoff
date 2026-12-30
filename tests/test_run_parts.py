@@ -294,6 +294,14 @@ def ask_of(kind, item, quantity, room_m2, places=1):
     return SimpleNamespace(both=[SimpleNamespace(model=model)], lines=[SimpleNamespace(item=item, quantity=quantity, what="x")], open=[SimpleNamespace(id=kind, text=kind, spots=spots)])
 
 
+def test_a_doubt_is_put_in_words_a_person_can_act_on():
+    flat, wall = (ask_of(kind, li.FLOOR, 9, 9) for kind in ("ceiling", "reader"))
+    wall.open[0].spots[0].text = "R2 is 16.50 m2 between its walls and 18.20 m2 printed: a wall that is none, or in the wrong place?"
+    said = {x.question: x for x in money.doubts([flat, wall], work.kept(()))}
+    assert "This is a floor plan" in said["ceiling"].text and "look at the section" in said["ceiling"].text
+    assert said["reader"].says == ("R2 is 16.50 m2 between its walls and 18.20 m2 printed: we may have drawn a wall that is not there, or put one in the wrong place.",)
+
+
 def test_the_biggest_money_is_asked_first_and_a_small_doubt_never():
     items = work.kept(())
     works = [ask_of("open_plan", li.FLOOR, 90, 90), ask_of("joined", li.FLOOR, 10, 10), ask_of("side", li.FLOOR, 1, 1.5), ask_of("outside_wall_lost", li.CEILING, 1, 9), ask_of("ceiling", li.CEILING, 99, 40),
@@ -500,3 +508,12 @@ def test_the_draft_holds_every_line_of_the_list_worked_out_by_hand_and_no_other(
     order = {id(x): n for n, x in enumerate(hand)}
     mine = sorted((x.line for x in done.draft.lines), key=lambda x: next(order[id(y)] for y in hand if y.key == x.key))
     assert mine == [x for x in hand if x.item in work.kept(())] and len(mine) >= 15
+
+
+@pytest.mark.parametrize("left", [[], ["Stairs, 30.00 m2", "Void, 2.10 m2"]])
+def test_gate_2_asks_with_the_spaces_it_leaves_out(tmp_path, left):
+    steps = Fake({G: (h.upper(), tagged(1, 1.5))})
+    steps.read = lambda f, at, tell: Read(50, "as the test says", seen={"not_counted": left})
+    (folder,) = Job(tmp_path, steps).go().folders
+    said = ' Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. "yes" goes on without them, and the draft names them. If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet.' if left else ""
+    assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}"

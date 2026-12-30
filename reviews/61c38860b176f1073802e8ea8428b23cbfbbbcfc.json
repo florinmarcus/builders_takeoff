@@ -1,0 +1,113 @@
+{
+  "tree": "61c38860b176f1073802e8ea8428b23cbfbbbcfc",
+  "head": "adf6a8ed61c075ef0ba3e076a4088c78b692da3f",
+  "base": "248ccb7b22bb39b939671822cd96303ec5a260f5",
+  "branch": "claude/bim-w1.452",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T20:50:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.452.md",
+    "requirements/briefs/W1.460.md",
+    "requirements/briefs/W1.451.md",
+    "requirements/briefs/W1.455.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The opening line says the single run is \"run on houses drawn by code only, no real one yet\". The same change says it was tried on two real houses: results/first-real-run.md, the Parts row and doc map in ARCHITECTURE.md, and run.md's own \"The first real run\" paragraph. A fresh session reading the design page, which is the source of truth, would think no real run exists.",
+      "fix": "Change the line to: \"Built (W1.451), run on houses drawn by code and tried on two real ones ([first real run](../results/first-real-run.md)); no score yet.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/__init__.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "bim/run/status.py",
+        "bim/run/work.py",
+        "tests/run_house.py",
+        "tests/test_measurements.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 121.5,
+      "tokens": {
+        "input": 759529,
+        "output": 17301
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run.py",
+        "tests/test_run_parts.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.5,
+      "tokens": {
+        "input": 154776,
+        "output": 2200
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/measurements.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "architecture/results/first-real-run.md",
+        "architecture/results/fresh-measure.md",
+        "decisions/0215-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.460.md",
+        "requirements/saved-branches.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The opening line says the single run is \"run on houses drawn by code only, no real one yet\". The same change says it was tried on two real houses: results/first-real-run.md, the Parts row and doc map in ARCHITECTURE.md, and run.md's own \"The first real run\" paragraph. A fresh session reading the design page, which is the source of truth, would think no real run exists.",
+          "fix": "Change the line to: \"Built (W1.451), run on houses drawn by code and tried on two real ones ([first real run](../results/first-real-run.md)); no score yet.\""
+        }
+      ],
+      "seconds": 58.7,
+      "tokens": {
+        "input": 259021,
+        "output": 8606
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 197.0,
+  "tokens": {
+    "input": 1173326,
+    "output": 28107
+  }
+}

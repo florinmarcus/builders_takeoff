@@ -10,7 +10,7 @@ from itertools import pairwise
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
-from bim.bimmodel.rules import PARALLEL_DEG, STEADY_M, TYPE_THICK_M
+from bim.bimmodel.rules import PARALLEL_DEG, STEADY_M, THICK_INSIDE_M, TYPE_THICK_M
 
 FACE_MM = 1.2                 # a rough face snaps to a drawn line this close on paper
 PLASTER_MM = 0.7              # a found strip's face moves out to a line drawn along it this close: its plaster
@@ -44,11 +44,12 @@ class _Drawn:
     def between(self, s0: float, s1: float) -> float:
         return sum(max(0.0, min(b, s1) - max(a, s0)) for a, b in self.spans)
 
-    def beside(self, longest: _Drawn) -> _Drawn:
+    def beside(self, longest: _Drawn, n: float) -> _Drawn:
         """The lines of one wall are parallel: a line drawn along a part of it takes the longest one's direction, when that
-        moves none of its own ends by more than the drawing's grain. So a short line, run on, does not lean."""
+        moves none of its own ends by more than the drawing's grain. So a short line, run on, does not lean.
+        One drawn from end to end of the face (`n` long) is not run on: it keeps its own direction (W1.373)."""
         s0, s1 = self.spans[0][0], self.spans[-1][1]
-        if abs(longest.lean - self.lean) * (s1 - s0) / 2 > ONE_LINE_MM:
+        if (s0 <= END_MM and n - s1 <= END_MM) or abs(longest.lean - self.lean) * (s1 - s0) / 2 > ONE_LINE_MM:
             return self
         return _Drawn(self.spans, self.t((s0 + s1) / 2) - longest.lean * (s0 + s1) / 2, longest.lean)
 
@@ -105,12 +106,25 @@ def faces(face_a: Line, face_b: Line, drawn: Sequence[Line], scale: float) -> li
     return out
 
 
+def one_line(face: Line, other: Line, drawn: Sequence[Line], scale: float) -> Line | None:
+    """One rough face alone, on the one drawn line along it from end to end; none when there is no line, or when it steps."""
+    run = _Run(face)
+    found = _stretches(run, other, drawn, 1000 / scale)
+    return run.line(found[0][1]) if len(found) == 1 else None
+
+
 def moved_out(face: Line, other: Line, drawn: Sequence[Line], scale: float) -> Line:
-    """A found strip's face, moved out to the plaster line drawn along it; the face itself when there is none."""
+    """A found strip's face, moved out to the plaster line drawn along it; the face itself when there is none. A line that runs on past
+    both ends of the wall, by more than any wall is thick, is no plaster: a site's boundary, say (W1.379)."""
     run = _Run(face)
     out = -1.0 if run.seen(other[0])[1] > 0 else 1.0
     mid, same = run.n / 2, STEADY_M * 1000 / scale              # pieces that close are one place, as for a steady thickness
     lines = [d for d in _lines(run, drawn, PLASTER_MM) if out * d.t(mid) > same]
+    if lines:
+        along = _along(run, drawn)
+        start, stop = _wall_line(run, along)
+        through = THICK_INSIDE_M[1] * 1000 / scale              # a face runs on through a wall that crosses its end, however thick
+        lines = [d for d in lines if not ((ends := _run_on(d, along))[0] < start - through and ends[1] > stop + through)]
     places = [[d for d in lines if 0 <= out * (d.t(mid) - e.t(mid)) <= same] for e in lines]     # from e outwards
     places = [p for p in places if _union(s for d in p for s in d.spans) >= PLASTER_COVER * run.n]
     if not places:
@@ -124,6 +138,35 @@ def foot(p: Pt, line: Line) -> Pt:
     d = g.sub(line[1], line[0])
     k = g.dot(g.sub(p, line[0]), d) / g.dot(d, d)
     return (line[0][0] + d[0] * k, line[0][1] + d[1] * k)
+
+
+def _along(run: _Run, drawn: Sequence[Line]) -> list[tuple[Pt, Pt]]:
+    """Every line of the page that runs the way the face runs, however far off, seen along the face."""
+    seen = (sorted((run.seen(p), run.seen(q))) for p, q in drawn)
+    return [(p, q) for p, q in seen if q[0] - p[0] > DOT_MM and math.degrees(math.atan2(abs(q[1] - p[1]), q[0] - p[0])) <= ALONG_DEG]
+
+
+def _wall_line(run: _Run, along: Sequence[tuple[Pt, Pt]]) -> tuple[float, float]:
+    """From where to where the wall's own line is drawn, over its openings."""
+    mine = [(p[0], q[0]) for p, q in along if max(abs(p[1]), abs(q[1])) <= ONE_LINE_MM]
+    return min([0.0, *(a for a, _ in mine)]), max([run.n, *(b for _, b in mine)])
+
+
+def _run_on(line: _Drawn, along: Sequence[tuple[Pt, Pt]]) -> tuple[float, float]:
+    """From where to where a line is drawn, with all that goes on from its ends, end to end."""
+    lo, hi = line.spans[0][0], line.spans[-1][1]
+    mine = [(p, q) for p, q in along if q[0] >= lo and p[0] <= hi and max(abs(p[1] - line.t(p[0])), abs(q[1] - line.t(q[0]))) <= ONE_LINE_MM]
+    if not mine:
+        return lo, hi
+    first, last, moved = min(p for p, _ in mine), max(q for _, q in mine), True
+    while moved:
+        moved = False
+        for p, q in along:
+            if q[0] > last[0] and math.dist(p, last) <= ONE_LINE_MM:
+                last, moved = q, True
+            if p[0] < first[0] and math.dist(q, first) <= ONE_LINE_MM:
+                first, moved = p, True
+    return first[0], last[0]
 
 
 def _at(parts: list[tuple[float, _Drawn]], s: float) -> _Drawn:
@@ -202,7 +245,7 @@ def _lines(run: _Run, drawn: Sequence[Line], reach: float) -> list[_Drawn]:
         if not _crosses(lean, spans[-1][1] - spans[0][0]):
             out.append(_Drawn(tuple(spans), at, lean))
     longest = max(out, key=lambda d: d.cover, default=None)
-    return [d.beside(longest) for d in out] if longest else out
+    return [d.beside(longest, run.n) for d in out] if longest else out
 
 
 def _crosses(lean: float, along: float) -> bool:
