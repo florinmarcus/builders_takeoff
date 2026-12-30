@@ -9,8 +9,9 @@ from bim.bimmodel import Basis, BimModel, Opening
 from bim.bimmodel import geometry as g
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
-    A_DOOR,
     DOORS,
+    ONE_BY_ONE,
+    WINDOW,
     DOORWAY,
     PERIMETER,
     ROOM,
@@ -79,8 +80,8 @@ def pair_rooms(a: BimModel, b: BimModel, listed: bool = True) -> dict[str, str]:
             shared = g.shared_area(r.points, s.points)
             if shared > SHARED * r.outline_area and shared > SHARED * s.outline_area:
                 out[s.id] = r.id
-    near = sorted((off, s.id, o.id) for s in b.openings.values() for o in a.openings.values() if o.storey == s.storey and (off := math.dist(pl.middle(a, o), pl.middle(b, s))) < DOOR_M)
-    for _, s, o in near:                                      # the nearest two first: each door stands for one other
+    near = sorted((off, s.id, o.id) for s in b.openings.values() for o in a.openings.values() if o.storey == s.storey and "window" not in (o.kind, s.kind) and (off := math.dist(pl.middle(a, o), pl.middle(b, s))) < DOOR_M)
+    for _, s, o in near:                                      # the nearest two first: each door stands for one other. Windows: `openings.pair_windows`
         if s not in out and o not in out.values():
             out[s] = o
     return out
@@ -161,7 +162,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     """The first reading's lines with all that speaks against them in the second; the rows compared; the second's lines the first lacks. `put`: the answer on
     a doubt, and whether it chose the second reading's number; `name`: a room's lasting name;
     `doorways`: what `doorways_apart` found.
-    Doors get no doubt here for being apart: `doors_apart` has put it on each door before."""
+    Doors and windows get no doubt here for being apart: `doors_apart` and `openings.windows_apart` have put it on each before."""
     ours, theirs = _sizes(keyed(one)), _sizes(keyed(two, lambda r: rooms.get(r, f"other {r}")))
     rows = [Row(x, theirs.get(k[:3]), ours[k[:3]], (doorways or {}).get(x.storey) if x.item == DOORWAY else None) for k, x in keyed(one).items()]
     on: dict[tuple, list[Doubt]] = {r.line.key: [] for r in rows}
@@ -171,7 +172,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
     for r in sorted(rows, key=lambda r: r.line.what == TOTAL):        # a total last: what an answer decided in its rooms is no difference of its own
         x, where = r.line, name(r.line.room) if r.line.room else f"{r.line.item}, {r.line.what}"
         d, second = put(Doubt("differ", x.storey, text("differ"), (x.room,) if x.room else (), found=_found(r), place=_of_its_rooms(r, differ) or differ_place(x, name))) if (
-            x.item not in DOORS and (not r.agrees or r.slight)) else (None, False)
+            x.item not in (*DOORS, WINDOW) and (not r.agrees or r.slight)) else (None, False)
         if d and (not r.slight or d.answer not in ("", DONT_KNOW.words)) and not (x.what == TOTAL and _rest_agrees(r, decided)):       # a slight one is not asked about; an answer to it holds
             if second and (r.other is None or x.what == TOTAL):
                 d = replace(d, settled=False)                 # no one number to take
@@ -183,7 +184,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
             on[x.key].append(d)
         on[x.key] += [put(d)[0] if d.kind == "second" and not d.of else d for d in _weaker(r, rooms, where)]
     extra = [x for k, x in theirs.items() if k not in ours]
-    for x in (x for x in extra if x.what != TOTAL and x.item not in A_DOOR):
+    for x in (x for x in extra if x.what != TOTAL and x.item not in ONE_BY_ONE):
         d = put(Doubt("only_second", x.storey, only_second(x), place=f"only_second|{x.storey}|{x.item}, {name(x.room) if x.room else x.what}"))[0]
         for t in total_of(one, x.storey, x.item) if x.item in ROOM else [y for y in one if (y.storey, y.item) == (x.storey, x.item)]:
             on[t.key].append(d)
@@ -210,19 +211,19 @@ def only_second(x: Line) -> str:
 
 
 def _weaker(r: Row, pairs: dict[str, str], where: str) -> list[Doubt]:
-    """All that the second reading doubts and this line does not say. A total gets its own: its lines' come with them. Doors: only of these doors."""
+    """All that the second reading doubts and this line does not say. A total gets its own: its lines' come with them. Doors and windows: only of these."""
     if r.other is None:
         return []
     said = (*r.line.doubts, *r.line.own)
-    had, places, out = {bare(d.text): d.text for d in said if not d.settled}, {d.place for d in said if d.place}, []
+    had, places, out = {bare(d): d.text for d in said if not d.settled}, {d.place for d in said if d.place}, []
     about, own = (r.line.room,) if r.line.room else (), []
     for d in r.other.own if r.line.what == TOTAL else r.other.doubts:
-        doors = {pairs[i] for i in d.about if i in pairs and i in r.other.elements} if r.line.item in A_DOOR else ()
-        if not d.about_item(r.line.item) or (doors and not doors & set(r.line.elements)) or (d.place in places and (d.settled or bare(d.text) in had)):
+        doors = {pairs[i] for i in d.about if i in pairs and i in r.other.elements} if r.line.item in ONE_BY_ONE else ()
+        if not d.about_item(r.line.item) or (doors and not doors & set(r.line.elements)) or (d.place in places and (d.settled or bare(d) in had)):
             continue
-        if bare(d.text) in had:                               # the same words of another place: the line says them once, and the place is asked about too
+        if bare(d) in had:                               # the same words of another place: the line says them once, and the place is asked about too
             if d.place:
-                out.append(replace(d, kind="second", of=d.asks, storey=r.line.storey, text=had[bare(d.text)], about=about))
+                out.append(replace(d, kind="second", of=d.asks, storey=r.line.storey, text=had[bare(d)], about=about))
         else:
             if d.waits:
                 own.append(d.text)
