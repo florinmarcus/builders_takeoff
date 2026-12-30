@@ -117,4 +117,4 @@ becomes a question.
 | W1.330 | The roof, third way: join the pieces of a side, an id for every line, the pitch off any sheet (P354, P355) | developer | started (29 Dec) |
 | W1.331 | Outside walls: the ring closes on more floors, and a wall gets its outer face area (P289, P249, P350) | developer | started (29 Dec) |
 | W1.332 | Ceiling heights and storey levels off the job's sheets, by id (P294, P316, P269) | developer | started (29 Dec) |
-| W1.333 | What floors, walls and ceilings are made of, off the job's printed words | developer | started (29 Dec) |
+| W1.333 | What floors, walls and ceilings are made of, off the job's printed words ([brief](briefs/W1.333.md)) | developer | stopped (29 Dec): floors only; two marks missed after two mends (P482), not merged |

@@ -1,0 +1,22 @@
+{
+  "_doc": "Building materials as notes name them, by kind (design: architecture/design/build-ups.md). Plain words only: never a maker's name. Each word is matched from its start.",
+  "finish": ["carpet", "tiles", "tiling", "ceramic", "vinyl", "laminate", "engineered timber", "oak", "stone"],
+  "adhesive": ["adhesive"],
+  "underlay": ["underlay"],
+  "heating": ["underfloor", "ufh", "u/f heating"],
+  "screed": ["screed", "topping"],
+  "separating layer": ["separating layer", "separation layer", "slip layer"],
+  "membrane": ["membrane", "dpm", "damp proof", "damp-proof", "polythene", "vapour control", "vapour barrier", "vcl"],
+  "insulation": ["insulation", "mineral wool", "glass wool", "wool", "pir", "quilt", "polystyrene"],
+  "block floor": ["beam and block", "beam & block", "block and beam", "block & beam"],
+  "slab": ["slab", "concrete", "plank"],
+  "blinding": ["blinding"],
+  "hardcore": ["hardcore", "hard core", "sub-base", "sub base"],
+  "void": ["void"],
+  "deck": ["chipboard", "plywood", "osb", "floorboard", "floor board", "flooring grade", "decking"],
+  "joist": ["joist"],
+  "batten": ["batten", "resilient bar", "firring"],
+  "board": ["plasterboard", "wallboard", "fireline", "plaster board"],
+  "skim": ["skim", "plaster finish"],
+  "ceiling": ["ceiling"]
+}

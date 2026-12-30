@@ -27,6 +27,13 @@ flowchart LR
 | `bim/reader/` | `architecture/design/bim-reader.md` |
 | `bim/reader/job/` | `architecture/design/bim-reader-job.md` |
 | `proto/w1232/` | `architecture/design/bim-reader-job.md` |
+| `bim/reader/job/floor_notes.py` | `architecture/design/build-ups.md` |
+| `bim/reader/job/floor_words.json` | `architecture/design/build-ups.md` |
+| `bim/reader/job/note_sheet.py` | `architecture/design/build-ups.md` |
+| `bim/reader/job/build_up_offer.py` | `architecture/design/build-ups.md` |
+| `bim/bimmodel/build_up_rules.py` | `architecture/design/build-ups.md` |
+| `bim/bimmodel/build_up_add.py` | `architecture/design/build-ups.md` |
+| `proto/w1232/build_ups.py` | `architecture/design/build-ups.md` |
 | `tools/real_run.py` | `architecture/design/bim-reader.md` |
 | `tools/expert_run.py` | `architecture/design/bim-reader.md` |
 | `ai/prompts/drawing_expert*` | `architecture/design/bim-reader.md` |

@@ -316,6 +316,29 @@ class Hole(HoleIn):
 
 
 @dataclass(frozen=True)
+class Layer:
+    """One layer of a build-up (W1.333): its words as printed. `thickness`, metres: the one size those words print, else None."""
+    words: str
+    thickness: Value | None = None
+
+
+@dataclass(frozen=True)
+class BuildUpIn:
+    """What a storey's floor is made of, as one printed note says it (W1.333; build-ups.md). `storeys`: every storey whose floor it is.
+    `part`: the printed words that name a part of the floor; None: the whole. `layers` in the printed order. `question`: what is open about it."""
+    storeys: tuple[str, ...]
+    layers: tuple[Layer, ...]
+    source: Source
+    part: str | None = None
+    question: str | None = None
+
+
+@dataclass(frozen=True)
+class BuildUp(BuildUpIn):
+    id: str = ""
+
+
+@dataclass(frozen=True)
 class Accepted:
     id: str
     accepted: bool = field(default=True, init=False)

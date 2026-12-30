@@ -1,17 +1,19 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_room`, `add_hole`, `add_dimensions`, `ask`, `answer` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_room`, `add_hole`, `add_build_up`, `add_dimensions`, `ask`, `answer` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
 from dataclasses import fields, replace
 
 from bim.bimmodel import geometry as g
-from bim.bimmodel import hole_rules, room_rules, rules
+from bim.bimmodel import build_up_add, hole_rules, room_rules, rules
 from bim.bimmodel.elements import (
     Accepted,
     Basis,
+    BuildUp,
+    BuildUpIn,
     DimensionString,
     Hole,
     HoleIn,
@@ -45,11 +47,12 @@ class BimModel:
         self._openings: dict[str, Opening] = {}
         self._rooms: dict[str, Room] = {}
         self._holes: dict[str, Hole] = {}
+        self._build_ups: dict[str, BuildUp] = {}
         self._closed: set[str] = set()
         self._areas: dict[str, float] = {}
         self._loops: dict[str, tuple[tuple[Pt, str], ...]] = {}
         self._questions: dict[str, Question] = {}
-        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1}
+        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1, "B": 1}
 
     # ---- reads ----------------------------------------------------------------------------------------------
     @property
@@ -77,6 +80,10 @@ class BimModel:
         return dict(self._holes)
 
     @property
+    def build_ups(self) -> dict[str, BuildUp]:
+        return dict(self._build_ups)
+
+    @property
     def dimensions(self) -> dict[str, DimensionString]:
         return dict(self._dimensions)
 
@@ -102,7 +109,7 @@ class BimModel:
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
                 tuple(self._questions.items()), tuple(self._wall_types.items()),
-                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(sorted(self._next.items())))
+                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._build_ups.items()), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
     def add_storey(self, s: StoreyIn) -> Result:
@@ -239,6 +246,14 @@ class BimModel:
         hid = self._take("H")
         self._holes[hid] = Hole(**{f.name: getattr(h, f.name) for f in fields(HoleIn)}, id=hid)
         return Accepted(hid)
+
+    def add_build_up(self, b: BuildUpIn) -> Result:
+        """What a storey's floor is made of, as printed (build-ups.md); its checks: build_up_add.py."""
+        if refused := build_up_add.refusal(b, self._storeys, self._questions, self._build_ups):
+            return refused
+        bid = self._take("B")
+        self._build_ups[bid] = build_up_add.taken(b, bid)
+        return Accepted(bid)
 
     def add_dimensions(self, d: DimensionString) -> Result:
         refused = (rules.source_missing(d.source) or rules.storey_unknown(d.storey, self._storeys)
