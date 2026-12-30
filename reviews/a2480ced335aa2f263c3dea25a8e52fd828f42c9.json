@@ -1,0 +1,75 @@
+{
+  "tree": "a2480ced335aa2f263c3dea25a8e52fd828f42c9",
+  "head": "776650f820e927d94a065cb4f6e489e975beb1a2",
+  "base": "f841c09e6da8e38fb694f10988c404cac3e4530d",
+  "branch": "claude/bim-w1.343",
+  "reviewer": "review.py v2",
+  "created": "2026-12-30T02:12:30Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.407.md",
+    "requirements/briefs/W1.399.md",
+    "requirements/briefs/W1.386.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/questions.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.9,
+      "tokens": {
+        "input": 308303,
+        "output": 5482
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md",
+        "requirements/briefs/W1.386.md",
+        "requirements/briefs/W1.399.md",
+        "requirements/briefs/W1.407.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.5,
+      "tokens": {
+        "input": 116499,
+        "output": 3993
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 69.5,
+  "tokens": {
+    "input": 424802,
+    "output": 9475
+  }
+}
