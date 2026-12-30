@@ -175,3 +175,15 @@ def test_a_wall_whose_thickness_nobody_read_leaves_itself_and_the_walls_beside_i
     assert set(left) == {ids[0], ids[1], ids[3]}
     assert left[ids[1]].why == left[ids[3]].why == "its thickness, or that of a wall beside it, is not read" and left[ids[1]].question == q
     assert "m of wall" not in left[ids[0]].why
+
+
+@pytest.mark.parametrize("only", [(), ("W1", "W2", "W3")])
+def test_the_outside_area_takes_the_height_it_is_given_and_names_a_gable(only):
+    """W1.440: never the wall's own height, 2.7 or 5.4 m here. On the outer face 10, 8, 10, 8 m; `only` some walls: along the middle, 9.7 and 7.7 m."""
+    walls = ring(BOX)
+    walls[1] = wall(BOX[1], BOX[2], height=dim(5.4), spans="gable")
+    up = qty.UpTo(dim(3.0))
+    got, area = qty.outside_area(model_of(*walls), "00", {"W1": up, "W2": up, "W3": qty.UpTo(dim(3.0), (2.0, 2.0), dim(2.5))}, only)
+    long = 9.7 if only else 10
+    assert area.total == Value(pytest.approx(2 * long * 3.0 - 2.0 * 0.5), Basis.CALCULATED) and area.covered == ("W1", "W3")
+    assert [(x.id, x.why) for x in area.left_out] == [("W2", "a gable: no rectangle"), *([] if only else [("W4", "no height is known")])] and len(got) == (3 if only else 4)

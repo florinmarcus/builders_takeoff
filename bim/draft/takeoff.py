@@ -17,7 +17,7 @@ MONEY = (                                 # what the list does not hold, biggest
     "Walls of the rooms, area (plaster, tiling, paint)", "Finishes: floors, walls, ceilings, decoration", "Inside walls, area", "Inside walls, length", "Floor area", "Ceiling area", "Inside doors",
     "Roof: covering, timbers, gutters, downpipes", "Drains and waste pipes, above and below ground", "Outside works: paths, drives, fences, gates, garden",
     "Taking down, clearing, scaffold, site set-up, waste", "Heating, hot and cold water, gas, electrics, ventilation, alarms", "Insulation, screeds, membranes, boarding", "Foundations, ground floor build-up, digging",
-    "Windows: count, size, sills, lintels", "Outside doors", "Storey heights, and the area of the outside walls (brick, block, cladding)", "Outside walls, length",
+    "Windows: count, size, sills, lintels", "Outside doors", "Outside walls, area (brick, block, cladding)", "Outside walls, length",
     "Outside walls, length round the outside face", "Kitchen, bathroom and other fittings; built-in cupboards", "Structure: beams, lintels, floor joists, posts",
     "Stairs, balustrades, lift", "Door frames, linings, architraves, ironmongery and lintels", "Chimney, fireplace, bay roofs, boxings and other built-out parts", "Skirting length")
 

@@ -12,7 +12,8 @@ ROOM_WALLS, WALL_GROSS, WALL_NET = "Room wall area, less its doors", "Inside wal
 WINDOW = "Window"
 ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND)      # rooms have totals; doors and walls have none
 AREAS = (WALL_GROSS, WALL_NET)
-ANY_WALL, BESIDE = (*WALLS, *AREAS), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
+OUTSIDE_AREA = "Outside wall, area of the outside, openings left in"
+ANY_WALL, BESIDE = (*WALLS, *AREAS, OUTSIDE_AREA), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
 A_DOOR = (*DOORS, DOORWAY)                # what a door adds to
 ONE_BY_ONE = (*A_DOOR, WINDOW)           # laid beside the other reading's each at its place, never by how many
 
@@ -60,7 +61,7 @@ KINDS = {
     "all_hole": K("The floor of this space is all hole, so no floor is measured. Is that right?", (FLOOR,)),
     "all_open": K("The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?", (CEILING,), (ROOM_WALLS,), who=ESTIMATOR),
     "ceiling": K("Is this ceiling flat? No section we looked at cuts through this space, so it is taken as flat.", (CEILING, ROOM_WALLS), who=ESTIMATOR),
-    "drop": K("A height of {} m from floor to ceiling is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket, with the rest of the ceiling flat?", (CEILING, ROOM_WALLS, *AREAS)),
+    "drop": K("A height of {} m from floor to ceiling is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket, with the rest of the ceiling flat?", (CEILING, ROOM_WALLS, *AREAS, OUTSIDE_AREA)),
     "slopes": K("This ceiling is not flat, so its area is more than the floor's. How steep is it?", (CEILING,), (ROOM_WALLS,), who=US),
     "two_parts": K("The sheet prints {} m2 for this open space, and its two parts measure {} m2 together. Which is right?", ROOM),
     "at_hole": K("About {} m of this length runs beside the hole in the floor. Is there skirting along it, or a stair string or nothing?", (PERIMETER,), who=ESTIMATOR),
@@ -72,18 +73,21 @@ KINDS = {
     "unfilled": K("The rooms and walls held on the {} do not fill it: {} m2 inside the outside walls, {} m2 held. A room or a wall is missing, or held twice.", adds=(FLOOR, CEILING), who=US,
                   warns="The floor and ceiling totals of a storey are in doubt."),
     # the walls
-    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND)),
+    "no_ring": K("The outside walls as read do not all meet, so the length round the house is rough and the area inside it is not known. Where do they join?", (OUTSIDE_WALL, ROUND, OUTSIDE_AREA)),
     "roof_behind": K("The rooms under a sloping roof often stop at a wall with the roof space behind it, not open air. On this storey a ceiling slopes, or the storey is smaller than the one below both ways. "
-                     "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long.", (OUTSIDE_WALL, ROUND), named_on=(OUTSIDE_DOOR,)),
-    "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, PERIMETER, ROOM_WALLS)),
+                     "Do some of its side walls have the roof space behind them? Until this is answered all of them are counted as outside walls, so that length may be too long, and their area too big.", (OUTSIDE_WALL, ROUND, OUTSIDE_AREA), named_on=(OUTSIDE_DOOR,)),
+    "open_end": K("This wall ends on the plan with nothing drawn to close it. What stands at its end?", (INSIDE_WALL, OUTSIDE_WALL, *AREAS, OUTSIDE_AREA, PERIMETER, ROOM_WALLS)),
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those with a flat ceiling height to go by are taken to it. The others wait, with no area: no such height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
     "wall_side": K("We read a height on one side of these inside walls only, and take them up to that ceiling: {}. Do they stop there?", AREAS, who=ESTIMATOR),
     "wall_two": K("These inside walls stand beside ceilings of two heights, or beside a slope. We take each up to the highest flat ceiling beside it, so it is at least this high: {}. Where do they stop?", AREAS, who=ESTIMATOR),
     "wall_door": K("A door is printed in these inside walls that is taller than the ceiling beside it: {}. Which is right?", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
+    "outside_top": K("How high do the outside walls of this storey go: to the floor line above, the eaves or the coping of a flat roof? {}", (OUTSIDE_AREA,), who=ESTIMATOR),
+    "outside_wait": K("Some outside walls of this storey have no height yet, so they are in no area: none is known for them, or a door or a window in them is taller than the one we have.", (OUTSIDE_AREA,), who=US),
+    "outside_tall": K("A door or a window is given in these outside walls that is taller than the height we have for them: {}. Those walls wait, and are in no area. Which is right?", adds=(OUTSIDE_AREA,), named_on=(OUTSIDE_WALL,), who=ESTIMATOR),
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
-    "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
+    "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND, OUTSIDE_AREA)),
     "reader": K(changes=(*ROOM, *ANY_WALL, DOORWAY)),                     # a question of the reading we have no words of our own for: it may change all it is about
     # the doors
     "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE)),
@@ -170,4 +174,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "OUTSIDE_AREA", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]

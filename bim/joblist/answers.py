@@ -26,7 +26,7 @@ from bim.joblist.compare import (
     pair_rooms,
     same_shape,
 )
-from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
+from bim.joblist.doubts import AREAS, KINDS, OUTSIDE_AREA, US, Doubt, text, told
 from bim.joblist.held import Held, Reading, Taken, hold
 
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
@@ -386,12 +386,12 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
     on = _held(names, x.storey, x.elements)
     d = Doubt("looked", x.storey, x.cause, on, place=x.place)
     c = told_from(x.place, x.choices or qs.choices(d), said)
-    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()), *((li.DOORWAY,) if li.INSIDE_DOOR in x.items else ()))      # a wall's areas go with its length, a door's floor with its count
+    items = (*x.items, *(AREAS if li.INSIDE_WALL in x.items else ()), *((OUTSIDE_AREA,) if li.OUTSIDE_WALL in x.items else ()), *((li.DOORWAY,) if li.INSIDE_DOOR in x.items else ()))      # a wall's areas go with its length, a door's floor with its count
     hit = {y.key for y in lines if y.storey == x.storey and y.what != li.TOTAL and y.item in items and set(on) & set(y.elements)}
     out, less = [], _held(names, x.storey, c.less) if c else ()
     for y in lines:
         off = [i for i in less if i in y.elements] if c and y.key in hit and y.item != li.DOORWAY else []
-        whole = y.item == li.OUTSIDE_WALL and h.model.is_closed(x.storey)      # measured round the ring: no wall can come off it alone
+        whole = y.item in (li.OUTSIDE_WALL, OUTSIDE_AREA) and h.model.is_closed(x.storey)      # measured round the ring: no wall can come off it alone
         out.append(y if not off or whole else replace(y, quantity=y.quantity - _much(h, y, off), elements=tuple(e for e in y.elements if e not in off)))
         if off and whole:
             c = replace(c, does=qs.KEPT)
@@ -401,6 +401,8 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
 
 def _much(h: Held, y: li.Line, walls: Sequence[str]) -> float:
     """What these walls add to the line."""
+    if y.item == OUTSIDE_AREA and walls:
+        return li.outside_area(h, y.storey, walls)[1].total.number or 0.0
     if y.item not in AREAS or not walls:
         return sum(h.model.walls[i].length for i in walls)
     x = li.inside_walls(h.model, walls)

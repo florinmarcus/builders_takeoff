@@ -268,3 +268,18 @@ sealed before any of the new code ran on a real floor. **Known houses only: the 
   that one floor, was tuned after seeing it, and had two open faults: out, and parked with what was learnt (P460).
 - **Still open.** F-007 ground: 26 mm of nothing at a corner in short pieces (P323). F-011 ground: a wall set back on both faces with no wall at the step (P464). F-012 ground, second reading: a hole of 73 mm at a corner.
 - **Not run:** a fresh house; new AI readings; the AI's words for doors and windows (only the places code offers were compared).
+
+## Why the area of the outside walls was low (W1.440, a look at W1.435, 30 Dec 2026)
+
+Two known houses, wall before its openings. Counted by the tester, who holds the true numbers. "Ground, two readings" stands as a / b.
+
+| Floor | Height too low | Walls that waited | Not held, or too short | Small recesses |
+|---|---|---|---|---|
+| F-005 ground | 69% | 7% | 22% | 2% |
+| F-005 first | 100% | 0 | 0 | 0 |
+| F-011 ground | 94 / 79% | 0 / 14% | 6 / 7% | 0 |
+| F-011 first | our height was too high, which hid walls that were missing | | | |
+
+The share is of the wall missing on that floor. **All of the height part is walls taken up to the room's ceiling**; the true height goes to the next floor line, or to the coping of a flat roof. So the rule changed ([two heights](../design/quantities.md#two-heights)).
+
+**From now on three numbers are scored, each net and gross: the wall before its openings, the openings, and the wall less its openings. Never the last one alone**: a wall too low and openings missed hide one another in it.

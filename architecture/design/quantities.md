@@ -43,6 +43,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | where a room ends | a side our code drew, two spaces with no wall between them, a printed area against the measured one | floor, ceiling, skirting |
 | a hole not taken off | stair, lift or void printed in a room, with no outline and no size read; a hole we could not place | those, and the ceiling of the room under it |
 | a ceiling nobody drew flat | no section, no answer | ceiling; the walls under it |
+| how high an outside wall goes (W1.440) | no floor line above and no eaves or coping read: taken to the ceiling as "at least"; none at all for some walls; a door or a window taller than the wall | the area of the storey's outside walls |
 | where a wall stops | inside walls taken to the ceiling's height | both areas of the storey's inside walls |
 | the same, and some walls wait for a height | no flat ceiling height is read beside a wall, or only for a part of what stands there | the same; the length stands, and carries the question |
 | a door printed taller than the ceiling beside its wall (W1.380) | the wall goes up to the head of that door, for now | both areas of the inside walls that hold such a door |
@@ -51,7 +52,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
-| a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths of that floor's outside walls: too long, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
+| a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths and the area of that floor's outside walls: too much, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
 | a wall thicker than a new one can be (W1.299) | up to 1,000 mm is held while nobody has said new or existing; over 600 mm it is asked about by itself: is it a wall? "No" [takes it out](questions.md#a-wall-that-is-none) | every length and area of that wall, and what stands along it. The room's own floor line does not carry it, the floor total does |
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
@@ -102,6 +103,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Inside walls, area of one side, two lines | the length x the walls' height: openings left in; and less those of known size |
 | Room wall area, less its doors, by room and in total | the sides the skirting runs along x floor to ceiling, less the doors on them, and less the windows [where they were read](#windows). One with no height stays in, and the line names it |
 | Outside walls, length | along the middle of the closed ring; with no ring, the walls added up |
+| Outside walls, area, openings left in | [the outer face x how high each goes outside](#outside-wall-area) |
 | Outside walls, round the outside | the ring moved out by half the thickness; with no ring, not measured |
 
 <a id="roof-space"></a>
@@ -151,7 +153,7 @@ flowchart LR
 
 - **No answer takes a window off or changes a number.** "No window there" is written down and its line stays a question. ([One thing an answer](questions.md#one-thing) holds for windows with nothing to take off.)
 - **One look, both readings** ([ADR 0167](../../decisions/0167-one-look-at-the-windows-is-given-to-both-readings.md)). The step runs once a floor. Its windows are given to both readings, each on the outside wall that stands at its place, whatever that wall is called. The two readings do not check it: a line that rests on it says "looked for once" and is read by eye at best, never clear.
-- **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting, and nothing off the outside walls' own area (W1.363).
+- **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting, and nothing off the outside walls' area, which has its openings left in (W1.440).
 - **At a wall's end:** a window that runs past it is moved in by at most 150 mm, as the doors are; further is refused, and asked.
 - **Who it is:** the window's id in that file, never its tag, never a mark of the reading it came from. Every place where that could slip, and what it must be:
 
@@ -277,6 +279,52 @@ flowchart TD
   a room found and not held says nothing, so the wall beside it goes by its other side; **the wall rule knows a slope only where it reaches the list** (there: up to the highest flat ceiling, "at least this high", or it waits beside slopes only): the heights step hands its slopes on for one house only
   ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)), so on any other the wall under a sloping room takes the other side's flat height, assumed and asked, 65 m on the 17 known readings (P683).
 
+<a id="outside-wall-area"></a>
+
+## The area of the outside walls (W1.440, [ADR 0208](../../decisions/0208-an-outside-wall-goes-to-the-floor-line-above.md), proposed)
+
+One line a storey, with the openings left in. A wall goes from the floor line it stands on to the floor line above; on the top storey to the eaves, or the coping of a flat roof. **A room's ceiling is never its height.** This shows where each stretch of a wall gets its height.
+
+```mermaid
+flowchart TD
+    a{"does the storey above stand<br/>over this stretch, by the<br/>two storeys' outlines?"}
+    a -- yes --> f{"floor to floor printed, or both<br/>storeys' levels on one sheet?"}
+    f -- yes --> ff["floor line to floor line"]
+    a -- "no, or it is<br/>the top storey" --> e{"eaves or coping<br/>printed?"}
+    e -- yes --> top["floor line to there"]
+    a -- "their places on each<br/>other are not known" --> c
+    f -- no --> c{"a flat ceiling height<br/>beside the wall?"}
+    e -- no --> c
+    c -- yes --> least["the highest one, as 'at least':<br/>assumed, one question a storey"]
+    c -- no --> none["this wall waits; no wall<br/>left: no line"]
+    ff --> area["length x height, stretch by stretch"]
+    top --> area
+    least --> area
+```
+
+<a id="two-heights"></a>
+
+**Two heights, two things.** Each row has its test in `tests/test_joblist_outside.py`.
+
+| Height | Where it is read | Who reads it | Who must not |
+|---|---|---|---|
+| the room's ceiling | the heights step or by eye: `RoomIn.height` | the room's own walls, the inside walls beside it, the fit of doors and windows; outside only as "at least" (last rows) | the outside wall as its height: a garage of 3.2 or 5.0 m in a storey of 2.8 m keeps its 3.2 or 5.0 m inside |
+| the wall's height in the BIM model, `WallIn.height` | inside walls only; an outside wall has none, as before | the inside walls' areas, `lines.room_walls`, the validator's fit of an opening | the outside area: a 3.0 m door in the higher stretch keeps its size |
+| floor line to floor line, `by_eye.Rise` | printed | the outside walls with a storey over them | the top storey's walls; the rooms |
+| two floor levels, `by_eye.Level` | printed on one sheet and page; of two sheets they are never subtracted | the same; and, as before, the validator's storeys and the tallest a door may be | the rooms |
+| eaves or coping, `by_eye.Top` | printed | the outside walls, or stretches, with no storey over them | the walls a storey stands over; the rooms |
+| any of the last three, read by eye | by eye | nobody here, until Florin says yes: the question says one is there | the outside area |
+| under 2.0 or over 6.0 m from floor to floor | | nobody; said | the outside area |
+| none of them known | | the outside walls, to the highest flat ceiling beside them, as "at least"; with no such room beside a wall, the highest of the storey | |
+| an opening taller than its wall's height | the schedule or the look | that wall alone waits, and one question names it; the opening keeps its size | |
+
+- **Where it is held:** `Held.outer`, beside the BIM model: that holds one height a wall, and the rooms read it (P1210). So no other line can move.
+- **Length.** The ring closes: each wall on its [outer face](bim-model.md#the-outer-face-w1331), corner to corner. It does not: each wall along its middle, added up. The line gives the metres at each height.
+- **Which stretch.** `places.bare` walks each face of the wall and looks for a wall or a room of the storey above, up to 0.3 m to either side. A stretch without one that is shorter than the wall is thick is only a corner, and goes with the rest.
+- **Not in it, and said:** a gable above that height; a wall that waits, in metres. Not in it: the strip below the lowest floor (P350), a projection (P463), and the area less the openings (W1.441).
+- **No height at all**: no line, no new question; "not measured" names the storey.
+- **Where:** `held._outside_heights`, `lines.outside_area`, `quantities.outside_area`.
+
 <a id="read-by-eye-from-another-sheet"></a>
 
 ## Read by eye from another sheet
@@ -285,7 +333,7 @@ What a look at another sheet finds goes in through the validator as `Basis.BY_EY
 was seen. It is a known exception to principle 3. **Storey and room heights: allowed by Florin on any house** ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **The rest (holes, bays, ceilings,
 levels): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
 
-`Level`: a storey's floor level. `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
+`Level`: a storey's floor level. `Rise`: from floor line to floor line. `Top`: the eaves or the coping above the floor line. These three carry their basis, and [the outside walls](#two-heights) take only those that code read. `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.
 
 <a id="questions-put-to-the-estimator"></a>

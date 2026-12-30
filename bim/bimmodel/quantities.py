@@ -223,6 +223,43 @@ def outer_wall_areas(model: BimModel, storey: str) -> OuterTotals:
                        _unique([s for i in ids for s in (walls[i].source, *(o.source for o in model.openings.values() if o.wall == i))]))
 
 
+@dataclass(frozen=True)
+class UpTo:
+    """How high an outside wall goes on the outside, metres from the floor line it stands on: the caller's to give, never the wall's own height in the BIM model, which the rooms read.
+    A stretch of it, so long on face a and on face b, may stop at another height, `lower`."""
+    height: Value
+    bare: tuple[float, float] = (0.0, 0.0)
+    lower: Value | None = None
+
+
+@dataclass(frozen=True)
+class OutsideWall:
+    """One outside wall, its openings left in: how long, of that how much stops at the other height, and its area, missing where its height or length is."""
+    id: str
+    length: Value
+    bare: float
+    area: Value
+
+
+def outside_area(model: BimModel, storey: str, up_to: Mapping[str, UpTo], only: Iterable[str] = ()) -> tuple[tuple[OutsideWall, ...], Covered]:
+    """The outside walls x how high each goes outside: on the outer face where the ring closes; else, or for `only` some of them, each along its middle. What has no height, and a gable, is left out by name."""
+    walls, only, out, each = model.walls, tuple(only), [], []
+    if model.is_closed(storey) and not only:
+        long = [(y.id, y.length, 0 if y.face == walls[y.id].face_a else 1) for y in outer_wall_areas(model, storey).walls]
+    else:
+        long = [(w.id, _of(_faces(w), lambda w=w: w.length), None) for w in walls.values() if w.storey == storey and w.external and (not only or w.id in only)]
+    for wid, length, side in long:
+        x, why = up_to.get(wid), "no height is known"
+        bare = 0.0 if x is None or x.lower is None else min(sum(x.bare) / 2 if side is None else x.bare[side], length.number or 0.0)
+        if walls[wid].spans == "gable" or x is None:
+            area, why = Value(None, Basis.MISSING), "a gable: no rectangle" if walls[wid].spans == "gable" else why
+        else:
+            area = _of([length, x.height, *([x.lower] if bare else [])], lambda length=length, x=x, bare=bare: (length.number - bare) * x.height.number + (bare * x.lower.number if bare else 0.0))
+        out.append(OutsideWall(wid, length, bare, area))
+        each.append((wid, area, why))
+    return tuple(out), _cover(each)
+
+
 # ---- partitions by type (W1.228) ----------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -551,6 +588,6 @@ def _outer(loop, thick: dict[str, float]) -> list[tuple[Pt, Pt]]:
     return pts
 
 
-__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "PartitionTotals", "RoomTotals", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
-           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "OuterTotals", "OuterWall", "OutsideWall", "PartitionTotals", "RoomTotals", "UpTo", "WallAreas", "ceiling_area", "centre_line", "face_areas", "face_height", "floor_area", "holes_in_ceiling", "holes_in_floor",
+           "opening_area", "opening_perimeter", "opening_totals", "outer_girth", "outer_wall_areas", "outside_area", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
            "wall_height"]

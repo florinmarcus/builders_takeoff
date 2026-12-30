@@ -18,9 +18,26 @@ Ref = str | tuple[float, float]           # a room: its name as printed, or a pl
 
 @dataclass(frozen=True)
 class Level:
-    """The storey's floor level as a section prints it, metres above the job's datum."""
+    """The storey's floor level as a section prints it, metres above the job's datum. `basis`: read by eye, or picked by its id and read by code (`printed`)."""
     number: float
     source: Source
+    basis: Basis = Basis.BY_EYE
+
+
+@dataclass(frozen=True)
+class Rise:
+    """The storey's height from its floor line to the floor line above, as a sheet prints it, metres."""
+    number: float
+    source: Source
+    basis: Basis = Basis.BY_EYE
+
+
+@dataclass(frozen=True)
+class Top:
+    """Where the outside walls stop that have no storey over them, at the eaves or a flat roof's coping, as a sheet prints it: metres above the storey's floor line."""
+    number: float
+    source: Source
+    basis: Basis = Basis.BY_EYE
 
 
 @dataclass(frozen=True)
@@ -65,6 +82,11 @@ class Bay:
     front: float
     out: float
     source: Source
+
+
+def printed(x: Level | Rise | Top) -> bool:
+    """Whether code read it. One read by eye goes into no outside wall until Florin says yes (ADR 0208)."""
+    return x.basis in (Basis.DIMENSIONED, Basis.CALCULATED)
 
 
 def is_room(ref: Ref, names: Sequence[str], loops: Sequence[Sequence[tuple[float, float]]]) -> bool:
@@ -161,4 +183,4 @@ def _five(w: dict, e: dict, b: Bay) -> tuple[dict, list]:
     return walls, path
 
 
-__all__ = ["Bay", "Ceiling", "Height", "Hole", "Level", "Ref", "is_room", "outline", "wall_at", "with_bay"]
+__all__ = ["Bay", "Ceiling", "Height", "Hole", "Level", "Ref", "Rise", "Top", "is_room", "outline", "printed", "wall_at", "with_bay"]
