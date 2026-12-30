@@ -23,7 +23,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "two_parts": "the sheet prints {0} m2 for this open space, and its two parts measure {1} m2 together", "at_hole": "about {0} m of it is beside a hole in the floor",
     "at_screen": "{0} m of glass screen is left out", "units": "it runs on behind kitchen units", "room_lost": "a room was found and could not be held", "no_rooms": "no room is held on this storey",
     "space": "about {0} m2 between walls is in no room", "unfilled": "rooms and walls are not shown to fill the storey",
-    "no_ring": "the outside walls do not all meet", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
+    "no_ring": "the outside walls do not all meet", "roof_behind": "some side walls may have the roof space behind them", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
     "wall_wait": "some inside walls wait for a height", "wall_side": "a height on one side of a wall only", "wall_two": "an inside wall beside two ceiling heights or a slope", "wall_door": "a door taller than the ceiling beside its wall", "inside_wall_lost": "a wall was found and could not be held", "outside_wall_lost": "an outside wall was found and could not be held",
     "reader": "our reading was not sure here",
     "door": "a door to check: {0}", "schedule": "sizes the door schedule leaves in doubt", "way": "an open way to check: {0}", "window": "a window to check: {0}",

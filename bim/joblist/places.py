@@ -6,11 +6,13 @@ from itertools import pairwise
 
 from bim.bimmodel import BimModel, Opening, Room, Wall
 from bim.bimmodel import geometry as g
+from bim.bimmodel import rules
 
 BESIDE_M = 0.3                            # how far off a wall's face the room a hole opens to may start
 SAME_PLACE_M, CORNERS = 0.025, 4          # two storeys are laid over each other when this many corners of their outside walls agree this well
 UNDER_M2 = 0.05                           # two outlines that share less only touch
 BANDS_MM = (0, 60, 120, 200, 280)                             # inside walls grouped by drawn thickness, finishes included
+ROOF_M = 1.0                              # a storey this much smaller than the one below, both ways, may stand inside the roof
 IN_M = 0.03                               # this far in from a wall, a hole that runs along it has begun
 BARE = ("open", "assumed")                # a side with nothing drawn on it: no skirting
 
@@ -102,6 +104,22 @@ def shift_down(m: BimModel, st: str, low: str) -> tuple[float, float] | None:
     return sum(d[0] for d in moves) / len(moves), sum(d[1] for d in moves) / len(moves)
 
 
+def smaller_both_ways(m: BimModel, st: str, low: str) -> bool:
+    """Whether a storey is smaller than the one below by over `ROOF_M` both along that one's longest outside wall and across it, over the outside faces.
+    The two plans need not be laid on each other. A storey set back one way only is not (W1.400)."""
+    here, below = ([w for w in m.walls.values() if w.storey == s and w.external] for s in (st, low))
+    if not here or not below:
+        return False
+    w = max(below, key=lambda x: x.length)
+    u = g.sub(w.end, w.start)
+    u = u[0] / w.length, u[1] / w.length
+
+    def size(walls: list, way: tuple[float, float]) -> float:
+        at = [g.dot(p, way) for x in walls for face in (x.face_a, x.face_b) for p in face]
+        return max(at) - min(at)
+    return all(size(below, way) - size(here, way) > ROOF_M + rules.EPS for way in (u, (-u[1], u[0])))
+
+
 def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     """How much of the room's walls runs along holes in its floor."""
     found = 0.0
@@ -116,4 +134,4 @@ def along_holes(m: BimModel, r: Room, holes: Iterable[str]) -> float:
     return found
 
 
-__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "under", "wall_group"]
+__all__ = ["BARE", "along_holes", "doorway", "faced", "middle", "rooms_near", "shift_down", "smaller_both_ways", "under", "wall_group"]
