@@ -5,7 +5,7 @@ from __future__ import annotations
 import joblist_house as d
 import pytest
 
-from bim.bimmodel import Basis, Source
+from bim.bimmodel import Basis, CeilingHoleIn, Source
 from bim.joblist import answers as an
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
@@ -221,3 +221,35 @@ def test_an_old_answer_about_a_ceiling_the_outline_opens_is_read_too():
     r = [h.Reading(st, a, d.doors(), 50, "P-1") for st, a in ((G, d.ground()), (F, upstairs("lift")))]
     _, (step,) = an.play((r, r), (), (), [an.Answer("open_above", {f"open_above|{G}|R3": "yes"})])
     assert step.changes == [] and "not needed" in step.chosen[0]
+
+
+# ---- roof lights (W1.419): a hole in the room's own ceiling, the same rule for small ones -------------------------------------------------
+
+def lit(held, room, *shapes, storey=F):
+    closed, held.model._closed = held.model._closed, set()          # `hold` closes each storey; the step that offers roof lights will do so before that
+    rid = next(r.id for r in held.model.rooms.values() if r.storey == storey and room in r.names)
+    for shape in shapes:
+        got = held.model.add_ceiling_hole(CeilingHoleIn(rid, shape, SEEN, Basis.SCALED))
+        assert got.accepted, got
+    held.model._closed = closed
+    return held
+
+
+@pytest.mark.parametrize(("shape", "off"), [
+    (box(2, 2, 1.2, 1.2), 1.44),          # over 1 m2, inside
+    (box(2, 2, 1.0, 0.9), 0.0),           # 0.9 m2, inside: stays in
+    (box(2, 0, 1.0, 0.9), 0.9)])          # 0.9 m2, at the edge
+def test_a_roof_light_comes_off_its_own_ceiling_only_by_the_same_rule(monkeypatch, shape, off):
+    before, held = listed(holed(monkeypatch)), holed(monkeypatch)
+    got = listed(lit(held, "Landing", shape))
+    x = get(got, F, li.CEILING, "Landing")
+    assert x.quantity == pytest.approx(30.0 - off) and "the roof light in it" in x.how and ("left in" in x.how) == (off == 0.0) and "L1" in x.elements
+    assert get(got, F, li.CEILING, li.TOTAL).quantity == pytest.approx(get(before, F, li.CEILING, li.TOTAL).quantity - off)
+    changed = {(a.storey, a.item, a.what) for a, b in zip(before, got, strict=True) if a != b}
+    assert changed <= {(F, li.CEILING, "Landing"), (F, li.CEILING, li.TOTAL), (li.HOUSE, li.CEILING, li.TOTAL)}
+
+
+def test_a_void_above_and_a_roof_light_in_one_ceiling_are_each_named(monkeypatch):
+    held = lit(holed(monkeypatch, box(2, 2, 1.2, 1.2)), "Kitchen", box(0.2, 0.2, 1.0, 1.5), storey=G)
+    x = get(listed(held), G, li.CEILING, BIG)
+    assert x.quantity == pytest.approx(25.59 - 1.44 - 1.5) and "less 1.44 m2 for the hole in the floor above" in x.how and "less 1.50 m2 for the roof light in it" in x.how
