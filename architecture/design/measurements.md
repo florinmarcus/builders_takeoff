@@ -18,6 +18,7 @@ The [nine principles](../ARCHITECTURE.md#principles) say how the system works; t
 5. **Merged.** On a branch it does not count.
 
 **How a session works by them.** Whatever is to be measured, a room, a door, a window, an inside or outside wall, a stair or a roof: its row in the table below first. Few pieces open at once, each on a different measurement. No new folder in `proto/`. A row changes in the same commit as the code. A new item on the list gets a row first.
+Roofs, stairs and heights that are already built may be brought in; new work on them still waits ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)).
 
 ## Two ways, and neither sees the other
 
