@@ -1,0 +1,83 @@
+# Heights off an elevation, by numbered lines (W1.437)
+
+**Purpose:** the height of a window or an outside door that no sheet prints a size for. **Built: step 1**, the strips, the measuring and the checks, on drawn cases. Nothing calls it.
+
+> Where am I: [architecture](../ARCHITECTURE.md) → [the reader of a job, step 6](bim-reader-job.md#6-openings) → **this page**. Why so: [ADR 0206](../../decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md).
+
+```mermaid
+flowchart LR
+    need["openings held,<br/>no printed height"] --> place["code: their jambs<br/>laid on the elevation"]
+    side["which side it shows,<br/>and the shift: by hand"] --> place
+    place --> strip["code: a strip from ground to roof,<br/>without words, its level lines numbered"]
+    strip --> l1["look 1"] & l2["look 2"]
+    l1 & l2 -- "line numbers" --> check{"code: the checks<br/>below"}
+    sec["a section's floor line,<br/>carried with a check"] --> check
+    check -- "all hold" --> h["a height: assumed,<br/>with its question"]
+    check -- "one fails" --> q["asked, no height"]
+```
+
+## Runtime flow
+
+1. **The place.** `Side` holds the way the wall faces. Left and right follow from it, as seen from outside, so a mirror is never guessed. Each opening's jambs on the plan give a left and a right place on the drawing. A wall at an angle comes out narrower, as it is drawn.
+2. **The strips** (`strips`). Openings that stand over each other with both jambs within 0.12 m share one strip, from the ground up; another opening has its own.
+3. **The lines** (`level_lines`). The drawing is taken as a picture, a drawing in lines too, with the printed words left out. A level line is a row where the middle of the strip changes from dark to light or back. They are numbered from the top.
+4. **The looks.** Each names, for each opening whose two sides stand at the ticks, from the bottom up: its head and its foot as line numbers, whether a part is hidden, whether it is arched.
+5. **The checks** (`settle`). A height comes out only when all hold.
+
+<a id="ring"></a>
+## The sign of the hole
+
+A frame's two sides run the whole way from its head to its foot. A sill or a lintel does not end where they end. So code looks for one upright on each side that runs from the named head to the named foot, with no gap (`ring`). None: the opening is asked.
+
+**What it cannot see:** a band round the hole closes with uprights of its own, and so does a lintel drawn just as wide as the frame.
+
+<a id="floor-line"></a>
+## Where a door's foot is
+
+The wall in the list starts at the floor line, so a door's height does too. The line is one printed or picked on that elevation, or carried from a section (`carried`): the ground line to the eaves, and one more distance, agree within 25 mm on both
+drawings. With no floor line a door is asked, and so is an opening on the lowest storey whose foot is less than 0.3 m over the ground. An opening whose foot lies under the floor line is measured from the floor line.
+
+## What can go wrong in silence
+
+Each row has a test in `tests/test_bim_opening_heights.py`, but the wall that no elevation shows: whoever calls this must list it.
+
+| What | What catches it | Then |
+|---|---|---|
+| the wrong side of the house, or the shift one window off | a strip in which neither look finds an opening | the whole side is asked |
+| a mirror | left and right come from the way the wall faces | cannot be given |
+| a neighbour stands in the strip | the frame's sides within 0.2 m of the ticks | asked |
+| one frame taken for two openings | a frame is used once | both asked |
+| two storeys in one column | as many openings as the plans have there, from the bottom up; between its own floor and the next, where these are known | asked |
+| a foot or a head behind a roof or a wall | the look says so; the ring does not close | asked |
+| a door measured to a step or the ground | [the floor line](#floor-line) | from the floor, or asked |
+| an arched head | the look says so | given to the crown, as arched, with a question of its own |
+| a sill or a lintel taken for the hole | [the ring](#ring), where it is not as wide as the frame | asked |
+| a band taken for the hole by both looks | **nothing** | told as the main risk |
+| a wall no elevation shows | it has no strip | listed by name |
+| a wall at an angle | the ticks stand as near as it is drawn | given |
+| an old elevation | the numbers of openings differ | asked |
+| a printed size there too | `beside`: over 25 mm apart | the printed one stays, and a question |
+
+## Rules and tolerances
+
+| Rule | Limit | Why |
+|---|---|---|
+| two looks agree | 25 mm at head and at foot | the mark itself |
+| a frame stands at its ticks | 0.2 m a side | on one house the frame seen is up to 0.1 m narrower a side than the plan's jambs, and up to 90 mm off its place |
+| one strip for two openings | 0.12 m a side | windows over each other are not drawn quite alike |
+| a level carried | two distances, 25 mm each | [ADR 0206](../../decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md) |
+| a door's foot by the floor line | not over 0.1 m above it, nor 0.3 m under it | further off it is another line, or another floor |
+| a height that can be | 0.3 to 4.5 m | outside it: asked |
+
+## Next steps, designed, not built
+
+- **Which side an elevation shows, by code:** two witnesses that must agree. The AI ties the drawing's title to a side of the plan, by id; code lays the side's corners and jambs on the drawing and counts what fits. Shape alone is not enough: in W1.422 the mirrored way fitted as well on 3 of 8 drawings.
+- **The list**, after Florin's yes on heights by eye.
+
+## Code map
+
+| Where | What |
+|---|---|
+| `bim/reader/job/opening_lines.py` | level lines and the ring, from pixels |
+| `bim/reader/job/opening_heights.py` | places, strips, the checks, the carried level; plain numbers |
+| `tests/test_bim_opening_heights.py` | the drawn cases |
