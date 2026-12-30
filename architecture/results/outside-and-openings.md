@@ -160,14 +160,20 @@ The rule of [ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-t
 
 - **50 walls, 171 m, get a height**, the same 50 that were counted before the rule was written. Each is assumed and in a question of its own. One of them goes up to a taller door. No wall that had a height moves, and no lining.
 - **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still a little too low: [by how much](#where-an-inside-wall-stops).
-- **Beside our own measuring**, ground floors only, as the tester gave it on 30 Dec 2026; a wall with no area counts as wrong. Of the 281 m2, 2.2 are wrong, all of walls under a slope.
+- **Beside our own measuring** (the tester, 30 Dec 2026): inside walls of three known ground floors, area before openings, in % of what was measured. Gross adds every difference; net sets too much against too little. Each cell is before to after.
 
-  | Inside walls, ground floor | F-007 | F-009 | F-011 |
+  | House, reading | Gross, a wall with no area counts as missing | Net, the same | Gross, such walls left out |
   |---|---|---|---|
-  | gross, how far off, before | 21.5% | 41.6% | 31.9% |
-  | gross, how far off, after | 2.9% | 7.0% | 1.2% |
+  | F-007, 1 | 21.5 to 2.9 | -21.3 to -0.2 | 0.1 to 1.3 |
+  | F-007, 2 | 21.9 to 4.2 | -20.3 to +1.3 | 0.8 to 2.7 |
+  | F-009, 1 | 41.6 to 7.0 | -41.6 to -7.0 | 5.9 to 5.9 |
+  | F-009, 2 | 31.0 to 7.6 | -29.8 to -6.4 | 6.5 to 6.5 |
+  | F-011, 1 | 31.9 to 1.2 | -30.9 to -0.2 | 1.2 to 1.2 |
+  | F-011, 2 | 31.4 to 0.7 | -31.4 to -0.7 | 0.7 to 0.7 |
 
-  Before, 21 to 36% of it had no area; after, 0 to 2%.
+  - What the rule newly gives an area is 281 m2 over the six readings, each wall in both. It is 2.2 m2 too much there, all of it one F-007 wall under a stair, where the ceiling slopes: 1.1 m2 a reading. So with blanks left out F-007 is a little worse than before.
+  - What stays off on F-009 is mostly a wall we do not hold at all.
+  - **Not measured:** the area after openings. F-009 prints no door sizes, and for the other two it was not set beside a measure.
 - **No proof for new houses:** the rule was written after these were seen.
 
 <a id="where-an-inside-wall-stops"></a>

@@ -64,7 +64,7 @@ A step (a boxed part, a hall open above) breaks `planes-close` on purpose: the u
 | the side, net | gross less openings |
 | dormer cheeks | the upright area between the dormer's own ceiling and the slope it stands in. A line of its own; never in the walls |
 
-Each is a `Value`: the weakest input wins. **Missing is not nought:** with a dormer of unknown height, the dormer's own ceiling, its cheeks and the wall under it are `missing` with its question; every other area of the room stands. `ceiling_totals` gives the sums, and names in `without` each part and each side they leave out.
+Each is a `Value`: the weakest input wins. A dormer's outline is an input of its cheeks, of the wall under it and of the pieces of wall that end at it. **Missing is not nought:** with a dormer of unknown height, the dormer's own ceiling, its cheeks and the wall under it are `missing` with its question; every other area of the room stands. `ceiling_totals` gives the sums, and names in `without` each part and each side they leave out.
 
 **Not here: the wall itself**, whose top above a slope is on no sheet: it stays asked, as today (P1060).
 

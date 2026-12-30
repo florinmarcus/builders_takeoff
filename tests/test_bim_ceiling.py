@@ -189,6 +189,21 @@ def test_an_opening_over_the_ceiling_is_cut_and_asked_never_in_silence():
     assert [s.net.basis for s in cq.room_sides(m, NAME) if s.id != "W4"] == [Basis.CALCULATED] * 4
 
 
+def test_an_arched_opening_leaves_its_side_in_doubt():
+    m = house()
+    q = m.ask("arched", "02", ("W3",)).id
+    assert m.add_opening(replace(hole("W3", 1, 0, 0.9, 2.1), shape="arched", shape_question=q)).accepted
+    t = totals(put(m, LOW, FLAT))
+    assert [(v.basis, v.question) for v in (t.openings, t.net)] == [(Basis.ASSUMED, q)] * 2
+    assert t.openings.number == near(1.89) and t.gross.basis is Basis.CALCULATED
+
+
+def test_a_strip_two_openings_share_comes_off_once():
+    """Two windows 1.0 x 1.2 m, the second from 10 mm before the first one ends."""
+    t = totals(put(house(hole("W3", 1, 0.8, 1, 1.2, "window"), hole("W3", 1.99, 0.8, 1, 1.2, "window")), LOW, FLAT))
+    assert t.openings.number == near(1.99 * 1.2)
+
+
 def test_an_opening_added_after_the_ceiling_is_not_cut_in_silence():
     m = put(house(), LOW, FLAT)
     assert m.add_opening(hole("W4", 0.6, 0, 0.9, 2.1)).accepted
@@ -260,6 +275,18 @@ def test_a_dormers_cheeks_are_no_surer_than_the_slope_it_stands_in():
     q = m.ask("low wall", "02", ("R1",)).id
     t = totals(put(m, slope(45, along(0, Value(1.2, Basis.ASSUMED, q))), FLAT, DORMER, OWN))
     assert (t.cheeks.number, t.cheeks.basis, t.cheeks.question) == (near(0.81), Basis.ASSUMED, q)
+
+
+def test_a_dormers_outline_in_doubt_goes_with_all_it_bounds():
+    """The dormer's place is a guess, its flat is measured: the cheeks, the wall under it and the two pieces beside it rest on the guess; the rest of the
+    room does not."""
+    m = house()
+    q = m.ask("dormer's place", "02", ("R1",)).id
+    m = put(m, LOW, FLAT, replace(DORMER, basis=Basis.ASSUMED, question=q), OWN)
+    assert (totals(m).cheeks.basis, totals(m).cheeks.question) == (Basis.ASSUMED, q)
+    sides = cq.room_sides(m, NAME)
+    assert [(s.under, s.gross.basis, s.gross.question) for s in sides if s.id == "W1"] == [("S1", Basis.ASSUMED, q), ("S4", Basis.ASSUMED, q), ("S1", Basis.ASSUMED, q)]
+    assert {s.gross.basis for s in sides if s.id != "W1"} == {Basis.CALCULATED}
 
 
 def test_a_side_is_no_surer_than_its_wall():

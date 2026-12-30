@@ -97,7 +97,7 @@ def room_sides(model: BimModel, name: str) -> tuple[SideArea, ...]:
                 out.append(SideArea(k.start, k.end, e.kind, e.id, p.id if p else None, none, none, none))
                 continue
             z0, z1 = (max(0.0, pl.height_at(p, q)) for q in (k.start, k.end))
-            inputs = [*base, *_part(p)]
+            inputs = [*base, *_part(p), *_bounded_by(parts, k)]
             gross = _value(inputs, (z0 + z1) / 2 * k.length)
             off = _openings(roof, w, on, k, z0, z1, inputs)
             out.append(SideArea(k.start, k.end, e.kind, e.id, p.id, gross, off, _value([gross, off], None if off.number is None else max(0.0, gross.number - off.number))))
@@ -146,7 +146,7 @@ def _cheek(model: BimModel, name: str, p: RoofPart) -> Value:
     dormer = next(d for d in parts if d.id == p.on)
     own = lambda at: p if g.point_in(at, [p.points]) else None                                       # noqa: E731
     out = lambda at: pl.lowest_over(parts, at) if g.point_in(at, room) and not g.point_in(at, [dormer.points]) else None   # noqa: E731
-    each, uses = 0.0, [*_whole(roof), *_part(p)]
+    each, uses = 0.0, [*_whole(roof), *_part(p), Value(0.0, dormer.basis, dormer.question)]
     for s in dormer.sides:
         for k in pl.stretches((s.start, s.end), parts, lambda at: own(at) or out(at), lambda at: own(at) or out(at)):
             low = next((q for q in (k.left, k.right) if q is not None and q is not p), None)
@@ -180,6 +180,12 @@ def _whole(roof: Roof) -> list[Value]:
 
 def _part(p: RoofPart) -> list[Value]:
     return [Value(0.0, p.basis, p.question), *pl.rests_on(p)]
+
+
+def _bounded_by(parts: list[RoofPart], k: pl.Stretch) -> list[Value]:
+    """The dormers whose outline says where the stretch begins or ends: a doubt on it is a doubt on the stretch."""
+    return [Value(0.0, d.basis, d.question) for d in parts if d.kind == "dormer" and any(
+        g.distance_to_segment(q, (s.start, s.end)) <= pl.REACH_M for q in (k.start, k.end) for s in d.sides)]
 
 
 def _bad(p: RoofPart) -> Value | None:
