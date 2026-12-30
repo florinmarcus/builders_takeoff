@@ -1,7 +1,7 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_lone_door`, `add_room`, `add_hole`, `add_roof`, `add_roof_part`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_lone_door`, `add_room`, `add_hole`, `add_staircase`, `add_roof`, `add_roof_part`, `add_dimensions`, `ask`, `answer`, `close_storey` and `close_roof` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
@@ -34,12 +34,13 @@ from bim.bimmodel.elements import (
     WallTypeIn,
 )
 from bim.bimmodel.roof_adds import RoofAdds
+from bim.bimmodel.staircase import StaircaseAdds
 
 NEAR_M = 1.0
 NEAR_MAX = 5
 
 
-class BimModel(RoofAdds):
+class BimModel(RoofAdds, StaircaseAdds):
     def __init__(self) -> None:
         self._storeys: dict[str, StoreyIn] = {}
         self._wall_types: dict[str, WallType] = {}
@@ -55,6 +56,7 @@ class BimModel(RoofAdds):
         self._questions: dict[str, Question] = {}
         self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1, "R": 1, "H": 1}
         self._start_roofs()
+        self._start_staircases()
 
     # ---- reads ----------------------------------------------------------------------------------------------
     @property
@@ -112,7 +114,7 @@ class BimModel(RoofAdds):
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
                 tuple(self._questions.items()), tuple(self._wall_types.items()),
-                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._lone_doors.items()),
+                tuple(self._rooms.items()), tuple(self._holes.items()), tuple(self._staircases.items()), tuple(self._lone_doors.items()),
                 self._roof_snapshot(), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------

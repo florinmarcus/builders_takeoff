@@ -1321,7 +1321,7 @@ Brief [W1.345](../../requirements/briefs/W1.345.md), its marks and way of counti
 **The 40 are outlines as drawn, not staircases.** Each is a run, or a stair with its turn, on one floor plan. Florin's rule, given after this was scored (29 Dec 2026): a staircase is one object for each floor climbed, all its runs together; a run is a part of it, never a stair of its own. By that rule:
 
 - **The count is not measured here.** One staircase drawn on two plans is in the 40 twice (P-003's 8 are 4), and F-008's 8 are mostly single runs.
-- **One count is wrong and said as sure:** on F-008's ground floor two runs of one staircase are held as two sure stairs, with no question (P555).
+- **One count is wrong and said as sure:** on F-008's ground floor two runs of one staircase are held as two sure stairs, with no question (put right by [W1.352](#result-of-one-staircase)).
 - **One truth outline was too small** (F-008 ground, the left run): it leaves out the rest of the staircase. Our outline agrees with it, so its "right" below says only that the run is right.
 - Florin looked at ten failing cases of W1.340 on the sheets: every miss is the code's, none is taken off the list. The truth outline stands for P-009, P-011, P-003 and P-012 (dashed steps included). On another sheet of P-012 the same stair is drawn on to the wall, 140 mm and 0.12 m2 more; our truth stops at the last tread drawn.
 - P-012 shows the rule too: steps 1 to 10 are on the ground floor's plan, 11 to 16 on the floor above, and it is one staircase.
@@ -1376,3 +1376,59 @@ A new house may hold a cause not seen here.
 
 **The words.** The prompt and the lines offered did not change. The 11 floors of W1.340 ran on its saved words. W1.326's words were lost, so its 14 floors got 80 new blind looks (20 places, two looks, two readings), made once, none refused. No place needed a look for this change.
 **Not run:** the opening against the validator on these houses, the rooms, the nine-house score. No score of a take-off can change: nothing calls this code.
+
+<a id="count-of-staircase-facts"></a>
+## What the drawings give of a staircase (W1.352, count only)
+
+30 Dec 2026. A count before any code: which facts of a staircase the drawings of ten known houses give. [Design](../design/bim-reader-job.md#staircase); [brief](../../requirements/briefs/W1.352.md). It scores nothing.
+
+**How.** 18 staircases on 25 floor plans, as listed on 29 Dec before this count (by eye, not by a person who measures). The 40 runs that the stairs step found, from the two saved readings; no new AI look. The runs were put to their staircases by eye, from the plans. The step numbers and floor levels are the text in the PDF files.
+The two readings agree but for one going range, on F-007 ground, and the pieces of rail on two floors. Same houses as the stairs code was mended on: known houses only.
+
+| Fact | Given, of 18 | Where not, or in doubt |
+|---|---|---|
+| going | 18 | the two plans agree within 3 mm |
+| width | 17 | F-009 ground to 1st: 1.34 m on one plan, 1.25 m on the other |
+| steps, printed as text | 6: F-007 1, F-008 2, F-011 2, P-012 1 | F-012's two print numbers that are drawn, not text |
+| steps, by counting lines | 0 sure | the other 10. On 6 the two plans differ by one line, or no pair is certain: F-005's 2, F-009 1st to 2nd, P-011, two of P-003. Two of P-003 agree at 12 lines. On F-009 ground to 1st and P-009 no plan draws the whole stair |
+| rise | 2: F-008's | no other house prints the levels of its floors on these sheets. With a storey height from the heights step, the printed steps would give F-007, F-011 and P-012 too: not tried, no heights here |
+| winders | 5 have them: F-005 and F-011 and F-012 1st to 2nd, P-009, P-012 | P-009: on one plan only |
+| landings | 9 have one: P-003's 4 and P-011 half, depth the same on both plans; F-007 and F-011 ground to 1st a quarter (F-011's was missed in the first count, 30 Dec); F-008's 2, between runs not joined | F-008's depth is not measured |
+| length of balustrade | 0 | lines both looks call handrail stand at 15; both edges of one rail, and its pieces, are each a line, so their sum is no length. None at F-005 1st to 2nd, P-009, P-012 |
+
+The other 4 staircases are straight or curved, with no landing and no winder.
+
+**Can they be counted with no place across the plans?** Tried by hand on these facts, not in code; the limits were seen on these same houses, so this proves nothing on a new one.
+
+| House | Staircases | What pairs them |
+|---|---|---|
+| F-005, F-012 | 2, 2 | width and going; on F-012 the two staircases differ by 4 cm of width alone |
+| F-011 | 2 | width and going; the ground plan's width is itself a question |
+| F-008 | 2 as listed | printed numbers alone; every run has the same width and going |
+| F-009 | 2 | 1st to 2nd by width and going; ground to 1st only as the one left: a question |
+| F-007, P-009, P-011, P-012 | 1 each | one on each plan; on P-012 the numbers go on too |
+| P-003 | 4 | four alike: counted, which is which not known |
+
+**F-008 does not fit the rule as it is worded.** It is a split-level house. It prints the levels of its floors and the numbers of its steps, and they fit each other at one rise. Two of its flights reach floors that lie between the others, so the count is 2, or more, by what one calls a floor climbed. The manager settled it on 30 Dec: [half landings and split-level floors cut no staircase](../design/bim-reader-job.md#staircase), so 2 stands.
+The 5 wide steps at its entrance, and the steps at F-012's pool, are not in the 18.
+
+<a id="result-of-one-staircase"></a>
+### Result of one staircase across the floors (W1.352, W1.418, brought in by W1.428)
+
+30 Dec 2026. The code of [step 5](../design/bim-reader-job.md#staircase) on the same ten houses and saved readings. **All ten counts are right, in both readings, 18 of 18 staircases; no false join.** These are the houses that the 2 cm and 5 mm were fitted on: it proves nothing on a new house.
+What each count was held against is the list made by eye on 29 Dec. The runs were held in the storeys of a drawn house, as no saved rooms of these houses were at hand: only the staircases were checked, not a whole list of a real house.
+
+| House | Staircases | Asked, beside steps, rise and balustrade |
+|---|---|---|
+| F-005 | 2 | - |
+| F-007 | 1 | the one left on each plan: 0.71 and 0.88 m wide |
+| F-008 | 2, three flights each | stops at a floor half way up; the entrance steps are not counted |
+| F-009 | 2 | ground to 1st, the one left on each plan: 1.34 and 1.25 m wide |
+| F-011 | 2 | - |
+| F-012 | 2 | the pool steps are not counted |
+| P-003 | 4 | four alike: which is which |
+| P-009, P-011, P-012 | 1 each | - |
+
+**The two readings side by side** (W1.418, 30 Dec): each of the 18 staircases met itself, and no question says that the readings are apart. Before it, 2 mm of width across a rounding step asked for a staircase that is not there; these houses did not show it, as their two readings agree.
+
+Steps: printed on 4 (F-007, F-011's two, P-012), "about" on 4 (F-005's two, F-009 1st to 2nd, P-011), not known on 10. F-008 prints them too, but they run on through a floor, so how many belong to each of its two is asked. No rise: no levels were in the drawn storeys.

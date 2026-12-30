@@ -9,7 +9,7 @@ from dataclasses import dataclass
 
 from bim.joblist import lines as li
 
-NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 28: "Finishes to floors, walls and ceilings",
+NAMES = {14: "Brick, block and stone walls", 20: "Partitions, linings and boards", 22: "Timber trim", 23: "Windows and roof lights", 24: "Doors", 25: "Stairs, walkways and balustrades", 28: "Finishes to floors, walls and ceilings",
          29: "Painting and decorating", 30: "Hung ceilings"}
 
 
@@ -28,6 +28,7 @@ ITEMS = {                                 # in the order they stand inside a sec
     li.WINDOW: Place("Window", 23, "Looked for once. Sills and lintels are not read."),
     li.INSIDE_DOOR: Place("Inside door", 24),
     li.OUTSIDE_DOOR: Place("Outside door", 24),
+    li.STAIRCASE: Place("Staircase", 25, "Counted for each floor climbed. What it is made of, its rise and its balustrade were not read, but where the line says so."),
     li.FLOOR: Place("Floor, area to finish", 28, "Which finish was not read."),
     li.DOORWAY: Place("Floor in the doorways, area to finish", 28, "Under the inside doors; in no room's floor and in no total above. Which finish was not read."),
     li.ROOM_WALLS: Place("Walls of the room, area to finish, less its doors", 28, "Which finish was not read. Paint on the same area is section 29."),

@@ -6,7 +6,7 @@ ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "da
 a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
 HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json, openings.json], [..]],
-"by_eye": [what a look at other sheets adds], "sheet", "page"}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
+"by_eye": [what a look at other sheets adds], "sheet", "page", "stairs": [each reading's stair_runs.json, on every storey or on none]}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
 "notes": [what a person must know of this one house, printed on the first sheet]}.
 "sheet" and "page" stand on a storey when it has its own (W1.294); a storey with none has the house's. A house needs none of its own when every storey has one.
 """
@@ -33,6 +33,7 @@ from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
 from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt
+from bim.joblist.staircases import saved_runs
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 
@@ -41,7 +42,7 @@ SCALING = "scaling"                       # a question older HOUSE.json files ho
 
 def shown(i: str, kind: str = "door") -> str:
     """An id as a person reads it. `kind`: what an opening is; an open way is shown as a door. The sheet's own window tags are W1, W2 ...: our walls must not look like them."""
-    return re.sub(r"^([WROH])(\d+)$", lambda x: {"W": "wall ", "R": "room ", "O": "window " if kind == "window" else "door ", "H": "hole "}[x[1]] + x[2], i)
+    return re.sub(r"^([WROHC])(\d+)$", lambda x: {"W": "wall ", "R": "room ", "O": "window " if kind == "window" else "door ", "H": "hole ", "C": "staircase "}[x[1]] + x[2], i)
 
 
 def sheet(house: dict, s: dict) -> tuple[str, int]:
@@ -61,7 +62,8 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         answers, doors = (json.loads(Path(f).read_text()) for f in s["readings"][n][:2])
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
         out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text()) if found else None,
-                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
+                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else (),
+                                stairs=saved_runs(json.loads(Path(s["stairs"][n]).read_text())) if "stairs" in s else None))
     return out
 
 

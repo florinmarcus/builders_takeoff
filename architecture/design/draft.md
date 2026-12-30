@@ -42,6 +42,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 |---|---|---|
 | Window | 23 | |
 | Inside door, outside door | 24 | |
+| Staircase (W1.352) | 25: the count, and what was read of it. What it is made of, balustrades and a lift stay under "not measured" | |
 | Floor area | 28 | |
 | Floor in the doorways | 28, right after the floor area: in no room's floor and in no total | |
 | Room walls, less their doors | 28; paint on the same area is 29, and the line says so | |

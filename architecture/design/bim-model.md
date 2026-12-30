@@ -96,6 +96,7 @@ classDiagram
         add_lone_door(LoneDoorIn) Result
         add_room(RoomIn) Result
         add_hole(HoleIn) Result
+        add_staircase(StaircaseIn) Result
         add_roof(RoofIn) Result
         add_roof_part(RoofPartIn) Result
         close_roof(name, question) Result
@@ -110,6 +111,7 @@ classDiagram
         openings: dict id to Opening
         lone_doors: dict id to LoneDoor
         holes: dict id to Hole
+        staircases: dict id to Staircase
         roofs: dict name to Roof
         roof_parts: dict id to RoofPart
         dimensions: dict id to DimensionString
@@ -665,6 +667,7 @@ reason at a time, D9).
 | `rooms-held` | - | add wall | the storey holds no room ([inside the building](bim-model-inside.md#the-checks), W1.232) | - | `rooms` |
 | `room-assumed`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`, `rooms-overlap`, `room-area`, `room-height` | - | add room; `room-edge` (for edges that name no wall), `room-hides-wall`, `room-label`, `rooms-overlap` also at the close of a floor in parts | [inside the building](bim-model-inside.md#the-checks) (W1.232) | there | there |
 | `hole-in-storey`, `holes-overlap`, `hole-under` | - | add hole | [inside the building](bim-model-inside.md#a-hole-in-a-floor) (W1.272) | there | there |
+| `staircase-climbs`, `staircase-size`, `staircase-twice` | - | add staircase | [inside the building](bim-model-inside.md#a-staircase) (W1.352) | there | there |
 | `thickness` | 2 | add wall | thickness within the range for the wall, ends included: new outside 100 to 600 mm; new inside 50 to 600; existing 50 to 1000 (W1.228). Status not said: as new; but when a question held asks it (`status_question`), up to 1000, for it may be an old one, and no thinner than a new one (W1.299, [ADR 0135](../../decisions/0135-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md)) | a measured one: one step of its sheet's grid, at most 5 mm: held as assumed, with a question ([below](#inside-the-drawings-own-noise), W1.354); no step given: none | `thickness`, `min`, `max` |
 | `printed-length` | 3 | add wall, when `printed_length` is given | the axis length matches the printed dimension | 1% of the printed length | `measured`, `printed`, `diff_pct` |
 | `no-crossing` | 4 | add wall | the new wall's axis crosses no other wall's axis on the storey, and the new wall does not lie on another (parallel, their bodies overlap) | a point within 10 mm of a wall's end is a join, not a crossing (corner and T joins pass); parallel is within 0.5 degrees; bodies overlap when the axes are closer than half the two thicknesses added, less 1 mm, along more than 10 mm | `x`, `y` (the crossing), or `gap`, `overlap` |
@@ -744,7 +747,7 @@ Order on `add_storey`: `source-missing`, `bad-geometry`, `storey-twice`, `basis-
 `storey-closed`, `bad-geometry` (kind, shape, leaf, status, mark, fire, each number's shape), `size-judged`, `basis-unanswered`, `arched-head`,
 `status-unanswered`, `opening-size`, `leaf-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`. Order on `add_room`: `source-missing`, `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `bad-geometry`, `room-assumed`, `basis-unanswered`, `room-closed`, `room-edge`, `room-hides-wall`, `room-label`,
-`rooms-overlap`, `room-area`, `room-height`. Order on `add_hole`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`, `basis-unanswered`, `hole-in-storey`, `holes-overlap`, `storey-unknown` and `hole-under` (the storey below). The three calls on a roof: [their own page](bim-model-roof.md#roof-checks). Order on `close_storey`: `storey-unknown` and `storey-closed` (each
+`rooms-overlap`, `room-area`, `room-height`. Order on `add_hole`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`, `basis-unanswered`, `hole-in-storey`, `holes-overlap`, `storey-unknown` and `hole-under` (the storey below). Order on `add_staircase`: `source-missing`, `storey-unknown` (both), `staircase-climbs`, `bad-geometry`, `basis-unanswered`, `staircase-size`, `staircase-twice`; a closed storey takes one, as it changes no area. The three calls on a roof: [their own page](bim-model-roof.md#roof-checks). Order on `close_storey`: `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `no-crossing`, `lining-is-wall` and the room rules (across parts), `walls-close`, `footprint-area`.
 
 <a id="any-order-of-adds"></a>

@@ -60,6 +60,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
 | a room found, not held; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides; the floor in the doorways |
+| a staircase not sure (W1.352) | several alike on two plans; the one left on each of two; two rows of treads that may be one; a stair drawn on one plan only; one in the first reading alone, or in the second alone | the count of the staircases. Its width, steps, rise, balustrade and a floor half way up, and what the second reading gives otherwise, are asked too, and change no count |
 | sizes the door schedule itself leaves in doubt, for one cause on two doors of a storey or more (W1.316) | "TBC" printed beside each size | the count of each of those doors; skirting on both sides. One question about them all |
 | a door or swing found, not held; a swing the AI says is no door in the wall code gave it, with no place standing where else it may shut (once, where no lost door or loose tag is asked about within 0.75 m); a tag with no door; a door the second reading alone has | | the count; skirting on both sides, or the storey's total when it has no place |
 | the floor check fails, or cannot run | rooms and walls over 2% off the space inside the outside walls; outside walls that do not close | floor and ceiling totals. Never asked: on the first sheet |
@@ -95,6 +96,7 @@ corners of the outside walls on one another; too few, or two moves as good: a qu
 | Ceiling area, the same | less the holes in the floor above, by the same rule; all open: no line, but named |
 | Room perimeter less doors (for skirting) | the sides along walls and boxings, less the doors. No glass screen, no open side. A door of no known width: no line, but the room is named |
 | Inside doors | counted by leaf, leaf size and fire rating; those in doubt on a line of their own. With no leaf read, the hole, and where its size is from: as the schedule prints it; the same, in doubt, and the question says why; or as drawn, with no printed size **read**. The list never says that a size or a height is not printed: we may not have read it (W1.308) |
+| Staircases (W1.352) | [one for each floor climbed](bim-reader-job.md#staircase), on the storey it leaves; alike in all we say of them, one line. Width, steps, going, rise, landings or winders, flights. No stairs file handed over: no line, and the need stays "not measured" |
 | Floor in the doorways | under the inside doors, [the hole's width by the wall's thickness](measuring.md#doorway): one line a storey, in no room and no total. Doors of no known width are not in it, and it says how many |
 | Outside doors | counted by the hole the schedule prints for the tag, as [the inside doors' step](bim-reader-job.md#inside-doors) saves them. Those W1.318's step finds are not compared with them yet: the "not measured" page says how many (P890) |
 | Windows | counted by the size of the hole, [where they were read](#windows). One with no whole size is a line of its own, by its tag, or by its place |
@@ -126,6 +128,9 @@ for nothing; an attic whose ceilings nobody read as sloping, and that is not sma
 Skirting, room walls and net area all lose what a door in doubt may take.
 
 Only questions: a stair or void, a space under 0.25 m2.
+
+<a id="staircases"></a>
+**Staircases** (W1.352). `HOUSE.json` names each reading's `stair_runs.json` under `stairs`, on every storey or on none: some without others stop the run. A stair that fits none on the next plans is counted nowhere and asked about: on the staircases of its storey, else of the house.
 
 <a id="windows"></a>
 
@@ -281,10 +286,28 @@ Which questions, in what order, and what an answer does: [questions.md](question
 
 ## Two readings
 
-`compare.py` pairs rooms when they share over half of each, other lines by name. A line is clear only when **both** readings bear it out: over 2%
+`compare.py` pairs rooms when they share over half of each, staircases by place, other lines by name. A line is clear only when **both** readings bear it out: over 2%
 apart ([and by enough](questions.md#one-cause-one-question)), in one only, or in doubt in the second reading makes it a question. The list prints reading 1.
 **Doors are compared one by one**, never by how many: each with the one in its place, within 0.3 m. In one reading only, or with another tag, size or fire rating, is a
 doubt on that door. Windows go by [their name](#windows), and are never laid beside a door.
+
+<a id="staircases-of-two-readings"></a>
+**Staircases are compared one by one too** (W1.418, `stairs_apart.py`), by where they stand on the plan and never by the words of their line: those hold measured numbers, and 0.904 and 0.906 m print as 900 and 910 mm.
+
+```mermaid
+flowchart TD
+    s["each staircase of<br/>both readings"] --> b{"same two floors, and the boxes round<br/>its treads share over half of<br/>the smaller, on either plan?"}
+    b -- "yes" --> f{"over 2 cm of width, 5 mm of going,<br/>or other steps, turn or flights?"}
+    f -- no --> same["the same staircase:<br/>nothing asked"]
+    f -- yes --> apart["counted once; a question<br/>gives both readings"]
+    b -- "in the first only" --> once["counted, in doubt"]
+    b -- "in the second only" --> alone["not counted, and a question<br/>for each, unless the first asks<br/>about a run there already"]
+```
+
+- Several alike have all their places in common, and pair in their order. "About 13" and "about 14" steps are one number.
+- More alike in the second reading than in the first, or two where the first joins the runs to one: each staircase more is a question of its own.
+- A run in no staircase of the second reading is asked about too, once for each place.
+- **Other lines still matched by words with a measured number** (seen on a drawn house, W1.418): the inside walls' length and both areas, by [thickness band](#what-each-line-is): one wall at 119.8 and 120.2 mm makes two lines apart (P1120). A door sized off the drawing, to 1 mm: 800 and 802 mm are asked about (P1121).
 
 **The floor in the doorways** is asked about by itself only for what no question on a door explains (`compare.doorways_apart`, W1.327). An answered doubt on a door silences no other cause:
 
@@ -305,12 +328,13 @@ Two cases have no door question that reaches this line, so they count as a diffe
 ## Not measured, NRM and the `takeoff/` file
 
 `needs.py` lists what a house needs. Each is met by a line, or stands on the "not measured" page. Never a 0.
-`nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, both counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
+`nrm.py`, a table: inside doors NRM 1 2.8.1, outside doors 2.6.2, staircases 2.4.1, all counted; inside walls with their openings 2.7.1; room walls 3.1.1, where NRM 1 leaves
 doors in, so the line says how much came off. `nrm.HOLES` is NRM 2's rule on [holes in floors and ceilings](measuring.md#holes). Less their openings has no NRM 1 code; its NRM 2 section is 14 or 20, by what the wall is made of. Nothing else has an NRM 1 code yet.
 The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They do not fit the [review file](review-file.md#does-the-draft-fit) (P320).
 
 ## Tests
 
+`tests/test_joblist_staircases.py`: staircases, each count by hand.
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
 `tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
@@ -321,6 +345,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
+| `bim/joblist/staircases.py`, `stair_held.py`, `stairs_apart.py` | runs to staircases; staircases into the BIM model, with their questions; the staircases of two readings side by side |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
 | `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |

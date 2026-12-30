@@ -839,6 +839,20 @@ def test_a_do_not_scale_note_makes_no_question_and_no_doubt_and_an_old_answer_ab
     assert "scale" not in said.lower()
 
 
+def test_the_stairs_of_each_plan_are_read_from_the_setting_into_the_list(tmp_path: Path):
+    """W1.352: `stairs` of a storey names the stair_runs.json of each reading; with it on one storey alone the run stops."""
+    house, setting, saved = drawn_house(tmp_path)
+    one = {"box": [0, 0, 0.9, 3], "width": 0.9, "going": 0.25, "treads": 13, "numbers": list(range(1, 14)), "flights": 1, "winders": False, "landings": [], "sure": True, "outline_sure": True, "goes_on": False, "levels": []}
+    for s in setting["storeys"]:
+        s["stairs"] = [saved("runs.json", [one])] * 2
+    house.main(Path(saved("house.json", setting)), tmp_path / "out")
+    got = [x for x in json.loads((tmp_path / "out" / "list.json").read_text())["lines"] if x["item"] == li.STAIRCASE]
+    assert [(x["storey"], x["quantity"]) for x in got] == [(G, 1)]
+    del setting["storeys"][1]["stairs"]
+    with pytest.raises(ValueError, match=F):
+        house.main(Path(saved("house.json", setting)), tmp_path / "out")
+
+
 def test_each_storey_may_have_its_own_sheet_and_page(tmp_path: Path):
     """Two storeys on two pages. Ground on its own sheet; first floor on the house's, which stays the rule."""
     house, setting, saved = drawn_house(tmp_path)

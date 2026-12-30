@@ -28,6 +28,7 @@ from bim.joblist.compare import (
 )
 from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
 from bim.joblist.held import Held, Reading, Taken, hold
+from bim.joblist.stairs_apart import pair_stairs, stairs_apart
 
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
 WALL_M = 0.3                              # two walls this near each other, end for end, are one
@@ -210,7 +211,7 @@ def _names(both: Sequence[Held]) -> tuple[dict[Name, Name], dict[Name, Name]]:
     """Each reading's own ids, as (storey, id), to lasting names, from the run with no answers. The id held is no name: it moves when another element is
     left out. The second reading's go by the first's in the same place."""
     a, b = both
-    pairs = pair_rooms(a.model, b.model, listed=False) | _pair_walls(a, b) | op.pair_windows(a, b)
+    pairs = pair_rooms(a.model, b.model, listed=False) | _pair_walls(a, b) | op.pair_windows(a, b) | pair_stairs(a, b)
     own = own_ids(a)
     return {k: k for k in own.values()}, {_raw(k): own.get(pairs.get(i, ""), _second(_raw(k), b)) for k, i in b.ids.items()}
 
@@ -263,10 +264,11 @@ def _spots(h: Held) -> dict[tuple, str]:
 
 
 def _place_all(both: Sequence[Held], names: Sequence[Mapping[str, Name]], before: Sequence[Mapping[tuple, str]], says: dict[str, str]) -> None:
-    """The doubts of each reading first, then the doors that differ: a new difference never takes the place of a doubt that was asked there before."""
+    """The doubts of each reading first, then the doors and staircases that differ: a new difference never takes the place of a doubt that was asked there before."""
     for h, n, at in zip(both, names, before, strict=True):
         _placed(h, n, at, says)
     doors_apart(*both)
+    stairs_apart(*both)
     op.windows_apart(*both)
     _placed(both[0], names[0], before[0], says)
 
@@ -375,7 +377,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)
         return d, c is not None and c.does == qs.OTHER
-    lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pairs := pair_rooms(*(h.model for h in both)) | op.pair_windows(*both), put, lambda i: names[0][i][1] if i in names[0] else i,
+    lines, rows, extra = compare(*(li.lines(h, nrm.HOLES) for h in both), pairs := pair_rooms(*(h.model for h in both)) | op.pair_windows(*both) | pair_stairs(*both), put, lambda i: names[0][i][1] if i in names[0] else i,
                                 doorways_apart(*(h.model for h in both), pairs))
     for x in seen:
         lines = _looked(both[0], names[0], lines, x, said)

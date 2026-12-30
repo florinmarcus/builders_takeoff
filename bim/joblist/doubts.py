@@ -11,6 +11,7 @@ INSIDE_WALL, OUTSIDE_WALL, ROUND = "Inside wall, length along the middle", "Outs
 ROOM_WALLS, WALL_GROSS, WALL_NET = "Room wall area, less its doors", "Inside wall, area of one side, openings left in", "Inside wall, area of one side, less its openings"
 WINDOW = "Window"
 ROOM, DOORS, WALLS = (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND)      # rooms have totals; doors and walls have none
+STAIRCASE = "Staircase"
 AREAS = (WALL_GROSS, WALL_NET)
 ANY_WALL, BESIDE = (*WALLS, *AREAS), (PERIMETER, ROOM_WALLS, WALL_NET)        # BESIDE: what a door comes off
 A_DOOR = (*DOORS, DOORWAY)                # what a door adds to
@@ -51,6 +52,17 @@ KINDS = {
     "stair_beside": K("The stair beside this space may run on into it. How much of this area is stair?", ROOM),
     "stair_in": K("The stair, or its hole in the floor, stands inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "no_stair": K("No stair was found on this storey, and nothing shows where it is, so none is taken off these areas. Which room is it in?", adds=ROOM),
+    # the staircases (W1.352)
+    "stair_which": K("{} alike are drawn on {} and {} on {}. We count {} between the two floors, and cannot say which is which. Is that right, or are some of them runs of one staircase?", (STAIRCASE,)),
+    "stair_left": K("One stair is left on each of these two plans, and they are not alike: {}. We take them as one staircase. Are they?", (STAIRCASE,)),
+    "stair_runs": K("Another row of treads stands at the end of this stair, and no step number says if they are one: {}. We count two. Are they two staircases?", (STAIRCASE,)),
+    "stair_once": K("Our second reading did not find this staircase. Is it one?", (STAIRCASE,)),
+    "stair_apart": K("Our second reading gives this staircase otherwise: {}. Which is right?", named_on=(STAIRCASE,)),
+    "stair_alone": K("A stair is drawn here that we do not count: {}. Why: {}. Is it a staircase up to another floor?", adds=(STAIRCASE,)),
+    "stair_width": K("How wide is this staircase? We read {}.", named_on=(STAIRCASE,)),
+    "stair_steps": K("How many steps has this staircase, and how high is each? {}", named_on=(STAIRCASE,)),
+    "stair_split": K("The step numbers of this staircase run on through a floor. Does it stop at a floor half way up? {}", named_on=(STAIRCASE,)),
+    "stair_rail": K("How long is the balustrade of this staircase, and is it in the work? We do not measure it.", named_on=(STAIRCASE,)),
     "lift_in": K("A lift is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "void_in": K("A void is printed inside this area and is not taken off: we read no outline and no size for it, so the area may be too big.", ROOM),
     "hole_lost": K("The sheet prints {} where we hold no room. How much floor and ceiling should come off for it?", ROOM),
@@ -116,7 +128,7 @@ KINDS = {
     "ask ceiling": K(changes=(CEILING, ROOM_WALLS), who=ESTIMATOR),
     # the two readings, and a look at the marked plans
     "differ": K("Our two readings of the sheet are more than 2% apart here. Which is right? Both numbers are on the line.", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
-    "second": K("Our second reading only: {}", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
+    "second": K("Our second reading only: {}", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL, STAIRCASE)),
     "only_second": K("The second reading found this and the first did not: {}. Is it there?", (*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
     "looked": K(changes=(*ROOM, *A_DOOR, WINDOW, *ANY_WALL)),
 }
@@ -170,4 +182,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "STAIRCASE", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]

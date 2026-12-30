@@ -220,6 +220,30 @@ flowchart LR
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet: the stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 
+<a id="a-staircase"></a>
+### A staircase (built, W1.352)
+
+One object for each floor climbed, however many runs and plans draw it ([ADR 0182](../../decisions/0182-one-staircase-for-each-floor-climbed.md)). How the runs are put together is [the reader's side](bim-reader-job.md#staircase).
+
+```mermaid
+flowchart LR
+    s["StaircaseIn: storey, up_to,<br/>width, going, steps, each with a basis;<br/>flights, turn; the runs and<br/>the two plans it was read from"] -- "add_staircase" --> c{"staircase-climbs<br/>staircase-size<br/>staircase-twice"}
+    c -- fails --> r["Refused"]
+    c -- passes --> held[("staircases, ids C1 ...")]
+    held --> rise["rise: from floor to floor<br/>over the printed steps; none<br/>where one of them is a guess"]
+```
+
+- **It takes nothing off a floor.** The opening is [a hole](#a-hole-in-a-floor), and no reading gives one from a stair yet.
+- **Rise** is worked out, never stored. A level not known, or steps not printed: none.
+
+| Id | Rule | Tolerance | Must refuse |
+|---|---|---|---|
+| `staircase-climbs` | from a storey to one added after it, of the same part, whose floor is higher where both levels are known | - | one that goes down, or ends where it starts |
+| `staircase-size` | width 0.6 to 3 m, going 0.2 to 0.45 m, 2 to 60 whole steps; a number not known waits | - | a scale slip; half a step |
+| `staircase-twice` | between the same two storeys a run is of one staircase; staircases that nobody can tell apart name no run | - | one run read into two |
+
+Code: `bim/bimmodel/staircase.py`. Tests: `tests/test_joblist_staircases.py`.
+
 <a id="the-floor-check"></a>
 ### The floor check: the rooms check the walls (built, W1.232, W1.235)
 

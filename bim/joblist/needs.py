@@ -29,6 +29,7 @@ NOT_FOUND = "Looked for on this storey; nothing was found or could be held."
 PLAN = "The floor plan."
 HEIGHT = "Heights are not on a floor plan, and none is taken for this."
 SECTIONS = "The section and elevation drawings."
+STAIRS = "Stairs, balustrades, lift"
 NEEDS = (
     Need("Floor area", NOT_FOUND, PLAN, li.FLOOR),
     Need("Ceiling area", NOT_FOUND, PLAN, li.CEILING),
@@ -49,7 +50,7 @@ NEEDS = (
     Need("Roof: covering, timbers, gutters, downpipes", "No roof drawing was read.", "The roof plan and sections."),
     Need("Foundations, ground floor build-up, digging", "No drawing of them was read.", "The structural engineer's drawings."),
     Need("Structure: beams, lintels, floor joists, posts", "The structure is not read.", "The structural engineer's drawings."),
-    Need("Stairs, balustrades, lift", "The stair is seen and not measured.", "The stair drawings and the plan."),
+    Need(STAIRS, "The stair is seen and not measured.", "The stair drawings and the plan."),
     Need("Chimney, fireplace, bay roofs, boxings and other built-out parts", "They are not read as such; an outside wall may run straight past them.", "The plan and elevations."),
     Need("Drains and waste pipes, above and below ground", "Drainage is not read.", "The drainage drawing."),
     Need("Heating, hot and cold water, gas, electrics, ventilation, alarms", "Services are not read.", "The services drawings and the key on the plan."),
@@ -68,7 +69,8 @@ def not_measured(lines: Sequence[li.Line], storeys: Sequence[str], needs: Sequen
             continue
         without = [s for s in storeys if not any(x.item == n.met_by and x.storey == s for x in lines)] if n.met_by else list(storeys)
         if len(without) == len(storeys):
-            out.append(NotMeasured(n.name, None, n.why, n.where))
+            counted = n.name == STAIRS and any(x.item == li.STAIRCASE for x in lines)
+            out.append(NotMeasured(n.name, None, "The staircases are counted. What they are made of, their balustrades and a lift are not measured." if counted else n.why, n.where))
         else:
             out += [NotMeasured(n.name, s, n.why, n.where) for s in without]
     return out

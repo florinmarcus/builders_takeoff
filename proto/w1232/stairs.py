@@ -2,7 +2,7 @@
 
     python proto/w1232/stairs.py CONFIG.json RUN_DIR find
     python proto/w1232/stairs.py CONFIG.json RUN_DIR ask [--model opus]      two blind looks at each place
-    python proto/w1232/stairs.py CONFIG.json RUN_DIR measure
+    python proto/w1232/stairs.py CONFIG.json RUN_DIR measure                 also writes RUN_DIR/stair_runs.json, which the list reads (W1.352)
 
 CONFIG: {"pdf": ..., "page": 0, "scale": 100, "box": [left, top, right, bottom] of the plan as parts of the page}. It and the run stay outside git.
 Design: architecture/design/bim-reader-job.md, "Stairs and their openings".
@@ -23,6 +23,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[2]), str(Path(__file__).par
 from bim.reader.job import stair_lines
 from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.stair_labels import LABELS, Found, once, settle
+from bim.reader.job.stair_runs import levels, run_of
 from bim.reader.job.stairs import Word
 from trace_walls import PROMPTS, ask, wrong
 
@@ -151,7 +152,16 @@ def measure(config: dict, run: Path) -> list[Found]:
     for i, f in enumerate(out):
         size = f"{f.stair.area:.2f} m2, {len(f.stair.flights)} flights, {len(f.stair.treads)} treads" if f.stair else "nothing measured"
         print(f"stair {i + 1}: {size}; a stair: {'sure' if f.is_stair else 'a question'}; its outline: {'sure' if f.outline_sure else 'a question'}; {'; '.join(f.doubts)}")
+    (run / "stair_runs.json").write_text(json.dumps([run_of(f, words, printed(config)) for f in out], indent=1))
     return out
+
+
+def printed(config: dict) -> tuple[float, ...]:
+    """The floor levels printed in the plan's box. A level's word and its number may stand on two lines of one block."""
+    page = pymupdf.open(config["pdf"])[config.get("page", 0)]
+    left, top, right, bottom = (f * d for f, d in zip(config["box"], (page.rect.width, page.rect.height) * 2, strict=True))
+    turned = [(pymupdf.Rect(b[:4]) * page.rotation_matrix, b[4]) for b in page.get_text("blocks")]
+    return levels(" ".join(t.split()) for r, t in turned if left <= (r.x0 + r.x1) / 2 <= right and top <= (r.y0 + r.y1) / 2 <= bottom)
 
 
 if __name__ == "__main__":

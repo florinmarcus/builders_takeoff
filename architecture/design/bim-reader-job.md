@@ -724,7 +724,7 @@ flowchart TD
 
 **3. The measuring** (`stair_labels.py`). Every limit below is a size of a house or of the pen, our own judgement where no source is named; none is taken from one job.
 
-- **A row is a run, or a stair with its turn; not yet a staircase.** Florin's rule (29 Dec 2026): a staircase is one object for each floor climbed, all its runs together, and a run is only a part of it. This code sees one plan at a time: it joins runs only where winders, a quarter landing or a half landing are drawn between them, knows no storeys and gives no count. Two runs of one staircase can come out as two sure stairs (P555).
+- **A row is a run, or a stair with its turn; not yet a staircase.** Florin's rule (29 Dec 2026): a staircase is one object for each floor climbed, all its runs together, and a run is only a part of it. This code sees one plan at a time: it joins runs only where winders, a quarter landing or a half landing are drawn between them, knows no storeys and gives no count. Two runs of one staircase can come out as two sure stairs here; [step 5](#staircase) puts them together.
   "Stair" in the rules below means what one row gives.
 - **As many stairs as rows.** The longest row of treads is one stair. The treads left are tried again, until fewer than four are left or they make no row. Each stair has its own outline, sign, doubts and question. Two rows whose ends stand within 1.6 m (a landing) with nothing drawn between them: one stair or two? A doubt on both.
   The two looks are matched stair by stair (30% shared); one that a single look sees is a question. A stair that code alone is sure of, where neither look has one, is a question too. A place sees 1.5 m round it, so a stair may be found from two places: the one found at its own place stays (`once`).
@@ -773,10 +773,49 @@ or the first riser after a quarter landing. After a landing (turned more than 60
 
 **Open, a question and not a rule: which floor loses what.** [Measuring](measuring.md) stands: the steps drawn standing on a floor are no floor there, and a room under the stair, closed by its own walls, keeps its floor. The floor above loses one hole. How several runs become that one hole, nothing taken off twice, is not designed: `offer` makes one a run.
 
-**Limits.** Runs are not joined into a staircase, nor counted (P555). A stair is measured as this plan draws it: one that stops at the cut line, where its two sides do not run on, ends there and can be sure (P554). Fewer than four lines called tread that stand beside no stair are dropped with no question. Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
+**Limits.** Runs are joined into a staircase and counted only in [step 5](#staircase). A stair is measured as this plan draws it: one that stops at the cut line, where its two sides do not run on, ends there and can be sure (P554). Fewer than four lines called tread that stand beside no stair are dropped with no question. Not found: a flight of fewer than three goings, a spiral with goings under 220 mm at the middle, treads drawn as boxes with no line shared, treads painted first and then drawn round on the very same points (P433), a page that is a picture. A step with rounded ends counts at the stair's width. A tread hidden behind a wall drawn over it is not seen. A word "void" near a stair is not looked at (P431). The walls beside a stair are not
 taken from it.
 
-**Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, drawn cases only. **Results**: [the stairs](../results/inside.md#result-of-the-stairs), on the houses it was mended on; [on new houses](../results/inside.md#result-of-the-stairs-on-new-houses); [after the second mend](../results/inside.md#result-of-the-stairs-mended).
+<a id="staircase"></a>
+**5. One staircase across the floors (built, W1.352; [ADR 0182](../../decisions/0182-one-staircase-for-each-floor-climbed.md)).** A staircase is one object for each floor climbed, all its runs together (Florin, 29 Dec 2026). It is drawn on the floor it leaves and on the one it reaches, so runs are joined twice: on one plan, then across two.
+
+**What one staircase is** (the manager's ruling, 30 Dec 2026): all the flights in one well that you climb without walking through a room. Half landings and the floors of a split-level house do not cut it. The number of flights stands beside it, and the words say that it may stop at a floor half way up, with the levels read.
+
+```mermaid
+flowchart TD
+    runs["the runs of each plan, as step 3 gives them:<br/>stair_runs.json"] --> sure{"sure to be a stair,<br/>and measured?"}
+    sure -- no --> ask["not counted; a question"]
+    sure -- yes --> same{"one plan: do their printed<br/>step numbers go on?"}
+    same -- "one run in one other" --> one["one stair on this plan"]
+    same -- "no" --> apart["each its own;<br/>another row at its end and no number: a question"]
+    one --> num{"next plan up:<br/>do the numbers go on?"}
+    apart --> num
+    num -- "yes, one in one" --> stair[("one staircase in the BIM model:<br/>its two floors, its facts,<br/>both plans it was read from")]
+    num -- no --> size{"width within 2 cm and<br/>going within 5 mm?"}
+    size -- "one fits one" --> stair
+    size -- "several fit" --> many["as many as the plan with fewer has;<br/>which is which: a question"]
+    size -- "none fits" --> left{"exactly one left<br/>on each plan?"}
+    left -- yes --> asked["one staircase, assumed, and a question"]
+    left -- no --> ask
+```
+
+- **Two runs whose printed numbers cannot be of one stair never pair,** however alike: both print numbers, none shared, and they do not go on.
+- **2 cm and 5 mm are fitted** on ten houses we had seen. They prove nothing on a new one.
+- **No place across plans.** How an upper plan stands on the lower one is not built (W1.353, parked), so nothing here says "over the same spot": staircases that are alike in every fact are counted, not told apart.
+- **Width**: from a plan where it is sure. Two sure ones over 2 cm apart: the upper plan's, assumed, and a question with both.
+- **Steps**, the first that holds:
+  1. printed numbers that run on through a floor to another staircase: not known;
+  2. printed numbers that start at 1, whose highest is printed on the upper plan (it draws the top; of several alike, on each), with at most one line more drawn on either plan: that highest number. Other printed numbers: not known, both figures asked;
+  3. no numbers, both plans draw as many lines within one, with the same winders and landings: "about", assumed, asked;
+  4. else not known, with the most drawn on one plan.
+- **Rise**: from the two floor levels in the BIM model over the printed steps, and only so. None from a level that is a guess (`BimModel.rise`).
+- **Two rows of treads that meet, at least one of them with no number,** are asked about on every staircase such a row is in, also where that staircase is the one left on each plan, which is asked about for itself. Several alike have one question that covers both.
+- **Balustrade**: its length is a question, no number.
+- **Not measured** (treads with no outline, or turns alone, as on a spiral): handed on with no size, counted in nothing, and asked about.
+- **Known limits**: a stair drawn on one plan only is asked about, not counted. Numbers that are drawn and not text (F-012) are not read. Two different stairs, one left on each plan, are taken as one, with the question. Levels are read by the word "level" or "FFL" before the number.
+- **What the drawings give** on ten known houses: [the count](../results/inside.md#count-of-staircase-facts); [what the code makes of them](../results/inside.md#result-of-one-staircase).
+
+**Tests:** `tests/test_stairs.py`, `tests/test_stair_labels.py`, `tests/test_stair_offer.py`, `tests/test_stair_runs.py`, `tests/test_joblist_staircases.py`, drawn cases only. **Results**: [the stairs](../results/inside.md#result-of-the-stairs), on the houses it was mended on; [on new houses](../results/inside.md#result-of-the-stairs-on-new-houses); [after the second mend](../results/inside.md#result-of-the-stairs-mended).
 
 <a id="outside-corners"></a>
 ### Outside corners (built, W1.247)
@@ -1860,6 +1899,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
 | `bim/reader/job/stair_lines.py`, `stair_labels.py`, `stair_offer.py` | step 3: the lines at a place with their ids, a stair measured off the lines the AI names, and its opening offered to the BIM model, **built, called by no reading** (W1.326); run by `proto/w1232/stairs.py`; tests in `tests/test_stair_labels.py`, `tests/test_stair_offer.py` |
+| `bim/reader/job/stair_runs.py` | step 5: what one plan says of each stair, for `bim/joblist/staircases.py`, which joins them |
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, **built** (W1.265); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |

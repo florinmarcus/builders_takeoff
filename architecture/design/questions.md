@@ -90,6 +90,9 @@ a room it is 0.04 m of length. Under that a difference is within what the drawin
 **A stair, a lift or a void printed inside a room** is asked about only while we hold no outline and no size for it. The ceiling under a stair or a shaft may still be asked about when the outline is known,
 where it is not sure that it opens downwards ([which ones](bim-model-inside.md#a-hole-in-a-floor)). The question is what is there, never how to measure it: [that is the standard's](measuring.md#holes).
 
+**A staircase** (W1.352) is asked about in ten ways: did only one reading find it; is the count of several alike right; is the one left on each of two plans one staircase; are two rows of treads two; is one that we do not count a staircase; its width; its steps and rise; a floor half way up; its balustrade; which of two readings of it is right.
+Only the first five can change the count. "Yes, as you count them" settles one; any other answer is written down and leaves the line in doubt: no answer changes a count or a size yet (P850).
+
 ## The order
 
 `Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its

@@ -41,6 +41,8 @@ from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.doubts import FLOOR, Doubt, of_reader, text
 from bim.joblist.no_wall import without as without_walls
+from bim.joblist.stair_held import hold_staircases
+from bim.joblist.staircases import Run
 
 SCRAP_M2 = 0.25
 FILL = 0.02                               # of the space inside the outside walls: how far off it the rooms and walls held may be
@@ -75,6 +77,7 @@ class Reading:
     sheet: str
     page: int = 1
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
+    stairs: tuple[Run, ...] | None = None                     # what the stairs step found on its plan (W1.352); None: it was not run
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
@@ -96,6 +99,8 @@ class Held:
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
     taken: tuple[Taken, ...] = ()                             # the doors that went with them: no step that compares the readings asks about one again
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
+    stair_at: dict[str, tuple[tuple[str, tuple[float, float, float, float]], ...]] = field(default_factory=dict)      # a staircase held: the box round each run it was read from, by storey
+    stair_alone: list[tuple] = field(default_factory=list)    # a run counted in no staircase: (storey, its box, its size and why)
     windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
@@ -154,6 +159,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
     for r in readings:
         done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1], _storey_high(readings, r)))
     _open_above(h, done)
+    hold_staircases(h, readings)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
             _room_as_held(h, r)

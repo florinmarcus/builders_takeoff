@@ -15,6 +15,7 @@ from bim.bimmodel import (
     Opening,
     Room,
     Source,
+    Staircase,
     Value,
 )
 from bim.bimmodel import geometry as g
@@ -28,6 +29,7 @@ from bim.joblist.doubts import (
     DOORWAY,
     KINDS,
     ROOM,
+    STAIRCASE,
     WALLS,
     WINDOW,
     Doubt,
@@ -106,7 +108,7 @@ def keyed(lines: Sequence[Line], room: Callable[[str], str] = str) -> dict[tuple
 
 def lines(h: Held, rule: HoleRule | None = None) -> list[Line]:
     """Every line, storey by storey, then the house's totals, each with the doubts that reach it. No `rule`: every hole comes off."""
-    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_windows(h, st), *_doorways(h, st), *_walls(h, st))])
+    out = with_totals([x for st in h.model.storeys for x in (*_rooms(h, st, rule), *_doors(h, st), *_windows(h, st), *_doorways(h, st), *_walls(h, st), *_staircases(h, st))])
     keyed(out)                                                # no two may share a key
     on: dict[tuple, list[Doubt]] = {}
     for d in h.doubts:
@@ -120,6 +122,8 @@ def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     out, k = [], KINDS[d.kind]
     for item in dict.fromkeys((*k.changes, *k.adds, *k.named_on)):
         here = [x for x in lines if (x.storey, x.item) == (d.storey, item) and x.what != TOTAL]
+        if item == STAIRCASE and not here:
+            here = [x for x in lines if x.item == item]       # a stair drawn on the floor it reaches is a line of the floor it leaves
         hit = [x for x in here if d.storey in d.about or set(d.about) & set(x.elements)]
         family = next((f for f in (DOORS, WALLS, (*AREAS, *WALLS, *DOORS), (DOORWAY, *AREAS, *WALLS, *DOORS)) if item in f), (item,))
         rooms = [i for i in d.about if i in h.model.rooms]
@@ -351,6 +355,24 @@ def _doorways(h: Held, st: str) -> list[Line]:
                  + (f"; {late} more with no known width {'are' if late > 1 else 'is'} not in it" if late else ""))]
 
 
+def _staircases(h: Held, st: str) -> list[Line]:
+    """Staircases that leave this floor; those alike in all we say of them are one line, the ones in doubt apart."""
+    groups: dict[tuple[bool, str], list] = {}
+    for s in (s for s in h.model.staircases.values() if s.storey == st):
+        groups.setdefault((any(s.id in d.about and d.moves(STAIRCASE) for d in h.doubts), _staircase(h, s)), []).append(s)
+    return [Line(st, STAIRCASE, what, len(of), "nr", Basis.CALCULATED, tuple(s.id for s in of), _once(x for s in of for x in (s.source, s.source_up) if x),
+                 "counted once for the floor climbed, though both plans draw it", doubt=doubt) for (doubt, what), of in groups.items()]
+
+
+def _staircase(h: Held, s: Staircase) -> str:
+    """What its line says of it. What is not known is said."""
+    n, rise = s.steps, h.model.rise(s.id)
+    steps = f"{'about ' * (n.basis is Basis.ASSUMED)}{n.number:.0f} steps" if n.number is not None else "steps not known" + f", {s.drawn} or more" * (s.flights < 3)
+    flights = "" if s.flights == 1 else f", {s.flights} flights"
+    return (f"up to {s.up_to}: {'about ' * (s.width.basis is Basis.ASSUMED)}{round(s.width.number, 2) * 1000:.0f} mm wide, {steps}, {round(s.going.number * 200) * 5} mm going"
+            + (f", {rise * 1000:.0f} mm rise" if rise else "") + f", {s.turn}{flights}")
+
+
 def door_size(o: Opening) -> str:
     """What a door's line calls it: leaf, size and fire rating."""
     def mm(w: Value, x: Value) -> str:
@@ -399,5 +421,5 @@ def _once(x: Iterable) -> tuple:
     return tuple(dict.fromkeys(x))
 
 
-__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
+__all__ = ["CEILING", "DOORWAY", "FLOOR", "HOUSE", "INSIDE_DOOR", "INSIDE_WALL", "OUTSIDE_DOOR", "OUTSIDE_WALL", "PERIMETER", "ROOM_WALLS", "ROUND", "STAIRCASE", "TOTAL", "WALL_GROSS", "WALL_NET", "WINDOW", "HoleRule", "Line", "Walls", "called", "door_size", "doubted", "inside_walls", "keyed", "lines", "no_skirting", "room_walls", "skirting",
            "total_of", "with_totals"]
