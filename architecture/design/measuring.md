@@ -28,7 +28,7 @@ flowchart TD
 | What | Starts and stops | Comes off | NRM 2 | When the drawing does not say |
 |---|---|---|---|---|
 | Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
-| Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: the printed area, with a question |
+| Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
 | Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
 | Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
@@ -122,7 +122,7 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 | "do not scale", beside a scale | the architect's note. The drawing is to scale | measure it like any other ([ADR 0134](../../decisions/0134-a-do-not-scale-note-does-not-stop-us-measuring.md)) |
 | "not to scale", or no scale that anyone knows | a sketch: its lines have no length | [measure nothing on it](bim-reader-job.md#2-the-scale-of-every-drawing) |
 
-On a drawing with a scale, a printed size wins over a measured one. The list goes by it today for a door's size, and for a floor with a side in doubt; elsewhere it measures. The scale must still [hold for its paper](bim-reader-job.md#page-scale).
+On a drawing with a scale, the list goes by a printed size for a door; elsewhere it measures. A floor is our own outline wherever the room has one: [a printed area is a check and a note](bim-model-inside.md#a-print-larger-than-its-space). The scale must still [hold for its paper](bim-reader-job.md#page-scale).
 The note makes no question and no doubt, in the list or in the review file (W1.334). A scale that nothing checked is another thing: it is said once for each sheet, on [the first page](draft.md#the-workbook).
 Where nobody knows the scale, no list is made (`proto/w1272/house.py`).
 
