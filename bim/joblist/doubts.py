@@ -38,7 +38,7 @@ KINDS = {
     "status": K("Is all of this new work? The plan does not say of each wall and door.", who=ESTIMATOR),
     "finish": K("What floor, wall and ceiling finish goes in each room? No finish was read against a room.", who=ESTIMATOR),
     "type": K("Which wall type is each inside wall? The plan does not say it wall by wall; here they are grouped by drawn thickness.", named_on=(INSIDE_WALL, *AREAS), who=ESTIMATOR),
-    "stair": K("What size is the stair? It is not measured, and this space is not in the floor or ceiling areas.", adds=(ROOM_WALLS,), who=US),
+    "stair": K("We took a space for a stair, a lift, a void or a shaft, so it is in no floor and no ceiling total. Each such space is named under 'Not measured', with its m2, our reason, and what to do if it should count.", adds=(FLOOR, CEILING, ROOM_WALLS), who=US),
     "open_plan": K("One open space has more than one name. Is it one floor finish throughout, or where does it change?", named_on=ROOM, who=ESTIMATOR),
     "no_name": K("What is this room? No name was read for it.{}", named_on=ROOM),
     "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),

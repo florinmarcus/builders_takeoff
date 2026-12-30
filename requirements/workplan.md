@@ -42,7 +42,7 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 |---|---|---|---|
 | 1 | W1.452 | Bring in the finished measurements, [branch by branch](saved-branches.md): rooms and stairs of the joined version first (`claude/saved-w1.431-joined`), then heights, windows and doors | in work since 30 Dec; the architect merges in the night of 30 Dec, by Florin's word |
 | | W1.460 | The picture at the scale stop claims a printed size only where the scale finder accepted it ([what the first real run found](../architecture/results/first-real-run.md)) | in work; before Florin's trial |
-| | W1.461 | A space that drops off the floor list is named with its m2, and puts the totals in doubt; no quantity changes | in work; before Florin's trial |
+| | W1.461 | A space that drops off the floor list is named with its m2, and puts the totals in doubt; no quantity changes | built, PR open |
 | | W1.462 | Landings and halls the AI calls a stair are counted again, or asked (rule of `claude/saved-w1.404-stair-and-void`) | after W1.461, only with a score |
 | 2 | W1.456 | The second measurement as a part of the product: one written way of working, one shape for its result, the comparing | not started |
 | 3 | W1.457 | All known houses measured again on that one version, both ways; net and gross | after 1 and 2 |

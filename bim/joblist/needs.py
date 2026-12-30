@@ -6,6 +6,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from bim.joblist import lines as li
+from bim.joblist import not_counted as nc
 from bim.joblist.held import Held, is_listed
 
 
@@ -83,8 +84,8 @@ OURS = {"slopes": ("Ceiling and wall areas where the ceiling slopes", "The secti
 
 
 def left_out(h: Held) -> list[NotMeasured]:
-    """What is held and has no line, said by name: a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
-    m, gone, none = h.model, {}, {(d.storey, d.text) for d in h.doubts if d.kind == "room_lost" and d.settled}      # `none`: rooms a person said are none
+    """What is held and has no line, said by name: a space no line counts, a floor all hole, a ceiling all open, the skirting an answer or an unread door leaves out, and the open ways."""
+    m, gone, left = h.model, {}, nc.not_counted(h)
     for r in (r for r in m.rooms.values() if is_listed(r)):
         for what, *said in (GONE[d.kind] for d in h.doubts if d.kind in GONE and r.id in d.about):
             gone[what, r.id] = said
@@ -105,7 +106,8 @@ def left_out(h: Held) -> list[NotMeasured]:
     seen += [NotMeasured(f"Outside doors and open ways our look at the outside walls found: {n}", st, "Not compared with the outside doors on the list, which come from the door tags.", PLAN) for st, n in h.other_openings.items()]
     return seen + [NotMeasured(f"{what}: {li.called(h, m.rooms[i])}", m.rooms[i].storey, *said) for (what, i), said in gone.items()] + [
         NotMeasured(name, d.storey, d.text, where) for d in dict.fromkeys(h.doubts) if d.kind in OURS for name, where in (OURS[d.kind],)] + [
-        NotMeasured(f"Room: {called}", st, words, PLAN) for (st, words), called in h.lost_rooms.items() if (st, words) not in none] + [
+        NotMeasured(f"Not counted: {s.called}", s.storey, s.why, f"{PLAN} {nc.ADD}") for s in left if not s.is_scrap] + [
+        NotMeasured(f"Not counted: {small}", st, "Leftovers between the drawn lines: a boxing, or a gap in the drawing.", f"{PLAN} {nc.ADD}") for st in m.storeys if (small := nc.scraps([s for s in left if s.storey == st]))] + [
         NotMeasured(f"Open ways with no door in them: {n}", st, "Their width is off the skirting; nothing else of them is measured.", PLAN) for st, n in ways.items()] + [
         NotMeasured(li.DOORWAY, st, "The width of no door on this storey was read.", "The door schedule and the plan.") for st in bare] + [
         NotMeasured("Inside walls that wait for a height, area", st, "; ".join(f"{by}, {long:.3f} m" for by, long in of.items()) + ": no flat ceiling height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", SECTIONS) for st, of in wait.items()]
