@@ -264,8 +264,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
         c = floor_check(m, st, piers=[Pier(x["id"], tuple(map(tuple, x["corners"]))) for x in a["piers"]])
         if abs(c.space - c.rooms - c.bodies) > FILL * c.space:
             h.note(st, "unfilled", st, f"{c.space:.1f}", f"{c.rooms + c.bodies:.1f}")
-    if low and r.behind is not None:
-        bh.hold(h, r, low.storey)
+    if r.behind is not None:
+        bh.hold(h, r, low.storey if low else None)
     if not any(is_listed(x) for x in m.rooms.values() if x.storey == st):
         h.note(st, "no_rooms")
     return r

@@ -1,6 +1,6 @@
 # What is behind an outside wall: open air, or the roof space (W1.408)
 
-**Status: built, not used yet: its marks are not run.** The manager read the design and said go (30 Dec 2026). The question it takes over is built: [walls to the roof space](quantities.md#roof-space) (W1.400).
+**Status: built (W1.408, W1.414), not used yet: its marks are not run.** The manager read the design and said go (30 Dec 2026). The question it takes over is built: [walls to the roof space](quantities.md#roof-space) (W1.400).
 
 **Purpose:** on a floor that may stand inside the roof, say of each stretch of outside wall what is on its other side, so that the list counts as outside wall only what meets open air.
 
@@ -64,6 +64,22 @@ Tiles drawn right behind a wall say little: they are drawn behind a low wall at 
 | either | the floor cannot be laid on the one below (`places.shift_down` gives none) | those two checks do not run, **and the line says so** |
 | one look only, or none at a part of a wall | | asked |
 
+<a id="where-the-metres-go"></a>
+**Where the metres go, every way out.** A stretch we are not sure of stays in the outside wall lengths, in doubt, with its question. None goes silently.
+
+| What happens | Its metres | The question |
+|---|---|---|
+| the step was not run, or stopped half way (a sheet or a page is not there, an answer refused twice): HOUSE.json names no file | in the outside lengths, as before | the floor's one, `roof_behind` (W1.400) |
+| HOUSE.json names a file of looks that is not there | the run stops: no list | none: it says which file |
+| the file holds no stretch, or half of one (no place, no words, one look) | in the outside lengths | `wall_behind`, for each: "no look was given to this part" |
+| a word we do not know, in one look or both | in the outside lengths | `wall_behind`: "something else than our three words" |
+| the two looks differ, one cannot tell, or two saved stretches lie over each other in other words | in the outside lengths | `wall_behind`, with which of these |
+| both agree, and a window, the walls below or a room below speaks against it | in the outside lengths | `wall_behind`, with what speaks against it |
+| the BIM model refuses what both say | in the outside lengths | `wall_behind`, with the BIM model's words |
+| the second reading's wall is longer, or stands elsewhere | what no look covers: in the outside lengths | `wall_behind`: "no look was given to this part" |
+| both agree, nothing against it, "open air" | in the outside lengths, read by eye | none; the line is never clear |
+| the same, "roof space" | off both lengths, on the line of their own, read by eye | none; the line is never clear |
+
 **How often the floor below helps, counted on the saved readings:** the product lays none of the four F attics on the floor below (1 to 3 corners agree, it needs 4) and says a wrong place on none of them. It lays P-012's floor, by 7 corners. So on the F attics only the window check stands beside the two looks.
 
 Thickness, the number of lines across and dashed lines are **not** used: on the 13 floors counted each one also speaks against real outside walls.
@@ -112,7 +128,7 @@ Fixed here, before the code. This step alone is run, on saved readings, so the w
 
 ## Tests
 
-`tests/test_bim_behind.py` (the rules and the lengths), `tests/test_joblist_behind.py` (from two looks to the list), `tests/test_behind_step.py` (the step, no AI). Drawn cases, invented sizes: a wall with a room and then a loft beside it; a floor set back over a wider one; a wall with a window; two looks that differ; a floor that cannot be laid; a loft door; a ring that does not close; a longer wall in the second reading; a reading with no such file. **Not drawn:** a dormer in a long low wall; only the real floors show what the looks say of one.
+`tests/test_bim_behind.py` (the rules and the lengths), `tests/test_joblist_behind.py` (from two looks to the list, every way out, each limit), `tests/test_behind_step.py` (the step, no AI). Drawn cases, invented sizes: a wall with a room and then a loft beside it; a floor set back over a wider one; a wall with a window; two looks that differ; a floor that cannot be laid; a loft door; a ring that does not close; a longer wall in the second reading; a reading with no such file. **Not drawn:** a dormer in a long low wall; only the real floors show what the looks say of one.
 
 ## Not approved yet: the lengths rest on something read by eye
 

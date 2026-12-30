@@ -48,6 +48,7 @@ stands last, under "section not settled", with the choices. **Never forced.**
 | Ceiling area | not settled: 28, 20 or 30 | its finish, its boards, or a hung ceiling |
 | Inside walls: length, both areas | not settled: 14 or 20 | brick or block, or a framed partition (P400) |
 | Outside walls: both lengths | not settled: 14 | whether they are brick or block |
+| Walls to the roof space: length (W1.408) | not settled: 14 or 20 | brick or block, or a framed wall |
 | Skirting | not settled: 22 or 28 | timber or not |
 
 An item the table does not know goes there too, and says that the table has no section for it. The list and the BIM model never import this step; a test checks it.

@@ -3,6 +3,7 @@ code, sizes invented: the ground floor is 8.6 x 6.6 m outside, walls 0.3 m thick
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace as Made
 
 import pytest
 
@@ -70,6 +71,19 @@ def test_the_stretches_cover_every_wall_end_to_end(up):
     for w in (w for w in m.walls.values() if w.storey == F and w.external):
         of = [x for x in bh.stretches(m, F) if x.wall == w.id]
         assert of[0].start == 0 and of[-1].end == w.length and all(x.end == y.start for x, y in zip(of, of[1:], strict=False))
+
+
+@pytest.mark.parametrize(("sides", "cut"), [
+    ([("A", 0.0, 4.0), ("B", 4.1, 4.28), ("C", 4.38, 6.0)], [("A", 0.0, 4.33), ("C", 4.33, 6.0)]),            # B: 0.28 m, with half of each wall beside it
+    ([("A", 0.0, 4.0), ("B", 4.1, 4.4), ("C", 4.5, 6.0)], [("A", 0.0, 4.05), ("B", 4.05, 4.45), ("C", 4.45, 6.0)]),
+    ([("A", 0.0, 2.0), ("B", 2.1, 2.25), ("C", 2.3, 6.0)], [("A", 0.0, 2.05), ("C", 2.05, 6.0)]),             # the longer neighbour takes it
+    ([("A", 0.0, 3.0), ("A", 3.2, 6.0)], [("A", 0.0, 6.0)]),                                                  # one room, its side broken by a boxing
+    ([("A", 0.0, 3.0), ("A", 3.4, 6.0)], [("A", 0.0, 3.0), (None, 3.0, 3.4), ("A", 3.4, 6.0)])])
+def test_a_side_under_300_mm_goes_with_its_longer_neighbour(sides, cut):
+    wall = Made(id="W1", storey=F, external=True, start=(0.0, 0.0), end=(6.0, 0.0), length=6.0)
+    rooms = {n: Made(id=n, storey=F, loops=[[Made(kind="wall", id="W1", start=(a, 0.1), end=(b, 0.1)) for x, a, b in sides if x == n]]) for n, *_ in sides}
+    got = bh.stretches(Made(walls={"W1": wall}, rooms=rooms), F)
+    assert [(x.room, pytest.approx(x.start), pytest.approx(x.end)) for x in got] == cut
 
 
 # ---- the numbers ------------------------------------------------------------------------------------------------
@@ -184,6 +198,25 @@ def test_open_air_that_stands_in_over_a_room_below_is_asked_unless_it_has_a_wind
     assert [bh.SET_IN in x and "6.3 m long" in x for x in asked(held)] == [True] * (not window)
 
 
+def test_roof_space_that_stands_in_from_the_walls_below_is_held_on_a_floor_that_is_laid():
+    """The same floor: its west wall, 4 m in, is where a roof comes down. The other walls stand over those below."""
+    held, now = got(looked(readings(jogged(4.0), low=jogged()), {"W": ROOF}))
+    assert held.laid == {F} and asked(held) == [] and now[li.ROOF_WALL].quantity == pytest.approx(6.3)
+
+
+@pytest.mark.parametrize(("long", "question"), [(0.9, False), (1.1, True)])
+def test_open_air_set_in_is_asked_only_from_one_metre(long, question):
+    """The west wall again, looked at in three parts: open air for so long in its middle, the roof space on both sides."""
+    rs = looked(readings(jogged(4.0), low=jogged()), {"W": ROOF})
+    s = rs[1].behind["stretches"]
+    b, x = next((b, x) for b, x in s.items() if x["looks"][0] == ROOF)
+    (p, q), far = (x["from"], x["to"]), 6.3
+    one, two = ([a + (c - a) * t / far for a, c in zip(p, q, strict=True)] for t in (2.5, 2.5 + long))
+    s |= {b: {"from": p, "to": one, "looks": [ROOF, ROOF]}, "B8": {"from": one, "to": two, "looks": [AIR, AIR]}, "B9": {"from": two, "to": q, "looks": [ROOF, ROOF]}}
+    held, now = got(rs)
+    assert [bh.SET_IN in x for x in asked(held)] == [True] * question and now[li.ROOF_WALL].quantity == pytest.approx(6.3 - long)
+
+
 def test_a_floor_that_cannot_be_laid_on_the_one_below_says_so():
     held, now = got(looked(readings(floor(*SMALL)), {"S": ROOF}))
     assert held.laid == set() and all("could not be laid on the one below" in now[i].how for i in (li.OUTSIDE_WALL, li.ROUND, li.ROOF_WALL))
@@ -290,6 +323,64 @@ def test_each_stretch_is_answered_by_itself(said, settled):
     now = an.work((rs, rs), (), (), {q.spots[0].place: said})
     left = [s for q in now.questions if q.id == KIND for s in q.spots if not s.settled]
     assert len(left) == (1 if settled else 2)
+
+
+# ---- every way out (roof-space.md, "Where the metres go") ---------------------------------------------------------
+
+def damaged(change):
+    """Both looks say the roof space of the south wall; then `change` spoils its saved stretch."""
+    rs = looked(readings(floor(*SMALL)), {"S": ROOF})
+    x = next(x for x in rs[1].behind["stretches"].values() if x["looks"][0] == ROOF)
+    change(x)
+    return rs
+
+
+@pytest.mark.parametrize(("change", "why"), [
+    (lambda x: x.update(looks=["loft", "loft"]), bh.NO_WORD), (lambda x: x.update(looks=["Roof space", "Roof space"]), bh.NO_WORD), (lambda x: x.update(looks=[ROOF]), bh.NO_LOOK),
+    (lambda x: x.update(looks=ROOF), bh.NO_LOOK), (lambda x: x.pop("looks"), bh.NO_LOOK), (lambda x: x.pop("to"), bh.NO_LOOK), (lambda x: x.update({"to": x["from"]}), bh.NO_LOOK)])
+def test_a_saved_look_that_is_spoiled_is_asked_about_and_its_metres_stay(change, why):
+    held, now = got(damaged(change))
+    assert [why in x for x in asked(held)] == [True] and li.ROOF_WALL not in now
+    assert now[li.OUTSIDE_WALL].quantity == pytest.approx(17.2) and KIND in {x.kind for x in now[li.OUTSIDE_WALL].doubts if x.moves(li.OUTSIDE_WALL)}
+
+
+@pytest.mark.parametrize("saved", [{}, {"stretches": {}}])
+def test_a_file_with_no_stretch_in_it_asks_about_every_wall(saved):
+    rs = readings(floor(*SMALL))
+    held, now = got([rs[0], replace(rs[1], behind=saved)])
+    assert len(asked(held)) == 4 and all(bh.NO_LOOK in x for x in asked(held)) and now[li.OUTSIDE_WALL].quantity == pytest.approx(17.2) and not now[li.OUTSIDE_WALL].clear
+
+
+def test_what_the_bim_model_refuses_is_asked_about_and_its_metres_stay(monkeypatch):
+    """A window is held in the south wall, and our own look for it is blinded: only the BIM model's rule is left."""
+    monkeypatch.setattr(bh, "_has_window", lambda *_: False)
+    up = floor(*SMALL)
+    o = {"id": "O1", "kind": "window", "what": "window", "wall": "S", "at": [3.0, 1.35], "mark": "W1", "width": [1.0, "schedule"], "height": [1.2, "schedule"], "why": []}
+    rs = looked(readings(up), {"S": ROOF})
+    rs[1] = replace(rs[1], openings={"openings": [o], "not_held": [], "loose_tags": [], "storey_questions": []})
+    held = h.hold(rs)
+    now = {x.item: x for x in li.lines(held) if x.storey == F and not x.room}
+    assert ["window" in x for x in asked(held)] == [True] and any("behind-window" in x for x in held.refused)
+    assert li.ROOF_WALL not in now and now[li.OUTSIDE_WALL].quantity == pytest.approx(17.2) and not now[li.OUTSIDE_WALL].clear
+
+
+def test_two_saved_stretches_over_each_other_in_other_words_are_asked_about():
+    rs = looked(readings(floor(*SMALL)), {"S": ROOF})
+    s = rs[1].behind["stretches"]
+    b, x = next((b, x) for b, x in s.items() if x["looks"][0] == ROOF)
+    s["B9"] = {**x, "from": [2.5, x["from"][1]], "to": [4.0, x["to"][1]], "looks": [AIR, AIR]}
+    held, now = got(rs)
+    assert [bh.DISAGREE in t for t in asked(held)] == [True] and li.ROOF_WALL not in now and now[li.OUTSIDE_WALL].quantity == pytest.approx(17.2)
+
+
+def test_a_look_at_the_lowest_floor_is_used_too():
+    """No floor stands below it, so nothing drawn is held against the looks."""
+    one = readings(floor(*SMALL))[1]
+    names = {i: k[1] for k, i in h.hold([one]).ids.items()}
+    m = h.hold([one]).model
+    looks = {b: {**at, "looks": [ROOF if names[x.wall] == "S" else AIR] * 2} for (b, at), x in zip(bh.to_look_at(m, F).items(), bh.stretches(m, F), strict=True)}
+    now = {x.item: x for x in li.lines(h.hold([replace(one, behind={"stretches": looks})])) if x.storey == F}
+    assert now[li.ROOF_WALL].quantity == pytest.approx(5.3) and now[li.OUTSIDE_WALL].quantity == pytest.approx(17.2 - 5.3)
 
 
 def twice():

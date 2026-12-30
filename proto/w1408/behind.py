@@ -72,6 +72,7 @@ def look(house: dict, s: dict, places: dict[str, dict], dest: Path, model: str) 
 
 def main(path: Path, out: Path, model: str = "opus", saved: bool = False) -> int:
     house, calls = json.loads(path.read_text()), 0
+    (out / "HOUSE.json").unlink(missing_ok=True)              # of an earlier run: one that stops half way leaves none
     for n, places in floors(house).items():
         s, said = house["storeys"][n], []
         for name in ("look1", "look2"):

@@ -147,6 +147,35 @@ def test_the_looks_see_the_page_the_house_names(step, tmp_path):
     assert names and all((tmp_path / "own" / n).read_bytes() == (tmp_path / "second" / n).read_bytes() for n in names)
 
 
+@pytest.mark.parametrize("stop", ["answer", "page"])
+def test_a_step_that_stops_half_way_leaves_no_house_and_the_question_of_the_floor(step, tmp_path, monkeypatch, stop):
+    path, out, looks = house(tmp_path, ATTIC), tmp_path / "out", []
+
+    def answer(*_):
+        looks.append(1)
+        if len(looks) == 2:
+            raise SystemExit("refused twice")
+        return {"B": {i: {"what": bh.ROOF} for i in ("B1", "B2", "B3", "B4")}}
+    monkeypatch.setattr(step, "ask", answer)
+    out.mkdir()
+    (out / "HOUSE.json").write_text("{}")                     # of an earlier run
+    if stop == "page":
+        h = json.loads(path.read_text())
+        h["storeys"][1]["page"] = 7
+        path.write_text(json.dumps(h))
+    with pytest.raises((SystemExit, IndexError)):
+        step.main(path, out)
+    assert not (out / "HOUSE.json").exists()
+    assert "roof_behind" in {x.kind for x in held.hold(step.hs.reading(json.loads(path.read_text()), 0)).doubts}
+
+
+def test_a_house_that_names_looks_that_are_not_there_stops(step, tmp_path):
+    h = json.loads(house(tmp_path, ATTIC).read_text())
+    h["storeys"][1]["behind"] = str(tmp_path / "gone.json")
+    with pytest.raises(FileNotFoundError, match="gone.json"):
+        step.hs.reading(h, 0)
+
+
 def test_every_word_the_prompt_offers_is_one_the_code_knows(step):
     text = step.PROMPT.read_text()
     assert all(f"- `{w}`:" in text for w in bh.WORDS) and text.count("\n- `") == len(bh.WORDS)

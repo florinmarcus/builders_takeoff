@@ -21,6 +21,8 @@ SAME_LINE_M, ALONG = 0.15, 0.05           # a wall of the other reading this nea
 OVER_M, IN_M, LONG_M = 0.3, 0.5, 1.0      # over an outside wall of the floor below; in from it; and how long a stretch set in must be to be asked about
 STEP_M = 0.1                              # a stretch is looked at every so far along it, against the floor below
 DISAGREE = "Our two looks at the plan do not agree."
+NO_WORD = "The saved look says something else than our three words."
+REFUSED = "Both looks say {}, and our building model did not take it: {}"
 UNSEEN = "The plan does not show it."
 NO_LOOK = "No look was given to this part."
 WINDOW = "Both looks say the roof space, and a window stands in it."
@@ -86,29 +88,37 @@ def to_look_at(m: BimModel, st: str) -> dict[str, dict]:
     return {f"B{n}": {"from": point(m.walls[x.wall], x.start), "to": point(m.walls[x.wall], x.end)} for n, x in enumerate(stretches(m, st), 1)}
 
 
-def hold(h: Held, r: Reading, low: str) -> None:
-    """The saved looks of a storey, on the outside walls that stand there now. Every metre of them gets a word; what is not sure is `not said`, with its question."""
+def hold(h: Held, r: Reading, low: str | None) -> None:
+    """The saved looks of a storey, on the outside walls that stand there now. Every metre of them gets a word; what is not sure is `not said`, with its question,
+    and so is what the BIM model does not take."""
     m, st = h.model, r.storey
-    shift = pl.shift_down(m, st, low)
+    shift = pl.shift_down(m, st, low) if low else None
     if shift is not None:
         h.laid.add(st)
     rooms = {}
     for x in stretches(m, st):
         rooms.setdefault(x.wall, []).append(x)
     for w in (w for w in m.walls.values() if w.storey == st and w.external):
-        for a, b, looks, name in _parts(w, r.behind["stretches"]):
+        for a, b, looks, name in _parts(w, r.behind.get("stretches") or {}):
             word, why = _said(m, r, w, a, b, looks, shift, low)
             room = max(rooms[w.id], key=lambda x: min(b, x.end) - max(a, x.start)).room
-            q = h.note(st, "wall_behind", f"{b - a:.1f}", why, about=[i for i in (w.id, room) if i], who=name or "at {:.1f};{:.1f}".format(*point(w, (a + b) / 2))) if word == NOT_SAID else None
-            got = m.add_backing(BackingIn(w.id, a, b, word, Source(r.sheet, r.page, "read by eye: two looks at what is behind the outside walls"), Basis.MISSING if q else Basis.BY_EYE, q))
-            if not got.accepted:
+            saw = Source(r.sheet, r.page, "read by eye: two looks at what is behind the outside walls")
+            if word != NOT_SAID:
+                got = m.add_backing(BackingIn(w.id, a, b, word, saw, Basis.BY_EYE))
+                if got.accepted:
+                    continue
                 h.refused.append(f"{st} {w.id}: {got.rule}: {got.message}")
+                why = REFUSED.format(word if word == AIR else f"the {word}", got.message)
+            q = h.note(st, "wall_behind", f"{b - a:.1f}", why, about=[i for i in (w.id, room) if i], who=name or "at {:.1f};{:.1f}".format(*point(w, (a + b) / 2)))
+            m.add_backing(BackingIn(w.id, a, b, NOT_SAID, saw, Basis.MISSING, q))      # refused too: the question stands, and the metres stay in the outside wall
 
 
 def _parts(w: Wall, saved: Mapping[str, dict]) -> list[tuple[float, float, tuple[str, ...], str]]:
     """The wall end to end in the looks' stretches: (from, to, the words, the look's name for it, which is the same in both readings). A gap or an end too short to matter goes to its neighbour; a longer one had no look."""
     met = []
     for name, x in saved.items():
+        if not (x.get("from") and x.get("to")):
+            continue                                          # half a stretch: its metres had no look
         line = tuple(map(tuple, (x["from"], x["to"])))
         d, u = g.sub(line[1], line[0]), g.sub(w.end, w.start)
         if abs(g.cross(d, u)) > ALONG * g.length(line) * w.length or max(g.distance_to_line(p, (w.start, w.end)) for p in line) > SAME_LINE_M:
@@ -116,12 +126,14 @@ def _parts(w: Wall, saved: Mapping[str, dict]) -> list[tuple[float, float, tuple
         a, b = sorted(_along(w, p) for p in line)
         a, b = max(a, 0.0), min(b, w.length)
         if b - a > STEP_M:
-            met.append((a, b, tuple(x["looks"]), name))
+            met.append((a, b, tuple(x.get("looks") or ()), name))
     out, now = [], 0.0
     for a, b, looks, name in sorted(met):
         if a - now >= LEAST_M:
             out.append([now, a, (), ""])
         elif out:
+            if now - a >= LEAST_M and looks != out[-1][2]:    # two saved stretches lie over each other, in other words
+                out[-1][2] = AIR, ROOF                        # as two looks that differ: asked
             out[-1][1] = a = max(now, a)
         else:
             a = 0.0
@@ -140,6 +152,8 @@ def _said(m: BimModel, r: Reading, w: Wall, a: float, b: float, looks: Sequence[
         return NOT_SAID, NO_LOOK
     if len(looks) != 2 or UNSURE in looks:                    # one look is no two
         return NOT_SAID, UNSEEN if UNSURE in looks else NO_LOOK
+    if not WORDS.issuperset(looks):
+        return NOT_SAID, NO_WORD
     if looks[0] != looks[1]:
         return NOT_SAID, DISAGREE
     glass = _has_window(m, r, w, a, b)
