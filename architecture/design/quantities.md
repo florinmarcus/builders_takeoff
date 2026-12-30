@@ -167,7 +167,7 @@ flowchart TD
 ```
 
 - **What a room's name is** (`room_names.names_no_room`). The last word known decides: "Lift lobby", "Stair hall" and "Riser cupboard" are rooms; "Plant riser", "Stair core" and "Lift shaft" are none. What stands under or over it is another space: "Void over hall" is a void, "Store under stairs" a store. A room said to be below or above is on another floor: "Dining below" is written on the void over it. "Area" says nothing: "Void area" is a void.
-  Of two names, "Landing / void", one that is a room's is enough. With no word known it may be a room's, but for a word that never is one ("Flat roof"). The words are data, `no_floor` in `room_words.json`.
+  Of two names, "Landing / void", one that is a room's is enough. A part with no word known says nothing beside another: "Lift 1 & 2", "M&E riser". With none known at all it may be a room's, but for a number, a code, or a word that never is one ("Flat roof"). The words are data, `no_floor` in `room_words.json`.
 - **The door** is found by its place in a wall of the space, not by the room numbers saved with it. An open way is no door here, nor is a door an answer took off.
 - **The drawn stair** is what the [stairs step](bim-reader-job.md#stairs) found (`Reading.stairs`), sure or not. In a space labelled a stair where it found none, or where it did not run, what is beside it is not known: the space stays out. A void with none in it is clear all over, where the step ran.
 - **What comes off** goes by [the rule for any room](#stair-opening): a stair we are sure of, once. One we are not sure of stays in, asked: over and asked is better than under. So a landing whose stair fills over three quarters of it is listed whole (P1145).

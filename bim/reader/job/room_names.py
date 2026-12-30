@@ -385,16 +385,23 @@ def _is_room(name: str) -> bool:
 
 def names_no_room(name: str) -> bool:
     """Whether a printed name is an opening's, a shaft's or a stair's own ("Light well", "Void over hall", "Plant riser"), and says of no part of the space what it is used
-    for. The last word known decides, as in "Lift lobby", but for "area", which says nothing: "Void area". With none known, a word that is no room's settles it ("Flat roof");
-    else it may be a room's. A room below or above is another space: "Dining below" is written on the void over it."""
-    parts = [p for p in PARTS.split(name) if p.strip()]
-    return bool(parts) and all(ELSEWHERE.search(p) or _no_floor(ASIDE.split(p)[0].strip() or p) for p in parts)
+    for. Of two names one that is a room's is enough; one with no word known says nothing beside another ("Lift 1 & 2", "M&E riser"). With none known at all it may be a
+    room's, if it holds a word: a number or a code is none."""
+    whole = re.sub(r"\bw/c\b", "wc", name, flags=re.IGNORECASE)
+    said = {_no_floor(p) for p in PARTS.split(whole) if p.strip()} - {None}
+    return said == {True} if said else not re.search(r"[^\W\d]{2}", whole)
 
 
-def _no_floor(part: str) -> bool:
+def _no_floor(part: str) -> bool | None:
+    """Of one name: whether it is of a space with no floor here; None: it has no word we know. The last word known decides, as in "Lift lobby", but for "area", which says
+    nothing: "Void area". A word that is no room's settles it where that is all we know: "Flat roof". A room below or above is another space: "Dining below" is written on the
+    void over it."""
+    if ELSEWHERE.search(part):
+        return True
+    part = ASIDE.split(part)[0].strip() or part
     words = [w for word in _words(part) for w in ([word] if word in WORDS["room"] else word.split("-"))]          # "Light-well"; "en-suite" is one word
     known = [open_ for w in words if (open_ := w.removesuffix("s") in WORDS["no_floor"]) or (w in WORDS["room"] and w != "area")]
-    return known[-1] if known else _blocked(part) or bool(OPEN.match(part))
+    return known[-1] if known else True if _blocked(part) or OPEN.match(part) else None
 
 
 def _blocked(name: str) -> bool:
