@@ -350,7 +350,7 @@ flowchart TD
 | 5 | taller than the height we have for its wall | that wall waits, never the storey; the opening keeps its size | `outside_tall`, one question a storey, names each with its height and the wall's. The line says the wall waits for that, not that no height was read |
 | 6 | in a wall with two heights | held against the stretch it stands in; over the edge, against the lower one | as 1 or 5 |
 | 7 | refused, as another opening stands there | stays in | asked by its tag. If it is also too tall, its wall waits and it is named in the question of 5 |
-| 8 | its wall is not held | the wall is in neither area | the lost wall, and the opening by its tag |
+| 8 | its wall is not held | the wall is in neither area | the lost wall; and each opening by its tag, as the question about the wall names none |
 | 9 | an outside door, garage door or open way that the look found and the list does not hold | stays in | `outside_left_in`, one question a storey, names each. No line counts them yet (P890) |
 | 10 | a gap in an outside wall with no tag and no swing, where the look found nothing | stays in | the same question |
 | 11 | a tag at no opening | stays in | asked by its tag |

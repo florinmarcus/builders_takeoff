@@ -19,7 +19,7 @@ from tests import joblist_house as d
 from tests import test_joblist_roof_space as roof
 from tests import test_outer_face as face
 from tests.test_joblist_answers import read, run
-from tests.test_joblist_doubts import F, G, house, one, random_storey
+from tests.test_joblist_doubts import F, G, house, one, outside_wall_refused, random_storey
 from tests.test_joblist_windows import NORTH, SOUTH, found, opening
 from tests.test_joblist_windows import hold as with_windows
 
@@ -426,6 +426,24 @@ def test_row_5_the_line_of_a_wall_that_waits_for_an_opening_says_so():
     held = with_windows(found(opening(1, SOUTH, 6.5, (1.0, 3.0), mark="W1")), seen=SEEN)
     how = area(held)[li.OUTSIDE_GROSS].how
     assert "8.60 m, a door or a window in it is taller than the height read" in how and "is not read" not in how
+
+
+def test_row_3_a_door_or_a_window_with_no_width_holds_the_net_back_and_is_named():
+    door = with_windows(found(), doors=d.doors(outside=[{**E_DOOR, "hole": [None, 2.1]}]), seen=SEEN)
+    window = with_windows(found({**opening(1, SOUTH, 6.5, mark="X1"), "width": [None, "missing"]}), seen=SEEN)
+    for held in (door, window):
+        assert m2(held) == {li.OUTSIDE_GROSS: pytest.approx(ROUND * 2.4, abs=0.002)} and "waits for the size of 1 opening: X1" in area(held)[li.OUTSIDE_GROSS].how
+        assert any(x.storey == G and "X1" in x.why for x in needs.left_out(held))
+    assert of(door, "no_width")
+
+
+def test_row_8_an_opening_whose_wall_is_not_held_is_asked_about_beside_the_wall():
+    """A wall 20 mm thick, east of the house, is refused: it is in neither area, and so is what stood in it."""
+    x = ("X", 0.0)
+    held = with_windows(found({**opening(1, x, 9.01, (0.4, 1.0), mark="W1"), "at": [9.01, 0.2]}, {**opening(2, x, 9.01, (0.4, 2.1), what="outside door", mark="D9"), "at": [9.01, 0.7]}), a=outside_wall_refused(), seen=SEEN)
+    net = area(held)[li.OUTSIDE_NET]
+    assert {"outside_wall_lost", "window_lost", LEFT} <= {x.kind for x in net.doubts} and "W1" in of(held, "window_lost")[0].text and "D9" in of(held, LEFT)[0].text
+    assert net.quantity == pytest.approx(area(held)[li.OUTSIDE_GROSS].quantity) == pytest.approx(ROUND * 2.4)
 
 
 def test_row_7_a_tall_window_refused_beside_a_door_is_named_in_the_question_its_wall_waits_for():

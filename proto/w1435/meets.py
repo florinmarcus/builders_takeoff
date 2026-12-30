@@ -49,7 +49,7 @@ def way(h, st: str, at, wide: float, unsized) -> str:
     if held and math.dist(pl.middle(m, held), at) <= max(NEAR_M, wide / 2, (held.width.number or 0.0) / 2):
         return "wall waits" if m.walls[held.wall].height.number is None else "no size" if held.id in unsized else "off"
     here = "({:.1f}, {:.1f})".format(*at)
-    told = any(d.storey == st and (here in d.text or d.at and min(math.dist(d.at, at), math.dist(d.at, printed)) <= max(NEAR_M, wide / 2)) for d in h.doubts if li.OUTSIDE_NET in (*KINDS[d.kind].adds, *KINDS[d.kind].changes))
+    told = any(d.storey == st and (here in d.text or d.at and min(math.dist(d.at, at), math.dist(d.at, printed)) <= max(NEAR_M, wide / 2)) for d in h.doubts if li.OUTSIDE_NET in (*KINDS[d.kind].adds, *KINDS[d.kind].changes) and li.OUTSIDE_GROSS not in KINDS[d.kind].adds)
     return "asked" if told else "SILENT"
 
 

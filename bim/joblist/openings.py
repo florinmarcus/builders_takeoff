@@ -11,7 +11,7 @@ from bim.bimmodel import Basis, OpeningIn, Source, Value
 from bim.bimmodel import geometry as g
 from bim.joblist import by_eye as eye
 from bim.joblist import places as pl
-from bim.joblist.doubts import KINDS, OUTSIDE_NET, Doubt, text
+from bim.joblist.doubts import KINDS, OUTSIDE_GROSS, OUTSIDE_NET, Doubt, text
 from bim.reader.job.door_offer import offset
 
 if TYPE_CHECKING:
@@ -107,7 +107,7 @@ def _left_in(h: Held, r: Reading) -> None:
         return math.dist(p, q) <= max((NEAR_M, *((w or 0.0) / 2 for w in wide)))
     here = {o.id: o for o in m.openings.values() if o.storey == st and m.walls[o.wall].external}
     free = {i: o for i, o in here.items() if o.kind != "window"}
-    asked = [*(d.at for d in h.doubts if d.storey == st and d.at and OUTSIDE_NET in KINDS[d.kind].adds), *(t.at for t in h.taken if t.storey == st)]      # told already, or taken out by an answer
+    asked = [*(d.at for d in h.doubts if d.storey == st and d.at and OUTSIDE_NET in KINDS[d.kind].adds and OUTSIDE_GROSS not in KINDS[d.kind].adds), *(t.at for t in h.taken if t.storey == st)]      # told already (a lost wall tells of no opening), or taken out by an answer
     found = [o for o in (*x["openings"], *x["not_held"]) if o["what"] in DOORS]
     for same in (lambda o, y: one_hole(o["at"], pl.middle(m, y), o["drawn_m"], y.width.number), lambda o, y: y.offset.basis is Basis.ASSUMED and key(o["mark"]) == key(y.mark) != ""):
         for o in tuple(found):
