@@ -1,0 +1,116 @@
+{
+  "tree": "6757987ddcb7c7fe293db58b577c9879e9b43e5d",
+  "head": "dc13b19677e02455fa8806bbd497593dcabe90a2",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/gates-w1.459",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:34:07Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.459.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "The cap of four can be passed by saving first. With W1.1 to W1.4 open, push new measuring work W1.5 to claude/saved-w1.5, which is never refused. Then push claude/bim-w1.5: push_slot_problem finds W1.5 in pieces(open_work()) and lets it through. session_problem('Work: measuring, W1.5') also passes. The brief says a fifth branch that measures is refused under any name, while a save only goes up and counts.",
+      "fix": "Give a place only to a piece that is inside the cap, for example by not treating an item held only by saved-* branches as already open when four or more other pieces are open. Add a test that saves a fifth piece and then expects its normal branch and its session to be refused."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "remark",
+      "problem": "push_slot_problem calls measuring_change('HEAD') before anything refreshes origin/main, and measuring_change fetches main only when there is no merge base. In a single-branch clone, `git fetch origin main` followed by a merge of FETCH_HEAD can leave origin/main stale. A docs-only branch then shows other people's merged bim/ changes and is refused when all four places are taken, although other work should never be stopped.",
+      "fix": "Before measuring HEAD, or before refusing, fetch +refs/heads/main:refs/remotes/origin/main and run measuring_change again. Add a test with a stale origin/main and a docs-only branch that has merged the newer main."
+    },
+    {
+      "file": "tools/gates.py",
+      "kind": "crash",
+      "problem": "The cap of four can be passed by saving first. Input: four pieces are open. Push `claude/saved-w1.5`, which is never refused. Then push `claude/bim-w1.5`. `open_work` now lists the saved branch, so `W1.5` is in `have` and `push_slot_problem` returns None. `session_problem` also opens a session for W1.5. A fifth, sixth or later piece then goes on as an ordinary branch. This breaks brief W1.459 done-means 1 ('a fifth branch that measures is refused') and the gates.md text that the fifth is stopped at its push.",
+      "fix": "In `push_slot_problem` and `session_problem`, let an item through only if it already holds a place among the non-saved branches, or if it is within the first OPEN_CAP pieces, for example counted by when each was first opened. A saved branch that went up over the cap must not give its item a place. Add a test: four open, save `claude/saved-w1.5`, then both the push of `claude/bim-w1.5` and `Work: measuring, W1.5` are refused. Say the same in gates.md and ADR 0214."
+    },
+    {
+      "file": "architecture/design/gates.md",
+      "kind": "remark",
+      "problem": "The page's opening section says a hook is killed at 1800 s and `gates_boot.py` ends it first at 1785 s. The new text and settings.json give the Agent/Task/Workflow/create_session hook only 600 s, shorter than the watchdog. If that hook ran past 600 s it would be killed, not blocked, and the session would open unchecked.",
+      "fix": "Give `gates_boot.py` a deadline under 600 s for the worker-tool hook, or raise that hook to 1800 s. Then make the opening section of gates.md match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_open_work.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "The cap of four can be passed by saving first. With W1.1 to W1.4 open, push new measuring work W1.5 to claude/saved-w1.5, which is never refused. Then push claude/bim-w1.5: push_slot_problem finds W1.5 in pieces(open_work()) and lets it through. session_problem('Work: measuring, W1.5') also passes. The brief says a fifth branch that measures is refused under any name, while a save only goes up and counts.",
+          "fix": "Give a place only to a piece that is inside the cap, for example by not treating an item held only by saved-* branches as already open when four or more other pieces are open. Add a test that saves a fifth piece and then expects its normal branch and its session to be refused."
+        },
+        {
+          "file": "tools/gates.py",
+          "kind": "remark",
+          "problem": "push_slot_problem calls measuring_change('HEAD') before anything refreshes origin/main, and measuring_change fetches main only when there is no merge base. In a single-branch clone, `git fetch origin main` followed by a merge of FETCH_HEAD can leave origin/main stale. A docs-only branch then shows other people's merged bim/ changes and is refused when all four places are taken, although other work should never be stopped.",
+          "fix": "Before measuring HEAD, or before refusing, fetch +refs/heads/main:refs/remotes/origin/main and run measuring_change again. Add a test with a stale origin/main and a docs-only branch that has merged the newer main."
+        }
+      ],
+      "seconds": 41.5,
+      "tokens": {
+        "input": 106338,
+        "output": 6199
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "architecture/design/gates.md",
+        "architecture/design/rules-register.md",
+        "decisions/0214-at-most-four-pieces-of-measuring-work-open.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.459.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "kind": "crash",
+          "problem": "The cap of four can be passed by saving first. Input: four pieces are open. Push `claude/saved-w1.5`, which is never refused. Then push `claude/bim-w1.5`. `open_work` now lists the saved branch, so `W1.5` is in `have` and `push_slot_problem` returns None. `session_problem` also opens a session for W1.5. A fifth, sixth or later piece then goes on as an ordinary branch. This breaks brief W1.459 done-means 1 ('a fifth branch that measures is refused') and the gates.md text that the fifth is stopped at its push.",
+          "fix": "In `push_slot_problem` and `session_problem`, let an item through only if it already holds a place among the non-saved branches, or if it is within the first OPEN_CAP pieces, for example counted by when each was first opened. A saved branch that went up over the cap must not give its item a place. Add a test: four open, save `claude/saved-w1.5`, then both the push of `claude/bim-w1.5` and `Work: measuring, W1.5` are refused. Say the same in gates.md and ADR 0214."
+        },
+        {
+          "file": "architecture/design/gates.md",
+          "kind": "remark",
+          "problem": "The page's opening section says a hook is killed at 1800 s and `gates_boot.py` ends it first at 1785 s. The new text and settings.json give the Agent/Task/Workflow/create_session hook only 600 s, shorter than the watchdog. If that hook ran past 600 s it would be killed, not blocked, and the session would open unchecked.",
+          "fix": "Give `gates_boot.py` a deadline under 600 s for the worker-tool hook, or raise that hook to 1800 s. Then make the opening section of gates.md match."
+        }
+      ],
+      "seconds": 31.9,
+      "tokens": {
+        "input": 176811,
+        "output": 4557
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 73.6,
+  "tokens": {
+    "input": 283149,
+    "output": 10756
+  }
+}
