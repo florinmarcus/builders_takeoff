@@ -116,7 +116,7 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 | Part | Folder | Design (zoom in) | Built |
 |---|---|---|---|
 | The route: full circle, runtime in lanes, what it holds (level 1) | `bim/` | [bim.md](design/bim.md) | plans, sheets, comparer |
-| The single run: one command from PDFs to the draft, with three human gates | none | [run.md](design/run.md) | no |
+| The single run: one command from PDFs to the draft, with three human gates | `bim/run/`, `proto/w1451/` | [run.md](design/run.md) | yes, on houses drawn by code only: floors, ceilings, inside walls, inside doors |
 | Discovery: which kinds of work are in the job; what does not apply is ruled out and shown. One product: the job decides, not the firm | none | [discovery.md](design/discovery.md) | no |
 | Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | outside walls of one storey, offered to the validator, on generated sheets and real plans |
 | Reader pieces for walls, room names, inside doors, windows and outside doors (W1.318), levels and roofs | `bim/reader/job/` | [bim-reader-job.md](design/bim-reader-job.md) | yes, each tested on small drawn cases; the whole-job flow round them is designed only |
@@ -157,7 +157,7 @@ This shows every design doc on one tree: the route's pages first, then the other
 ```mermaid
 flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
-    bim --> onerun["design/run.md<br/>the single run and its<br/>human gates (designed)"]
+    bim --> onerun["design/run.md<br/>the single run and its<br/>human gates"]
     bim --> disc["design/discovery.md<br/>what is in this job (designed)"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
@@ -196,7 +196,7 @@ flowchart TD
 | [design/heights.md](design/heights.md) | each room's ceiling height and each storey's levels, off the numbers the sheets print (W1.332) |
 | [design/heights-off-elevations.md](design/heights-off-elevations.md) | the height of a window or an outside door that no sheet prints: numbered lines, two blind looks, code's checks (step 1 built, W1.437, nothing calls it) |
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
-| [design/run.md](design/run.md) | the single run: one command from a job's drawings to the draft, its three human gates and the clock; designed, not built (W1.451) |
+| [design/run.md](design/run.md) | the single run: one command from a job's drawings to the draft, its three human gates and the clock; built, run on drawn houses only (W1.451) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, windows and outside doors, level finders, roofs; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights |

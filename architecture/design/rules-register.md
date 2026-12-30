@@ -6,7 +6,7 @@
 flowchart LR
     rule["a rule changes<br/>(one at a time)"] --> row["its row here:<br/>value, why, sure, what would change it"]
     row --> test["tested on its own<br/>(before and after)"] --> commit["row and code<br/>in one commit"]
-    row --> secs["sections: count once, scores and expected set,<br/>parking lot, push and CI, push review,<br/>plans from a BIM model, drawing reader,<br/>the BIM model's checks"]
+    row --> secs["sections: count once, scores and expected set,<br/>parking lot, push and CI, push review,<br/>plans from a BIM model, drawing reader,<br/>the BIM model's checks, the single run"]
 ```
 
 Every threshold and gate the route, the scorer and the gates use, with the evidence behind it. Read this before changing a rule; update the
@@ -199,3 +199,12 @@ coordinator's yes (ADR 0052).
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
 | A floor that may stand inside the roof (W1.400, [asked about](quantities.md#roof-space)) | a listed room's ceiling seen or said to slope or step; or over 1 m smaller than the floor below both ways | 13 known floors above another: all 5 attics by one sign or the other, and 1 needless of 8 first floors. Then 3 fresh ones by a tester's eye: 2 asked rightly, 1 rightly not, all by the slope; the 1 m asked about none. The tester holds 1 of the 5 attics for needless (P983) | seen (picked on those 13 floors) | the count on floors nobody has looked at (P982) |
+
+<a id="the-single-run"></a>
+## The single run (`bim/run/money.py`; [the single run](run.md#which-doubts); ADR 0212)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Doubts put to a person in one job (`MOST`) | 10, those no longer used too | ADR 0212, Florin | guess | the clock on real jobs (W1.453) |
+| Big, medium or small (`SIZES`) | a size for each kind of doubt; a small one is never asked | the table of [biggest money first](questions.md#biggest-money-first), kind by kind | guess | a job where a doubt called small moved much money |
+| A cupboard (`CUPBOARD_M2`) | a medium doubt about rooms under 2.0 m2 alone is small; a big one stays big | the table calls a cupboard small and gives no size | guess | a job whose small rooms hold much of the work |

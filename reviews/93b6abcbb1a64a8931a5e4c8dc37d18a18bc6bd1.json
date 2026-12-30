@@ -1,0 +1,162 @@
+{
+  "tree": "93b6abcbb1a64a8931a5e4c8dc37d18a18bc6bd1",
+  "head": "04f223c6b1de04c6aace8507fcfb62dec7ae5f58",
+  "base": "b6fcd1d7b11205ef73ec1e28f1d8d7a58038fe50",
+  "branch": "claude/bim-w1.451",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T14:44:57Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.451.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "crash",
+      "problem": "Any job with two or more floors reads them in two threads (`ThreadPoolExecutor(AT_ONCE)` calling `steps.read`). `Scripts.read` in proto/w1451/steps.py uses PyMuPDF inside this process: it opens, selects and saves PDFs in `_one` and `_steps`, then runs `check`, `drawing_scale` and `pictures.longest`. PyMuPDF does not support use from several threads, even on separate documents. The run can raise random MuPDF errors or kill the interpreter on a real two-floor job, and a half-saved plan.pdf is then reused on the next start because `_one` only checks that the file exists.",
+      "fix": "Hold one lock around every in-process PyMuPDF call in `Scripts.read`, `_one` and `_steps`, and release it around `subprocess.run`, so the AI steps still run side by side. Or read the floors in separate processes. Save each PDF to a temporary name and then rename it."
+    },
+    {
+      "file": "bim/run/listing.py",
+      "kind": "remark",
+      "problem": "The brief (Principle 4) says a scale a person gives has the basis \"given by a person\". `draft` only appends the words to `how` and leaves each line's basis unchanged. A line measured at a person's unchecked scale therefore shows the same state as one measured at a proven scale (for example \"No doubt found\"), and the storey and house totals say nothing about it.",
+      "fix": "Carry the person's scale into the basis of that floor's lines (`Basis.SAID`) before the totals are added up, so the state and the totals show it. Add a test on the state of such a line."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "crash",
+      "problem": "`bim/run/run.py` calls `Scripts.read` in a `ThreadPoolExecutor(2)`, so any job with two or more floors runs PyMuPDF on two threads at once. This happens in `_one`, `check`, `drawing_scale`, `_steps` (blank PDF) and `pictures.longest`. PyMuPDF does not support multithreaded use: it can give wrong results or crash Python, taking the run down.",
+      "fix": "Hold one module-level `threading.Lock` around every PyMuPDF call in `Scripts.read`: `_one`, `check`, `drawing_scale`, `_steps` and `pictures.longest`. Leave only the `subprocess.run` calls in parallel. Alternatively, read floors in separate processes."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The page says \"A doubt about cupboards alone is small\", and the rules register says the same of any doubt about rooms under 2 m2. The code (`bim/run/money.py`, `doubts`) lowers only MEDIUM doubts to SMALL. A BIG kind about cupboards alone stays big and can be asked.",
+      "fix": "Write \"a medium doubt about cupboards alone is small\" in run.md and in the CUPBOARD_M2 row of rules-register.md, or lower BIG ones too if that is what is meant."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "`Sheet` does not handle a gate 1 box that goes past the page edge, and gate 1 accepts one. The clip is cut to the page, but the picture page keeps the full box size. `insert_image` then keeps the aspect ratio and centres the image, so the outline drawn at gate 2 and gate 3 is shifted against the plan.",
+      "fix": "Insert the image at the rectangle of the clipped area (`pymupdf.Rect(clip) & page.rect`, shifted and zoomed), or refuse at gate 1 a box that goes outside the page."
+    },
+    {
+      "file": "proto/w1451/pictures.py",
+      "kind": "remark",
+      "problem": "For a whole-job doubt, `doubt` draws the lowest floor read and takes its model from `x.on`. With a floor left out in the middle, the doubt may be open only in the upper block's list. The `next(...)` then finds no model and raises StopIteration.",
+      "fix": "Choose the floor from the storeys of the models in `x.on`, for example the first name in `floors` that any `w.both[0].model.storeys` holds."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/__init__.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/listing.py",
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "bim/run/work.py",
+        "tests/run_house.py",
+        "tests/test_run.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "crash",
+          "problem": "Any job with two or more floors reads them in two threads (`ThreadPoolExecutor(AT_ONCE)` calling `steps.read`). `Scripts.read` in proto/w1451/steps.py uses PyMuPDF inside this process: it opens, selects and saves PDFs in `_one` and `_steps`, then runs `check`, `drawing_scale` and `pictures.longest`. PyMuPDF does not support use from several threads, even on separate documents. The run can raise random MuPDF errors or kill the interpreter on a real two-floor job, and a half-saved plan.pdf is then reused on the next start because `_one` only checks that the file exists.",
+          "fix": "Hold one lock around every in-process PyMuPDF call in `Scripts.read`, `_one` and `_steps`, and release it around `subprocess.run`, so the AI steps still run side by side. Or read the floors in separate processes. Save each PDF to a temporary name and then rename it."
+        },
+        {
+          "file": "bim/run/listing.py",
+          "kind": "remark",
+          "problem": "The brief (Principle 4) says a scale a person gives has the basis \"given by a person\". `draft` only appends the words to `how` and leaves each line's basis unchanged. A line measured at a person's unchecked scale therefore shows the same state as one measured at a proven scale (for example \"No doubt found\"), and the storey and house totals say nothing about it.",
+          "fix": "Carry the person's scale into the basis of that floor's lines (`Basis.SAID`) before the totals are added up, so the state and the totals show it. Add a test on the state of such a line."
+        }
+      ],
+      "seconds": 90.6,
+      "tokens": {
+        "input": 319213,
+        "output": 12557
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.8,
+      "tokens": {
+        "input": 35989,
+        "output": 893
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "architecture/flows.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "crash",
+          "problem": "`bim/run/run.py` calls `Scripts.read` in a `ThreadPoolExecutor(2)`, so any job with two or more floors runs PyMuPDF on two threads at once. This happens in `_one`, `check`, `drawing_scale`, `_steps` (blank PDF) and `pictures.longest`. PyMuPDF does not support multithreaded use: it can give wrong results or crash Python, taking the run down.",
+          "fix": "Hold one module-level `threading.Lock` around every PyMuPDF call in `Scripts.read`: `_one`, `check`, `drawing_scale`, `_steps` and `pictures.longest`. Leave only the `subprocess.run` calls in parallel. Alternatively, read floors in separate processes."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The page says \"A doubt about cupboards alone is small\", and the rules register says the same of any doubt about rooms under 2 m2. The code (`bim/run/money.py`, `doubts`) lowers only MEDIUM doubts to SMALL. A BIG kind about cupboards alone stays big and can be asked.",
+          "fix": "Write \"a medium doubt about cupboards alone is small\" in run.md and in the CUPBOARD_M2 row of rules-register.md, or lower BIG ones too if that is what is meant."
+        },
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "`Sheet` does not handle a gate 1 box that goes past the page edge, and gate 1 accepts one. The clip is cut to the page, but the picture page keeps the full box size. `insert_image` then keeps the aspect ratio and centres the image, so the outline drawn at gate 2 and gate 3 is shifted against the plan.",
+          "fix": "Insert the image at the rectangle of the clipped area (`pymupdf.Rect(clip) & page.rect`, shifted and zoomed), or refuse at gate 1 a box that goes outside the page."
+        },
+        {
+          "file": "proto/w1451/pictures.py",
+          "kind": "remark",
+          "problem": "For a whole-job doubt, `doubt` draws the lowest floor read and takes its model from `x.on`. With a floor left out in the middle, the doubt may be open only in the upper block's list. The `next(...)` then finds no model and raises StopIteration.",
+          "fix": "Choose the floor from the storeys of the models in `x.on`, for example the first name in `floors` that any `w.both[0].model.storeys` holds."
+        }
+      ],
+      "seconds": 63.0,
+      "tokens": {
+        "input": 238373,
+        "output": 8886
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 161.5,
+  "tokens": {
+    "input": 593575,
+    "output": 22336
+  }
+}
