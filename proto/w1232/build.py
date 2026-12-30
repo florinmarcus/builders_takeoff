@@ -47,6 +47,7 @@ from bim.reader.job.doors import Host, swings
 from bim.reader.job.ends import CLOSED, THROUGH, run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.grid_step import grid_step
+from bim.reader.job.hatched import hatched
 from bim.reader.job.layers import join, layered
 from bim.reader.job.left_open import left_open
 from bim.reader.job.level_sheet import read_level_sheet
@@ -158,11 +159,14 @@ def rough(t):
 
 def traced(t, lines: Lines, bodies, scale):
     """The traced wall measured on drawn lines, as walls end to end where a face steps (W1.239): each face on one line, each
-    end on the line drawn across there, or on the face of a wall held that it runs up to. Says what it could not find."""
+    end on the line drawn across there, or on the face of a wall held that it runs up to. Says what it could not find, and which face, a or b, is only
+    the edge of its hatch (W1.394)."""
     a, b = rough(t)
-    walls = faces(a, b, lines.all, scale)
+    walls, edge = faces(a, b, lines.all, scale), None
     if not walls:
-        return None, "no drawn line along a face"
+        if (one := hatched(a, b, lines.all, scale)) is None:
+            return None, "no drawn line along a face", None
+        walls, edge = [one.faces], "ab"[one.edge]
     loose = 0
     for i, at in ((0, 0), (-1, 1)):
         la, lb = walls[i]
@@ -177,7 +181,7 @@ def traced(t, lines: Lines, bodies, scale):
             walls[i] = done
         else:                                                 # W1.336: nor is a wall shorter than the reach cut to nothing at its other end
             loose += 1
-    return walls, "" if not loose else f"{loose} end(s) as traced: no line drawn across there"
+    return walls, "" if not loose else f"{loose} end(s) as traced: no line drawn across there", edge
 
 
 def at_faces(la, lb, mid, bodies):
@@ -271,14 +275,17 @@ def main(config: Path, run: Path) -> None:
                          f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
         tried(trial, strip.face_a, strip.face_b, outside)
         (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted else alone).append(strip)
-    sheet, bent = read_door_sheet(Path(cfg["plan"])), []
+    sheet, bent, judged, by_hatch = read_door_sheet(Path(cfg["plan"])), [], {}, {}
     for t in trace["walls"]:
         now = settle(pieces, traces)
-        measured, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)], found["scale"])
+        measured, note, edge = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)], found["scale"])
         if measured is None:
             bent.append((t, note))
             continue
-        how[t["id"]] = ("traced", f"traced by the AI, both faces measured on drawn lines at 1:{found['scale']}"
+        if edge:                                              # W1.394: no line on that side: the wall is as thick as its hatch
+            by_hatch[t["id"]] = edge
+            judged[t["id"]] = f"{t['id']}, a wall with no line drawn on one side, measured there to the edge of its hatch: is that all of its thickness?"
+        how[t["id"]] = ("traced", f"traced by the AI, {'one face measured on a drawn line, the other on the edge of its hatch,' if edge else 'both faces measured on drawn lines'} at 1:{found['scale']}"
                          + (f"; {note}" if note else ""), t["side"] == "outside", note)
         for n, wall in enumerate(measured, 1):                # a wall cut at a step: T3.1, T3.2
             strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
@@ -307,7 +314,6 @@ def main(config: Path, run: Path) -> None:
     # W1.383: a wall straight on one face and curved on the other: each face on what is drawn along it, held as short pieces, assumed, with one question
     odd = boxed_in({t["id"]: rough(t) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}, lines.all, sheet.drawn,
                    [tuple(tuple(map(down, f)) for f in (s.face_a, s.face_b)) for s in (*pieces, *traces)], found["scale"])
-    judged = {}
     for w in odd:
         how[w.traces[0]] = ("traced", f"a wall traced by the AI ({', '.join(w.traces)}), one face measured on a drawn line, the other on a drawn arc, at "
                             f"1:{found['scale']}; held as short straight walls, each at its average thickness", any(outside_of[i] for i in w.traces), "")
@@ -552,7 +558,8 @@ def main(config: Path, run: Path) -> None:
         qo = ask("a side of the outline is a line code drew: what stands there?", rid) if assumed else None
         if not assumed and i in unproven:
             assumed, qo = True, unproven[i]
-        for cause in dict.fromkeys(judged[n] for loop in loops for e in loop if e.id in held and (n := stem(held[e.id]["id"])) in judged):
+        for cause in dict.fromkeys(judged[n] for loop in loops for e in loop if e.id in held and (n := stem(held[e.id]["id"])) in judged
+                                   and (n not in by_hatch or e.face == by_hatch[n] and math.dist(e.start, e.end) > JOIN_M)):         # a room on the side with the drawn line is as sure as any
             q = ask(cause, rid)                               # W1.383: the wall's own question names each room beside it, and the room is as assumed as the wall
             assumed, qo = True, qo or q
         if i in print_asked:                                  # its other questions name it too, and stand

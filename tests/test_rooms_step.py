@@ -565,3 +565,16 @@ def test_a_round_stair_boxed_in_square_parts_the_rooms_on_both_sides(tmp_path):
     boxed = [w for w in got["walls"].values() if "average thickness" in w["source"]]
     assert boxed and {w["basis"] for w in boxed} == {"assumed"} and len({w["question"] for w in boxed}) == 2             # one question for each side of the box
     assert sum("is it solid between the two sides" in q["cause"] for q in got["questions"]) == 2
+
+
+@pytest.mark.parametrize("lining_only", [False, True])
+def test_a_wall_with_a_hatch_and_no_line_behind_it_parts_two_rooms(tmp_path, lining_only):
+    """W1.394: a lining at 1.975 and 2 m across the room, insulation hatched above it up to 2.1 m, and no line there. The AI traces the wall, or its lining alone."""
+    hatch = [((x, 2), (x + 0.1 * w, 2.1)) for i in range(54) for w in (1, -1) if 0 <= (x := 0.05 + i * 0.09) + 0.1 * w <= 5]
+    trace = ((0, 1.975), (5, 1.975)), ((0, 2), (5, 2)) if lining_only else ((0, 2.1), (5, 2.1))
+    got = read(tmp_path, SIDES | WHOLE, [((0, 1.975), (5, 1.975)), ((0, 2), (5, 2)), *hatch], words=[("Store", (2, 3))], traces=[trace])
+    rooms = {r["names"][0]: (round(r["outline_m2"], 2), r["outline_basis"]) for r in got["rooms"].values()}
+    assert rooms == {"Bedroom": (9.88, "calculated"), "Store": (9.5, "assumed")} and not got["not_held"]        # sure where the line is drawn, not behind the hatch
+    wall, = (w for w in got["walls"].values() if w["id"] == "T1")
+    assert wall["basis"] == "assumed" and wall["thickness_m"] == pytest.approx(0.125, abs=0.002)
+    assert sum("edge of its hatch" in q["cause"] for q in got["questions"]) == 1

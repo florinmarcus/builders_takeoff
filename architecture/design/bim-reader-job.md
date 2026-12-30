@@ -13,7 +13,7 @@ their corners** ([as built](#outside-corners), W1.247), **the ring shut** ([as b
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `boxed.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `curved.py`, `boxed.py`, `hatched.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, `stairs.py` and `stair_*.py`, for inside doors `doors.py`, `door_*.py` and `sheet_fit.py`, for windows and outside doors `openings.py` and `opening_*.py`, and for roofs `roof_*.py` and `pitches.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -528,6 +528,34 @@ flowchart TD
 - **Limits.** Seen on one house. An arc that meets a wall square, or whose wall is not held, stays not measured, and is said. One side of the box is 11 to 27 pieces; they are one wall to a builder (P513).
 
 Code: `bim/reader/job/boxed.py` (`boxed_in`), called by `proto/w1232/build.py`.
+
+<a id="walls-with-a-hatch-and-no-line-behind-it"></a>
+### Walls with a hatch and no line behind it (built, W1.394)
+
+In a roof, a wall is often drawn as its lining on the room's side, hatched insulation behind it, and no line on the far side, where nothing is but the roof void. Code wanted a line along each face, so
+the wall was `not measured`, and the landing beside it was held as no room (F-012, second floor). The rule: **a face with no line along it, where the strokes of a hatch all end on one straight line, is
+measured on that line** ([ADR 0185](../../decisions/0185-the-straight-edge-of-a-hatch-is-a-face-where-no-line-is-drawn.md)).
+
+```mermaid
+flowchart TD
+    t["a trace that two lines do not give"] --> l{"a drawn line along one face?"}
+    l -- "no" --> n["not measured, as before"]
+    l -- "yes" --> h{"beside it, a hatch whose strokes<br/>run from that line, or the lining on it,<br/>and all stop at one depth?"}
+    h -- "no: a floor, a roof slope" --> n
+    h -- "yes" --> d{"a line drawn at that depth?"}
+    d -- "yes: a brick wall, a bath, a unit" --> n
+    d -- "no" --> w["the wall: from the drawn line to<br/>the hatch's edge; assumed"]
+    w --> q["one question for the wall: is that all of<br/>its thickness? A room on the hatch's side is<br/>assumed; one on the line's side is not"]
+```
+
+- **A traced lining is the whole wall.** Where the AI traced only the two lines of the lining, closer together than any wall is thick (50 mm), and such a hatch stands on one side, the wall is lining and hatch
+  together. A hatch on both sides leaves it open which is meant: not measured.
+- **What makes a hatch's edge.** Eight strokes or more (`STROKES`), in one or two directions (`WAYS`), each leaning 15 degrees or more from the wall and from square across it (`LEAN_DEG`); more than half of the strokes that start at the wall
+  stop at that depth, within 0.1 mm on paper (`GRAIN_MM`); together they lie along more than half of the wall (`MOST`). A door may take the rest.
+- **Thickness 50 mm to 1 m,** the range of an existing wall (`THICK_EXISTING_M`). For a trace as thick as a wall, the edge lies within 1.2 mm on paper of where the AI put that face (`FACE_MM`).
+- **Limits.** Seen on one house. A lining with no hatch behind it stays not measured, and is said. A hatch drawn in dashes, or as one picture, gives no strokes from side to side. Where two lines give the wall, none of this runs.
+
+Code: `bim/reader/job/hatched.py` (`hatched`), called by `traced` in `proto/w1232/build.py`.
 
 <a id="slanted-walls-meet"></a>
 ### Slanted walls meet (built, W1.367)
@@ -1949,7 +1977,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `boxed.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
+## Code map (planned, not built, but for the level finders, `faces.py`, `curved.py`, `boxed.py`, `hatched.py`, `meets.py`, `layers.py`, `settle.py`, `ends.py`, `corners.py`, `ring.py`, `open_lines.py`, `screens.py`, `second_space.py`, `room_names.py`, the stairs, the inside doors, the windows and outside doors, and the roofs)
 
 | Planned | What |
 |---|---|
@@ -1959,6 +1987,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/curved.py` | step 3: a curved wall measured on two drawn arcs, as short straight walls, **built** (W1.336); tests in `tests/test_curved.py` |
 | `bim/reader/job/boxed.py` | step 3: [a wall with a line on one face and an arc on the other](#walls-curved-on-one-face), as short pieces, **built** (W1.383); tests in `tests/test_boxed.py` |
+| `bim/reader/job/hatched.py` | step 3: [a wall with a hatch and no line behind it](#walls-with-a-hatch-and-no-line-behind-it) (built, W1.394): plain geometry in paper mm |
 | `bim/reader/job/meets.py` | step 3: [slanted walls that end at one point, met face to face](#slanted-walls-meet), **built** (W1.367); tests in `tests/test_wall_meets.py` |
 | `bim/reader/job/grid_step.py` | step 3: [the step of a sheet's grid](#the-step-of-a-sheets-grid), **built** (W1.354); tests in `tests/test_grid_step.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
