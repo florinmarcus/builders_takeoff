@@ -724,7 +724,7 @@ flowchart TD
 - **The word is asked about once by the reading:** it no longer stands among the texts that may be a room's name. The [list](quantities.md#doubts) puts it in its own words (`void_in`), for every void the reading asks about.
 - **The void's question stands in for no other doubt (W1.349).** On the list the room stays assumed, as here, and keeps every doubt it has: "No, the floor runs on here" settles the void alone. Where nothing else on
   the list says why the room is not sure, it asks in neutral words whether the room's size looks right (`held.NOT_SURE`), never about a line of ours that is not there. With the void as the only reason that is one question too many (P610).
-- **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces. "Void over" on the floor below asks too, though the floor is there.
+- **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces ([the finder of boxes](stair-holes.md#boxes) sees those, and roof lights too, so it makes no void). "Void over" on the floor below asks too, though the floor is there.
 
 <a id="stairs"></a>
 ### Stairs and their openings (built, W1.326, W1.345; do not join it to a reading yet)
@@ -1908,6 +1908,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/stairs.py` | step 3: stairs by their treads: the places, the signs, the outline (W1.320); tests in `tests/test_stairs.py` |
 | `bim/reader/job/stair_lines.py`, `stair_labels.py`, `stair_offer.py` | step 3: the lines at a place with their ids, a stair measured off the lines the AI names, and its opening offered to the BIM model, **built, called by no reading** (W1.326); run by `proto/w1232/stairs.py`; tests in `tests/test_stair_labels.py`, `tests/test_stair_offer.py` |
+| `bim/reader/job/boxes.py` | [boxes, crossed or plain](stair-holes.md#boxes), for holes and roof lights, **built; no step calls it** (W1.420); tests in `tests/test_boxes.py` |
 | `bim/reader/job/second_space.py` | step 3: signs that a second space stands in a room held under one name, and of a void in a space, **built** (W1.265, W1.336); tests in `tests/test_second_space.py` |
 | `bim/reader/job/layers.py` | step 3: an outside wall found in several layers made one wall, or a question, **built** (W1.266); tests in `tests/test_wall_layers.py`, and the whole rough step on a made-up floor in `tests/test_rooms_step.py` |
 | `bim/reader/job/doors.py`, `door_sheet.py` | inside doors: curves, whole or dashed, breaks and their wall; a page's lines, words and ink, **built** (W1.254, W1.260); tests in `tests/test_inside_doors.py` |

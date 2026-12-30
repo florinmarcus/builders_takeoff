@@ -86,22 +86,22 @@ def voids(spaces: Mapping[str, Space], texts: Sequence[tuple[str, Pt]], drawn: S
     for text, at in texts:
         if VOID.search(text) and (i := next((i for i, space in spaces.items() if g.point_in(at, space)), None)):
             out.setdefault(i, Sign(i, WORD, at))
-    for a, b in _crosses(drawn):
+    for a, b in crosses(drawn):
         ends = [g.midpoint(p, g.midpoint(p, g.midpoint(*s))) for s in (a, b) for p in s]          # a quarter of the way in: a corner may stand on a wall
         if i := next((i for i, space in spaces.items() if i not in out and all(g.point_in(p, space) for p in ends)), None):
             out[i] = Sign(i, CROSS, g.midpoint(*a))
     return list(out.values())
 
 
-def _crosses(drawn: Sequence[Line]) -> list[tuple[Line, Line]]:
-    """Two lines as long as each other that cross at their middles, the corner lines of a box over `CROSS_M2`."""
-    long = sorted(((g.midpoint(*s), g.length(s), s) for s in dict.fromkeys(drawn) if g.length(s) ** 2 / 2 > CROSS_M2), key=lambda x: x[0])
+def crosses(drawn: Sequence[Line], least: float = CROSS_M2) -> list[tuple[Line, Line]]:
+    """Two lines as long as each other that cross at their middles, each one whole line: the corner lines of a box over `least` m2. Dashes: `boxes.py`."""
+    long = sorted(((g.midpoint(*s), g.length(s), s) for s in dict.fromkeys(drawn) if g.length(s) ** 2 / 2 > least), key=lambda x: x[0])
     out = []
     for n, (m, size, s) in enumerate(long):
         for o, other, t in long[n + 1:]:
             if o[0] - m[0] > EVEN_M:
                 break
-            if math.dist(m, o) <= EVEN_M and abs(size - other) <= 2 * EVEN_M and size * other / 2 * math.sin(math.radians(g.angle_between_deg(s, t))) > CROSS_M2:
+            if math.dist(m, o) <= EVEN_M and abs(size - other) <= 2 * EVEN_M and size * other / 2 * math.sin(math.radians(g.angle_between_deg(s, t))) > least:
                 out.append((s, t))
     return out
 
@@ -157,4 +157,4 @@ def _flight(lines: Sequence[Screen]) -> Pt | None:
     return runs[0][1]
 
 
-__all__ = ["CROSS", "DOOR", "SAME", "STAIR", "VOID", "WORD", "Sign", "ask", "signs", "voids"]
+__all__ = ["CROSS", "DOOR", "SAME", "STAIR", "VOID", "WORD", "Sign", "ask", "crosses", "signs", "voids"]

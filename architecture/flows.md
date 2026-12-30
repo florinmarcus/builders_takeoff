@@ -27,6 +27,7 @@ flowchart LR
 | `bim/reader/` | `architecture/design/bim-reader.md` |
 | `bim/reader/job/` | `architecture/design/bim-reader-job.md` |
 | `proto/w1232/` | `architecture/design/bim-reader-job.md` |
+| `bim/reader/job/boxes.py` | `architecture/design/stair-holes.md` |
 | `bim/reader/job/heights/` | `architecture/design/heights.md` |
 | `proto/w1332/` | `architecture/design/heights.md` |
 | `tools/real_run.py` | `architecture/design/bim-reader.md` |

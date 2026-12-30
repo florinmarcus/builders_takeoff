@@ -1,6 +1,6 @@
 # The hole beside the steps (W1.420)
 
-**Status: designed, no code yet.** The manager has not read it. It stands on [a stair drawn in a room](quantities.md) (W1.372, W1.393), which takes the steps themselves off.
+**Status: designed, and the manager said go (30 Dec 2026). Built: [the finder of boxes](#boxes) alone; no step calls it.** This page stands on [a stair drawn in a room](quantities.md) (W1.372, W1.393), which takes the steps themselves off.
 
 **Purpose:** on an upper floor, find the open piece beside or between the flights, or a void with no stair, and take it off the floor it is counted in today: once, assumed and asked.
 
@@ -32,7 +32,7 @@ flowchart TD
     way -- yes --> none
     way -- no --> look[/"two blind looks, by id: open to below, floor,<br/>lift or platform, overhead, stair, cannot tell"/]
     look --> code{"code: what<br/>the looks give"}
-    code -- "both: floor, overhead or stair,<br/>no cross and no word" --> none
+    code -- "both: floor, overhead or stair,<br/>no whole cross and no word" --> none
     code -- "both: open, no sign<br/>against it" --> gate{"validator:<br/>add_hole"}
     code -- "anything else" --> ask["the floor stays;<br/>one question a piece, with its m2"]
     gate -- "refused" --> ask
@@ -48,7 +48,30 @@ Principles 1, 2, 3 and 4: the hole goes in through `add_hole`, the area is read 
 - **The rail itself.** A strip under 150 mm wide between the piece and the stair, or along the piece's edge, goes with the piece: its floor ends at the room side of the rail. That is where W1.393's rule ends too.
 - **Offered,** if it is 0.25 m2 or more and one of these holds: it runs along a found stair for 0.3 m or more, a crossed box fills it, or the word void stands in it.
 - **Not offered,** as code knows it is floor: a door's swing opens into it, or the room's own name is printed in it.
-- **A crossed box** comes from one finder, `second_space.boxes`: four drawn sides and two diagonals, whole or dashed, also where a tag breaks a diagonal. It says where a box is and never what it is. W1.419 (roof lights) uses the same finder and asks its own question.
+- **A crossed box** comes from [one finder](#boxes), shared with W1.419 (roof lights), which asks its own question.
+- **The stair's outline may be too long** (it runs on past the break line, W1.416 mends that) and lie over part of the hole. The hole is then the rest of the piece, up to that outline: nothing is taken twice, and no strip is left between.
+
+<a id="boxes"></a>
+### The one finder of boxes (built, `boxes.py`)
+
+It gives each box's four corners, and how its sides and its cross are drawn: whole, dashed or not at all. **Never what it is.** The caller gives the least size.
+
+```mermaid
+flowchart TD
+    ink["the drawn lines"] --> run["dashes joined, 150 mm apart or less;<br/>then wider breaks too, up to 0.5 m:<br/>a tag stands there"]
+    run --> pair{"two lines that cross?"}
+    pair -- yes --> four{"outwards from the crossing: four lines<br/>that fit one box with those diagonals;<br/>75% of each side and 60% of<br/>each diagonal drawn?"}
+    four -- yes --> crossed["a crossed box"]
+    four -- no --> long{"two whole lines, as long as each<br/>other, that cross at their middles?"}
+    long -- yes --> alone["a cross with no sides"]
+    run --> end4{"four lines, each ending<br/>where the next one does?"}
+    end4 -- yes --> plain["a plain box"]
+```
+
+- **Dashed** says that a line has more than two and a half stretches on average: a whole line with a tag on it has two.
+- **The sides of a crossed box** may be longer lines of the plan: a wall's face, the side of the next box. A plain box's sides must stop at its corners.
+- **A void's own sign stays as it was**: two whole lines, over 1 m2 (`second_space.crosses`). With dashed crosses in it, every roof light would be asked about as a void.
+- **Not found:** corners that are not square; an oval; a dashed cross with no sides; a plain box in line with the next, its dashes running on. Each side is 0.25 m or more.
 
 ## 2. The words (the AI)
 
@@ -71,19 +94,20 @@ Every way out of the code, in one table. "Piece" is one piece; its question alwa
 
 | | What is found | Comes off | Question | Its answers |
 |---|---|---|---|---|
-| 1 | both looks: open; no sign against | the piece | `hole_off` | "Yes, it is open": settled. "No, there is floor": **the piece goes back**, settled |
+| 1 | both looks: open; no sign against | the piece | `hole_off` | "Yes, it is open": settled. "No, there is floor": **the piece goes back**, settled. "A lift": stays off, named, settled |
 | 2 | both open, and a word or number for a lift printed in it | nothing | `hole_in` | "No floor there": **the piece comes off**, settled. "Yes, floor": settled |
 | 3 | both open, and it is three quarters of the room or more | nothing | `hole_in` | the same |
 | 4 | both open, the validator refuses the hole | nothing | `hole_in`, and why | "Yes, floor": settled. "No floor there": written down, the line stays a question |
 | 5 | the looks differ, or one cannot tell | nothing | `hole_in` | as 2 |
 | 6 | both: lift or platform | nothing | `hole_in` | as 2 |
-| 7 | both: floor, overhead or stair; no cross and no word | nothing | none: **the list is as before** | - |
-| 8 | the same, but a cross or the word void is in it | nothing | the void's question, as today | as today |
-| 9 | a cross or the word, and no closed piece round it | nothing | the void's question, as today | as today |
+| 6a | both open, a lift there and no word for it: code cannot know | the piece | `hole_off`, which adds: "If a lift stands here, there is no floor either way: say lift" | as 1, and "A lift": off, named a lift, settled |
+| 7 | both: floor, overhead or stair; no whole cross and no word | nothing | none: **the list is as before** | - |
+| 8 | the same, but a whole cross or the word void is in it | nothing | the void's question, as today | as today |
+| 9 | a whole cross or the word, and no closed piece round it | nothing | the void's question, as today | as today |
 | 10 | a rail beside a stair that closes nothing | nothing | none of its own; the stair's question says that an open space beside the steps is not in it | as W1.393 |
 | 11 | the stair is not sure, the piece is | the piece alone | its own, beside the stair's | as 1 |
 | 12 | the piece shares 0.01 m2 or more with a hole held already | nothing | `hole_in`, and why | as 4 |
-| 13 | a door opens into the piece, or the room's name (not "void") stands in it: not offered | nothing | none; with a cross or the word in it, the void's question, as today | as today |
+| 13 | a door opens into the piece, or the room's name (not "void") stands in it: not offered | nothing | none; with a whole cross or the word in it, the void's question, as today | as today |
 | 14 | a look failed or gave an id we did not offer | nothing | the run stops and says which | - |
 
 - **One piece, one question, one thing taken off or put back** ([ADR 0183](../../decisions/0183-an-answer-that-takes-something-off-takes-off-one-thing.md)). The steps keep their own question: how large the steps are and whether there is a hole are two causes.
@@ -104,7 +128,7 @@ Every way out of the code, in one table. "Piece" is one piece; its question alwa
 
 ## Tests
 
-Drawn cases, invented sizes, each red first: beside a straight flight; between the flights of a U; round a landing; each with the word and without; a lift; a loft hatch; a rail with an open end; a piece under 1 m2 beside a stair; a void with no stair; a dashed cross. And one for each row of the table above.
+Drawn cases, invented sizes, each red first: beside a straight flight; between the flights of a U; round a landing; each with the word and without; a lift; a loft hatch; a rail with an open end; a piece under 1 m2 beside a stair; a void with no stair; a dashed cross; a stair's outline that is too long and covers part of the hole. The boxes: `tests/test_boxes.py`. And one for each row of the table above.
 
 ## Known limits
 
@@ -113,11 +137,11 @@ Drawn cases, invented sizes, each red first: beside a straight flight; between t
 - A stair the stairs' step does not find, with no cross and no word: silent about the hole, as today.
 - A half landing between two runs that neither outline holds stays floor (P722).
 
-## Code map (to be built)
+## Code map (to be built, but for the boxes)
 
 | File | What |
 |---|---|
 | `bim/reader/job/stair_holes.py` | the pieces; what the looks give |
-| `bim/reader/job/second_space.py` | `boxes`: the one finder of crossed boxes |
+| `bim/reader/job/boxes.py` | the one finder of boxes: **built** |
 | `proto/w1232/holes.py`, `prompts/holes.v1.md` | the step: find, ask, measure |
 | `bim/joblist/stair_holes.py`, `held.py` | the holes and their questions |

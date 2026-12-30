@@ -62,7 +62,7 @@ flowchart TD
 ```
 
 - **Our readings**, where the standard's words leave it open: a hole within 10 mm of a side of the room is at its edge (two walls that near each other meet, too); a hole that lies in two rooms
-  is judged by its whole size, never by each room's share, and is at the edge of both.
+  is judged by its whole size, never by each room's share, and is at the edge of both. **An opening is judged by its whole size, steps and [the hole beside them](stair-holes.md) together** (W1.420, not built yet).
 - **Where an outline comes from:** a space the drawing closes and that has no floor, or a hole read by eye with two printed sizes. Never from the word "Lift" alone.
 - **The ceiling under a space with no floor** comes off only where the sheet itself prints what the space is (void, lift, stair) inside its outline. The AI's label alone will not do: it calls
   a dead space between two walls a void too. With no word nothing comes off, and the question stays: [the whole rule](bim-model-inside.md#a-hole-in-a-floor).
