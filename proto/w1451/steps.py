@@ -32,7 +32,8 @@ from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
-ASKS = ("trace_walls", "label", "look_again", "glass", "doors", "stairs")          # those that ask the AI, by its name
+STAIRS = "stairs"
+ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by its name
 
 
 FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
@@ -53,7 +54,7 @@ def plain(how: str) -> str:
 
 
 def shared(failed: str) -> str:
-    """Why a step failed, for the draft and the status file: they are passed on, and a path may hold a person's name. Of a crash only its kind; the terminal and the step's log say all."""
+    """Why a step failed, for the draft and the status file: they are passed on, and a path may hold a person's name. Of a crash only its kind; the terminal says its last line, the step's log all."""
     step, _, said = failed.partition(": ")
     if said.startswith(FAULT):
         kind = said.removeprefix(FAULT).split(":")[0]
@@ -66,7 +67,7 @@ class Scripts:
 
     def __init__(self, folder: Path, model: str | None = None, command: Callable[[str], str] = lambda _: "") -> None:
         self.folder, self.model, self.command = folder, model, command
-        self.failed: dict[str, str] = {}                      # each floor with a step that failed: why, and what to type, for the terminal
+        self.failed: dict[str, str] = {}                      # "First floor is", or "The stairs of First floor are" (not read): why, and what to type, for the terminal
 
     def pages(self) -> list[Page]:
         out = []
@@ -104,6 +105,7 @@ class Scripts:
             if got["scale"] is None:
                 return Read(None, plain(got["how"]))
             steps = self._steps(f, at, plan, got["scale"])
+        no_stairs = ""
         for n, (name, *args) in enumerate(steps, 1):
             step = f"{n:02} {name}"
             if step in got["done"]:
@@ -124,13 +126,17 @@ class Scripts:
                     tell(step, DONE)
             if got["failed"]:
                 on = f". {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, "
-                self.failed[f.name] = f"{got['failed'].rstrip('.')}{on}type: {self.command(f.name)}"
-                return Read(got["scale"], plain(got["how"]), f"{shared(got['failed']).rstrip('.')}{on}start the same run again with --read-again '{f.name}'")
+                self.failed[f"The stairs of {f.name} are" if name == STAIRS else f"{f.name} is"] = f"{got['failed'].rstrip('.')}{on}type: {self.command(f.name)}"
+                why = f"{shared(got['failed']).rstrip('.')}{on}start the same run again with --read-again '{f.name}'"
+                if name != STAIRS:
+                    return Read(got["scale"], plain(got["how"]), why)
+                no_stairs = why                               # the last steps, and no other stands on them: the floor is listed without
+                break
         with PDF:
-            return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(hold([self.reading(f, at)])))})
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(hold([self.reading(f, at)])))})
 
     def again(self, name: str, at: Path) -> int:
-        """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""
+        """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""
         n = 0
         for log in (at / slug(name)).glob("*/steps.json"):
             got = json.loads(log.read_text())
@@ -174,14 +180,14 @@ class Scripts:
             return [["build", c, str(run)], ["label", c, str(run), "gaps", *before], ["build", c, str(run)], ["label", c, str(run), "rooms", *before], ["build", c, str(run)]]
         return [["find", c, str(first)], ["trace_walls", str(first)], ["label", c, str(first), "names"], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
                 ["glass", c, str(again)], ["build", c, str(glass)], ["label", c, str(glass), "rooms", "--before", str(again)], ["build", c, str(glass)],
-                ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")], *(["stairs", str(of_stairs), str(of_stairs.parent), x] for x in ("find", "ask", "measure"))]
+                ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")], *([STAIRS, str(of_stairs), str(of_stairs.parent), x] for x in ("find", "ask", "measure"))]
 
     # ---- the readings, the list, the draft ---------------------------------------------------------------------------------------------------
 
     def _storey(self, f: Floor, at: Path, scale: float) -> dict:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
-        stairs = str(at / "stairs" / "stairs.json")
-        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], "stairs": [stairs, stairs], "sheet": f.number, "page": f.plan.page}
+        stairs = {} if json.loads((at / "steps.json").read_text())["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
+        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text())["scale"])]}, 0)[0]

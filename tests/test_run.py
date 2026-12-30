@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from bim.run import listing
 from tests import run_house as h
 from tests.run_house import FILES, ROOMS, Job
 
@@ -113,7 +114,7 @@ def test_the_run_gives_every_line_of_the_same_steps_by_hand_and_a_changed_scale_
     assert job.asked[n:] == anew
 
 
-def test_a_failed_stairs_step_says_what_to_type_and_that_asks_only_for_the_stairs(tmp_path):
+def test_a_floor_whose_stairs_step_failed_is_listed_in_doubt_till_the_command_it_gives_reads_them(tmp_path):
     import shlex
     job = Job(tmp_path, ("Ground floor", "First floor"), **{"First floor": {"stair": True}})
     said = job.ai / "said.json"
@@ -121,23 +122,30 @@ def test_a_failed_stairs_step_says_what_to_type_and_that_asks_only_for_the_stair
     said.write_text(json.dumps({**json.loads(was), "fails": {"First floor": ["stairs"]}}))
     job.sheets()
     job.go()
-    assert list(job.open(2)) == ["Ground floor"]
-    command = job.said.split("First floor is not read: ")[1].split("type: ")[1].splitlines()[0]
+    command = job.said.split("The stairs of First floor are not read: ")[1].split("type: ")[1].splitlines()[0]
     assert shlex.split(command)[-2:] == ["--read-again", "First floor"]
-    job.yes()
+    job.yes()                                                 # both floors are asked at gate 2: the rooms were read
     job.doubts()
-    told = " ".join(str(x) for r in job.draft()["missing"] for x in r)                  # nobody mended it: the draft says so, and how, with no path in it: a draft is passed on
-    assert "start the same run again with --read-again 'First floor'" in told
-    assert all(str(job.home) not in x for x in (told, (job.run / "status.jsonl").read_text()))
+
+    def upstairs(got):
+        return {x[2]: x for x in got["lines"] if x[1] == "First floor"}
+    got = job.draft()
+    rows, totals = upstairs(got), [x for x in got["lines"] if "the stairs could not be read, no stair is taken off this floor" in str(x)]
+    assert rows["Floor, area to finish: Bedroom"][3] == pytest.approx(30.0, abs=0.01)
+    assert sorted((x[1], x[2].split(",")[0]) for x in totals) == [("First floor", "Ceiling"), ("First floor", "Floor")] and all("otal" in x[2] and "In doubt" in x for x in totals)
+    (gone,) = (r for r in got["missing"] if r[1] == listing.NO_STAIRS)
+    assert gone[2] == "First floor" and "step 21 stairs: " in gone[3] and "start the same run again with --read-again 'First floor'" in gone[3] and "P-102" in gone[4]
+    assert "Its stairs could not be read" in got["first"] and "NOT MEASURED" not in got["first"]
+    assert all(str(job.home) not in x for x in (str(got), (job.run / "status.jsonl").read_text()))           # a draft is passed on, and a path may hold a person's name
 
     said.write_text(was)
     n = len(job.asked)
     r = subprocess.run(shlex.split(command), capture_output=True, text=True, check=True, env=job.env)
-    assert job.asked[n:] == [("First floor", "stairs")] * 2 and "is not read" not in r.stdout
-    assert list(job.open(2)) == ["First floor"]
-    job.yes()
+    assert job.asked[n:] == [("First floor", "stairs")] * 2 and "not read" not in r.stdout and not job.open(2)
     job.doubts()
-    assert {x[2]: x[3] for x in job.draft()["lines"] if x[1] == "First floor"}["Floor, area to finish: Bedroom"] == pytest.approx(27.3, abs=0.01) and len(job.asked) == n + 2
+    got = job.draft()
+    assert upstairs(got)["Floor, area to finish: Bedroom"][3] == pytest.approx(27.3, abs=0.01) and len(job.asked) == n + 2
+    assert "stairs could not be read" not in str(got) and listing.NO_STAIRS not in str(got)
 
 
 def test_a_refused_floor_and_one_with_a_wrong_outline_are_named_in_the_draft_with_no_number(tmp_path):
@@ -392,9 +400,9 @@ def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, 
     scripts = steps.Scripts(job.home / "in", command=lambda floor: f"go {floor}")
     why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: None).failed
     assert why.endswith("go on from that step, start the same run again with --read-again 'Ground floor'") and str(tmp_path) not in why and ("FileNotFoundError" if ours else "ids missing: L3") in why
-    assert not ours or f"{tmp_path / 'at'}/run/x.json" in scripts.failed["Ground floor"]                   # the terminal says all
-    assert scripts.failed["Ground floor"].endswith("go on from that step, type: go Ground floor")
-    assert all(("a fault in the program" in x and "will not mend" in x and "Once that is mended, to go on" in x) == ours for x in (why, scripts.failed["Ground floor"]))
+    assert not ours or f"{tmp_path / 'at'}/run/x.json" in scripts.failed["Ground floor is"]                   # the terminal says its last line
+    assert scripts.failed["Ground floor is"].endswith("go on from that step, type: go Ground floor")
+    assert all(("a fault in the program" in x and "will not mend" in x and "Once that is mended, to go on" in x) == ours for x in (why, scripts.failed["Ground floor is"]))
 
 
 def test_the_command_is_written_for_the_shell_it_is_typed_in():
