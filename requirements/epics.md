@@ -30,7 +30,7 @@ A ticket named `E1.2` has no `W` number yet: the manager gives it one with its b
 | 3 | W1.462, lost landings and halls counted | 5 to 7% of the floor on five known houses, by the branch's own page |
 | 4 | W1.471, no question wasted; W1.437, W1.446, W1.469, W1.447, then the rest of E1; W1.472 when somebody has the file open | one `main` |
 | 5 | W1.456, the second measurement | Florin: right after |
-| 6 | W1.467, sharper doubts | too many doubts are for nothing (first figures, in its row); judged by Florin's labels |
+| 6 | W1.467, sharper doubts | too many doubts are for nothing ([the table](../architecture/results/fresh-measure.md#doubts-30-dec)); judged by Florin's labels |
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,6 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 
 | Ticket | What | From | State |
 |---|---|---|---|
-| W1.452 | Rooms and stairs | `saved-w1.431-joined`; PRs 271 and 272 hold older versions | merged 30 Dec (PR 297); **to check**: its score by house is in PR 299, not on `main` yet |
 | W1.463 | The stairs step joined to the run | after the two above | merged 30 Dec (PR 300); drawn house checked and right; the product owner still has to read the report of the real houses |
 | W1.468 | A floor whose stairs step fails is still listed, in doubt, instead of lost (P1141) | after W1.463 | starting |
 | E1.2 | One staircase across the floors | `saved-w1.393-joined` | clashes in 5 places |
@@ -105,8 +104,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E4.1 | The key number: of all the amount we got wrong, how much had a question or a mark on it. By house, on every score from now on | parts are counted; not one number |
 | E4.2 | A scale that cannot be proved stops and asks. It lost most of the blind test's failed houses | mended in parts; check what is left |
 | E4.3 | Which doubts to ask, by money, and which to mark. Our one trial kept 57% of the known error (P340) | tried, stopped |
-| W1.467 | **Sharper doubts**: a doubt says why, and falls away once something proves the size. **First figures, not verified, and on no results page yet** (the tester's, 30 Dec, by message; 13 known houses; wrong = more than 5% off our own blind measure): about half of the listed floor carries a doubt, 98% of what is wrong is caught, three in four doubts are for nothing. The baseline is measured and written down, by house and version, before any work starts. Two numbers, always together: how much of the wrong floor is caught, and how much right floor is doubted. The second falls; the first must not | first after tonight's musts, next to W1.461; judged once Florin has labelled rooms, as the reference is unsure too |
-| W1.461 | Floor that is seen but not counted is named in the draft, marked in the totals and shown at the second stop | merged 30 Dec (PR 298); drawn house checked and right; closes when its left-overs P1143 and P1144 are on `main` (PR 299) |
+| W1.467 | **Sharper doubts**, starting from [the table of doubts](../architecture/results/fresh-measure.md#doubts-30-dec) (13 known houses, against our own AI measure): 48% of the listed floor is in doubt, 98% of what is off is caught, and 24% of the floor in doubt is off. A doubt says why, and falls away once something proves the size; it then stays in the draft as a note. Where the sheet itself prints stair or void, the total only says what it leaves out. Two numbers, always together: how much of the wrong floor is caught, which must not fall, and how much right floor is doubted, which must | after W1.466, as the reference is unsure too |
 | W1.470 | At the second stop a person says of each space not counted: all floor, none, or how many m2. Their answer goes on the list as theirs. On P-011 a landing, a stair and a void in one space of 24.36 m2 cannot be put back today (the manager's report) | after W1.468 |
 | W1.471 | No question spent on what changes no number, or on the same fact twice (was E4.6; takes in P1137). On the drawn house the first three of eight questions change nothing, whatever the answer | ordered |
 | W1.472 | Small words: a stair's m2 rounded in two ways, "stair" where the sheet prints Void, the unused pages listed before the useful part | ordered |
@@ -153,5 +151,7 @@ One row a ticket, with what was checked.
 | Ticket | Closed | What the product owner checked |
 |---|---|---|
 | W1.451, the single run (PR 291) | 30 Dec | On `main` at 8286a86e: a drawn house of two floors taken from its PDFs to the draft, the pictures of stops 1 and 2, the questions and the draft opened. `tests/test_run.py`, 31 of 31: lines equal to the steps by hand, a changed scale reads its own floor again and no other, a wrong outline gives no number and is named. The last three by the tests, not by hand |
+| W1.452, rooms and stairs (PR 297) | 30 Dec | [The score by house](../architecture/results/fresh-measure.md#floor-area-30-dec), read, not run again by me: gross 10.5% to 4.7%, wrong with no question 21.3 to 4.3 m2, one house worse by 1.3 points where 2 were allowed. Against our own AI measure, on known houses only: Florin's labels (W1.466) can move it |
+| W1.461, floor seen but not counted (PR 298) | 30 Dec | On `main` at 8286a86e, a drawn floor with a hall labelled stair: grey on the picture, 30.00 m2 in the question, beside each total, and under "Not measured". Left: P1143, P1144; no answer can put it back yet (W1.470) |
 | W1.460, the scale picture (PR 295) | 30 Dec | Same `main`: a floor whose only number by a line is a note, 2400 over 1.5 m: the picture says "No printed size checks this scale". A space not counted is grey |
 | W1.465, the words of the stops (PR 296) | 30 Dec | Same `main`: the second stop names the space and its 30.00 m2 in the question. Long file names by the tests only |
