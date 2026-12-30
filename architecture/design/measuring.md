@@ -29,7 +29,7 @@ flowchart TD
 |---|---|---|---|---|
 | Room | the space its walls close: [below](#when-a-room-is-a-room) | - | ours | a question |
 | Floor | [wall face to wall face](quantities.md#what-each-line-is), as drawn | [the holes in it](#holes) | 3.2.1, 28 | a side in doubt: our outline, assumed, with a question; a printed area is said beside it |
-| Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question |
+| Ceiling | the same, where it is flat | [the holes in the floor above](#holes) | 3.2.1; 28 its finish, 20 its boards, 30 if hung | not known to be flat: a question; known to slope: its area is a question, until its [planes are held](bim-model-ceiling.md) (nothing reads them yet) |
 | Floor in a doorway | [the hole's width by the wall's thickness](#doorway), inside doors | - | 28 | a door of no known width: not in it, and said |
 | Stair | not measured yet; its space is in no floor or ceiling | - | 25: counted | none found on a storey: [a question where it can be](quantities.md#what-each-line-is) |
 | Lift shaft | the lift is not measured. A shaft held as a hole comes off floor and ceiling | - | 40 the lift; 3.2.1, 28 the floor | a lift printed inside a room, no outline and no size: nothing comes off, and a question |

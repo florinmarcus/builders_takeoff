@@ -29,7 +29,7 @@ from bim.bimmodel.elements import (
     WallType,
     WallTypeIn,
 )
-from bim.bimmodel.roof_elements import Roof, RoofIn, RoofPart, RoofPartIn, RoofSide
+from bim.bimmodel.roof_elements import HeightAt, Roof, RoofIn, RoofPart, RoofPartIn, RoofSide
 
-__all__ = ["Accepted", "Basis", "BimModel", "DimensionString", "Edge", "Hole", "HoleIn", "LeafSize", "Opening", "OpeningIn", "Question", "Refused",
+__all__ = ["Accepted", "Basis", "BimModel", "DimensionString", "Edge", "HeightAt", "Hole", "HoleIn", "LeafSize", "Opening", "OpeningIn", "Question", "Refused",
            "Roof", "RoofIn", "RoofPart", "RoofPartIn", "RoofSide", "Room", "RoomIn", "Source", "StoreyIn", "Told", "Under", "Value", "Wall", "WallIn", "WallType", "WallTypeIn"]

@@ -159,7 +159,15 @@ The rule of [ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-t
 | F-011, reading 2 | 107.0 to 155.3 | 88.5 to 130.3 |
 
 - **50 walls, 171 m, get a height**, the same 50 that were counted before the rule was written. Each is assumed and in a question of its own. One of them goes up to a taller door. No wall that had a height moves, and no lining.
-- **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still a little too low: [by how much](#where-an-inside-wall-stops). Set beside our own measuring: not yet.
+- **Cannot show: that the areas are right.** They are areas where there was none. On the sections looked at, 11 of the 14 such walls that are cut go on above, so most are still a little too low: [by how much](#where-an-inside-wall-stops).
+- **Beside our own measuring**, ground floors only, as the tester gave it on 30 Dec 2026; a wall with no area counts as wrong. Of the 281 m2, 2.2 are wrong, all of walls under a slope.
+
+  | Inside walls, ground floor | F-007 | F-009 | F-011 |
+  |---|---|---|---|
+  | gross, how far off, before | 21.5% | 41.6% | 31.9% |
+  | gross, how far off, after | 2.9% | 7.0% | 1.2% |
+
+  Before, 21 to 36% of it had no area; after, 0 to 2%.
 - **No proof for new houses:** the rule was written after these were seen.
 
 <a id="where-an-inside-wall-stops"></a>

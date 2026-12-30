@@ -118,6 +118,8 @@ The eaves may be at two levels; the side must be where the two slopes truly meet
 
 The basis is `calculated`; the weakest input wins, `missing` first, then `assumed`, `read by eye` and `said by the estimator`. A dormer with none of its own slopes or flats takes its area off and gives none back: the reader holds it `assumed` and asks.
 
+**A room's sloping ceiling** is held with the same objects, plus heights: [its own page](bim-model-ceiling.md).
+
 **Not here:** tiles, battens, timbers, gutters, laps; what a flat roof is made of; the NRM mapping. A gable wall's area still waits for its roof ([bim model](bim-model.md#storeys-and-wall-heights-w1207)).
 
 ## Tests
