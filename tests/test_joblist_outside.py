@@ -255,6 +255,32 @@ def test_a_wall_an_answer_takes_off_an_open_ring_takes_its_area_along():
         assert b.quantity == pytest.approx(a.quantity - lost) and walls[0] in a.elements and walls[0] not in b.elements
 
 
+def test_a_wall_or_a_door_held_as_assumed_keeps_its_area_assumed_whatever_is_said_of_the_height():
+    """The question on it stands on the line; and with every doubt answered, the number itself is still no better than that wall or that door."""
+    def bases(held):
+        held.doubts.clear()
+        return [area(held)[i].basis for i in OUTSIDE]
+    cause, walls = "a wall's trace stops at an opening, and the wall is taken to run on through it: does it?", d.ground()["walls"]
+    walls["E"] |= {"basis": "assumed", "question": "Q1"}
+    through = {**d.ground(), "walls": walls, "questions": [{"id": "Q1", "cause": cause, "elements": ["E"]}]}
+    held = one(through, seen=[ceiling(2.4)])
+    assert all(any(cause in q.lower() for q in x.questions) for x in area(held).values())
+    assert bases(held) == [Basis.ASSUMED] * 2
+    assert bases(one(seen=[ceiling(2.4)])) == [Basis.BY_EYE] * 2
+    assert bases(one(doors=d.doors(d.door(7, "E", (8.15, 3.0))), seen=[ceiling(2.4)])) == [Basis.BY_EYE] * 2
+    assert bases(one(doors=d.doors(d.door(7, "E", (8.15, 3.0), hole_w=[1.0, "assumed"])), seen=[ceiling(2.4)])) == [Basis.BY_EYE, Basis.ASSUMED]
+
+
+def test_an_outside_wall_with_no_room_beside_it_goes_to_the_highest_ceiling_of_the_storey():
+    a = d.ground()
+    del a["rooms"]["R3"]                                      # the garage: along the east wall
+    a["names_read"].pop()
+    held = one(a, seen=[ceiling(2.4)])
+    beside = {e.id for x in held.model.rooms.values() for loop in x.loops for e in loop}
+    alone = [w for w in held.model.walls.values() if w.external and w.id not in beside]
+    assert all(w.height.number == 2.4 and w.height.basis is Basis.ASSUMED for w in held.model.walls.values() if w.external) and alone
+
+
 def test_the_command_reads_the_three_shapes():
     pytest.importorskip("pymupdf")
     from proto.w1272 import house as command

@@ -186,7 +186,7 @@ flowchart TD
     b -- yes --> f{"floor to floor read, or this<br/>storey's level and the next one's<br/>on one sheet?"}
     f -- yes --> ff["floor to floor"]
     f -- no --> c
-    b -- "no; or their places on<br/>each other are not known" --> c{"floor to ceiling given for<br/>the rooms beside the wall?"}
+    b -- "no; or their places on<br/>each other are not known" --> c{"floor to ceiling given for<br/>the rooms beside the wall? No<br/>listed room beside it: for<br/>any room of the storey?"}
     c -- yes --> ce["the highest of them,<br/>assumed"]
     c -- no --> none["this wall waits; with no<br/>wall left: no line"]
     ce --> ask["one question a storey: where does<br/>the outside wall stop, at the plate,<br/>the soffit or the parapet?"]
@@ -204,7 +204,9 @@ flowchart TD
 - **Which stretch.** `places.bare` walks each face of the wall and looks for a wall or a room of the storey above, up to 0.3 m to either side; the edge is found to the millimetre. A stretch without one that is shorter than the wall is thick is only a corner, and goes with the rest.
   The BIM model holds one height a wall. A wall with two stretches is held to the floor above, and what stops lower is in `Held.steps`, worked out from the same two outlines (`qty.Step`).
 - **Levels of two sheets are never subtracted**: each drawing may count from its own zero. A height from floor to floor under 2.0 or over 6.0 m is not used, and said. One on the top storey goes into no number: no storey stands over its walls.
-- **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used.
+- **Why the highest ceiling beside the wall**: a wall goes at least that far up. The ceilings of rooms that slope are not used. **With no listed room beside it** (a stair, a void, or a space not held) the wall goes to the highest ceiling
+  of the storey's rooms: no more than a likely height, so it is assumed and under the same question.
+- **A wall or a door held as assumed** keeps its area assumed, whatever is answered about the height.
 - **A door taller than the height we have** says that the height is wrong for its wall: that wall waits, and the door keeps its size. A door an answer took out says nothing of its wall.
 - **Gables are never guessed.** The lines say that no gable above that height is in them; a wall the BIM model holds as a gable is left out by name, with its length.
 - **A wall that waits** is said on both lines, in metres, with a doubt: "at least", never the whole.
@@ -218,8 +220,8 @@ flowchart TD
 ## Read by eye from another sheet
 
 What a look at another sheet finds goes in through the validator as `Basis.BY_EYE`, with the sheet, page and what
-was seen. It is a known exception to principle 3. **Heights, of a room or a storey, floor levels with them: allowed by Florin on any house**, each with its sheet and page ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md),
-[ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)). **The rest (holes, bays, ceilings): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
+was seen. It is a known exception to principle 3. **Heights: allowed by Florin on any house**, each with its sheet and page ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **Floor levels on any house: decided by the manager, waiting for Florin**
+([ADR 0163](../../decisions/0163-how-high-an-outside-wall-is-taken.md)). **The rest (holes, bays, ceilings): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
 
 `Level`: a storey's floor level. `Rise`: its printed height from floor to floor. `Top`: [the outside walls' own height](#outside-wall-area). `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.

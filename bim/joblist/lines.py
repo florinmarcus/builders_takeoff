@@ -4,7 +4,7 @@ Every line names the elements it was read from, how, and the doubts that reach i
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import Basis, BimModel, Edge, Opening, Room, Source, Value
@@ -399,17 +399,19 @@ def _outside(h: Held, st: str) -> list[Line]:
            + " and ".join(f"{metres:.2f} m x {tall:.3f} m high{f', {says}, read by eye' if says else ''}" for (tall, says), metres in sorted(high.items(), key=lambda y: -y[1]))
            + "; no gable above that height is in it" + "".join(f"; not in it: {len(of)} wall{'s' * (len(of) > 1)}, {sum(of):.2f} m, {said}" for said, of in why.items()))
     held, sources = tuple(o.id for o in m.openings.values() if o.wall in in_), (*(m.walls[i].source for i in in_), *(s for i in in_ for s in h.high.get(i, ())))
-    out = [Line(st, OUTSIDE_GROSS, "all", x.gross.total.number, "m2", _seen(x.gross.total.basis), in_, _once(sources),
+    walls = {m.walls[i].basis for i in x.walls}
+    out = [Line(st, OUTSIDE_GROSS, "all", x.gross.total.number, "m2", _seen(x.gross.total.basis, walls), in_, _once(sources),
                 f"{how}; openings not taken off" + (f"; the area less them waits for the size of {unsized_names(h, x.unsized)}" if x.unsized else ""))]
     if not x.unsized:
         off = x.gross.total.number - x.net.total.number
-        out.append(Line(st, OUTSIDE_NET, "all", x.net.total.number, "m2", _seen(x.net.total.basis), (*in_, *held), _once((*sources, *(m.openings[i].source for i in held))), f"{how}; " + (f"less {off:.2f} m2 for {len(held)} opening(s) held" if held else "no opening is held in it")))
+        out.append(Line(st, OUTSIDE_NET, "all", x.net.total.number, "m2", _seen(x.net.total.basis, {*walls, *(v.basis for i in held for v in (m.openings[i].offset, m.openings[i].width, m.openings[i].height))}), (*in_, *held), _once((*sources, *(m.openings[i].source for i in held))), f"{how}; " + (f"less {off:.2f} m2 for {len(held)} opening(s) held" if held else "no opening is held in it")))
     return out
 
 
-def _seen(basis: Basis) -> Basis:
-    """A height taken from a ceiling was read by eye too: an answer to where the wall stops makes it no better than that."""
-    return Basis.BY_EYE if basis is Basis.ASSUMED else basis
+def _seen(basis: Basis, others: Collection[Basis]) -> Basis:
+    """A height taken from a ceiling was read by eye too: an answer to where the wall stops makes it no better than that. With another input assumed (a wall, a door's size),
+    the number stays assumed, whatever is said of the height. A door's foot at the floor is no such input: every one is taken so."""
+    return Basis.BY_EYE if basis is Basis.ASSUMED and Basis.ASSUMED not in others else basis
 
 
 def _once(x: Iterable) -> tuple:
