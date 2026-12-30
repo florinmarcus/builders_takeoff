@@ -48,6 +48,7 @@ FLAT = ("flat", "not said")               # not said: taken as flat, with a ques
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
 NO_FLOOR = "A space with no floor stood beside this one, and with the wall between them out they are one. Is there floor and ceiling all over it?"
+NOT_SURE = "Our reading was not sure of the size of this room. Does it look right?"
 LOOSE = "its tag stands by the outside wall, but we could not tell its exact place. Its size is as the schedule prints"
 
 
@@ -381,6 +382,7 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
     names = [r.up(n["at"]) for n in a["names_read"]]
     asks = {x.number: x for x in h.asks}
     rooms_of = {x.number: tuple({i for s, ref in refs if s == st for i in _find(r, ref)} for refs in (x.rooms, x.units)) for x in h.asks}
+    voids = {v["space"] for v in a.get("voids", ())}
     region = {i: _region(x) for i, x in a["rooms"].items()}   # as the reading's questions call it, parted since or not
     ends = {x["id"]: tuple(x["start"]) for x in a["gaps"] if x.get("start") and x.get("to") is None}       # a wall's end that stands open
     mine = [(*of_reader(_named(q["cause"], r)), q["elements"], _place(q["cause"]) or next((ends[e] for e in q["elements"] if e in ends), None)) for q in a["questions"]]
@@ -403,8 +405,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         unsure = by.text if by else None
         if known is Basis.ASSUMED and not (by and by.waits):
             unsure = next((said for kind, said, on, _ in mine if kind and Doubt(kind, st, said).moves(FLOOR) and region[i] in on), next((said for kind, said in about if kind != "no_name" and kind != "open_plan"), None))
-            if unsure is None:
-                about.append(("side", unsure := text("side")))
+            if unsure is None:                                # the void's own question stands in for no other, and there no line of ours need stand
+                void = voids & {region[i], *(p["region"] for p in x.get("parts", {}).values())}
+                about.append(("reader", unsure := NOT_SURE) if void else ("side", unsure := text("side")))
         (word, says), told, high = _ceiling(r, h.asks, i), None, highs.get(region[i])
         if isinstance(says, ak.Ask):
             told = Told(Basis.ASSUMED if says.waits else Basis.SAID, Source(r.sheet, r.page, f"question {says.number}"), h.question(says.text, st))
@@ -481,7 +484,10 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
     """The texts with no place in a room's name, and the stair that must be somewhere. A word inside a hole held is taken off already."""
     st, m, words = r.storey, h.model, {}
     rooms = [x for x in m.rooms.values() if x.storey == st]
-    for t, p in _texts(r):
+    texts = _texts(r)                                         # and each void the reading asks about: its word may stand in a name, or it is a crossed box
+    voids = [tuple(v["at"]) for v in r.answers.get("voids", ())]
+    texts += [("void", p) for p in voids if not any(math.dist(p, q) < 0.01 for _, q in texts)]
+    for t, p in texts:
         room = next((x for x in rooms if g.point_in(p, x.points)), None)
         kind = next((k for find, k in WORDS if find.search(t)), None)
         if kind is None and not (room and not room.names):
@@ -643,4 +649,4 @@ def _edge(e: dict, st: str, ids: dict) -> Edge:
     return Edge(tuple(e["from"]), tuple(e["to"]), e["kind"], ids.get((st, e["id"]), e["id"]) if held else e["id"], e["face"])
 
 
-__all__ = ["FILL", "SCRAP_M2", "Held", "Reading", "hold", "is_listed"]
+__all__ = ["FILL", "NOT_SURE", "SCRAP_M2", "Held", "Reading", "hold", "is_listed"]

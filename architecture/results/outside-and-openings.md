@@ -182,6 +182,22 @@ tester's own second working, not our calibrated line, which says no basis.**
   - **Only what was added was looked at,** not what is missing. The percentages are read off the pictures, not measured.
 - **Florin took it as it is, with those questions** ([ADR 0135](../../decisions/0135-a-wall-whose-status-is-asked-about-may-be-as-thick-as-an-old-one.md)). **Cannot show:** lines within 10% on a new house; the gain in bands was first seen on these same two.
 
+<a id="result-of-all-opening"></a>
+## An outside door traced as a thin wall (W1.369, 29 Dec 2026)
+
+[The rule](../design/bim-reader-job.md#all-opening). 17 saved readings of five known houses, built twice with the same code: without the openings, and with them. Known floors only; no fresh one.
+
+| Floor | Readings | Piece, before and after | Outside walls | Floor area |
+|---|---|---|---|---|
+| F-005 ground | 1 | 51 mm, 349 mm | the list held 19 and now holds 20; the ring closes there | on the list 242.1 to 265.5 m2: two rooms the open ring had lost |
+| F-011 ground | 2 | 180 mm, 353 mm in both | still open, for other walls | 237.3 to 236.2 and 236.6 to 235.6 m2 |
+
+- The other 14 readings are the same to the byte. No fourth piece changed.
+- **F-011 against our sealed measure:** the wall's inner face lay too far out, so floor ran under it; now it lies a little too far in, much nearer. The wall is as thick as its neighbours, thicker than measured. (A figure left out, see the private copy.) Its length did not change.
+- **F-005 has no sealed measure**, so its two rooms are found again, not proven right in size.
+- F-011's ring stays open: at the porch's four posts in one reading, at the hall's front in the other (W1.370).
+- Seven of the 17 could be built only with the code they were read with: later code moves some gaps, and the AI's labels are of the old places.
+
 <a id="result-of-the-ring-shut"></a>
 ## The ring round the building closes on more floors (W1.331, 29 Dec 2026)
 
