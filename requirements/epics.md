@@ -21,7 +21,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 
 | Ticket | What | From | State |
 |---|---|---|---|
-| W1.451 | The single run: the spine every piece hangs on | PR 291 | built, open; needs a second reading and another ADR number |
+| W1.451 | The single run: the spine every piece hangs on | PR 291 | **on `main`, 30 Dec** |
 | W1.452 | Rooms and stairs | `saved-w1.431-joined`; closes PR 271, perhaps 272 | started |
 | E1.1 | The stairs step joined to the run | after the two above | not started |
 | E1.2 | One staircase across the floors | `saved-w1.393-joined` | clashes in 5 places |
