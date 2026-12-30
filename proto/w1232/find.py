@@ -47,7 +47,7 @@ def main(config: Path, out: Path) -> None:
     page = pymupdf.open(plan)[0]
     show, vec = displayed(page), read_vectors(plan, 0)
     got = drawing_scale(plan, 0, tuple(cfg["plan_box_mm"]), cfg.get("scale"), cfg.get("scale_id"), sure=cfg.get("scale_sure") is True)
-    scale, how = got.scale, got.how
+    scale, how, looked = got.scale, got.how, got.looked
     if scale is None:
         raise SystemExit(f"Stopped, nothing measured. {how}")
     k = scale / 1000
@@ -68,7 +68,7 @@ def main(config: Path, out: Path) -> None:
     new = json.loads(Path(cfg["new_walls"]).read_text())["walls"]
     lines = [t for t in text_lines(page) if all(lo <= v <= hi for v, lo, hi in zip(
         t["box"], (x0, y0, x0, y0), (x1, y1, x1, y1), strict=True))]
-    got = {"scale": scale, "scale_how": how, "candidates": len(found), "strips": strips, "texts": lines,
+    got = {"scale": scale, "scale_how": how, "scale_looked_mm": looked, "candidates": len(found), "strips": strips, "texts": lines,
            "new_walls": [w["id"] for w in new.values() if not w["existing"]]}
     (out / "found.json").write_text(json.dumps(got, indent=1))
     pics = out / "pictures"

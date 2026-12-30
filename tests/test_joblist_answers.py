@@ -478,6 +478,84 @@ def test_an_answer_that_another_one_has_made_needless_is_read():
     assert [x.chosen for x in steps] == [("They are one space: add them together",), ("A hall or landing",)]
 
 
+# ---- an answer that takes something off takes off one thing (W1.388) ---------------------------------------------
+
+BOTH_SIZES = "the schedule prints two sizes for it"
+
+
+def out_door(x, *why, tag="D9"):
+    return {"id": "K1", "wall": "S", "at": [x, -0.15], "hole": [1.0, 2.1], "mark": tag, "by_schedule": list(why)}
+
+
+def middles(w, n=0):
+    m = w.both[n].model
+    return sorted(round(o.offset.number + o.width.number / 2 - 0.15, 2) for o in m.openings.values())
+
+
+@pytest.mark.parametrize("why", [((BOTH_SIZES,), ()), ((), (BOTH_SIZES,)), ((BOTH_SIZES,), ("no swing is drawn",))])
+def test_a_no_to_one_of_two_doors_with_one_tag_leaves_the_other(why):
+    r = read(doors=d.doors(outside=[out_door(2.0, *why[0]), out_door(6.5, *why[1])]))
+    was = door_spots(run(r))
+    assert len(was) == sum(map(bool, why)) and middles(run(r)) == [2.0, 6.5]
+    for place in was:
+        w = run(r, said={place: "no"})
+        at = 2.0 if "2.00" in place else 6.5
+        assert middles(w) == middles(w, 1) == [8.5 - at] and set(door_spots(w)) == set(was) - {place}
+
+
+def test_a_tag_that_stands_at_a_door_and_loose_beside_the_wall_is_two_doors():
+    r = read(doors=d.doors(outside=[out_door(2.0, BOTH_SIZES)], loose=[{**out_door(6.5), "at": [6.5, -0.6]}]))
+    was = door_spots(run(r))
+    assert len(was) == 2
+    assert all(len(middles(run(r, said={p: "no"}))) == 1 for p in was)
+
+
+def test_an_answer_saved_before_to_a_tag_at_one_door_still_fits_it():
+    r = read(doors=d.doors(outside=[out_door(2.0, BOTH_SIZES), out_door(6.5, tag="D8")]))
+    _, (step,) = an.play((r, r), (), (), [an.Answer("door", {f"door|{G}|tag D9": "no"})])
+    assert middles(step.work) == [6.5] and step.chosen == ("No door there",)
+
+
+@pytest.mark.parametrize("old", ["tag D9", "O1"])             # O1: what the first of the two was called, its own name lost to the second
+def test_an_answer_saved_before_to_a_tag_at_two_doors_is_set_aside_and_both_are_asked(old):
+    r = read(doors=d.doors(d.door(1, "P", (5.05, 1.0), doubts=["two tags"]), outside=[out_door(2.0, BOTH_SIZES), out_door(6.5, BOTH_SIZES + " there")]))
+    first, (step,) = an.play((r, r), (), (), [an.Answer("door", {f"door|{G}|{old}": "no", f"door|{G}|D1": "no"})])
+    assert sum("not used" in x for x in step.chosen) == 1 and "No door there" in step.chosen
+    assert set(door_spots(step.work)) == set(door_spots(first)) - {f"door|{G}|D1"} and len(door_spots(step.work)) == 2
+    assert len(step.work.both[0].model.openings) == 2
+
+
+def test_an_old_answer_that_was_never_a_choice_still_stops_the_run():
+    r = read(doors=d.doors(outside=[out_door(2.0, BOTH_SIZES), out_door(6.5)]))
+    for place, key in ((f"door|{G}|tag D9", "nope"), (f"door|{G}|tag D7", "no")):
+        with pytest.raises(ValueError, match="is no answer|has no place"):
+            an.play((r, r), (), (), [an.Answer("door", {place: key})])
+
+
+@pytest.mark.parametrize("ways", [False, True])
+def test_one_cause_noted_over_two_doors_or_two_open_ways_is_a_place_each(ways):
+    """No tag on either, and one reason for both."""
+    kind = {"kind": "opening", "leaf": "not said", "leaf_w": None} if ways else {}
+    held = h.hold(read(doors=d.doors(*({**d.door(n, "P", (5.05, y)), "mark": None, **kind} for n, y in ((1, 1.0), (2, 4.0))))))
+    before = len(held.doubts)
+    held.note(G, "way" if ways else "door", about=[*held.model.openings, *held.model.rooms], said="Both stand in a doubtful wall.")
+    new = held.doubts[before:]
+    assert [[i for i in x.about if i in held.model.openings] for x in new] == [[i] for i in held.model.openings]
+    assert all(set(x.about) & set(held.model.rooms) and len({x.text for x in new}) == 1 for x in new)
+
+
+def test_every_choice_that_takes_off_or_changes_a_thing_is_split_and_one_that_settles_is_not():
+    held = h.hold(read())
+    of = {"openings": held.model.openings, "walls": held.model.walls, "rooms": held.model.rooms}
+    for kind, (_, choices) in qs.ASKED.items():
+        touched = {qs.TOUCHES[c.does] for c in choices if c.does in qs.TOUCHES}
+        assert len(touched) <= 1
+        about = [*of["walls"], *of["rooms"]]
+        n = len(held.doubts)
+        held.note(G, kind, about=about, said="x")
+        assert len(held.doubts) - n == (len(of[next(iter(touched))]) if touched - {"openings"} else 1)
+
+
 # ---- two readings apart by too little to matter ----------------------------------------------------------------
 
 def garage(wide, area):

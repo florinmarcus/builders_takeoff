@@ -73,7 +73,7 @@ Every add also has a `Source`. "V" is a `Value`: a number, its basis, its questi
 - **Two heights, two uses.** A partition's `height` is its own, often up past the ceiling. A room's `height` is floor
   to ceiling, and wall finish uses that one. A greatest height printed for a wall type is a limit, not any wall's own height.
   **The one assumption (W1.293, W1.295)**: an inside wall with no height of its own printed takes the ceiling height of the rooms on its two sides, `assumed`, when they have one and are
-  flat; one question a storey: do they stop at the ceiling? Else that wall has no area ([how](quantities.md#wall-areas), [ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md), [0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md)).
+  flat, or those of one side when nothing is known of the other ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed); it asks whether they stop at the ceiling. A taller door printed in it takes it up to the door's head ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Else that wall has no area ([how](quantities.md#wall-areas), [ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md), [0129](../../decisions/0129-inside-walls-wait-for-a-height-one-by-one.md)).
 - **The BIM model names no NRM section.** Type, frame, status, leaf and fire rating are there for the mapping to choose
   an item with.
 
