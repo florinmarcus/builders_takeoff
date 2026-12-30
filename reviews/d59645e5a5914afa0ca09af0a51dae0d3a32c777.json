@@ -1,0 +1,75 @@
+{
+  "tree": "d59645e5a5914afa0ca09af0a51dae0d3a32c777",
+  "head": "c6a73a54303ff5efaf23231933db65e2dcf8cca3",
+  "base": "ef699a2a17fa14e24049c31da4884a2c7bc58f49",
+  "branch": "claude/bim-w1.463",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:06:57Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.463.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The doc says that of a program fault \"the terminal says all\". The terminal prints only the last line of the script's stderr (`got['failed']` in proto/w1451/steps.py). The full traceback is only in the step's log, `log NN name.txt`. A session that looks in the terminal for the whole fault will not find it.",
+      "fix": "Write: \"Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all.\" Make the comment at tests/test_run.py:395 match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.5,
+      "tokens": {
+        "input": 196899,
+        "output": 3254
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/measurements.md",
+        "architecture/design/run.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.463.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The doc says that of a program fault \"the terminal says all\". The terminal prints only the last line of the script's stderr (`got['failed']` in proto/w1451/steps.py). The full traceback is only in the step's log, `log NN name.txt`. A session that looks in the terminal for the whole fault will not find it.",
+          "fix": "Write: \"Of such a fault they say its kind alone; the terminal says its last line, and the step's log says all.\" Make the comment at tests/test_run.py:395 match."
+        }
+      ],
+      "seconds": 41.2,
+      "tokens": {
+        "input": 238809,
+        "output": 5887
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 64.8,
+  "tokens": {
+    "input": 435708,
+    "output": 9141
+  }
+}
