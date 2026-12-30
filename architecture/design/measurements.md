@@ -45,10 +45,10 @@ flowchart LR
 
 | Measurement | List items | Code | 1 product | 2 any house | 3 BIM model | 4 both ways | 5 merged | Done | Missing |
 |---|---|---|---|---|---|---|---|---|---|
-| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | a better version is on `claude/saved-w1.431-joined`; set-up by hand; last scored on older code |
+| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | a better version is on `claude/saved-w1.431-joined`; set-up by hand; last scored on older code; a sloping ceiling's [cut and heights](bim-model-ceiling.md) are on `main`, not finished: no area, its mark missed, used by nothing |
 | Skirting | `PERIMETER` | `bim/joblist/lines.py`, `proto/w1232/` | no | no | yes | no | yes | no | comes from the rooms, as they do |
 | Inside walls, length | `INSIDE_WALL` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code |
-| Inside wall areas | `WALL_GROSS` `WALL_NET` `ROOM_WALLS` | `bim/joblist/lines.py`, `proto/w1332/` | no | no | yes | no | yes | no | heights are read by a prototype and put in by hand |
+| Inside wall areas | `WALL_GROSS` `WALL_NET` `ROOM_WALLS` | `bim/joblist/lines.py`, `proto/w1332/` | no | no | yes | no | yes | no | heights are read by a prototype and put in by hand; under a slope none, as [the cut](bim-model-ceiling.md) is used by nothing |
 | Inside doors | `INSIDE_DOOR` | `bim/reader/job/doors.py`, `proto/w1232/doors.py` | no | no | yes | no | yes | no | scored against a count only |
 | Windows and outside doors | `WINDOW` `OUTSIDE_DOOR` | `bim/reader/job/openings.py`, `proto/w1232/openings.py` | no | no | yes | no | yes | no | heights and schedule sizes are on saved branches |
 | Outside walls | `OUTSIDE_WALL` `ROUND` | `bim/reader/job/ring.py`, `proto/w1232/` | no | no | yes | no | yes | no | lengths only; heights are on a saved branch |

@@ -166,6 +166,7 @@ flowchart TD
     bim --> bm["design/bim-model.md"]
     bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (all built but linings:<br/>designed)"]
     bm --> bmr["design/bim-model-roof.md<br/>roofs: slopes, sides, checks"]
+    bmi --> bmc["design/bim-model-ceiling.md<br/>a sloping ceiling, cut once<br/>(cut and heights built,<br/>nothing calls it)"]
     bim --> list["design/quantities.md<br/>the list of a whole job"]
     list --> asked["design/questions.md<br/>its questions and answers"]
     list --> meas["design/measurements.md<br/>when a measurement is done,<br/>measured two ways"]
@@ -198,6 +199,7 @@ flowchart TD
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | the pieces as built: walls, open lines, room names, glass screens, inside doors, windows and outside doors, level finders, roofs; and the design, not built, of reading a whole job: the drawing list, every storey, parts, heights |
 | [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); rooms, their floor and ceiling areas and the floor check (built, W1.232); inside doors, their size, tag and count (built, W1.254, prototype step); linings (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
+| [design/bim-model-ceiling.md](design/bim-model-ceiling.md) | a sloping or stepped ceiling: the room's outline cut once by lines, into pieces that share their edges (the cut and a height for each piece built, W1.424, nothing calls it; measuring designed) |
 | [design/bim-model-roof.md](design/bim-model-roof.md) | roofs as flat slopes: what is held, the checks, the slope area and the lengths by kind (built, W1.330) |
 | [results/blind-test.md](results/blind-test.md), [results/inside.md](results/inside.md), [results/fresh-measure.md](results/fresh-measure.md), [results/outside-and-openings.md](results/outside-and-openings.md), [results/night-28-dec.md](results/night-28-dec.md), [results/evals.md](results/evals.md), [results/gates.md](results/gates.md), [results/first-lists.md](results/first-lists.md), [results/money.md](results/money.md), [results/roofs.md](results/roofs.md), [results/heights.md](results/heights.md) | what each run found: inside the building, our numbers against a fresh measure, windows and outside walls and wall areas, one night on a whole draft and two new houses and doubts and heights and windows and roofs, our scoring, the gates, the first rough lists, where the money of a job is, six known roofs, ceiling heights; nobody has to read them, no rule lives only there |
 | [design/gates.md](design/gates.md) | every gate: what it checks, and how; for a session one has stopped, and for whoever changes one |
