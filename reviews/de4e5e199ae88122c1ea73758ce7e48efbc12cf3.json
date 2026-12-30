@@ -1,0 +1,78 @@
+{
+  "tree": "de4e5e199ae88122c1ea73758ce7e48efbc12cf3",
+  "head": "31777457397a1b31d36aa702e142358af38edc82",
+  "base": "9e74d96163aab1e56e0d2f1e44052ed98b0d396b",
+  "branch": "claude/bim-w1.460",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:14:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.460.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_run_parts.py",
+      "kind": "remark",
+      "problem": "`money.SAID` works only while its key matches, word for word, the phrase built in `bim/bimmodel/floor_check.py:231`. `test_a_doubt_is_put_in_words_a_person_can_act_on` types that phrase in by hand. If the reader's wording changes, the replacement silently does nothing, gate 3 says \"a wall that is none\" again, and the test still passes.",
+      "fix": "In the test, get the spot text from `floor_check`'s own \"smaller than printed\" ask, using a drawn room smaller than its printed area, and pass it through `money.doubts`. Or move the phrase into one constant that both `floor_check.py` and `money.SAID` use."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "tests/run_house.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_run_parts.py",
+          "kind": "remark",
+          "problem": "`money.SAID` works only while its key matches, word for word, the phrase built in `bim/bimmodel/floor_check.py:231`. `test_a_doubt_is_put_in_words_a_person_can_act_on` types that phrase in by hand. If the reader's wording changes, the replacement silently does nothing, gate 3 says \"a wall that is none\" again, and the test still passes.",
+          "fix": "In the test, get the spot text from `floor_check`'s own \"smaller than printed\" ask, using a drawn room smaller than its printed area, and pass it through `money.doubts`. Or move the phrase into one constant that both `floor_check.py` and `money.SAID` use."
+        }
+      ],
+      "seconds": 26.2,
+      "tokens": {
+        "input": 169720,
+        "output": 3849
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.460.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 47.7,
+      "tokens": {
+        "input": 152846,
+        "output": 6892
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 74.0,
+  "tokens": {
+    "input": 322566,
+    "output": 10741
+  }
+}

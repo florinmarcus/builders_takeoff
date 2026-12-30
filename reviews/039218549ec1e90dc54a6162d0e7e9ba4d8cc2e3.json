@@ -1,0 +1,92 @@
+{
+  "tree": "039218549ec1e90dc54a6162d0e7e9ba4d8cc2e3",
+  "head": "dfe445fe8a478b6ba01e979b6ebe4839fc2b3821",
+  "base": "349b257b65147101b2a48b3eb1131e03779c0d9c",
+  "branch": "claude/docs-w1.452-branches",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:09:05Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/results/first-real-run.md",
+      "kind": "remark",
+      "problem": "Row 4 says \"one room is asked about twice in other words\". Parking row P1134, from the same run, records 3 such pairs on one house and 1 on the other. The results page understates the repeats.",
+      "fix": "Write \"the same room is asked about twice in other words (3 pairs on one house, 1 on the other)\", as in P1134."
+    },
+    {
+      "file": "architecture/results/fresh-measure.md",
+      "kind": "remark",
+      "problem": "The new floor-area table gives only one net and one gross figure over 13 houses. AGENTS.md (Scoring) says any amount is scored by house, names apart, with silent mistakes always counted. The section shows neither, and does not say where the per-house numbers are kept, so the four figures cannot be traced or checked.",
+      "fix": "Add the net and gross by house (IDs only) and the silent-mistake counts for both versions. If they were not counted, say so, and name where the tester's score is saved."
+    },
+    {
+      "file": "requirements/saved-branches.md",
+      "kind": "remark",
+      "problem": "`w1.387-p740-first, -old` are marked covered by `w1.387-p740-merged`, but that branch has no row in any table and is not said to be on `main`. The page is meant to say what each saved branch holds before anything is dropped. A reader cannot tell whether the P740 work still has to be brought in.",
+      "fix": "Give `w1.387-p740-merged` its own row saying what it brings and its state. If it is already on `main`, write `main` as the cover."
+    },
+    {
+      "file": "requirements/saved-branches.md",
+      "kind": "remark",
+      "problem": "The row `w1.388-first-build, w1.388-on-main | each other` sits under \"Covered, or nothing new in it\". Two branches that only cover each other are not covered by anything that stays, so dropping both on this row could drop their work. The repo's code already carries W1.388, so the real cover is probably `main`.",
+      "fix": "Compare the two branches with `main`. Write `main` (W1.388) if it covers them; otherwise name the one to keep and give it a row of its own."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/results/first-real-run.md",
+        "architecture/results/fresh-measure.md",
+        "requirements/saved-branches.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/results/first-real-run.md",
+          "kind": "remark",
+          "problem": "Row 4 says \"one room is asked about twice in other words\". Parking row P1134, from the same run, records 3 such pairs on one house and 1 on the other. The results page understates the repeats.",
+          "fix": "Write \"the same room is asked about twice in other words (3 pairs on one house, 1 on the other)\", as in P1134."
+        },
+        {
+          "file": "architecture/results/fresh-measure.md",
+          "kind": "remark",
+          "problem": "The new floor-area table gives only one net and one gross figure over 13 houses. AGENTS.md (Scoring) says any amount is scored by house, names apart, with silent mistakes always counted. The section shows neither, and does not say where the per-house numbers are kept, so the four figures cannot be traced or checked.",
+          "fix": "Add the net and gross by house (IDs only) and the silent-mistake counts for both versions. If they were not counted, say so, and name where the tester's score is saved."
+        },
+        {
+          "file": "requirements/saved-branches.md",
+          "kind": "remark",
+          "problem": "`w1.387-p740-first, -old` are marked covered by `w1.387-p740-merged`, but that branch has no row in any table and is not said to be on `main`. The page is meant to say what each saved branch holds before anything is dropped. A reader cannot tell whether the P740 work still has to be brought in.",
+          "fix": "Give `w1.387-p740-merged` its own row saying what it brings and its state. If it is already on `main`, write `main` as the cover."
+        },
+        {
+          "file": "requirements/saved-branches.md",
+          "kind": "remark",
+          "problem": "The row `w1.388-first-build, w1.388-on-main | each other` sits under \"Covered, or nothing new in it\". Two branches that only cover each other are not covered by anything that stays, so dropping both on this row could drop their work. The repo's code already carries W1.388, so the real cover is probably `main`.",
+          "fix": "Compare the two branches with `main`. Write `main` (W1.388) if it covers them; otherwise name the one to keep and give it a row of its own."
+        }
+      ],
+      "seconds": 45.4,
+      "tokens": {
+        "input": 199702,
+        "output": 6713
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 45.4,
+  "tokens": {
+    "input": 199702,
+    "output": 6713
+  }
+}

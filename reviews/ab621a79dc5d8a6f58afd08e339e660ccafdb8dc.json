@@ -1,0 +1,42 @@
+{
+  "tree": "ab621a79dc5d8a6f58afd08e339e660ccafdb8dc",
+  "head": "46c3e1a98176e52b786f79161250030e482fa42c",
+  "base": "703473fa44becce155b1b15693bc0fc2aa817aca",
+  "branch": "claude/bim-w1.451",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T18:36:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.451.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "decisions/0215-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.6,
+      "tokens": {
+        "input": 50220,
+        "output": 811
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 7.6,
+  "tokens": {
+    "input": 50220,
+    "output": 811
+  }
+}
