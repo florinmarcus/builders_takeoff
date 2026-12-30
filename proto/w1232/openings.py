@@ -5,7 +5,7 @@ fresh AI session says, by id, what each is; code puts tag, place and printed siz
     python proto/w1232/openings.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved]
     python proto/w1232/openings.py --storeys OUT_DIR OUT_DIR ...
 
-Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...]}, or none in it. CONFIG may give "other_plans_mm":
+Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "found": what schedules.py wrote}, either or none. CONFIG may give "other_plans_mm":
 the boxes of other plans on the same sheet, whose tags are not this floor's. Writes OUT_DIR: openings_said.json (the AI's
 answer) and openings.json. `--saved`: the answer that is there already, no AI call. `--storeys`: once every floor is read, also when there is only one: a tag on
 more than one floor's plan becomes a question on each, and the schedule's rows that stand on no plan read become one question of the job, by name.
@@ -24,6 +24,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1])]
 from doors import held_again
 from label import units
+from schedules import sheets_of
 
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from find import around, tiles
@@ -32,9 +33,9 @@ from trace_walls import PROMPTS, ask, wrong
 from bim.bimmodel import Basis, OpeningIn, Source, Value
 from bim.bimmodel import geometry as g
 from bim.reader.job.door_offer import offset
-from bim.reader.job.door_sheet import read_door_sheet, read_door_sheets
+from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.doors import Host, point_on
-from bim.reader.job.opening_schedule import read_rows, settle, values
+from bim.reader.job.opening_schedule import settle, values
 from bim.reader.job.opening_sheet import read_printed
 from bim.reader.job.opening_tags import (
     OUT_M,
@@ -48,6 +49,7 @@ from bim.reader.job.opening_tags import (
     tags_on,
 )
 from bim.reader.job.openings import TOGETHER_M, joined, places, strip, widths
+from bim.reader.job.schedule_sheets import Picked, all_rows, pick
 
 KINDS = {"window": "window", "outside door": "door", "garage door": "door", "open way": "opening"}       # what is held, and as what
 ASKED = {"curtain wall": "a curtain wall: is it glazing in this wall, or a wall of its own?",
@@ -111,7 +113,8 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         return (x0 <= p[0] <= x1 and y0 <= p[1] <= y1) or (min(e[0] for e in ends) - far <= p[0] <= max(e[0] for e in ends) + far
                 and min(e[1] for e in ends) - far <= p[1] <= max(e[1] for e in ends) + far and not any(b[0] <= p[0] <= b[2] and b[1] <= p[1] <= b[3] for b in others))
     tags = {f"T{n}": Tag(t.mark, (t.at[0] * k, -t.at[1] * k)) for n, t in enumerate([t for t in tags_on(printed) if near(t.at)], 1)}
-    rows = read_rows((s.words, s.rules) for f in more.get("schedules", []) for s in read_door_sheets(Path(f)))
+    sheets = sheets_of(more)
+    rows = all_rows(sheets)
     new.mkdir(parents=True, exist_ok=True)
     calls = 0 if saved else look(cfg, a, new, model, k, at, hosts, tags)
     said = json.loads((new / "openings_said.json").read_text())
@@ -140,7 +143,8 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     out, not_held = [], []
     for i, (what, ids, p) in ours.items():
         h, mark = hosts[p.wall], tags[given.given[i]].mark if i in given.given else None
-        row = rows.get(tags[given.given[i]].key) if mark else None
+        got = pick(tags[given.given[i]].key, sheets, widths(p, h, drawn), "outside") if mark else Picked(None)
+        row = got.row
         why = [ASKED[what]] if what in ASKED else []
         if mark is None and any_tag:
             why.append(given.doubts.get(i, "no tag stands at it"))
@@ -151,8 +155,10 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         spots = [point_on(h, (p.start + p.end) / 2), *([tags[given.given[i]].at] if mark else [])]
         state = [*dict.fromkeys(s for x in spots if (s := status_of(x, words))), *(row.status if row else ())]
         why += [f'the sheet says "{s}" of it: is it there, and is it new?' for s in state]
-        size = settle(row, widths(p, h, drawn)) if row else None
-        if size:
+        size = settle(row, widths(p, h, drawn)) if row and not got.why else None
+        if got.why:
+            why.append(got.why)
+        elif size:
             why += size.doubts
         elif mark and rows:
             why.append(f"tag {mark} is in no schedule")
@@ -161,15 +167,15 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         if size and whose:                                      # whose tag it is is not sure, so neither is its size
             size = replace(size, sure=False)
         asked = [m.ask(w, st, (i, p.wall)).id for w in why]
-        line = {"id": i, "what": what, "wall": p.wall, "places": ids, "at": point_on(h, (p.start + p.end) / 2), "drawn_m": p.width, "mark": mark, "why": why}
+        line = {"id": i, "what": what, "wall": p.wall, "places": ids, "at": point_on(h, (p.start + p.end) / 2), "drawn_m": p.width, "mark": mark, "why": why, **({"picked": got.how} if got.how else {}), **({"size_of": got.used} if size and got.used else {}), **({"frame": got.frame} if size and got.frame else {})}
         if what in ASKED:
             not_held.append({**line, "message": "asked first"})
             continue
 
-        def offered(size, h=h, p=p, what=what, mark=mark, asked=asked):
+        def offered(size, h=h, p=p, what=what, mark=mark, asked=asked, got=got):
             wide, high = values(size, p.width, asked[-1] if asked else None, q["height"], q["height"])
             return OpeningIn(wall=p.wall, kind=KINDS[what], offset=Value(offset(g.length(h.axis), (p.start + p.end) / 2, wide.number), Basis.SCALED),
-                             sill=Value(None, Basis.MISSING, q["sill"]), width=wide, height=high, source=src, mark=mark)
+                             sill=Value(None, Basis.MISSING, q["sill"]), width=wide, height=high, source=replace(src, how="; ".join(x for x in (src.how, got.used if size else "", got.how) if x)), mark=mark)
         r = m.add_opening(offered(size))
         if not r.accepted and size and size.width is not None:           # the printed size does not go into this wall: the opening is there, its size is a question
             why.append(f"its printed size does not fit: {r.message}")
@@ -197,7 +203,11 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             continue
         why = [f"tag {t.mark}: {reason}"]
         m.ask(why[0], st, (n,))
-        size = settle(rows[t.key]) if t.key in rows else None
+        got = pick(t.key, sheets, None)
+        size = settle(got.row) if got.row and not got.why else None
+        if got.why:
+            why.append(got.why)
+            m.ask(got.why, st, (n,))
         loose.setdefault(t.key, {"mark": t.mark, "at": t.at, "prints": [], "again": t.key in here, "why": why,
                                  "width": [size.width if size else None, "schedule" if size and size.sure else "assumed"], "height": [size.height if size else None, "schedule" if size and size.sure else "assumed"]})["prints"].append(t.at)
     if beside := sorted(set(beside)):

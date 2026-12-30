@@ -665,7 +665,7 @@ def test_a_heading_that_does_not_say_one_leaf_or_both_is_a_question(width):
 
 # Headings and one row; what the row should hold: leaf widths in mm, one leaf or both, fire, and a word of its doubt ("" for none).
 CELLS = [
-    (["Ref", "Leaf Size", "Door Leaf Size"], ["D1", "790 x 2050", "740 x 2050"], [740], "not told", "not said", "two columns"),
+    (["Ref", "Leaf Size", "Door Leaf Size"], ["D1", "790 x 2050", "740 x 2050"], [], "not told", "not said", "two columns"),            # nobody chose, so neither is held (W1.446)
     (["Ref", "Leaf Size", "Door Leaf Size"], ["D1", "790 x 2050", "790 x 2050"], [790], "not told", "not said", ""),
     (["Ref", "Width each leaf", "Width both leaves"], ["D1", "740", "740"], [740], None, "not said", "two columns"),
     (["Ref", "Leaf Width", "Each Leaf"], ["D1", "740", "solid"], [740], "not told", "not said", ""),

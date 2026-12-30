@@ -1,0 +1,122 @@
+"""Every way the sheets of a job can agree or not on one tag's size (W1.434; architecture/design/bim-reader-job.md, "Which sheets print the sizes").
+Drawn tables, invented sizes."""
+from __future__ import annotations
+
+from itertools import permutations, product
+
+import pytest
+
+from bim.reader.job.door_schedule import Row as Door
+from bim.reader.job.opening_schedule import read_rows, settle
+from bim.reader.job.schedule_sheets import Sheet, other_sizes, pick, pick_door
+from tests.test_outside_openings import table
+
+HOLE = "Structural opening"
+ONE, OTHER, NEAR = "1110 x 2130", "1500 x 2130", "1200 x 2130"        # as drawn, 1.11 m: ONE and NEAR are within 15%, OTHER is not
+DRAWN, FAR = (1.10, 1.12), (3.0, 3.1)
+
+
+def sheet(name, *cells, heads=None):
+    """A page with one row for the tag Q-01: a cell for each size."""
+    heads = heads or [HOLE] * len(cells)
+    return Sheet(name, 1, read_rows([table([["Ref", *heads], ["Q-01", *cells]])]))
+
+
+def twice(name):
+    return Sheet(name, 1, read_rows([table([["Ref", HOLE], ["Q-01", ONE], ["Q-01", OTHER]])]))
+
+
+def result(sheets, drawn=DRAWN):
+    """(held, held asked or asked; the width; all the words said of it)"""
+    got = pick("Q01", sheets, drawn)
+    size = settle(got.row, drawn)
+    how = "asked" if size.width is None else "held" if size.sure and not got.why else "held, asked"
+    return how, size.width, " ".join((got.how, got.why, *size.doubts))
+
+
+A, B = "a.pdf, page 1", "b.pdf, page 1"
+WAYS = {                                                              # the table of the design page, row by row
+    "one sheet, one size": ([sheet("a.pdf", ONE)], DRAWN, "held", 1.11, []),
+    "one sheet, one size in doubt": ([sheet("a.pdf", f"{ONE} TBC")], DRAWN, "held, asked", 1.11, ["TBC"]),
+    "one sheet, two sizes, the drawing fits one": ([sheet("a.pdf", ONE, OTHER)], DRAWN, "held", 1.11, [A, "1.500"]),
+    "one sheet, two sizes, the drawing fits both": ([sheet("a.pdf", ONE, NEAR)], DRAWN, "asked", None, [A, "1.110", "1.200"]),
+    "one sheet, two sizes, the drawing fits none": ([sheet("a.pdf", ONE, OTHER)], FAR, "asked", None, [A, "1.110", "1.500"]),
+    "one sheet, two sizes, nothing drawn": ([sheet("a.pdf", ONE, OTHER)], None, "asked", None, [A, "1.110", "1.500"]),
+    "one sheet, no size": ([sheet("a.pdf", "")], DRAWN, "asked", None, []),
+    "one sheet, the tag twice": ([twice("a.pdf")], DRAWN, "asked", None, ["twice"]),
+    "the same size": ([sheet("a.pdf", ONE), sheet("b.pdf", ONE)], DRAWN, "held", 1.11, []),
+    "the same size, one in doubt": ([sheet("a.pdf", ONE), sheet("b.pdf", f"{ONE} TBC")], DRAWN, "held, asked", 1.11, [B, "TBC"]),
+    "the same size, and the drawing does not fit it": ([sheet("a.pdf", ONE), sheet("b.pdf", ONE)], FAR, "held, asked", 1.11, ["not the width drawn"]),
+    "the same size, nothing drawn": ([sheet("a.pdf", ONE), sheet("b.pdf", ONE)], None, "held", 1.11, []),
+    "one size, and a sheet with none": ([sheet("a.pdf", ONE), sheet("b.pdf", "")], DRAWN, "held", 1.11, []),
+    "one size, and a sheet that cannot be read": ([sheet("a.pdf", ONE), sheet("b.pdf", "1110 by site")], DRAWN, "held, asked", 1.11, [B, "prints what is not read"]),
+    "two sizes apart, the drawing fits one": ([sheet("a.pdf", ONE), sheet("b.pdf", OTHER)], DRAWN, "held", 1.11, [A, B, "1.500"]),
+    "two sizes apart, it fits one, the other in doubt": ([sheet("a.pdf", ONE), sheet("b.pdf", f"{OTHER} TBC")], DRAWN, "held, asked", 1.11, [B, "TBC"]),
+    "two sizes apart, it fits both": ([sheet("a.pdf", ONE), sheet("b.pdf", NEAR)], DRAWN, "asked", None, [A, B, "1.110", "1.200"]),
+    "two sizes apart, it fits none": ([sheet("a.pdf", ONE), sheet("b.pdf", OTHER)], FAR, "asked", None, [A, B, "1.110", "1.500"]),
+    "two sizes apart, nothing drawn": ([sheet("a.pdf", ONE), sheet("b.pdf", OTHER)], None, "asked", None, [A, B, "1.110", "1.500"]),
+    "two on one sheet, another apart, it fits one": ([sheet("a.pdf", ONE, "1300 x 2130"), sheet("b.pdf", OTHER)], DRAWN, "held", 1.11, [A, B, "1.300", "1.500"]),
+    "two on one sheet, one of them on the other, it fits that": ([sheet("a.pdf", ONE, OTHER), sheet("b.pdf", ONE)], DRAWN, "held", 1.11, [A, "1.500"]),
+    "the tag twice on one sheet, one size on the other": ([twice("a.pdf"), sheet("b.pdf", ONE)], DRAWN, "asked", None, [A, "twice"]),
+    "one prints the width, the other the height": ([sheet("a.pdf", "1110", heads=["S.O. width"]), sheet("b.pdf", "2130", heads=["S.O. height"])], DRAWN, "held", 1.11, []),
+    "a frame that goes into the hole": ([sheet("a.pdf", ONE), sheet("b.pdf", "1090 x 2110", heads=["Frame size"])], DRAWN, "held", 1.11, []),
+    "a frame in doubt that goes into the hole": ([sheet("a.pdf", ONE), sheet("b.pdf", "1090 x 2110 TBC", heads=["Frame size"])], DRAWN, "held, asked", 1.11, ["TBC"]),
+    "a frame that does not, it fits both": ([sheet("a.pdf", ONE), sheet("b.pdf", "1100 x 2450", heads=["Frame size"])], DRAWN, "asked", None, [A, B, "2.450"]),
+}
+
+
+@pytest.mark.parametrize("way", WAYS)
+def test_each_row_of_the_table(way):
+    sheets, drawn, how, width, says = WAYS[way]
+    for order in permutations(sheets):
+        got = result(order, drawn)
+        assert got[:2] == (how, width) and all(x in got[2] for x in says), got
+
+
+KINDS = {"one": (ONE,), "one in doubt": (f"{ONE} TBC",), "near": (NEAR,), "other": (OTHER,), "other in doubt": (f"{OTHER} TBC",), "two": (ONE, OTHER), "two that fit": (ONE, NEAR),
+         "none": ("",), "not read": ("1110 by site",)}
+WIDTHS = {"one": {1.11}, "one in doubt": {1.11}, "near": {1.2}, "other": {1.5}, "other in doubt": {1.5}, "two": {1.11, 1.5}, "two that fit": {1.11, 1.2}, "none": set(), "not read": set()}
+
+
+@pytest.mark.parametrize("drawn", [None, DRAWN, FAR])
+def test_no_doubt_and_no_other_size_is_ever_lost_whatever_the_sheets_print(drawn):
+    """All of them, three sheets at a time: what is held with no question is in doubt nowhere, and every size not used is named."""
+    page = {(k, n): sheet(n, *KINDS[k]) for k in KINDS for n in ("a.pdf", "b.pdf", "c.pdf")}
+    for kinds in product(KINDS, repeat=3):
+        how, width, says = result([page[k, n] for k, n in zip(kinds, ("a.pdf", "b.pdf", "c.pdf"), strict=True)], drawn)
+        printed = set().union(*(WIDTHS[k] for k in kinds))
+        if how == "held":
+            assert not any("doubt" in k or k == "not read" for k in kinds), kinds
+        if any("doubt" in k for k in kinds):
+            assert "TBC" in says or how == "asked", kinds
+        assert width in printed or width is None, kinds
+        assert len(printed) < 2 or all(f"{w:.3f}" in says for w in printed - {width}), (kinds, says)
+        fits = {w for w in printed if drawn and drawn[0] * 0.85 <= w <= drawn[1] * 1.15}
+        assert (width is not None) == (len(printed) == 1 or len(fits) == 1), (kinds, says)
+
+
+def door(leaf=0.826, high=2.04, unread="", notes=()):
+    return Door("ID01", (), None, None, ((leaf, high),) if leaf else (), "one leaf", "none", unread, notes=notes)
+
+
+@pytest.mark.parametrize(("other", "asked"), [(door(), ""), (door(unread="its size is to be confirmed"), "to be confirmed"), (door(leaf=None, unread="its row could not be read"), "could not be read"),
+                                              (door(leaf=1.5, unread="its size is to be confirmed"), "to be confirmed"), (door(leaf=1.5), "")])
+def test_an_inside_door_s_doubt_on_any_sheet_goes_with_its_size(other, asked):
+    for files in ({"a.pdf": {"ID01": door()}, "b.pdf": {"ID01": other}}, {"b.pdf": {"ID01": other}, "a.pdf": {"ID01": door()}}):
+        row, _ = pick_door("ID01", files, 1, 0.83, None)
+        assert row.leaves[0][0] == 0.826 and not row.unread and (asked in " ".join(row.notes) if asked else not row.notes)
+
+
+def test_an_inside_door_s_notes_on_any_sheet_go_with_its_size():
+    row, _ = pick_door("ID01", {"a.pdf": {"ID01": door()}, "b.pdf": {"ID01": door(notes=("the fire mark was not read",))}}, 1, 0.83, None)
+    assert row.notes == ("b.pdf: the fire mark was not read",)
+
+
+@pytest.mark.parametrize(("cell", "says"), [("826 x 2040", ""), ("826 x 2040 TBC", "TBC"), ("1500 x 2040 TBC", ""), ("1010 by site", "prints what is not read")])
+def test_a_card_s_doubt_goes_with_the_inside_door_it_is_of(cell, says):
+    """On a card that fits the door as drawn, or whose size is not read; a size that does not fit is another opening's."""
+    card = sheet("cards.pdf", cell, heads=["Leaf size"])
+    card = Sheet(card.file, 1, {"ID01": next(iter(card.rows.values()))})
+    got = other_sizes("ID01", door(), [card], 0.83, None)
+    assert (says in got and "cards.pdf, page 1" in got) if says else not got
+    assert not other_sizes("ID01", door(), [card], 0.83, None, read=["cards.pdf, page 1"])   # its own door schedule, read by the doors' reader already

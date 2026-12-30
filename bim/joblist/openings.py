@@ -59,6 +59,8 @@ def hold(h: Held, r: Reading, none: Value, status: str) -> None:
             _lost(h, st, o, [*o["why"], got.message])
             continue
         h.windows[held] = tuple(o["at"])
+        if said := "; ".join(x for x in (o.get("size_of"), o.get("picked")) if x):
+            h.size_of[held] = said
         for c in why:                                         # a place a window: which others share the cause may differ between the readings, and with an answer
             h.note(st, "window", c, about=with_rooms(h, held), who=c)            # `who`: its words name printed tags, and W1 looks like an id of ours
         if high.number is None:

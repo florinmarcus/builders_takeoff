@@ -103,6 +103,7 @@ class Held:
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
     windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
+    size_of: dict[str, str] = field(default_factory=dict)     # a window held: which of its printed sizes that is, in words, and why that one where the sheets differ
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
     roof_lights: dict[str, tuple[str, ...]] = field(default_factory=dict)            # by storey, their tags
     other_openings: dict[str, int] = field(default_factory=dict)                     # by storey: the outside doors and open ways that look found

@@ -70,13 +70,25 @@ def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Map
     return together(rows)
 
 
+TWICE = "the schedule prints this mark twice, with two different rows"
+
+
 def together(rows: Iterable[Row]) -> dict[str, Row]:
-    """Rows of one or more schedules by their mark. A mark with two different rows is not trusted."""
-    out: dict[str, Row] = {}
+    """Rows of one or more schedules by their mark. A mark with two different rows is not trusted, and what they differ in is not held."""
+    every: dict[str, list[Row]] = defaultdict(list)
     for r in rows:
-        old = out.get(r.mark)
-        out[r.mark] = r if old is None or old == r else replace(old, unread="the schedule prints this mark twice, with two different rows")
-    return out
+        every[r.mark].append(r)
+    return {m: x[0] if len(set(x)) == 1 else replace(said_by_all(x), unread="; ".join(dict.fromkeys((TWICE, *(r.unread for r in x if r.unread)))), notes=tuple(dict.fromkeys(n for r in x for n in r.notes)))
+            for m, x in every.items()}
+
+
+def said_by_all(rows: Sequence[Row], sizes: bool = True) -> Row:
+    """One row for several of one mark. What they differ in is not said, for nobody chose between them: no size, no rooms, no fire mark. `sizes`: false, no size at all."""
+    rooms, fire = ({v for r in rows if (v := getattr(r, of)) not in ((), "not said")} for of in ("rooms", "fire"))
+    out = replace(rows[0], rooms=rooms.pop() if len(rooms) == 1 else (), fire=fire.pop() if len(fire) == 1 else "not said")
+    if sizes and len({(r.hole_w, r.hole_h, r.leaves, r.leaf_is) for r in rows}) == 1:
+        return out
+    return replace(out, hole_w=None, hole_h=None, leaves=(), leaf_is="not told")
 
 
 # ---- the table ----------------------------------------------------------------------------------------------
@@ -354,14 +366,17 @@ def _row(cells: Sequence[str], columns: Sequence[_Column], mark: int, two_rows: 
         pairs.add(((min(seen["leaf", "width"]), min(seen["leaf", "height"], default=None)),))
     leaves = min(pairs, key=lambda p: (len(p), p[0][0]), default=())
     hole_w, hole_h = (min(seen["hole", s], default=None) for s in ("width", "height"))
+    two = len({tuple(w for w, _ in p) for p in pairs}) > 1 or any(len(v) > 1 for v in seen.values())
     if two_rows:
         doubts.append("the headings stand in two rows")
-    if len({tuple(w for w, _ in p) for p in pairs}) > 1 or any(len(v) > 1 for v in seen.values()) or len(said - {"not told"}) > 1:
+    if two or len(said - {"not told"}) > 1:
         doubts.append("two columns print different sizes for one thing")
     if any(h is not None and w > h for w, h in (*leaves, (hole_w or 0, hole_h))):
         doubts.append("a printed size is wider than it is high: which side is which is not told")
     if windows and not leaves:
         doubts.append("the schedule holds windows too, and the row prints no leaf")
+    if two:                                                                   # none is chosen, so none is held
+        hole_w, hole_h, leaves = None, None, ()
     return Row(" ".join(cells[mark].split()), tuple(rooms), hole_w, hole_h, leaves, next(iter(said - {"not told"}), "not told"), fire,
                "; ".join(dict.fromkeys(doubts)), tuple(dict.fromkeys(notes)))
 

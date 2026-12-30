@@ -328,7 +328,15 @@ def _windows(h: Held, st: str) -> list[Line]:
     for o in (h.model.openings[i] for i in h.windows if h.model.openings[i].storey == st):
         groups.setdefault((window_size(h, o), any(o.id in d.about for d in h.doubts)), []).append(o)
     return [Line(st, WINDOW, size, len(of), "nr", Basis.BY_EYE, tuple(o.id for o in of), _once(o.source for o in of),
-                 "counted" + (f": {', '.join(o.mark for o in of)}" if all(o.mark for o in of) else "") + _one_look(h, h.windows), doubt=doubt) for (size, doubt), of in sorted(groups.items())]
+                 "counted" + (f": {', '.join(o.mark for o in of)}" if all(o.mark for o in of) else "") + _which_size(h, of) + _one_look(h, h.windows), doubt=doubt) for (size, doubt), of in sorted(groups.items())]
+
+
+def _which_size(h: Held, windows: Sequence[Opening]) -> str:
+    """Whether the size is that of the hole in the wall or of the window's own frame, as the schedule names it, and how it was picked where the sheets differ; each by name where they are not alike."""
+    said = {o.id: h.size_of.get(o.id, "") for o in windows}
+    if len(set(said.values())) == 1:
+        return f"; {x}" if (x := said[windows[0].id]) else ""
+    return "".join(f"; {op.called(h, i)}: {x}" for i, x in said.items() if x)
 
 
 def window_size(h: Held, o: Opening) -> str:

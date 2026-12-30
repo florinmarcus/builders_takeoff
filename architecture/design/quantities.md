@@ -152,6 +152,7 @@ flowchart LR
 - **No answer takes a window off or changes a number.** "No window there" is written down and its line stays a question. ([One thing an answer](questions.md#one-thing) holds for windows with nothing to take off.)
 - **One look, both readings** ([ADR 0167](../../decisions/0167-one-look-at-the-windows-is-given-to-both-readings.md)). The step runs once a floor. Its windows are given to both readings, each on the outside wall that stands at its place, whatever that wall is called. The two readings do not check it: a line that rests on it says "looked for once" and is read by eye at best, never clear.
 - **What comes off:** the hole's width by its height, up to the ceiling. Nothing off the skirting, and nothing off the outside walls' own area (W1.363).
+- **Which size** (W1.415): the line says whether its size is the structural opening's, the hole in the wall, or the window's own frame, as the schedule heads it. Where the schedules print both, the hole is held and the frame is named beside it. Where two sheets print different sizes and the width drawn picked one, the line says so, with the other sheet and its size. The room wall area loses the size held.
 - **At a wall's end:** a window that runs past it is moved in by at most 150 mm, as the doors are; further is refused, and asked.
 - **Who it is:** the window's id in that file, never its tag, never a mark of the reading it came from. Every place where that could slip, and what it must be:
 

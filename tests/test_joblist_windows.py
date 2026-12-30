@@ -59,6 +59,18 @@ def test_windows_are_counted_by_size_with_their_tags():
     assert held.refused == [] and all(x.sources and set(x.elements) <= {*held.model.openings} for x in li.lines(held) if x.item == li.WINDOW)
 
 
+def test_the_line_says_which_size_it_holds_and_what_the_frame_is():
+    hole, frame = "the size is the structural opening's; its frame is 1.180 x 1.180 m", "the size is the frame's"
+    held = hold(found(opening(1, SOUTH, 2.5, mark="W1", size_of=hole), opening(2, SOUTH, 6.5, mark="W2", size_of=hole), opening(3, NORTH, 6.5, (0.6, 1.0), mark="W3", size_of=frame)))
+    assert f"counted: W1, W2; {hole};" in get(held, li.WINDOW, "opening 1200 x 1200 mm, as the schedule prints it").how
+    assert f"counted: W3; {frame};" in get(held, li.WINDOW, "opening 600 x 1000 mm, as the schedule prints it").how
+    two = hold(found(opening(1, SOUTH, 2.5, mark="W1", size_of=hole), opening(2, SOUTH, 6.5, mark="W2", size_of=frame)))
+    assert f"W1: {hole}; W2: {frame};" in get(two, li.WINDOW).how
+    picked = "as wide as drawn: a.pdf, page 1 prints 1.200 m wide and 1.200 m high; not used: b.pdf, page 2 prints 1.500 m wide and 1.200 m high"
+    assert f"counted: W1; {frame}; {picked};" in get(hold(found(opening(1, SOUTH, 2.5, mark="W1", size_of=frame, picked=picked))), li.WINDOW).how
+    assert "the size is" not in get(hold(found(opening(1, SOUTH, 2.5, mark="W1"))), li.WINDOW).how               # a file from before
+
+
 def test_a_window_comes_off_the_walls_of_its_room_and_off_no_skirting():
     held = hold(found(opening(1, SOUTH, 6.5, mark="W1"), opening(2, NORTH, 6.5, (0.6, 1.0), mark="W2")))
     room = get(held, li.ROOM_WALLS, "Garage")                 # 2 x (2.9 + 6.0) x 2.4 = 42.72, less 1.44 and 0.60
