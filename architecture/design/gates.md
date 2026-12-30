@@ -26,7 +26,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 |---|---|
 | SessionStart | Prints the brief for the branch's item ID, the branch, the route in one line with the [principles](../ARCHITECTURE.md#principles) (read from the page, W4.2) and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
 | PreToolUse: Read | Takes a note of each page under `architecture/` that is opened. Never blocks (its command ends in `exit 0`). |
-| PreToolUse: Agent, Task, Workflow, create_session; Edit, Write; `git commit` | **Big picture first** (W4.2): blocked until the pages that matter have been opened ([below](#big-picture-first-w42)). |
+| PreToolUse: Agent, Task, Workflow, create_session; Edit, Write; `git commit` | **Big picture first** (W4.2): blocked until the pages that matter have been opened ([below](#big-picture-first-w42)). A new session also says what work it is ([open measuring work](#open-measuring-work-w1459)). |
 | PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate (never while on `main`), no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges, except the one gated merge of a green PR into `main`. |
 | PreToolUse: PowerShell | The gate reads bash only, so PowerShell gets an allowlist of reads (`Get-ChildItem`, `Get-Content`, `Select-String`, `git log/status/diff/show`...) and nothing else, on every branch: no `Set-Location` (PowerShell keeps its folder between calls), no `>`, no `&` or `.`. Use the Bash tool. |
 | PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. **Where first** (W1.34): no Edit or Write to a file in the repo until this session has asked `tools/where.py` once (below). |
@@ -277,6 +277,34 @@ flowchart LR
   The live hook is the main checkout's `gates.py`, so the gate is on once that checkout holds it.
 
 Tried on 26 Dec 2026: [the result](../results/gates.md).
+
+## Open measuring work (W1.459)
+
+At most **four** pieces of measuring work are open at once, so that work lands before more is started. All other work is free. Why:
+[ADR 0214](../../decisions/0214-at-most-four-pieces-of-measuring-work-open.md).
+
+```mermaid
+flowchart LR
+    s["open a session"] --> w{"first message:<br/>Work: ..."}
+    w -- "no such line" --> x["refused: names<br/>the open pieces"]
+    w -- "other, what it is" --> ok["goes through"]
+    w -- "measuring, W1.2" --> b{"has a brief, and<br/>a place is free?"}
+    p["git push"] --> f{"changes bim/ or proto/,<br/>against main?"}
+    f -- no --> ok
+    f -- yes --> o{"its branch is open already,<br/>or a place is free?"}
+    b -- no --> x
+    b -- yes --> ok
+    o -- no --> x
+    o -- yes --> ok
+```
+
+- **Open** (`open_work`): a `claude/*` branch on GitHub that changes `bim/` or `proto/` and is not on `main`. `claude/saved-*` counts: parking frees nothing. Read afresh each time; GitHub out of reach blocks.
+- **A place comes free** when the branch is merged, or Florin deletes it. A gate refuses a session that tries to delete one.
+- **Old branches**: those last touched before 30 Dec 2026, 14:00 UTC, are not counted until someone picks one up again.
+- **Starting** (`session_problem`; any `create_session`): the line is read from the first message. The push does not trust it: it looks at the files.
+- **Started and not pushed yet** (`started_items`): holds a place for a day, noted in `.git/bt-open-work.log`. A second session on the same item takes no second place.
+- **What it cannot do**: see work that is on no branch on GitHub, on this machine or in a helper agent; tell whether two open pieces measure the same thing (the manager sees to that); see a session
+  Florin starts by hand or a scheduled task (its push is still judged).
 
 ## Specs and the sync gate (W1.12)
 

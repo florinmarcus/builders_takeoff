@@ -1,0 +1,144 @@
+"""At most four pieces of measuring work open (W1.459, ADR 0214): counted on a real little origin, no network."""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.gate_suite   # tests of the gate itself, as tests/test_gates.py
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import gates  # noqa: E402
+from tests.gitinit import git_init  # noqa: E402
+
+OLD = "2026-12-29T10:00:00Z"
+
+
+def g(repo, *args, when=None):
+    env = os.environ | ({"GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when} if when else {})
+    return subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, check=True, env=env).stdout.strip()
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    origin, r = tmp_path / "origin.git", tmp_path / "repo"
+    subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True)
+    git_init(r)
+    g(r, "config", "user.email", "t@example.com")
+    g(r, "config", "user.name", "t")
+    g(r, "remote", "add", "origin", str(origin))
+    for n in ("bim/a.py", "docs.md", *(f"requirements/briefs/W1.{k}.md" for k in range(1, 9))):
+        (r / n).parent.mkdir(parents=True, exist_ok=True)
+        (r / n).write_text("x\n")
+    g(r, "add", "-A")
+    g(r, "commit", "-q", "-m", "W0.1: start", when=OLD)
+    g(r, "push", "-q", "origin", "HEAD:refs/heads/main")
+    g(r, "fetch", "-q", "origin", "+refs/heads/main:refs/remotes/origin/main")
+    monkeypatch.setattr(gates, "ROOT", r)
+    return r
+
+
+def branch(repo, name, path="bim/a.py", when=None, up=True, msg="W1.1: work"):
+    g(repo, "checkout", "-q", "-B", name, "refs/remotes/origin/main")
+    (repo / path).parent.mkdir(parents=True, exist_ok=True)
+    (repo / path).write_text(name)
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", msg, when=when or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(max(time.time(), gates.OPEN_SINCE + 60))))
+    if up:
+        g(repo, "push", "-q", "origin", f"HEAD:refs/heads/{name}")
+
+
+def full(repo):
+    for k in range(1, 5):
+        branch(repo, f"claude/bim-w1.{k}")
+
+
+def test_only_new_unmerged_branches_that_measure_are_counted(repo):
+    branch(repo, "claude/bim-w1.1")
+    branch(repo, "claude/saved-w1.2", path="proto/w1/x.py")        # parked is still open
+    branch(repo, "claude/screen-w1.3", path="docs.md")             # not measuring
+    branch(repo, "claude/bim-w1.4", when=OLD)                      # one of the old ones
+    branch(repo, "claude/bim-w1.5", up=False)                      # not on GitHub
+    assert gates.open_work() == ["claude/bim-w1.1", "claude/saved-w1.2"]
+
+
+def test_merged_or_dropped_frees_the_place(repo):
+    full(repo)
+    g(repo, "push", "-q", "origin", "claude/bim-w1.1:refs/heads/main")
+    g(repo, "push", "-q", "origin", "--delete", "claude/bim-w1.2")
+    assert gates.open_work() == ["claude/bim-w1.3", "claude/bim-w1.4"]
+
+
+def test_a_fifth_branch_is_refused_whatever_its_name(repo):
+    full(repo)
+    for name in ("claude/bim-w1.5", "claude/saved-w1.5", "claude/screen-w1.5"):
+        branch(repo, name, up=False)
+        assert "limit is 4" in gates.push_gate(gates.Call("git:push", []), time.monotonic())[0]
+
+
+def test_an_open_piece_and_other_work_always_go_on(repo):
+    full(repo)
+    g(repo, "commit", "-q", "--allow-empty", "-m", "W1.4: more")
+    assert gates.push_slot_problem("claude/bim-w1.4") is None
+    branch(repo, "claude/screen-w1.5", path="docs.md", up=False)
+    assert gates.push_slot_problem("claude/screen-w1.5") is None
+
+
+def test_an_old_branch_picked_up_again_needs_a_place(repo):
+    branch(repo, "claude/bim-w1.6", when=OLD)
+    full(repo)
+    g(repo, "checkout", "-q", "claude/bim-w1.6")
+    g(repo, "commit", "-q", "--allow-empty", "-m", "W1.6: again")
+    assert "limit is 4" in gates.push_slot_problem("claude/bim-w1.6")
+
+
+def test_github_out_of_reach_blocks(repo):
+    branch(repo, "claude/bim-w1.5", up=False)
+    g(repo, "remote", "set-url", "origin", str(repo / "nowhere"))
+    with pytest.raises(gates.Block, match="cannot read the branches"):
+        gates.push_slot_problem("claude/bim-w1.5")
+
+
+@pytest.mark.parametrize("prompt", [None, "", "You are a developer.", "Work: measuring", "Work: other", "Work: other, ", "Homework: other, x"])
+def test_a_session_that_does_not_say_its_work_is_refused(repo, prompt):
+    assert "Work: measuring" in gates.session_problem(prompt)
+
+
+def test_other_work_opens_a_session_when_all_places_are_taken(repo):
+    full(repo)
+    assert gates.session_problem("You are a developer.\nWork: other, the progress screen\n") is None
+    assert "limit is 4" in gates.session_problem("Work: measuring, W1.5")
+    assert gates.session_problem("Work: measuring, W1.4") is None          # a second session on an open piece
+
+
+def test_measuring_work_needs_a_brief(repo):
+    assert "no brief for W9.9" in gates.session_problem("Work: measuring, W9.9")
+
+
+def test_five_sessions_in_a_row_do_not_all_pass(repo, monkeypatch):
+    assert [gates.session_problem(f"Work: measuring, W1.{k}") for k in (1, 2, 3, 4, 4)] == [None] * 5
+    assert "limit is 4" in gates.session_problem("Work: measuring, W1.5")
+    branch(repo, "claude/bim-w1.1")                                # its branch shows: one place, not two
+    assert len(gates.started_items(gates.open_work())) == 3
+    now = time.time()
+    monkeypatch.setattr(gates.time, "time", lambda: now + gates.STARTED_SECONDS + 1)
+    assert gates.session_problem("Work: measuring, W1.5") is None   # never came to anything: free after a day
+
+
+def test_a_started_piece_that_landed_is_free(repo):
+    gates.session_problem("Work: measuring, W1.1")
+    branch(repo, "claude/bim-w1.1")
+    g(repo, "push", "-q", "origin", "claude/bim-w1.1:refs/heads/main", ":refs/heads/claude/bim-w1.1")
+    assert gates.started_items(gates.open_work()) == []
+
+
+def test_the_hook_refuses_the_session(repo, monkeypatch, capsys):
+    monkeypatch.setattr(gates, "big_picture", lambda *a: [])
+    data = {"session_id": "s", "tool_name": "mcp__claude-code-remote__create_session", "tool_input": {"prompt": "hello"}, "cwd": str(repo)}
+    assert gates.hook(json.dumps(data)) == 2
+    assert "Work: other" in capsys.readouterr().err
+    data["tool_input"]["prompt"] = "Work: other, a look at the docs"
+    assert gates.hook(json.dumps(data)) == 0

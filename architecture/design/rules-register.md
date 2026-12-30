@@ -65,6 +65,14 @@ coordinator's yes (ADR 0052).
 | Transition | a commit's lot is judged only if it or its first parent's has the Priority column (`parking_judged`) | ca06b7b (claude/ddd-measurement, older than W1.37) added an old-format row; its merge was refused for ever (W1.40) | seen | - |
 | Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
 
+## Open measuring work (`tools/gates.py` `open_work`; [gates](gates.md#open-measuring-work-w1459), ADR 0214)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Pieces open at once | at most 4 (`OPEN_CAP`): unmerged `claude/*` branches that change `bim/` or `proto/` | about 65 saved branches by 30 Dec; one at a time is too slow (Florin) | guess | Florin raises or lowers it |
+| Old branches | last commit before 30 Dec 2026, 14:00 UTC (`OPEN_SINCE`): not counted until touched again | else all places are taken from the first minute | - | - |
+| A session let through | holds its place for a day (`STARTED_SECONDS`), or until its branch shows or its item lands | five started in one go would all pass | guess | sessions that push their first commit later than that |
+
 ## Big picture first (`tools/gates.py` `big_picture`, `brief_problem`; [gates](gates.md#big-picture-first-w42), ADR 0113)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |

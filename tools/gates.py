@@ -85,6 +85,9 @@ What blocks (exit 2, reason on stderr):
               starting a worker (Agent, Task, Workflow, create_session), for ARCHITECTURE.md, design/bim.md and
               design/bim-model.md, except the read-only helpers Explore, web-fetch, claude-code-guide,
               statusline-setup. It proves a page was opened, not that it was understood.
+  open work   (W1.459; open_work) at most OPEN_CAP pieces of measuring work open: claude/* branches on GitHub, saved ones
+              too, that change bim/ or proto/ and are not on main. A push of one more is refused, and so is a
+              create_session for one more; its first message says `Work: measuring, <item>` or `Work: other, ...`.
   brief       (git commit-msg hook, push gate and CI, not on main; brief_problem) a commit that changes code
               (review.CODE_PREFIXES) whose item has no brief, or a brief without '## Principles that apply' naming a
               principle by number and how the task keeps it. Briefs on main before this rule are exempt; so are
@@ -1062,7 +1065,7 @@ PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprov
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
 GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py",
-                    "tests/test_worktree_gates.py", "pyproject.toml")     # tests/test_packaging.py: none is forgotten
+                    "tests/test_worktree_gates.py", "tests/test_open_work.py", "pyproject.toml")     # tests/test_packaging.py: none is forgotten
 
 
 def not_gate_suite(root: Path = ROOT) -> list[str]:
@@ -1514,6 +1517,97 @@ def saved_record_problems(commits: list[str]) -> list[str]:
     return probs
 
 
+# ---------- at most four pieces of measuring work open (W1.459, design gates.md "Open measuring work") ----------
+
+MEASURING = ("bim/", "proto/")                          # the code that measures; everything else is free
+OPEN_CAP = 4                                            # Florin, 30 Dec 2026 (ADR 0214, rules register)
+OPEN_SINCE = 1798639200                                 # 2026-12-30T14:00Z: a branch last touched before it is old, not counted
+STARTED_LOG = "bt-open-work.log"                        # one JSON line per measuring session let through, until its branch shows
+STARTED_SECONDS = 24 * 3600
+WORK_LINE = re.compile(r"^\s*Work: (?:other, .*\S|measuring, (W\d+\.\d+[a-z]?))\s*$", re.M)
+WORK_SHAPE = ("its first message must say on a line of its own `Work: measuring, W1.2` (the item of its brief) or "
+              "`Work: other, <what it is>`")
+
+
+def measuring_change(ref: str) -> bool:
+    """Whether ref changes the measuring code against main, since it left main. No merge base (a shallow clone): the
+    history is fetched once, and then a failure blocks."""
+    span = f"refs/remotes/origin/main...{ref}"
+    if _rc("merge-base", "refs/remotes/origin/main", ref) and _git("rev-parse", "--is-shallow-repository").strip() == "true":
+        _git("fetch", "-q", "--unshallow", "origin")
+    try:
+        return any(p.startswith(MEASURING) for p in names("diff", "--no-renames", "--name-only", span, check=True))
+    except RuntimeError as e:
+        raise Block(f"open measuring work: cannot compare {ref} with main ({e})")
+
+
+def open_work() -> list[str]:
+    """The claude/* branches on GitHub, saved ones too, that hold measuring work not on main. Read afresh: a branch
+    deleted there is gone here. GitHub out of reach blocks."""
+    try:
+        _git("fetch", "-q", "origin", "+refs/heads/claude/*:refs/remotes/origin/claude/*",
+             "+refs/heads/main:refs/remotes/origin/main", check=True)
+        heads = [ln.split("\t") for ln in _git("ls-remote", "--heads", "origin", "refs/heads/claude/*", check=True).splitlines()]
+        return sorted(ref.removeprefix("refs/heads/") for sha, ref in heads
+                      if int(_git("log", "-1", "--format=%ct", sha, check=True)) >= OPEN_SINCE
+                      and not is_ancestor(sha, "refs/remotes/origin/main") and measuring_change(sha))
+    except (RuntimeError, ValueError, subprocess.SubprocessError) as e:
+        raise Block(f"open measuring work: cannot read the branches on GitHub ({e})")
+
+
+def too_many(what: str, taken: list[str]) -> str | None:
+    if len(taken) < OPEN_CAP:
+        return None
+    _log(f"open-work: {what} blocked, open: {', '.join(taken)}")
+    return (f"{what}: {len(taken)} pieces of measuring work are open and the limit is {OPEN_CAP}: {', '.join(taken)}. "
+            f"Land one first: merge it, or Florin drops it. Saving it on claude/saved-* does not free its place "
+            f"(architecture/design/gates.md, Open measuring work)")
+
+
+def push_slot_problem(branch: str) -> str | None:
+    """A branch that changes the measuring code needs a place. One that has its place already goes on to its end."""
+    if not measuring_change("HEAD"):
+        return None
+    work = open_work()
+    return None if branch in work else too_many(f"push of {branch}", work)
+
+
+def started_items(work: list[str]) -> list[str]:
+    """The items let through in the last day with no branch on GitHub yet and no commit of theirs on main since: so
+    five sessions started in one go do not all pass before the first of them pushes."""
+    out: dict[str, None] = {}
+    try:
+        lines = (git_dir() / STARTED_LOG).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    for row in map(json.loads, lines):
+        item, at = row["item"], int(row["at"])
+        if (time.time() - at < STARTED_SECONDS and item not in map(item_id, work)
+                and not re.search(rf"(?m)^{re.escape(item)}\b", _git("log", f"--since=@{at}", "--format=%s", "refs/remotes/origin/main"))):
+            out[item] = None
+    return list(out)
+
+
+def session_problem(prompt: object) -> str | None:
+    """A new session says in its first message what work it is. Measuring work needs its brief and a free place."""
+    m = WORK_LINE.search(prompt if isinstance(prompt, str) else "")
+    if not m:
+        return f"start a session: {WORK_SHAPE} (architecture/design/gates.md, Open measuring work)"
+    if not (item := m.group(1)):
+        return None
+    work = open_work()
+    if not (brief_of(item, "HEAD") or brief_of(item, "refs/remotes/origin/main")):
+        return f"start a session: no brief for {item} in {BRIEFS}, on this branch or on main"
+    started = started_items(work)
+    if item in started or item in map(item_id, work):
+        return None                                     # another session on a piece that has its place
+    if (r := too_many(f"start a session for {item}", work + started)):
+        return r
+    with open(git_dir() / STARTED_LOG, "a", encoding="utf-8") as f:
+        f.write(json.dumps({"item": item, "at": int(time.time())}) + "\n")
+    return None
+
+
 def push_gate(call: Call, t0: float) -> list[str]:
     import review
     branch = current_branch()
@@ -1521,7 +1615,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return ["detached HEAD: check out your branch before pushing"]
     if branch == "main":
         return ["no direct pushes to main: only the gated pull request merge writes it (ADR 0011)"]
-    if (r := push_args_problem(call.args, branch)):
+    if (r := push_args_problem(call.args, branch) or push_slot_problem(branch)):
         return [r]
     if is_saved_branch(branch):
         if not (probs := saved_problems(branch)):
@@ -2438,6 +2532,8 @@ def hook(stdin: str) -> int:
             raise ValueError("no tool_input")
         if WORKER_TOOL.fullmatch(tool) and (hire := big_picture(tool, ti, data)):
             raise Block(hire[0])
+        if tool.endswith("__create_session") and (r := session_problem(ti.get("prompt"))):
+            raise Block(r)
         if tool == "Bash":
             cmd = ti.get("command")
             if not isinstance(cmd, str):

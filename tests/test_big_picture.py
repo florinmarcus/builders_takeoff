@@ -266,7 +266,7 @@ def test_a_merge_leaves_out_what_the_other_side_brought(repo):
 
 @pytest.mark.parametrize("tool,ti", [
     ("Agent", {"subagent_type": "general-purpose"}), ("Task", {"subagent_type": "fork"}), ("Agent", {}),
-    ("Workflow", {"script": "x"}), ("mcp__claude-code-remote__create_session", {"prompt": "x"})])
+    ("Workflow", {"script": "x"}), ("mcp__claude-code-remote__create_session", {"prompt": "Work: other, x"})])
 def test_a_worker_waits_for_three_pages(repo, tool, ti, capsys):
     read(repo, ARCH, BIM)
     assert call(repo, tool, ti) == 2

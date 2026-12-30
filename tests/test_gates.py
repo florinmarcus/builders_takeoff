@@ -540,6 +540,7 @@ def repo(tmp_path, monkeypatch):
     g(r, "checkout", "-q", "-b", "claude/builder-w1.5")
     monkeypatch.setattr(gates, "ROOT", r)
     monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout, gate_suite=True: None)
+    monkeypatch.setattr(gates, "push_slot_problem", lambda branch: None)      # has its own tests: tests/test_open_work.py
     return r
 
 
