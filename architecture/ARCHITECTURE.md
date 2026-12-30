@@ -163,6 +163,7 @@ flowchart TD
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
     reader --> rjob["design/bim-reader-job.md<br/>a whole job: walls, rooms, inside<br/>doors, windows, outside doors,<br/>level finders, roofs built;<br/>the rest designed"]
     rjob --> hts["design/heights.md<br/>ceiling heights and storey levels"]
+    rjob --> hoe["design/heights-off-elevations.md<br/>window heights by numbered lines<br/>(the checks built, nothing calls them)"]
     bim --> bm["design/bim-model.md"]
     bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (all built but linings:<br/>designed)"]
     bm --> bmr["design/bim-model-roof.md<br/>roofs: slopes, sides, checks"]
@@ -193,6 +194,7 @@ flowchart TD
 | Doc | What |
 |---|---|
 | [design/heights.md](design/heights.md) | each room's ceiling height and each storey's levels, off the numbers the sheets print (W1.332) |
+| [design/heights-off-elevations.md](design/heights-off-elevations.md) | the height of a window or an outside door that no sheet prints: numbered lines, two blind looks, code's checks (step 1 built, W1.437, nothing calls it) |
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/run.md](design/run.md) | the single run: one command from a job's drawings to the draft, its three human gates and the clock; designed, not built (W1.451) |
 | [design/discovery.md](design/discovery.md) | the first stage, high level, not built: what is in this job, what is ruled out and how that is shown |

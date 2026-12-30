@@ -50,7 +50,7 @@ flowchart LR
 | Inside walls, length | `INSIDE_WALL` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code |
 | Inside wall areas | `WALL_GROSS` `WALL_NET` `ROOM_WALLS` | `bim/joblist/lines.py`, `proto/w1332/` | no | no | yes | no | yes | no | heights are read by a prototype and put in by hand; under a slope none, as [the cut](bim-model-ceiling.md) is used by nothing |
 | Inside doors | `INSIDE_DOOR` | `bim/reader/job/doors.py`, `proto/w1232/doors.py` | no | no | yes | no | yes | no | scored against a count only |
-| Windows and outside doors | `WINDOW` `OUTSIDE_DOOR` | `bim/reader/job/openings.py`, `proto/w1232/openings.py` | no | no | yes | no | yes | no | heights and schedule sizes are on saved branches |
+| Windows and outside doors | `WINDOW` `OUTSIDE_DOOR` | `bim/reader/job/openings.py`, `proto/w1232/openings.py` | no | no | yes | no | yes | no | schedule sizes are on a saved branch; [heights off an elevation](heights-off-elevations.md) are on `main`, not finished: the side and its shift by hand, no result on real houses written down, used by nothing |
 | Outside walls | `OUTSIDE_WALL` `ROUND` | `bim/reader/job/ring.py`, `proto/w1232/` | no | no | yes | no | yes | no | lengths only; heights are on a saved branch |
 | Roofs | none | `bim/reader/job/roof_offer.py`, `proto/w1330/` | no | no | yes | no | yes | no | not on the list |
 | Stairs | none | `bim/reader/job/stairs.py`, `proto/w1232/stairs.py` | no | no | no | no | yes | no | read by no other step |
