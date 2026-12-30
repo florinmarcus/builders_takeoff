@@ -1,0 +1,78 @@
+{
+  "tree": "389816cf48b3a660dbf12ea8754ac1eb371928f0",
+  "head": "ddb0b7823687dae40c281f811edd09cb4966bbd1",
+  "base": "f5fe1838f173a060c216ed59412f21bcd4152130",
+  "branch": "claude/docs-w1.452-branches",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:27:02Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+      "kind": "remark",
+      "problem": "The Context says that laying the tool beside the second measurement found the expected number wrong in at least 15 of 241 rooms. The cited table (fresh-measure.md, who-was-wrong) says 14 of those 15 were areas printed on the drawings, the reference until 29 Dec. Only 1 was a fault in our own second measure. A reader would think the second measurement was wrong in 15 rooms, or that the comparison with it found all 15.",
+      "fix": "Say that the reference of the time was wrong in at least 15 of 241 rooms: 14 printed areas on drawings and 1 from our second measure."
+    },
+    {
+      "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+      "kind": "remark",
+      "problem": "The change rewrites lines in the Context and Decision of an ADR marked accepted. AGENTS.md says an accepted ADR is never edited. This applies if 0213 is already on main; I could not check that.",
+      "fix": "If 0213 is already on main, restore its text and put the correction in a new ADR. If it is still only on this unmerged branch, leave it as it is."
+    },
+    {
+      "file": "architecture/design/measurements.md",
+      "kind": "remark",
+      "problem": "The new line lets built roofs, stairs and heights be brought in and cites ADR 0212. ADR 0212 only says that they wait, and that the reader's findings change only to stop a silent wrong number. It gives no permission to bring anything in. That permission comes, at most, from step 1 of ADR 0213's order of work ('bring in the finished measurements'), and 0213 also says 0212's freeze stands. A session cannot tell whether bringing in a built roof or height rule that changes what the reader finds is allowed.",
+      "fix": "Cite ADR 0213's order of work for the permission and ADR 0212 for the wait. State that bringing in built roof, stair and height code is an exception to the freeze, and record that exception in a new ADR if it is not already decided."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/measurements.md",
+        "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+          "kind": "remark",
+          "problem": "The Context says that laying the tool beside the second measurement found the expected number wrong in at least 15 of 241 rooms. The cited table (fresh-measure.md, who-was-wrong) says 14 of those 15 were areas printed on the drawings, the reference until 29 Dec. Only 1 was a fault in our own second measure. A reader would think the second measurement was wrong in 15 rooms, or that the comparison with it found all 15.",
+          "fix": "Say that the reference of the time was wrong in at least 15 of 241 rooms: 14 printed areas on drawings and 1 from our second measure."
+        },
+        {
+          "file": "decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md",
+          "kind": "remark",
+          "problem": "The change rewrites lines in the Context and Decision of an ADR marked accepted. AGENTS.md says an accepted ADR is never edited. This applies if 0213 is already on main; I could not check that.",
+          "fix": "If 0213 is already on main, restore its text and put the correction in a new ADR. If it is still only on this unmerged branch, leave it as it is."
+        },
+        {
+          "file": "architecture/design/measurements.md",
+          "kind": "remark",
+          "problem": "The new line lets built roofs, stairs and heights be brought in and cites ADR 0212. ADR 0212 only says that they wait, and that the reader's findings change only to stop a silent wrong number. It gives no permission to bring anything in. That permission comes, at most, from step 1 of ADR 0213's order of work ('bring in the finished measurements'), and 0213 also says 0212's freeze stands. A session cannot tell whether bringing in a built roof or height rule that changes what the reader finds is allowed.",
+          "fix": "Cite ADR 0213's order of work for the permission and ADR 0212 for the wait. State that bringing in built roof, stair and height code is an exception to the freeze, and record that exception in a new ADR if it is not already decided."
+        }
+      ],
+      "seconds": 22.1,
+      "tokens": {
+        "input": 63155,
+        "output": 3315
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 22.1,
+  "tokens": {
+    "input": 63155,
+    "output": 3315
+  }
+}

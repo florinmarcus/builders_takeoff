@@ -1,0 +1,55 @@
+{
+  "tree": "1316c797973e56a7fecedc63aec30011e9726f0c",
+  "head": "086ff5959b8fbe47c6ad2c1f4dd5cf862f39a392",
+  "base": "aaa82acce9f76950d73eda41fd4a1c30b34cefb3",
+  "branch": "claude/docs-w1.452-branches",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:19:40Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "Line 3 still says the single run is \"Built (W1.451) and run on houses drawn by code only, no real one yet\". This change makes ARCHITECTURE.md (the parts table and the doc map row for run.md) say it was tried on two real houses, as results/first-real-run.md reports. The design page is the source of truth, so a session reading it would think no real run has happened.",
+      "fix": "Change run.md line 3 to say it was built (W1.451), run on houses drawn by code and tried on two real ones, and link to ../results/first-real-run.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/results/first-real-run.md",
+        "requirements/saved-branches.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "Line 3 still says the single run is \"Built (W1.451) and run on houses drawn by code only, no real one yet\". This change makes ARCHITECTURE.md (the parts table and the doc map row for run.md) say it was tried on two real houses, as results/first-real-run.md reports. The design page is the source of truth, so a session reading it would think no real run has happened.",
+          "fix": "Change run.md line 3 to say it was built (W1.451), run on houses drawn by code and tried on two real ones, and link to ../results/first-real-run.md."
+        }
+      ],
+      "seconds": 10.7,
+      "tokens": {
+        "input": 45164,
+        "output": 1398
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 10.8,
+  "tokens": {
+    "input": 45164,
+    "output": 1398
+  }
+}
