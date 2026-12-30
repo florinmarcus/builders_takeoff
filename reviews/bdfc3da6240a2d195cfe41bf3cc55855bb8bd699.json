@@ -1,0 +1,53 @@
+{
+  "tree": "bdfc3da6240a2d195cfe41bf3cc55855bb8bd699",
+  "head": "a093c992710205e5e86b9fa47fb5cce84b37beff",
+  "base": "476189ead9bb7758119a178325bdd210a2a044f8",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:57:28Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The new row says W1.460 is \"on `main`, 30 Dec\", but the tree at this commit does not show it. `proto/w1451/pictures.py:95` still takes the longest of all dimension marks as the printed size, with no check that the scale finder accepted it. `_outline` (lines 119-122) draws only rooms and walls, so a space not counted has no colour of its own. `requirements/workplan.md:46` still says W1.460 is \"in work; before Florin's trial\". A session could treat the wrong-scale picture as mended before the trial. I could not check `origin/main` itself.",
+      "fix": "If W1.460 is merged, bring this branch up to date with `main` and set the `requirements/workplan.md:46` row to merged. If it is not merged, change the state in `requirements/epics.md` to \"in work; must, before the trial\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The new row says W1.460 is \"on `main`, 30 Dec\", but the tree at this commit does not show it. `proto/w1451/pictures.py:95` still takes the longest of all dimension marks as the printed size, with no check that the scale finder accepted it. `_outline` (lines 119-122) draws only rooms and walls, so a space not counted has no colour of its own. `requirements/workplan.md:46` still says W1.460 is \"in work; before Florin's trial\". A session could treat the wrong-scale picture as mended before the trial. I could not check `origin/main` itself.",
+          "fix": "If W1.460 is merged, bring this branch up to date with `main` and set the `requirements/workplan.md:46` row to merged. If it is not merged, change the state in `requirements/epics.md` to \"in work; must, before the trial\"."
+        }
+      ],
+      "seconds": 22.8,
+      "tokens": {
+        "input": 237540,
+        "output": 2994
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 22.8,
+  "tokens": {
+    "input": 237540,
+    "output": 2994
+  }
+}
