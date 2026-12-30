@@ -36,8 +36,8 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | Finishes from rooms | - | - | - | - | - | - | - | - | - | - |
 
 <a id="next"></a>
-**What is open, and in which order: [the epics](epics.md), and nowhere else** (Florin, 30 Dec; [ADR 0216](../decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md)). What the person sees: [the user journey](user-journey.md).
-This page keeps the roadmap, the grid and the history. A row below that is still open is ordered and closed in the epics (E8.4).
+**What is open, and in which order: [the GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues), and nowhere else; [how they work](epics.md)** (Florin, 30 Dec; [ADR 0216](../decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md)). What the person sees: [the user journey](user-journey.md).
+This page keeps the roadmap, the grid and the history. A row below that is still open is ordered and closed there (E8.4).
 
 The pieces below wait for the timed test (W1.454); their order stands ([28 Dec](../decisions/0125-the-order-of-work-by-money.md)). Shares of a whole job, rough ([how](../architecture/results/money.md)); today's
 rooms and inside doors are about 13% at best. One order for every firm: the scope of a job, not the firm, decides which pieces run on it:

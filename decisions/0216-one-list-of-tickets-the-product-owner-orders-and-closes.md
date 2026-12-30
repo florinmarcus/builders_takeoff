@@ -9,7 +9,7 @@ Tickets stood in two places: the manager's work plan and the product owner's epi
 
 ## Decision
 
-1. **`requirements/epics.md` is the one list of open tickets.** The work plan keeps the roadmap, the grid and the old rows as history.
+1. **[GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues) are the one list of tickets**, each under its epic (Florin, 30 Dec, asked for them "In GitHub tickets"). `requirements/epics.md` keeps the rules and an index of the numbers. The work plan keeps the roadmap, the grid and the old rows as history.
 2. **A fourth role, the product owner.** It decides what is a ticket and the order, within Florin's priority. Only Florin makes a session the product owner.
 3. **Merged is not closed.** The manager reports a ticket done, with proof. The product owner checks it on `main` and closes it, or sends it back with the reason.
 4. **The check comes after the merge, in groups, at least once a day**, and ticket by ticket. Florin, 30 Dec: "It makes no sense for you to do the whole tests every time there is a merge"; "You don't close the ticket until you prove the done".

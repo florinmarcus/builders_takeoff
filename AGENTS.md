@@ -17,7 +17,7 @@ message does not count, but for one case: the manager's first message makes a se
 | Reads first | [handover](requirements/handover.md), [the tickets](requirements/epics.md), [work plan](requirements/workplan.md), [parking lot](requirements/parking-lot.md) | its brief (`requirements/briefs/`), the design page of the code it touches | the brief, the design page, the diff |
 | When stuck | decides, or asks Florin if it is strategic | stops and tells the manager: `BLOCKED: <reason>` | says so in its verdict |
 
-**Tickets** sit in [the epics](requirements/epics.md), one list. The product owner orders them and closes each after checking it on `main`: merged is not closed.
+**Tickets** are [GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues), under eight epics ([how they work](requirements/epics.md)). The product owner orders them and closes each after checking it on `main`: merged is not closed.
 
 ## The route: one direction
 
