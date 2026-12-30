@@ -13,10 +13,11 @@ from pathlib import Path
 import pytest
 
 from bim.bimmodel import Source
-from bim.joblist import doubts
+from bim.joblist import doubts, nrm
 from bim.joblist import lines as li
 from bim.joblist.by_eye import Height
 from bim.joblist.held import Reading, hold
+from tests import joblist_house
 
 pymupdf = pytest.importorskip("pymupdf")
 
@@ -47,13 +48,17 @@ def thin_front(y):
     return [((a, f), (b, f)) for f in (y, y + 0.04) for a, b in ((0, 2), (2.8, 5))] + [*pairwise(arc), ((2, y + 0.04), (2, y + 0.84))]
 
 
-def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=None, at=(2, 0.6), inside=(), gaps=None):
-    """`words`: more text on the plan, with its place; `said`: what the AI calls each text, None when it was not asked; `broken`: strips whose faces `drawn` draws, in pieces."""
+def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), curves=(), traces=(), gaps="open between rooms", space=None, said=None, at=(2, 0.6), inside=(), piers=()):
+    """`words`: more text on the plan, with its place; `said`: what the AI calls each text, None when it was not asked; `broken`: strips whose faces `drawn` draws, in pieces;
+    `curves`: true curves drawn on the page; `traces`: the AI's inside walls, two rough faces each; `gaps`: its word for every gap, or its words by id; `space`: for every space;
+    `inside`: the strips it calls inside walls; `piers`: the solid pieces it boxes, two corners each."""
     page = (pdf := pymupdf.open()).new_page(width=1190, height=842)
     pt = 72 / 25.4
     ends = [line for i, (a, b) in strips.items() if i not in broken for line in (a, b, (a[0], b[0]), (a[1], b[1]))]
     for a, b in (*ends, *drawn):
         page.draw_line([v * pt for v in paper(a)], [v * pt for v in paper(b)], width=0.3)
+    for c in curves:
+        page.draw_bezier(*([v * pt for v in paper(p)] for p in c), width=0.3)
     for text, at in ((name, at), *words):
         page.insert_text([v * pt for v in paper(at)], text, fontsize=8)
     pdf.save(tmp_path / "plan.pdf")
@@ -67,16 +72,139 @@ def read(tmp_path, strips, drawn=(), name="Bedroom", words=(), broken=(), said=N
                                    "storey": "Ground", "job": "none", "date": "", "plan_box_mm": [50, 50, 300, 260], "not_covered": []})
     put(run / "found.json", {"scale": SCALE, "scale_how": "", "candidates": 0, "texts": [], "new_walls": [], "strips": [
         {"id": i, "finder": "test", "finder_id": i, "face_a": [paper(p) for p in a], "face_b": [paper(p) for p in b]} for i, (a, b) in strips.items()]})
-    put(run / "trace.json", {"H": {i: "inside wall" if i in inside else "outside wall" for i in strips}, "walls": [], "piers": [], "doubts": []})
-    if gaps is not None:
+    put(run / "trace.json", {"H": {i: "inside wall" if i in inside else "outside wall" for i in strips}, "walls": [
+        {"id": f"T{n}", "side": "inside", "where": "", **{f: [round(v * 10) for p in line for v in paper(p)] for f, line in zip(("face_a", "face_b"), t, strict=True)}}
+        for n, t in enumerate(traces, 1)], "piers": [
+        {"id": f"M{n}", "box": [round(v * 10) for p in ((x0, y1), (x1, y0)) for v in paper(p)]} for n, (x0, y0, x1, y1) in enumerate(piers, 1)], "doubts": []})
+    if isinstance(gaps, dict):
         put(run / "words.json", {"G": gaps, "RG": {}})
     if said is not None:
         ids = "import json, sys; from find import page_texts; from bim.reader.job.room_names import asked; print(json.dumps([(i, t.text, t.box) for i, t in asked(page_texts(sys.argv[1]), (50, 50, 300, 260))]))"
         got = subprocess.run([sys.executable, "-c", ids, str(tmp_path / "plan.pdf")], capture_output=True, text=True, check=True, cwd=BUILD.parent, env={**os.environ, "PYTHONPATH": str(BUILD.parents[2])})
         put(run / "names.json", [{"id": i, "text": text, "box": box, "said": said[text]} for i, text, box in json.loads(got.stdout)])
-    done = subprocess.run([sys.executable, str(BUILD), str(tmp_path / "config.json"), str(run)], capture_output=True, text=True, check=False)
-    assert done.returncode == 0, done.stderr
-    return json.loads((run / "answers.json").read_text())
+    for _ in range(2 if traces or space else 1):
+        done = subprocess.run([sys.executable, str(BUILD), str(tmp_path / "config.json"), str(run)], capture_output=True, text=True, check=False)
+        assert done.returncode == 0, done.stderr
+        got = json.loads((run / "answers.json").read_text())
+        if isinstance(gaps, dict):
+            break
+        put(run / "words.json", {"RG": {x["id"]: {"is": space, "at": x["at"]} for x in json.loads((run / "gaps.json").read_text())["regions"]} if space else {}, "G": {x["id"]: {"what": gaps, "at": x["start"]} for x in got["gaps"]}})
+    return got
+
+
+def quarter(r, at=(5, 0)):
+    """A quarter of a circle from the bottom wall up to the right one, drawn as one true curve."""
+    k = 0.5522847498 * r
+    x, y = at
+    return ((x - r, y), (x - r, y + k), (x - k, y + r), (x, y + r))
+
+
+def along(r, a0, a1, thick=0.1, at=(5, 0)):
+    """A straight trace along that wall between two angles, from the right wall round."""
+    return tuple(tuple((at[0] - q * math.cos(math.radians(a)), at[1] + q * math.sin(math.radians(a))) for a in (a0, a1)) for q in (r, r + thick))
+
+
+def test_a_curved_wall_the_ai_traced_parts_two_rooms(tmp_path):
+    """W1.336: a stair behind a curved wall in the corner of a room."""
+    got = read(tmp_path, SIDES | WHOLE, words=[("Store", (4, 0.7))], curves=[quarter(2.0), quarter(2.1)], traces=[along(2.0, 3, 30), along(2.0, 30, 60), along(2.0, 60, 87)])
+    assert got["not_held"] == [] and len(got["curved"]) == 1
+    rooms = {r["names"][0]: (round(r["outline_m2"], 1), r["outline_basis"]) for r in got["rooms"].values()}
+    assert rooms == {"Store": (round(math.pi, 1), "calculated"), "Bedroom": (round(20 - math.pi * 2.1 ** 2 / 4, 1), "calculated")}
+
+
+def test_a_curved_wall_that_ends_short_of_a_wall_runs_up_to_it(tmp_path):
+    curves = [tuple((x, y + 0.05) for x, y in quarter(r)) for r in (2.0, 2.1)]
+    got = read(tmp_path, SIDES | WHOLE, words=[("Store", (4, 0.7))], curves=curves, traces=[along(2.0, 3, 30), along(2.0, 30, 60), along(2.0, 60, 87)])
+    assert sorted(len(r["names"]) for r in got["rooms"].values()) == [1, 1]
+
+
+def test_a_curved_wall_is_one_length_on_the_list_as_long_as_its_arc(tmp_path):
+    """W1.336: held in short straight pieces, it is one line of the list, within 1% of its middle line's length, and no piece is a wall of its own there."""
+    got = read(tmp_path, SIDES | WHOLE, words=[("Store", (4, 0.7))], curves=[quarter(2.0), quarter(2.1)], traces=[along(2.0, 3, 30), along(2.0, 30, 60), along(2.0, 60, 87)])
+    pieces = {i for i, w in got["walls"].items() if not w["external"]}
+    mine, = (x for x in li.lines(hold([Reading("Ground", got, joblist_house.doors(), SCALE, "made up")]), nrm.HOLES) if x.item == li.INSIDE_WALL)
+    assert len(mine.elements) == len(pieces) > 4
+    assert mine.quantity == pytest.approx(math.pi / 2 * 2.05, rel=0.01)
+
+
+def test_a_nib_cuts_no_room_and_the_one_space_is_asked_about(tmp_path):
+    """W1.336: a nib from the left wall, and nothing drawn from its end to the other side."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1))], traces=[nib])
+    room, = got["rooms"].values()
+    assert (room["names"], room["outline_basis"], round(room["outline_m2"], 1)) == (["Bedroom"], "assumed", 19.9)
+    assert len(got["joined_not_proven"]) == 1
+    asked, = (q for q in got["questions"] if "is held as one space" in q["cause"])
+    assert asked["elements"] == [room["region"]] and "(Bedroom), 19.90 m2" in asked["cause"]
+
+
+@pytest.mark.parametrize(("low", "high", "says"), [("10.0 m2", "9.5 m2", "come to 19.5 m2, which agrees"), ("10.0 m2", "7 m2", "come to 17 m2, which does not agree"), ("10.0 m2", None, "Not every name in it prints an area")])
+def test_an_open_space_with_two_names_is_one_and_is_held_against_the_sum_of_its_prints(tmp_path, low, high, says):
+    """W1.349: a nib, and 4 m of open floor. Each side fits its own print, and nothing parts them."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    prints = [(t, at) for t, at in ((low, (2, 0.42)), (high, (4, 2.82))) if t]
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1))], words=[("Kitchen", (4, 3)), *prints], traces=[nib])
+    room, = got["rooms"].values()
+    assert (sorted(room["names"]), room["outline_basis"], round(room["outline_m2"], 1)) == (["Bedroom", "Kitchen"], "assumed", 19.9)
+    asked, = (q for q in got["questions"] if "is held as one space" in q["cause"])
+    assert asked["elements"] == [room["region"]] and says in asked["cause"]
+
+
+WEDGE = ((1.5, 2.0), (4.5, 2.0)), ((1.5, 2.1), (4.5, 2.4))                   # 100 mm thick at one end, 400 at the other: no wall the BIM model takes
+
+
+@pytest.mark.parametrize("sign", ["refused", "not measured", "door"])
+def test_an_open_line_with_a_wall_seen_or_a_door_on_it_joins_nothing_and_asks(tmp_path, sign):
+    """W1.349: P-011's case. The two printed areas fit, so without a question it would be silent."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    leaf = [(2 + 0.8 * math.cos(t * math.pi / 24), 2.05 + 0.8 * math.sin(t * math.pi / 24)) for t in range(13)]
+    drawn = {"refused": WEDGE, "not measured": (), "door": [*pairwise(leaf), ((2, 2.05), (2, 2.85))]}[sign]
+    traces = [nib] if sign == "door" else [nib, WEDGE]
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *drawn], words=[("Kitchen", (4, 3)), ("10.0 m2", (2, 0.42)), ("9.5 m2", (4, 2.82))], traces=traces)
+    assert [x["rule"] for x in got["not_held"]] == {"refused": ["faces-parallel"], "not measured": ["not measured"], "door": []}[sign]
+    assert sorted(r["names"] for r in got["rooms"].values()) == [["Bedroom"], ["Kitchen"]] and got["joined_not_proven"] == []
+    asked, = (q for q in got["questions"] if "Is it open there" in q["cause"])
+    assert {r["region"] for r in got["rooms"].values()} == set(asked["elements"]) and ("a door" if sign == "door" else "T2") in asked["cause"]
+
+
+BODY = level(1.8, 2.1, 5.9, 9.4)
+SKEWED = {                                                                    # its faces lean by 2 mm, and one end of it stands in BODY
+    "run away": (((5.6, 2.102), (8.0, 2.0998)), ((5.6, 2.202), (8.0, 2.2022))),
+    "run away, and taken when tried alone": (((5.6, 2.10025), (8.0, 2.09975)), ((5.6, 2.2), (8.0, 2.2005))),      # refused later, by the wall it now crosses
+    "nothing left": (((6.5, 2.102), (8.0, 2.0985)), ((6.5, 2.0985), (8.0, 2.102)))}
+
+
+@pytest.mark.parametrize("strip", SKEWED)
+def test_a_strip_cut_at_a_side_it_runs_along_is_no_sign_far_from_where_it_was_drawn(tmp_path, strip):
+    """W1.349: P-011's landing, parted by a strip 1.6 m past it whose one face the cut had run on 500 m; and F-005's, cut to no length, which stopped the run."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    got = read(tmp_path, SIDES | WHOLE | {"H8": BODY, "H9": SKEWED[strip]}, [*nib, ((1, 2), (1, 2.1))], traces=[nib], inside=("H8", "H9"))
+    assert "H9" in [x["id"] for x in got["not_held"]]
+    assert got["open_kept_by_a_sign"] == [] and len(got["joined_not_proven"]) == 1
+
+
+def test_the_round_end_of_a_bath_is_no_door(tmp_path):
+    """W1.349: F-005's ensuite, parted by the round end of a bath. Its two halves are curves of a door's size, and one end of each lies on the open stretch."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    bath = [(3 + 0.4 * math.cos(t * math.pi / 24), 2.05 + 0.4 * math.sin(t * math.pi / 24)) for t in range(25)]
+    sides = [((x, 2.05), (x, 0.8)) for x in (2.6, 3.4)] + [((2.6, 0.8), (3.4, 0.8))]
+    got = read(tmp_path, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *pairwise(bath), *sides], traces=[nib])
+    assert got["open_kept_by_a_sign"] == [] and len(got["rooms"]) == 1
+
+
+def test_two_rooms_with_a_missed_wall_between_them_stay_two_by_its_door_and_without_one_are_asked_about(tmp_path):
+    """W1.336, W1.349: the reader took the first metre of a wall and missed the rest. Its door says that something parts them; with no door drawn the two are
+    one, which is wrong, and never silent."""
+    nib = ((0, 2), (1, 2)), ((0, 2.1), (1, 2.1))
+    missed = [((1.8, 2), (5, 2)), ((1.8, 2.1), (5, 2.1)), ((1.8, 2), (1.8, 2.1))]
+    leaf = [(1 + 0.8 * math.cos(t * math.pi / 24), 2.1 + 0.8 * math.sin(t * math.pi / 24)) for t in range(13)]
+    for n, door in enumerate(([], [*pairwise(leaf), ((1, 2.1), (1, 2.9))])):
+        (at := tmp_path / str(n)).mkdir()
+        got = read(at, SIDES | WHOLE, [*nib, ((1, 2), (1, 2.1)), *missed, *door], traces=[nib])
+        rooms = {tuple(r["names"]): r for r in got["rooms"].values()}
+        assert set(rooms) == ({(), ("Bedroom",)} if door else {("Bedroom",)}) and {r["outline_basis"] for r in rooms.values()} == {"assumed"}
+        asked, = (q for q in got["questions"] if ("Is it open there" if door else "is held as one space") in q["cause"])
+        assert set(asked["elements"]) == {r["region"] for r in rooms.values()} and len(got["joined_not_proven"]) == (not door)
 
 
 def test_a_plain_room_is_sure(tmp_path):
@@ -90,6 +218,41 @@ def test_a_sign_of_a_second_space_reaches_the_rooms_own_question(tmp_path):
     room, = got["rooms"].values()
     assert room["outline_basis"] == "assumed"
     assert [q["elements"] for q in got["questions"] if "Is there a second space in it?" in q["cause"]] == [[room["region"]]]
+
+
+def void_questions(got):
+    return [q["elements"] for q in got["questions"] if "looks like a void: is there floor there?" in q["cause"]]
+
+
+CROSSED = [((3, 2), (4.5, 3)), ((3, 3), (4.5, 2))]
+
+
+@pytest.mark.parametrize("words, drawn", [([("VOID", (3, 2.5))], ()), ((), CROSSED), ([("VOID", (3, 2.5))], CROSSED)])
+def test_a_room_with_a_void_in_it_is_never_sure_and_asks_once(tmp_path, words, drawn):
+    got = read(tmp_path, SIDES | WHOLE, drawn, words=words)
+    room, = got["rooms"].values()
+    assert (room["names"], room["outline_basis"]) == (["Bedroom"], "assumed")
+    assert void_questions(got) == [[room["region"]]]
+    assert not [q for q in got["questions"] if "which of these printed texts" in q["cause"]]         # its word is asked about once
+
+
+def test_the_word_void_outside_the_room_asks_nothing_of_it(tmp_path):
+    got = read(tmp_path, SIDES | WHOLE, words=[("VOID", (6, 2.5))])
+    room, = got["rooms"].values()
+    assert room["outline_basis"] == "calculated" and void_questions(got) == [] and got["voids"] == []
+
+
+def test_a_space_that_is_itself_a_void_is_not_asked_about_twice(tmp_path):
+    got = read(tmp_path, SIDES | WHOLE, CROSSED, name="Void", space="void")
+    assert void_questions(got) == [] and got["voids"] == []
+
+
+@pytest.mark.parametrize("word", ["cannot tell", "no room name"])
+def test_a_landing_with_no_name_round_a_void_is_asked_about_whatever_the_ai_says_of_the_word(tmp_path, word):
+    """W1.349: only a text that names the space says that it is the void itself."""
+    got = read(tmp_path, SIDES | WHOLE, name="VOID", said={"VOID": word}, space="corridor")
+    room, = got["rooms"].values()
+    assert room["outline_basis"] == "assumed" and void_questions(got) == [[room["region"]]]
 
 
 @pytest.mark.parametrize(("text", "word"), [("ZORBERY", "cannot tell"), ("Study", "no room name")])
@@ -287,6 +450,28 @@ def test_the_two_rooms_it_parts_are_both_asked_about(tmp_path):
     assert sorted(asked["elements"]) == sorted(r["region"] for r in got["rooms"].values())
 
 
+REFUSING = """import runpy, sys
+from bim.bimmodel import Basis, BimModel, Refused
+sys.path.insert(0, {here!r})
+add = BimModel.add_wall
+BimModel.add_wall = lambda m, w: Refused("made-up", "refused for this test", {{}}, (), "") if w.basis is Basis.ASSUMED else add(m, w)
+sys.argv[0] = {build!r}
+runpy.run_path({build!r}, run_name="__main__")
+"""
+
+
+def test_a_stretch_nobody_drew_is_no_sign_of_a_wall_when_the_bim_model_refuses_it(tmp_path, monkeypatch):
+    """No drawing we know makes the BIM model refuse such a stretch, so here it is made to. Nobody saw a wall there: the two spaces are one, and asked about."""
+    step = tmp_path / "refusing.py"
+    step.write_text(REFUSING.format(here=str(BUILD.parent), build=str(BUILD)))
+    monkeypatch.setitem(globals(), "BUILD", step)
+    monkeypatch.setenv("PYTHONPATH", str(Path(__file__).resolve().parents[1]))
+    _, got = read_twice(tmp_path, SIDES | WHOLE | ACROSS, "wall line through an opening")
+    assert [x["rule"] for x in got["not_held"]] == ["made-up"] and len(got["walls"]) == 5
+    (room,) = got["rooms"].values()
+    assert room["outline_m2"] == pytest.approx(20 - 4.1 * 0.1, abs=0.02)
+
+
 def test_a_labelled_gap_wider_than_an_opening_is_one_question_and_no_wall(tmp_path):
     _, got = read_twice(tmp_path, SIDES | WHOLE | {"H5": level(1.95, 2.05, 0, 1.5)}, "wall line through an opening")
     assert not [w for w in got["walls"].values() if "/on" in w["id"]]
@@ -356,3 +541,80 @@ def test_the_list_counts_a_wall_in_pieces_as_it_counts_it_whole(tmp_path, left):
     assert pieces == {k: pytest.approx(v, abs=0.001) for k, v in whole.items()}
     by = {i: v for (i, what), v in pieces.items() if what in ("60 to 120 mm thick", "Study")}
     assert (by[doubts.INSIDE_WALL], by[doubts.WALL_GROSS], by[doubts.WALL_NET], by[doubts.PERIMETER]) == tuple(pytest.approx(v, abs=0.02) for v in (5, 12, 12 - 0.9 * 2.1, 2 * (5 + 1.95) - 0.9))
+
+
+def lean(p, q, t=0.1, short=0.0):
+    """A slanted wall's two faces round its middle line p to q, cut square, `short` of q."""
+    n = math.dist(p, q)
+    u = (q[0] - p[0]) / n, (q[1] - p[1]) / n
+    q = q[0] - u[0] * short, q[1] - u[1] * short
+    return tuple(((p[0] - u[1] * s, p[1] + u[0] * s), (q[0] - u[1] * s, q[1] + u[0] * s)) for s in (t / 2, -t / 2))
+
+
+def test_three_walls_at_a_y_part_three_rooms_and_a_line_square_across_one_stops_nothing(tmp_path):
+    """W1.367: one wall from the left, two at 45 degrees on to the right wall's side; a window's end is drawn square across one, 56 mm short of that wall."""
+    left, up, down = level(1.95, 2.05, 0, 4), lean((4, 2), (5, 3)), lean((4, 2), (5, 1))
+    end = lean((4, 2), (5, 3), short=0.056)
+    got = read(tmp_path, SIDES | WHOLE, [*left, *up, *down, (end[0][1], end[1][1])], words=[("Store", (4.6, 2)), ("Study", (2, 3))], traces=[left, up, down])
+    half = 0.05 * math.sqrt(2)
+    rooms = {r["names"][0]: (r["outline_m2"], r["outline_basis"]) for r in got["rooms"].values() if r["names"]}
+    assert set(rooms) == {"Bedroom", "Study", "Store"} and {b for _, b in rooms.values()} == {"calculated"}
+    assert rooms["Store"][0] == pytest.approx((1 - half) ** 2, abs=0.01)                              # the triangle between the two slanted walls
+    for name in ("Study", "Bedroom"):
+        assert rooms[name][0] == pytest.approx(5 * 1.95 - (1 - 0.05 + half) ** 2 / 2, abs=0.01)
+
+
+def bent(at, r, d0, d1):
+    """A quarter or less of a circle, as one true curve."""
+    k = 4 / 3 * math.tan(math.radians(d1 - d0) / 4)
+    (c0, s0), (c1, s1) = ((math.cos(math.radians(d)), math.sin(math.radians(d))) for d in (d0, d1))
+    return tuple((at[0] + r * x, at[1] + r * y) for x, y in ((c0, s0), (c0 - k * s0, s0 + k * c0), (c1 + k * s1, s1 - k * c1), (c1, s1)))
+
+
+def test_a_round_stair_boxed_in_square_parts_the_rooms_on_both_sides(tmp_path):
+    """W1.383: a stair with a round end 1 m wide each way from (2, 2), its lower right corner filled solid. The upper right quarter is a curved wall, 0.2 m thick."""
+    at = (2, 2)
+    top, low = level(3, 3.2, 0, 2), level(0.65, 1, 0, 2)
+    chord = [tuple((at[0] + r * math.cos(math.radians(d)), at[1] + r * math.sin(math.radians(d))) for d in (0, 45)) for r in (1.2, 1)]
+    more = [tuple((at[0] + r * math.cos(math.radians(d)), at[1] + r * math.sin(math.radians(d))) for d in (45, 90)) for r in (1.2, 1)]
+    side = ((3.2, 1.3), (3.2, 2)), ((2.72, 1.3), (3, 2))
+    under = ((2, 0.65), (2.7, 0.65)), ((2, 1), (2.7, 1.28))
+    got = read(tmp_path, SIDES | WHOLE, [*top, *low, ((3.2, 0.65), (3.2, 2)), ((2, 0.65), (3.2, 0.65))], words=[("Store", (0.8, 2))], traces=[top, low, chord, more, side, under],
+               curves=[bent(at, 1, a, a + 90) for a in (-90, 0)] + [bent(at, 1.2, 0, 90)], piers=[(2.7, 0.65, 3.2, 1.3)], at=(4, 0.3))
+    rooms = {r["names"][0]: r for r in got["rooms"].values() if r["names"]}
+    assert set(rooms) == {"Bedroom", "Store"} and not got["not_held"]
+    assert rooms["Store"]["outline_m2"] == pytest.approx(2 * 2 + math.pi / 2, abs=0.02) and {r["outline_basis"] for r in rooms.values()} == {"assumed"}
+    boxed = [w for w in got["walls"].values() if "average thickness" in w["source"]]
+    assert boxed and {w["basis"] for w in boxed} == {"assumed"} and len({w["question"] for w in boxed}) == 2             # one question for each side of the box
+    assert sum("is it solid between the two sides" in q["cause"] for q in got["questions"]) == 2
+
+
+@pytest.mark.parametrize("lining_only", [False, True])
+def test_a_wall_with_a_hatch_and_no_line_behind_it_parts_two_rooms(tmp_path, lining_only):
+    """W1.394: a lining at 1.975 and 2 m across the room, insulation hatched above it up to 2.1 m, and no line there. The AI traces the wall, or its lining alone."""
+    hatch = [((x, 2), (x + 0.1 * w, 2.1)) for i in range(54) for w in (1, -1) if 0 <= (x := 0.05 + i * 0.09) + 0.1 * w <= 5]
+    trace = ((0, 1.975), (5, 1.975)), ((0, 2), (5, 2)) if lining_only else ((0, 2.1), (5, 2.1))
+    got = read(tmp_path, SIDES | WHOLE, [((0, 1.975), (5, 1.975)), ((0, 2), (5, 2)), *hatch], words=[("Store", (2, 3))], traces=[trace])
+    rooms = {r["names"][0]: (round(r["outline_m2"], 2), r["outline_basis"]) for r in got["rooms"].values()}
+    assert rooms == {"Bedroom": (9.88, "calculated"), "Store": (9.5, "assumed")} and not got["not_held"]        # sure where the line is drawn, not behind the hatch
+    wall, = (w for w in got["walls"].values() if w["id"] == "T1")
+    assert wall["basis"] == "assumed" and wall["thickness_m"] == pytest.approx(0.125, abs=0.002)
+    assert sum("edge of its hatch" in q["cause"] for q in got["questions"]) == 1
+
+
+def test_two_ends_open_at_one_refused_wall_are_one_question_that_names_it(tmp_path):
+    """W1.395: a wall across the room, held on both sides; its middle metre is drawn with one line only, so code refuses it. The AI calls both ends closed."""
+    a, b = [(((x0, y), (x1, y))) for x0, x1 in ((0, 2), (3, 5)) for y in (2, 2.1)][:2], [((3, y), (5, y)) for y in (2, 2.1)]
+    drawn = [*a, *b, ((2, 2), (2, 2.1)), ((3, 2), (3, 2.1)), ((2, 2), (3, 2))]
+    got = read(tmp_path, SIDES | WHOLE, drawn, traces=[a, b, (((2.05, 2), (2.95, 2)), ((2.05, 2.1), (2.95, 2.1)))], gaps="already closed")
+    assert [n["id"] for n in got["not_held"]] == ["T3"] and set(got["open_at_a_refused_wall"].values()) == {"T3"}
+    asked = [q["cause"] for q in got["questions"] if "stands open" in q["cause"]]
+    assert len(asked) == 1 and asked[0].startswith("T3, a wall that was read and is not held (no drawn line along a face)")
+    assert {r["outline_basis"] for r in got["rooms"].values()} == {"assumed"}
+
+
+def test_a_refused_strip_that_lies_in_a_held_wall_is_not_what_stands_at_an_open_end(tmp_path):
+    """W1.395: one wall found twice, 40 mm apart; the second is refused. The open end is asked about by its gap, not by its double."""
+    got = read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0, 3), "H6": level(2.04, 2.14, 0, 3)}, inside=("H5", "H6"), gaps="already closed", space="room")
+    assert [n["id"] for n in got["not_held"]] == ["H6"] and got["open_at_a_refused_wall"] == {}
+    assert any("What stands there?" in q["cause"] for q in got["questions"])

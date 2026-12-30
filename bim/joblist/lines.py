@@ -33,6 +33,7 @@ from bim.joblist.doubts import (
     Doubt,
 )
 from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
+from bim.joblist.stairs import DRAWN
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
@@ -212,8 +213,9 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             v = replace(v, number=v.number + sum(stays.values())) if stays else v
             if v.number < SCRAP_M2:
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
+            why = {i: "the roof light in it" if i in lights else "the stair drawn in it" if item == FLOOR and m.holes[i].source.how == DRAWN else where for i in holes}
             how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
-                (f", {what}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {what}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items() for what in ["the roof light in it" if i in lights else where])
+                (f", {why[i]}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {why[i]}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items())
             how += f"; {rule.words}" if rule and holes else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:

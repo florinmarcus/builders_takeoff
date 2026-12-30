@@ -11,7 +11,13 @@ from bim.bimmodel.regions import (
     empty_regions,
     free_ends,
 )
-from bim.reader.job.left_open import left_open
+from bim.reader.job.left_open import (
+    end_at,
+    in_a_corner,
+    left_open,
+    refused_at,
+    thicker,
+)
 from bim.reader.job.open_lines import fits
 
 
@@ -85,3 +91,44 @@ def test_an_end_with_no_wall_ahead_in_a_pier_is_closed():
 @pytest.mark.parametrize("area, printed, said", [(9.5, None, False), (9.5, 10.0, True), (9.49, 10.0, False), (9.5, 4.7, False)])
 def test_only_a_printed_area_that_fits_within_5_percent_keeps_the_room_sure(area, printed, said):
     assert fits(area, printed) is said
+
+
+# W1.395: what is asked at such an end. A wall 0.3 m thick runs along the bottom to (4, 0); its end stands at (4, 0.15).
+LOW = ((0, 0), (4, 0)), ((0, 0.3), (4, 0.3))
+
+
+def wall(x0, y0, x1, y1):
+    """Upright, its two faces from y0 to y1."""
+    return ((x0, y0), (x0, y1)), ((x1, y0), (x1, y1))
+
+
+@pytest.mark.parametrize("seen, name, why", [
+    ({"T1": wall(3.8, 0.3, 4, 3)}, "T1", "it stands on the wall's end, turning up"),
+    ({"T1": wall(3.8, 0.35, 4, 3)}, "T1", "just short of it"),
+    ({"T1": (((4.02, 0), (7, 0)), ((7, 0.3), (4.02, 0.3)))}, "T1", "ahead of it, its second face drawn the other way"),
+    ({"T1": wall(3.8, 0.3, 4, 3), "T2": wall(4.05, 0, 4.2, 3)}, "T1", "two: the nearer one"),
+    ({"T1": wall(2, 0.3, 2.2, 3)}, None, "it meets the wall, but far from this end"),
+    ({"T1": wall(4.2, 0, 4.4, 3)}, None, "too far off"),
+    ({}, None, "nothing was refused"),
+])
+def test_the_refused_wall_that_touches_the_open_end_is_named(seen, name, why):
+    assert refused_at(LOW, 1, seen, 0.08) == name, why
+
+
+def test_a_mitred_end_is_a_corner_only_where_the_other_wall_is_held():
+    low = ((0, 0), (4, 0)), ((0, 0.3), (3.7, 0.3))
+    side = [(4, 0), (4, 3), (3.7, 3), (3.7, 0.3)]
+    i, at, across = end_at((4, 0.15), {"W1": low}, 0.08)
+    assert (i, at) == ("W1", 1)
+    assert in_a_corner(across, [side]) and not in_a_corner(across, [])
+    assert not in_a_corner(across, [[(4, 0), (4, 3), (3.9, 3), (3.9, 0.1)]])           # it covers a part of the end only
+
+
+def test_no_end_is_taken_for_one_far_from_the_place():
+    assert end_at((5, 0.15), {"W1": LOW}, 0.08) is None and end_at((4.2, 0.15), {"W1": LOW}, 0.08)[:2] == ("W1", 1)
+
+
+@pytest.mark.parametrize("low, high, said", [(0.0, 0.3, False), (0.04, 0.34, False), (-0.1, 0.35, True), (0.0, 0.32, False)])
+def test_a_refused_wall_round_a_held_core_is_no_double(low, high, said):
+    assert thicker((((0, low), (4, low)), ((0, high), (4, high))), [LOW]) is said
+    assert not thicker((((0, low + 2), (4, low + 2)), ((0, high + 2), (4, high + 2))), [LOW])                 # it lies in no held wall

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -34,11 +34,16 @@ class DoorSheet:
     pixels: np.ndarray                    # grey, PX_MM to the mm
     areas: frozenset[Line] = frozenset()  # of `drawn`, the sides of a shape filled in the colour of its own edge: an area painted, no line a person sees. A line
     #                                         drawn on the very same points goes with it: known, and measured before it is changed (P433)
+    dashed: frozenset[Line] = frozenset()  # of `drawn`, the lines of a path that the file says is drawn in dashes; one drawn as loose dashes is not known here
 
     def lines(self, scale: float, areas: bool = True) -> list[Line]:
         """The drawn lines in metres at 1:`scale`, y up; with the sides of areas painted, or without."""
         k = scale / 1000
         return [((a[0] * k, -a[1] * k), (b[0] * k, -b[1] * k)) for a, b in self.drawn if areas or (a, b) not in self.areas]
+
+    def solid(self, scale: float) -> list[Line]:
+        """The lines without areas, in metres, y up, and without those of a path drawn in dashes."""
+        return replace(self, drawn=tuple(s for s in self.drawn if s not in self.dashed)).lines(scale, areas=False)
 
     def ink(self, scale: float) -> Ink:
         """Whether anything dark is seen at a place (metres, y up), or as near to it as a face may be off."""
@@ -86,6 +91,7 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
     drawn: list[Line] = []
     rules: list[Line] = []
     areas: list[Line] = []
+    dashed: list[Line] = []
     for path in pg.get_drawings():
         before = len(drawn)
         for item in path["items"]:
@@ -101,6 +107,8 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
                 sides = list(zip(ps, ps[1:] + ps[:1], strict=True))
                 drawn += sides
                 rules += _middle(ps) or sides
+        if path.get("dashes") not in (None, "", "[] 0"):
+            dashed += drawn[before:]
         fill = path.get("fill")
         if fill is not None and path.get("color") in (None, fill):
             areas += [s for shape in _shapes(drawn[before:]) if min(fill) > PALE or _thick(shape) > THIN_MM for s in shape]
@@ -110,7 +118,7 @@ def read_door_sheet(pdf: Path, page: int = 0) -> DoorSheet:
         words.append((w[4], (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))))
     pm = pg.get_pixmap(matrix=pymupdf.Matrix(PX_MM * MM, PX_MM * MM), colorspace=pymupdf.csGRAY, alpha=False)
     pixels = np.frombuffer(pm.samples, np.uint8).reshape(pm.height, pm.stride)[:, :pm.width]
-    return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels, frozenset(areas))
+    return DoorSheet(tuple(s for s in drawn if _long(s)), tuple(s for s in rules if _long(s)), tuple(words), pixels, frozenset(areas), frozenset(dashed))
 
 
 def read_door_sheets(pdf: Path) -> list[DoorSheet]:
