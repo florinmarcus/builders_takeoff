@@ -14,6 +14,7 @@ import sys
 from collections import Counter
 from copy import deepcopy
 from dataclasses import replace
+from functools import cached_property
 from pathlib import Path
 
 import pymupdf
@@ -21,6 +22,7 @@ import pymupdf
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "proto" / "w1228"), str(ROOT / "proto" / "w1232")]
 from find import page_texts, tiles
+from kept import Kept
 from measure import displayed
 
 from bim.bimmodel import (
@@ -86,12 +88,17 @@ class Lines:
     """The page's own drawn lines, paper mm on the sheet as displayed."""
 
     def __init__(self, plan: Path):
-        page = pymupdf.open(plan)[0]
-        show, vec = displayed(page), read_vectors(plan, 0)
-        self.all = [(show(s.a), show(s.b)) for s in vec.segments] + [
+        self.plan = plan
+
+    @cached_property
+    def all(self) -> list:
+        """Read when they are first asked for: a run whose pieces are all kept never needs them (W1.387)."""
+        page = pymupdf.open(self.plan)[0]
+        show, vec = displayed(page), read_vectors(self.plan, 0)
+        every = [(show(s.a), show(s.b)) for s in vec.segments] + [
             (show(p), show(q)) for o in vec.outlines for p, q in zip(o.corners, o.corners[1:] + o.corners[:1],
                                                                       strict=True)]
-        self.all = [s for s in self.all if math.dist(*s) > 0.05]
+        return [s for s in every if math.dist(*s) > 0.05]
 
     def along(self, face, reach, share):
         """The drawn line that runs along the face, nearest first: offset (left of the face is above 0) and line."""
@@ -200,9 +207,10 @@ def main(config: Path, run: Path) -> None:
     found, trace = [json.loads((run / f"{n}.json").read_text()) for n in ("found", "trace")]
     words = json.loads((run / "words.json").read_text()) if (run / "words.json").exists() else {"G": {}, "RG": {}}
     k, src, st = found["scale"] / 1000, cfg["plan_number"], cfg["storey"]
-    lines = Lines(Path(cfg["plan"]))
+    plan, scale = Path(cfg["plan"]), found["scale"]
+    lines, kept = Lines(plan), Kept(config.resolve().parent / "kept", plan)
     # W1.354: how far off a length measured on this drawing may be; the walls handed on (`new_walls`) were measured on another sheet, so they carry none
-    step = grid_step(read_level_sheet(Path(cfg["plan"]), 0, tuple(cfg["plan_box_mm"]), found["scale"], src).segments)
+    step = kept("grid", lambda: grid_step(read_level_sheet(plan, 0, tuple(cfg["plan_box_mm"]), scale, src).segments), cfg["plan_box_mm"], scale, src)
     step = step and step * k
     model = BimModel()
 
@@ -249,7 +257,7 @@ def main(config: Path, run: Path) -> None:
     for s in found["strips"]:
         if trace["H"].get(s["id"]) in ("outside wall", "inside wall"):
             a, b = [tuple(map(tuple, s[f])) for f in ("face_a", "face_b")]
-            a, b = moved_out(a, b, lines.all, found["scale"]), moved_out(b, a, lines.all, found["scale"])
+            a, b = kept("strip", lambda a=a, b=b: (moved_out(a, b, lines.all, scale), moved_out(b, a, lines.all, scale)), a, b, scale)
             strips.append((s, a, b, trace["H"][s["id"]] == "outside wall"))
     strips.sort(key=lambda s: -math.dist(*s[1]))
     # pieces and traces that are one wall become one set before any of them is offered (W1.237); a strip whose own shape
@@ -275,10 +283,11 @@ def main(config: Path, run: Path) -> None:
                          f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
         tried(trial, strip.face_a, strip.face_b, outside)
         (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted else alone).append(strip)
-    sheet, bent = read_door_sheet(Path(cfg["plan"])), []
+    sheet, bent = kept("sheet", lambda: read_door_sheet(plan)), []
     for t in trace["walls"]:
         now = settle(pieces, traces)
-        measured, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)], found["scale"])
+        beside = [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)]
+        measured, note = kept("trace", lambda t=t, beside=beside: traced(t, lines, beside, scale), t["face_a"], t["face_b"], beside, scale)
         if measured is None:
             bent.append((t, note))
             continue
@@ -288,7 +297,8 @@ def main(config: Path, run: Path) -> None:
             strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
             (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside").accepted else alone).append(strip)
     # W1.336: what no straight line gives may be a curved wall: two arcs round one centre, held as short straight walls
-    arcs = curved({t["id"]: rough(t) for t, _ in bent}, sheet.drawn, found["scale"])
+    rough_of = {t["id"]: rough(t) for t, _ in bent}
+    arcs = kept("curved", lambda: curved(rough_of, sheet.drawn, scale), rough_of, scale)
     outside_of = {t["id"]: t["side"] == "outside" for t, _ in bent}
     solid = [list(map(down, body_of(w))) for w in (*pieces, *traces)]
     for c in arcs:
@@ -368,7 +378,7 @@ def main(config: Path, run: Path) -> None:
 
     walls = model.walls
     bodies = [list(map(down, body_of(w))) for w in walls.values()]
-    piers = [Pier(p["id"], tuple(map(up, boxed([v / 10 for v in p["box"]], lines, bodies)))) for p in trace["piers"]] + [
+    piers = [Pier(p["id"], tuple(map(up, kept("pier", lambda p=p: boxed([v / 10 for v in p["box"]], lines, bodies), p["box"], bodies)))) for p in trace["piers"]] + [
         Pier(f"{p.wall}/more{n}", p.corners) for n, p in enumerate(cut.piers, 1)]
     for i, x in {gap_at[x.wall, x.end]: x for x in ends.left if x.through}.items():
         ask(f"{i}, a wall line through an opening, {x.gap:.2f} m: the wall is not run on there ({x.why}). What stands there?", i)
@@ -417,7 +427,7 @@ def main(config: Path, run: Path) -> None:
     # W1.244, W1.336: a line of ours cuts no room the sheet says is whole, and none where nothing stands there
     # W1.349: but it stays, and is asked about, where a wall was seen that is not held, or a door is drawn
     drawn = sheet.lines(found["scale"])
-    leaves = swings(drawn)
+    leaves = kept("swings", lambda: swings(drawn), scale)
     as_read = {s.id: (s.face_a, s.face_b) for s in settled} | as_found        # before any end was moved
     was_seen = {**{i: as_read.get(i, (w.face_a, w.face_b)) for i, w in refused if w.basis is not Basis.ASSUMED}, **{
         t["id"]: tuple(tuple(map(up, f)) for f in rough(t)) for t, _ in bent if not any(t["id"] in c.traces for c in arcs)}}

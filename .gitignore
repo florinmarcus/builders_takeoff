@@ -16,6 +16,9 @@ index.json
 build/
 dist/
 
+# What build.py keeps of a drawing between its runs (W1.387)
+kept/
+
 # Dropbox map registries hold firm file names (ADR 0015)
 *.sqlite
 .live-assets/
