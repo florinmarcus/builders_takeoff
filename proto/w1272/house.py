@@ -6,7 +6,8 @@ ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "da
 a choice may be "unknown". Never who. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
 HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json, openings.json], [..]],
-"by_eye": [what a look at other sheets adds], "sheet", "page"}], "asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
+"by_eye": [what a look at other sheets adds], "sheet", "page"}], "heights": "heights.json, as the heights step writes it (`proto/w1332/`)",
+"asks": [the questions to the estimator], "seen": [doubts from a look at the marked plans],
 "notes": [what a person must know of this one house, printed on the first sheet]}.
 "sheet" and "page" stand on a storey when it has its own (W1.294); a storey with none has the house's. A house needs none of its own when every storey has one.
 """
@@ -30,6 +31,7 @@ from bim.joblist import by_eye as eye
 from bim.joblist import held, needs, nrm
 from bim.joblist import lines as li
 from bim.joblist import places as pl
+from bim.joblist import printed
 from bim.joblist import questions as qs
 from bim.joblist.compare import changed, only_second, pair_rooms
 from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt
@@ -56,13 +58,25 @@ def plan_page(house: dict, s: dict) -> pymupdf.Page:
 def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
     """The start of the chain: settings in the shape of `proto/w1232` (plan, box, scale, readings a storey) to readings. A front door that finds
     the sheets, boxes, storeys and scale itself (W1.274) can feed it."""
-    out = []
+    out, found = [], heights(house) if seen else {}
     for s in house["storeys"]:
         answers, doors = (json.loads(Path(f).read_text()) for f in s["readings"][n][:2])
-        found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
-        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text()) if found else None,
-                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
+        look = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
+        out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(look).read_text()) if look else None,
+                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else (), printed=found.get(s["name"], printed.Storey())))
     return out
+
+
+def heights(house: dict) -> dict[str, printed.Storey]:
+    """What the heights step found, by the house's own storeys (W1.376). Its file, or the settings kept beside it, must name this house."""
+    if "heights" not in house:
+        return {}
+    path = Path(house["heights"])
+    file, beside = json.loads(path.read_text()), path.with_name("config.json")
+    job = file.get("job") or (json.loads(beside.read_text()).get("job") if beside.exists() else None)
+    if job != house["job"]:
+        raise SystemExit(f"Stopped, no list made. HOUSE.json is {house['job']}, and its heights are of {job or 'a house nobody named'}: {path}")
+    return printed.storeys(file, [s["name"] for s in house["storeys"]])
 
 
 def _ref(x):
@@ -73,7 +87,7 @@ def _eye(x: dict):
     """One thing read by eye: {"kind", its sizes, "sheet", "page", "how"}."""
     source = Source(x["sheet"], x["page"], f"read by eye: {x['how']}")
     # "basis": the heights step's own word, on what the AI picked by id and code read (ADR 0208); none: somebody read it by eye
-    known = (Source(x["sheet"], x["page"], f"read by our heights step: {x['how']}"), Basis(x["basis"])) if x.get("basis") in ("dimensioned", "calculated") else (source,)
+    known = (Source(x["sheet"], x["page"], f"{eye.CODE}: {x['how']}"), Basis(x["basis"])) if x.get("basis") in ("dimensioned", "calculated") else (source,)
     if x["kind"] == "level":
         return eye.Level(x["number"], *known)
     if x["kind"] == "floor to floor":
@@ -83,7 +97,7 @@ def _eye(x: dict):
     if x["kind"] == "height" and x["of"] == "outside walls":  # from the storey's floor line to the eaves or the coping
         return eye.Top(x["number"], *known)
     if x["kind"] == "height":                                 # "of": "ceiling" (of "rooms", or of the whole storey) or "walls"; "how": the printed words
-        return eye.Height(x["number"], source, tuple(map(_ref, x.get("rooms", ()))), {"ceiling": False, "walls": True}[x["of"]], tuple(map(_ref, x.get("printed", ()))))
+        return eye.Height(x["number"], source, tuple(map(_ref, x.get("rooms", ()))), {"ceiling": False, "walls": True}[x["of"]], printed=tuple(map(_ref, x.get("printed", ()))))
     if x["kind"] == "hole":
         return eye.Hole(_ref(x["room"]), tuple(x["sides"]), source, tuple(x["corner"]) if "corner" in x else None, tuple(map(_ref, x["below"])))
     return eye.Bay(_ref(x["room"]), tuple(x["at"]), x["opening"], x["front"], x["out"], source)
@@ -233,7 +247,7 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
     asks, both, (lines, rows, extra) = now.asks, now.both, (now.lines, now.rows, now.extra)
     a = both[0].model
     changes = []
-    for name, was, after in (("read by eye from the other sheets", an.work(pair(house, False), open_asks, looked), first), ("your answers", first, now)):
+    for name, was, after in (("read by eye from the other sheets" if "heights" not in house else "the other sheets, by eye or by the heights step", an.work(pair(house, False), open_asks, looked), first), ("your answers", first, now)):
         for x, y in changed(was.lines, after.lines, pair_rooms(was.both[0].model, after.both[0].model)) if was is not after else ():
             z = y or x
             changes.append({"by": name, "storey": z.storey, "item": z.item, "what": z.what, "before": said(x), "after": said(y), "number": None if not x or not y else [x.quantity, y.quantity]})
@@ -346,7 +360,7 @@ def _stop(x: an.Stop) -> dict:
 
 def _sheets(sources) -> list[str]:
     """The sheets a line rests on; one read by eye says so, and what was read."""
-    return sorted({f"{s.drawing}, page {s.page}" + (f" ({s.how})" if s.how.startswith("read by eye") else "") for s in sources})
+    return sorted({f"{s.drawing}, page {s.page}" + (f" ({s.how})" if s.how.startswith((eye.EYE, eye.CODE)) else "") for s in sources})
 
 
 def _pier(p):

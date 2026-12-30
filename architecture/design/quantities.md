@@ -50,7 +50,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a printed height, and a drop or slope seen (W1.366) | both blind looks of the heights step give one printed height for a room that the look at the rooms calls not flat | that room's ceiling and walls, and the inside walls beside it that go by it |
 | two ceiling heights, or a slope, beside a wall (W1.399) | the wall goes up to the highest flat ceiling beside it: at least that high | both areas of those walls |
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
-| a height nobody gave, a ceiling known to slope, a stair | | the total of the room walls: more may be there |
+| a height nobody gave, a ceiling known to slope, a stair; a printed height that [finds no storey or room by name](#from-the-heights-step), or that only a part of an open space has | | the total of the room walls: more may be there |
+| a height by hand and another from the heights step | the one by hand is used; for the height from floor to floor, the step's | nothing: both are said on the line |
 | a wall not sure | an open end; outside walls that do not meet | that wall's length; skirting along it |
 | a floor that [may stand inside the roof](#roof-space) (W1.400) | a ceiling on it slopes, or it is smaller than the floor below both ways | the lengths and the area of that floor's outside walls: too much, if the roof space is behind some. Named on its outside doors: one may lead to the loft |
 | a wall taken to [run on through an opening](bim-reader-job.md#on-through-an-opening) (W1.356) | the reading saved it as assumed; it is held so, with the reading's own question | that wall's length and areas, and all that stands along it |
@@ -224,7 +225,7 @@ flowchart TD
 
 A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
 On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
-that yet; it is written with the source. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
+that yet; it is written with the source. A step of the reader finds them too, off the numbers the sheets print, and [code puts them on the list](#from-the-heights-step) (W1.376).
 
 ```mermaid
 flowchart TD
@@ -263,7 +264,7 @@ flowchart TD
 - **A wall is at least as high as the tallest door printed in it** (W1.380, [ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Where that is over the ceiling the wall would take, on both sides or on one, the wall
   goes up to the door's head, assumed, and one question a storey names the tallest such door of each wall, with both heights. The door keeps its size. The rooms' linings stay at their own ceiling. Printed is the hole's height, or else the leaf's, also of a door with a question
   on it. A hole's height we worked out (leaf and 50 mm) is no print: where only that is over the ceiling, the wall stays and the door is asked about. The wall waits only where the door is higher than the storey: from floor to floor where a sheet
-  prints both levels, else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
+  prints that height or both levels, by hand or [in the heights step's file](#from-the-heights-step), else over 6.0 m, the most that any storey is. A wall whose own height is read on a sheet is not moved by a door.
 - **While a wall waits, no answer settles the storey's question**: it is written down, and the lines stay a question.
 - A height is shown to the millimetre, as printed.
 - **Known size**: width and height both read. The rest is left in, and the line says how many. A door taller than its wall, where the wall does not go up to it, is counted, asked about, and
@@ -276,8 +277,8 @@ flowchart TD
 - A room's side along a wall lower than the ceiling goes to the top of that wall. Both sides of an inside wall are in the rooms' areas; its own lines are one side.
 - A height under 1.8 or over 6.0 m is not used, and said. Two heights for one thing stop the run.
 - **Known limits**: where [the openings' step](#windows) was not run, a room's outside walls still hold their windows (the line says so); the walls beside a hole in the ceiling, and those of a cupboard under a stair, go to the ceiling (P344);
-  a room found and not held says nothing, so the wall beside it goes by its other side; **the wall rule knows a slope only where it reaches the list** (there: up to the highest flat ceiling, "at least this high", or it waits beside slopes only): the heights step hands its slopes on for one house only
-  ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)), so on any other the wall under a sloping room takes the other side's flat height, assumed and asked, 65 m on the 17 known readings (P683).
+  a room found and not held says nothing, so the wall beside it goes by its other side; **the wall rule knows a slope only where it reaches the list** (there: up to the highest flat ceiling, "at least this high", or it waits beside slopes only):
+  with [the heights step's file](#from-the-heights-step) it does; a room no look called sloping leaves its wall to the other side's flat height, assumed and asked.
 
 <a id="outside-wall-area"></a>
 
@@ -310,9 +311,9 @@ flowchart TD
 |---|---|---|---|
 | the room's ceiling | the heights step or by eye: `RoomIn.height` | the room's own walls, the inside walls beside it, the fit of doors and windows; outside only as "at least" (last rows) | the outside wall as its height: a garage of 3.2 or 5.0 m in a storey of 2.8 m keeps its 3.2 or 5.0 m inside |
 | the wall's height in the BIM model, `WallIn.height` | inside walls only; an outside wall has none, as before | the inside walls' areas, `lines.room_walls`, the validator's fit of an opening | the outside area: a 3.0 m door in the higher stretch keeps its size |
-| floor line to floor line, `by_eye.Rise` | printed | the outside walls with a storey over them | the top storey's walls; the rooms |
-| two floor levels, `by_eye.Level` | printed on one sheet and page; of two sheets they are never subtracted | the same; and, as before, the validator's storeys and the tallest a door may be | the rooms |
-| eaves or coping, `by_eye.Top` | printed | the outside walls, or stretches, with no storey over them | the walls a storey stands over; the rooms |
+| floor line to floor line, `by_eye.Rise` | [the heights step's file](#from-the-heights-step) | the outside walls with a storey over them | the top storey's walls; the rooms |
+| two floor levels, `by_eye.Level` | the same file, on one sheet and page; of two sheets they are never subtracted | the same; and, as before, the validator's storeys and the tallest a door may be | the rooms |
+| eaves or coping, `by_eye.Top` | printed; no step reads one yet (P350) | the outside walls, or stretches, with no storey over them | the walls a storey stands over; the rooms |
 | any of the last three, read by eye | by eye | nobody here, until Florin says yes: the question says one is there | the outside area |
 | under 2.0 or over 6.0 m from floor to floor | | nobody; said | the outside area |
 | none of them known | | the outside walls, to the highest flat ceiling beside them, as "at least"; with no such room beside a wall, the highest of the storey | |
@@ -322,6 +323,8 @@ flowchart TD
 - **Length.** The ring closes: each wall on its [outer face](bim-model.md#the-outer-face-w1331), corner to corner. It does not: each wall along its middle, added up. The line gives the metres at each height.
 - **Which stretch.** `places.bare` walks each face of the wall and looks for a wall or a room of the storey above, up to 0.3 m to either side. A stretch without one that is shorter than the wall is thick is only a corner, and goes with the rest.
 - **Not in it, and said:** a gable above that height; a wall that waits, in metres. Not in it: the strip below the lowest floor (P350), a projection (P463), and the area less the openings (W1.441).
+- **One floor level a storey** is all we hold: a part with its floor or its roof at another level is not told apart (P1211). No printed level is held against the drawing yet (P1212).
+- **The line is never clear**: no fresh house has tried the levels.
 - **No height at all**: no line, no new question; "not measured" names the storey.
 - **Where:** `held._outside_heights`, `lines.outside_area`, `quantities.outside_area`.
 
@@ -332,9 +335,39 @@ flowchart TD
 What a look at another sheet finds goes in through the validator as `Basis.BY_EYE`, with the sheet, page and what
 was seen. It is a known exception to principle 3. **Storey and room heights: allowed by Florin on any house** ([ADR 0131](../../decisions/0131-heights-read-by-eye-on-any-house.md)). **The rest (holes, bays, ceilings,
 levels): a trial for the F-007 list only, not approved** ([ADR 0121](../../decisions/0121-a-first-whole-list-on-a-known-house-before-heights.md), point 4).
+What [the heights step](#from-the-heights-step) finds is not read by eye: its heights, levels and sloping ceilings go on any house's list, the ceilings by the manager's decision ([ADR 0173](../../decisions/0173-the-heights-step-feeds-the-list-by-code.md)).
 
 `Level`: a storey's floor level. `Rise`: from floor line to floor line. `Top`: the eaves or the coping above the floor line. These three carry their basis, and [the outside walls](#two-heights) take only those that code read. `Ceiling`: named rooms are flat, or not. `Height`: [floor to ceiling, or the inside walls' own](#wall-areas). `Bay`: the straight wall across a bay becomes five, and the room runs into
 it. `Hole`: [a hole in the floor](bim-model-inside.md#a-hole-in-a-floor), its two printed sizes laid from a corner of the room; if it reaches past the walls round that room it is refused, and a question.
+
+<a id="from-the-heights-step"></a>
+
+## From the heights step (W1.376, on the list with W1.440)
+
+`"heights"` in HOUSE.json names the file [the heights step](heights.md#5-handed-on) wrote. Nobody copies a number. Why: [ADR 0173](../../decisions/0173-the-heights-step-feeds-the-list-by-code.md).
+
+```mermaid
+flowchart TD
+    f["heights.json"] --> h{"this house's?"}
+    h -- no --> stop["the run stops"]
+    h -- yes --> s{"a storey of ours<br/>by name?"}
+    s -- no --> q["a question; used nowhere"]
+    s -- yes --> r{"one room of ours<br/>by name?"}
+    r -- "none, or two" --> q
+    r -- one --> n{"every name printed in<br/>that room has this height?"}
+    n -- no --> p["a question: is it one<br/>height all over?"]
+    n -- yes --> e{"given by hand too?"}
+    e -- yes --> w["the one by hand;<br/>both are said"]
+    e -- no --> v["through the validator, with<br/>its sheet, page and basis"]
+```
+
+- **Names**: a storey's may differ in case and spaces; a room's is as printed. Two rooms of one name go by a place in each, and the room there must have that name.
+- **The rest of the storey's height** goes to every room the step gave none of its own. While one of the step's rooms is not found, or two have its name, it goes neither to a room with no name nor to those two.
+- **By hand wins**, room by room: a height by hand for the storey wins over every one of the step's there. The same for a ceiling. **Not for a height from floor line to floor line**: the outside walls go by the step's, and where one read by eye says another, both are said ([two heights](#two-heights)). A number by hand that can be none (24 m) wins over nothing.
+- **Who read it** is said: "read by eye", "read by code", or both on one line. The model holds the step's basis, `dimensioned` or `calculated`. The state of the line stays "read by eye", never clear: no fresh house has tried the step.
+- **A sloping ceiling** is the word of two looks, and they name no sheet (P751): the line says so.
+- What the step only assumes, and its own questions, do not come in (P750). A room without a height waits, as before.
+- **Where:** `bim/joblist/printed.py`; `held._storey`, `held._rise`.
 
 <a id="questions-put-to-the-estimator"></a>
 
@@ -389,7 +422,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 ## Tests
 
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_outside.py`: the area of the outside walls. `tests/test_joblist_printed.py`: the heights step's file, from its own writer to the lines. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 
@@ -398,6 +431,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | `bim/joblist/held.py`, `doubts.py`, `places.py`, `lines.py`, `compare.py`, `needs.py` | as above |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
+| `bim/joblist/printed.py` | [the heights step's file](#from-the-heights-step), by storey and room name |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |
 | `proto/w1294/match.py` | scratch: which calibrated line each line stands beside, asked of a fresh session and frozen before the two are compared (W1.294) |

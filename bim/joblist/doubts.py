@@ -45,6 +45,11 @@ KINDS = {
     "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),
     "screen": K("A glass screen stands between two spaces. It is in no wall length and not measured. What is it made of?", named_on=(INSIDE_WALL, OUTSIDE_WALL), who=ESTIMATOR),
     "no_effect": K(who=US),
+    # what the heights step found
+    "height_lost": K(adds=(ROOM_WALLS,), named_on=(FLOOR,)),
+    "height_parts": K(adds=(ROOM_WALLS,), named_on=(FLOOR,)),
+    "two_heights": K(named_on=(CEILING, ROOM_WALLS), who=US),
+    "two_levels": K(named_on=(OUTSIDE_AREA,), who=US),
     # the rooms
     "scrap": K("Is this a boxing or a gap in the drawn lines? It is a leftover space under 0.25 m2, and is not in the list as a room.", adds=(FLOOR, CEILING)),
     "side": K("One side of this room is a line our code drew. What stands there?", ROOM),

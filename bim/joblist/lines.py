@@ -20,6 +20,7 @@ from bim.bimmodel import (
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.joblist import asks as ak
+from bim.joblist import by_eye as eye
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
@@ -221,8 +222,8 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
                 how += f"; {r.ceiling}: " + {Basis.BY_EYE: "read by eye from a section", Basis.SAID: "said by the estimator"}.get(told.basis, "for now, until you answer") if told else "; taken as flat"
             line(item, v, "m2", (r.id, *holes), (*(of[i].source for i in holes), *([told.source] if told and item == CEILING else [])), how)
         if walls := room_walls(h, r.id):
-            line(ROOM_WALLS, Value(walls.gross - walls.off, r.height.basis, r.height.question), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
-                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, read by eye{', though a drop or a slope is seen' if r.height.basis is Basis.ASSUMED else ''}, {_less(walls)}"
+            line(ROOM_WALLS, Value(walls.gross - walls.off, Basis.ASSUMED if r.height.basis is Basis.ASSUMED else Basis.BY_EYE, r.height.question), "m2", (r.id, *_along(r), *walls.doors), (*h.high[r.id], *(m.openings[i].source for i in walls.doors)),
+                 f"round the room along its walls, {r.height.number:.3f} m from floor to ceiling, {eye.by_whom(h.high[r.id])}{', though a drop or a slope is seen' if r.height.basis is Basis.ASSUMED else ''}, {_less(walls)}"
                  + _names(h, walls) + _one_look(h, walls.doors) + ("; windows are not read, so none is taken off" if st not in h.looked and any(m.walls[i].external for i in _along(r)) else ""))
         none = no_skirting(h, r.id)
         v, doors = skirting(h, r.id)
@@ -383,7 +384,7 @@ def _walls(h: Held, st: str) -> list[Line]:
             if high := [w for w in band if w.height.number is not None]:
                 area, late = inside_walls(m, ids := [w.id for w in high]), [w.length for w in band if w not in high]
                 how = (f"each wall along its middle x {' or '.join(f'{x:.3f}' for x in sorted({w.height.number for w in high}))} m high"
-                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}{', or from the highest one beside it: at least this high, as such a wall often goes on above' if least & set(ids) else ''}{', or up to the head of a taller door' if lifted & set(ids) else ''}, read by eye; one side; "
+                       f"{', taken from the ceiling' if high[0].height.basis is Basis.ASSUMED else ''}{', or from the highest one beside it: at least this high, as such a wall often goes on above' if least & set(ids) else ''}{', or up to the head of a taller door' if lifted & set(ids) else ''}, {eye.by_whom(s for i in ids for s in h.high[i])}; one side; "
                        + (f"{sum(late):.3f} m of this group waits for a height, not in it; " if late else ""))
                 for item, number, said, doors in ((WALL_GROSS, area.gross, "openings not taken off", ()), (WALL_NET, area.gross - area.off, _less(area), area.doors)):
                     out.append(Line(st, item, out[-1].what, number, "m2", Basis.BY_EYE, (*ids, *doors), _once((*(w.source for w in high), *(s for i in ids for s in h.high[i]), *(m.openings[i].source for i in doors))), how + said))
@@ -420,7 +421,7 @@ def _outside(h: Held, st: str) -> list[Line]:
            + " and ".join(f"{metres:.2f} m x {'at least ' if says == AT_LEAST else ''}{tall:.3f} m high, {says}" for (tall, says), metres in sorted(high.items(), key=lambda y: -y[1]))
            + "; no gable above that height is in it" + "".join(f"; not in it: {len(of)} wall{'s' * (len(of) > 1)}, {sum(of):.2f} m, {said}" for said, of in why.items()) + "; openings not taken off")
     basis = got.total.basis
-    if basis is Basis.ASSUMED and Basis.ASSUMED not in {m.walls[x.id].basis for x in walls}:         # only its height was taken so: read by eye, whatever is answered of where the wall stops
+    if basis is Basis.CALCULATED or basis is Basis.ASSUMED and Basis.ASSUMED not in {m.walls[x.id].basis for x in walls}:         # never clear: no fresh house has tried the levels; nor by an answer, where only its height was taken
         basis = Basis.BY_EYE
     return [Line(st, OUTSIDE_AREA, "all", got.total.number, "m2", basis, got.covered, _once((*(m.walls[i].source for i in got.covered), *(s for i in got.covered for s in h.outer[i].sources))), how)]
 

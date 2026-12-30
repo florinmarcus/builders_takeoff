@@ -121,7 +121,7 @@ def test_no_other_line_moves_on_floors_drawn_at_random(seed):
 def test_a_printed_height_from_floor_line_to_floor_line():
     held = house(seen_g=[rise(2.9), ceiling(2.4)], seen_f=[])
     x = area(held)
-    assert m2(held) == pytest.approx(ROUND * 2.9, abs=0.006) and x.basis is Basis.CALCULATED and not of(held, "outside_top") and SECTION in x.sources
+    assert m2(held) == pytest.approx(ROUND * 2.9, abs=0.006) and x.basis is Basis.BY_EYE and not x.clear and not of(held, "outside_top") and SECTION in x.sources
     assert "30.40 m x 2.900 m high, to the floor line above" in x.how and "at least" not in x.how
 
 

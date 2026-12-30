@@ -9,6 +9,7 @@ from bim.bimmodel import Basis
 from bim.draft.causes import Cause, causes, key, moving, naming, short, together
 from bim.draft.sections import ITEMS, NAMES, Place, place_of
 from bim.joblist import lines as li
+from bim.joblist.by_eye import CODE, EYE
 from bim.joblist.doubts import Doubt
 from bim.joblist.needs import NotMeasured
 
@@ -42,7 +43,7 @@ class DraftLine:
     @property
     def sheets(self) -> tuple[str, ...]:
         """Each sheet and page it was read from; one read by eye says what was seen."""
-        return tuple(dict.fromkeys(f"{s.drawing}, page {s.page}" + (f" ({s.how})" if s.how.startswith("read by eye") else "") for s in self.line.sources))
+        return tuple(dict.fromkeys(f"{s.drawing}, page {s.page}" + (f" ({s.how})" if s.how.startswith((EYE, CODE)) else "") for s in self.line.sources))
 
     @property
     def state(self) -> str:

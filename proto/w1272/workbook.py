@@ -137,7 +137,7 @@ def main(out: Path) -> None:
     text += [("p", t) for i in ("Floor area", "Ceiling area", "Room perimeter less doors (for skirting)", "Room wall area, less its doors") if (t := total_in_words(lines, i, number))]
     text += [("", ""), ("h2", "What the words mean"),
              ("p", "Two readings agree: our code measured or counted it twice, within 2%, and nothing we read speaks against it. Both can be wrong in the same way: it is not checked."),
-             ("p", "Read by eye: a size or a flat ceiling was looked up on a sheet by eye, not measured by code. The Drawing column names the sheet. Please check it."),
+             ("p", "Read by eye: a size or a ceiling was looked up on a sheet, by eye or by the AI among its printed numbers, and not measured by code. The Drawing column names the sheet. Please check it."),
              ("p", "Question: the number is our best reading, and something is in doubt."),
              ("p", "See 7, 9: the numbers of all that is asked about a line, on the Questions sheet. Beside a line that is no question they change no quantity: the name of a room, the type of a wall."),
              ("p", "Waits for your answer: the number will stay or change with what you say."), ("", ""),

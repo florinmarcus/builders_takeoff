@@ -5,7 +5,7 @@ No code measured these: each is held as read by eye, with its sheet and page, an
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
 
@@ -13,6 +13,7 @@ from bim.bimmodel import Basis, Source
 from bim.bimmodel import geometry as g
 
 SQUARE = 0.02                             # two sides within about one degree of square
+EYE, CODE = "read by eye", "read by code"   # how the source of a height starts: by whom it was read
 Ref = str | tuple[float, float]           # a room: its name as printed, or a place in it, metres on the storey's plan
 
 
@@ -21,7 +22,7 @@ class Level:
     """The storey's floor level as a section prints it, metres above the job's datum. `basis`: read by eye, or picked by its id and read by code (`printed`)."""
     number: float
     source: Source
-    basis: Basis = Basis.BY_EYE
+    basis: Basis = Basis.BY_EYE           # or how code knows it, from the heights step
 
 
 @dataclass(frozen=True)
@@ -29,7 +30,7 @@ class Rise:
     """The storey's height from its floor line to the floor line above, as a sheet prints it, metres."""
     number: float
     source: Source
-    basis: Basis = Basis.BY_EYE
+    basis: Basis = Basis.BY_EYE           # or how code knows it, from the heights step
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,7 @@ class Height:
     source: Source
     rooms: tuple[Ref, ...] = ()
     of_walls: bool = False
+    basis: Basis = Basis.BY_EYE           # or how code knows it, from the heights step
     printed: tuple[Ref, ...] = ()
 
 
@@ -87,6 +89,12 @@ class Bay:
 def printed(x: Level | Rise | Top) -> bool:
     """Whether code read it. One read by eye goes into no outside wall until Florin says yes (ADR 0208)."""
     return x.basis in (Basis.DIMENSIONED, Basis.CALCULATED)
+
+
+def by_whom(sources: Iterable[Source]) -> str:
+    """Who read a height with these sources, in words."""
+    code = {s.how.startswith(CODE) for s in sources}
+    return f"{EYE} or by code" if len(code) > 1 else CODE if code == {True} else EYE
 
 
 def is_room(ref: Ref, names: Sequence[str], loops: Sequence[Sequence[tuple[float, float]]]) -> bool:
@@ -183,4 +191,4 @@ def _five(w: dict, e: dict, b: Bay) -> tuple[dict, list]:
     return walls, path
 
 
-__all__ = ["Bay", "Ceiling", "Height", "Hole", "Level", "Ref", "Rise", "Top", "is_room", "outline", "printed", "wall_at", "with_bay"]
+__all__ = ["CODE", "EYE", "Bay", "Ceiling", "Height", "Hole", "Level", "Ref", "Rise", "Top", "by_whom", "is_room", "outline", "printed", "wall_at", "with_bay"]
