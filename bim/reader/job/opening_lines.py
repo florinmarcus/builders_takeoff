@@ -14,8 +14,9 @@ STEP = 6.0             # a level line: the middle of the strip changes by this m
 APART_PX = 3           # two lines nearer than this are one
 MIDDLE = 0.2           # the strip's middle leaves out this part of its width at each side
 UPRIGHT = 24.0         # an upright: a change of this much from one side of a column to the other
-WHOLE = 0.95           # it runs over this part of the way from head to foot
-END_M = 0.03           # and is there, with no gap, this near to each of them
+WHOLE = 0.95           # it runs over this part of the way from head to foot, a tag printed over it left out
+TAG_M = 0.35           # a tag hides no more of it than this in one piece
+END_M = 0.03           # and it is there, with no gap, this near to each of them
 OUT_M = 0.35           # uprights are looked for this far outside and inside the ticks
 
 
@@ -36,8 +37,8 @@ def level_lines(grey: Grey, left: float, right: float) -> tuple[float, ...]:
 
 
 def ring(grey: Grey, head: float, foot: float, left: float, right: float, m_per_px: float) -> tuple[float, float] | None:
-    """The columns of the two uprights, one near each tick, that run from the head line to the foot line with no gap; None:
-    they do not, so the two lines do not close round a hole."""
+    """The columns of the two uprights, one near each tick, that run from the head line to the foot line with no gap but
+    one a printed tag can make; None: they do not, so the two lines do not close round a hole."""
     top, end = round(head) + 1, round(foot) - 1
     out, tail = OUT_M / m_per_px, max(1, round(END_M / m_per_px))
     if end - top < 2 * tail:
@@ -45,7 +46,9 @@ def ring(grey: Grey, head: float, foot: float, left: float, right: float, m_per_
     part = grey[top:end]
     edge = np.zeros(part.shape, bool)
     edge[:, 1:-1] = np.abs(part[:, 2:] - part[:, :-2]) >= UPRIGHT
-    good = (edge.mean(0) >= WHOLE) & edge[:tail].all(0) & edge[-tail:].all(0)
+    good = edge[:tail].all(0) & edge[-tail:].all(0)
+    for c in np.flatnonzero(good):
+        good[c] = _whole(edge[:, c], TAG_M / m_per_px)
     middle = (left + right) / 2
     sides = []
     for tick, inside in ((left, 1), (right, -1)):
@@ -54,3 +57,10 @@ def ring(grey: Grey, head: float, foot: float, left: float, right: float, m_per_
             return None
         sides.append(min(cols) if inside > 0 else max(cols))
     return float(sides[0]), float(sides[1])
+
+
+def _whole(there: NDArray[np.bool_], tag: float) -> bool:
+    """One column from head to foot: all there but its longest gap, and that no longer than a tag."""
+    at = np.flatnonzero(there)
+    gap = int(np.diff(at).max()) - 1
+    return gap <= tag and len(at) >= WHOLE * (len(there) - gap)

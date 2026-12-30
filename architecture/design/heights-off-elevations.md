@@ -27,7 +27,7 @@ flowchart LR
 <a id="ring"></a>
 ## The sign of the hole
 
-A frame's two sides run the whole way from its head to its foot. A sill or a lintel does not end where they end. So code looks for one upright on each side that runs from the named head to the named foot, with no gap (`ring`). None: the opening is asked.
+A frame's two sides run the whole way from its head to its foot. A sill or a lintel does not end where they end. So code looks for one upright on each side that runs from the named head to the named foot (`ring`). One gap of up to 0.35 m is let through, for a tag printed over the frame. None: the opening is asked.
 
 **What it cannot see:** a band round the hole closes with uprights of its own, and so does a lintel drawn just as wide as the frame.
 

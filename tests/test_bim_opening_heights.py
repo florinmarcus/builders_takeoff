@@ -206,6 +206,14 @@ def test_the_head_of_one_window_and_the_foot_of_another_close_nothing():
     assert rules(read(s, [window("A", 2, 3.2)], {"A": [(2.8, 0.8)]})) == {("ring", ("A",))}
 
 
+def test_a_tag_printed_over_a_side_does_not_open_the_ring():
+    s, a = Sheet().outline(2, 1.0, 3.2, 2.4), [window("A", 2, 3.2)]
+    s.box(1.87, 1.5, 2.13, 1.78, 250).box(3.07, 1.9, 3.33, 2.18, 250)
+    assert abs(one(read(s, a, {"A": [(2.4, 1.0)]})).height - 1.4) < 0.02
+    s.box(1.87, 1.2, 2.13, 1.78, 250)                        # too long for a tag
+    assert rules(read(s, a, {"A": [(2.4, 1.0)]})) == {("ring", ("A",))}
+
+
 def test_known_limit_a_band_round_the_hole_closes_too():
     """Both looks take the band's outer edge for the hole: no check sees it. It comes out assumed, with its question, 0.2 m too high."""
     s = Sheet().box(1.9, 1.0, 3.3, 2.5, 190).frame(2, 1.0, 3.2, 2.4)
