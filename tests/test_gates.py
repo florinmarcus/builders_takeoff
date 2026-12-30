@@ -45,11 +45,12 @@ def test_message_ids():
 def test_blocked_files():
     for bad in ["drawings/plan.pdf", "x/House.DWG", "context/scan.png", "takeoff.xlsx",
                 "plugin/icon.png", "plugin/assets/icon.png", "out/review.v3.json", "jobs/review.md", "review.csv", "data/prices.csv",
-                "evals/lines.csv", "x/evals/scores.csv", "examples/x/review.md", "examples/x/review.csv"]:
+                "evals/lines.csv", "x/evals/scores.csv", "x/history.csv", "examples/x/review.md", "examples/x/review.csv"]:
         assert gates.file_problem(bad), bad
     for ok in ["architecture/img/arch.png", "README.md", "tests/data/review.v1.json",
                "tests/data/review.md", "tests/data/a.csv", "takeoff/review.py",
-               "takeoff/review.schema.v0.json", "evals/scores.csv", "evals/totals.csv"]:
+               "takeoff/review.schema.v0.json", "evals/scores.csv", "evals/totals.csv",
+               "evals/history.csv"]:
         assert gates.file_problem(ok) is None, ok
 
 
