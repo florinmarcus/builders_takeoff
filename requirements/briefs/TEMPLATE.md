@@ -61,7 +61,8 @@ line: "No score can change, because ...".
 
 ## Done means (testable)
 1. ...
-2. All four parts of the task contract hold: tested, evaluated or "no score can change", docs and diagrams in the same
+2. **Measuring work**: which of [the five rules](../../architecture/design/measurements.md#five-rules) this brief brings to "yes", and which stay "no"; the table's row changes in the same commit. Never call it done with one missing.
+3. All four parts of the task contract hold: tested, evaluated or "no score can change", docs and diagrams in the same
    commit, shortcuts in the parking lot with new IDs.
 
 ## When to stop
