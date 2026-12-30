@@ -36,6 +36,7 @@ In the manager's order. "No clash" is each branch alone against today's `main`, 
 | E1.11 | What floors are made of | `saved-w1.333-floor-layers` | needs work, 8 clashes |
 | E1.12 | A faster reading | `regions-w1.420` | small, no clash |
 | E1.13 | The rest of the 42 branches with work of their own: covered by the above, or worth something | the manager looks at each | not started |
+| E1.14 | One place where a measurement registers its doubts, questions and lines. Today a new one edits five shared files or more, and `held.py` is changed by 7 of 9 saved branches (the architect) | after the joining | not started |
 | W1.458 | The prototype folders become product code in `bim/`, no number changed | `proto/w1232/`, `proto/w1272/` | not started |
 | W1.457 | Then one score of that one version: the known houses, net and gross, by house, on a results page | all above | not started |
 
