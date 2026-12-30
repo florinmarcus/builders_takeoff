@@ -1,0 +1,295 @@
+W1.420: my changes to files that also hold the stairs work (W1.393, W1.416), which main does not have yet.
+Each is a diff with no lines round it, for whoever lays W1.420 on the stairs work. Until then the code of this
+branch does not run as a whole: bim/joblist/stair_holes.py is called by nothing here.
+
+diff --git a/architecture/design/bim-reader-job.md b/architecture/design/bim-reader-job.md
+--- a/architecture/design/bim-reader-job.md
++++ b/architecture/design/bim-reader-job.md
+@@ -727 +727 @@ flowchart TD
+-- **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces. "Void over" on the floor below asks too, though the floor is there.
++- **Limits.** A void with neither sign stays silent: dashed lines alone, a word such as "open to below", a cross drawn in pieces ([the finder of boxes](stair-holes.md#boxes) sees those, and roof lights too, so it makes no void). "Void over" on the floor below asks too, though the floor is there.
+@@ -1931,3 +1930,0 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
+-| `bim/reader/job/stair_lines.py`, `stair_labels.py`, `stair_offer.py` | step 3: the lines at a place with their ids, a stair measured off the lines the AI names, and its opening offered to the BIM model, **built; no reading calls `offer`** (W1.326); run by `proto/w1232/stairs.py`, which writes `stairs.json` (with `opening`) for [the list](quantities.md#stair-opening) (W1.372); tests in `tests/test_stair_labels.py`, `tests/test_stair_offer.py` |
+@@ -1937 +1933,0 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
+diff --git a/architecture/design/measuring.md b/architecture/design/measuring.md
+--- a/architecture/design/measuring.md
++++ b/architecture/design/measuring.md
+@@ -65 +65 @@ flowchart TD
+-  is judged by its whole size, never by each room's share, and is at the edge of both.
++  is judged by its whole size, never by each room's share, and is at the edge of both. **An opening is judged by its whole size, steps and [the hole beside them](stair-holes.md) together** (W1.420).
+diff --git a/architecture/design/quantities.md b/architecture/design/quantities.md
+--- a/architecture/design/quantities.md
++++ b/architecture/design/quantities.md
+@@ -39 +39 @@ reading's words into kinds. Words we do not know may change every area and lengt
+-| a hole taken off, as assumed (W1.372) | [a stair drawn in the room](#stair-opening) | floor |
++| a hole taken off, as assumed (W1.372, W1.420) | [a stair drawn in the room](#stair-opening); [the open piece beside it](stair-holes.md), taken off or not | floor; the piece also skirting |
+@@ -153 +153 @@ flowchart TD
+-- **Where the outline stops short of the manager's rule:** strings and rails are outside it, on both floors, and so is an open space beside the steps up to the rail (P431). The room keeps that little too much floor; the question says so of the open space.
++- **Where the outline stops short of the manager's rule:** strings and rails are outside it, on both floors, and so is an open space beside the steps up to the rail: [a hole of its own](stair-holes.md), where the holes step ran (W1.420).
+@@ -156 +156 @@ flowchart TD
+diff --git a/architecture/design/questions.md b/architecture/design/questions.md
+--- a/architecture/design/questions.md
++++ b/architecture/design/questions.md
+@@ -73,0 +74 @@ For `stair_off`, "Yes, about as marked" settles it, and "No, or not all of it" i
++**An open piece beside the steps, or a void with a closed edge (W1.420),** has a question of its own, `hole_beside`, whether we took it off or not: "Yes, it is open" and "No floor: a lift stands here" take that one piece off, "No, there is floor" puts it back, and each settles it ([every case](stair-holes.md#3-where-the-metres-go)). One we cannot hold is `hole_stuck`: only "there is floor" settles it.
+diff --git a/architecture/design/rules-register.md b/architecture/design/rules-register.md
+--- a/architecture/design/rules-register.md
++++ b/architecture/design/rules-register.md
+@@ -141,0 +142,3 @@ coordinator's yes (ADR 0052).
++| Boxes, crossed or plain (W1.420, [as built](stair-holes.md#boxes), `boxes.py`) | a gap that comes three times along a line, alike within 10 mm or a tenth, 7 mm on paper at the most and no wider than its dashes are long, is that line's dash; breaks up to 0.5 m are one line, not drawn there; 75% of each side and 60% of each diagonal drawn; lines 10 mm off; square within 1 degree; no side under 0.25 m; dashed from more than 2.5 stretches a line | first values from what a dash and a tag are on paper; drawn cases; crossed boxes then tried on two known houses (10 of 10 roof lights, W1.419), with an older way of joining dashes | guess | uneven dashes; tags wider than 0.5 m; a diamond of floor pattern |
++| The open piece beside the steps (W1.420, [as built](stair-holes.md), `bim/reader/job/stair_holes.py`) | offered from 0.25 m2 (`SEED_M2`), one that touches it from 0.1 m2 (`PIECE_M2`); 0.3 m of its edge along a stair (`BESIDE_M`); a room with over 2,000 straight stretches is not cut, and the step says so (`MOST_LINES`: 13 seconds at 2,100, a minute at 4,200); a line 150 mm or more through a wall is no edge (`THROUGH_M`: no known rail does it, and half of a thick wall is more); a rail's strip is under 150 mm wide (`RAIL_M`), and two ends that near are joined (`JOIN_M`); 0.3 m inside a door is floor (`AHEAD_M`); three quarters of the room or more is asked about (`MOST`) | first values from what a rail, a post and a landing are | guess, drawn cases only | a rail drawn wider than 150 mm: its strip stays floor; a real hole of three quarters of a small landing asks, and does not come off |
++| Two readings' open pieces are one (W1.420, `bim/joblist/stair_holes.py`), and steps and piece one opening (`lines.py`) | they share half of the smaller (`SAME`); a hole read by eye over 90% of a piece has it off already (`HERE`); two holes within 20 mm are one opening (`ONE_M`) | 20 mm is twice the 10 mm within which two walls meet | guess, drawn cases only | two holes side by side with a thin rail drawn between them, wider than 20 mm: each judged by its own size |
+diff --git a/bim/draft/causes.py b/bim/draft/causes.py
+--- a/bim/draft/causes.py
++++ b/bim/draft/causes.py
+@@ -20 +20 @@ SHORT = {                                 # each kind in few words, as a line sa
+-    "stair_in": "a stair is not taken off", "stair_off": "{0} m2 is taken off for stairs, as assumed", "stair_more": "{0} m2 is taken off for stairs, as assumed; more may be here, not taken off, {1}", "no_stair": "no stair was found, so none is taken off", "lift_in": "a lift is not taken off", "void_in": "a void is not taken off",
++    "stair_in": "a stair is not taken off", "stair_off": "{0} m2 is taken off for stairs, as assumed", "stair_more": "{0} m2 is taken off for stairs, as assumed; more may be here, not taken off, {1}", "hole_beside": "a piece that may be open to the room below: {0}", "hole_stuck": "a piece that may be open, not taken off: {0}", "no_stair": "no stair was found, so none is taken off", "lift_in": "a lift is not taken off", "void_in": "a void is not taken off",
+diff --git a/bim/joblist/answers.py b/bim/joblist/answers.py
+--- a/bim/joblist/answers.py
++++ b/bim/joblist/answers.py
+@@ -17,0 +18 @@ from bim.joblist import questions as qs
++from bim.joblist import stair_holes as sh
+@@ -275,0 +277,3 @@ def _placed(h: Held, names: Mapping[str, Name], before: Mapping[tuple, str], say
++            if d.piece:                                       # one name for one piece, whether this reading takes it off or not: its answers say what is there
++                h.doubts[n] = replace(d, place=f"{d.asks}|{d.storey}|piece {h.piece_names[d.storey, d.piece]}")
++                continue
+@@ -332,0 +337,12 @@ def _taken_out(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen
++def _piece_names(pair: Sequence[Sequence[Reading]]) -> tuple[dict[Name, str], dict[Name, str]]:
++    """Each open piece of floor handed over, asked about or not, to its lasting name: the first reading's own id, the second's by the first's in the same place."""
++    a, b = ({(r.storey, x.id): x.outline for r in of for x in r.holes} for of in pair)
++    return {k: k[1] for k in a}, sh.pair(a, b)
++
++
++def _opened(names: Sequence[Mapping[Name, str]], said: Mapping[str, str]) -> tuple[dict[Name, str], ...]:
++    """What the answers say of each open piece, in each reading, whichever of them asks."""
++    got = ({k: told_from(f"hole_beside|{k[0]}|piece {n}", qs.ASKED["hole_beside"][1], said) for k, n in of.items()} for of in names)
++    return tuple({k: c.does for k, c in of.items() if c and c.does in (qs.OPENED, qs.SOLID)} for of in got)
++
++
+@@ -338 +354,3 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
+-    names = _called(base, lasting)
++    names, pieces = _called(base, lasting), _piece_names(pair)
++    for h, n in zip(base, pieces, strict=True):
++        h.piece_names = n
+@@ -342,2 +360,4 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
+-    def run(without: Sequence[Iterable[Name]] = ((), ())) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
+-        both = tuple(hold(r, asks, x) for r, x in zip(pair, without, strict=True))
++    def run(without: Sequence[Iterable[Name]] = ((), ()), opened: Sequence[Mapping[Name, str]] = ({}, {})) -> tuple[tuple[Held, Held], tuple[dict[str, Name], dict[str, Name]]]:
++        both = tuple(hold(r, asks, x, o) for r, x, o in zip(pair, without, opened, strict=True))
++        for h, n in zip(both, pieces, strict=True):
++            h.piece_names = n
+@@ -352,2 +372,2 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
+-    if any(gone := _taken_out(both, names, chosen)):
+-        both, names = run([[x.key for x in of] for of in gone])
++    if any((*(gone := _taken_out(both, names, chosen)), *(opened := _opened(pieces, said)))):
++        both, names = run([[x.key for x in of] for of in gone], opened)
+diff --git a/bim/joblist/doubts.py b/bim/joblist/doubts.py
+--- a/bim/joblist/doubts.py
++++ b/bim/joblist/doubts.py
+@@ -52,0 +53,2 @@ KINDS = {
++    "hole_beside": K("{}", (FLOOR, PERIMETER)),
++    "hole_stuck": K("{}", (FLOOR, PERIMETER)),
+@@ -127,0 +130 @@ class Doubt:
++    piece: str = ""                       # the piece of floor it is about, by the holes step's id
+diff --git a/bim/joblist/held.py b/bim/joblist/held.py
+--- a/bim/joblist/held.py
++++ b/bim/joblist/held.py
+@@ -8 +8 @@ from collections import Counter
+-from collections.abc import Iterable, Sequence
++from collections.abc import Iterable, Mapping, Sequence
+@@ -39,0 +40 @@ from bim.joblist import questions as qs
++from bim.joblist import stair_holes as sh
+@@ -67,0 +69 @@ class Reading:
++    holes: tuple[sh.Piece, ...] = ()                          # the open pieces beside a stair, and the voids, as the holes step gives them
+@@ -92 +94,5 @@ class Held:
+-    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None) -> str:
++    pieces: dict[tuple[str, str], sh.Piece] = field(default_factory=dict)            # (storey, the holes step's id): each open piece asked about
++    piece_names: dict[tuple[str, str], str] = field(default_factory=dict)            # the same: its name in every run and in both readings
++    opened: Mapping[tuple[str, str], str] = field(default_factory=dict)              # the same: what an answer says it is, `qs.OPENED` or `qs.SOLID`
++
++    def note(self, st: str, kind: str, *words: object, about: Iterable[str] = (), said: str | None = None, waits: int | None = None, at: tuple[float, float] | None = None, piece: str = "") -> str:
+@@ -100 +106 @@ class Held:
+-        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at)
++        d = Doubt(kind, st, said or text(kind, *words), about, waits, at=at, piece=piece)
+@@ -132,3 +138,3 @@ def is_listed(r: Room) -> bool:
+-def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = ()) -> Held:
+-    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out."""
+-    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without))
++def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = (), opened: Mapping[tuple[str, str], str] | None = None) -> Held:
++    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out. `opened`: what an answer says of a piece of floor."""
++    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without), opened=dict(opened or {}))
+@@ -249,0 +256 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool,
++    _pieces(h, r)
+@@ -567,0 +575 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
++    cut = [*(x.outline for x in m.holes.values() if x.storey == st), *(x.outline for (s, _), x in h.pieces.items() if s == st)]      # a piece is asked about already
+@@ -575 +583 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
+-        elif kind and is_listed(room) and not (kind == "stair_in" and room.id in h.stair_told) and not any(x.storey == st and g.point_in(p, [list(x.outline)]) for x in m.holes.values()):
++        elif kind and is_listed(room) and not (kind == "stair_in" and room.id in h.stair_told) and not any(g.point_in(p, [list(x)]) for x in cut):
+@@ -590 +598 @@ def _printed(h: Held, r: Reading, stacked: bool) -> None:
+-        for i in (i for i in where if i not in known and not qty.holes_in_floor(m, i)):
++        for i in (i for i in where if i not in known and all(m.holes[x].source.how == sh.DRAWN for x in qty.holes_in_floor(m, i))):
+@@ -659,0 +668 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
++    apart = {i for x in r.holes if x.beside and not _off_by_eye(m, st, x) for i in _rooms_of(x.outline, listed)}                      # the open space beside the steps has a question of its own there
+@@ -661,0 +671 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
++        own_ = bool(apart & set(x.rooms))
+@@ -663 +673,2 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
+-            asked = h.note(st, "stair_more" if kept else "stair_off", off, *([kept] if kept else []), about=x.rooms)
++            kind = "stair_more" if kept else "stair_off"
++            asked = h.note(st, kind, off, *([kept] if kept else []), about=x.rooms, said=text(kind, off, *([kept] if kept else [])).replace(*sr.BESIDE[kind]) if own_ else None)
+@@ -673,0 +685,38 @@ def _stairs(h: Held, r: Reading, low: Reading | None, top: bool) -> None:
++def _rooms_of(ring: Sequence[tuple[float, float]], rooms: Mapping[str, list]) -> tuple[str, ...]:
++    """The rooms an outline stands in, and does not only touch."""
++    return tuple(i for i, shape in rooms.items() if g.shared_area([list(ring)], shape) > pl.UNDER_M2)
++
++
++def _shared(m: BimModel, st: str, p: sh.Piece) -> list[tuple[HoleIn, float]]:
++    """The holes held on this storey that share floor with a piece, and how much."""
++    return [(x, n) for x in m.holes.values() if x.storey == st and (n := g.shared_area([list(p.outline)], [list(x.outline)])) >= OVERLAP_M2 - rules.EPS]
++
++
++def _off_by_eye(m: BimModel, st: str, p: sh.Piece) -> bool:
++    """A hole read by eye has this piece off already: nothing is asked about it."""
++    return any(x.basis is Basis.BY_EYE and n >= sh.HERE * p.area for x, n in _shared(m, st, p))
++
++
++def _pieces(h: Held, r: Reading) -> None:
++    """Each open piece beside a stair, and each void, comes off the floor of the room it is drawn in: a hole of its own, assumed, with one question of its own (architecture/design/stair-holes.md).
++    The steps are off already: a piece that shares floor with any hole held stays, and is asked about."""
++    st, m = r.storey, h.model
++    here = [x for x in m.rooms.values() if x.storey == st]
++    listed = {x.id: x.points for x in here if is_listed(x)}
++    for p in sorted(r.holes, key=lambda p: (not p.off, -p.area)):
++        about = _rooms_of(p.outline, listed)
++        if not about or _off_by_eye(m, st, p):
++            continue
++        hole = HoleIn(st, p.outline, Source(r.sheet, r.page, sh.DRAWN), Basis.ASSUMED)
++        no = bad_hole_geometry(hole) or hole_in_storey(hole, here, [w for w in m.walls.values() if w.storey == st])
++        why = "a part of it is off already, with another hole" if _shared(m, st, p) else f"its outline could not be held: {no.message.rstrip('.')}" if no else ""
++        said = h.opened.get((st, p.id))
++        off = not why and (p.off if said is None else said == qs.OPENED)
++        h.pieces[st, p.id] = p
++        middle = tuple(sum(c) / len(p.outline) for c in zip(*p.outline, strict=True))
++        asked = h.note(st, "hole_stuck" if why else "hole_beside", about=about, said=p.said(off, why, said is not None), at=middle, piece=p.id)
++        if off:
++            m.add_hole(replace(hole, question=asked))
++        h.open_up.extend(x for i in about if (x := (st, i, None)) not in h.open_up)
++
++
+diff --git a/bim/joblist/lines.py b/bim/joblist/lines.py
+--- a/bim/joblist/lines.py
++++ b/bim/joblist/lines.py
+@@ -8,0 +9 @@ from dataclasses import dataclass, replace
++from itertools import pairwise
+@@ -16,0 +18 @@ from bim.joblist.held import FLAT, SCRAP_M2, Held, is_listed
++from bim.joblist.stair_holes import DRAWN as BESIDE
+@@ -20,0 +23 @@ TOTAL, HOUSE = "All rooms listed", "Whole house"
++ONE_M = 0.02                              # m: two holes this near are one opening
+@@ -27 +30,2 @@ class HoleRule:
+-    """What a measuring standard says of the holes in an area, handed in by whoever knows one: whether a hole `stays` in the room's area, and its `words`."""
++    """What a measuring standard says of the holes in an area, handed in by whoever knows one: whether an opening, one hole or
++    several that touch, `stays` in the room's area, and its `words`."""
+@@ -29 +33 @@ class HoleRule:
+-    stays: Callable[[Room, Sequence[tuple[float, float]]], bool]
++    stays: Callable[[Room, Sequence[Sequence[tuple[float, float]]]], bool]
+@@ -192 +196 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
+-            stays = {i: off for i, off in holes.items() if rule and rule.stays(r, getattr(m.holes[i], shape))}
++            stays = {i: off for i, off in holes.items() if rule and rule.stays(r, _opening(m, i, holes, shape))}
+@@ -196 +200 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
+-            why = {i: "the stair drawn in it" if item == FLOOR and m.holes[i].source.how == DRAWN else where for i in holes}
++            why = {i: {DRAWN: "the stair drawn in it", BESIDE: "the open space drawn in it"}.get(m.holes[i].source.how, where) if item == FLOOR else where for i in holes}
+@@ -217,0 +222,14 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
++def _opening(m: BimModel, i: str, holes: Iterable[str], shape: str) -> list[Sequence[tuple[float, float]]]:
++    """The outlines that are one opening with this hole. The steps and the open space beside them are two holes held, and one opening to measure."""
++    of, left = [i], [x for x in holes if x != i]
++    for a in of:
++        near = [x for x in left if BESIDE in (m.holes[a].source.how, m.holes[x].source.how) and _apart(getattr(m.holes[a], shape), getattr(m.holes[x], shape)) <= ONE_M]
++        of += near
++        left = [x for x in left if x not in near]
++    return [getattr(m.holes[x], shape) for x in of]
++
++
++def _apart(a: Sequence[tuple[float, float]], b: Sequence[tuple[float, float]]) -> float:
++    return min(g.segment_distance(s, t) for s in pairwise((*a, a[0])) for t in pairwise((*b, b[0])))
++
++
+diff --git a/bim/joblist/questions.py b/bim/joblist/questions.py
+--- a/bim/joblist/questions.py
++++ b/bim/joblist/questions.py
+@@ -14 +14 @@ UNKNOWN = "unknown"
+-SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall"
++SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL, OPENED, SOLID = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall", "opened", "solid"
+@@ -23,0 +24,2 @@ THEN = {                                  # what the code does with an answer, a
++    OPENED: "It is no floor: it comes off, or stays off, by the outline we marked.",
++    SOLID: "It is floor: it goes back in, or stays in.",
+@@ -60,0 +63,2 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
++    "hole_beside": ("Is this piece open to the room below, so that there is no floor to lay?", (C("open", "Yes, it is open", OPENED), C("lift", "No floor: a lift stands here", OPENED), C("floor", "No, there is floor", SOLID))),
++    "hole_stuck": ("This piece may be open to the room below, and we could not take it off. Is there floor?", (C("floor", "Yes, there is floor", SETTLES), C("open", "No, it is open"), C("lift", "No, a lift stands here"))),
+@@ -164 +168 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
+-__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "OTHER", "SETTLES", "SHORTER", "THEN", "TOUCHES", "UNKNOWN", "Choice", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]
++__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "OPENED", "OTHER", "SETTLES", "SHORTER", "SOLID", "THEN", "TOUCHES", "UNKNOWN", "Choice", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]
+diff --git a/bim/joblist/stairs.py b/bim/joblist/stairs.py
+--- a/bim/joblist/stairs.py
++++ b/bim/joblist/stairs.py
+@@ -6,4 +5,0 @@ import math
+-from collections.abc import Iterable, Mapping, Sequence
+-from dataclasses import dataclass
+@@ -12 +7,0 @@ from dataclasses import dataclass, replace
+@@ -23,0 +19,2 @@ DRAWN = "the stair as drawn on this plan"
++BESIDE = {"stair_off": (" An open space beside the steps, inside their balustrade, is not in it.", " An open space beside the steps has a question of its own."),
++          "stair_more": (", or an open space beside it, than", " than")}      # its question where the open space beside it is asked about by itself (W1.420)
+@@ -129,3 +125,0 @@ def rooms_of(s: Seen, rooms: Mapping[str, list[list[Pt]]]) -> tuple[str, ...]:
+-__all__ = ["DRAWN", "Group", "Seen", "groups", "in_its_own", "past_its_cut", "rooms_of", "said_of", "seen", "why_not"]
+@@ -133 +126,0 @@ __all__ = ["BESIDE", "DRAWN", "Group", "Seen", "groups", "in_its_own", "past_its
+diff --git a/bim/reader/job/second_space.py b/bim/reader/job/second_space.py
+--- a/bim/reader/job/second_space.py
++++ b/bim/reader/job/second_space.py
+@@ -89 +89 @@ def voids(spaces: Mapping[str, Space], texts: Sequence[tuple[str, Pt]], drawn: S
+-    for a, b in _crosses(drawn):
++    for a, b in crosses(drawn):
+@@ -96,3 +96,3 @@ def voids(spaces: Mapping[str, Space], texts: Sequence[tuple[str, Pt]], drawn: S
+-def _crosses(drawn: Sequence[Line]) -> list[tuple[Line, Line]]:
+-    """Two lines as long as each other that cross at their middles, the corner lines of a box over `CROSS_M2`."""
+-    long = sorted(((g.midpoint(*s), g.length(s), s) for s in dict.fromkeys(drawn) if g.length(s) ** 2 / 2 > CROSS_M2), key=lambda x: x[0])
++def crosses(drawn: Sequence[Line], least: float = CROSS_M2) -> list[tuple[Line, Line]]:
++    """Two lines as long as each other that cross at their middles, each one whole line: the corner lines of a box over `least` m2. Dashes: `boxes.py`."""
++    long = sorted(((g.midpoint(*s), g.length(s), s) for s in dict.fromkeys(drawn) if g.length(s) ** 2 / 2 > least), key=lambda x: x[0])
+@@ -104 +104 @@ def _crosses(drawn: Sequence[Line]) -> list[tuple[Line, Line]]:
+-            if math.dist(m, o) <= EVEN_M and abs(size - other) <= 2 * EVEN_M and size * other / 2 * math.sin(math.radians(g.angle_between_deg(s, t))) > CROSS_M2:
++            if math.dist(m, o) <= EVEN_M and abs(size - other) <= 2 * EVEN_M and size * other / 2 * math.sin(math.radians(g.angle_between_deg(s, t))) > least:
+@@ -160 +160 @@ def _flight(lines: Sequence[Screen]) -> Pt | None:
+-__all__ = ["CROSS", "DOOR", "SAME", "STAIR", "VOID", "WORD", "Sign", "ask", "signs", "voids"]
++__all__ = ["CROSS", "DOOR", "SAME", "STAIR", "VOID", "WORD", "Sign", "ask", "crosses", "signs", "voids"]
+diff --git a/proto/w1232/README.md b/proto/w1232/README.md
+--- a/proto/w1232/README.md
++++ b/proto/w1232/README.md
+@@ -24 +24,2 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
+-10. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
++10. `holes.py` (W1.420): the open piece beside or between the flights, and voids, taken off the floor of the room they are drawn in. Once a reading, after `stairs.py measure`, on every storey but the lowest. Its config is that of `stairs.py`, `"top"` (true on the top storey read) and three files of the same reading: `"rooms"` (answers.json), `"doors"` (doors.json), `"stairs"` (stairs.json, written again with this code if it is older than W1.416). `house` runs `find` on every upper storey and reading of one HOUSE.json, no AI, and writes each config. `find` prints how many pieces and looks, and which room has too much drawn in it to be cut; `ask` (two blind looks a room, `prompts/holes.v1.md`); `measure` writes `holes.json`, which HOUSE.json names, one a reading, as the storey's `"holes"`. Left out: the list is as before. [Its design](../../architecture/design/stair-holes.md).
++11. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
+diff --git a/proto/w1272/house.py b/proto/w1272/house.py
+--- a/proto/w1272/house.py
++++ b/proto/w1272/house.py
+@@ -9,0 +10 @@ HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan",
++"holes": [holes.json, one a reading; left out where the holes step did not run (it does not on the lowest floor)],
+@@ -35 +36 @@ from bim.joblist import questions as qs
+-from bim.joblist import stairs
++from bim.joblist import stair_holes, stairs
+@@ -64,0 +66 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
++                                holes=stair_holes.pieces(json.loads(Path(s["holes"][n]).read_text())) if "holes" in s else (),
+diff --git a/requirements/parking-lot.md b/requirements/parking-lot.md
+--- a/requirements/parking-lot.md
++++ b/requirements/parking-lot.md
+@@ -109,0 +110 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
++| P1143 | next | bim | W1.420: a dashed crossed box with no stair and no word void is offered to the looks; on the known floors each was a roof light. It comes out in W1.429's own change, whose reader asks about roof lights: until that is in main nothing else asks. | With W1.429. | two looks for each such room |
+@@ -116 +117,4 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
++| P431 | later | bim | W1.320: a sheet may print "void" beside a stair, where the floor above is open too. Its size is not measured. Where a stair is taken off, its question now says that such a space is not in it (W1.393). By a look at 15 upper floors 6 have such a hole, about 37 m2 of floor too much on the 13 houses; only 2 of the 6 print the word. | W1.420, [built, not run on a real plan yet](../architecture/design/stair-holes.md); this row closes when its marks hold. | halls open to the floor above |
++| P1140 | later | bim | W1.420: a lift's shaft or a platform lift inside a rail cannot be told from an open piece where no word says so: if both looks call it open it comes off, assumed and asked ("say lift"); with the word it stays and is asked about. Seen on one floor (F-007 1st). | Only with a second sign than the plan: the same lift on two storeys, or a lift's note. | one question on a house with a lift |
++| P1141 | later | bim | W1.420: a printed size's line (whole, single, stops at the walls) and a dashed curve still cut plain floor beside a stair into pieces, each one more thing for the two looks to call floor. | When the tester's floors show such pieces left: a printed size's line has its number on it, by id. | a look more in that room; floor taken off only if both looks are wrong |
++| P1142 | later | bim | W1.420: a hole whose only edge is dashed, or runs on through a wall, is not found. None of the 6 known wells has one. | The first real plan that has one. | the hole stays in the floor; the stair's question says an open space beside the steps is not taken off |
+diff --git a/tests/test_joblist_doubts.py b/tests/test_joblist_doubts.py
+--- a/tests/test_joblist_doubts.py
++++ b/tests/test_joblist_doubts.py
+@@ -83 +83 @@ CHANGES = """level +h status - finish - type - stair +h open_plan - no_name - wo
+-    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
++    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh hole_beside fs hole_stuck fs no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn

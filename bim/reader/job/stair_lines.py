@@ -77,8 +77,9 @@ def offered(drawn: Sequence[Line], box: tuple[float, float, float, float]) -> tu
     return tuple(Offered(f"L{i + 1}", c) for i, c in enumerate(sorted(every)))
 
 
-def rows(drawn: Sequence[Line]) -> list[Line]:
-    """The pieces that lie on one line and follow each other are that line, longest first: dashes, a line drawn twice, one broken by a label."""
+def rows(drawn: Sequence[Line], gap: float = GAP_M, through: bool = False) -> list[Line]:
+    """The pieces that lie on one line and follow each other are that line, longest first: dashes, a line drawn twice, one broken by a label. `gap`: the widest one bridged;
+    `through`: also where a long line runs through it."""
     seen = {tuple(sorted((round(p[0], 3), round(p[1], 3)) for p in s)): s for s in drawn if math.dist(*s) >= stairs.TIP_M}
     pieces = sorted(seen.values(), key=lambda s: (-math.dist(*s), s))
     if not pieces:
@@ -99,16 +100,16 @@ def rows(drawn: Sequence[Line]) -> list[Line]:
         while math.dist(a, b) >= START_M:                    # it grows from piece to piece, and what is on its line grows with it
             n = math.dist(a, b)
             u = (b[0] - a[0]) / n, (b[1] - a[1]) / n
-            near = np.array(sorted({j for c in _cells(_on_from(a, u, -GAP_M), _on_from(b, u, GAP_M)) for j in cells.get(c, ()) if free[j]}), int)
+            near = np.array(sorted({j for c in _cells(_on_from(a, u, -gap), _on_from(b, u, gap)) for j in cells.get(c, ()) if free[j]}), int)
             d = ends[near] - a
             off = np.abs(d @ np.array([-u[1], u[0]])).max(axis=1)
             at = np.sort(d @ np.array(u), axis=1)
-            on = np.nonzero((off <= ON_M) & (at[:, 0] <= n + GAP_M) & (at[:, 1] >= -GAP_M))[0]
+            on = np.nonzero((off <= ON_M) & (at[:, 0] <= n + gap) & (at[:, 1] >= -gap))[0]
             lo, hi, a2, b2 = 0.0, n, a, b
             for j in on[np.argsort(np.maximum(at[on, 0] - n, -at[on, 1]))]:
                 p, q = float(at[j, 0]), float(at[j, 1])
-                gap = (hi, p) if p > hi else (q, lo) if q < lo else (0.0, 0.0)
-                if gap[1] - gap[0] > GAP_M or gap[1] - gap[0] > SHUT_M and stairs._string_between((_on_from(a, u, gap[0]), _on_from(a, u, gap[1])), long):
+                hole = (hi, p) if p > hi else (q, lo) if q < lo else (0.0, 0.0)
+                if hole[1] - hole[0] > gap or not through and hole[1] - hole[0] > SHUT_M and stairs._string_between((_on_from(a, u, hole[0]), _on_from(a, u, hole[1])), long):
                     continue
                 free[near[j]] = False
                 first, last = sorted(pieces[near[j]], key=lambda x: g.dot(g.sub(x, a), u))

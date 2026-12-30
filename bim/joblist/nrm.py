@@ -14,11 +14,11 @@ NRM1 = {li.INSIDE_DOOR: "2.8.1", li.OUTSIDE_DOOR: "2.6.2", li.WALL_GROSS: "2.7.1
 SMALL_M2, EDGE_M = 1.0, 0.010             # a hole no larger stays in; one this near a side of the room is at its edge: as near as two walls that meet
 
 
-def _stays(r: Room, hole: Sequence[tuple[float, float]]) -> bool:
-    """1 m2 or less, all of the hole and not this room's share, and at no side of the room."""
-    if g.shoelace_area(list(hole)) > SMALL_M2 + 1e-6:
+def _stays(r: Room, opening: Sequence[Sequence[tuple[float, float]]]) -> bool:
+    """1 m2 or less, all of the opening and not this room's share, and at no side of the room. `opening`: the holes that are one, as a stair's steps and the open space beside them."""
+    if sum(g.shoelace_area(list(x)) for x in opening) > SMALL_M2 + 1e-6:
         return False
-    return all(g.segment_distance((e.start, e.end), s) > EDGE_M for loop in r.loops for e in loop for s in pairwise((*hole, hole[0])))
+    return all(g.segment_distance((e.start, e.end), s) > EDGE_M for loop in r.loops for e in loop for hole in opening for s in pairwise((*hole, hole[0])))
 
 
 HOLES = li.HoleRule("NRM 2 3.2.1 and section 28: a hole of 1 m2 or less inside the area stays in, any other comes off", _stays)
