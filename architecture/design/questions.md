@@ -41,6 +41,23 @@ A kind of doubt is one question; its **places** (`Spot`) are the parts of the pl
 all. A total that is off by its rooms alone is asked about at the rooms.
 What a door schedule leaves in doubt on many doors (W1.316) is one place a storey, showing all of them, and is named by its cause, not by its doors: it stays the same place when a door goes.
 
+<a id="one-thing"></a>
+**An answer that takes something off takes off one thing** (W1.388, [ADR 0183](../../decisions/0183-an-answer-that-takes-something-off-takes-off-one-thing.md)). A door, a wall or a room is itself, whatever tag it prints and whatever cause it shares.
+
+```mermaid
+flowchart LR
+    c["a doubt,<br/>one cause"] --> n{"over one thing?"}
+    n -- no --> p["one place"]
+    n -- yes --> t{"can an answer to it take<br/>off or change a thing?<br/>(drops, no wall, shorter, names)"}
+    t -- "no: it settles" --> p
+    t -- yes --> each["one place a thing,<br/>the same words"]
+```
+
+- **In one place, for every kind:** `Held.note` splits it, by what the choices do (`questions.TOUCHES`). A door keeps the rooms on its two sides.
+- **A tag is no name where it stands twice.** An outside door known by its tag alone is `tag D9`. Where that tag stands at two places of a storey, each is `tag D9 at 2.00;-0.15`, its place in metres (`held.tag_id`).
+- **An answer saved before** under `tag D9` fits the one door it stands at. Where it now fits two it is used for neither: the run goes on, "Your answers" says "not used", and both are asked (`answers.in_words`).
+- **The page's tick** "same answer here and in the next places" carries an answer that settles, never one that takes off or changes a thing. It says so.
+
 **Names that last.** The ids held in the BIM model are handed out in order: a door left out, or a space parted, moves them all. So no doubt and no answer
 goes by one. `answers.work` first holds the house with no answers, and names each element once: its storey and the first reading's own id; the second
 reading's rooms, doors and walls take the name of the first's in the same spot. Every later run looks an element up by that name (`Work.held`), and a doubt
@@ -134,7 +151,7 @@ flowchart TD
 **Known limits.** Only a wall over 600 mm is asked about, so a thin false one cannot be said to be none (P420). A real wall that ended on the false one is not run on to the next: the two rooms beside it run together (P421).
 
 "I don't know" changes nothing and is not asked again. An answer that names no question, no place or no choice that was ever offered stops the run and says
-which; one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
+which, but for one to [a tag that stands at two doors](#one-thing); one that a later answer made needless is read, and does nothing. So is one about a stair, a lift, a void or an open ceiling whose outline is known by now (`answers._outlined`, W1.313). What the first sheet warns of is a column of the table (`doubts.Kind.warns`), read after the answers. Questions written by hand for one job (`asks.py`) take part
 in the same order.
 
 ## What it changed, and stopping sooner
