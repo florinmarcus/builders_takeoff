@@ -175,7 +175,8 @@ flowchart TD
   storeys do not close (the finders' last run: 0 of 5 jobs; the prototype: 3 of 5), and
   a fit-out may show only part of a floor. A room needs only the walls round it.
 - **What a region is.** Code lays every wall body on a 0.1 mm grid, cuts all their sides where they meet, and walks
-  round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. Each edge
+  round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. A piece
+  shorter than one step of that grid, as where two walls' corners meet a hair apart, is no edge, and its neighbours meet, while over three pieces are left (W1.417). Each edge
   names the wall and the face, or the end, it lies on.
 - **A pier or a thin glazed screen is not a wall held.** A screen under 50 mm thick would be refused as a wall, so it is
   a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a face or an end of a wall held is

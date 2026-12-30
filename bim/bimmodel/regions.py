@@ -390,7 +390,8 @@ def _around(loops, i: int, outer: list[int]) -> int:
 
 
 def _edges(loop, lines: Sequence[ClosingLine]) -> tuple[Edge, ...]:
-    """The loop's pieces, those in one line on one thing put together."""
+    """The loop's pieces, those in one line on one thing put together. One shorter than the grid is none: its two ends are one point, where two bodies' corners
+    lie a hair apart, and the next piece starts where it started (W1.417)."""
     first = next((k for k, (a, b, tag) in enumerate(loop) if not _runs_on(loop[k - 1], (a, b, tag))), 0)
     runs: list[list] = []
     for piece in loop[first:] + loop[:first]:
@@ -398,6 +399,9 @@ def _edges(loop, lines: Sequence[ClosingLine]) -> tuple[Edge, ...]:
             runs[-1][1] = piece[1]
         else:
             runs.append(list(piece))
+    while len(runs) > 3 and (n := next((n for n, (a, b, _) in enumerate(runs) if _dot(d := _sub(b, a), d) < Fraction(1, GRID ** 2)), None)) is not None:
+        runs[(n + 1) % len(runs)][0] = runs[n][0]
+        del runs[n]
     return tuple(Edge(_float(a), _float(b), lines[int(tag[1])].kind, lines[int(tag[1])].id) if tag[0] == "line" else
                  Edge(_float(a), _float(b), *tag) for a, b, tag in runs)
 

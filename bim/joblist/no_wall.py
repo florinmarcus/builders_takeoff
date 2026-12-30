@@ -69,8 +69,8 @@ def without(answers: dict, gone: Collection[str], up: Callable) -> Without:
     order = dict.fromkeys([*(to.get(i, i) for i in rooms if i not in lost), *new])
     a = {**answers, "walls": {i: w for i, w in answers["walls"].items() if i not in out}, "rooms": {i: new.get(i) or rooms[i] for i in order}}
     a["not_held"] = [x for x in a["not_held"] if not (x["what"] == "room" and x.get("names") and any(set(x["names"]) <= set(y["names"]) for y in new.values()))]
-    a["not_held"] += [{"id": rooms[i]["region"], "what": "room", "at": _inside(old[i]), "message":
-                       f"{' + '.join(rooms[i]['names']) or 'a space with no name'} stood against what you said is no wall. With that out, it is open to the outside, and nothing we hold closes it."} for i in lost]
+    a["not_held"] += [{"id": rooms[i]["region"], "what": "room", "at": _inside(old[i]), "names": rooms[i]["names"], "outline_m2": rooms[i]["outline_m2"], "message":
+                       "It stood against what you said is no wall. With that out, it is open to the outside, and nothing we hold closes it."} for i in lost]
     stops = {(x.wall, x.start) for x in free_ends(before)}    # type: ignore[arg-type]
     outside = {i for i, w in answers["walls"].items() if w["external"]}                # their ends are asked about together: the ring no longer closes
     ends = [x for x in free_ends(walls) if (x.wall, x.start) not in stops and x.wall not in outside]             # type: ignore[arg-type]

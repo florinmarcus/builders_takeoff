@@ -57,8 +57,8 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a wall [slightly uneven](bim-model.md#a-slightly-uneven-wall), held as assumed (W1.346) | 8 mm thicker at one end. Asked in the BIM model's own words, once a storey, also when the saved reading has it | every length and area of that wall, and of the rooms it is a side of, floor lines too |
 | a wall [a hair outside its range](bim-model.md#inside-the-drawings-own-noise), held as assumed (W1.354) | 49.7 mm where 50 is the least, on a grid of 0.5 mm. The same question as the uneven walls' | as for an uneven wall |
 | a wall left out, as the estimator said it is none (W1.319) | the rooms beside it were found again | nothing while they hold; it is said on their lines |
-| a wall found, not held | refused by the BIM model | the rooms beside it; the wall length |
-| a room found, not held; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
+| a wall found, not held | refused by the BIM model | the rooms beside it, and [each room that stands on it](#a-lost-wall); the wall length |
+| a room [found, not held](#a-lost-wall): asked by its name, its m2 as read (where saved) and why; a space in no room; a storey with no room; [a stair that nothing shows](#what-each-line-is) | | the totals |
 | a door not sure | two tags, no swing, a size guessed, no width; not the same in the second reading | its count; skirting on both sides; the floor in the doorways |
 | a staircase not sure (W1.352) | several alike on two plans; the one left on each of two; two rows of treads that may be one; a stair drawn on one plan only; one in the first reading alone, or in the second alone | the count of the staircases. Its width, steps, rise, balustrade and a floor half way up, and what the second reading gives otherwise, are asked too, and change no count |
 | sizes the door schedule itself leaves in doubt, for one cause on two doors of a storey or more (W1.316) | "TBC" printed beside each size | the count of each of those doors; skirting on both sides. One question about them all |
@@ -191,6 +191,35 @@ flowchart LR
 
 **Known limits.** A stair in a living room with no word: that room's own line is too big by the stair and says nothing. The doubt stands on a corridor, hall or landing if there is one, else only on
 the totals. A note about a stair, or the name of a cupboard under one, printed in another room than the stair: the doubt stands there, not on the hall. Treads and arrows are not looked at.
+
+<a id="a-lost-wall"></a>
+
+### A room on a wall that is not held (W1.417)
+
+The list builds the BIM model again from a saved reading. It may refuse a wall the reading held: the reading offered it as existing, 50 mm or more; the list does not know if it is new, and then an outside wall is 100 mm or more. The walls after it then get other numbers than the reading gave them, so **a reading's wall number never names a wall in the BIM model**
+([ADR 0197](../../decisions/0197-a-room-outlives-a-wall-that-is-not-held.md), proposed).
+
+```mermaid
+flowchart TD
+    s["a side of a room,<br/>as read"] --> h{"its wall held?"}
+    h -- yes --> n["named by the number<br/>the BIM model gave it"]
+    h -- no --> x{"an outside wall, along<br/>over 10 mm of it, and<br/>the room has no name?"}
+    x -- yes --> l
+    x -- no --> p{"a held wall within 10 mm<br/>along it?"}
+    p -- yes --> w["named by that wall,<br/>by its place"]
+    p -- no --> o["other: a thing drawn there,<br/>with skirting"]
+    n --> v{"the BIM model<br/>takes the room?"}
+    w --> v
+    o --> v
+    v -- yes --> q["the room is held; the question<br/>on a lost wall is about it too"]
+    v -- no --> l
+    r["a room the reading<br/>could not hold"] --> l["asked: its name, its m2 as read, why;<br/>and named under 'not measured'<br/>till a person says it is none"]
+```
+
+- **A space with no name, along over 10 mm of a refused outside wall, is not held**: a roof's edge or a door's threshold once closed a room that was none (W1.299). It is asked about with its m2.
+- The m2 in the question is no part of its place: two readings that differ only in it ask once, and an answer still fits.
+- Where to look: a point inside the room, where the list refused it. For one the reading could not hold, the place it saved, else where the room's name is printed, if once; else no place is shown.
+- The question on the lost wall gives the BIM model's reason. It does not say that the refused thing closes the room (P1111).
 
 <a id="wall-areas"></a>
 
@@ -336,7 +365,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 
 `tests/test_joblist_staircases.py`: staircases, each count by hand.
 `tests/test_joblist_doubts.py`: each doubt, and that each kind stands on a line; 40 houses drawn at random. `tests/test_joblist.py`: numbers, answers, the command.
-`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
+`tests/test_joblist_roof_space.py`: which floors are asked about. `tests/test_joblist_lost_rooms.py`: rooms on a wall not held, rooms not held. `tests/test_joblist_windows.py`: windows, each sum by hand. `tests/test_joblist_doorway.py`: the floor in the doorways, each sum by hand. `tests/test_joblist_heights.py`: wall areas, each sum by hand. `tests/test_joblist_holes.py`: holes by size and place, the ceiling under a stair, a lift or a void, old answers.
 
 ## Code map
 

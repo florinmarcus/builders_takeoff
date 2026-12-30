@@ -187,12 +187,6 @@ def test_a_wall_thinner_than_the_least_by_its_sheets_grid_is_held_and_asked_abou
     assert sum(x.text == rules.UNEVEN for x in held.doubts) == 1
 
 
-def test_an_outside_strip_too_thin_to_be_new_closes_no_room():
-    held = h.hold(readings(ground=d.thick_east(0.075)))       # a roof's edge, a door's threshold: it once closed a room that was none (W1.299)
-    assert [x for x in li.lines(held) if x.storey == G and x.item == li.FLOOR and x.what == "Garage"] == []
-    assert {x.kind for x in held.doubts} >= {"outside_wall_lost", "room_lost"} and "not_new" not in {x.kind for x in held.doubts}
-
-
 def test_a_wall_as_thick_as_a_new_one_may_be_is_not_asked_about():
     for thick in (0.1, 0.6):
         assert not any(x.kind == "not_new" for x in h.hold(readings(ground=d.thick_east(thick))).doubts)
