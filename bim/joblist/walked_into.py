@@ -3,20 +3,17 @@ stair or a void"). The label is kept; the printed name, the door and the drawn f
 from __future__ import annotations
 
 import math
-import re
 from collections.abc import Iterable, Sequence
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Pt
 from bim.joblist.places import UNDER_M2
 from bim.joblist.stairs import Seen
-from bim.reader.job.room_names import names_no_room
+from bim.reader.job.room_names import names_no_room, says_no_floor
 
 LABELS = ("stair", "void", "lift")        # what the AI may call it; a shaft stays out, whatever is printed in it
 CLEAR_M2 = 1.0                            # more of the space than this beside its drawn flight: a person can stand there
 IN_WALL_M = 0.3                           # the middle of a wall of 600 mm, the thickest new one, is this far from its room
-
-NO_FLOOR = re.compile(r"\b(?:voids?|lifts?|shafts?|light[- ]?wells?)\b|\bopen (?:to|over)\b", re.IGNORECASE)          # printed in a space with no name: the sheet says it, so a door does not overrule it
 
 
 def with_rooms(rooms: dict[str, dict], doors: Iterable[dict], stairs: Sequence[Seen] | None, texts: Sequence[tuple[str, Pt]], scrap: float) -> dict[str, dict]:
@@ -37,7 +34,7 @@ def _why(x: dict, swings: Sequence[Pt], stairs: Sequence[Seen] | None, texts: Se
     if x["names"] or x["is"] == "lift" or stairs is None or not any(_beside(at, x) for at in swings):
         return ""
     space = [[tuple(e["from"]) for e in loop] for loop in x["loops"]]
-    if any(NO_FLOOR.search(t) and g.point_in(p, space) for t, p in texts):
+    if any(says_no_floor(t) and g.point_in(p, space) for t, p in texts):
         return ""
     flights = [f for s in stairs if s.is_stair and g.shared_area(space, f := [list(s.outline)]) > UNDER_M2]
     if x["is"] == "stair" and not flights:

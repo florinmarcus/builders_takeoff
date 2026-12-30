@@ -123,7 +123,7 @@ def test_a_void_with_a_door_and_no_flight_is_clear_all_over_but_only_where_someo
     assert east(house(upper("void"), swing(), stairs=None))[0] == {} == east(house(upper("void")))[0]
 
 
-@pytest.mark.parametrize("word", ["Void", "OPEN TO BELOW", "Open over hall", "Light-well", "Lift"])
+@pytest.mark.parametrize("word", ["Void", "OPEN TO BELOW", "Open over hall", "Light-well", "Lift", "Open below", "Double height", "Upper part of living room", "Dining below", "Lift 1 & 2"])
 @pytest.mark.parametrize("label", ["void", "stair"])
 def test_a_door_does_not_overrule_a_word_on_the_sheet_that_says_there_is_no_floor(label, word):
     held = house(upper(label, word=word), swing(), stairs=(FLIGHT,))
@@ -132,14 +132,14 @@ def test_a_door_does_not_overrule_a_word_on_the_sheet_that_says_there_is_no_floo
         assert not [x for x in li.lines(held) if (x.storey, x.item, x.what) == (G, li.CEILING, "Garage")]
 
 
-@pytest.mark.parametrize("word", ["Stairs", "UP", "13 risers", "Oak boards"])
+@pytest.mark.parametrize("word", ["Stairs", "UP", "13 risers", "Oak boards", "Loft hatch", "Open to above", "Void above", "See note below", "Floor finish: oak"])
 def test_the_stairs_own_words_leave_it_to_the_door_and_the_flight(word):
     assert east(house(upper("stair", word=word), swing(), stairs=(FLIGHT,)))[0] == {li.FLOOR: EAST - 2.7, li.CEILING: EAST}
 
 
 @pytest.mark.parametrize("label", ["stair", "void", "lift"])
 @pytest.mark.parametrize("name", ["Void over hall", "VOID", "Hall void", "Stairwell", "Stairs up", "UP", "Dn", "Up to loft", "13 risers up", "Acme lift", "LIFT SHAFT", "Plant riser", "Stair core", "Light well", "Lightwell 2",
-                                  "OPEN TO BELOW", "Open to hall below", "Double height", "Flat roof", "Loft hatch",
+                                  "OPEN TO BELOW", "Open to hall below", "Double height", "Double height living room", "Double-height hall", "Upper part of living room", "Flat roof", "Loft hatch",
                                   "Dining below", "KITCHEN (BELOW)", "Bedroom above", "Void area", "Stair area",
                                   "Stairway", "Lifts", "Shafts", "Light-well", "LIFT-SHAFT", "Risers", "Goods hoist",
                                   "Lift 1 & 2", "Risers 1, 2", "M&E riser", "E/M void", "Stair A / B", "2", "13R", "Void 2.4 x 1.2"])
