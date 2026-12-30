@@ -104,8 +104,9 @@ def _short(before: str, name: str, after: str, names: Collection[str]) -> str:
     words, others = _words(name), [_words(x) for x in set(names) - {name}]
     rivals = [x for x in others if not _in_order(words, x)]
     kept, out = set(range(len(at))), name
-    shared = {i for i in kept if others and all(words[i] in x for x in others)}
-    one_by_one = sorted(kept - shared, key=lambda i: (-sum(words[i] in x for x in others), -len(words[i]), i))
+    held_by = [sum(x.count(w) > words[:i].count(w) for x in others) for i, w in enumerate(words)]             # a word that comes twice here and once there: the second is this file's own
+    shared = {i for i in kept if others and held_by[i] == len(others)}
+    one_by_one = sorted(kept, key=lambda i: (-held_by[i], -len(words[i]), i))
     for go in (shared, *({i} for i in one_by_one)):
         if fits(out):
             break

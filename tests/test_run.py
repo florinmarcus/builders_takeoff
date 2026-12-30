@@ -315,6 +315,17 @@ def test_a_shortened_file_name_keeps_the_words_that_tell_two_sheets_apart():
     assert pictures._short("1. ", "ground.pdf", after, ["ground.pdf", "first.pdf"]) == f"1. ground.pdf{after}"                    # it fits: nothing is cut
 
 
+def test_a_sheet_number_that_repeats_the_job_number_still_tells_the_sheet_apart():
+    from proto.w1451 import pictures
+    names = [f"24-01 Application for a made up house, issued for planning, {what} plan, drawn for the applicant at the same address-0{n}.pdf" for n, what in enumerate(("existing", "proposed", "roof"), 1)]
+    for n, what in enumerate(("existing", "proposed", "roof")):
+        said = pictures._short("1. ", names[n], ", page 1: 420 x 297 mm", names)
+        assert what in said and f"0{n + 1}..., page 1" in said, said
+    same = [f"24-01 Application for a made up house, issued for planning, a plan drawn for the applicant at the same address-0{n}.pdf" for n in (1, 2, 3)]
+    cut = [pictures._short("", n, "", same) for n in same]
+    assert len(set(cut)) == 3 and all(x.removesuffix(".pdf").removesuffix("...").endswith(f"0{n}") for n, x in enumerate(cut, 1)), cut
+
+
 def test_a_file_name_is_cut_to_its_page_whatever_it_is():
     from proto.w1451 import pictures
     for names in (["x" * 300 + ".pdf"], ["a plan of the house " * 12 + ".pdf"], ["w " * 150 + ".pdf", "w " * 150 + "w.pdf"]):
