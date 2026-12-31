@@ -50,8 +50,18 @@ def test_a_floor_with_none_has_the_picture_it_had(plan, tmp_path):
 
 def test_the_run_hands_the_mark_to_the_picture_and_the_words_to_the_question():
     from proto.w1451.steps import left_out
-    a, whole = (left_out(h.hold([h.Reading(G, x, d.doors(), 50, "P-1")]), ()) for x in (beside(), d.ground()))
+    a, whole = (left_out(h.hold([h.Reading(G, x, d.doors(), 50, "P-1")]), (), BOX, 50) for x in (beside(), d.ground()))
     assert a["in_no_room"][0]["at"] == [6.5, 3.0] and "about 17.4 m2" in a["not_counted"][0] and whole == {"not_counted": [], "spaces": []}
+
+
+def test_a_place_outside_the_picture_has_no_mark_and_the_question_says_so():
+    """Seen on a real floor: its words were pushed onto the kitchen's wall, and a person read the kitchen."""
+    from proto.w1451.steps import left_out
+    held = h.hold([h.Reading(G, beside(), d.doors(), 50, "P-1")])
+    said = "about 17.4 m2 between walls, in no room (we cannot tell if it is a room or outside)"
+    for box in ((-10.0, -130.0, 125.0, 30.0), (-10.0, -50.0, 190.0, 30.0)):                 # the place is at 130 mm across and 60 mm up
+        assert left_out(held, (), box, 50) == {"not_counted": [f"{said}, beyond the edge of this picture"], "spaces": []}
+    assert left_out(held, (), (-10.0, -70.0, 135.0, 30.0), 50)["not_counted"] == [said]
 
 
 def test_the_words_of_a_mark_leave_the_letter_of_a_space_beside_it_in_sight():

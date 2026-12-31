@@ -84,7 +84,8 @@ flowchart TD
 - **Green is a room on the list.** A stair, a void or a scrap under 0.25 m2 is on no line: grey, with "not counted". The question names each with its m2, and a room that the BIM model refused, which has no colour at all; "yes" goes on without them, and the draft names them in the same words, by [one rule](quantities.md#spaces-left-out): the largest first, scraps as one count, and what to do if one should count (W1.461). A space with a letter on it is one a person may [say more of](#a-space-that-is-not-counted-w1470).
 - **A space between walls that is in no room** has a ring at its place and its words beside it, "about 18.0 m2, in no room" (W1.492): no outline was read, so none is
   drawn and nothing is coloured. Where [the walls do not show that it is inside](quantities.md#is-it-inside) the words end "a room, or outside?". They give way to what is
-  written there already. A floor with none has the picture and the question it had.
+  written there already. A place outside the plan's box has no ring and no words on the picture, and the question says "beyond the edge of this picture": pushed onto the page, its words
+  would name another room. A floor with none has the picture and the question it had.
 - **"The longest we could read"**, not "the longest": a longer size may be printed that no code read (W1.465).
 - **The words are those the answer takes.** The scale finder speaks of a settings file ("scale_sure"); the question says "sure". At gate 3 a question whose answer a floor plan cannot show says where to look, as for a flat ceiling the section.
 

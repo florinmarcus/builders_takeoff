@@ -11,4 +11,4 @@ that field: "we cannot tell if it is a room or outside". Each has a mark on the 
 
 **Not chosen.** A rule fitted to one garage. Naming every such space: under 4 m2 most are gaps between the parts of a house. To ask the AI what stands there is a later step, as it is a new question.
 
-**Price.** On the known houses 6 places that are outside are named. The person looks, and says so.
+**Price.** On 17 known houses 9 more places are named, and by eye 7 of them are outside; the mark, set before, was 6 at most, and it is missed. The person looks, and says so.

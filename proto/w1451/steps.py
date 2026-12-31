@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pymupdf
@@ -23,7 +24,7 @@ from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
 from bim.joblist.held import Held, Reading, hold
-from bim.joblist.not_counted import asked, marks, named, not_counted
+from bim.joblist.not_counted import Space, asked, marks, named, not_counted
 from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
@@ -55,10 +56,15 @@ AS_ANSWER = (('"scale_sure"', '"sure"'), ('its id as "scale_id"', 'that scale as
              ("The settings say", "A person said"), ("; the settings say", "; a person said"))
 
 
-def left_out(held: Held, stairs: Sequence[Seen]) -> dict:
-    """What the second stop says and shows of the spaces that are not counted; a floor with none in no room has no word of such."""
-    of = not_counted(held)
-    return {"not_counted": named(of), "spaces": asked(held, stairs), **({"in_no_room": in_no_room} if (in_no_room := marks(of)) else {})}
+def left_out(held: Held, stairs: Sequence[Seen], box_mm: Sequence[float], scale: float) -> dict:
+    """What the second stop says and shows of the spaces that are not counted; a floor with none in no room has no word of such.
+    One whose place lies outside the picture, the plan's box, has no mark on it, and the question says so."""
+    def is_shown(s: Space) -> bool:
+        x, y = (v * 1000 / scale for v in s.at or (0.0, 0.0))
+        return not s.at or box_mm[0] <= x <= box_mm[2] and box_mm[1] <= -y <= box_mm[3]
+    of = [s if is_shown(s) else replace(s, called=f"{s.called}, beyond the edge of this picture") for s in not_counted(held)]
+    in_no_room = marks([s for s in of if is_shown(s)])
+    return {"not_counted": named(of), "spaces": asked(held, stairs), **({"in_no_room": in_no_room} if in_no_room else {})}
 
 
 def plain(how: str) -> str:
@@ -195,7 +201,7 @@ class Scripts:
                 break
         with PDF:
             held = hold([r := self.reading(f, at)])
-            seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or ())
+            seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or (), f.box_mm, got["scale"])
             return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
     def again(self, name: str, at: Path) -> int:
