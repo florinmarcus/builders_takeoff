@@ -71,6 +71,20 @@ def test_a_scrap_and_a_place_where_a_room_is_held_are_not_named(cause, why):
     assert spaces(missing(cause)) == [], why
 
 
+@pytest.mark.parametrize("between", ["an outside wall", "no wall at all"])
+def test_one_that_the_walls_do_not_show_to_be_inside_keeps_its_question_and_is_on_no_list(between):
+    """A garage beside the house, a wall held as outside between the two: a real room, and the rule misses it (rules-register.md). It is never silent."""
+    a = missing()
+    a["walls"]["P"]["external"] = True
+    if between == "no wall at all":                           # nothing is found there between the walls held
+        a["questions"][0]["cause"] = GARAGE.replace("(6.50, 3.00)", "(20.00, 3.00)")
+    got = drafted(a)
+    assert spaces(a) == [] and gaps(got) == []
+    assert [q.id for q in an.work((read(d.upper(), a),) * 2).open if q.id == "space"] == ["space"]
+    for st in (G, li.HOUSE):
+        assert total(got, st=st).state == "In doubt" and CALLED not in total(got, st=st).how
+
+
 def test_a_measured_size_and_a_rough_one_are_never_one_sum():
     a = as_stair(missing(), "R2", ["Stairs"])
     of = spaces(a)

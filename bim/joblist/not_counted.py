@@ -10,6 +10,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.floor_said import most_floor
 from bim.bimmodel.regions import empty_regions, open_spaces
 from bim.bimmodel.room_rules import OVERLAP_M2
+from bim.bimmodel.seen_through import round_space
 from bim.joblist import floor_said as fs
 from bim.joblist.held import SCRAP_M2, Held, is_listed
 from bim.joblist.places import UNDER_M2
@@ -56,12 +57,16 @@ def not_counted(h: Held) -> list[Space]:
 
 def _in_no_room(h: Held) -> list[Space]:
     """What the floor check alone saw, by the doubt `space` that nobody has settled. Not where a room is held after all, nor where the refused rooms in the same empty space fill it: they are
-    named, and their sizes were read. Else a refused room that may be a part of it is said beside it."""
+    named, and their sizes were read. Else a refused room that may be a part of it is said beside it. And only where the walls round it show that it is inside the house (`seen_through.py`):
+    any other keeps its question and is on no list."""
     out = []
     for d in (d for d in h.doubts if d.kind == "space" and not d.settled and d.at):
         size = ROUGH.match(d.text)
         m2 = float(size[1]) if size else None
         if m2 is not None and m2 < SCRAP_M2 or any(r.storey == d.storey and r.points and g.point_in(d.at, r.points) for r in h.model.rooms.values()):
+            continue
+        around = round_space((w for w in h.model.walls.values() if w.storey == d.storey), (r for r in h.model.rooms.values() if r.storey == d.storey), d.at)
+        if around is None or not around.is_inside:
             continue
         refused = [(x, *h.lost_rooms[x.storey, x.text]) for x in h.doubts if x.kind == "room_lost" and x.storey == d.storey and not x.settled and (x.storey, x.text) in h.lost_rooms]
         same = _in_one(h, d.storey, d.at, [x.at for x, *_ in refused if x.at]) if refused else set()
