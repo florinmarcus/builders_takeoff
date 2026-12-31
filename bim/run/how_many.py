@@ -51,19 +51,21 @@ def choices(x: Asked) -> list[dict]:
     return [{"key": c.key, "words": c.words, "then": qs.THEN[c.does], **(more if c.takes_m2 else {})} for c in x.choices]
 
 
-def taken(m2: object, chosen: Mapping[str, str], works: Sequence[Work]) -> dict[str, nf.M2]:
-    """The m2 of an answer, by place. One that cannot be taken is refused, and nothing of the answer is kept: the stop stays open."""
+def taken(m2: object, places: Sequence[str], on: Sequence[Mapping[str, str]], works: Sequence[Work]) -> dict[str, nf.M2]:
+    """The m2 of an answer, by place. `places`: the question's; `on`: the choice at each, by part of the list, where it is still asked. What is not
+    asked any more goes with its answer. One that cannot be taken is refused, and nothing of the answer is kept: the stop stays open."""
     if m2 is None:
         return {}
-    if not isinstance(m2, Mapping) or set(m2) - set(chosen):
-        raise Refused(f"gate 3: m2 are given for a place by its place, as {next(iter(chosen))!r}")
-    at = {s.place: s for w in works for q in w.questions for s in q.spots if s.place in m2}
-    for place, x in m2.items():
-        numbers = x.values() if isinstance(x, Mapping) else (x,)
-        why = nf.NO_NUMBER if any(isinstance(n, bool) for n in numbers) else nf.refused(at[place], chosen[place], x)
+    if not isinstance(m2, Mapping) or set(m2) - set(places):
+        raise Refused(f"gate 3: m2 are given for a place by its place, as {places[0]!r}")
+    chosen = {p: c for a in on for p, c in a.items() if p in m2}
+    at = {s.place: s for w in works for q in w.questions for s in q.spots if s.place in chosen}
+    for place, key in chosen.items():
+        numbers = x.values() if isinstance(x := m2[place], Mapping) else (x,)
+        why = nf.NO_NUMBER if any(isinstance(n, bool) for n in numbers) else nf.refused(at[place], key, x)
         if why:
             raise Refused(f"gate 3, {at[place].text} {why}")
-    return dict(m2)
+    return {p: m2[p] for p in chosen}
 
 
 def answers(question: str, on: Sequence[Mapping[str, str]], m2: Mapping[str, nf.M2]) -> list[list[Answer]]:

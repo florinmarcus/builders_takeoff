@@ -9,6 +9,7 @@ import pytest
 
 from bim.joblist import lines as li
 from bim.joblist import questions as qs
+from bim.run import how_many
 from bim.run.gates import Refused
 from bim.run.run import Stop
 from tests import joblist_house as d
@@ -124,6 +125,21 @@ def test_what_cannot_be_taken_is_refused_in_a_plain_sentence_and_the_stop_stays_
     assert not (tmp_path / "draft").exists()
     j.say(folder, choice="some", m2={q["places"][0]: 4.2})
     assert floor(j.end(), "Landing").line.quantity == pytest.approx(25.8)
+
+
+def test_a_refused_number_adds_no_minutes_to_the_persons_time(tmp_path):
+    """The clock counts what a person spent, once: also where the answer is given again with times of its own."""
+    j = job(tmp_path)
+    folder, q = j.to("stair_in")
+    before = json.loads((tmp_path / "clock.json").read_text())
+    j.say(folder, choice="some", m2={q["places"][0]: 30.5})
+    with pytest.raises(Refused):
+        j.go()
+    assert json.loads((tmp_path / "clock.json").read_text()) == before
+
+
+def test_an_m2_for_a_place_that_nothing_asks_about_any_more_goes_with_its_answer():
+    assert how_many.taken({"stair_in|x": 3.0}, ["stair_in|x"], [{}], []) == {}
 
 
 def test_m2_beside_an_answer_that_takes_none_is_refused(tmp_path):

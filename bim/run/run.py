@@ -294,16 +294,17 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             continue
         q, n = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")), n + 1
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
-        clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
+        fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
+        on = [{p: c for p, c in choice.items() if fits and _offers(w, q["question"], p, c)} for w in works]
+        much = how_many.taken(got.get("m2"), q["places"], on, works)
+        clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)          # last: one that is refused adds no minutes
         if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first
             notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
             continue
-        fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
-        on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c)} for w in works]
-        if not fits or not any(on):
+        if not any(on):
             notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q['text']} {', '.join(q['stands_on'])}".strip())
             continue
-        m2 |= (much := how_many.taken(got.get("m2"), {p: c for a in on for p, c in a.items()}, works))
+        m2 |= much
         for of, new in zip(answers, how_many.answers(q["question"], on, much), strict=True):
             of += new
         for of, more in zip(answers, money.follow(works, choice | given), strict=True):          # the same fact in other words
