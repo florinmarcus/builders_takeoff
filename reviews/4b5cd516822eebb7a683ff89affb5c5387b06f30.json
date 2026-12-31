@@ -1,0 +1,114 @@
+{
+  "tree": "4b5cd516822eebb7a683ff89affb5c5387b06f30",
+  "head": "09efd6c7588ee17815f0a6a2fe292e47ed25806d",
+  "base": "8286a86e2ad3377d3adbd7538246cbc94a867419",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:14:25Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/room_names.py",
+      "kind": "wrong number",
+      "problem": "`names_no_room` splits a name at `,`, `&`, `+` and `/`, then requires every piece to be a no-floor word. A piece that is only a number or a code has no known word and is not blocked, so it counts as a room's name. For example, \"Lift 1 & 2\" splits into \"Lift 1\" and \"2\", \"Riser 1, 2\" splits the same way, and \"M&E riser\" splits into \"M\" and \"E riser\". All return False. `walked_into` then counts a lift, or a riser or shaft labelled void, stair or lift, as a room. Its floor and ceiling are added to the totals. A void is also no longer taken off the ceiling below.",
+      "fix": "Ignore pieces that hold no word of their own, such as numbers, single letters and size or load codes, before the `all(...)`. Treat \"M&E\" and similar abbreviations as one token, not two names. If no piece is left, decide on the whole name. Add test cases for \"Lift 1 & 2\", \"Risers 1, 2\" and \"M&E riser\" to the list of names that stay off."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new W1.462 row has no rating in its \"Sure\" column, which the register defines as proven, seen or guess. It says instead that \"the rule was scored on five known houses on its old branch (W1.404)\". ADR 0216 says W1.404 used a different method, a second search for the flight, and the brief says the tester has not yet scored this rule. A reader could take the current rule as already scored.",
+      "fix": "Put \"guess\" in the Sure column (drawn cases only, not yet scored). Drop the old-branch claim, or say it was W1.404's different rule and link where that score is recorded."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The new row in the doubt table gives only \"a landing with its name in it\" as the example of `walked`. The kind is also raised for an unnamed space with a door on it and over 1 m2 beside its drawn stair, or an unnamed void with a door and over 1 m2 in all.",
+      "fix": "Change the example to \"a landing with its name in it, or an unnamed space with a door on it\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/room_names.py",
+          "kind": "wrong number",
+          "problem": "`names_no_room` splits a name at `,`, `&`, `+` and `/`, then requires every piece to be a no-floor word. A piece that is only a number or a code has no known word and is not blocked, so it counts as a room's name. For example, \"Lift 1 & 2\" splits into \"Lift 1\" and \"2\", \"Riser 1, 2\" splits the same way, and \"M&E riser\" splits into \"M\" and \"E riser\". All return False. `walked_into` then counts a lift, or a riser or shaft labelled void, stair or lift, as a room. Its floor and ceiling are added to the totals. A void is also no longer taken off the ceiling below.",
+          "fix": "Ignore pieces that hold no word of their own, such as numbers, single letters and size or load codes, before the `all(...)`. Treat \"M&E\" and similar abbreviations as one token, not two names. If no piece is left, decide on the whole name. Add test cases for \"Lift 1 & 2\", \"Risers 1, 2\" and \"M&E riser\" to the list of names that stay off."
+        }
+      ],
+      "seconds": 58.2,
+      "tokens": {
+        "input": 420704,
+        "output": 8386
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new W1.462 row has no rating in its \"Sure\" column, which the register defines as proven, seen or guess. It says instead that \"the rule was scored on five known houses on its old branch (W1.404)\". ADR 0216 says W1.404 used a different method, a second search for the flight, and the brief says the tester has not yet scored this rule. A reader could take the current rule as already scored.",
+          "fix": "Put \"guess\" in the Sure column (drawn cases only, not yet scored). Drop the old-branch claim, or say it was W1.404's different rule and link where that score is recorded."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The new row in the doubt table gives only \"a landing with its name in it\" as the example of `walked`. The kind is also raised for an unnamed space with a door on it and over 1 m2 beside its drawn stair, or an unnamed void with a door and over 1 m2 in all.",
+          "fix": "Change the example to \"a landing with its name in it, or an unnamed space with a door on it\"."
+        }
+      ],
+      "seconds": 36.6,
+      "tokens": {
+        "input": 237871,
+        "output": 5747
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 94.9,
+  "tokens": {
+    "input": 658575,
+    "output": 14133
+  }
+}

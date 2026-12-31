@@ -80,7 +80,7 @@ def test_every_doubt_held_is_a_kind_of_the_table_and_a_question_in_the_bim_model
 # h the walls of a room, g and n one side of the inside walls with and less their openings, d the floor in the doorways, u windows.
 # After "+": more of it may be there, so its total is in doubt. "waits": the number stands until the answer.
 CHANGES = """level +h status - finish - type - stair +fch said_walls +hs said_ceiling +c said_part +c said_open c open_plan - no_name - words - screen - no_effect -
-    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
+    scrap +fc side fcsh joined fcsh stair_beside fcsh stair_in fcsh stair_off f stair_more fcsh no_stair +fcsh lift_in fcsh void_in fcsh walked fcsh hole_lost fcsh floor_hole fs open_above c ceiling_hole c all_hole f all_open c+h ceiling ch slopes c+h drop chgn
     two_parts fcsh at_hole s at_screen s units s room_lost +fcsh no_rooms +fcsh space wergn+fcsh unfilled +fc no_ring er roof_behind er open_end wegnsh not_new fcshwergnd wall_head gn wall_wait gn wall_side gn wall_two gn wall_door gn inside_wall_lost fcsh+wgn
     outside_wall_lost fcsh+er wall_out fcsh reader fcshwergnd door iosnhd schedule iosnhd way snh window uh no_height uh window_lost h+u opening_lost sh+uo openings_asked +uo windows_asked +u no_width iosnhd inside_door_lost snh+id outside_door_lost snh+o door_lost snh+iod door_out snh lift_door snh
     lone_door i lone_door_out - screen_door - door_in_front +i door_before_way +i
@@ -345,7 +345,9 @@ def test_a_void_or_lift_upstairs_doubts_the_ceiling_under_it_and_no_other(word):
 
 def stair_upstairs(found):
     u = d.upper()                                             # the landing is the stair's own space, or a corridor with the stair somewhere in it
-    u["rooms"]["R1"] |= {"ceiling": "none", "is": "stair"} if found else {"ceiling": "not said"}
+    u["rooms"]["R1"] |= {"ceiling": "none", "is": "stair", "names": []} if found else {"ceiling": "not said"}
+    if found:                                                 # with a room's name in it, it is a room (W1.462)
+        u["names_read"] = u["names_read"][1:]
     return printed(u, ("Stair", 1.0, 1.0)) if found else u
 
 

@@ -1,0 +1,114 @@
+{
+  "tree": "6829a13b600e7312a1653986b889f30f59ba5ed0",
+  "head": "924600f6495c16094935ddb8222b301455b6a2b4",
+  "base": "e9a74e1c3d342fe8c4d2ca552aea2c7336f9176d",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:41:26Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/walked_into.py",
+      "kind": "wrong number",
+      "problem": "The door rule ignores a drawn crossed box. Input: an upper-floor space with no name, labelled \"void\" or \"stair\", with a crossed box over 1 m2 (in `answers[\"voids\"]`, with no printed word) and a swinging inside door on it. For \"stair\", a drawn flight must also be found. `_why` checks only `unsure_texts` for no-floor evidence, so the space gets `ceiling: \"not said\"` and its floor and ceiling are added to the totals. `held._printed` treats that crossed box as the word \"void\", but for a \"void\" label the `void_in` question is then suppressed by `h.walked`. The only question left says a door swings on it and no stair is drawn, and never mentions the cross.",
+      "fix": "Pass the reading's `voids` into `with_rooms`. In the no-name door branch of `_why`, return \"\" when a void's `at` lies in the space or its `space` is this room's region, the same as for a printed \"Void\". Add a drawn test with `answers[\"voids\"]`, a swinging door and no name that stays off."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The new \"Limits\" text cites P1143, P1144 and P1145 for W1.462's shaft, ceiling and nearly-filled-landing limits. requirements/parking-lot.md holds each of these IDs twice: lines 132-134 are unrelated W1.461 and review-timeout rows, and lines 335-337 are the W1.462 rows. A reader cannot tell which row is meant, and requirements/handover.md:80 already uses P1145 for the review timeout.",
+      "fix": "Give the three W1.462 rows in requirements/parking-lot.md new numbers from `python tools/next_id.py p 3`. Use those numbers in quantities.md, in its \"What comes off\" and \"Limits\" bullets."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row says \"the rule was scored on five known houses on its old branch (W1.404)\". The rule built here is not the one on that branch: ADR 0216 says W1.404 used its own second search for the flight, and this code uses the stairs step. So the rule as built has had no score.",
+      "fix": "Change the cell to \"drawn cases only; an earlier form, with its own stair finder, was tried on the old branch (W1.404); the rule as built is not yet scored\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/walked_into.py",
+          "kind": "wrong number",
+          "problem": "The door rule ignores a drawn crossed box. Input: an upper-floor space with no name, labelled \"void\" or \"stair\", with a crossed box over 1 m2 (in `answers[\"voids\"]`, with no printed word) and a swinging inside door on it. For \"stair\", a drawn flight must also be found. `_why` checks only `unsure_texts` for no-floor evidence, so the space gets `ceiling: \"not said\"` and its floor and ceiling are added to the totals. `held._printed` treats that crossed box as the word \"void\", but for a \"void\" label the `void_in` question is then suppressed by `h.walked`. The only question left says a door swings on it and no stair is drawn, and never mentions the cross.",
+          "fix": "Pass the reading's `voids` into `with_rooms`. In the no-name door branch of `_why`, return \"\" when a void's `at` lies in the space or its `space` is this room's region, the same as for a printed \"Void\". Add a drawn test with `answers[\"voids\"]`, a swinging door and no name that stays off."
+        }
+      ],
+      "seconds": 76.7,
+      "tokens": {
+        "input": 699044,
+        "output": 10916
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The new \"Limits\" text cites P1143, P1144 and P1145 for W1.462's shaft, ceiling and nearly-filled-landing limits. requirements/parking-lot.md holds each of these IDs twice: lines 132-134 are unrelated W1.461 and review-timeout rows, and lines 335-337 are the W1.462 rows. A reader cannot tell which row is meant, and requirements/handover.md:80 already uses P1145 for the review timeout.",
+          "fix": "Give the three W1.462 rows in requirements/parking-lot.md new numbers from `python tools/next_id.py p 3`. Use those numbers in quantities.md, in its \"What comes off\" and \"Limits\" bullets."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row says \"the rule was scored on five known houses on its old branch (W1.404)\". The rule built here is not the one on that branch: ADR 0216 says W1.404 used its own second search for the flight, and this code uses the stairs step. So the rule as built has had no score.",
+          "fix": "Change the cell to \"drawn cases only; an earlier form, with its own stair finder, was tried on the old branch (W1.404); the rule as built is not yet scored\"."
+        }
+      ],
+      "seconds": 40.2,
+      "tokens": {
+        "input": 305267,
+        "output": 6012
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 117.1,
+  "tokens": {
+    "input": 1004311,
+    "output": 16928
+  }
+}

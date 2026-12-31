@@ -1,0 +1,42 @@
+{
+  "tree": "ef45239abfbd5d283f4583f809f44680eafaef8a",
+  "head": "74616ebbb737b6bfce2442fc73b6f3c887aba3f7",
+  "base": "208ec2ce1bb335e5c2a8df72288c92da41b06a75",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T00:37:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "decisions/0218-a-space-a-person-walks-into-is-a-room-whatever-its-label.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.6,
+      "tokens": {
+        "input": 49507,
+        "output": 894
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 7.7,
+  "tokens": {
+    "input": 49507,
+    "output": 894
+  }
+}
