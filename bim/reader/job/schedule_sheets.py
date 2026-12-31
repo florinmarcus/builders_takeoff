@@ -237,19 +237,20 @@ def _bare_amount(page: Page, own: bool) -> bool:
             for xa, xb, cell, c in zip(xs, xs[1:], cells, columns, strict=False):
                 if any(xa <= x < xb and ya <= y < yb for x, y in pence) and not _all_of(c.heading, MEASURE):
                     return True
-                if POUNDS.fullmatch(cell) and not (c.side or c.sure or c.kind in ds.SIZED or _all_of(c.heading, NO_MONEY)):
+                if POUNDS.fullmatch(cell) and not (c.side or c.sure or _all_of(c.heading, NO_MONEY)):
                     return True
     return False
 
 
 def _under_heads(rows: Sequence[tuple[float, float, list[str]]]) -> Iterator[tuple[float, float, list[str], list[ds._Column]]]:
     """Each row of a table that stands under headings with one of a size, and those headings: the last printed above it, two rows of them one under the other taken as one.
-    A line alone in one cell that only names a leaf or a frame ("Door frame") may be a title, and heads nothing."""
+    A line alone in one cell that only names a leaf or a frame ("Door frame") may be a title, and heads nothing; nor does a row with a number that may be an amount."""
     columns: list[ds._Column] = []
     before = False                        # the row above is one of headings
     for ya, yb, cells in rows:
         now = [ds._column(c) for c in cells]
-        if not any(re.search(r"\d{3}", c) for c in cells) and (any(c.side for c in now) or any(c.kind in ds.SIZED for c in now) and sum(map(bool, cells)) > 1):
+        number = any(re.search(r"\d{3}", c) or any(x.fullmatch(w.strip("():*")) for w in c.split() for x in (PENCE, POUNDS)) for c in cells)
+        if not number and (any(c.side for c in now) or any(c.kind in ds.SIZED for c in now) and sum(map(bool, cells)) > 1):
             columns = [n if n.heading or not before else o for n, o in zip(now, columns or now, strict=True)]
             before = True
         elif columns:
@@ -258,8 +259,8 @@ def _under_heads(rows: Sequence[tuple[float, float, list[str]]]) -> Iterator[tup
 
 
 def _all_of(heading: str, words: re.Pattern) -> bool:
-    """One of these words, and beside it nothing but words of a schedule we know: "Glass U-value", "Hinges and handles"; not "Supply & glazing"."""
-    return bool(words.search(heading)) and set(ds._plain(NO_MONEY.sub(" ", heading)).split()) <= {"and", "of", "the", "no", "nr", "or"}
+    """One of these words, and beside it nothing but words of a schedule we know: "Glass U-value", "Hinges and handles", "Leaf type"; not "Supply & glazing"."""
+    return bool(words.search(heading)) and set(ds._plain(NO_MONEY.sub(" ", heading)).split()) <= {"and", "of", "the", "no", "nr", "or", "door", "doors", "window", "windows", "leaf", "leaves", "frame", "frames"}
 
 
 def _names_offer(line: str) -> bool:

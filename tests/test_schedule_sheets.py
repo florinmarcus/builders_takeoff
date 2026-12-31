@@ -292,6 +292,21 @@ def test_a_title_inside_the_table_is_not_taken_for_its_headings():
         assert find([page(says="Elevations"), replace(under([title, *rows], "Quotation 77"), number=2)], {"Q01"}).left_out
 
 
+@pytest.mark.parametrize("amount", ["45.00", "45", "45.00ea"])
+@pytest.mark.parametrize("words", ["Door frame", "Frame size", "Width"])
+def test_a_line_with_an_amount_is_never_taken_for_headings(words, amount):
+    rows = [["Ref", "Size", "Supply"], ["Q-01", "1110 x 2130", "Oak"], ["", words, amount]]
+    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
+    assert [x.page for x in got.left_out] == [2, 3]
+
+
+@pytest.mark.parametrize(("head", "is_out"), [("Leaf fixing kit", True), ("Frame supply", True), ("Leaf type", False), ("Frame finish", False), ("Door type", False)])
+def test_a_whole_number_under_a_heading_with_leaf_or_frame_in_it_is_let_be_only_where_every_word_is_known(head, is_out):
+    rows = [["Ref", "Size", head], ["Q-01", "1110 x 2130", "45"]]
+    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
+    assert (3 in [x.page for x in got.left_out]) == is_out
+
+
 def test_an_amount_between_two_rows_of_headings_after_a_quotation_shuts_the_page():
     rows = [["Ref", "Leaf", "Supply"], ["Q-01", "1110 x 2130", "450"], ["Ref", "Size", "Notes"], ["Q-02", "910 x 2130", "Oak"]]
     got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01", "Q02"})
