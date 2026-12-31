@@ -1,0 +1,79 @@
+{
+  "tree": "6606e7660a8cf33c51f6a08f9c0d1747bdde839f",
+  "head": "cd96cd5bd3a9f169938e1be4c7621f9d9928edfc",
+  "base": "7a14c91d930102c440be569829d46a1fbd2bb32a",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:36:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.479.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job_words.json",
+      "kind": "remark",
+      "problem": "The \"new\" pattern misses common titles of a new drawing. Examples are \"Existing and proposed plans and elevations\", \"Proposed floor plans and elevations\" and \"Ground floor plan as proposed\". Such a sheet, judged to show the old house, is told to the person as \"only to compare. We do not measure it\". A floor boxed on it then stops at the sheets question until the person puts the job right.",
+      "fix": "Let the pattern take a second noun after the first, such as \"(?:\\s+(?:and|&)\\s+(?:elevations?|sections?|(?:floor\\s+)?plans?))*\", and the form \"<floor> plan as proposed\" with no leading \"proposed\". Add these titles to the parametrised cases of test_only_a_title_of_its_own_says_that_a_new_plan_is_on_the_sheet_too."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "bim/run/job_words.json",
+        "bim/run/papers.py",
+        "bim/run/run.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job_words.json",
+          "kind": "remark",
+          "problem": "The \"new\" pattern misses common titles of a new drawing. Examples are \"Existing and proposed plans and elevations\", \"Proposed floor plans and elevations\" and \"Ground floor plan as proposed\". Such a sheet, judged to show the old house, is told to the person as \"only to compare. We do not measure it\". A floor boxed on it then stops at the sheets question until the person puts the job right.",
+          "fix": "Let the pattern take a second noun after the first, such as \"(?:\\s+(?:and|&)\\s+(?:elevations?|sections?|(?:floor\\s+)?plans?))*\", and the form \"<floor> plan as proposed\" with no leading \"proposed\". Add these titles to the parametrised cases of test_only_a_title_of_its_own_says_that_a_new_plan_is_on_the_sheet_too."
+        }
+      ],
+      "seconds": 47.6,
+      "tokens": {
+        "input": 176770,
+        "output": 6578
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "decisions/0223-the-run-says-what-the-job-is-first.md",
+        "proto/w1451/ask_job.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/prompts/what_is_the_job.v2.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.1,
+      "tokens": {
+        "input": 223865,
+        "output": 5782
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 88.7,
+  "tokens": {
+    "input": 400635,
+    "output": 12360
+  }
+}
