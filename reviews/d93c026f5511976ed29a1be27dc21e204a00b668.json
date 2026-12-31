@@ -1,0 +1,101 @@
+{
+  "tree": "d93c026f5511976ed29a1be27dc21e204a00b668",
+  "head": "d37fc2cc539d36b924d9062cbb2d9acfa29cceab",
+  "base": "f270e1d52c0b9379065cad819d15de5890edef6a",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:43:05Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "leak",
+      "problem": "`_bare_amount` ignores an amount with two decimals when its column heading matches any `no_money` word, because `known` suppresses `here` as well as whole numbers. Input: a page titled \"Quotation 77\" with a table Ref | Size | Supply & glazing and row Q-01 | 1110 x 2130 | 450.00, with no pound sign and no cost or total word. \"glazing\" makes the column known, and the amount has already been taken out of `left`, so the function returns False and the quotation is not left out. It is read as a schedule. \"Per item\", \"Frame and glass\" and \"Description\" behave the same way.",
+      "fix": "On a page that calls itself a quotation (`own`), count a `here` amount (two decimals, no unit) under any column that is not a size column, whatever `no_money` word its heading has. Use `known` only to excuse bare whole numbers, or excuse decimals only under real measure headings (U-value, area, weight, level). Add drawn cases for \"Supply & glazing\" and \"Per item\" with 450.00."
+    },
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "lost data",
+      "problem": "`near` keeps only plan numbers written in the same shape as a door number on an earlier page, apart from one leading digit. Input: page 1 is a door schedule with 101 and 102. Page 2 carries it on with other columns and no headings, with rows 103 and 104A, both on the plan. The shape of 104A is \"000A\" (or \"00A\"), which does not match \"000\", so `_headless` never gets 104A. It is neither read nor named, which breaks the brief's \"read, or named with its tags; never silent\". The code this replaces (`numbers if plain else ()`) named it.",
+      "fix": "Compare shapes with any trailing letter stripped, and allow for differing digit counts and separated suffixes (101 and 101A, 101/1). Alternatively, pass all the plan numbers once an earlier page of the file holds plain door numbers, and rely on the column and size checks in `_headless`. Add a drawn case with a suffixed number overleaf."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The bullet \"Whatever is left out is named\" says that on an opened page only three kinds of number are left: tags, sizes, and cells wholly of their heading's kind. `_tags_and_sizes` in `schedule_sheets.py` keeps a fourth: the numbers on a plain title line, such as \"Sheet 1 of 2\". That is a line with a title word, no unknown word, and numbers of at most three digits.",
+      "fix": "Add the fourth kind to the sentence: \"and the numbers of a plain title line (\\\"Sheet 1 of 2\\\"), of three digits at most\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "leak",
+          "problem": "`_bare_amount` ignores an amount with two decimals when its column heading matches any `no_money` word, because `known` suppresses `here` as well as whole numbers. Input: a page titled \"Quotation 77\" with a table Ref | Size | Supply & glazing and row Q-01 | 1110 x 2130 | 450.00, with no pound sign and no cost or total word. \"glazing\" makes the column known, and the amount has already been taken out of `left`, so the function returns False and the quotation is not left out. It is read as a schedule. \"Per item\", \"Frame and glass\" and \"Description\" behave the same way.",
+          "fix": "On a page that calls itself a quotation (`own`), count a `here` amount (two decimals, no unit) under any column that is not a size column, whatever `no_money` word its heading has. Use `known` only to excuse bare whole numbers, or excuse decimals only under real measure headings (U-value, area, weight, level). Add drawn cases for \"Supply & glazing\" and \"Per item\" with 450.00."
+        },
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "lost data",
+          "problem": "`near` keeps only plan numbers written in the same shape as a door number on an earlier page, apart from one leading digit. Input: page 1 is a door schedule with 101 and 102. Page 2 carries it on with other columns and no headings, with rows 103 and 104A, both on the plan. The shape of 104A is \"000A\" (or \"00A\"), which does not match \"000\", so `_headless` never gets 104A. It is neither read nor named, which breaks the brief's \"read, or named with its tags; never silent\". The code this replaces (`numbers if plain else ()`) named it.",
+          "fix": "Compare shapes with any trailing letter stripped, and allow for differing digit counts and separated suffixes (101 and 101A, 101/1). Alternatively, pass all the plan numbers once an earlier page of the file holds plain door numbers, and rely on the column and size checks in `_headless`. Add a drawn case with a suffixed number overleaf."
+        }
+      ],
+      "seconds": 65.6,
+      "tokens": {
+        "input": 183588,
+        "output": 8642
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/schedules.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The bullet \"Whatever is left out is named\" says that on an opened page only three kinds of number are left: tags, sizes, and cells wholly of their heading's kind. `_tags_and_sizes` in `schedule_sheets.py` keeps a fourth: the numbers on a plain title line, such as \"Sheet 1 of 2\". That is a line with a title word, no unknown word, and numbers of at most three digits.",
+          "fix": "Add the fourth kind to the sentence: \"and the numbers of a plain title line (\\\"Sheet 1 of 2\\\"), of three digits at most\"."
+        }
+      ],
+      "seconds": 35.4,
+      "tokens": {
+        "input": 146103,
+        "output": 5090
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 101.1,
+  "tokens": {
+    "input": 329691,
+    "output": 13732
+  }
+}

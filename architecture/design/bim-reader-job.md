@@ -1605,26 +1605,29 @@ flowchart LR
 - **Beside the plan.** Tags outside the plan's box that stand straight out from no opening (a schedule or a note on the same sheet) are one question for the storey, and are counted as nothing.
 - **No wall held there:** the opening is listed with its tag and storey, and asked about. It comes off no wall. A tag printed at several such places is listed once, with every place (`prints`); `again` says one of that name is held too.
 - **Roof lights** are counted by their tags, each tag once. An open way (an arch of a porch) goes in as kind `opening`. A curtain wall is one question and is not held.
-- **Known limits.** An opening in a wall we do not hold and with no tag is not found, and nothing says so. A bay's own slanted walls are often not held: its tag is then a question. A table that goes on overleaf without its headings is not read there. Roof lights with no tag are not counted. The least and the most a place may be wide can differ by half a metre, so a wrong printed width that near passes. Picture pages: no lines, so no places.
+- **Known limits.** An opening in a wall we do not hold and with no tag is not found, and nothing says so. A bay's own slanted walls are often not held: its tag is then a question. A table that goes on overleaf without its headings is not read; where the finder looked, the page is named ([which sheets](#which-sheets-print-the-sizes)). Roof lights with no tag are not counted. The least and the most a place may be wide can differ by half a metre, so a wrong printed width that near passes. Picture pages: no lines, so no places.
 
 Run by `proto/w1232/openings.py`, after `build.py`; prompt `bim/reader/floor/prompts/openings.v1.md`; tests in `tests/test_outside_openings.py`. [What it found on the known houses](../results/outside-and-openings.md#windows-and-outside-doors-by-place-w1318).
 
 <a id="which-sheets-print-the-sizes"></a>
 ### Which sheets print the sizes (built, W1.415, W1.434, W1.446)
 
-**Code lists the schedule sheets of a job; nobody has to.** (The [single run](run.md) still takes its list from a person at gate 1: P1146.) Two known houses "with no schedule" print one, on a floor plan sheet and on an elevations sheet ([ADR 0195](../../decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md)).
+**Code lists the schedule sheets of a job; nobody has to.** (The [single run](run.md) still takes its list from a person at gate 1: P1146.) Two known houses "with no schedule" print one, on a floor plan sheet and on an elevations sheet ([ADR 0195](../../decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md); what shuts a page: [ADR 0232](../../decisions/0232-a-pound-sign-shuts-its-own-page.md)).
 This shows how a page becomes a schedule sheet, and how one of two printed sizes is picked. No AI call in it.
 
 ```mermaid
 flowchart TD
     pages["every page of the job:<br/>its words and rules"] --> w{"any words?"}
-    w -- no --> none["counted: not read"]
-    w -- yes --> price{"does it print a price,<br/>or lie in a quotation?"}
-    price -- yes --> out["named, left out"]
+    w -- no --> none["counted and named:<br/>not read"]
+    w -- yes --> price{"is a pound sign on it?"}
+    price -- yes --> out["left out, not read; named, with<br/>the tags of ours it prints a size for:<br/>their sizes stay a question"]
     price -- no --> apart{"does a table say it is of rooms,<br/>finishes, revisions and such?"}
     apart -- "yes: that table" --> elsewhere["left out; named, when it prints<br/>sizes for tags of ours"]
     apart -- "no: the rest of the page" --> t{"a table or a card<br/>of tags and sizes?"}
     t -- "only a doubt, for<br/>a tag of ours" --> doubted["listed apart: the doubt<br/>goes with that tag's size"]
+    t -- "a table that may go on from<br/>a page before, or rows of our tags<br/>or numbers under no headings" --> headless["the page alone is named:<br/>not read"]
+    t -- "a door schedule numbered with no<br/>letter, under 'Door no', 'Ref' and<br/>such, one of them on a plan read" --> plain["its file goes to the inside doors;<br/>named, with its numbers"]
+    t -- "the same, but under<br/>a bare 'No'" --> bare["not taken; the run asks<br/>if they are doors' numbers"]
     t -- no --> no["no schedule"]
     t -- yes --> ours{"is one of its tags<br/>on a plan read?"}
     ours -- no --> named["named: is a plan missing?"]
@@ -1645,9 +1648,19 @@ flowchart TD
 - **A page counts by what it prints, never by its name.** The table readers are the two we had: [`read_rows`](#outside-openings) and [`read_pages`](#inside-doors). A page is a schedule sheet when they read a size on it for a tag that stands on a plan of this job. So every plan must be in the finder's config; a table whose tags are on none of them is named (it may be of steel, or of a floor not read).
 - **A table of something else is not taken** (W1.446), though its tags stand on the plan and it prints sizes: rooms, finishes, revisions, radiators. It says so itself, in its title, in the heading of its tags, or in the heading of every size it prints
   (`opening_words.json`, `something_else`), and no word in it or above it is a window's or a door's (`ours`). A word of rooms or finishes alone is not enough: a window schedule may have both columns. The run names each such table that prints a size for a tag of ours. One with no title and no such heading ("Ref, Finish, Size") cannot be told from a window schedule, and is taken.
+- **A door number with no letter ("101") counts only by its schedule** (W1.446). A plan is full of plain numbers, so one is never a tag by itself: the finder gets the plans' plain numbers apart from their tags, and holds them only against rows that the [doors' reader](#inside-doors) read.
+  Where that reader takes the table for a door schedule, the heading of the numbers is more than a bare "No", "Number" or "ID" ("Door no", "Ref"), and one of them stands on a plan, the file is listed for the inside doors, and the run names the page and its numbers, whether their sizes are read yet or not. Under a bare "No" the page is not taken, and the run asks whether these are the doors' numbers; one whose numbers are on no plan is named too. A table of levels, areas or prices is no door schedule, whatever numbers it holds. A window numbered with no letter is not seen (P1233).
 - **A page that prints no size we can read and a doubt for a tag of ours** ("Q-01: to be confirmed", one side under words not known, or "existing"; `unsure` says what is a doubt) is no schedule sheet, and is not lost: it is listed apart (`doubted`), the run names it, and what it says goes with that tag's size.
 - **A sheet is a page.** The same page again inside a joined set, with the same title, sizes, doubts and status words for the same tags, is one sheet. A file of door schedules is left out as a repeat only when its rows are the same word for word: the AI may still say what a heading means, and two files may differ under it.
-- **A price** is a pound sign or "GBP" anywhere on the page, in a heading too (`opening_words.json`, `price`). Its page is left out, and so is every page of a file that calls itself a quotation in a heading of its own (`quotation`: a short line that starts with the word, or with one word before it). A note does not: "refer to the supplier's quote" stands on architects' schedules. The run says how many pages were left out, why, and names each; never the amount.
+- **A price** is a pound sign or "GBP" anywhere on the page, in a heading too (`opening_words.json`, `price`; `left_out`). It shuts its own page, never its file. A word such as "quote" or "price" shuts nothing: "Refer to the supplier's quote" stands on architects' schedules. On the 2,404 pages of the known jobs, 17 print money, all with a pound sign, and none of them is a drawing or a schedule.
+- **A page left out is not read, and its sizes stay a question.** It is named, by file and page, never with an amount. The tags that it prints a size for, or that stand in a door schedule there, are named where they have a letter and stand on a plan; door numbers with no letter are not, as one may be an amount.
+  A door or a window whose size stands on such a page alone has no printed size: the steps after it say so and ask, and put nothing in its place. A person cannot have such a page read yet: P1240.
+- **A table that goes on overleaf with no headings of its own is not read here** (P1282). Reading it was built and taken out the same day ([ADR 0232](../../decisions/0232-a-pound-sign-shuts-its-own-page.md)). The page is named, by file and page alone, with no tag, size or word of it, and the run asks for its sizes. That is any of these:
+  - a page whose first table starts with rows under no heading of a size, on the same uprights as a table of sizes on the page before, or some pages before with nothing but such pages between;
+  - one with a tag of ours beside a size or a word of doubt, under no headings we can read;
+  - one with a plain door number beside a size, one side of it or a word of doubt, under no headings we can read, after a door schedule with such numbers in the same file.
+
+  A doubt that wraps over the page ("TBC") puts no doubt on the last row before it, as before: the page is told of, and the rest is #462. The [doors' reader](#inside-doors) goes on overleaf as it did before; a page left out between two pages ends its table.
 - **A file nobody may open** stands by name in `never_open.txt` in its own folder. Capital letters make no difference. It is skipped before it is opened, by the finder and by the two steps after it, from a list by hand and among the other plans too, and the run names it. A name there with no such file is said too. A file that cannot be read (damaged, or behind a password) is named, and the search goes on.
 - **The drawing picks between two sizes** (`pick`). The printed width must be within 15% of the opening as drawn (`OFF`, the limit [a single size](#outside-openings) is held against).
 - **One rule over all:** any doubt on any sheet that prints the tag goes with the size, whether that sheet's size is used or not, and names its sheet: [when a printed size is unsure](#when-a-printed-size-is-unsure). A sheet that prints no size and no doubt says nothing; its status words ("existing") still count. Where the sheets differ and no size is held, the question on the sizes says which of them is in doubt, and why.
@@ -1672,9 +1685,9 @@ flowchart TD
 - **No sheet wins by its date, its revision letter or "superseded".** Two issues that differ and both fit are a question.
 - **A list by hand still works** (`schedules` in the sheets file). **Alone, it gives what it gave before there was a search, line by line** (W1.446): the pages are read as one sheet, by the readers' own rules, and nothing on this page of picking and doubts holds. With the finder's list (`found`) beside it or in its place, all of it holds.
 - **A doubt is asked once.** An inside door's schedule page is read twice, by the doors' reader and by the reader of cards. The doors' reader says where on each page the rows it read stand, reading a file's pages in order (`read_doors`): a second page may not say "door", or have no headings, and read alone it is no door schedule. The reader of cards then reads the page without those rows (`rest_of`), so a card beside the table keeps its own doubt. The same page issued alone in another file counts as that page. A file is told by its whole path: two folders may each have a "schedule.pdf".
-- **Known limits.** Pages that are pictures are counted, not read. A new layout of table is not seen: "no schedule found" says how many pages were looked at. Where a schedule's heading names a leaf and words we do not know, the [doors' own question on headings](#inside-doors) is asked for a found sheet as for a listed one.
+- **Known limits.** A page of a quotation with no pound sign on it is looked at like any other. Pages that are pictures are counted and named, not read. A new layout of table is not seen: "no schedule found" says how many pages were looked at. Where a schedule's heading names a leaf and words we do not know, the [doors' own question on headings](#inside-doors) is asked for a found sheet as for a listed one.
 
-The words files are read as [UTF-8 on every machine](code-guidelines.md#4a-text-files) (W1.487): read another way, a pound sign is not known and a price shuts nothing. Run by `proto/w1232/schedules.py`, once a job, before `doors.py` and `openings.py`; tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py`.
+The words files are read as [UTF-8 on every machine](code-guidelines.md#4a-text-files) (W1.487): read another way, a pound sign is not known and shuts nothing. Run by `proto/w1232/schedules.py`, once a job (what a plan prints: `plan_words.py`), before `doors.py` and `openings.py`; tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py`.
 
 #### When a printed size is unsure
 

@@ -1,0 +1,99 @@
+{
+  "tree": "98c45bbc8717658fb6b5b9d58159bb7776d99c8d",
+  "head": "3236a6b6d5689c996c437fc6666ec5ada3d351d6",
+  "base": "9424cb8c2b64e473c93867c10a11a14a172bdb65",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:38:11Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "remark",
+      "problem": "Rows under a bare \"No\" heading (`unsaid`) are added to `headless`. `said()` then tells the person that they \"stand under no headings we can read\". That is not so: the headings were read, but they do not say the numbers are the doors' own, so the person is not asked the question that would settle it.",
+      "fix": "Keep the `unsaid` rows apart from `headless`, with their own line, for example \"<page>: rows 101, 102 stand under a bare 'No': are these door numbers?\". Assert that wording in `test_plain_numbers_under_a_bare_no_are_named_and_not_taken`."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The new bullet says plain door numbers count only where the column heading says they are doors' numbers (\"Door no\"), and that a bare \"No\" is not taken. The code in `find` excludes only rows marked NOT_SAID, which means a bare No, number or id. A table headed \"Ref | Leaf size\" with rows 101 and 102 and no word \"door\" gets a different doubt (the title does not say plainly that its rows are doors). If those numbers stand on a plan, it is still listed in `numbered` and `doors`.",
+      "fix": "Say in the bullet that any mark heading the doors' reader accepts counts, except a bare \"No\", \"Number\" or \"ID\". If the brief's rule is meant strictly, make `find` require a door word in the heading or title before it adds plain numbers to `mine`, and add that drawn case."
+    },
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "remark",
+      "problem": "The run's \"N schedule sheets found\" line, printed from `Found.said` through `main`, counts every `numbered` entry and does not merge copies. A door schedule numbered 101 and 102 that sits both on its own and inside a joined set is reported as 2 sheets and named twice. The design says the same page again is one sheet.",
+      "fix": "In `bim/reader/job/schedule_sheets.py`, merge `numbered` pages that print the same rows, as `one_of_each` does for sheets, before counting and naming them. Add a drawn case with the same plain-numbered schedule in two files."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "remark",
+          "problem": "Rows under a bare \"No\" heading (`unsaid`) are added to `headless`. `said()` then tells the person that they \"stand under no headings we can read\". That is not so: the headings were read, but they do not say the numbers are the doors' own, so the person is not asked the question that would settle it.",
+          "fix": "Keep the `unsaid` rows apart from `headless`, with their own line, for example \"<page>: rows 101, 102 stand under a bare 'No': are these door numbers?\". Assert that wording in `test_plain_numbers_under_a_bare_no_are_named_and_not_taken`."
+        }
+      ],
+      "seconds": 69.2,
+      "tokens": {
+        "input": 188941,
+        "output": 9264
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "proto/w1232/schedules.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The new bullet says plain door numbers count only where the column heading says they are doors' numbers (\"Door no\"), and that a bare \"No\" is not taken. The code in `find` excludes only rows marked NOT_SAID, which means a bare No, number or id. A table headed \"Ref | Leaf size\" with rows 101 and 102 and no word \"door\" gets a different doubt (the title does not say plainly that its rows are doors). If those numbers stand on a plan, it is still listed in `numbered` and `doors`.",
+          "fix": "Say in the bullet that any mark heading the doors' reader accepts counts, except a bare \"No\", \"Number\" or \"ID\". If the brief's rule is meant strictly, make `find` require a door word in the heading or title before it adds plain numbers to `mine`, and add that drawn case."
+        },
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "remark",
+          "problem": "The run's \"N schedule sheets found\" line, printed from `Found.said` through `main`, counts every `numbered` entry and does not merge copies. A door schedule numbered 101 and 102 that sits both on its own and inside a joined set is reported as 2 sheets and named twice. The design says the same page again is one sheet.",
+          "fix": "In `bim/reader/job/schedule_sheets.py`, merge `numbered` pages that print the same rows, as `one_of_each` does for sheets, before counting and naming them. Add a drawn case with the same plain-numbered schedule in two files."
+        }
+      ],
+      "seconds": 72.8,
+      "tokens": {
+        "input": 310354,
+        "output": 10046
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 142.1,
+  "tokens": {
+    "input": 499295,
+    "output": 19310
+  }
+}

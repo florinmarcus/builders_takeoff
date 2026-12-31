@@ -1,0 +1,99 @@
+{
+  "tree": "49261a61c48af1ca0b1ede6b4278ccda8eb1015b",
+  "head": "1e6cebafeba304f48e69584a5a1199be4d7ec97e",
+  "base": "9424cb8c2b64e473c93867c10a11a14a172bdb65",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:25:52Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "wrong number",
+      "problem": "`Found.said()` now counts schedule sheets as the set of `s.name` and the `numbered` names. A name is only the file's basename plus the page. Input: two files with the same name in different folders (for example `a/schedule.pdf` and `b/schedule.pdf`), each with a different lettered schedule on page 1. The run then says \"1 schedule sheet found\" where there are 2. The code before counted `len(self.sheets)` and got 2.",
+      "fix": "Count by (file, page) and not by display name. Keep the full file path and page in `numbered`, and count `{(s.file, s.page) for s in self.sheets} | {(file, page) for numbered}`, formatting the name only when printing. Add a test with two same-named files in different folders."
+    },
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "remark",
+      "problem": "Take a plan whose doors are numbered only 101, 102, with a door schedule headed \"Door no\". The run now finds and lists that schedule. `main` still adds \"the plan of <storey> prints no tag: a schedule of its openings cannot be told\", because it looks only at `plan_tags`. The run output then contradicts itself.",
+      "fix": "When a storey has no lettered tag but `got.numbered` holds numbers printed on its plan, leave that line out, or change it to say that only lettered tags (windows and lettered doors) cannot be told there."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The new diagram branch says any \"door schedule numbered with no letter\" has its file sent to the inside doors. The text below it, and the code, do that only when the heading says the numbers are doors' numbers and one of them is on a plan read. Under a bare \"No\", or with no number on a plan, the page is only named.",
+      "fix": "Label the edge \"numbers with no letter, headed 'Door no', one on a plan\". Add a second edge for \"bare 'No', or none on a plan\" that ends in \"named, not taken\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "wrong number",
+          "problem": "`Found.said()` now counts schedule sheets as the set of `s.name` and the `numbered` names. A name is only the file's basename plus the page. Input: two files with the same name in different folders (for example `a/schedule.pdf` and `b/schedule.pdf`), each with a different lettered schedule on page 1. The run then says \"1 schedule sheet found\" where there are 2. The code before counted `len(self.sheets)` and got 2.",
+          "fix": "Count by (file, page) and not by display name. Keep the full file path and page in `numbered`, and count `{(s.file, s.page) for s in self.sheets} | {(file, page) for numbered}`, formatting the name only when printing. Add a test with two same-named files in different folders."
+        }
+      ],
+      "seconds": 53.2,
+      "tokens": {
+        "input": 180965,
+        "output": 7044
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "proto/w1232/schedules.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "remark",
+          "problem": "Take a plan whose doors are numbered only 101, 102, with a door schedule headed \"Door no\". The run now finds and lists that schedule. `main` still adds \"the plan of <storey> prints no tag: a schedule of its openings cannot be told\", because it looks only at `plan_tags`. The run output then contradicts itself.",
+          "fix": "When a storey has no lettered tag but `got.numbered` holds numbers printed on its plan, leave that line out, or change it to say that only lettered tags (windows and lettered doors) cannot be told there."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The new diagram branch says any \"door schedule numbered with no letter\" has its file sent to the inside doors. The text below it, and the code, do that only when the heading says the numbers are doors' numbers and one of them is on a plan read. Under a bare \"No\", or with no number on a plan, the page is only named.",
+          "fix": "Label the edge \"numbers with no letter, headed 'Door no', one on a plan\". Add a second edge for \"bare 'No', or none on a plan\" that ends in \"named, not taken\"."
+        }
+      ],
+      "seconds": 46.6,
+      "tokens": {
+        "input": 164113,
+        "output": 6260
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 99.8,
+  "tokens": {
+    "input": 345078,
+    "output": 13304
+  }
+}

@@ -20,6 +20,7 @@ from bim.reader.job.opening_schedule import (
     TWICE,
     Row,
     Said,
+    _doubtful,
     its_own,
     read_lines,
     read_rows,
@@ -28,12 +29,14 @@ from bim.reader.job.opening_schedule import (
 from bim.reader.job.opening_tags import MARK, WORDS, key
 
 SAME_M = 0.001                # two printed sides this near are one
-PRICE, QUOTATION, ASIDE = (re.compile("|".join(WORDS[n]), re.IGNORECASE) for n in ("price", "quotation", "elsewhere"))
+PRICE, ASIDE = (re.compile("|".join(WORDS[n]), re.IGNORECASE) for n in ("price", "elsewhere"))
 TITLES = {side: re.compile(rf"\b(?:{'|'.join(WORDS[side])})\b", re.IGNORECASE) for side in ("inside", "outside")}
 OTHER, OURS = (re.compile(rf"\b(?:{'|'.join(WORDS[n])})\b", re.IGNORECASE) for n in ("something_else", "ours"))
 LIST = re.compile(r"\b(?:schedules?|lists?|tables?|sizes?)\b", re.IGNORECASE)
 TITLE = re.compile(rf"(?=.*\b(?:{'|'.join(WORDS['plain'])})\b).*\bschedules?\b", re.IGNORECASE)
 NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": "clear opening", "": ""}
+# a door number with no letter before it, in any way of writing one: "101", "1.01", "101-A"
+PLAIN_NO = re.compile(r"\d[\dA-Za-z]{0,7}(?:[ ./_-]{1,3}[\dA-Za-z]{1,4}){0,4}")
 LONG = 8                      # a title has no more words than this
 
 
@@ -65,25 +68,71 @@ class Sheet:
 
 
 @dataclass(frozen=True)
+class Out:
+    """A page left out, as a pound sign stands on it. `tags`: ours, that it prints a size for, or that stand in a door schedule there."""
+    file: str
+    page: int
+    tags: tuple[str, ...] = ()
+
+    @property
+    def name(self) -> str:
+        return _at(self.file, self.page)
+
+
+@dataclass(frozen=True)
 class Found:
     sheets: tuple[Sheet, ...] = ()
     doors: tuple[str, ...] = ()                                  # the files that hold a door schedule for a tag of ours
     not_ours: tuple[tuple[tuple[str, ...], tuple[str, ...]], ...] = ()          # pages that print the same sizes, and their tags, none of them on a plan read
-    priced: tuple[str, ...] = ()                                 # pages left out: they print a price, or lie in a quotation
+    left_out: tuple[Out, ...] = ()                               # a price is printed there
     something_else: tuple[tuple[str, tuple[str, ...]], ...] = ()  # a page, and tags of ours that a table of rooms, finishes and such prints a size for there: not taken
     doubted: tuple[Sheet, ...] = ()                              # no schedule sheet: a page that prints a doubt or a word of status for a tag of ours, and no size; its rows for our tags
+    # pages with a table that may go on from the page before, or rows for tags of ours, under no headings we can read: only the page is told
+    headless: tuple[str, ...] = ()
+    # a file and page of a door schedule whose doors' numbers have no letter, and those on a plan: its file is among `doors`
+    numbered: tuple[tuple[str, int, tuple[str, ...]], ...] = ()
+    # a page, and numbers on a plan that stand there under a heading that does not say whose they are: not taken
+    bare_no: tuple[tuple[str, tuple[str, ...]], ...] = ()
     looked: int = 0
-    no_words: int = 0
+    blind: tuple[tuple[str, int], ...] = ()                      # the pages with no words
+
+    @property
+    def priced(self) -> tuple[str, ...]:
+        return tuple(x.name for x in self.left_out)
+
+    @property
+    def no_words(self) -> int:
+        return len(self.blind)
 
     def said(self) -> list[str]:
         """What a person is told of the search. No amount is ever in it."""
-        blind = f"; {self.no_words} of them {'has' if self.no_words == 1 else 'have'} no words and {'was' if self.no_words == 1 else 'were'} not read" if self.no_words else ""
-        pages = f"{self.looked} page{'' if self.looked == 1 else 's'}{blind}"
-        out = [f"{len(self.sheets)} schedule sheet{'' if len(self.sheets) == 1 else 's'} found on {pages}" if self.sheets else f"no schedule found on {pages}"]
-        out += [f"{'; '.join(names)}: sizes for {', '.join(tags)}, and none of them is on a plan read: is it of something else, or is a plan missing?" for names, tags in self.not_ours]
-        out += [f"{name}: a table of something else (rooms, finishes and such) prints sizes for {', '.join(tags)}: not taken; is that right?" for name, tags in self.something_else]
-        out += [f"{'; '.join(_at(*x) for x in s.places)}: no size we can read for {', '.join(r.mark for r in s.rows.values())}, and a doubt or a word of status, which goes with the size" for s in self.doubted]
-        return out + ([f"{len(self.priced)} page{'' if len(self.priced) == 1 else 's'} left out, for a price printed there or because of a quotation: {'; '.join(self.priced)}"] if self.priced else [])
+        one = self.no_words == 1
+        pages = f"{self.looked} page{'' if self.looked == 1 else 's'}"
+        if self.no_words:
+            pages += f"; {self.no_words} of them {'has' if one else 'have'} no words and {'was' if one else 'were'} not read ({_pages(self.blind)})"
+        had = {x for s in self.sheets for x in s.places}
+        count = len(self.sheets) + sum((file, page) not in had for file, page, _ in self.numbered)
+        out = [f"{count} schedule sheet{'' if count == 1 else 's'} found on {pages}" if count else f"no schedule found on {pages}"]
+        out += [f"{_at(file, page)}: a door schedule whose door numbers have no letter: {', '.join(tags)}" for file, page, tags in self.numbered]
+        return [*out, *self._asked(), *self._shut()]
+
+    def _asked(self) -> list[str]:
+        out = [f"{'; '.join(names)}: sizes for {', '.join(tags)}, and none of them is on a plan read: is it of something else, or is a plan missing?"
+               for names, tags in self.not_ours]
+        out += [f"{name}: a table of something else (rooms, finishes and such) prints sizes for {', '.join(tags)}: not taken; is that right?"
+                for name, tags in self.something_else]
+        out += [f"{'; '.join(_at(*x) for x in s.places)}: no size we can read for {', '.join(r.mark for r in s.rows.values())}, "
+                "and a doubt or a word of status, which goes with the size" for s in self.doubted]
+        out += [f"{name}: a table there has no headings we can read, and may go on from the page before; its rows may not be read: "
+                "please give the sizes of the doors and windows in it" for name in self.headless]
+        return out + [f"{name}: {', '.join(tags)} stand in a table of door sizes under a heading that does not say whose numbers they are: "
+                      "are these the doors' numbers? The table is not taken" for name, tags in self.bare_no]
+
+    def _shut(self) -> list[str]:
+        of = [(x.file, x.page) for x in self.left_out]
+        out = [f"{len(of)} page{'' if len(of) == 1 else 's'} left out, as a price is printed there: {_pages(of)}"] if of else []
+        return out + [f"{x.name}: left out, as a price is printed there, and it prints sizes, or rows of a door schedule, for {', '.join(x.tags)}: "
+                      "we do not read it; its sizes stay a question" for x in self.left_out if x.tags]
 
 
 @dataclass(frozen=True)
@@ -121,10 +170,12 @@ class _Option:
 # ---- which pages ------------------------------------------------------------------------------------------------
 
 def left_out(pages: Sequence[Page]) -> set[tuple[str, int]]:
-    """The pages that print a price, and every page of a file that calls itself a quotation, in a heading of its own on any page: its amounts may stand with no pound."""
-    priced = {(p.file, p.number) for p in pages if PRICE.search(" ".join(w[0] for w in p.words))}
-    quotes = {p.file for p in pages if any(QUOTATION.match(t) and _heading(t) for t in read_lines(p.words))}
-    return {*priced, *((p.file, p.number) for p in pages if p.file in quotes)}
+    """The pages with a pound sign. One shuts its own page, never its file; a word such as "quote" or "price" shuts nothing."""
+    return {(p.file, p.number) for p in pages if PRICE.search(" ".join(w[0] for w in p.words))}
+
+
+def empty(page: Page) -> Page:
+    return replace(page, words=(), rules=())
 
 
 def _heading(line: str) -> bool:
@@ -132,37 +183,178 @@ def _heading(line: str) -> bool:
     return len(line.split()) <= LONG and not ASIDE.search(line)
 
 
-def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
-    """`tags`: the keys of the tags on every plan of the job. The pages of one file come one after the other, and only one file is held at a time."""
-    sheets: list[Sheet] = []
-    others: list[Sheet] = []
-    doors, priced, aside, doubted, looked, blind = [], [], [], [], 0, 0
-    for file, its in groupby(pages, key=lambda p: p.file):
-        here = list(its)
-        looked += len(here)
-        blind += sum(not p.words for p in here)
-        out = left_out(here)
-        priced += [_at(file, p.number) for p in here if (file, p.number) in out]
-        good = [p for p in here if p.words and (file, p.number) not in out]
-        for p in good:
+def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] = ()) -> Found:
+    """`tags`: the keys of the tags on every plan of the job. `numbers`: the plain numbers printed there; one counts only as a door's number in a door schedule.
+    The pages of one file come one after the other, and only one file is held at a time."""
+    got = _Search(tags, numbers)
+    for _, its in groupby(pages, key=lambda p: p.file):
+        ds._tables_of.cache_clear()                                            # one file's tables at a time, too
+        got.look(list(its))
+    not_ours = tuple((tuple(_at(*x) for x in s.places), tuple(r.mark for r in s.rows.values())) for s in one_of_each(got.others))
+    return Found(tuple(one_of_each(got.sheets)), tuple(got.doors), not_ours, tuple(got.shut), tuple(got.aside), tuple(one_of_each(got.doubted)),
+                 tuple(got.headless), tuple(got.numbered), tuple(got.bare_no), got.looked, tuple(got.blind))
+
+
+@dataclass
+class _Search:
+    """What `find` has found so far, by the fields of `Found`."""
+    tags: Collection[str]
+    numbers: Collection[str]
+    sheets: list[Sheet] = field(default_factory=list)
+    others: list[Sheet] = field(default_factory=list)
+    doors: list[str] = field(default_factory=list)
+    shut: list[Out] = field(default_factory=list)
+    aside: list = field(default_factory=list)
+    doubted: list[Sheet] = field(default_factory=list)
+    headless: list[str] = field(default_factory=list)
+    numbered: list = field(default_factory=list)
+    bare_no: list = field(default_factory=list)
+    looked: int = 0
+    blind: list = field(default_factory=list)
+
+    def look(self, here: list[Page]) -> None:
+        """The pages of one file."""
+        self.looked += len(here)
+        self.blind += [(p.file, p.number) for p in here if not p.words]
+        out, read = left_out(here), _doors_on(here)
+        good = [empty(p) if (p.file, p.number) in out else p for p in here]          # one left out between two others ends a table
+        on: list[tuple[float, ...]] = []                                       # the uprights of the tables that a next page may go on from
+        plain = False                                                          # a door schedule with numbers that have no letter stands on a page before
+        for p, d, every in zip(here, _doors_on(good) if out else read, read, strict=True):
+            goes_on = _carried_on(p, on)
+            on = [*(on if goes_on else ()), *_headed(p)]
+            near = self.numbers if plain else ()
+            plain = plain or any(_plain_no(r.mark) for r in every.rows)
+            if (p.file, p.number) in out:
+                self.shut.append(self._out(p, every))
+                continue
             s = read_found(p)
-            if not_it := tuple(r.mark for k, r in read_sheet(_words_in(p, _something_else(p), True)).rows.items() if _sized(r) and k in tags):
-                aside.append((s.name, not_it))
-            sized = [r for r in s.rows.values() if _sized(r)]
-            if any(key(r.mark) in tags for r in sized):
-                sheets.append(s)
-            elif sized:
-                others.append(replace(s, rows={k: r for k, r in s.rows.items() if _sized(r)}))
-            if s not in sheets and (said := {k: r for k, r in s.rows.items() if key(r.mark) in tags and (r.status or unsure([(s.name, r)]))}):
-                doubted.append(replace(s, rows=said))
-        if any(key(m) in tags for m in ds.read_pages((p.words, p.rules) for p in good)):
-            doors.append(file)
-    not_ours = tuple((tuple(_at(*x) for x in s.places), tuple(r.mark for r in s.rows.values())) for s in one_of_each(others))
-    return Found(tuple(one_of_each(sheets)), tuple(doors), not_ours, tuple(priced), tuple(aside), tuple(one_of_each(doubted)), looked, blind)
+            if goes_on or _headless(p, {k for k in self.tags if k not in s.rows}, d.boxes, near):
+                self.headless.append(s.name)
+            self._sizes(p, s)
+            self._doors(p, d)
+
+    def _out(self, p: Page, read: ds.OnPage) -> Out:
+        has = {k: r.mark for k, r in read_found(p).rows.items() if _sized(r) and k in self.tags}
+        return Out(p.file, p.number, tuple((has | {key(r.mark): r.mark for r in read.rows if key(r.mark) in self.tags}).values()))
+
+    def _sizes(self, p: Page, s: Sheet) -> None:
+        """What the openings' reader read there."""
+        if not_it := tuple(r.mark for k, r in read_sheet(_words_in(p, _something_else(p), True)).rows.items() if _sized(r) and k in self.tags):
+            self.aside.append((s.name, not_it))
+        sized = {k: r for k, r in s.rows.items() if _sized(r)}
+        if any(key(r.mark) in self.tags for r in sized.values()):
+            self.sheets.append(s)
+            return
+        if sized:
+            self.others.append(replace(s, rows=sized))
+        if said := {k: r for k, r in s.rows.items() if key(r.mark) in self.tags and (r.status or unsure([(s.name, r)]))}:
+            self.doubted.append(replace(s, rows=said))
+
+    def _doors(self, p: Page, d: ds.OnPage) -> None:
+        """What the doors' reader read there. A plain number's size may not be read yet: the AI may still say what a heading means."""
+        nos = [r for r in d.rows if _plain_no(r.mark)]
+        sure = [r for r in nos if ds.NOT_SAID not in r.unread]
+        mine, unsaid = (tuple(dict.fromkeys(r.mark for r in of if key(r.mark) in self.numbers)) for of in (sure, [r for r in nos if r not in sure]))
+        if unsaid:
+            self.bare_no.append((_at(p.file, p.number), unsaid))
+        if mine:
+            self.numbered.append((p.file, p.number, mine))
+        elif nos and not unsaid:
+            self.others.append(Sheet(p.file, p.number, {key(r.mark): Row(r.mark) for r in nos}))
+        if (mine or any(key(r.mark) in self.tags for r in d.rows)) and p.file not in self.doors:
+            self.doors.append(p.file)
+
+
+def _doors_on(pages: Sequence[Page]) -> list[ds.OnPage]:
+    """What the doors' reader reads on each of these pages, in order."""
+    out: list[ds.OnPage] = []
+    ds.read_pages(((p.words, p.rules) for p in pages), choose=False, each=out)
+    return out
+
+
+# ---- a table that may go on overleaf: it is not read, and its page is named -----------------------------------------
+
+def _grids(page: Page) -> list[tuple[tuple[float, ...], list[list[str]]]]:
+    """Each table's uprights, and what the cells of each of its rows print."""
+    out = []
+    for t in ds._tables(page.rules):
+        xs = tuple(sorted({min(f[1] for f in t.flat), *t.xs, max(f[2] for f in t.flat)}))
+        out.append((xs, [[" ".join(ds._cell(page.words, xa, ya, xb, yb).split()) for xa, xb in pairwise(xs)] for ya, yb in pairwise(t.ys)]))
+    return out
+
+
+def _heads(cells: Sequence[str]) -> bool:
+    """A row of headings, with one of a size: two cells at least, no size in any and no doubt."""
+    here = [ds._column(c) for c in cells if c]
+    return len(here) > 1 and any(c.side or c.kind in ds.SIZED for c in here) and not any(re.search(r"\d{3}", c) or _doubtful(c) for c in cells)
+
+
+def _headed(page: Page) -> list[tuple[float, ...]]:
+    """The uprights of each table with a heading of a size, but those of something else."""
+    return [xs for xs, rows in _grids(_words_in(page, _something_else(page), False)) if any(map(_heads, rows))]
+
+
+def _carried_on(page: Page, before: Sequence[Sequence[float]]) -> bool:
+    """Its first table stands on the same uprights as one with headings on a page before, and its first line is neither
+    headings nor a title: it may go on from that."""
+    if not before or not (tables := _grids(page)):
+        return False
+    xs, rows = tables[0]
+    first = next((r for r in rows if any(r) and not _names_schedule(r)), None)
+    return first is not None and not _heads(first) and any(
+        len(xs) == len(o) and all(abs(a - b) <= 2 * ds.NEAR_MM for a, b in zip(xs, o, strict=True)) for o in before)
+
+
+def _names_schedule(cells: Sequence[str]) -> bool:
+    """A line alone in one cell that is the title of a table, and no doubt: "Window schedule continued"."""
+    return sum(map(bool, cells)) == 1 and bool(re.search(r"\b(?:schedules?|continued)\b", " ".join(cells), re.IGNORECASE)) and not any(map(_doubtful, cells))
+
+
+def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers: Collection[str]) -> bool:
+    """A row there prints one of these tags, or of the plain `numbers`, beside a size or a word of doubt, and neither reader took it:
+    nothing says what its columns are."""
+    aside = _something_else(page)
+    for t in ds._tables(page.rules) if tags or numbers else ():
+        xs = sorted({min(f[1] for f in t.flat), *t.xs, max(f[2] for f in t.flat)})
+        if any(b[1] <= t.ys[0] and t.ys[-1] <= b[3] and b[0] <= t.xs[0] <= b[2] for b in aside):
+            continue
+        rooms: set[int] = set()                                                # the columns that say, in any row above, that they are of rooms and such
+        for ya, yb in pairwise(t.ys):
+            if any(b[1] <= (ya + yb) / 2 <= b[3] and b[0] <= (xs[0] + xs[-1]) / 2 <= b[2] for b in read):
+                continue
+            cells = [" ".join(ds._cell(page.words, xa, ya, xb, yb).split()) for xa, xb in pairwise(xs)]
+            size = {i for i, c in enumerate(cells) if ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c)}
+            if any(MARK.fullmatch(key(c)) and key(c) in tags for c in cells) and size:
+                return True
+            if any(_plain_no(c) and key(c) in numbers and i not in rooms and size - {i} for i, c in enumerate(cells)):
+                return True
+            rooms |= {i for i, c in enumerate(cells) if OTHER.search(c)}
+    return False
+
+
+def _plain_no(mark: str) -> bool:
+    """A door number that is no tag by itself, for it has no letter before its figures."""
+    return PLAIN_NO.fullmatch(mark.strip()) is not None and not MARK.fullmatch(key(mark))
 
 
 def _at(file: str, number: int) -> str:
     return f"{Path(file).name}, page {number}"
+
+
+def _pages(of: Iterable[tuple[str, int]]) -> str:
+    """Pages by file, those in a row together: "a.pdf, pages 1, 3 to 7"."""
+    out = []
+    for file, its in groupby(of, key=lambda x: x[0]):
+        runs: list[list[int]] = []
+        for n in sorted(n for _, n in its):
+            if runs and n == runs[-1][-1] + 1:
+                runs[-1].append(n)
+            else:
+                runs.append([n])
+        named = [f"{r[0]} to {r[-1]}" if len(r) > 2 else ", ".join(map(str, r)) for r in runs]
+        out.append(f"{Path(file).name}, page{'s' if sum(map(len, runs)) > 1 else ''} {', '.join(named)}")
+    return "; ".join(out)
 
 
 def read_sheet(page: Page) -> Sheet:
@@ -473,4 +665,22 @@ def _best(options: Sequence[_Option]) -> _Option:
     return max(options, key=lambda o: (o.said is not None and o.said.of == HOLE, (o.width is not None) + (o.height is not None), o.said is not None and o.said.known))
 
 
-__all__ = ["Found", "Page", "Picked", "Sheet", "all_rows", "by_file", "find", "left_out", "one_of_each", "other_sizes", "pick", "pick_door", "read_doors", "read_found", "read_sheet", "rest_of"]
+__all__ = [
+    "PLAIN_NO",
+    "Found",
+    "Page",
+    "Picked",
+    "Sheet",
+    "all_rows",
+    "by_file",
+    "find",
+    "left_out",
+    "one_of_each",
+    "other_sizes",
+    "pick",
+    "pick_door",
+    "read_doors",
+    "read_found",
+    "read_sheet",
+    "rest_of",
+]

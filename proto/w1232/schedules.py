@@ -20,12 +20,12 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
 from bim.reader.job import door_schedule as ds
 from bim.reader.job.door_sheet import read_words_and_rules
-from bim.reader.job.opening_sheet import read_printed
-from bim.reader.job.opening_tags import tags_on
+from bim.reader.job.plan_words import plan_numbers, plan_tags
 from bim.reader.job.schedule_sheets import (
     Bands,
     Page,
     Sheet,
+    empty,
     find,
     left_out,
     one_of_each,
@@ -33,9 +33,6 @@ from bim.reader.job.schedule_sheets import (
     read_sheet,
     rest_of,
 )
-
-ROUND_MM = 30.0               # a tag of the plan is printed no further outside its box
-
 
 NEVER = "never_open.txt"
 
@@ -62,7 +59,7 @@ def _good(file: str) -> list[Page]:
     """A file's pages; one that prints prices is emptied, so that no size comes from it."""
     pages = pages_of(file)
     out = left_out(pages)
-    return [Page(p.file, p.number, (), ()) if (p.file, p.number) in out else p for p in pages]
+    return [empty(p) if (p.file, p.number) in out else p for p in pages]
 
 
 def by_hand(more: Mapping) -> dict[str, list] | None:
@@ -124,8 +121,8 @@ def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
     out = [(read_sheet(p), p) for f in _open(more) for p in _good(f)]
     seen = {(_whole(p.file), p.number) for _, p in out}
     for f in dict.fromkeys(p.file for _, p in out):
-        if gone := [str(p.number) for _, p in out if p.file == f and not (p.words or p.rules)]:
-            print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or prices, or lies in a quotation")
+        if gone := [str(p.number) for _, p in out if p.file == f and not p.words]:
+            print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or a price")
     for kind in ("sheets", "doubted"):
         listed: dict[str, dict[int, dict]] = {}
         for x in _found(more).get(kind, []):
@@ -166,13 +163,6 @@ def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
     return out, where, same
 
 
-def plan_tags(config: Path) -> set[str]:
-    """The keys of the tags printed on one plan, in its box or just outside it."""
-    cfg = json.loads(config.read_text(encoding="utf-8"))
-    x0, y0, x1, y1 = cfg["plan_box_mm"]
-    return {t.key for t in tags_on(read_printed(Path(cfg["plan"]))) if x0 - ROUND_MM <= t.at[0] <= x1 + ROUND_MM and y0 - ROUND_MM <= t.at[1] <= y1 + ROUND_MM}
-
-
 def _every(files: list[str], broken: list[str]) -> Iterator[Page]:
     """The pages of every file; `broken` gets the name of each that cannot be read: it does not stop the search of the others."""
     for f in files:
@@ -189,14 +179,37 @@ def main(out: Path, floors: list[Path], files: list[str]) -> None:
     tags = {str(c): plan_tags(c) for c in floors}
     files = list(dict.fromkeys(str(Path(f).absolute()) for f in files))                  # the list is read from other folders too
     broken: list[str] = []
-    got = find(_every(files, broken), set().union(*tags.values()))
+    got = find(_every(files, broken), set().union(*tags.values()), set().union(*map(plan_numbers, floors)))
     shut = list(dict.fromkeys(Path(f).name for f in files if closed(f)))                  # once, also when its folder is given twice
     gone = list(dict.fromkeys(x for d in dict.fromkeys(Path(f).parent for f in files) for x in never(d) if x.casefold() not in {p.name.casefold() for p in d.iterdir()}))
     said = [*got.said(), *([f"could not be read (damaged, not there, or behind a password): {'; '.join(broken)}"] if broken else []), *([f"{NEVER} names what is not there: {'; '.join(gone)}. Is the name right?"] if gone else []), *([f"not opened, as {NEVER} says: {'; '.join(shut)}"] if shut else []), *(f"the plan of {json.loads(Path(c).read_text(encoding='utf-8'))['storey']} prints no tag: a schedule of its openings cannot be told" for c, t in tags.items() if not t)]
-    out.write_text(json.dumps({
-        "sheets": [{"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.sheets],
-        "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.doubted],
-        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "not_read": broken, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1), encoding="utf-8")
+    out.write_text(
+        json.dumps(
+            {
+                "sheets": [
+                    {"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.sheets
+                ],
+                "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.doubted],
+                "doors": got.doors,
+                "not_ours": got.not_ours,
+                "priced": got.priced,
+                "left_out": [vars(x) for x in got.left_out],
+                "headless": got.headless,
+                "numbered": got.numbered,
+                "bare_no": got.bare_no,
+                "something_else": got.something_else,
+                "looked": got.looked,
+                "no_words": got.no_words,
+                "said": said,
+                "not_read": broken,
+                "never_opened": shut,
+                "never_open_not_there": gone,
+                "seconds": round(time.time() - start, 1),
+            },
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
     print("\n".join(said))
 
 
