@@ -158,6 +158,8 @@ def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
     for f, n in _said(more):
         if not any((_whole(p.file), p.number) == (_whole(f), n) and s.rows for s, p in (*out, *opened)):
             print(f"{f}: page {n}: a person had it read, and it gives no row for any tag")
+        for p in (p for _, p in (*out, *opened) if p.unread and (_whole(p.file), p.number) == (_whole(f), n)):
+            print(f"{f}: page {n}: {p.unread} row{'' if p.unread == 1 else 's'} not read, as what stands for a tag there may be an amount")
     out += opened
     seen |= {(_whole(p.file), p.number) for _, p in opened}
     for kind in ("sheets", "doubted"):

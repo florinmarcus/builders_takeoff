@@ -81,6 +81,7 @@ class Page:
     on: On | None = None                  # only where its first table goes on from the page before (`overleaf`)
     doors: On | None = None               # the same for the doors' reader, which knows door numbers with no letter
     shut: bool = False                    # left out: what it still holds is the headings for the next page (`headings`)
+    unread: int = 0                       # of an opened page: rows with a size whose tag may be an amount, so it is not read
     opened: bool = False                  # left out, and read all the same as a person says: no line of it that holds a number is quoted
 
 
@@ -340,7 +341,7 @@ def _of_money(c: ds._Column) -> bool:
 def without_amounts(page: Page) -> Page:
     """A page that was left out and that a person has read all the same. No list of ways to write an amount is long enough, so it goes the other way round: only what the
     readers take as a tag, a size, or a cell of a kind we know keeps its number; every other number is gone, and `read_sheet` quotes no line that holds one."""
-    keep = _tags_and_sizes(page)
+    keep, unread = _tags_and_sizes(page)
     tables = [(xs[0], rows[0][0], xs[-1], rows[-1][1]) for xs, rows in _grids(page)]
     out = []
     for n, w in enumerate(page.words):
@@ -350,15 +351,16 @@ def without_amounts(page: Page) -> Page:
             out.append(("(an amount)", w[1]))
         else:
             out.append(("".join("0" if ch.isnumeric() else ch for ch in w[0]), w[1]))
-    return replace(page, words=tuple(out), opened=True)
+    return replace(page, words=tuple(out), opened=True, unread=unread)
 
 
-def _tags_and_sizes(page: Page) -> set[int]:
-    """Which words keep their numbers on an opened page, by place: in a table, the tag of a row, its sizes under a heading of a size, and a cell that is wholly what its heading
+def _tags_and_sizes(page: Page) -> tuple[set[int], int]:
+    """Which words keep their numbers on an opened page, by place, and how many rows of a size have none for a tag: in a table, the tag of a row, its sizes under a heading of a size, and a cell that is wholly what its heading
     says it is (a fire mark, a thickness, a count, a room); elsewhere, the tags and the sizes of a card, and a plain title ("Sheet 1 of 2")."""
     at = {id(w): n for n, w in enumerate(page.words)}
     keep: set[int] = set()
     in_table: set[int] = set()
+    unread = 0
 
     def sizes(words: Sequence[ds.Word]) -> None:
         """The words that make a width by height, where nothing else is written on to them."""
@@ -372,13 +374,17 @@ def _tags_and_sizes(page: Page) -> set[int]:
         before = [on.going for on in (page.on, page.doors) if on] if n_table == 0 else []
         columns = [list(b.columns) for b in before]
         marks = {b.mark for b in before}
+        of_doors = {b.mark for b in before if ds._says("doors", ds._plain(b.columns[b.mark].heading))}          # "Door no": what stands there is a door's number, however it is written
         for ya, yb, cells in rows:
             mine = [[w for w in page.words if xa <= ds._mid(w)[0] < xb and ya <= ds._mid(w)[1] < yb] for xa, xb in pairwise(xs)]
             now = [ds._column(c) for c in cells]
-            tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or SURE_NO.fullmatch(cells[i]) and sum(map(bool, cells)) > 1) and not _of_money_itself(cells[i])]
+            tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or (SURE_NO.fullmatch(cells[i]) or i in of_doors and _plain_no(cells[i])) and sum(map(bool, cells)) > 1) and not _of_money_itself(cells[i])]
             if not tagged and not any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for c in cells) and any(c.side or c.kind == HOLE for c in now):
                 columns = [now]
                 marks = {i for i, c in enumerate(now) if c.kind == "mark" and c.sure} or set(_first_of_tags([r for y, _, r in rows if y >= yb - 1e-6]))
+                of_doors = {i for i in marks if ds._says("doors", ds._plain(cells[i]))}
+            elif not tagged and any(ds._number_in(cells[i]) for i in marks if i < len(cells)) and any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for i, c in enumerate(cells) if i not in marks):
+                unread += 1
             if columns:
                 in_table.update(at[id(w)] for ws in mine for w in ws)
             for i in tagged:
@@ -401,7 +407,7 @@ def _tags_and_sizes(page: Page) -> set[int]:
             keep.update(at[id(w)] for w in line)
         else:
             sizes(line)
-    return keep
+    return keep, unread
 
 
 def _first_of_tags(rows: Sequence[Sequence[str]]) -> list[int]:
@@ -571,15 +577,16 @@ def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers
         xs = sorted({min(f[1] for f in t.flat), *t.xs, max(f[2] for f in t.flat)})
         if any(b[1] <= t.ys[0] and t.ys[-1] <= b[3] and b[0] <= t.xs[0] <= b[2] for b in aside):
             continue
-        top = [ds._cell(page.words, xa, t.ys[0], xb, t.ys[1]) for xa, xb in pairwise(xs)]
+        no_door: set[int] = set()                                              # the columns that say, in any row above, that they are of rooms or of money
         for ya, yb in pairwise(t.ys):
             if not any(b[1] <= (ya + yb) / 2 <= b[3] and b[0] <= (xs[0] + xs[-1]) / 2 <= b[2] for b in read):
                 cells = [" ".join(ds._cell(page.words, xa, ya, xb, yb).split()) for xa, xb in pairwise(xs)]
                 if any(ds.SIZE.search(c) or ds._number(c) for c in cells):
                     out |= {key(c): c for c in cells if MARK.fullmatch(key(c)) and key(c) in tags}
                 n = next((i for i, c in enumerate(cells) if (c if priced else _plain_no(c) and key(c) in numbers)), None)
-                if n is not None and _plain_no(cells[n]) and key(cells[n]) in numbers and not OTHER.search(top[n]) and not _of_money(ds._column(top[n])) and any(ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c) for i, c in enumerate(cells) if i != n):
+                if n is not None and _plain_no(cells[n]) and key(cells[n]) in numbers and n not in no_door and any(ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c) for i, c in enumerate(cells) if i != n):
                     out[key(cells[n])] = cells[n]
+                no_door |= {i for i, c in enumerate(cells) if OTHER.search(c) or _of_money(ds._column(c))}
     return tuple(out.values())
 
 

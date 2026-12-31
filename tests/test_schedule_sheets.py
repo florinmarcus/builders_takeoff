@@ -338,6 +338,16 @@ def test_no_number_but_a_tag_s_or_a_size_s_is_ever_quoted_from_an_opened_page(le
     assert (got.rows["Q02"].sizes[0].width, got.rows["Q03"].sizes[0].width) == (0.9, 0.6)
 
 
+@pytest.mark.parametrize("number", ["101", "101-1-A", "1_01", "12AB", "101.01"])
+def test_an_opened_page_keeps_a_door_s_number_where_the_heading_says_it_is_one_and_counts_the_rows_it_cannot_read(number):
+    from bim.reader.job import door_schedule as ds
+    from bim.reader.job.schedule_sheets import without_amounts
+    rows = lambda head: [[head, *PLAIN[0][1:]], [number, *PLAIN[1][1:]]]
+    p = without_amounts(page(rows("Door no")))
+    assert set(ds.read_pages([(p.words, p.rules)])) == {number} and p.unread == 0
+    assert without_amounts(page([["Ref", *PLAIN[0][1:]], ["450.00", *PLAIN[1][1:]], ["Q-01", *PLAIN[1][1:]]])).unread == 1
+
+
 def test_a_room_written_like_a_tag_makes_no_column_of_tags_on_an_opened_page():
     from bim.reader.job.schedule_sheets import without_amounts
     p = without_amounts(page([["", "", "x", ""], ["Q-01", "900 x 1200", "77.31", "Bed 1"], ["Q-02", "900 x 1200", "Bed 1", "77.31"]]))
@@ -539,11 +549,11 @@ def test_plain_numbers_under_a_bare_no_are_named_and_not_taken():
     assert any("101, 102" in x and "are these the doors' numbers?" in x for x in got.said())
 
 
-def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the_page_overleaf(tmp_path):
+def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the_page_overleaf(tmp_path, capsys):
     pytest.importorskip("pymupdf")
     sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
     from bim.reader.job.schedule_sheets import read_doors
-    from schedules import door_files, main
+    from schedules import door_files, main, sheets_of
     head, price = [*PLAIN[0], "Price"], ("Total \u00a3450", (22, 150))
     book = joined(tmp_path / "set.pdf", ([head, [*PLAIN[1], "451"]], [("Door schedule", (22, 15)), price]), ([[*OVER[0], "452"]], []))
     cfg, out = tmp_path / "floor.json", tmp_path / "found.json"
@@ -554,6 +564,8 @@ def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the
     files, _, _ = door_files({"found": str(out), "open": [[book, 2]]})
     rows = read_doors(files, {})[0]["set.pdf"]
     assert {m: r.leaves[0][0] for m, r in rows.items()} == {"103": 0.726}
+    bare = joined(tmp_path / "bare.pdf", ([["Ref", "Structural opening"], ["450.00", "900 x 1200"], ["Q-01", "900 x 1200"]], [price]))
+    assert [set(s.rows) for s in sheets_of({"found": str(out), "open": [[bare, 1]]})] == [{"Q01"}] and "page 1: 1 row not read" in capsys.readouterr().out
     assert not any(re.search("45[0-2]", w[0]) for words, _ in files["set.pdf"] for w in words)
     long = joined(tmp_path / "long.pdf", ([PLAIN[0], *([n, *PLAIN[1][1:]] for n in ("01.02.03", "101.1", "204/2"))], []))
     main(out, [cfg], [long])
@@ -586,6 +598,13 @@ def test_the_doubt_of_a_line_of_its_own_goes_on_to_the_pages_after_it_till_a_hea
     assert any("TBC" in d for d in tbc.sheets[1].rows["Q02"].doubts)
 
 
+def test_every_line_first_thing_overleaf_is_a_doubt_of_the_last_row_whatever_stood_before_it():
+    odd, note = ["Windows: clear opening", ""], ["Make 1000 wide", ""]
+    for pages in ([[*ONE, odd], [note, ["Q-05", "900 x 900"]]], [ONE, [odd, note, ["Q-05", "900 x 900"]]]):
+        got = find([page(rows, number=n) for n, rows in enumerate(pages, 1)], {"Q01", "Q02", "Q05"})
+        assert any("Make 1000 wide" in d for d in got.sheets[1].rows["Q02"].doubts)
+
+
 def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_in_doubt_and_a_floor_s_name_does_not():
     rows = [["Q-06", "600 x 600"], ["Rooflight schedule", ""], ["Q-05", "900 x 900"]]
     got = find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows
@@ -594,7 +613,8 @@ def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_
     assert not find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows["Q05"].doubts
 
 
-@pytest.mark.parametrize(("rows", "tags"), [([["Item", "Size", "Price"], ["", "900 x 2100", "450"]], ()), ([["", "900 x 2100", "450"]], ()), ([["450", "900 x 2100", "101"]], ("450",)), ([["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], ())])
+@pytest.mark.parametrize(("rows", "tags"), [([["Item", "Size", "Price"], ["", "900 x 2100", "450"]], ()), ([["", "900 x 2100", "450"]], ()), ([["450", "900 x 2100", "101"]], ("450",)), ([["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], ()),
+    ([["Quotation 77", "", ""], ["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], ())])
 def test_an_amount_on_a_page_left_out_is_never_named_as_a_door_number(rows, tags):
     """450 is on the plan too, as a dimension. Where nothing says what a column is, the first number of the row stands for its door."""
     words, rules = table(rows, wide=41.0)

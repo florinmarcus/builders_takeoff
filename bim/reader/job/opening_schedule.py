@@ -201,7 +201,7 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
             alone = sum(bool(c.split()) for c in cells) == 1
             if on and alone and not marks and re.search("[a-z]", text := " ".join(" ".join(cells).split()), re.IGNORECASE) and not (
                     any(_doubtful(c) for c in cells) or not forms and re.search(r"\bschedule\b|\bcontinued\b", text, re.IGNORECASE)) and (not head or cells[mark].split()):
-                if not forms and not odd:                                # it may be of the last row before, too
+                if not forms:                                            # it may be of the last row before, too
                     out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
                 odd, went_on, last = text if _of_another(text) else odd, True, []
                 continue
