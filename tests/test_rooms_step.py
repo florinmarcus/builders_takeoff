@@ -315,6 +315,21 @@ def test_a_wall_found_in_layers_is_held_as_one(tmp_path):
     assert room["outline_basis"] == "calculated" and room["outline_m2"] == pytest.approx(20, abs=0.05)
 
 
+def test_layers_with_an_inside_wall_between_them_are_asked_about_and_not_joined(tmp_path):
+    """W1.504: no drawn floor asked this before."""
+    got = read(tmp_path, SIDES | {"H4": level(-0.35, -0.25), "H5": level(-0.1, 0), "H6": level(-0.21, -0.14)}, inside=("H6",))
+    asked, = (q for q in got["questions"] if "strips of an outside wall side by side" in q["cause"])
+    assert "an inside wall stands between them. Are they one wall?" in asked["cause"] and sorted(asked["elements"]) == ["H4", "H5"] and got["layers"]["walls"] == {}
+
+
+def test_a_wall_that_stops_just_short_of_the_next_with_no_word_for_its_end_is_asked_about_and_stays_as_drawn(tmp_path):
+    """W1.504: no drawn floor asked this before."""
+    got = read(tmp_path, SIDES | WHOLE | {"H5": level(2, 2.1, 0.03, 5)}, inside=("H5",), gaps={})
+    asked, = (q for q in got["questions"] if "a wall's end stops" in q["cause"])
+    assert "stops 30 mm short of the next wall (no word for an end): do they meet?" in asked["cause"] and asked["elements"] == ["H5", "H2"]
+    assert got["ends_run_on"]["ran"] == [] and [w["length_m"] for w in got["walls"].values() if w["id"] == "H5"] == [pytest.approx(4.97)]
+
+
 def schedule(tmp_path, leaf, width="Leaf Width", height="Leaf Height", other="826", high="2040"):
     """A door schedule that prints D7 with this leaf."""
     page = (pdf := pymupdf.open()).new_page()
