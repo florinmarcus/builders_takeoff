@@ -137,7 +137,7 @@ flowchart TD
 - **One rule says where the walls are: where the plan's marks are.** A wall is drawn the same way as the rest of its plan. A mark is a line, a hatch, a wall in solid grey. A floor colour is wide, so it is no mark,
   however much of the page it covers. The share of the page that is picture says nothing: one real plan has pictures over most of the house, all of them floor colours, a stair and a logo.
 - **Clearly darker** means by a quarter of white, the pixel finder's own measure of ink (`pixel_ink`). 10 paper mm is 0.5 m at 1:50, thicker than a wall. No scale is needed: a scan prints none that code can read.
-- **Who asks:** `proto/w1232/find.py` before the scale; `proto/w1272/house.py` for every storey before the list. A storey that is not supported means no list, with the same words, never a list that is short.
+- **Who asks:** `bim/reader/floor/find.py` before the scale; `proto/w1272/house.py` for every storey before the list. A storey that is not supported means no list, with the same words, never a list that is short.
 - **Limits.** Lettering counts as a mark only inside a picture. A title block in text over a plan lettered as outlines passes (P377). The first reader, its real-plan run and second sheets do not ask yet (P378);
   `page_kind` in `tools/real_run.py` goes by share and is the test tool's own. An AI asked to label cannot answer "not supported" yet (P376).
 

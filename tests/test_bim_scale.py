@@ -14,7 +14,7 @@ import pytest
 from bim.reader.scale import paper_sizes, printed_scales
 
 A1, A3 = (841, 594), (420, 297)
-STEP = Path(__file__).resolve().parents[1] / "proto" / "w1232" / "find.py"
+ROOT, STEP = Path(__file__).resolve().parents[1], ("-m", "bim.reader.floor.find")
 
 
 # ---- what counts as a printed scale -----------------------------------------------------------------------------------------------------------
@@ -518,7 +518,7 @@ def find(tmp_path, sheet, **setting):
     (tmp_path / "new.json").write_text('{"types": {}, "walls": {}}')
     (tmp_path / "config.json").write_text(json.dumps({"plan": str(tmp_path / "plan.pdf"), "ceilings": str(tmp_path / "ceilings.pdf"),
                                                       "new_walls": str(tmp_path / "new.json"), "plan_box_mm": list(BOX), **setting}))
-    done = subprocess.run([sys.executable, str(STEP), str(tmp_path / "config.json"), str(tmp_path / "run")], capture_output=True, text=True, check=False)
+    done = subprocess.run([sys.executable, *STEP, str(tmp_path / "config.json"), str(tmp_path / "run")], capture_output=True, text=True, check=False, cwd=ROOT)
     return done, tmp_path / "run" / "found.json"
 
 
@@ -565,7 +565,7 @@ def test_the_roof_step_reads_the_roof_plans_own_scale_and_else_stops_with_the_qu
         Sheet().house(60, 70, 50).words(80, 250, title).words(360, 280, "Section 1:20").save(tmp_path / "roof.pdf")
         (tmp_path / "job.json").write_text(json.dumps({"plan": {"pdf": str(tmp_path / "roof.pdf"), "page": 0, "box": list(BOX), "name": "roof", **plan}, "sheets": []}))
         code = "import sys, pathlib; sys.path.insert(0, 'proto/w1330'); import roof; print(roof.Job(pathlib.Path(sys.argv[1])).scale)"
-        return subprocess.run([sys.executable, "-c", code, str(tmp_path / "job.json")], capture_output=True, text=True, check=False, cwd=STEP.parents[2])
+        return subprocess.run([sys.executable, "-c", code, str(tmp_path / "job.json")], capture_output=True, text=True, check=False, cwd=ROOT)
     assert look("Roof plan 1:50").stdout.strip() == "50"
     assert "the roof plan has no scale" in look("1:50").stderr and "scale_id" in look("1:50").stderr
     assert look("1:50", scale_id="S1").stdout.strip() == "50"
