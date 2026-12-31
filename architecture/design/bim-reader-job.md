@@ -1625,7 +1625,7 @@ flowchart TD
 - **A doubt is asked once.** An inside door's schedule page is read twice, by the doors' reader and by the reader of cards. The doors' reader says where on each page the rows it read stand, reading a file's pages in order (`read_doors`): a second page may not say "door", or have no headings, and read alone it is no door schedule. The reader of cards then reads the page without those rows (`rest_of`), so a card beside the table keeps its own doubt. The same page issued alone in another file counts as that page. A file is told by its whole path: two folders may each have a "schedule.pdf".
 - **Known limits.** Pages that are pictures are counted, not read. A new layout of table is not seen: "no schedule found" says how many pages were looked at. Where a schedule's heading names a leaf and words we do not know, the [doors' own question on headings](#inside-doors) is asked for a found sheet as for a listed one.
 
-Run by `proto/w1232/schedules.py`, once a job, before `doors.py` and `openings.py`; tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py`.
+The words files are read as [UTF-8 on every machine](code-guidelines.md#4a-text-files) (W1.487): read another way, a pound sign is not known and a price shuts nothing. Run by `proto/w1232/schedules.py`, once a job, before `doors.py` and `openings.py`; tests in `tests/test_schedule_sheets.py`, `tests/test_sheets_that_agree.py`, `tests/test_every_unsure_size.py`.
 
 #### When a printed size is unsure
 
