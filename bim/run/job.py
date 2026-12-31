@@ -64,6 +64,7 @@ class Job:
     maybe_old: tuple[Page, ...] = ()      # those that may, while the person has not named the pages
     both: tuple[Page, ...] = ()           # those that show the new one too, by their titles; as above
     outline: tuple[Page, ...] = ()        # drawings of something else with the old house's outline on them, but for those the person named as old
+    no_new_floor: tuple[Page, ...] = ()   # those of `both` with no title of a new floor plan, so the plan there is an old one; none once a person named the pages
 
     @property
     def is_all_new(self) -> bool:
@@ -89,6 +90,7 @@ class Found:
     blank: int = 0
     priced: int = 0
     down: tuple[str, ...] = ()            # what is pulled down, by the papers: the facts DOWN and PART
+    no_new_floor: tuple[Page, ...] = ()   # those of `both` with no title of a new floor plan
 
 
 Look = Mapping[str, Mapping]              # one blind answer: {"S": {id: [facts]}, "D": {id: {"facts": [facts], "old": word}}}
@@ -124,7 +126,7 @@ def found(offered: Offer, looks: Sequence[Look]) -> Found:
     both, either = (set.intersection(*each), set.union(*each)) if each else (set(), set())
     papers, drawings, unsure = {x for x in both if not lines[x[0]].is_drawn}, {x for x in both if lines[x[0]].is_drawn}, either - both
     old, maybe, both_, outline = _old(offered, looks)
-    left = {"unread": offered.unread, "blank": offered.blank, "priced": offered.priced, "old": old, "maybe_old": maybe, "both": both_, "outline": outline, "down": tuple(f for f in (DOWN, PART) if f in {f for _, f in papers})}
+    left = {"unread": offered.unread, "blank": offered.blank, "priced": offered.priced, "old": old, "maybe_old": maybe, "both": both_, "no_new_floor": tuple(p for p in both_ if p not in offered.new_floor), "outline": outline, "down": tuple(f for f in (DOWN, PART) if f in {f for _, f in papers})}
 
     def facts(of: Iterable[tuple[str, str]]) -> set[str]:
         return {f for _, f in of}
@@ -179,7 +181,7 @@ def confirmed(x: Found, a: WhatJob) -> Job:
     """The job by a person's answer. A kind the papers did not say has no sentence of theirs to stand on."""
     kind, (old, maybe, both_, outline) = a.kind or x.kind, (x.old, x.maybe_old, x.both, x.outline) if a.old is None else (a.old, (), *(tuple(p for p in of if p not in a.old) for of in (x.both, x.outline)))
     is_theirs = kind == x.kind
-    return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe, both_, outline)
+    return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe, both_, outline, x.no_new_floor if a.old is None else ())
 
 
 def without_words(x: Found) -> Found:
@@ -195,7 +197,7 @@ def read(x: Mapping) -> Found:
     """`saved`, out of the question's file; also one that an earlier form of this code saved."""
     because = tuple(Said(Page(**s["page"]), tuple(map(tuple, s["boxes"] if "boxes" in s else [s["box"]] if s["box"] else []))) for s in x["because"])
     return Found(x["kind"], because, *(tuple(Page(**p) for p in x.get(k, ())) for k in ("old", "maybe_old", "both", "outline")), x["why"], x["unread"], x["blank"], x.get("priced", 0),
-                 tuple(x["down"]) if "down" in x else (PART,) if x.get("part_down") else ())
+                 tuple(x["down"]) if "down" in x else (PART,) if x.get("part_down") else (), tuple(Page(**p) for p in x.get("no_new_floor", ())))
 
 
 # ---- in words ----------------------------------------------------------------------------------------------------------------------------------
@@ -235,7 +237,7 @@ def _old_lines(x: Found) -> str:
     if x.old:
         out.append(f"By {'its title this page shows' if len(x.old) == 1 else 'their titles these pages show'} {today}, only to compare: {_pages(x.old)}. We do not measure it.")
     if x.both:
-        out.append(f"By {'its titles this page shows' if len(x.both) == 1 else 'their titles these pages show'} both {today} and the new work: {_pages(x.both)}. Only the new is measured, where you box it.")
+        out.append(f"By {'its titles this page shows' if len(x.both) == 1 else 'their titles these pages show'} both {today} and the new work: {_pages(x.both)}. We measure only the plan that you box: see that it is the new one.")
     if x.maybe_old:
         out.append(f"{'This page' if len(x.maybe_old) == 1 else 'These pages'} may show {today}: {_pages(x.maybe_old)}. If so, it is only to compare, and we do not measure it.")
     if x.outline:
@@ -260,7 +262,8 @@ def left_out(kind: str | None, down: Collection[str] = ()) -> str:
 
 def stands_on_old(job: Job | None, floors: Mapping[str, Page]) -> str:
     """Why the sheets question is asked again: a floor is to be read off a page that, as confirmed, shows the old house. Empty: none is."""
-    return " ".join(f"{named(p)} shows {as_it_was(job.kind)}, as was confirmed when the job was asked about. Which page is the new {name}?" for name, p in floors.items() if p in job.old) if job else ""
+    return " ".join(f"{named(p)} shows {as_it_was(job.kind)}, {'as was confirmed when the job was asked about' if p in job.old else 'and we find no title of a new floor plan on it'}. Which page is the new {name}?"
+                    for name, p in floors.items() if p in (*job.old, *job.no_new_floor)) if job else ""
 
 
 STAY = 'Give the new page in the sheets answer. Or, if that page is the right one after all, put the job right first: "says": "put right", with its "kind", and "old" without that page.'

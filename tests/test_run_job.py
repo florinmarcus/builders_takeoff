@@ -134,8 +134,8 @@ def test_papers_that_leave_the_kind_open_still_say_what_is_pulled_down():
 
 def test_a_sheet_with_the_old_and_the_new_on_it_is_not_said_to_be_left_unmeasured():
     o, look = offered(REPLACES, {"Existing and proposed floor plans": {"old": HOUSE}})
-    got = jb.found(replace(o, titled_new=frozenset([OLD_PLAN])), [look, look])
-    assert (got.old, got.both) == ((), (OLD_PLAN,)) and "shows both the old house and the new work: plans.pdf, page 2. Only the new is measured, where you box it." in jb.text(got) and "do not measure" not in jb.text(got)
+    got = jb.found(replace(o, titled_new=frozenset([OLD_PLAN]), new_floor=frozenset([OLD_PLAN])), [look, look])
+    assert (got.old, got.both) == ((), (OLD_PLAN,)) and "shows both the old house and the new work: plans.pdf, page 2. We measure only the plan that you box: see that it is the new one." in jb.text(got) and "do not measure" not in jb.text(got)
     job = jb.confirmed(got, gates.WhatJob("", None, WHEN))
     assert not jb.stands_on_old(job, {"Ground floor": OLD_PLAN}) and any(x.startswith("CHECK: Ground floor") and "see that its plan is the new one" in x for x in jb.notes(job, got, {"Ground floor": OLD_PLAN}))
 
@@ -153,6 +153,17 @@ def test_only_a_title_of_its_own_says_that_a_new_plan_is_on_the_sheet_too(words,
 def test_a_question_saved_before_the_sixth_kind_can_still_be_read():
     old = {"kind": "in place of old", "because": [{"page": {"file": "letter.pdf", "page": 1}, "words": "The bungalow comes down.", "box": [1, 2, 3, 4]}], "old": [], "maybe_old": [], "outline": [], "why": "", "unread": 0, "blank": 0, "part_down": True}
     assert jb.read(old) == Found("in place of old", (Said(LETTER, ((1, 2, 3, 4),)),), down=(PART,))
+
+
+@pytest.mark.parametrize(("title", "stops"), [("Proposed floor plan", False), ("Proposed ground floor plan", False), ("Existing and proposed first floor plans", False), ("Proposed loft layout", False),
+                                              ("Proposed site plan", True), ("Proposed elevations", True), ("Proposed section", True), ("Proposed roof plan", True), ("Proposed plans", True), ("Proposed block plan", True)])
+def test_only_the_title_of_a_new_floor_plan_lets_a_floor_be_read_off_a_sheet_that_shows_the_old_house(title, stops):
+    offered_ = papers.offer([page("plans.pdf", 2, "Existing floor plan", title, drawing=True), page("letter.pdf", 1, *REPLACES)])
+    look = {"S": {"S1": [BUILT], "S2": [DOWN]}, "D": {x.id: {"facts": [], "old": HOUSE} for x in offered_.lines if x.is_drawn}}
+    got = jb.found(offered_, [look, look])
+    job = jb.confirmed(got, gates.WhatJob("", None, WHEN))
+    assert (got.kind, got.both) == ("in place of old", (OLD_PLAN,)) and bool(jb.stands_on_old(job, {"Ground floor": OLD_PLAN})) is stops
+    assert not jb.stands_on_old(jb.confirmed(got, gates.WhatJob("in place of old", (), WHEN)), {"Ground floor": OLD_PLAN})          # a person may stay with it
 
 
 def test_a_drawing_has_a_new_plan_on_it_by_a_title_and_not_by_the_name_of_the_job():
@@ -359,7 +370,7 @@ def test_an_answer_it_cannot_use_is_refused(got, says, why):
 
 
 def test_what_was_found_comes_back_out_of_its_file_as_it_was():
-    x = Found("new", (Said(LETTER), Said(PLAN, ((1.0, 2.0, 3.0, 4.0),))), (PLAN,), (OLD_PLAN,), (PLAN,), (LETTER,), "", 2, 3, 1, (DOWN, PART))
+    x = Found("new", (Said(LETTER), Said(PLAN, ((1.0, 2.0, 3.0, 4.0),))), (PLAN,), (OLD_PLAN,), (PLAN,), (LETTER,), "", 2, 3, 1, (DOWN, PART), (PLAN,))
     assert jb.read(json.loads(json.dumps(jb.saved(x)))) == x
 
 

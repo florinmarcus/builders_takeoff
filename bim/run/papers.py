@@ -63,6 +63,7 @@ class Offer:
     blank: int = 0
     priced: int = 0
     titled_new: frozenset[Page] = frozenset()          # the drawings with a title of a new plan, elevation or section on them
+    new_floor: frozenset[Page] = frozenset()           # those of them where it is a floor plan
 
 
 def sentences(texts: Sequence[Text]) -> list[Text]:
@@ -76,12 +77,12 @@ def sentences(texts: Sequence[Text]) -> list[Text]:
     return out
 
 
-def _is_titled_new(t: Text) -> bool:
-    """Whether a line of it is the title of a new plan, elevation or section: the whole line is one, and starts with a capital. The name of a job, a note that points to another sheet, or the rest of a sentence, is none."""
+def _new_titles(t: Text) -> list[str]:
+    """Its lines that are the title of a new plan, elevation or section: the whole line is one, and starts with a capital. The name of a job, a note that points to another sheet, or the rest of a sentence, is none."""
     lines: dict[int, list[str]] = {}
     for word, (n, _) in zip(t.words.split(), t.each, strict=True):
         lines.setdefault(n, []).append(word)
-    return any(len(of) <= TITLE and of[0][0].isupper() and any(w.fullmatch(" ".join(of)) for w in WORDS["new"]) for of in lines.values())
+    return [x for of in lines.values() if len(of) <= TITLE and of[0][0].isupper() and any(w.fullmatch(x := " ".join(of)) for w in WORDS["new"])]
 
 
 def speaks(words: str, of: str) -> bool:
@@ -104,10 +105,11 @@ def offer(every: Sequence[Seen]) -> Offer:
         name = x.page.file.rsplit("/", 1)[-1].rsplit(".", 1)[0].replace("_", " ")
         for words, boxes in [*([(f"(its file is called) {name}", ())] if speaks(name, "old") else []), *((s.words, s.boxes) for s in sentences(x.texts) if speaks(s.words, "old") or speaks(s.words, "job"))]:
             drawn.setdefault(words, []).append((x.page, boxes))
+    new = {x.page: titles for x in pages if x.is_drawing and (titles := [w for t in x.texts for w in _new_titles(t)])}
     shown = list(drawn.items())[:MOST_DRAWN]
     return Offer((*(Line(f"S{n}", w, at) for n, (w, at) in enumerate(said, 1)), *(Line(f"D{n}", w, tuple(at)) for n, (w, at) in enumerate(shown, 1))),
                  len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages), len(every) - len(pages),
-                 frozenset(x.page for x in pages if x.is_drawing and any(map(_is_titled_new, x.texts))))
+                 frozenset(new), frozenset(p for p, titles in new.items() if any(speaks(w, "new floor") for w in titles)))
 
 
 def listed(lines: Sequence[Line]) -> str:
