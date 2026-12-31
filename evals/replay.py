@@ -51,6 +51,7 @@ class Room:
     name: str
     sure: bool
     questions: list
+    apart: list = field(default_factory=list)                 # which of its two lines are listed, and in no total
 
 
 @dataclass
@@ -250,11 +251,14 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
     for f in sorted((home / "list").rglob("list.json")):
         got = json.loads(f.read_text())
         floor, ceiling = (_by_room(got["lines"], name, item) for item in ("Floor area", "Ceiling area"))
+        apart = {(x["elements"][0], x["item"]) for x in got["lines"] if x.get("apart") and x["storey"] == name and x["elements"]}
         mark = "" if f.parent.name == "list" else f"{f.parent.name}/"
         for i, r in got["rooms"].items():
             if r["storey"] == name:
                 out.rooms.append(Room(mark + i, r["loops"], round(_area(r["loops"]), 3), floor.get(i), ceiling.get(i), r["listed"], hashlib.sha256(r["name"].encode()).hexdigest()[:12], r["clear"],
-                                      sorted({q for x in got["lines"] if i in x["elements"] and x["storey"] == name and x["what"] != "All rooms listed" and x["item"] in ("Floor area", "Ceiling area") for q in x["asked"]})))
+                                      sorted({q for x in got["lines"] if i in x["elements"] and x["storey"] == name and x["what"] != "All rooms listed"
+                                              and x["item"] in ("Floor area", "Ceiling area") for q in x["asked"]}),
+                                      [k for k in ("floor", "ceiling") if (i, f"{k.capitalize()} area") in apart]))
     steps = [json.loads(p.read_text()) for p in sorted((home / "floors" / folder).glob("*/steps.json"))]
     if steps:
         out.scale = steps[-1]["scale"]
@@ -369,7 +373,7 @@ def _of_floor(house: str, a: Floor, b: Floor) -> list[Change]:
         what = _moved(was, now)
         why = whole or ("the AI was never shown a thing beside it" if any(_near(p, x.outline) for p in unsure for x in (*was, *now)) else "")
         out.append(Change(house, a.name, NOT if why else MOVED if what else SAME, "; ".join(x for x in (why, *what) if x), ", ".join(x.id for x in was), ", ".join(x.id for x in now),
-                          round(sum(x.listed_m2 or 0 for x in was), 2), round(sum(x.listed_m2 or 0 for x in now), 2)))
+                          round(sum(map(_in_total, was)), 2), round(sum(map(_in_total, now)), 2)))
     return out
 
 
@@ -410,12 +414,17 @@ def _moved(was: Sequence[Room], now: Sequence[Room]) -> list[str]:
         out.append("no ceiling line now" if y.ceiling_m2 is None else "a ceiling line now")
     elif x.ceiling_m2 is not None and abs(x.ceiling_m2 - y.ceiling_m2) > MOVED_M2:
         out.append(f"its ceiling {x.ceiling_m2:.2f} to {y.ceiling_m2:.2f} m2")
+    out += [f"its {k} in {'no' if k in y.apart else 'the'} total now" for k in ("floor", "ceiling") if (k in x.apart) != (k in y.apart)]
     if x.name != y.name:
         out.append("another name")
     if x.sure != y.sure:
         out.append("in doubt no more" if y.sure else "in doubt now")
     less, more = (sorted(set(p.questions) - set(q.questions)) for p, q in ((x, y), (y, x)))
     return out + [f"a warning less: {q}" for q in less] + [f"a warning more: {q}" for q in more]
+
+
+def _in_total(x: Room) -> float:
+    return 0 if "floor" in x.apart else x.listed_m2 or 0
 
 
 def _shared(x: Room, y: Room) -> float:

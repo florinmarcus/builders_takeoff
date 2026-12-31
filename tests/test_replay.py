@@ -256,6 +256,23 @@ def test_every_line_of_a_room_counts(tmp_path):
     assert [x.what for x in moved(listed(15.0), listed(12.0))] == ["on the list 20.00 to 17.00 m2"]
 
 
+def test_a_room_that_leaves_the_total_or_comes_into_it_has_moved(tmp_path):
+    """The same room, name and m2, on a line that is now listed apart, so in no total."""
+    def listed(*apart):
+        (tmp_path / "list").mkdir(exist_ok=True)
+        line = {"storey": G, "elements": ["R1"], "what": "Hall", "asked": [], "quantity": 20.0}
+        lines = [{**line, "item": item, "apart": item in apart} for item in ("Floor area", "Ceiling area")]
+        rooms = {"R1": {"storey": G, "loops": A.outline, "listed": True, "name": "Hall", "clear": True}}
+        (tmp_path / "list" / "list.json").write_text(json.dumps({"rooms": rooms, "lines": lines}))
+        return rp._floor(G, tmp_path, "g", [], True).rooms
+    both, none = listed("Floor area", "Ceiling area"), listed()
+    out, = moved(none, both)
+    assert (out.result, out.what, out.m2_before, out.m2_after) == (rp.MOVED, "its floor in no total now; its ceiling in no total now", 20, 0)
+    back, = moved(both, none)
+    assert (back.what, back.m2_before, back.m2_after) == ("its floor in the total now; its ceiling in the total now", 0, 20)
+    assert [x.what for x in moved(none, listed("Ceiling area"))] == ["its ceiling in no total now"] and [x.result for x in moved(both, both)] == [rp.SAME]
+
+
 def test_two_floors_whose_readings_share_a_folder_stop_the_replay(tmp_path):
     """One of them would be compared, and nothing said of the other."""
     (tmp_path / "gate1").mkdir()
