@@ -14,15 +14,15 @@ Florin: a run that stops is better than one that goes on, presumes, and gives wr
 
 1. Two scales are one within 1%. What the lines say is kept as measured, never rounded to a usual scale further off than that.
 2. A page is off all over. A floor with nothing of its own to measure is held to what the rest of its sheet says, and asks if that is off.
-3. A bar is measured on its drawn marks.
-4. A round corner is no door leaf.
+3. A bar is measured on its drawn marks. Where they are not found, the middles of its numbers may stop the run, never prove a scale (the architect, 31 Dec 2026, #420).
+4. A round corner is no door leaf. But where nothing proves the scale, a sheet that asked because of one still asks, and says that nothing proves it (the manager and the architect, 31 Dec 2026).
 5. The question gives both scales and what says so. One answer ends it.
 
-Not taken: a note in the draft in place of the stop (Florin's rule); working at the measured scale unasked, though the lines prove it.
-
-Open: what a bar may say when its marks are not found. Asked of the architect on #420.
+Not taken: a note in the draft in place of the stop (Florin's rule); working at the measured scale unasked, though the lines prove it; leaving round furniture out everywhere: of 1,200 sheets drawn by chance, 9 at a wrong scale would have lost
+their only stop.
 
 ## Consequences
 
 - No limit is looser. More sheets may be asked about: known houses must show how many, and could not be run on the day this was written.
-- A sheet that is off, with no dimension and no bar on it, still goes through, "not checked". The false doors had stopped a few of those by luck.
+- A sheet that is off, with no dimension and no bar on it, still goes through, "not checked", unless a size, a door or a round corner speaks against it.
+- Fewer scales are "checked": a bar with no marks found is not a proof any more.

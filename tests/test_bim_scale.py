@@ -109,9 +109,14 @@ class Sheet:
             self.words(a + n / 2 - 3, y - 1, str(number), 6)
         return self
 
-    def bar(self, x, y, scale, upto=5):
+    def bar(self, x, y, scale, upto=5, marks=True):
+        """Its numbers over a line with a mark for each metre; or the numbers alone."""
+        if marks:
+            self.line((x, y + 2), (x + upto * 1000 / scale, y + 2))
         for m in range(upto + 1):
             self.words(x + m * 1000 / scale - 0.6, y, str(m), 5)
+            if marks:
+                self.line((x + m * 1000 / scale, y + 1), (x + m * 1000 / scale, y + 2))
         return self
 
     def save(self, path):
@@ -854,12 +859,80 @@ def test_a_plan_whose_bar_has_its_numbers_beside_its_marks_is_read_with_no_quest
     assert (got.scale, got.known) == (100, "checked"), got.how
 
 
-def test_a_bar_parted_finely_is_taken_from_end_to_end(tmp_path):                                # a tick each 0.1 m: every number has more than one mark near it
-    sheet = rule(Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3"), 60, 240, 100, put="beside")
-    for i in range(51):
+def test_marks_that_fit_two_scales_are_no_marks(tmp_path):                                  # a bar of 2 m, a tick each 0.1 m: 18, 20 and 22 mm all fit
+    sheet = rule(Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3"), 60, 240, 100, upto=2, texts=["0", "1", "2"])
+    for i in range(-3, 24):
         sheet.line((60 + i, 239.5), (60 + i, 240))
     got = scale_on(sheet, tmp_path)
+    assert (got.scale, got.known) == (100, "stated") and "read by its numbers alone, says about 1:100, and that proves nothing" in got.how, got.how
+
+
+def hatched(sheet, x0, x1, y0, y1, step=1.0, slope=0.0):
+    x = x0
+    while x < x1:
+        sheet.line((x, y0), (x + slope, y1))
+        x += step
+    return sheet
+
+
+@pytest.mark.parametrize("step, slope", [(0.5, 0.0), (1.0, 0.0), (1.7, 0.0), (1.0, 5.0)])
+def test_a_bar_in_thick_hatching_at_a_wrong_printed_scale_still_asks(tmp_path, step, slope):
+    for true, said in ((50, 100), (125, 100), (200, 100)):
+        sheet = rule(Sheet().house(60, 70, true).words(360, 280, f"1:{said} @ A3"), 60, 245, true)
+        got = scale_on(hatched(sheet, 52, 175, 240, 248, step, slope), tmp_path)
+        assert got.scale is None, got.how
+
+
+# the middles of a bar's numbers may stop the run, never prove a scale
+
+def numbers(true, *said, **more):
+    """A bar of which only the numbers are drawn."""
+    sheet = Sheet().house(60, 70, true, **more).bar(60, 240, true, 5, marks=False)
+    for i, w in enumerate(said):
+        sheet.words(360, 260 + 10 * i, w)
+    return sheet
+
+
+def test_a_bar_with_no_marks_drawn_is_used_with_the_printed_scale_but_proves_nothing(tmp_path):
+    for true in (100, 97):                                                                     # 3% off looks the same by the middles
+        got = scale_on(numbers(true, "1:100 @ A3"), tmp_path)
+        assert (got.scale, got.known) == (100, "stated") and "; not checked" in got.how and "proves nothing" in got.how, got.how
+
+
+@pytest.mark.parametrize("marks", [True, False])
+def test_the_bar_of_the_blind_test_is_read_on_its_marks_and_asks_without_them(tmp_path, marks):          # 53.8 mm between the middles of 0 and 5M, 50 mm on the bar
+    sheet = Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3")
+    for x, text in ((57.8, "0"), (79.5, "2"), (89.5, "3"), (110.8, "5M")):
+        sheet.words(x, 240, text, 5)
+    if marks:
+        sheet.line((60, 242), (110, 242))
+        for x in (60, 80, 90, 110):
+            sheet.line((x, 241), (x, 242))
+    got = scale_on(sheet, tmp_path)
+    if marks:
+        assert (got.scale, got.known) == (100, "checked"), got.how
+    else:
+        assert got.scale is None and "read by its numbers alone, says 1:9" in got.how and "1:100" in got.how, got.how
+
+
+def test_no_scale_printed_and_only_the_middles_asks_and_names_what_they_say(tmp_path):
+    got = scale_on(numbers(100), tmp_path)
+    assert got.scale is None and "says about 1:100, which proves nothing" in got.how and got.how.count("?") == 1, got.how
+    got = scale_on(numbers(100), tmp_path, told=100)
+    assert (got.scale, got.known) == (100, "given") and "not checked" in got.how, got.how
+    got = scale_on(Sheet().house(60, 70, 100).bar(60, 240, 100), tmp_path)                      # on its marks: used
     assert (got.scale, got.known) == (100, "checked"), got.how
+
+
+def test_the_middles_against_the_printed_scale_stop_as_they_did(tmp_path):
+    got = scale_on(numbers(50, "1:100 @ A3"), tmp_path)
+    assert got.scale is None and "1:50" in got.how and "1:100" in got.how, got.how
+    by_a_person(scale_on(numbers(50, "1:100 @ A3"), tmp_path, told=100), 100, "1:50")
+
+
+def test_the_middles_do_not_pick_among_printed_scales(tmp_path):
+    got = scale_on(numbers(100, "1:100", "1:50"), tmp_path)
+    assert got.scale is None and "scale_id" in got.how, got.how
 
 
 @pytest.mark.parametrize("put", ["above", "beside"])
@@ -872,7 +945,7 @@ def test_a_drawn_bar_at_another_scale_than_the_printed_one_still_stops(tmp_path,
 @pytest.mark.parametrize("second", ["marks", "numbers"])
 def test_two_bars_of_two_scales_prove_nothing_though_one_has_no_marks(tmp_path, second):
     sheet = rule(Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3"), 60, 240, 100)
-    got = scale_on(rule(sheet, 200, 240, 50) if second == "marks" else sheet.bar(200, 240, 50), tmp_path)
+    got = scale_on(rule(sheet, 200, 240, 50) if second == "marks" else sheet.bar(200, 240, 50, marks=False), tmp_path)
     assert (got.scale, got.known) == (100, "stated"), got.how
 
 
@@ -913,12 +986,19 @@ def chair(sheet, x, y, scale, size=0.8, r=0.38):
 
 
 @pytest.mark.parametrize("arms", [False, True])
-def test_round_furniture_raises_no_doubt_on_a_good_scale(tmp_path, arms):
-    sheet = Sheet().house(60, 70, 100).words(360, 280, "1:100 @ A3")
+@pytest.mark.parametrize("proof", ["bar", "lengths", None])
+def test_round_furniture_raises_no_doubt_on_a_scale_that_something_proves(tmp_path, arms, proof):
+    sheet = Sheet().house(60, 70, 100, dims=100 if proof == "lengths" else None).words(360, 280, "1:100 @ A3")
+    if proof == "bar":
+        sheet.bar(60, 240, 100)
     chair(sofa(sofa(sheet, 70, 80, 100, arms=arms), 100, 100, 100, r=0.4, arms=arms), 150, 120, 100)
     corner(corner(sheet, 90, 140, 3.5, 0, 6), 120, 140, 3.2, 180, 6)
     got = scale_on(sheet, tmp_path)
-    assert (got.scale, got.known) == (100, "stated"), got.how
+    if proof:
+        assert (got.scale, got.known) == (100, "checked"), got.how
+    else:                                                                                      # it says why, and calls no sofa a door
+        assert got.scale is None and "nothing in the drawing proves it" in got.how and "door" not in got.how, got.how
+        by_a_person(scale_on(sheet, tmp_path, told=100), 100, "nothing in the drawing proves it")
 
 
 def framed_door(sheet, x, y, scale, leaf=0.8, thick=0.0):
@@ -946,6 +1026,23 @@ def test_real_doors_at_a_wrong_scale_still_stop_with_furniture_beside_them(tmp_p
     assert got.scale is None and "4 doors would be" in got.how, got.how
 
 
+@pytest.mark.parametrize("true, said, sofas, seat, doors", [                                  # found among 1,200 drawn by chance: only the furniture spoke against them
+    (194, 200, ((0.3, False), (0.2, True), (0.4, True)), 0.3, 0), (101.3, 125, ((0.35, True),), 0.3, 0), (121.25, 125, ((0.3, True), (0.4, False)), 0.38, 0),
+    (50, 75, ((0.4, True),), 0.3, 3), (50, 75, ((0.35, False), (0.35, False), (0.4, False)), 0.3, 0), (48.5, 50, ((0.2, False), (0.35, True), (0.3, False)), 0.38, 0),
+    (197.4, 200, ((0.2, False), (0.4, True), (0.3, False)), 0.3, 0), (76.5, 75, ((0.4, True), (0.2, False), (0.4, False)), 0.3, 0),
+    (123.375, 125, ((0.2, False), (0.35, False), (0.35, False)), 0.38, 0)])
+def test_a_wrong_scale_that_only_furniture_spoke_against_still_asks(tmp_path, true, said, sofas, seat, doors):
+    k = 1000 / true
+    sheet = Sheet().house(60, 70, true).words(360, 280, f"1:{said} @ A3")
+    for i, (r, arms) in enumerate(sofas):
+        sofa(sheet, 62 + i * 3 * k, 70 + 5 * k, true, r=r, arms=arms)
+    chair(sheet, 62, 70 + 7 * k, true, r=seat)
+    for i in range(doors):
+        framed_door(sheet, 62 + i * 2.3 * k, 70 + 4 * k, true, leaf=0.7, thick=0.044)
+    got = scale_on(sheet, tmp_path)
+    assert got.scale is None and got.how.count("?") == 1, got.how
+
+
 # a sheet a little off its printed scale
 
 OFF = 98.69
@@ -954,6 +1051,31 @@ OFF = 98.69
 def test_dimensions_a_little_off_the_printed_scale_stop_and_ask(tmp_path):
     got = scale_on(Sheet().house(60, 70, OFF, dims=OFF).words(360, 280, "1:100 @ A3"), tmp_path)
     assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how and got.how.count("?") == 1, got.how
+
+
+def many(true, misread=0, said="1:100 @ A3"):
+    """A plan with 19 lengths at its true scale, and some that read 2% shorter than they are drawn."""
+    sheet = Sheet().house(60, 90, true).words(360, 280, said)
+    rows = [[2100, 2650, 3150, 2400, 1900], [3300, 2050, 2950, 3600], [1750, 2250, 2800, 3400, 2150], [2550, 3050, 1850, 2700, 2000]]
+    for i, row in enumerate(rows):
+        sheet.chain(60, 60 + 7 * i, [(n / true, n) for n in row])
+    if misread:
+        sheet.chain(60, 200, [(n / 96.7, n) for n in (3100, 2450, 3700)[:misread]])
+    return sheet
+
+
+@pytest.mark.parametrize("misread", [0, 3])
+def test_the_lengths_vote_for_the_scale_they_measure_and_a_few_misread_ones_do_not_win(tmp_path, misread):
+    got = scale_on(many(OFF, misread), tmp_path)
+    assert got.scale is None and "printed dimensions say 1:98." in got.how and "1:100" in got.how and "1:96.7" not in got.how, got.how
+    got = scale_on(many(100, misread), tmp_path)
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
+def test_both_floors_of_a_page_that_is_off_ask(tmp_path):
+    for box in (LEFT, (205, 55, 360, 170)):
+        got = scale_on(two_floors(), tmp_path, box)
+        assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how, got.how
 
 
 def test_a_bar_a_little_off_the_printed_scale_stops_and_asks(tmp_path):

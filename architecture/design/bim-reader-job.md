@@ -211,7 +211,7 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
@@ -252,11 +252,14 @@ flowchart TD
     ok1 -- yes --> q
     ok1 -- "no, by the bar" --> bo["used: by the bar only,<br/>said so"]
     b -- "against the voices" --> q
+    b -- "only by its numbers" --> bn{"do they say about<br/>the printed scale?"}
+    bn -- "yes: it proves nothing" --> n
+    bn -- "no, or none is printed" --> q
     b -- no --> n{"one scale left?"}
     n -- "several" --> id["one question: which id?<br/>scale_id in the settings"]
     n -- "one, and a house's size" --> ok1
     ok1 -- "no, by the print" --> st["used: not checked, said so"]
-    n -- "one, no house's size,<br/>or no person's doors" --> q
+    n -- "one, no house's size, no person's<br/>doors, or only round furniture" --> q
     q & qp & id --> a["a person answers:<br/>scale or scale_id"]
     a -- "nothing against it,<br/>or only its doors" --> g["used: given,<br/>the doubt beside it"]
     a -- "more against it:<br/>the table below" --> o["asked once more"]
@@ -283,21 +286,25 @@ flowchart TD
 flowchart LR
     n["numbers in a row<br/>from 0"] --> m["drawn marks within 5 mm:<br/>ticks, sides of blocks,<br/>ends of strokes"]
     m --> f{"one mark for each number,<br/>as far along as it says,<br/>and as near as a number<br/>beside its mark?"}
-    f -- "one way" --> s["the bar's own length"]
-    f -- "more ways" --> w{"every number on its mark?<br/>else the bar from<br/>end to end?"}
-    w -- yes --> s
-    w -- no --> o["the middles of the numbers,<br/>as before W1.480"]
-    f -- none --> o
+    f -- "yes, one scale" --> s["the bar's own length:<br/>held to 1%"]
+    f -- "no, or two scales fit,<br/>as in hatching" --> o["the middles of its numbers:<br/>may stop, never prove"]
 ```
 
-  When its marks are not found the middles still count, to 3.5%, and may speak against the printed scale: open, asked of the architect on [#420](https://github.com/florinmarcus/builders_takeoff/issues/420).
+- **The middles of the numbers may stop the run, never prove a scale** (the architect, [#420](https://github.com/florinmarcus/builders_takeoff/issues/420)). The marks are looked for near the numbers, never at the printed scale.
+
+| The bar | Agrees with the printed scale | Speaks against it | No scale printed |
+|---|---|---|---|
+| its marks found | `checked` | stops and asks | used, if a usual scale |
+| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | stops and asks | asks, and names what they say |
+
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
   A bar against the printed scale is a question.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
   say nothing of its size. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
-- **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. A round corner of a sofa or a chair is no leaf (W1.480): straight sides run on from both ends of its curve, and no
-  line runs from the curve's middle to one of its ends. They speak against a scale bar too.
+- **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
+- **Round furniture is no door** (W1.480): straight sides run on from both ends of its curve, and no line runs from the curve's middle to one of its ends. It tells no scale. Where the drawing's lengths, or its own bar on its marks, prove the scale, it
+  raises no doubt. Where nothing does, the sheet still asks, as it did when such curves counted as doors, and says why: "nothing in the drawing proves it". Judged in `_leaves`; `swings`, which finds the doors for the rooms, is not touched.
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one, and so is "1:100FALLS" with no space, a gradient, a slope, a crossfall or a ramp: never offered, never counted
   as one of several scales (W1.350). "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,
