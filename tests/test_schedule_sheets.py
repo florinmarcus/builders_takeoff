@@ -389,7 +389,7 @@ def test_the_page_after_a_priced_table_that_goes_on_there_gives_nothing_and_only
     told = [x for x in got.said() if "page 2" in x]
     assert told and "457" not in repr(got) + " ".join(got.said())
     if price != "\u00a3457":
-        assert got.headless == ("a.pdf, page 2",) and told == ["a.pdf, page 2: a table there has no headings we can read, and may go on from the page before; it is not read, please give its sizes"]
+        assert got.headless == ("a.pdf, page 2",) and told == ["a.pdf, page 2: a table there has no headings we can read, and may go on from the page before; for windows and outside doors it is not read, please give its sizes"]
 
 
 @pytest.mark.parametrize("over", [["Q-05", "900 x 1200", "TBC 1,457/-"], ["Q-05", "900 x 1200", "457.00"]])
@@ -441,6 +441,15 @@ def test_a_page_that_may_go_on_from_a_schedule_is_named_whatever_it_prints(rows)
     assert [s.page for s in got.sheets] == [1] and got.headless == ("a.pdf, page 2",)
     other = Page("a.pdf", 2, *map(tuple, table([["", "Oak"]], wide=41.0)))
     assert not find([page(ONE), other], {"Q01"}).headless and not find([page(says="Elevations"), page([["", "Oak"]], number=2)], {"Q01"}).headless
+
+
+def test_a_page_where_the_doors_reader_reads_a_row_is_named_too():
+    """D5 may be an outside door, and Q-06 a window: the doors' reader takes the first and never sees the second."""
+    assert find([page(DOORS), page([["D5", "926", "2040"]], number=2)], {"D1", "D5"}).headless == ("a.pdf, page 2",)
+    low = under([["Door ref", "Leaf size"], ["D1", "826 x 2040"]], "Door schedule", 2)
+    more = page([["Q-06, Q-07", "900 x 900"]], number=2)
+    both = replace(more, words=more.words + tuple((t, (b[0], b[1] + 200, b[2], b[3] + 200)) for t, b in low.words), rules=more.rules + tuple(((a[0], a[1] + 200), (b[0], b[1] + 200)) for a, b in low.rules))
+    assert find([page(ONE), both], {"Q01", "Q06", "Q07", "D1"}).headless == ("a.pdf, page 2",)
 
 
 def test_every_page_a_schedule_may_go_on_over_is_named():
