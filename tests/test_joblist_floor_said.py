@@ -200,20 +200,21 @@ def test_the_two_readings_of_a_run_are_the_same_with_it_and_no_doubt_is_lost():
 
 
 def both_stairs(m2=None, ceiling=True, upstairs="Stairs"):
-    """The Kitchen side downstairs is a stair hall too, 25.59 m2, wholly under the space upstairs, whose hole is cut where its word is printed."""
-    low, high = read(up((upstairs,)), as_stair(d.ground(), names=("Hall",)))
+    """The Kitchen side downstairs is no floor either, 25.59 m2, wholly under the space upstairs, whose hole is cut where its word is printed.
+    No known room's name: those are counted (W1.462)."""
+    low, high = read(up((upstairs,)), as_stair(d.ground(), names=("Riser",)))
     return [replace(low, floor_said=(fs.FloorAnswer(at([low, high]), m2, ceiling, WHEN),)), high]
 
 
 def test_what_is_open_to_the_floor_above_is_no_ceiling_of_a_space_a_person_gave():
     got = drafted(both_stairs())
-    assert line(got, li.FLOOR, "Hall", G).line.quantity == pytest.approx(25.59) and line(got, li.CEILING, "Hall", G) is None
-    assert [x.why for x in got.not_measured if x.name == "Ceiling: Hall, 25.59 m2"] == ["The floor above is open over it."]
+    assert line(got, li.FLOOR, "Riser", G).line.quantity == pytest.approx(25.59) and line(got, li.CEILING, "Riser", G) is None
+    assert [x.why for x in got.not_measured if x.name == "Ceiling: Riser, 25.59 m2"] == ["The floor above is open over it."]
     held = h.hold(both_stairs())                              # a hole over a part of it: 2.0 x 1.0 m
     m = held.model
     hole = next(iter(m.holes))
     m._holes[hole] = replace(m._holes[hole], outline=tuple(box(1, 1, 3, 2)))
-    x = next(x for x in li.lines(held) if (x.storey, x.item, x.what) == (G, li.CEILING, "Hall"))
+    x = next(x for x in li.lines(held) if (x.storey, x.item, x.what) == (G, li.CEILING, "Riser"))
     assert x.quantity == pytest.approx(23.59) and hole in x.elements and "the floor given there, less 2.00 m2 that is open to the floor above" in x.how
 
 
@@ -225,8 +226,8 @@ def test_a_part_with_a_ceiling_under_an_open_floor_is_in_doubt():
 
 
 def test_where_the_floor_above_only_may_be_open_the_ceiling_a_person_gave_carries_that_question():
-    got = drafted(both_stairs(upstairs="Bedroom"))            # no word of a stair there: no hole
-    x = line(got, li.CEILING, "Hall", G)
+    got = drafted(both_stairs(upstairs="Zephyr"))            # no word of a stair there: no hole
+    x = line(got, li.CEILING, "Riser", G)
     assert x.line.quantity == pytest.approx(25.59) and x.state == "In doubt" and any("the floor above may be open" in y for y in x.words)
 
 
@@ -241,7 +242,7 @@ def test_a_hole_in_the_spaces_own_floor_makes_its_ceiling_no_smaller():
 
     def ceiling(m2):
         m._floor_said[fid] = replace(x, floor=replace(x.floor, number=m2))
-        return next(y for y in li.lines(held) if (y.storey, y.item, y.what) == (G, li.CEILING, "Hall"))
+        return next(y for y in li.lines(held) if (y.storey, y.item, y.what) == (G, li.CEILING, "Riser"))
     whole, part = ceiling(23.59), ceiling(10.0)
     assert whole.quantity == pytest.approx(23.59) and top in whole.elements and "H9" not in whole.elements
     assert "25.59 m2 lie under a ceiling, as a hole in the space's own floor makes its ceiling no smaller, less 2.00 m2 that is open to the floor above" in whole.how

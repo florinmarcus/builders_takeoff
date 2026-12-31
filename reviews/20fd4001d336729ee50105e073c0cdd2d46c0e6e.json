@@ -1,0 +1,114 @@
+{
+  "tree": "20fd4001d336729ee50105e073c0cdd2d46c0e6e",
+  "head": "9f493475d09381a05e359326f2167214c304195e",
+  "base": "600943ad6faf5c6ee33ad2ffe5a3a1212ae84227",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T00:14:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/walked_into.py",
+      "kind": "remark",
+      "problem": "`with_rooms` counts any saved door with `how == \"swing\"`, whatever its `kind`. `proto/w1232/doors.py` saves a swing candidate that the AI calls an open way with `kind` \"opening\" and `how` \"swing\". Such a way counts as a door here, though the design (quantities.md, \"A room read as a stair or a void\") says an open way is no door. `test_an_open_way_or_a_door_that_was_answered_away_is_no_door_into_it` uses `how=\"opening\"`, but the reader only writes \"swing\" or \"break\", so the test does not cover this case.",
+      "fix": "Filter on `d.get(\"kind\") == \"door\" and d.get(\"how\") == \"swing\"`, and change the test's open way to `kind=\"opening\", how=\"swing\"`. If a drawn swing should win over the AI's \"open way\", say that in the design page instead."
+    },
+    {
+      "file": "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+      "kind": "remark",
+      "problem": "ADR number 0216 is already taken by decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md, so \"ADR 0216\" now names two different decisions.",
+      "fix": "Take the next free number (`python tools/next_id.py adr`). Rename the new ADR, change its heading, and update the link and the \"ADR 0216\" text in architecture/design/quantities.md."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The new section cites parking rows P1195 and P1196, but requirements/parking-lot.md uses each ID twice. One P1195 and one P1196 are second-run P-011 rows (a wide door front, a split bedroom), and another of each is a W1.462 row. A reader cannot tell which row is meant.",
+      "fix": "Give the W1.462 rows new IDs from `python tools/next_id.py p`, checking P1193 and P1194 are free too. Then update the references in quantities.md, both in \"What comes off\" and in \"Limits\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/walked_into.py",
+          "kind": "remark",
+          "problem": "`with_rooms` counts any saved door with `how == \"swing\"`, whatever its `kind`. `proto/w1232/doors.py` saves a swing candidate that the AI calls an open way with `kind` \"opening\" and `how` \"swing\". Such a way counts as a door here, though the design (quantities.md, \"A room read as a stair or a void\") says an open way is no door. `test_an_open_way_or_a_door_that_was_answered_away_is_no_door_into_it` uses `how=\"opening\"`, but the reader only writes \"swing\" or \"break\", so the test does not cover this case.",
+          "fix": "Filter on `d.get(\"kind\") == \"door\" and d.get(\"how\") == \"swing\"`, and change the test's open way to `kind=\"opening\", how=\"swing\"`. If a drawn swing should win over the AI's \"open way\", say that in the design page instead."
+        }
+      ],
+      "seconds": 84.6,
+      "tokens": {
+        "input": 730478,
+        "output": 12187
+      },
+      "turns": 25
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+          "kind": "remark",
+          "problem": "ADR number 0216 is already taken by decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md, so \"ADR 0216\" now names two different decisions.",
+          "fix": "Take the next free number (`python tools/next_id.py adr`). Rename the new ADR, change its heading, and update the link and the \"ADR 0216\" text in architecture/design/quantities.md."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The new section cites parking rows P1195 and P1196, but requirements/parking-lot.md uses each ID twice. One P1195 and one P1196 are second-run P-011 rows (a wide door front, a split bedroom), and another of each is a W1.462 row. A reader cannot tell which row is meant.",
+          "fix": "Give the W1.462 rows new IDs from `python tools/next_id.py p`, checking P1193 and P1194 are free too. Then update the references in quantities.md, both in \"What comes off\" and in \"Limits\"."
+        }
+      ],
+      "seconds": 32.1,
+      "tokens": {
+        "input": 184688,
+        "output": 4773
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 116.9,
+  "tokens": {
+    "input": 915166,
+    "output": 16960
+  }
+}

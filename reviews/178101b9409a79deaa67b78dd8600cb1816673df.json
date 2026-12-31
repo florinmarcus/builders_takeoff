@@ -1,0 +1,114 @@
+{
+  "tree": "178101b9409a79deaa67b78dd8600cb1816673df",
+  "head": "bd609477ceea7ff1f50b9e4540ea378345cfa939",
+  "base": "b5e8347db1fe2b37931b121b138305a1ab615a44",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:55:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/room_words.json",
+      "kind": "wrong number",
+      "problem": "A shaft's name written as one word, such as \"LIFTSHAFT\" or \"Liftwell\", is not recognised. `no_floor` holds `lift`, `shaft`, `well` and `lightwell` but no joined forms, and `_no_floor` only splits words at hyphens. A space labelled lift or void with that name therefore has no known word, so `names_no_room` returns False. `walked_into._why` then treats it as a room name and adds the shaft's floor, ceiling, skirting and walls to the totals, only marked as asked. The design says a shaft's own name stays off.",
+      "fix": "Add `liftshaft`, `liftwell` and `stairshaft` to `no_floor` in room_words.json. Match the same joined forms in `NO_FLOOR` in room_names.py, for a text in a space with no name. Add \"LIFTSHAFT\" and \"Liftwell\" to the no-room's-name cases in tests/test_joblist_walked_into.py."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "The new text cites P1195 (a landing nearly filled by its stair is listed whole) and P1196 (no crossed box saved). requirements/parking-lot.md uses each ID twice: lines 135-136 are second-run rows about door widths and a split bedroom, and lines 339-340 are the W1.462 rows. A reader following either ID can land on the wrong item.",
+      "fix": "Give the W1.462 rows new numbers from `python tools/next_id.py p 2`, and change the P1195 and P1196 references in quantities.md to match."
+    },
+    {
+      "file": "architecture/design/measuring.md",
+      "kind": "remark",
+      "problem": "The new table row says a space with no name, no word such as \"void\", a door and over 1 m2 beside the stair is a room. It leaves out that a saved crossed box also keeps the space out, as quantities.md, ADR 0216 and walked_into.py all say.",
+      "fix": "Change the condition to \"with no name, no word such as \"void\" printed and no crossed box saved\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/room_words.json",
+          "kind": "wrong number",
+          "problem": "A shaft's name written as one word, such as \"LIFTSHAFT\" or \"Liftwell\", is not recognised. `no_floor` holds `lift`, `shaft`, `well` and `lightwell` but no joined forms, and `_no_floor` only splits words at hyphens. A space labelled lift or void with that name therefore has no known word, so `names_no_room` returns False. `walked_into._why` then treats it as a room name and adds the shaft's floor, ceiling, skirting and walls to the totals, only marked as asked. The design says a shaft's own name stays off.",
+          "fix": "Add `liftshaft`, `liftwell` and `stairshaft` to `no_floor` in room_words.json. Match the same joined forms in `NO_FLOOR` in room_names.py, for a text in a space with no name. Add \"LIFTSHAFT\" and \"Liftwell\" to the no-room's-name cases in tests/test_joblist_walked_into.py."
+        }
+      ],
+      "seconds": 71.5,
+      "tokens": {
+        "input": 237581,
+        "output": 10161
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "The new text cites P1195 (a landing nearly filled by its stair is listed whole) and P1196 (no crossed box saved). requirements/parking-lot.md uses each ID twice: lines 135-136 are second-run rows about door widths and a split bedroom, and lines 339-340 are the W1.462 rows. A reader following either ID can land on the wrong item.",
+          "fix": "Give the W1.462 rows new numbers from `python tools/next_id.py p 2`, and change the P1195 and P1196 references in quantities.md to match."
+        },
+        {
+          "file": "architecture/design/measuring.md",
+          "kind": "remark",
+          "problem": "The new table row says a space with no name, no word such as \"void\", a door and over 1 m2 beside the stair is a room. It leaves out that a saved crossed box also keeps the space out, as quantities.md, ADR 0216 and walked_into.py all say.",
+          "fix": "Change the condition to \"with no name, no word such as \"void\" printed and no crossed box saved\"."
+        }
+      ],
+      "seconds": 37.5,
+      "tokens": {
+        "input": 299011,
+        "output": 5535
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 109.2,
+  "tokens": {
+    "input": 536592,
+    "output": 15696
+  }
+}
