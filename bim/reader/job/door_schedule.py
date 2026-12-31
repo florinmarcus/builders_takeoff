@@ -6,9 +6,11 @@ from __future__ import annotations
 import json
 import math
 import re
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 
 from bim.bimmodel.elements import Line
@@ -108,6 +110,11 @@ def said_by_all(rows: Sequence[Row], sizes: bool = True) -> Row:
 
 def _tables(rules: Sequence[Line]) -> list[_Table]:
     """Ruled blocks with at least two columns; blocks one under the other with the same columns are one table."""
+    return list(_tables_of(tuple(rules)))
+
+
+@lru_cache(maxsize=1024)                  # one page is asked several times, by each reader of it
+def _tables_of(rules: tuple[Line, ...]) -> tuple[_Table, ...]:
     up = _one_line([(a[0], *sorted((a[1], b[1]))) for a, b in rules if abs(a[0] - b[0]) < NEAR_MM and abs(a[1] - b[1]) > 1])
     flat = _one_line([(a[1], *sorted((a[0], b[0]))) for a, b in rules if abs(a[1] - b[1]) < NEAR_MM and abs(a[0] - b[0]) > 1])
     blocks = []
@@ -125,7 +132,7 @@ def _tables(rules: Sequence[Line]) -> list[_Table]:
             out.append(b)
         else:
             out[home] = _Table(max(out[home].xs, b.xs, key=len), tuple(sorted({*out[home].ys, *b.ys})), out[home].up + b.up, out[home].flat + b.flat)
-    return out
+    return tuple(out)
 
 
 def _one_line(pieces) -> list[tuple[float, float, float]]:
@@ -152,8 +159,11 @@ def _blocks(up, flat) -> list[tuple[list, list]]:
             home[i] = home[home[i]]
             i = home[i]
         return i
+    down = sorted(range(len(flat)), key=lambda j: flat[j][0])                 # only the level rules at the heights an upright runs over can touch it: a drawing has thousands
+    ys = [flat[j][0] for j in down]
     for i, (x, y0, y1) in enumerate(up):
-        for j, (y, x0, x1) in enumerate(flat):
+        for j in down[bisect_left(ys, y0 - NEAR_MM - 1e-6):bisect_right(ys, y1 + NEAR_MM + 1e-6)]:
+            y, x0, x1 = flat[j]
             if x0 - NEAR_MM <= x <= x1 + NEAR_MM and y0 - NEAR_MM <= y <= y1 + NEAR_MM:
                 home[root(i)] = root(len(up) + j)
     out: dict[int, tuple[list, list]] = defaultdict(lambda: ([], []))

@@ -239,6 +239,7 @@ def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
     order: dict[tuple[str, int], int] = {}
     doors, shut, aside, doubted, headless, blind, looked = [], [], [], [], [], [], 0
     for file, its in groupby(pages, key=lambda p: p.file):
+        ds._tables_of.cache_clear()                                            # one file's tables at a time, too
         here = list(its)
         looked += len(here)
         order |= {(file, p.number): len(order) + n for n, p in enumerate(here)}
