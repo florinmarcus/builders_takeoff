@@ -628,6 +628,16 @@ def test_a_room_that_a_person_said_holds_no_stair_does_not_get_it(printed, said)
     assert marked == {(i, what) for i in (li.FLOOR, li.CEILING) for what in (*rooms, li.TOTAL)}
 
 
+def test_so_does_one_that_the_other_two_questions_settle():
+    """Is there floor all over the space we took for a stair: yes. Does the stair beside take up some of this one: no."""
+    from tests.test_joblist_walked_into import upper as east_as
+    from tests.test_no_floor_there import beside
+    marked, _ = unread(east_as("stair", "Bathroom"), {"walked": "yes"})
+    assert marked == {(i, what) for i in (li.FLOOR, li.CEILING) for what in ("Landing", li.TOTAL)}
+    before, after = unread(beside())[0], unread(beside(), {"stair_beside": "none"})[0]
+    assert before - after == {(li.FLOOR, "Landing"), (li.CEILING, "Landing")} and (li.FLOOR, "Bathroom") in after
+
+
 def test_a_room_with_the_m2_of_its_stair_said_keeps_it_on_its_ceiling():
     """The person spoke of the floor alone."""
     a = h.upper()
