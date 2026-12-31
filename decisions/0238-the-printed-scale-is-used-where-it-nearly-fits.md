@@ -24,6 +24,7 @@ ADR 0224 had "the printed scale with a note in the draft" among what was not tak
   the sizes are, and none is called "checked". None of the 47 known floors is like that: those measured on drawn marks or lengths lie within 0.11% of the printed scale, but P-022's two at 1.3%.
   They asked by luck: beside sizes that fit 1:100 exactly the same floors went through before, and do now. The shares say nothing of real sheets.
 - **Two errors can cancel.** The sheet at 6.4% is truly 1:94, its dimension lines stop 0.8 mm short at each end, and some of its 13 sizes are misread, so what we measure is 1:98.3: the draft says "about 1.7%" where 6.4% is true. That is too low, hence "by what we could measure". A sheet that is cleanly 6.4% off asks (P1301).
+- Round furniture is silent where the drawing's own lengths or bar lie within 2%, as it is where they fit. The first run on the real P-022 found this: its ground floor still asked, for six round corners.
 - The 2% is a guess, written down before the known floors were counted. The count does not move it.
 
 ## Not taken

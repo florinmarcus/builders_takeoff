@@ -234,8 +234,9 @@ def _a_little_off(voices: Sequence[_Voice], at: float, times: float, sizes: str,
                   decided: Callable[[Proof], DrawingScale]) -> DrawingScale:
     """The printed scale is used, and one sentence says it and by how much it may be wrong; or one question. What is a little off never counts for more
     than what fits exactly: so it is `decided` as if it did. A bar read by its numbers alone proves nothing: no reading of it is handed on."""
-    off, against, own = round(abs(times - 1), 4), proof.doubts(at), proof.either or proof.scale and proof.own
-    fits = decided(replace(proof, scale=at if proof.exact and (proof.scale or proof.either) else None, against="", either=(), off=None))
+    off, own = round(abs(times - 1), 4), proof.either or proof.scale and proof.own
+    handed = replace(proof, scale=at if proof.exact and (proof.scale or proof.either) else None, against="", either=(), off=None)
+    against, fits = (handed if own and proof.exact else proof).doubts(at), decided(handed)       # its own proves it: no round furniture speaks
     if not person and (not voices or off > TAKEN or against):
         return replace(fits, scale=None, how=_better_copy(voices, at, off, sizes[0].upper() + sizes[1:], against), known="none")
     if fits.scale is None:

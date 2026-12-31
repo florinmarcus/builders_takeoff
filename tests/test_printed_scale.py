@@ -18,6 +18,7 @@ from tests.test_bim_scale import (
     many,
     rule,
     scale_on,
+    sofa,
     taken,
 )
 
@@ -137,6 +138,33 @@ def test_what_is_a_little_off_never_counts_for_more_than_what_fits_exactly(tmp_p
     near, fits = answers
     assert near.scale in (fits.scale, None) and near.known != "checked", (near.how, fits.how)
     assert fits.scale != 100 or near.scale is None or near.how.count("% off that, so areas") == 1, near.how
+
+
+def sofas(sheet, true):
+    """Six round corners of 0.35 m: at half their scale's size they would pass for door leaves of 0.7 m."""
+    for y in (130, 160, 190):
+        sofa(sheet, 66, y, true)
+    return sheet
+
+
+def test_round_furniture_does_not_stop_a_floor_whose_own_witness_is_a_little_off(tmp_path):
+    """As on a real floor: four lengths of its own say 1:98.7, six round corners would be doors at 1:200, and none is one at 1:100."""
+    taken(scale_on(sofas(own(OFF), OFF), tmp_path), 100, 1.3)
+    a_bar = rule(Sheet().house(60, 70, OFF).words(360, 280, "1:100 @ A3"), 60, 240, OFF)
+    taken(scale_on(sofas(a_bar, OFF), tmp_path), 100, 1.3, "its scale bar is")
+
+
+@pytest.mark.parametrize("sheet, box, says", [
+    (lambda: elsewhere(bare(), OFF), FLOOR, "nothing in the drawing proves it"),                             # nothing of its own
+    (lambda: sofas(own(97), 97), BOX, "about 3.0% off 1:100. Is there a better copy"),                                    # its own, but 3% off
+    (lambda: dims(Sheet().words(360, 280, "1:100 @ A3").house(60, 70, 50, doors=4), 65, 200, OFF, TWELVE[0]), BOX, "4 doors would be twice as wide")])
+def test_round_furniture_real_leaves_and_three_in_a_hundred_still_ask(tmp_path, sheet, box, says):
+    sheet = sheet()
+    if box is FLOOR:
+        for y in (225, 245, 265):
+            sofa(sheet, 206, y, 100)
+    got = scale_on(sheet, tmp_path, box)
+    assert got.scale is None and says in got.how and got.how.count("?") == 1, got.how
 
 
 def test_what_else_speaks_against_a_persons_answer_stands_beside_the_sentence(tmp_path):

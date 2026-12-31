@@ -288,7 +288,7 @@ flowchart TD
 | further off, half or twice | asks, naming both |
 
 - **Measured by any of them**: the drawing's own lengths, its bar, both where they do not agree, or, where nothing in the drawing proves its scale, the rest of the page. The worst counts, and is named.
-- **What is a little off never counts for more than what fits exactly**: `_a_little_off` decides as if it fitted. A floor that proves nothing itself says "nothing in this drawing checks it". Doors, a house's size or round furniture against the printed scale: it asks.
+- **What is a little off never counts for more than what fits exactly** (`_a_little_off`). A floor that proves nothing itself says so. Doors or a house's size against it: it asks; round furniture only where nothing of the drawing's own proves the scale.
 - **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales may be meant: asked. None printed: "Its written sizes are close to 1:100. What is its scale?".
 - **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
   alike does not change. Where that is over 1% off a usual scale, the usual one is not called `checked`: the table above applies.
