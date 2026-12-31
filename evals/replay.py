@@ -76,6 +76,7 @@ class Replay:
     seconds: float
     floors: dict[str, Floor]
     fault: str = ""
+    of_job: int = 0                       # questions to the AI that are of no floor: what the job is
 
 
 # ---- the saved run --------------------------------------------------------------------------------------------------------------------------------
@@ -174,7 +175,7 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
 
     def go(*more: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(code / "proto" / "w1451" / "run.py"), str(work / "in"), str(home), *more], cwd=code, env=env, capture_output=True, text=True, check=False)
-    r = go()
+    r = go("--no-answer")                                     # as far as stop 2: what a saved run was never asked before it, as what the job is, stays unanswered
     unsaid: dict[str, int] = {}
     if r.returncode == 0:
         unsaid = _gate2(run, home, floors)
@@ -187,7 +188,7 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
     for s, n in names.items():
         out[s].unsaid = unsaid.get(n, 0)
     fault = _unheard(out, calls) if r.returncode == 0 else "the run itself broke off"
-    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, fault)
+    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, fault, sum(not c["floor"] for c in calls))
 
 
 def _stand_in(work: Path, settings: Mapping, code: Path) -> dict[str, str]:
@@ -467,6 +468,7 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
         out.append(f"| {x.house} | {shown(x.floor, number[x.house, x.floor])} | {x.before or '-'} | {x.after or '-'} | {x.m2_before:.2f} | {x.m2_after:.2f} | {x.result}: {x.what} |")
     beside = []
     for house, old, new, _ in sound:
+        beside += [f"- {house}: {new.of_job} questions to the AI on the whole job were not answered"] if new.of_job else []
         for n, (folder, a) in enumerate(old.floors.items(), 1):
             b = new.floors[folder]
             at = f"{house}, {shown(a.name, n)}"

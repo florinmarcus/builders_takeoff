@@ -182,6 +182,21 @@ def test_a_printed_height_that_the_ai_was_not_shown_is_told(tmp_path, monkeypatc
     assert (got, bool(f.never_shown), f.nowhere) == (height, spaces, ["room_words"] if whole else [])
 
 
+def test_a_question_on_the_whole_job_is_refused_written_down_and_told(tmp_path, monkeypatch):
+    """Since W1.479 a run asks the AI first what the job is, in a folder outside the run: no floor's answer is meant."""
+    (tmp_path / "settings.json").write_text(json.dumps({"saved": {}, "home": str(tmp_path / "home"), "first": None, "log": str(tmp_path / "calls")}))
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.chdir(tmp_path / "elsewhere")
+    monkeypatch.setenv("BT_REPLAY", str(tmp_path / "settings.json"))
+    monkeypatch.setattr(ai.sys, "argv", ["claude", "-p", "An estimator is about to measure"])
+    with pytest.raises(SystemExit, match="no AI is asked in a replay"):
+        ai.main()
+    call, = (json.loads(p.read_text()) for p in (tmp_path / "calls").glob("*.json"))
+    assert call["floor"] == "" and call["failed"]
+    a, b = (rp.Replay("P-901", v, "", 1, {"g": rp.Floor(G, [A])}, of_job=n) for v, n in (("a", 0), ("b", 2)))
+    assert "- P-901: 2 questions to the AI on the whole job were not answered" in rp.report(21, "t", [("P-901", a, b, rp.compare("P-901", a, b))])
+
+
 def test_no_replay_where_the_stand_in_would_not_be_found(monkeypatch, tmp_path):
     """On Windows a script with no ending is not run: the AI itself would be asked."""
     monkeypatch.setattr(rp.sys, "platform", "win32")

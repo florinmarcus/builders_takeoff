@@ -323,7 +323,7 @@ flowchart LR
 - **It stops rather than miss a move**: where changes here are not committed, as a replay of `HEAD` would not see them; and where two floors' names give one folder.
 - **Nobody but the stand-in answers.** Before each replay it is asked who it is; where it is not found or cannot run, the tool stops. On Windows it stops at once. A house with rooms on a floor for which no call was written down is not compared.
 - **On lines of their own**, not in a room's result: where a floor stops, its scale, how many wall strips were found, another question to the AI, other pictures.
-- **It does not cover** new pictures and prompts, a person's answers at stop 3, doors, walls, stairs and windows as items, or the workbook. Pictures are drawn again by each version, so a changed one is only told: the answer is still the one given to the old picture.
+- **It does not cover** new pictures and prompts, what the job is (W1.479; asked first, left unanswered on both sides, and told; P1253), a person's answers at stop 3, doors, walls, stairs and windows as items, or the workbook. Pictures are drawn again by each version, so a changed one is only told: the answer is still the one given to the old picture.
 - **Step 1b joins here**: `rows.json` holds each room by place, to be laid beside our own measures by a session that writes no code. Right and wrong, and McNemar, are not in this tool.
 
 ```

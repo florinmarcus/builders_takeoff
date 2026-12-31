@@ -261,7 +261,8 @@ def main() -> None:
     except (KeyError, ValueError, OSError, TypeError, IndexError, StopIteration) as e:
         why = f"the stand-in cannot read this call ({type(e).__name__})"
     log["failed"] = why
-    log.setdefault("floor", at.resolve().relative_to(Path(settings["home"]).resolve() / "floors").parts[0])
+    floors = Path(settings["home"]).resolve() / "floors"      # asked elsewhere, it is of the whole job, as what the job is
+    log.setdefault("floor", at.resolve().relative_to(floors).parts[0] if floors in at.resolve().parents else "")
     log.setdefault("call", "a call of no known kind")
     out = Path(settings["log"])
     out.mkdir(parents=True, exist_ok=True)
