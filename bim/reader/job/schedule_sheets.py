@@ -38,7 +38,7 @@ OTHER, OURS = (re.compile(rf"\b(?:{'|'.join(WORDS[n])})\b", re.IGNORECASE) for n
 LIST = re.compile(r"\b(?:schedules?|lists?|tables?|sizes?)\b", re.IGNORECASE)
 TITLE = re.compile(rf"(?=.*\b(?:{'|'.join(WORDS['plain'])})\b).*\bschedules?\b", re.IGNORECASE)
 NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": "clear opening", "": ""}
-PLAIN_NO = re.compile(r"\d{1,4}[A-Z]?")          # the key of a door number with no letter before it: "101", "1.01", "101A"
+PLAIN_NO = re.compile(r"\d+[A-Z]?")          # the key of a door number with no letter before it: "101", "1.01", "101A"
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
@@ -113,7 +113,7 @@ class Found:
     something_else: tuple[tuple[str, tuple[str, ...]], ...] = ()  # a page, and tags of ours that a table of rooms, finishes and such prints a size for there: not taken
     doubted: tuple[Sheet, ...] = ()                              # no schedule sheet: a page that prints a doubt or a word of status for a tag of ours, and no size; its rows for our tags
     headless: tuple[tuple[str, tuple[str, ...]], ...] = ()        # a page, and tags of ours whose rows there stand under no headings we can read: not read
-    numbered: tuple[tuple[str, tuple[str, ...]], ...] = ()        # a page of a door schedule whose doors' numbers have no letter, and those on a plan: its file is among `doors`
+    numbered: tuple[tuple[str, int, tuple[str, ...]], ...] = ()   # a file and page of a door schedule whose doors' numbers have no letter, and those on a plan: its file is among `doors`
     looked: int = 0
     blind: tuple[tuple[str, int], ...] = ()                      # the pages with no words
 
@@ -129,9 +129,10 @@ class Found:
         """What a person is told of the search. No amount is ever in it."""
         blind = f"; {self.no_words} of them {'has' if self.no_words == 1 else 'have'} no words and {'was' if self.no_words == 1 else 'were'} not read ({_pages(self.blind)})" if self.no_words else ""
         pages = f"{self.looked} page{'' if self.looked == 1 else 's'}{blind}"
-        count = len({s.name for s in self.sheets} | {name for name, _ in self.numbered})
+        had = {x for s in self.sheets for x in s.places}
+        count = len(self.sheets) + sum((file, page) not in had for file, page, _ in self.numbered)
         out = [f"{count} schedule sheet{'' if count == 1 else 's'} found on {pages}" if self.sheets or self.numbered else f"no schedule found on {pages}"]
-        out += [f"{name}: a door schedule whose door numbers have no letter: {', '.join(tags)}" for name, tags in self.numbered]
+        out += [f"{_at(file, page)}: a door schedule whose door numbers have no letter: {', '.join(tags)}" for file, page, tags in self.numbered]
         out += [f"{'; '.join(names)}: sizes for {', '.join(tags)}, and none of them is on a plan read: is it of something else, or is a plan missing?" for names, tags in self.not_ours]
         out += [f"{name}: a table of something else (rooms, finishes and such) prints sizes for {', '.join(tags)}: not taken; is that right?" for name, tags in self.something_else]
         out += [f"{'; '.join(_at(*x) for x in s.places)}: no size we can read for {', '.join(r.mark for r in s.rows.values())}, and a doubt or a word of status, which goes with the size" for s in self.doubted]
@@ -387,9 +388,9 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
             if lost := tuple(dict.fromkeys((*lost, *unsaid))):
                 headless.append((s.name, lost))
             if mine:
-                numbered.append((s.name, mine))
-            elif sure:
-                others.append(Sheet(file, p.number, {key(r.mark): Row(r.mark) for r in sure}))
+                numbered.append((file, p.number, mine))
+            elif nos and not unsaid:
+                others.append(Sheet(file, p.number, {key(r.mark): Row(r.mark) for r in nos}))
             plain = plain or bool(nos)
             if not_it := tuple(r.mark for k, r in read_sheet(_words_in(p, _something_else(p), True)).rows.items() if _sized(r) and k in tags):
                 aside.append((s.name, not_it))

@@ -412,7 +412,7 @@ def test_plain_door_numbers_that_go_on_from_a_priced_page_are_named(first):
 
 def test_a_door_schedule_with_plain_numbers_is_found_and_read_overleaf():
     got = find([page(PLAIN), page(OVER, number=2)], set(), ON_PLAN)
-    assert got.doors == ("a.pdf",) and got.numbered == (("a.pdf, page 1", ("101", "102")), ("a.pdf, page 2", ("103", "104")))
+    assert got.doors == ("a.pdf",) and got.numbered == (("a.pdf", 1, ("101", "102")), ("a.pdf", 2, ("103", "104")))
     assert not any("no schedule found" in x for x in got.said()) and any("page 2" in x and "103, 104" in x for x in got.said())
 
 
@@ -420,15 +420,22 @@ def test_a_door_schedule_with_plain_numbers_is_found_and_read_overleaf():
 def test_plain_door_numbers_whose_sizes_are_not_read_yet_are_not_lost(rows):
     says = "Door schedule"
     got = find([under(rows, says)], {"Q01"}, ON_PLAN)
-    assert got.doors == ("a.pdf",) and got.numbered == (("a.pdf, page 1", ("101", "102")),)
+    assert got.doors == ("a.pdf",) and got.numbered == (("a.pdf", 1, ("101", "102")),)
     shut = under(rows, says)
     priced = replace(shut, words=(*shut.words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))))
     got = find([priced, page([["103", *rows[1][1:]]], number=2)], {"Q01"}, ON_PLAN)
     assert not got.doors and [(x.page, x.tags) for x in got.left_out] == [(1, ("101", "102")), (2, ("103",))]
 
 
-def test_plain_door_numbers_on_no_plan_are_named_and_not_taken():
-    got = find([page(PLAIN)], {"Q01"}, {"900"})
+def test_two_files_of_one_name_in_two_folders_are_counted_apart():
+    for one, two, count in ((ONE, [HEAD, ["Q-03", "700 x 900"]], 2), (PLAIN, [PLAIN[0], *OVER], 2), (ONE, PLAIN, 2)):
+        got = find([page(one, "x/a.pdf"), page(two, "y/a.pdf")], {"Q01", "Q03"}, ON_PLAN)
+        assert got.said()[0] == f"{count} schedule sheets found on 2 pages"
+
+
+@pytest.mark.parametrize("head", ["Door no", "No"])
+def test_plain_door_numbers_on_no_plan_are_named_and_not_taken(head):
+    got = find([page([[head, *PLAIN[0][1:]], *PLAIN[1:]])], {"Q01"}, {"900"})
     assert not got.doors and got.not_ours == ((("a.pdf, page 1",), ("101", "102")),)
 
 
@@ -450,7 +457,7 @@ def test_a_table_of_plain_numbers_that_is_no_schedule_is_not_taken(name):
     got = find([page(OF_NUMBERS[name])], {"Q01"}, ON_PLAN)
     assert not (got.sheets or got.doors or got.numbered) and got.said() == ["no schedule found on 1 page"]
     after = find([page(PLAIN), page(says="Elevations", number=2), page(OF_NUMBERS[name], number=3)], {"Q01"}, ON_PLAN)
-    assert [n for n, _ in after.numbered] == ["a.pdf, page 1"]
+    assert [(f, n) for f, n, _ in after.numbered] == [("a.pdf", 1)]
 
 
 def test_plain_numbers_under_a_bare_no_are_named_and_not_taken():
@@ -466,7 +473,7 @@ def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the
     head, price = [*PLAIN[0], "Price"], ("Total \u00a3450", (22, 150))
     book = joined(tmp_path / "set.pdf", ([head, [*PLAIN[1], "451"]], [("Door schedule", (22, 15)), price]), ([[*OVER[0], "452"]], []))
     cfg, out = tmp_path / "floor.json", tmp_path / "found.json"
-    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("101", (60, 60)), ("103", (60, 90)), ("999", (300, 260))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("101", (60, 60)), ("103", (60, 90)), ("01.02.03", (60, 120)), ("999", (300, 260))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
     main(out, [cfg], [book])
     got = json.loads(out.read_text())
     assert [(x["page"], x["tags"]) for x in got["left_out"]] == [(1, ["101"]), (2, ["103"])] and got["doors"] == got["numbered"] == []
@@ -474,6 +481,9 @@ def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the
     rows = read_doors(files, {})[0]["set.pdf"]
     assert {m: r.leaves[0][0] for m, r in rows.items()} == {"103": 0.726}
     assert not any(re.search("45[0-2]", w[0]) for words, _ in files["set.pdf"] for w in words)
+    long = joined(tmp_path / "long.pdf", ([PLAIN[0], ["01.02.03", *PLAIN[1][1:]]], []))
+    main(out, [cfg], [long])
+    assert json.loads(out.read_text())["numbered"] == [[long, 1, ["01.02.03"]]]
     clean = joined(tmp_path / "clean.pdf", (PLAIN, []), (OVER, []))
     main(out, [cfg], [clean])
     assert set(read_doors(door_files({"found": str(out)})[0], {})[0]["clean.pdf"]) == {"101", "102", "103", "104"}

@@ -211,7 +211,7 @@ def plan_tags(config: Path) -> set[str]:
 
 def plan_numbers(config: Path) -> set[str]:
     """The plain numbers printed on one plan: some may be doors' numbers, and only a door schedule says which."""
-    return {key(t) for w in _on_plan(config) if re.fullmatch(r"\d{1,2}[./-]\d{1,2}|\d{1,4}[A-Za-z]?", t := w.text.strip("()[],:;"))}
+    return {key(t) for w in _on_plan(config) if re.fullmatch(r"\d+(?:[./-]\d+)*[A-Za-z]?", t := w.text.strip("()[],:;"))}
 
 
 def _on_plan(config: Path) -> list[Printed]:
