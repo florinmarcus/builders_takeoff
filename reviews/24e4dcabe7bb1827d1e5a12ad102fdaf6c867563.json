@@ -1,0 +1,94 @@
+{
+  "tree": "24e4dcabe7bb1827d1e5a12ad102fdaf6c867563",
+  "head": "6b2d601a4bbd105d6d8623275c1852624edb0d2f",
+  "base": "06a44c8ef3a150d16c39f56b164327d93b9b5460",
+  "branch": "claude/docs-start-other-account",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T07:32:03Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/start.md",
+      "kind": "leak",
+      "problem": "The product owner's card lists under 'Never': 'judges scores once it has read a firm's own take-off'. A new product owner session can read this as: opening a firm's own take-off is allowed, and only judging scores afterwards is not. AGENTS.md rule 5 and evals.md 'Who reads what' say no Claude session reads them at all.",
+      "fix": "Replace that clause with 'reads a firm's own take-off, or the ideal or drawings-only sets (AGENTS.md rule 5)'. If a session has already seen one by accident, add separately that it tells Florin and judges no scores."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "leak",
+      "problem": "'What the manager does first', step 1, lists `takeoff/` by boto3 before it checks which AWS user it has. If the environment holds another key (Florin's own, `bt-answer-key`, or the environment's `builders-claude` user named in data-map.md), the listing runs before the stop. A plain `list_objects_v2(Prefix='takeoff/')` under a wider key prints object names from `answer-key/` and the ideal sets into the session. Those names can carry a firm's name. Under `bt-session` that same call is denied, because the policy allows `takeoff/` only with `Delimiter='/'`, so the manager would stop and start nobody.",
+      "fix": "Reorder step 1: run `sts get-caller-identity` first, and if the user is not `bt-session`, list nothing and ask Florin. Then list with `Prefix='takeoff/'` and `Delimiter='/'` (top folder names only)."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "The change adds an architect role and lets the manager pass on the product owner appointment through one prompt. ADR 0117 (three roles) and ADR 0216 (only Florin makes the product owner) do not record either, and the change adds no ADR. AGENTS.md says a decision made or changed is a new ADR.",
+      "fix": "Add a new ADR, with Florin's words, for the architect role and the one-prompt start, and link it from start.md and loop.md."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "kind": "remark",
+      "problem": "The text under 'Who does what' now has an Architect role, but the diagram above it shows no architect. It also shows no manager starting the product owner and the architect.",
+      "fix": "Add an Architect node linked to Florin, and a dashed 'starts, with Florin's prompt' edge from the manager to the product owner and the architect."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "architecture/design/run.md",
+        "requirements/handover.md",
+        "requirements/saved-branches.md",
+        "requirements/start.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/start.md",
+          "kind": "leak",
+          "problem": "The product owner's card lists under 'Never': 'judges scores once it has read a firm's own take-off'. A new product owner session can read this as: opening a firm's own take-off is allowed, and only judging scores afterwards is not. AGENTS.md rule 5 and evals.md 'Who reads what' say no Claude session reads them at all.",
+          "fix": "Replace that clause with 'reads a firm's own take-off, or the ideal or drawings-only sets (AGENTS.md rule 5)'. If a session has already seen one by accident, add separately that it tells Florin and judges no scores."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "leak",
+          "problem": "'What the manager does first', step 1, lists `takeoff/` by boto3 before it checks which AWS user it has. If the environment holds another key (Florin's own, `bt-answer-key`, or the environment's `builders-claude` user named in data-map.md), the listing runs before the stop. A plain `list_objects_v2(Prefix='takeoff/')` under a wider key prints object names from `answer-key/` and the ideal sets into the session. Those names can carry a firm's name. Under `bt-session` that same call is denied, because the policy allows `takeoff/` only with `Delimiter='/'`, so the manager would stop and start nobody.",
+          "fix": "Reorder step 1: run `sts get-caller-identity` first, and if the user is not `bt-session`, list nothing and ask Florin. Then list with `Prefix='takeoff/'` and `Delimiter='/'` (top folder names only)."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "The change adds an architect role and lets the manager pass on the product owner appointment through one prompt. ADR 0117 (three roles) and ADR 0216 (only Florin makes the product owner) do not record either, and the change adds no ADR. AGENTS.md says a decision made or changed is a new ADR.",
+          "fix": "Add a new ADR, with Florin's words, for the architect role and the one-prompt start, and link it from start.md and loop.md."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "kind": "remark",
+          "problem": "The text under 'Who does what' now has an Architect role, but the diagram above it shows no architect. It also shows no manager starting the product owner and the architect.",
+          "fix": "Add an Architect node linked to Florin, and a dashed 'starts, with Florin's prompt' edge from the manager to the product owner and the architect."
+        }
+      ],
+      "seconds": 34.4,
+      "tokens": {
+        "input": 141612,
+        "output": 5210
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 34.4,
+  "tokens": {
+    "input": 141612,
+    "output": 5210
+  }
+}

@@ -7,13 +7,7 @@ starting a session until you have. Then this page, the [work plan](workplan.md) 
 
 ## Before a new account can start
 
-1. The Claude GitHub app is on this repository, for that account.
-2. A cloud environment for this repository. No setup script of ours is needed: `uv sync --group bim` in the session does it.
-3. AWS: Florin logs the session in, `aws login --remote --region eu-west-2` ([data map](../architecture/design/data-map.md)). Test it by listing, not by writing.
-4. Sessions of the old account cannot be reached from the new one. Only what is on GitHub and in S3 comes along.
-5. The first message, to paste:
-
-> You are the manager of builders_takeoff. Read requirements/handover.md first, then the pages it names. Tell me in five short lines where we are and what you do next. Start nothing before I say yes.
+All of it, with the one prompt to paste and the three roles it starts, is on [start the team](start.md). Sessions of the old account cannot be reached from the new one: only what is on GitHub and in S3 comes along.
 
 ## Where we are
 
@@ -22,13 +16,13 @@ flowchart LR
     pdf["a folder of PDFs"] --> g1{"stop 1:<br/>the right sheets?"} --> rd["rooms, inside walls,<br/>doors, stairs"] --> g2{"stop 2:<br/>is it right?"} --> list["quantities,<br/>with doubts"] --> g3{"stop 3:<br/>ten questions<br/>at most"} --> draft["draft take-off"]
 ```
 
-- **One command goes from drawings to a draft**, with three stops for a person: [the single run](../architecture/design/run.md). Two real houses, P-012 and P-011, [went through it](../architecture/results/first-real-run.md).
+- **One command goes from drawings to a draft**, with three stops for a person: [the single run](../architecture/design/run.md). Two real houses, P-012 and P-011, went through it. **The page of that run, `architecture/results/first-real-run.md`, says what it found: nobody shows it or tells it to Florin before the trial.**
 - **How right it is, on 13 houses it was worked on:** floors 1.7% over net, 4.6% wrong gross; before the joined rooms work 3.2% under and 10.5% ([house by house](../architecture/results/fresh-measure.md)). Against our own measure, not against an estimator, and not proven on new houses.
 - **Not covered yet:** outside walls, outside doors and windows in the draft, roofs, heights off the drawing.
 
 ## Open on GitHub
 
-`main` was at `f8c07df1` when this was written: pages only since `dcd6f546`, so its code is **the trial's**. Code merges only once Florin's trial is over. Trust GitHub, not this table. The tickets are GitHub issues: eight epics, one list, its rules in [epics.md](epics.md).
+`main` was at `06a44c8e` when this was written: pages only since `dcd6f546`, so its code is **the trial's**. Code merges only once Florin's trial is over. Trust GitHub, not this table. The tickets are GitHub issues: eight epics, one list, its rules in [epics.md](epics.md).
 
 | PR or branch | What | State |
 |---|---|---|
@@ -41,19 +35,19 @@ flowchart LR
 | 121 | W1.183: the reader that is given the outline, a core change | the same |
 | `claude/docs-second-blind-test` | the brief of the second blind test, W1.475 | the test is held to its commit `01059295`; no PR yet |
 | `claude/saved-blind-test-w1.475` | that test's seals, from the other account | leave it to that account |
-| W1.473, issue 383 | GitHub runs the tests of the whole run | built, **not on GitHub**: its session may not push its branch until Florin allows it there |
+| 417, issue 383 (W1.473) | GitHub runs the tests of the whole run | **Florin merges it**, it changes the checks |
 | `claude/saved-w1.472-rest` | the rest of the plain words at stops 2 and 3 | built; its whole suite and a review still to run |
 | `claude/saved-w1.469-stop1` | stop 1 proposes the schedules found | built; waits for 386 and its count |
 | `claude/saved-w1.447-outside-doors` | outside doors on the list, issue 320 | begun; four files clash with `main` |
 
 All the others: [saved branches](saved-branches.md).
 
-**A green tick on GitHub does not say that the run works.** Its test job lacks the bim tools, so about 200 tests skip themselves, those from PDF to draft among them. Until W1.473 is in: no merge without the whole suite run with `--group bim` on the exact head joined with `main`, its passed, skipped and commit named in the PR.
+**A green tick on GitHub does not say that the run works.** Its test job lacks the bim tools, so about 200 tests skip themselves, those from PDF to draft among them. Until W1.473 is in: no merge without the whole suite run with `--group bim` on the exact head joined with `main`, its passed, skipped and commit named in the PR; and `-m bim` apart, which is left out by default ([loop](../architecture/design/loop.md#the-loop-for-one-work-item)).
 
 ## Next, in this order
 
-1. **Florin tries the run**, P-011 first, then P-012, with the [trial guide](trial-guide.md) beside it. A fresh folder of each waits at stop 1 in the trial session; both houses ran once through to a draft on this code, with no crash. `8286a86e` stays the older safe commit to go back to.
-2. **The second blind test** (W1.475, issue 388) runs on Florin's other account, on the frozen `dcd6f546`, and does not wait for the trial. Nothing of it runs on the first account.
+1. **Florin tries the run**, P-011 first, then P-012, with the [trial guide](trial-guide.md) beside it. A fresh folder of each waits at stop 1 in the trial session, and the same two are in S3, `trial-3/run011.florin/` and `run012.florin/`: if that session is gone, a new one takes them from there, with the trial guide, on `dcd6f546`. Both houses ran once through to a draft on this code, with no crash. `8286a86e` stays the older safe commit to go back to.
+2. **The second blind test** (W1.475, issue 388) runs in its own session on Florin's second account, on the frozen `dcd6f546`, and does not wait for the trial. Nobody else touches it.
 3. After the trial, issues 385 and 383. 385 is W1.474: a yes about a room's size settles only the room, not the walls beside it, and one question never joins two facts. Until it is in, the trial's helper says so.
 4. PRs 384 and 386.
 5. `claude/saved-w1.472-rest`, if it joins cleanly.
@@ -61,11 +55,11 @@ All the others: [saved branches](saved-branches.md).
 
 Florin's own labels, 39 rooms by eye and then the whole of F-012, come only after the trial, part 1 before part 2; pictures 3 and 39 are counted apart.
 
-**The roadmap is not on this page.** Florin is settling it with the product owner; it will be the milestones on GitHub.
+**The roadmap is not on this page: it is the [milestones on GitHub](https://github.com/florinmarcus/builders_takeoff/milestones).** Florin said yes to it on 31 Dec; 7 and 8 are PROPOSED, not gone through with them yet. Do not take the older "Roadmap to the pilots" in the work plan for it.
 
 ## Waiting for Florin
 
-1. The trial, the labels, PR 293, and the yes to push W1.473's branch, in that session.
+1. The trial, the labels, and the merge of PRs 293 and 417.
 2. The saved branches: what may be dropped; and `claude/saved-bim-w1.254-finder`, an older copy, to delete.
 3. A word on ADR 0215 (the single run) and on W1.398 with ADR 0187.
 4. A new job from a firm, **opened by nobody**; an estimator for half a day, for the timed test.
