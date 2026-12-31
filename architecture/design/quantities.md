@@ -187,7 +187,7 @@ flowchart LR
 - A space that is not found again between the walls held is a question only.
 - The empty spaces of a storey are worked out once for all its questions (`spaces_between`): that is slow on a large storey.
 - **It misses rooms, and says so**: what is not on the list keeps its question, and the total stays "In doubt". The weak place is an attached garage and the rooms along its wall. How often, and the two limits: [the rules register](rules-register.md).
-- Whether the outside walls are a closed ring is not asked: no drawn case needs it.
+- The outside walls need not close. The same look: [walls that look out](bim-model-inside.md#it-looks-out).
 
 <a id="walked-into"></a>
 
