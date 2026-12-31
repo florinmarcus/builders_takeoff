@@ -1,0 +1,109 @@
+{
+  "tree": "77262aa7b045033eb953ad346cc256dd8d855f35",
+  "head": "c1e9cdc9cf4c11a8ff409a367b89483c0ad27165",
+  "base": "f46a53815aa716b65ab01fab6c2a2b3850ad1bee",
+  "branch": "claude/bim-w1.478",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:12:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/run.py",
+      "kind": "remark",
+      "problem": "`_doubts` now passes on answers that only the no-answer list (`asked`) still offers. `steps.check` replays them through `an.play`, whose `in_words` raises on a question or place that no replayed list offers. From reading the code, these places are offered by the first replayed list, so it should not raise. The new run tests use `Fake`, so no test exercises that replay.",
+      "fix": "In tests/test_every_answer.py, pass the `answers` from the joined-then-reader and reader-then-joined runs to `an.play` on the same drawn readings. Assert that it does not raise and ends with the same lines."
+    },
+    {
+      "file": "architecture/design/draft.md",
+      "kind": "remark",
+      "problem": "The page says the same answer stands once on a line and a total, however many questions it was given to. quantities.md and questions.md say the same. This does not hold for written-down answers. Two different questions answered in the same words are two causes (`causes.key`). `takeoff._named` then adds `You said: \"...\"` after each of A1 and A2 on the line. `lines._said_once` only removes repeats from the line's how-measured text, and only for parts that begin with \"you said: \" (a doubt with its own `found` text is not merged).",
+      "fix": "In draft.md, quantities.md and questions.md, say that the answer stands once in \"How it was measured\", and that the doubt words still name each A-number with its answer. Or change the code so it matches the sentence."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "\"Every answer ends in the draft\" says the sheet \"Your answers\" lists every answer except \"I don't know\", and names only a floor read again as a case that is dropped. `run._doubts` also drops a gate 3 answer when neither list offers its question any more. The first sheet then says \"An answer at gate 3 was not used, as nothing asks it any more\", and no `said` entry is added for it.",
+      "fix": "Add this case to the bullet: an answer at gate 3 that no list offers any more is not on \"Your answers\"; the first sheet says it was not used."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_answers_from_drawings.py",
+        "tests/test_every_answer.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/run.py",
+          "kind": "remark",
+          "problem": "`_doubts` now passes on answers that only the no-answer list (`asked`) still offers. `steps.check` replays them through `an.play`, whose `in_words` raises on a question or place that no replayed list offers. From reading the code, these places are offered by the first replayed list, so it should not raise. The new run tests use `Fake`, so no test exercises that replay.",
+          "fix": "In tests/test_every_answer.py, pass the `answers` from the joined-then-reader and reader-then-joined runs to `an.play` on the same drawn readings. Assert that it does not raise and ends with the same lines."
+        }
+      ],
+      "seconds": 68.5,
+      "tokens": {
+        "input": 474948,
+        "output": 9481
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/draft.md",
+          "kind": "remark",
+          "problem": "The page says the same answer stands once on a line and a total, however many questions it was given to. quantities.md and questions.md say the same. This does not hold for written-down answers. Two different questions answered in the same words are two causes (`causes.key`). `takeoff._named` then adds `You said: \"...\"` after each of A1 and A2 on the line. `lines._said_once` only removes repeats from the line's how-measured text, and only for parts that begin with \"you said: \" (a doubt with its own `found` text is not merged).",
+          "fix": "In draft.md, quantities.md and questions.md, say that the answer stands once in \"How it was measured\", and that the doubt words still name each A-number with its answer. Or change the code so it matches the sentence."
+        },
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "\"Every answer ends in the draft\" says the sheet \"Your answers\" lists every answer except \"I don't know\", and names only a floor read again as a case that is dropped. `run._doubts` also drops a gate 3 answer when neither list offers its question any more. The first sheet then says \"An answer at gate 3 was not used, as nothing asks it any more\", and no `said` entry is added for it.",
+          "fix": "Add this case to the bullet: an answer at gate 3 that no list offers any more is not on \"Your answers\"; the first sheet says it was not used."
+        }
+      ],
+      "seconds": 40.7,
+      "tokens": {
+        "input": 220711,
+        "output": 6011
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 109.3,
+  "tokens": {
+    "input": 695659,
+    "output": 15492
+  }
+}
