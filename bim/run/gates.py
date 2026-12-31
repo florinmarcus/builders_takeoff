@@ -13,6 +13,7 @@ from bim.run.clock import TIMES
 
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
 YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
+PUT_RIGHT = "put right"
 NONE, ALL = "none", "all"                  # how much of a space that is not counted is floor; or a number of m2
 
 
@@ -50,11 +51,14 @@ class Floor:
         return self.plan, *((self.ceilings,) if self.ceilings else ()), *self.schedules, *self.plans
 
 
-def ask(folder: Path, question: Mapping, picture: Callable[[Path], None]) -> None:
-    """The question and its picture, written once: the same question asked again changes neither."""
+def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None) -> None:
+    """The question and its picture, written once: the same question asked again changes neither. No `picture`: it is drawn each time it is shown, and none is kept."""
     folder.mkdir(parents=True, exist_ok=True)
-    words, path, png = json.dumps({**question, "picture": PICTURE}, indent=1), folder / QUESTION, folder / PICTURE
-    if path.exists() and path.read_text(encoding="utf-8") == words and png.exists():
+    words, path, png = json.dumps({**question, **({"picture": PICTURE} if picture else {})}, indent=1), folder / QUESTION, folder / PICTURE
+    if path.exists() and path.read_text(encoding="utf-8") == words and (png.exists() or not picture):
+        return
+    if not picture:
+        path.write_text(words, encoding="utf-8")
         return
     path.unlink(missing_ok=True)                              # last, so that a question on file always has its own picture
     picture(png)
@@ -73,6 +77,33 @@ def answered(folder: Path) -> dict | None:
     if not isinstance(got, dict):
         raise Refused(f"{path}: it holds no answer")
     return got
+
+
+@dataclass(frozen=True)
+class WhatJob:
+    """What a person said the job is. `kind` empty: as it was offered; `old` None: the pages of the old house as they were shown."""
+    kind: str
+    old: tuple[Page, ...] | None
+    when: str
+
+
+def what_job(got: Mapping, says: Sequence[str], kinds: Collection[str], pages: Collection[Page]) -> WhatJob:
+    """Gate 1, first question. `says`: what it could be answered with; where no kind is offered there is nothing to say yes to."""
+    at, word = "gate 1, what the job is", got.get("says")
+    if word not in says:
+        raise Refused(f"{at}: says {word!r}; it is {' or '.join(map(repr, says))}")
+    _known(got, ("says", *(("kind", "old") if word == PUT_RIGHT else ())), at)
+    if word == PUT_RIGHT and got.get("kind") not in kinds:
+        raise Refused(f"{at}: kind {got.get('kind')!r}; it is one of {', '.join(kinds)}")
+    old = None if got.get("old") is None else tuple(dict.fromkeys(_page(p, pages, at, "page of the old house") for p in _list(got["old"], f"{at}, old")))
+    return WhatJob(got.get("kind", ""), old, _when(got, at, "with what the job is"))
+
+
+def _page(p: object, pages: Collection[Page], at: str, what: str) -> Page:
+    if not isinstance(p, Mapping) or (out := Page(p.get("file"), p.get("page", 1))) not in pages:
+        raise Refused(f"{at}: the {what} {p!r} is no page of the folder")
+    _known(p, ("file", "page"), f"{at}, the {what}", timed=False)
+    return out
 
 
 def sheets(got: Mapping, pages: Collection[Page], works: Sequence[str]) -> tuple[tuple[Floor, ...], tuple[str, ...]]:
@@ -97,10 +128,7 @@ def _floor(x: Mapping, pages: Collection[Page]) -> Floor:
     _known(x, ("name", "file", "page", "box_mm", "number", "scale", "sure", "ceilings", "schedules", "plans"), f"gate 1, {name}", timed=False)
 
     def page(p: object, what: str) -> Page:
-        if not isinstance(p, Mapping) or (out := Page(p.get("file"), p.get("page", 1))) not in pages:
-            raise Refused(f"gate 1, {name}: the {what} {p!r} is no page of the folder")
-        _known(p, ("file", "page"), f"gate 1, {name}, the {what}", timed=False)
-        return out
+        return _page(p, pages, f"gate 1, {name}", what)
     box = x.get("box_mm")
     if not isinstance(box, list) or len(box) != 4 or not all(_number(v) for v in box) or not (box[0] < box[2] and box[1] < box[3]):
         raise Refused(f"gate 1, {name}: box_mm must be the plan's left, top, right and bottom on the sheet, in mm")
@@ -158,14 +186,14 @@ def _spaces(got: Mapping, at: str, asked: Mapping[str, Mapping]) -> Look:
     return Look(YES, said=tuple(out), lost=tuple(lost))
 
 
-def _when(got: Mapping, at: str) -> str:
-    """A person's m2 stands in the draft with its date and time."""
+def _when(got: Mapping, at: str, beside: str = "with the m2") -> str:
+    """What a person said stands in the draft with its date and time."""
     try:
         if (when := dt.datetime.fromisoformat(got["answered"])).tzinfo is None:      # a date alone too: it would pass for midnight
             raise ValueError("no offset")
         return when.isoformat(timespec="minutes")
     except (KeyError, TypeError, ValueError) as e:
-        raise Refused(f"{at}: say when it was answered (\"answered\": date, time and offset), as the draft gives it with the m2") from e
+        raise Refused(f"{at}: say when it was answered (\"answered\": date, time and offset), as the draft gives it {beside}") from e
 
 
 def doubt(got: Mapping, places: Sequence[str], choices: Collection[str]) -> dict[str, str]:
@@ -219,4 +247,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ALL", "ANSWER", "NONE", "OUT", "PICTURE", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "answered", "ask", "doubt", "look", "sheets"]
+__all__ = ["ALL", "ANSWER", "NONE", "OUT", "PICTURE", "PUT_RIGHT", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "WhatJob", "answered", "ask", "doubt", "look", "sheets", "what_job"]

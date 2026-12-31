@@ -122,7 +122,7 @@ Florin corrects it.
 
 | Money | A doubt about | What happens |
 |---|---|---|
-| big | the whole job: is it all new, which finishes, what each wall is made of (the single run always asks the first of these, first of all, and only tells the other two, "to confirm", as [no number moves](run.md#which-doubts)); a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
+| big | the whole job: is it all new, which finishes, what each wall is made of (the single run never asks the first of these: it asks [what the job is](run.md#what-the-job-is-w1479) before any floor; and it only tells the other two, "to confirm", as [no number moves](run.md#which-doubts)); a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
 | medium | a whole room; an inside wall or door missing; a ceiling | asked next |
 | small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked: a mark on its line |
 
@@ -174,7 +174,7 @@ reads it in the same words (`THEN`):
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `one space` | two spaces with no wall between them become one line, the m2 once: [below](#one-space) |
 | `slopes` | the ceiling is not counted flat: no line for it, and "not measured" says what is missing: [below](#it-slopes) |
-| `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it |
+| `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it. The single run hands on no such answer: there every line and total of a job that is not all new [is in doubt](run.md#which-doubts) |
 
 <a id="what-each-answer-does"></a>
 

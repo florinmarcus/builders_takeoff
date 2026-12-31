@@ -19,6 +19,7 @@ from bim.run import work
 NO_FLOOR = "Everything on this floor"
 NO_STAIRS = "The stairs drawn on this floor"
 UNREAD = "the stairs could not be read, no stair is taken off this floor"
+SOME_STAYS = "some of this may be there already, and all of it is counted as new"
 STAIR_ABOVE = "The floor above the {0} is not measured, so nobody can say whether the stair or shaft drawn on the {0} also opens this ceiling."
 
 
@@ -46,8 +47,8 @@ def works(storeys: Sequence[Storey], said: Mapping[str, str]) -> list[an.Work]:
     return [an.work([r := [s.reading for s in b], r], said=said) for b in blocks(storeys)]
 
 
-def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = ()) -> dr.Draft:
-    """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer."""
+def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collection[str] = (), all_new: bool = True) -> dr.Draft:
+    """The draft of what the run covers and is the person's work, and all that is not in it with the reason. `done`: `works` with every answer. `all_new`: false where a person said that the job is an extension, a refurbishment or a mix."""
     items, out = work.kept(not_yours), [s for s in storeys if s.reading is None]
     lines, doubts, left = [], [], []
     for b, w in zip(blocks(storeys), done, strict=True):
@@ -66,6 +67,8 @@ def draft(storeys: Sequence[Storey], done: Sequence[an.Work], not_yours: Collect
     lines = li.with_totals([*lines, *own.values()], [s for w in done for s in not_counted(w.both[0])])
     if unread := [s for s in storeys if s.no_stairs]:
         lines = _stairs_unread(lines, {s.name for s in unread})
+    if not all_new:
+        lines = _some_stays(lines, doubts)
     if out:                                                   # no total passes for the whole house's
         without = f"without {' and '.join(s.name for s in out)}, not measured"
         lines = [replace(x, how=f"{x.how}; {without}") if x.storey == li.HOUSE else x for x in lines]
@@ -94,6 +97,12 @@ def _stairs_unread(lines: list[li.Line], of: Collection[str]) -> list[li.Line]:
     """The stairs step failed on these floors, so a stair may still be in their floor and ceiling: a mark on those totals, which no answer at gate 3 settles."""
     asks = f"{UNREAD[0].upper()}{UNREAD[1:]}, so its floor and ceiling may be too big. Is a stair drawn in one of its rooms?"
     return li.doubted(lines, lambda x: [db.Doubt("reader", x.storey, asks, (x.storey,), found=UNREAD)] if x.storey in of and x.what == li.TOTAL and x.item in (li.FLOOR, li.CEILING) else [])
+
+
+def _some_stays(lines: list[li.Line], doubts: Sequence[db.Doubt]) -> list[li.Line]:
+    """A job that is not all new, and nothing tells the old from the new: every line and every total says so. It is the open question "Is all of this new work?" itself, now on what it bears on, so it stands on "Questions" once."""
+    new = [replace(d, kind="some_there", of=d.asks, found=SOME_STAYS) for d in doubts if d.asks == "status"][:1]
+    return li.doubted(lines, lambda _: new)
 
 
 def _under_a_gap(w: an.Work, b: Sequence[Storey], lines: list[li.Line]) -> list[li.Line]:

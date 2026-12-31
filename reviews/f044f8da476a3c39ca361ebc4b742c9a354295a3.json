@@ -1,0 +1,77 @@
+{
+  "tree": "f044f8da476a3c39ca361ebc4b742c9a354295a3",
+  "head": "500ffef12e35fc6d3ef9cf8b24d25fb6d1b07106",
+  "base": "c435c6097415a49dd812eac725097e7762e47b15",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:02:08Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.479.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The \"The old lines\" bullet is garbled. After \"A person who stays with that page puts the job right.\" comes a fragment with no subject: \"is told on the draft's first sheet, also after a \"yes\", and so is a ceiling plan, a schedule or another plan it was read with.\" The sentence about pages \"not measured\" then ends \"no floor was read with., also after a \"yes\".\" A reader cannot tell what is told on the first sheet.",
+      "fix": "Restore the subject, for example: \"A page that shows the old house and that a floor, ceiling plan, schedule or other plan was read off is told on the draft's first sheet, also after a \"yes\".\" Delete the stray \", also after a \"yes\".\" after \"no floor was read with.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "bim/run/run.py",
+        "tests/run_house.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.1,
+      "tokens": {
+        "input": 143244,
+        "output": 3809
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "decisions/0223-the-run-says-what-the-job-is-first.md",
+        "proto/w1451/ask_job.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The \"The old lines\" bullet is garbled. After \"A person who stays with that page puts the job right.\" comes a fragment with no subject: \"is told on the draft's first sheet, also after a \"yes\", and so is a ceiling plan, a schedule or another plan it was read with.\" The sentence about pages \"not measured\" then ends \"no floor was read with., also after a \"yes\".\" A reader cannot tell what is told on the first sheet.",
+          "fix": "Restore the subject, for example: \"A page that shows the old house and that a floor, ceiling plan, schedule or other plan was read off is told on the draft's first sheet, also after a \"yes\".\" Delete the stray \", also after a \"yes\".\" after \"no floor was read with.\""
+        }
+      ],
+      "seconds": 43.4,
+      "tokens": {
+        "input": 172513,
+        "output": 6277
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 72.5,
+  "tokens": {
+    "input": 315757,
+    "output": 10086
+  }
+}
