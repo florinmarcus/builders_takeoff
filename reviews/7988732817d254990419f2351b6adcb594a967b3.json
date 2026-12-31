@@ -1,0 +1,80 @@
+{
+  "tree": "7988732817d254990419f2351b6adcb594a967b3",
+  "head": "8ccf9dcadacd6ce8e61b28b952aaa555a55738fe",
+  "base": "9f3775ef628a4601080bf119049ef9d90b1b42c4",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T01:43:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "remark",
+      "problem": "Whether a page continues from the one before is decided only by the openings reader (`p.on`, which `open_and_shut` and proto `_good` use). That reader accepts only tags that match `MARK`, which needs letters. Take a two-page door schedule with numeric door numbers (101, 102), a price on page 1 and no headings on page 2. Page 1 leaves no `Going`, so page 2 is not listed as left out for \"its table goes on from a page left out\". The door reader gets an emptied page 1 and reads nothing from page 2. `_headless` cannot name page 2 either, because it also needs `MARK`. So page 2 is neither read nor named, against brief mark (d). The same gap means `headings()` is never applied when a person opens page 2.",
+      "fix": "Take continuation from the door reader as well: have `ds.read_pages` report which page's table went on from which. Treat such a page as OVERLEAF, or name it as not read, when the earlier page is left out, and use the same link for the `headings()` pages. Add a drawn case with numeric door numbers: page 1 priced, page 2 without headings."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "remark",
+          "problem": "Whether a page continues from the one before is decided only by the openings reader (`p.on`, which `open_and_shut` and proto `_good` use). That reader accepts only tags that match `MARK`, which needs letters. Take a two-page door schedule with numeric door numbers (101, 102), a price on page 1 and no headings on page 2. Page 1 leaves no `Going`, so page 2 is not listed as left out for \"its table goes on from a page left out\". The door reader gets an emptied page 1 and reads nothing from page 2. `_headless` cannot name page 2 either, because it also needs `MARK`. So page 2 is neither read nor named, against brief mark (d). The same gap means `headings()` is never applied when a person opens page 2.",
+          "fix": "Take continuation from the door reader as well: have `ds.read_pages` report which page's table went on from which. Treat such a page as OVERLEAF, or name it as not read, when the earlier page is left out, and use the same link for the `headings()` pages. Add a drawn case with numeric door numbers: page 1 priced, page 2 without headings."
+        }
+      ],
+      "seconds": 128.1,
+      "tokens": {
+        "input": 332590,
+        "output": 18129
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/schedules.py",
+        "requirements/briefs/W1.446.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 65.7,
+      "tokens": {
+        "input": 158192,
+        "output": 9429
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 194.6,
+  "tokens": {
+    "input": 490782,
+    "output": 27558
+  }
+}

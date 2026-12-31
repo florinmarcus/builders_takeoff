@@ -40,7 +40,7 @@ class Seen:
     page: Page
     texts: tuple[Text, ...]
     is_drawing: bool
-    is_priced: bool = False               # it prints a price, or lies in a quotation: never read here
+    is_priced: bool = False               # it prints a price: never read here
 
 
 @dataclass(frozen=True)

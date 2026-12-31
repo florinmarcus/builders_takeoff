@@ -6,9 +6,11 @@ from __future__ import annotations
 import json
 import math
 import re
+from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from pathlib import Path
 
 from bim.bimmodel.elements import Line
@@ -57,27 +59,31 @@ class _Table:
 
 
 def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None,
-               taken: list[list[Box]] | None = None, choose: bool = True) -> dict[str, Row]:
+               taken: list[list[Box]] | None = None, choose: bool = True, each: list[OnPage] | None = None) -> dict[str, Row]:
     """Every ruled table that is a door schedule on the pages of one file, in order: words and straight rules as displayed, mm, y down. The first
     table of a page goes on from the last of the page before when its columns stand at the same places and it says nothing else of itself: then
     the headings printed there hold for it too. `asked` is filled with each column whose heading names a leaf or a hole, a size, and words we do not know,
     by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole". `taken` gets, for each page, where the rows
     read there stand: a page read alone may give none, as the headings or the word "door" stand on the page before. `choose`: of two sizes that differ the smaller or the first is held, in doubt; false: none
-    is (W1.446, for the sheets the finder lists)."""
+    is (W1.446, for the sheets the finder lists). `each` gets, for each page, the rows read there."""
     rows: list[Row] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
         at: list[Box] = []
+        begin = len(rows)
         for n, t in enumerate(_tables(rules)):
             last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at)), key=lambda x: x[0])
         going = last[1]
         if taken is not None:
             taken.append(at)
+        if each is not None:
+            each.append(OnPage(tuple(rows[begin:]), tuple(at)))
     return together(rows, choose)
 
 
 TWICE = "the schedule prints this mark twice, with two different rows"
+NOT_SAID = "the heading does not say that its numbers are the doors' own"
 
 
 def together(rows: Iterable[Row], choose: bool = True) -> dict[str, Row]:
@@ -108,6 +114,11 @@ def said_by_all(rows: Sequence[Row], sizes: bool = True) -> Row:
 
 def _tables(rules: Sequence[Line]) -> list[_Table]:
     """Ruled blocks with at least two columns; blocks one under the other with the same columns are one table."""
+    return list(_tables_of(tuple(rules)))
+
+
+@lru_cache(maxsize=1024)                  # one page is asked several times, by each reader of it
+def _tables_of(rules: tuple[Line, ...]) -> tuple[_Table, ...]:
     up = _one_line([(a[0], *sorted((a[1], b[1]))) for a, b in rules if abs(a[0] - b[0]) < NEAR_MM and abs(a[1] - b[1]) > 1])
     flat = _one_line([(a[1], *sorted((a[0], b[0]))) for a, b in rules if abs(a[1] - b[1]) < NEAR_MM and abs(a[0] - b[0]) > 1])
     blocks = []
@@ -125,7 +136,7 @@ def _tables(rules: Sequence[Line]) -> list[_Table]:
             out.append(b)
         else:
             out[home] = _Table(max(out[home].xs, b.xs, key=len), tuple(sorted({*out[home].ys, *b.ys})), out[home].up + b.up, out[home].flat + b.flat)
-    return out
+    return tuple(out)
 
 
 def _one_line(pieces) -> list[tuple[float, float, float]]:
@@ -152,8 +163,12 @@ def _blocks(up, flat) -> list[tuple[list, list]]:
             home[i] = home[home[i]]
             i = home[i]
         return i
+    # only the level rules at the heights an upright runs over can touch it: a drawing has thousands
+    down = sorted(range(len(flat)), key=lambda j: flat[j][0])
+    ys = [flat[j][0] for j in down]
     for i, (x, y0, y1) in enumerate(up):
-        for j, (y, x0, x1) in enumerate(flat):
+        for j in down[bisect_left(ys, y0 - NEAR_MM - 1e-6):bisect_right(ys, y1 + NEAR_MM + 1e-6)]:
+            y, x0, x1 = flat[j]
             if x0 - NEAR_MM <= x <= x1 + NEAR_MM and y0 - NEAR_MM <= y <= y1 + NEAR_MM:
                 home[root(i)] = root(len(up) + j)
     out: dict[int, tuple[list, list]] = defaultdict(lambda: ([], []))
@@ -225,6 +240,13 @@ class _Going:
     title: tuple[str, ...]
     forms: frozenset[str]                 # how its marks are written, the numbers left out
     other: str                            # why its next rows may be another table's, or empty
+
+
+@dataclass(frozen=True)
+class OnPage:
+    """What one page gave."""
+    rows: tuple[Row, ...]
+    boxes: tuple[Box, ...]                # where each stands
 
 
 def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
@@ -329,7 +351,7 @@ def _schedule(columns: Sequence[_Column], mark: int, title: Sequence[str]) -> st
     if (windows and not (doors and leaf)) or not (size or named):
         return None
     if columns[mark].bare:
-        return "the heading does not say that its numbers are the doors' own"
+        return NOT_SAID
     about = [x for x in lines if _says("doors", x) or "schedule" in x]
     if not doors or any(_strange(x) for x in about):
         return "the table's title does not say plainly that its rows are doors"
@@ -497,4 +519,4 @@ def _says(name: str, plain: str) -> bool:
     return any(re.search(w, plain) for w in WORDS[name])
 
 
-__all__ = ["NAMES", "Row", "read_pages", "together"]
+__all__ = ["NAMES", "OnPage", "Row", "read_pages", "together"]

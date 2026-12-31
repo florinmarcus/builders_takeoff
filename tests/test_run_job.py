@@ -725,12 +725,12 @@ def test_a_file_nobody_may_open_is_not_opened_drawn_offered_or_read_and_the_draf
     assert "is no page of the folder" in job.go() and job.code == 1
 
 
-def test_a_page_with_a_price_and_every_page_of_a_quotation_are_left_out_and_counted(tmp_path):
+def test_a_page_with_a_pound_sign_is_left_out_and_counted_and_a_quotation_by_its_word_is_not(tmp_path):
     job = drawn(tmp_path, SAYS["new"])
     paper(tmp_path / "in" / "offer.pdf", ("Quotation", "An extension by Quillfeather to the house."), ("The house is altered.",))
     paper(tmp_path / "in" / "sum.pdf", ("The extension to the house comes to £10.",))
     got = first(job)
-    assert got["found"]["kind"] == "new" and got["found"]["priced"] == 3 and "We left out 3 pages, as a price is printed there or they lie in a quotation." in got["text"]
+    assert got["found"]["kind"] == "new" and got["found"]["priced"] == 1 and "We left out 1 page, as a price is printed there." in got["text"]
     assert b"Quillfeather" not in everything(job.run)
 
 

@@ -1,0 +1,76 @@
+{
+  "tree": "53c455387c4c40bd1aa88ff9b4a35ef54d9d104b",
+  "head": "51fdf59fc146e21b113df094bd5170bd9b9cdce6",
+  "base": "a9c09bee9fd08dbed522e37b6b4a0b2e52224041",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T16:35:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "remark",
+      "problem": "`_all_of` now has the words door, doors, window, windows, leaf, leaves, frame and frames typed into the code. They decide whether a column of whole numbers or a U-value is let be on or after a quotation. The brief's principle 5 says such words are data, not code. The `about` text in opening_words.json still says \"a heading of these words alone is of no money\", so it does not mention these extra words.",
+      "fix": "Move the new words to their own list in bim/reader/job/opening_words.json, for example \"beside_no_money\". Read that list in `_all_of`, and name it in the `about` text."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "remark",
+          "problem": "`_all_of` now has the words door, doors, window, windows, leaf, leaves, frame and frames typed into the code. They decide whether a column of whole numbers or a U-value is let be on or after a quotation. The brief's principle 5 says such words are data, not code. The `about` text in opening_words.json still says \"a heading of these words alone is of no money\", so it does not mention these extra words.",
+          "fix": "Move the new words to their own list in bim/reader/job/opening_words.json, for example \"beside_no_money\". Read that list in `_all_of`, and name it in the `about` text."
+        }
+      ],
+      "seconds": 80.2,
+      "tokens": {
+        "input": 392729,
+        "output": 10618
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md",
+        "decisions/0232-a-quotation-is-told-by-its-title-and-an-amount.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 48.5,
+      "tokens": {
+        "input": 314810,
+        "output": 7134
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 128.8,
+  "tokens": {
+    "input": 707539,
+    "output": 17752
+  }
+}

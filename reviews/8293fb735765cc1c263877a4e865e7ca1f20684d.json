@@ -1,0 +1,125 @@
+{
+  "tree": "8293fb735765cc1c263877a4e865e7ca1f20684d",
+  "head": "d1b3e3f267da6c7b9b7b57607aeb9fd65bacac1c",
+  "base": "f270e1d52c0b9379065cad819d15de5890edef6a",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:30:38Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/opening_schedule.py",
+      "kind": "wrong number",
+      "problem": "The new doubt for a title-like line overleaf (`odd`) lasts only for the page it is on; `Going` does not carry it. Input: page 1 is a window schedule; page 2 goes on with \"Windows: clear opening\" alone in a cell, then rows; page 3 goes on with more rows. Page 3 can also hold all the rows when the line is at the foot of page 2. `_goes_on` accepts page 3 under page 1's headings, so those rows are held as sure sizes with no doubt, although they may be clear openings or belong to another table.",
+      "fix": "Carry the odd line in `Going` (set it in `left`) and start `odd` from `before` when the page goes on, clearing it at the next real heading. Add a three-page drawn case, and one with the line as the last row of page 2."
+    },
+    {
+      "file": "bim/reader/job/opening_schedule.py",
+      "kind": "wrong number",
+      "problem": "The new branch skips any lone line that holds \"schedule\" or \"continued\". The older title branches after it apply only while `not forms`. Input: overleaf page 2 with rows \"Q-06 600 x 600\", then \"Rooflight schedule\" alone in a cell, then \"Q-05 900 x 900\". Only Q-06 gets an under-its-row doubt. Q-05 is held under the old window headings as a sure size, with `odd` never set.",
+      "fix": "When such a line comes after tags have been read on the overleaf page (`forms` is not empty) and it is not simply the first schedule's title marked \"continued\", set `odd` so the rows below carry the doubt, or end `on` so they are named as not read. Add this row order to the drawn cases."
+    },
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "lost data",
+      "problem": "`plan_numbers` now uses `PLAIN_NO` (bim/reader/job/schedule_sheets.py:51), which no longer matches a room.door number such as \"101.1\", \"101/1\" or \"101-1\". The first alternative allows no separator, and the second allows only 1 or 2 digits before the first one. The old pattern here matched them, and so did the old `_plain_no` on the key \"1011\". Input: a plan that prints 101.1 and 102.1, and a door schedule headed \"Door no\" with those numbers. The finder gets no plain numbers and `_plain_no` is false, so the file is not in `doors`, `numbered`, `bare_no` or `not_ours`. The door schedule is dropped silently and the door sizes are lost.",
+      "fix": "Let the dotted form take up to 4 digits before the first separator, e.g. `\\d{1,4}(?:[./-]\\d{1,3}){1,3}[A-Za-z]?`, keeping level and price tables out through the heading rules. Add drawn cases for \"101.1\", \"101/1\" and \"101-1\", both in `find` and in `plan_numbers`."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The text says that on a quotation page \"any number with two decimals and no unit\" is an amount. `_bare_amount` does not do that inside a ruled table with a size heading. A two-decimal number under a size, sized or known heading (\"Area\", \"U-value\", a sure column) is not taken as an amount, unless letters stand beside it in a size column. The new row in rules-register.md says the same unqualified thing.",
+      "fix": "In both docs, say that in a table with a size heading, a number under a heading we know (tag, size, count, measure or `no_money`) is not taken as an amount."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The text says only three kinds of number are left on an opened page. `_tags_and_sizes` also keeps a fourth: numbers of 1 to 3 digits in a plain title line outside tables, such as \"Sheet 1 of 2\".",
+      "fix": "Add the plain title line to the list of numbers that are kept."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/opening_schedule.py",
+          "kind": "wrong number",
+          "problem": "The new doubt for a title-like line overleaf (`odd`) lasts only for the page it is on; `Going` does not carry it. Input: page 1 is a window schedule; page 2 goes on with \"Windows: clear opening\" alone in a cell, then rows; page 3 goes on with more rows. Page 3 can also hold all the rows when the line is at the foot of page 2. `_goes_on` accepts page 3 under page 1's headings, so those rows are held as sure sizes with no doubt, although they may be clear openings or belong to another table.",
+          "fix": "Carry the odd line in `Going` (set it in `left`) and start `odd` from `before` when the page goes on, clearing it at the next real heading. Add a three-page drawn case, and one with the line as the last row of page 2."
+        },
+        {
+          "file": "bim/reader/job/opening_schedule.py",
+          "kind": "wrong number",
+          "problem": "The new branch skips any lone line that holds \"schedule\" or \"continued\". The older title branches after it apply only while `not forms`. Input: overleaf page 2 with rows \"Q-06 600 x 600\", then \"Rooflight schedule\" alone in a cell, then \"Q-05 900 x 900\". Only Q-06 gets an under-its-row doubt. Q-05 is held under the old window headings as a sure size, with `odd` never set.",
+          "fix": "When such a line comes after tags have been read on the overleaf page (`forms` is not empty) and it is not simply the first schedule's title marked \"continued\", set `odd` so the rows below carry the doubt, or end `on` so they are named as not read. Add this row order to the drawn cases."
+        }
+      ],
+      "seconds": 72.1,
+      "tokens": {
+        "input": 250019,
+        "output": 9557
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/schedules.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "lost data",
+          "problem": "`plan_numbers` now uses `PLAIN_NO` (bim/reader/job/schedule_sheets.py:51), which no longer matches a room.door number such as \"101.1\", \"101/1\" or \"101-1\". The first alternative allows no separator, and the second allows only 1 or 2 digits before the first one. The old pattern here matched them, and so did the old `_plain_no` on the key \"1011\". Input: a plan that prints 101.1 and 102.1, and a door schedule headed \"Door no\" with those numbers. The finder gets no plain numbers and `_plain_no` is false, so the file is not in `doors`, `numbered`, `bare_no` or `not_ours`. The door schedule is dropped silently and the door sizes are lost.",
+          "fix": "Let the dotted form take up to 4 digits before the first separator, e.g. `\\d{1,4}(?:[./-]\\d{1,3}){1,3}[A-Za-z]?`, keeping level and price tables out through the heading rules. Add drawn cases for \"101.1\", \"101/1\" and \"101-1\", both in `find` and in `plan_numbers`."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The text says that on a quotation page \"any number with two decimals and no unit\" is an amount. `_bare_amount` does not do that inside a ruled table with a size heading. A two-decimal number under a size, sized or known heading (\"Area\", \"U-value\", a sure column) is not taken as an amount, unless letters stand beside it in a size column. The new row in rules-register.md says the same unqualified thing.",
+          "fix": "In both docs, say that in a table with a size heading, a number under a heading we know (tag, size, count, measure or `no_money`) is not taken as an amount."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The text says only three kinds of number are left on an opened page. `_tags_and_sizes` also keeps a fourth: numbers of 1 to 3 digits in a plain title line outside tables, such as \"Sheet 1 of 2\".",
+          "fix": "Add the plain title line to the list of numbers that are kept."
+        }
+      ],
+      "seconds": 46.1,
+      "tokens": {
+        "input": 316358,
+        "output": 6729
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 118.2,
+  "tokens": {
+    "input": 566377,
+    "output": 16286
+  }
+}
