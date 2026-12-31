@@ -15,6 +15,7 @@ Florin: a run that stops is better than one that goes on, presumes, and gives wr
 1. Two scales are one within 1%. What the lines say is kept as measured, never rounded to a usual scale further off than that.
 2. Where many printed lengths agree on one scale near the printed one, the run measures at that scale and says so: at stop 2 and in the draft. Where fewer do, but three or more, or where a bar on its marks says so, it stops and asks.
 3. A page is off all over. A floor with nothing of its own to measure is held to what the rest of its page says: measured at it by point 2, else asked about.
+   It is asked about also where only one other drawing on the page is off, though the rest fit the printed scale.
 4. A bar is measured on its drawn marks. Where they are not found, the middles of its numbers may stop the run, never prove a scale (the architect, 31 Dec 2026, #420).
 5. A round corner is no door leaf. But where nothing proves the scale, a sheet that asked because of one still asks, and says that nothing proves it (the manager and the architect, 31 Dec 2026).
 6. The question gives both scales and what says so. One answer ends it.

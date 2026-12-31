@@ -15,7 +15,7 @@ from pathlib import Path
 from statistics import median
 from typing import TYPE_CHECKING
 
-from bim.reader.job.extent import extent
+from bim.reader.job.extent import extent, groups
 from bim.reader.job.level_finders.dimensions import (
     DimensionMark,
     dimension_marks,
@@ -165,7 +165,7 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
     one = len({p.scale for p in printed}) == 1
     if not (proof.against or proof.pasted):
         if not (proof.scale and proof.own and proof.exact):   # nothing in the drawing measures its scale: what the rest of its sheet says of it
-            proof = replace(proof, off=_off(sheet, may_be | ({float(proof.scale)} if proof.scale and proof.exact else set()), one))
+            proof = replace(proof, off=_off(sheet, may_be | ({float(proof.scale)} if proof.scale and proof.exact else set()), one, lambda: groups(pdf, page)))
         if one and not (proof.many or proof.scale and any(_same(proof.scale, at) for at in may_be) and proof.own and proof.exact):
             proof = replace(proof, page=next((got for found in _lengths(sheet) if (got := _many(found))), None))
         if proof.many or proof.page:
@@ -511,22 +511,35 @@ def _heads_fit_better(short: int, less: Sequence[tuple[float, float]], fit: Sequ
     return (max(pieces) - min(pieces)) / 2 <= max(abs(v / true - n) for v, n in fit)
 
 
-def _off(sheet: LevelSheet, may_be: Collection[float], one: bool) -> tuple[float, str] | None:
+def _off(sheet: LevelSheet, may_be: Collection[float], one: bool, drawings: Callable[[], Sequence[Box]]) -> tuple[float, str] | None:
     """How far the sheet is off the scales it prints, and what says so: 0.987 for a 1:100 that is 1:98.7. A page printed or saved a little too big or
-    too small is so all over: its dimensions speak together, a plan at 1:50 with one at 1:100; where they say nothing, a bar measured on its marks.
+    too small is so all over: its dimensions speak together, a plan at 1:50 with one at 1:100; where they fit the scales printed, or say nothing, each of
+    the `drawings` on it by its own, as one drawing that is off puts the others in doubt; and a bar measured on its marks.
     `one`: the sheet prints one scale, so lengths far off it are asked as well."""
     def nearest(ratio: float, within: float = SHRUNK) -> float | None:
         s = min(may_be, key=lambda s: abs(ratio / s - 1), default=None)
         return s if s and abs(ratio / s - 1) <= within else None
-    lengths = _lengths(sheet)
-    for found, within in [(of, SHRUNK) for of in lengths] + [(of, float("inf")) for of in lengths if one]:
+    def agreed(found, within: float = SHRUNK) -> tuple[float, int] | None:
         near = [(m, s) for _, m in found if (s := nearest(m.metres * 1000 / (m.hi - m.lo), within))]
-        if got := _agreed([(m.metres * 1000 / s, m.hi - m.lo) for m, s in near], [rounding(m.text.text) * 1000 / s for m, s in near]):
-            return None if _same(got[0], 1) else (got[0], f"{got[1]} printed dimensions on the sheet say it is")
+        return _agreed([(m.metres * 1000 / s, m.hi - m.lo) for m, s in near], [rounding(m.text.text) * 1000 / s for m, s in near])
+    lengths = _lengths(sheet)
+    got = next((got for of, within in [(of, SHRUNK) for of in lengths] + [(of, float("inf")) for of in lengths if one] if (got := agreed(of, within))), None)
+    if got and not _same(got[0], 1):
+        return got[0], f"{got[1]} printed dimensions on the sheet say it is"
+    if any(sum(bool(s := nearest(r := m.metres * 1000 / (m.hi - m.lo))) and not _same(r, s) for _, m in of) >= MARKS for of in lengths):          # else no drawing can be off
+        for box in drawings():
+            for of in lengths:
+                if (got := agreed([(axis, m) for axis, m in of if _stands_in(box, axis, m)])) and not _same(got[0], 1):
+                    return got[0], f"{got[1]} printed dimensions of a drawing on the sheet say it is"
     bar, marked = _one(_bars(sheet))
     if bar and marked and (s := nearest(bar)) and not _same(bar, s):
         return bar / s, "a scale bar on the sheet says it is"
     return None
+
+
+def _stands_in(box: Box, axis: int, m: DimensionMark) -> bool:
+    x, y = m.text.centre
+    return box[0] <= x <= box[2] and box[1] <= y <= box[3] and box[axis] - 1 <= m.lo and m.hi <= box[axis + 2] + 1        # the groups are read in cells of 1 mm
 
 
 def _by_two(found: Sequence[tuple[int, DimensionMark]], may_be: Collection[float], box: Box | None = None) -> tuple[float, str] | None:

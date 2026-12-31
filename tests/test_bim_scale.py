@@ -1166,6 +1166,34 @@ def test_the_pages_lengths_at_quite_another_scale_stop_a_drawing_that_proves_not
     assert got.scale is None and "1:75, not 1:100" in got.how, got.how
 
 
+def beside(floors, bar=None):
+    """Drawings of 12.4 x 8.6 m in a row on an A1 page printed 1:100, each at its scale, with its four lengths or none."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1")
+    for i, (true, dims) in enumerate(floors):
+        sheet.house(40 + 165 * (i % 4), 80 + 160 * (i // 4), true, dims=true if dims else None)
+    return sheet.bar(700, 400, bar) if bar else sheet
+
+
+BARE = (30, 60, 175, 175)                                                                      # the first of them
+
+
+@pytest.mark.parametrize("floors, bar", [
+    (((OFF, False), (OFF, True), (100, True), (100, True)), None),                             # 4 lengths at 1:98.7, 8 at 1:100
+    (((100, False), (OFF, True), (100, True), (100, True), (100, True), (100, True)), None),   # 4 against 16
+    (((OFF, False), (100, True), (100, True)), OFF)])                                          # a bar on its marks, against 8
+def test_a_floor_that_proves_nothing_asks_where_another_on_the_sheet_is_off(tmp_path, floors, bar):
+    got = scale_on(beside(floors, bar), tmp_path, BARE)
+    assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how and got.how.count("?") == 1, got.how
+    by_a_person(scale_on(beside(floors, bar), tmp_path, BARE, told=100), 100, "1:98.7")
+
+
+def test_a_floor_is_not_asked_about_for_its_neighbours_that_fit_nor_when_it_proves_its_own(tmp_path):
+    got = scale_on(beside(((100, False), (100, True), (100, True), (100, True))), tmp_path, BARE)
+    assert (got.scale, got.known) == (100, "stated"), got.how
+    got = scale_on(beside(((100, True), (OFF, True), (100, True))), tmp_path, BARE)
+    assert (got.scale, got.known) == (100, "checked"), got.how
+
+
 def test_both_floors_of_a_page_that_is_off_ask(tmp_path):
     for box in (LEFT, (205, 55, 360, 170)):
         got = scale_on(two_floors(), tmp_path, box)
