@@ -1,0 +1,61 @@
+{
+  "tree": "bb49ed8de325e45245999f300f675775da9438d4",
+  "head": "f8bbbb2c27d432f312e0693b57ccb8055f16a414",
+  "base": "1f1a504045fe0beceed4d39202bbb611bac4c83d",
+  "branch": "claude/bim-w1.474",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:35:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/answers.py",
+        "bim/joblist/no_wall.py",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_joblist_no_wall.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 73.7,
+      "tokens": {
+        "input": 167174,
+        "output": 9791
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/questions.md",
+        "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.4,
+      "tokens": {
+        "input": 96757,
+        "output": 3042
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 96.1,
+  "tokens": {
+    "input": 263931,
+    "output": 12833
+  }
+}
