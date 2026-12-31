@@ -2,6 +2,7 @@
 Upstairs: Landing 5.0 x 6.0 m, Bathroom 2.9 x 6.0 m from x = 5.1. The house is `joblist_house.py`'s, as in `test_joblist_stairs.py`."""
 from __future__ import annotations
 
+import json
 import shutil
 
 import joblist_house as d
@@ -162,3 +163,8 @@ def test_a_saved_run_is_read_where_it_lies_now(tmp_path):
     shutil.rmtree(tmp_path / "made")
     x = the(w.rows(tmp_path / "r1", "H-1"))
     assert (x.run, x.floor) == ("H-1", G) and x.end in (w.IN, w.OFF, w.NONE), x
+    kept = tmp_path / "r1" / "list" / "answers.json"
+    assert {v for a in json.loads(kept.read_text())["answers"] for v in a["spots"].values()} == {"unknown"}          # "I don't know" to each changes nothing
+    kept.write_text('{"answers": [{"question": "not_new", "spots": {"a": "no"}}]}')
+    with pytest.raises(SystemExit, match="1 answers at stop 3"):
+        w.rows(tmp_path / "r1")

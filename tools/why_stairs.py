@@ -4,7 +4,8 @@ the product changes, and no rule is copied here. The list is made again from the
 
     PYTHONPATH=. uv run python tools/why_stairs.py RUN [RUN ...] [--json OUT.json]
 
-RUN: a folder as `proto/w1451/run.py` leaves it, with its `list/` and `floors/`. Prints ids, numbers and our own words only: no room's name, no text off a sheet.
+RUN: a folder as `proto/w1451/run.py` leaves it, with its `list/` and `floors/`, and nobody's answer at stop 3: the runs of the blind test have none, and one with
+answers is refused. Prints ids, numbers and our own words only: no room's name, no text off a sheet.
 Rules: architecture/design/quantities.md, "A stair drawn in a room". Metres."""
 from __future__ import annotations
 
@@ -181,6 +182,9 @@ def readings(job: dict, run: Path) -> list[h.Reading]:
 def rows(run: Path, name: str | None = None) -> list[Row]:
     out = []
     for f in lists(run):
+        answers = f.with_name("answers.json")
+        if answers.exists() and (given := [x for x in json.loads(answers.read_text())["answers"] if set(x["spots"].values()) - {"unknown"}]):
+            raise SystemExit(f"{run}: its list was made with {len(given)} answers at stop 3. One may take a wall or a door out, and the stairs are then judged in other rooms. This counts only runs that nobody answered there.")
         read = readings(json.loads(f.read_text()), run)
         held, settled = held_with(read)
         for n, r in enumerate(read):
