@@ -210,7 +210,7 @@ def _speak(printed, papers, page_mm, box, pick) -> tuple[list[Printed], list[_Vo
 
 
 def _near(voices: Sequence[_Voice], proof: Proof) -> tuple[float, float, str] | None:
-    """The one scale that may be meant, how far off it the worst of what was measured is, and which that is, where it is a little: the printed one, or,
+    """The one scale that may be meant, how many times it the worst of what was measured is, and which that is, where it is a little off: the printed one, or,
     where none is printed, the usual one. None: all of it fits, some of it is far off, or two printed scales may be meant."""
     said = [*proof.either] or [s for s in (proof.scale,) if s]
     if proof.pasted or len({v.here for v in voices}) > 1:
@@ -223,18 +223,18 @@ def _near(voices: Sequence[_Voice], proof: Proof) -> tuple[float, float, str] | 
         return None
     bar = f"{'its scale bar' if proof.own else 'a scale bar on the sheet'}{' is' if proof.exact else ', read by its numbers alone, is'}"
     names = ("its written sizes are", bar) if proof.either or proof.sure else (bar,)
-    found = [(abs(s / at - 1), name) for s, name in zip(said, names, strict=False)]
+    found = [(s / at, name) for s, name in zip(said, names, strict=False)]
     if proof.off:
-        found.append((abs(proof.off[0] - 1), "the sizes written on the sheet are" if "dimensions" in proof.off[1] else "a scale bar on the sheet is"))
-    off, name = max(found, default=(0, ""))
-    return (at, round(off, 4), name) if SAME < off <= SHRUNK else None
+        found.append((proof.off[0], "the sizes written on the sheet are" if "dimensions" in proof.off[1] else "a scale bar on the sheet is"))
+    times, name = max(found, default=(1, ""), key=lambda x: abs(x[0] - 1))
+    return (at, times, name) if SAME < abs(times - 1) <= SHRUNK else None
 
 
-def _a_little_off(voices: Sequence[_Voice], at: float, off: float, sizes: str, proof: Proof, person: float | None,
+def _a_little_off(voices: Sequence[_Voice], at: float, times: float, sizes: str, proof: Proof, person: float | None,
                   decided: Callable[[Proof], DrawingScale]) -> DrawingScale:
     """The printed scale is used, and one sentence says it and by how much it may be wrong; or one question. What is a little off never counts for more
     than what fits exactly: so it is `decided` as if it did. A bar read by its numbers alone proves nothing: no reading of it is handed on."""
-    against, own = proof.doubts(at), proof.either or proof.scale and proof.own
+    off, against, own = round(abs(times - 1), 4), proof.doubts(at), proof.either or proof.scale and proof.own
     fits = decided(replace(proof, scale=at if proof.exact and (proof.scale or proof.either) else None, against="", either=(), off=None))
     if not person and (not voices or off > TAKEN or against):
         return replace(fits, scale=None, how=_better_copy(voices, at, off, sizes[0].upper() + sizes[1:], against), known="none")
@@ -245,8 +245,9 @@ def _a_little_off(voices: Sequence[_Voice], at: float, off: float, sizes: str, p
         v = voices[0]
         says = "the sheet says " + (f"1:{at:g}" if v.raw == at else f"1:{v.raw} for {v.paper} paper, which is 1:{at:g} on this page")
         says += "" if own else ", nothing in this drawing checks it"
+    areas = math.ceil(round(abs(1 / times ** 2 - 1) * 100, 1))         # more than twice the lengths, where the sheet measures below its scale
     how = (f"{'given by the settings' if person else 'as printed'}; {says}, and by what we could measure {sizes} about {off * 100:.1f}% off "
-           f"{'that' if voices else f'1:{at:g}'}, so areas may be up to about {math.ceil(round(off * 200, 1))}% off")
+           f"{'that' if voices else f'1:{at:g}'}, so areas may be up to about {areas}% off")
     return replace(fits, how=how + (f"; but {against}" if against else ""), known="given" if person else "stated")
 
 

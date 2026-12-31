@@ -88,6 +88,14 @@ def test_further_off_it_asks_for_a_better_copy_and_one_word_goes_on(tmp_path, pr
     assert (on.scale, on.known) == (printed, "given") and "?" not in on.how, on.how
 
 
+@pytest.mark.parametrize("true", [91, 93, 97, 98, 98.69, 101.5, 103, 109])
+def test_the_areas_it_names_are_never_less_than_what_they_are_off_by(tmp_path, true):
+    """At 1:100 a sheet that is truly 1:91 gives areas (100 / 91) squared, 20.8% too large; one at 1:109 gives them 15.8% too small."""
+    got = scale_on(own(true), tmp_path, told=100)
+    real, said = abs((100 / true) ** 2 - 1) * 100, int(re.search(r"up to about (\d+)% off", got.how)[1])
+    assert real - 0.15 <= said <= real + 1.15, (real, got.how)
+
+
 @pytest.mark.parametrize("true, printed", [(50, 100), (200, 100), (75, 100), (125, 100)])
 def test_half_twice_or_a_quarter_off_stops_as_before(tmp_path, true, printed):
     got = scale_on(own(true, f"1:{printed} @ A3"), tmp_path)

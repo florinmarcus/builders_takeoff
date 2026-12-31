@@ -211,10 +211,10 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof over 2% off every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
-| `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
+| `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it; or what does is up to 2% off | `scaled` | none; the list's first page says so |
 | `from the plan` | no scale is printed that code can read (lettering drawn as outlines, a picture). The building's overall width on this drawing, in paper mm, against the same width on a plan whose scale is `checked` or `given`. Accepted only when the ratio lands on a standard scale (1:20, 1:25, 1:50, 1:100, 1:200) within 2% | `scaled` | one: "scale taken from the plan's width" |
 | `none` | none of the above | nothing: what the drawing would give is `missing` | one |
 
@@ -255,7 +255,7 @@ flowchart TD
     b -- "away from it, one scale<br/>on the sheet" --> ok1
     ok1 -- yes --> far
     ok1 -- "no, by the bar" --> bo["used: by the bar only,<br/>said so"]
-    b -- "against the voices" --> q
+    b -- "against the voices" --> far
     b -- "only by its numbers" --> bn{"do they say about<br/>the printed scale?"}
     bn -- "yes: it proves nothing" --> n
     bn -- "no, or none is printed" --> q
@@ -291,7 +291,7 @@ flowchart TD
 - **What is a little off never counts for more than what fits exactly**: `_a_little_off` decides as if it fitted. A floor that proves nothing itself says "nothing in this drawing checks it". Doors, a house's size or round furniture against the printed scale: it asks.
 - **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales that may both be meant: asked. None printed: "Its written sizes are close to 1:100. What is its scale?".
 - **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
-  alike does not change. Where that is over 1% off a usual scale, the usual one is not said to be proved: it asks.
+  alike does not change. Where that is over 1% off a usual scale, the usual one is not called `checked`: the table above applies.
 - **Another drawing never gives a floor another scale than the printed one** (the architect, 31 Dec 2026): code cannot tell "the page is off" from "that drawing is off". Where nothing in a drawing measures its scale, the rest of the page speaks by the table above: 3 or more of its lengths that agree, of 2 sizes or more, all together or in one drawing, or a bar on its marks.
   On a page of several printed scales each length is laid beside the one it is nearest, within 10%.
 - **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
@@ -310,11 +310,10 @@ flowchart LR
 
 | The bar | Agrees with the printed scale | Speaks against it | No scale printed |
 |---|---|---|---|
-| its marks found | `checked` | stops and asks | used, if a usual scale |
-| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | stops and asks | asks, and names what they say |
+| its marks found | `checked` | the table above | used, if a usual scale |
+| only the middles of its numbers | used, but `stated`, "not checked" (within 3.5%) | the table above | asks, and names what they say |
 
 - **A scale bar proves only the drawing it stands in or under** (30 mm). One elsewhere on the sheet is `by the bar only`. It says nothing where the sheet prints several scales, or where the drawing has dimensions.
-  A bar against the printed scale is a question.
 - **A pasted picture** (pictures over half of the drawing, holding more of its marks than its lines do) may stand at any scale, so neither its sheet's words nor a bar prove it: a question. Its few lines are not the drawing, so they
   say nothing of its size. On a page read whole, as the pixel
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).

@@ -1054,11 +1054,11 @@ OFF = 98.69
 
 def taken(got, scale, lengths, what="its written sizes are"):
     """The printed scale, nothing asked, and one sentence for the person with both in it, and no other: what stands after "; " goes on the draft's first
-    page once. Areas: twice the lengths, rounded up."""
+    page once. Its areas are never less than what it may truly be off by."""
     m = re.fullmatch(rf"as printed; the sheet says (.*)1:{scale}(.*), and by what we could measure {what} about (\d\.\d)% off that, so areas may be up to "
                      r"about (\d)% off", got.how)
     assert got.scale == scale and got.known == "stated" and m and "?" not in got.how and not re.search(r"1:\d+\.\d", got.how), got.how
-    assert float(m[3]) == pytest.approx(lengths, abs=0.11) and int(m[4]) == math.ceil(round(2 * float(m[3]), 1)), got.how
+    assert float(m[3]) == pytest.approx(lengths, abs=0.11) and 2 * float(m[3]) - 0.3 <= int(m[4]) <= 2 * float(m[3]) + 1.3, got.how
     assert (m[2] == ", nothing in this drawing checks it") == (what in (ON_SHEET, BAR_ON_SHEET)), got.how
 
 

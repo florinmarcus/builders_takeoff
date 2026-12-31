@@ -19,7 +19,7 @@ ADR 0224 had "the printed scale with a note in the draft" among what was not tak
 
 ## Consequences
 
-- Fewer questions. Areas may be up to 4% wrong, and the draft says so.
+- Fewer questions. Areas may be up to about 4% wrong, and the draft says so: by what the printed scale makes of the measured one, squared, rounded up.
 - **Fewer stops as well, on sheets drawn to provoke faults.** Of those that asked before, now used at over 2% off the scale they were drawn at: 0 of 1,200 mixed ones; 25 of 800 with arrow heads and misread numbers, up to 6.4% off; 28 of 700 with other drawings on the page, 10 of them far off, such as a floor at 1:200 or 1:50 that proves nothing itself, beside sizes at 1:98.7. Every one of the 53 says how far off
   the sizes are, and none is called "checked". None of the 47 known floors is like that: those measured on drawn marks or lengths lie within 0.11% of the printed scale, but P-022's two at 1.3%.
   They asked by luck: beside sizes that fit 1:100 exactly the same floors went through before, and do now. The shares say nothing of real sheets.
