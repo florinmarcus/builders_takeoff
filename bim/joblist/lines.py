@@ -23,6 +23,7 @@ from bim.bimmodel.floor_said import ROUND_M2, said_floor_area
 from bim.bimmodel.room_rules import OVERLAP_M2
 from bim.joblist import asks as ak
 from bim.joblist import floor_said as fs
+from bim.joblist import no_floor as nf
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist.doubts import (
@@ -217,6 +218,7 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
         aside = any(q.kind == ak.APART and q.choice == "apart" and r.id in h.asked[q.number][0] for q in h.asks)
         eyed = tuple(m.walls[i].source for i in _along(r) if m.walls[i].basis is Basis.BY_EYE)
         cut, over, told = qty.holes_in_floor(m, r.id), qty.holes_in_ceiling(m, r.id), r.ceiling_told
+        cut, said = nf.in_words(h, r, cut)
         lights, of = qty.lights_in_ceiling(m, r.id), {**m.holes, **m.ceiling_holes}
 
         def line(item: str, v: Value, unit: str, elements, sources, how: str, r=r, eyed=eyed, aside=aside) -> None:
@@ -227,11 +229,12 @@ def _rooms(h: Held, st: str, rule: HoleRule | None) -> list[Line]:
             v = replace(v, number=v.number + sum(stays.values())) if stays else v
             if item == CEILING and is_said_to_slope(r):
                 continue                                      # how steep it is nobody has read: no flat area stands in for it (W1.478)
-            if v.number < SCRAP_M2:
+            if v.number < nf.LEAST.get(item in said, SCRAP_M2):
                 continue                                      # all hole, or all open above: asked about, and named on the "not measured" page
             why = {i: "the roof light in it" if i in lights else "the stair drawn in it" if item == FLOOR and m.holes[i].source.how == DRAWN else where for i in holes}
             how = "area inside the walls" + (", part of them read by eye" if eyed else "") + ", scaled" + "".join(
                 (f", {why[i]}, {off:.2f} m2, left in" if i in stays else f", less {off:.2f} m2 for {why[i]}") + (", read by eye" if of[i].basis is Basis.BY_EYE else "") for i, off in holes.items())
+            how += said.get(item, "")
             how += f"; {rule.words}" if rule and holes else ""
             how += f"; the sheet prints {r.printed_area.number:.2f} m2, and inside the walls it is {r.outline_area:.2f} m2" if r.printed_area else ""
             if item == CEILING:

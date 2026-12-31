@@ -37,6 +37,7 @@ from bim.bimmodel.room_rules import AREA_PCT, FIT_M, OVERLAP_M2, ROOM_H_M
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import floor_said as fs
+from bim.joblist import no_floor as nf
 from bim.joblist import openings as op
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
@@ -79,8 +80,13 @@ class Taken:
 class RoomSaid:
     """What an answer says of rooms of a reading, by the reading's own ids: that they are one space, or that their ceiling slopes (W1.478)."""
     storey: str
-    does: str                             # `questions.ONE_SPACE` or `questions.SLOPES`
+    does: str                             # `questions.ONE_SPACE`, `SLOPES` or `NO_FLOOR`
     rooms: tuple[str, ...]
+    m2: tuple[nf.Part, ...] = ()          # NO_FLOOR: how many m2 have none, by room (`no_floor.by_room`)
+    asks: str = ""                        # and the kind of question it answers, with its words, the answer's and its place
+    text: str = ""
+    words: str = ""
+    place: str = ""
 
 
 @dataclass(frozen=True)
@@ -118,6 +124,7 @@ class Held:
     taken: tuple[Taken, ...] = ()                             # the doors that went with them: no step that compares the readings asks about one again
     rooms_said: tuple[RoomSaid, ...] = ()                     # what answers say of rooms
     into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall, or rooms said to be one ("R1+R2"): the rooms held that stand there now
+    less: dict[str, tuple[str, float]] = field(default_factory=dict)                 # a room held: the question answered with m2, and how many
     windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
@@ -198,6 +205,7 @@ def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iter
     for r in readings:
         done.append(_storey(h, r, done[-1] if done else None, len(readings) > 1, r is readings[-1], _storey_high(readings, r)))
     _open_above(h, done)
+    nf.under(h, done)
     fs.under_open_floor(h)
     for r in list(h.model.rooms.values()):                    # last: a hole in the floor above may leave a room no ceiling
         if is_listed(r):
@@ -215,7 +223,7 @@ def _storey_high(readings: Sequence[Reading], r: Reading) -> float:
 
 def _room_as_held(h: Held, r: Room) -> None:
     m, on = h.model, {"about": (r.id,)}
-    if qty.floor_area(m, r.id).number < SCRAP_M2:
+    if qty.floor_area(m, r.id).number < SCRAP_M2 and r.id not in m.floor_said:
         h.note(r.storey, "all_hole", **on)
     if qty.ceiling_area(m, r.id).number < SCRAP_M2:
         h.note(r.storey, "all_open", **on)
@@ -699,6 +707,7 @@ def _printed(h: Held, r: Reading, stacked: bool, whole: Collection[str]) -> None
         for i in (i for i in where if i not in known and not qty.holes_in_floor(m, i)):
             h.note(st, "stair_in", about=(i,))
             h.open_up.append((st, i, None))
+    nf.hold(h, st)                                            # last, when all is asked that such an answer may be about
 
 
 def _hole_word(t: str) -> str | None:

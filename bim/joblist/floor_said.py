@@ -105,7 +105,7 @@ def _words(r: Room, a: FloorAnswer, m2: float) -> str:
 
 def given(h: Held, st: str) -> Collection[Room]:
     """The spaces of a storey whose floor, or a part of it, a person gave."""
-    return [h.model.rooms[i] for i, x in h.model.floor_said.items() if x.floor.number and h.model.rooms[i].storey == st]
+    return [h.model.rooms[i] for i, x in h.model.floor_said.items() if x.floor.number and h.model.rooms[i].storey == st and not h.is_listed(i)]
 
 
 __all__ = ["PLACE", "FloorAnswer", "called", "given", "has_ceiling", "hold", "place_of", "under_open_floor", "whole"]

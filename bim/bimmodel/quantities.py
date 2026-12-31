@@ -23,7 +23,13 @@ from bim.bimmodel.elements import (
     Source,
     Value,
 )
-from bim.bimmodel.floor_said import ROUND_M2, free_area, most_floor, said_floor_area
+from bim.bimmodel.floor_said import (
+    ROUND_M2,
+    free_area,
+    has_own_floor,
+    most_floor,
+    said_floor_area,
+)
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -332,7 +338,9 @@ class RoomTotals:
 def floor_area(model: BimModel, rid: str) -> Value:
     """The room's floor, m2: the area inside its outline less the holes cut in it. Assumed, with the question, when the outline or a wall
     it runs along is assumed, whatever the sheet prints; the printed area, assumed too, only where the room has no outline
-    (bim-model-inside.md, "A print beside its space")."""
+    (bim-model-inside.md, "A print beside its space"). Where a person said how much of a room is floor, that."""
+    if rid in model.floor_said and has_own_floor(model.rooms[rid]):
+        return model.floor_said[rid].floor
     return _area_less(model, rid, holes_in_floor(model, rid))
 
 

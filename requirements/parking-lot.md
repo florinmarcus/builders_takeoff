@@ -380,6 +380,7 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1277 | later | bim | W1.491: the floor check asks about spaces that lie outside the house (18 of 19 on 17 known houses): its own rule (`floor_check._open`) lets one through when one outside wall has no known room behind it. | `seen_through.round_space` could stop them at the source; it changes what is asked, so it is measured by itself. | needless questions, no wrong number |
 | P1208 | later | bim | W1.474: four functions on the walls beside a room (`_walls_*`) stand in `answers.py`, which is long. | A file of their own when they are next touched. | tidy code, no wrong number |
 | P1211 | later | bim | W1.491: where the same question on a space in no room is held twice, the space is named twice in the list of what we did not count. | One place, one space, in `not_counted._in_no_room`: a drawn case first. | said twice, no wrong number |
+| P1286 | later | bim | W1.498: a second number for one room, in answer to another question (a stair, then a void), is not added to the first: they may be the same m2. It is told, and the floor stays in doubt. | One number for the room, asked once for all that has no floor there. | said, never silent |
 
 ## Dropped
 

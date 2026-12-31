@@ -269,13 +269,15 @@ flowchart LR
 - **0 is held too**: a person judged that none of it is floor.
 - **The room does not change**: its outline, the floor check and its "no floor" stay. `rooms_by_storey` leaves it out as before; the list adds it, as said.
 - **A hole that the space cut by its own outline does not count against it**: it says "no floor here", which is what the person judges.
+- **Also in a room with a floor of its own** (W1.498): a person says how much of it has none, and the BIM model holds how much is floor, from 0 to what no hole or other room covers.
+  Then `floor_area` is that number; the room's ceiling is not touched, and nothing is said of one here. Where the holes held leave no floor at all, the answer is about them, so they do not count against it ([ADR 0233](../../decisions/0233-a-person-says-how-much-of-a-room-has-no-floor.md)).
 - In code: `bim/bimmodel/floor_said.py`. Not in the IFC file.
 
 | Id | Rule | Tolerance | Must refuse |
 |---|---|---|---|
 | `room-unknown` | its room is held | - | a room not held |
 | `basis-unanswered` | said by the estimator, with a question that holds the answer | - | a number with no question |
-| `floor-said` | the room has no floor; one a room; 0 or more; no more than the outline less what other rooms and holes cover | 0.005 m2 | a room with a floor; a second one; more than fits |
+| `floor-said` | one a room; 0 or more; no more than the outline less what other rooms and holes cover; a ceiling only in a space with no floor | 0.005 m2 | a second one; more than fits; a ceiling said of a room that has its own |
 
 A stairwell found on a drawing: `bim/reader/job/stair_offer.py` offers it (W1.326, [stairs](bim-reader-job.md#stairs)), built and tested on drawn storeys; no reading calls it, and none may yet, but for one thing the list does by itself: it takes a stair off the room it is drawn in, assumed and asked ([W1.372](quantities.md#stair-opening)). The stairs failed on new houses (W1.340), were mended on those (W1.345), and wait for a new blind test (P430). Not built: code that finds a crossed-through opening on a joist plan (P321).
 

@@ -12,6 +12,7 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.regions import body_of
 from bim.joblist import asks as ak
 from bim.joblist import lines as li
+from bim.joblist import no_floor as nf
 from bim.joblist import nrm
 from bim.joblist import places as pl
 from bim.joblist import openings as op
@@ -75,6 +76,9 @@ class Spot:
     moves: tuple[int, ...]                # those whose number or state it can change; beside the others it is only named
     answer: str = ""
     settled: bool = False                 # the answer leaves nothing to doubt here
+    most_m2: float | None = None          # where a choice takes m2 (`Choice.takes_m2`): the most there is. None: none can be given here
+    ask_m2: str = ""                      # and the words that ask for them
+    rooms_m2: tuple[nf.RoomAsk, ...] = ()                     # both by room, where the place is of several
 
 
 @dataclass(frozen=True)
@@ -193,7 +197,8 @@ class Work:
             options = next((s.choices for s in self.seen if s.choices and s.place == k), None) or (qs.choices(d) if d.asks in qs.ASKED else ())
         said = told_from(k, options, self.said)
         return Spot(k, d.storey, d.text, options, (about[0], about[1]), tuple(dict.fromkeys(x.at for x in (first or second or [d]) if x.at)), lines, moves,
-                    said.words if said else d.answer, d.settled if d.answer else said is not None and said.does != qs.KEPT)
+                    said.words if said else d.answer, d.settled if d.answer else said is not None and said.does != qs.KEPT,
+                    *nf.asked_at(self.both, self.names, about, options, li.called))
 
 
 def told_from(place: str, options: Sequence[qs.Choice], said: Mapping[str, str]) -> qs.Choice | None:
@@ -215,13 +220,13 @@ def _told(d: Doubt, c: qs.Choice) -> Doubt:
     return told(d, c.words, c.does != qs.KEPT, c.then)
 
 
-def _chosen(both: Sequence[Held], said: Mapping[str, str]) -> dict[str, qs.Choice]:
+def _chosen(both: Sequence[Held], said: Mapping[str, str], m2: Mapping[str, nf.M2]) -> dict[str, qs.Choice]:
     """The choice at each place, out of those offered there: the first reading's, if it doubts the place too. One place, one answer, in both readings."""
     out: dict[str, qs.Choice] = {}
     for h in both:
         for d in h.doubts:
             if d.waits is None and d.place not in out and qs.is_asked(d) and (c := told_from(d.place, qs.choices(d), said)):
-                out[d.place] = c
+                out[d.place] = nf.with_m2(c, m2.get(d.place))
     return out
 
 
@@ -405,22 +410,26 @@ class Gone:
         return told(Doubt(self.kind or ("wall_out" if self.does == qs.NO_WALL else "door_out"), self.key[0], self.text, tuple(dict.fromkeys(about)), place=self.place), self.words, True, qs.THEN[self.does])
 
 
-def _said_of_rooms(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> dict[str, tuple[qs.Choice, str, str, list[RoomSaid]]]:
+def _said_of_rooms(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice],
+                   m2: Mapping[str, nf.M2]) -> dict[str, tuple[qs.Choice, str, str, list[RoomSaid]]]:
     """What the answers say of rooms, by place: the choice, the kind of question, the storey, and the same rooms in each reading, by its own ids."""
     out = {}
     for h, n in zip(both, names, strict=True):
         for d in h.doubts:
-            if d.waits is None and not d.answer and (c := chosen.get(d.place)) and c.does in (qs.ONE_SPACE, qs.SLOPES) and d.place not in out:
+            if d.waits is None and not d.answer and (c := chosen.get(d.place)) and c.does in (qs.ONE_SPACE, qs.SLOPES, qs.NO_FLOOR) and d.place not in out:
                 about, said = {n[i] for i in d.about if i in n and i in h.model.rooms}, []
                 for x, of in zip(both, names, strict=True):
-                    own = (k[1].split("/")[0] for k, i in x.ids.items() if i in x.model.rooms and of.get(i) in about)          # a space that is one now, or parted by another answer: by what was read
-                    said.append(RoomSaid(d.storey, c.does, tuple(dict.fromkeys(p for i in own for p in i.split("+")))))
+                    said.append(RoomSaid(d.storey, c.does, nf.read_as(x, of, about),
+                                         *((nf.by_room(x, of, about, m2[d.place]), d.asks, d.text, c.words, d.place) if c.does == qs.NO_FLOOR else ())))
                 out[d.place] = c, d.asks, d.storey, said
     return out
 
 
 def _room_told(h: Held, names: Mapping[str, Name], place: str, c: qs.Choice, asks: str, x: RoomSaid) -> Doubt | None:
-    """What the rooms say once the reading is held again with that answer in it. None: it could not be worked in."""
+    """What the rooms say once the reading is held again with that answer in it. None: it could not be worked in.
+    Nor of m2: there the doubt itself says it (`no_floor.py`)."""
+    if c.does == qs.NO_FLOOR:
+        return None
     kind, own = "one_space" if c.does == qs.ONE_SPACE else "slope_said", own_ids(h)
     here = h.into.get((x.storey, "+".join(x.rooms)), ()) if c.does == qs.ONE_SPACE else tuple(i for i in h.model.rooms if own[i][0] == x.storey and set(own[i][1].split("+")) & set(x.rooms))
     without = "" if c.does == qs.ONE_SPACE else f"without {' and '.join(li.called(h, h.model.rooms[i]) for i in here)}, whose ceiling slopes or steps: its area is not known"
@@ -467,9 +476,24 @@ def _doors_out(h: Held, of: Sequence[Gone]) -> list[Taken]:
     return out + [Taken(x.storey, x.mark, x.middle) for x in h.model.lone_doors.values() if x.id in ids]
 
 
-def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: Sequence[Seen] = (), said: Mapping[str, str] | None = None) -> Work:
-    """The list, start to end, with these answers: `said` holds a choice for each place, and for each question by number ("ask 3")."""
-    said = dict(said or {})
+def _written_down(both: Sequence[Held], of_rooms: Mapping[str, tuple]) -> dict[str, qs.Choice]:
+    """The answers about rooms that changed nothing in the first reading, whose numbers the list shows, though that asks them: by place, as they are written down."""
+    out = {}
+    for place, (c, *_) in of_rooms.items():
+        if c.does == qs.NO_FLOOR:                             # `no_floor.hold` has told each room
+            continue
+        first, second = ([d for d in h.doubts if d.place == place] for h in both)
+        if not any(d.answer for d in first or second):
+            both[1].doubts = [d for d in both[1].doubts if not (d.place == place and d.answer)]
+            out[place] = replace(c, does=qs.KEPT, did=NO_LINE if c.does == qs.ONE_SPACE else NO_SLOPE, settles=())
+    return out
+
+
+def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: Sequence[Seen] = (), said: Mapping[str, str] | None = None,
+         m2: Mapping[str, nf.M2] | None = None) -> Work:
+    """The list, start to end, with these answers: `said` holds a choice for each place, and for each question by number ("ask 3").
+    `m2`: by place, how many m2 have no floor; of several rooms by room, as `Spot.rooms_m2` names them."""
+    said, m2 = dict(said or {}), dict(m2 or {})
     if any(a.storey == b.storey and a.openings != b.openings for a, b in zip(*pair, strict=False)):
         raise ValueError("two looks at the openings of one storey: only one, given to both readings, can be used (P892)")
     base = tuple(hold(r, asks) for r in pair)                 # with no answers: what names every element and place
@@ -488,11 +512,11 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         asks = ak.answered(asks, own)
         both, names = run()
     gone, taken, of_rooms = ([], []), ([], []), {}
-    chosen, asked = _chosen(both, said), {d.place: d for h in both for d in h.doubts}
+    chosen, asked = _chosen(both, said, m2), {d.place: d for h in both for d in h.doubts}
     reached = [_walls_reached(h, n, {}) for h, n in zip(both, names, strict=True)]
     while True:                                               # a space found again has questions of its own, and they may be answered already
         new = [[x for x in of if x.key not in {y.key for y in had}] for of, had in zip(_taken_out(both, names, chosen), gone, strict=True)]
-        rooms = {k: v for k, v in _said_of_rooms(both, names, chosen).items() if k not in of_rooms}
+        rooms = {k: v for k, v in _said_of_rooms(both, names, chosen, m2).items() if k not in of_rooms}
         if not any(new) and not rooms:
             break
         for h, of, had, out in zip(both, new, gone, taken, strict=True):
@@ -503,17 +527,13 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         asked = {d.place: d for h in both for d in h.doubts} | asked
         reached = [_walls_reached(h, n, had) for h, n, had in zip(both, names, reached, strict=True)]
         said = _carried(both, said, says)
-        chosen = _chosen(both, said) | chosen
+        chosen = _chosen(both, said, m2) | chosen
     for n, (h, of) in enumerate(zip(both, gone, strict=True)):
         h.doubts += dict.fromkeys(x.said(h, names[n]) for x in of)
         for place, (c, asks_, _, x) in of_rooms.items():
             if d := _room_told(h, names[n], place, c, asks_, x[n]):          # a line says it once, though each reading may call the rooms otherwise
                 h.doubts.append(replace(d, found="") if any((y.kind, y.about) == (d.kind, d.about) for y in h.doubts) else d)
-    for place, (c, *_) in of_rooms.items():                   # one that changed nothing in the first reading, whose numbers the list shows, though that asks it: it is written down
-        first, second = ([d for d in h.doubts if d.place == place] for h in both)
-        if not any(d.answer for d in first or second):
-            both[1].doubts = [d for d in both[1].doubts if not (d.place == place and d.answer)]
-            chosen[place] = replace(c, does=qs.KEPT, did=NO_LINE if c.does == qs.ONE_SPACE else NO_SLOPE, settles=())
+    chosen |= _written_down(both, of_rooms)
     if gone[0] or gone[1] or of_rooms:
         both[0].doubts += _needless(both, said, asked)
     _settle(both, names, chosen, said)
@@ -564,6 +584,7 @@ class Answer:
     question: str
     spots: Mapping[str, str]              # each place, and the choice there
     seconds: float | None = None
+    m2: Mapping[str, nf.M2] = field(default_factory=dict)     # by place: how many m2 have no floor, where the choice takes it
 
 
 @dataclass(frozen=True)
@@ -578,11 +599,14 @@ class Step:
 def play(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask], seen: Sequence[Seen], answers: Sequence[Answer]) -> tuple[Work, list[Step]]:
     """The list with no answers, and again after each one, in the order they were given. An answer to nothing that was ever asked stops the run."""
     first = work(pair, asks, seen)
-    said, steps, works = {}, [], [first]
+    said, m2, steps, works = {}, {}, [], [first]
     for n, a in enumerate(answers, 1):
         words = in_words(a, works, n)
-        said = said | dict(a.spots)
-        was, now = works[-1], work(pair, asks, seen, said)
+        at = {s.place: s for w in works for q in w.questions if q.id == a.question for s in q.spots} if a.m2 else {}
+        if why := next((y for p, x in a.m2.items() if (y := nf.refused(at[p], a.spots.get(p, ""), x))), ""):
+            raise ValueError(f"answer {n}: {why}")
+        said, m2 = said | dict(a.spots), {p: x for p, x in m2.items() if p not in a.spots} | dict(a.m2)
+        was, now = works[-1], work(pair, asks, seen, said, m2)
         steps.append(Step(a, now, changed(was.lines, now.lines, _rooms(was, now), clear=True), *words))
         works.append(now)
     return first, steps

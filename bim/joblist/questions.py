@@ -12,6 +12,11 @@ from bim.joblist.doubts import KINDS, US, Doubt
 
 UNKNOWN = "unknown"
 SETTLES, KEPT, DROPS, NAMES, SHORTER, OTHER, LESS, NO_WALL, ONE_SPACE, SLOPES = "settles", "kept", "drops", "names", "shorter", "other", "less", "no wall", "one space", "slopes"
+NO_FLOOR = "no floor"                     # "some of it", with how many m2 (W1.498): no choice has it by itself
+# how a person is asked for them, by what we took off that floor already: nothing, some, or all of it as one hole
+HOW_MUCH = "How many m2 of this room have no floor? Leave it out if you do not know."
+HOW_MUCH_MORE = "How many m2 have no floor beside the {:.2f} m2 already taken off? Do not count those again. Leave it out if you do not know."
+HOW_MUCH_IN_ALL = "We took all {:.2f} m2 of this floor off. How many m2 have no floor in truth? Leave it out if you do not know."
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
     KEPT: "We write it down. We cannot work it into the numbers yet, so a number it is about stays in doubt. You are not asked again.",
@@ -23,6 +28,7 @@ THEN = {                                  # what the code does with an answer, a
     NO_WALL: "The wall comes out of every number, and the rooms beside it are found again without it.",
     ONE_SPACE: "They become one line, with the m2 of both once.",
     SLOPES: "The ceiling is not counted flat any more. How steep it is nobody has read, so it gets no area, and the draft says so.",
+    NO_FLOOR: "It comes off the floor. Where it lies nobody said, so the skirting, the walls and the ceilings there stay in doubt.",
 }
 
 
@@ -38,6 +44,7 @@ class Choice:
     less: tuple[str, ...] = ()            # LESS: the walls that come off
     settles: tuple[str, ...] = ()         # other kinds of question that this answers too, for the same rooms
     did: str = ""                         # what the draft says we did with it, where that is not `THEN`'s words
+    takes_m2: bool = False                # a person may add how many m2 have no floor (`HOW_MUCH`)
 
     @property
     def then(self) -> str:
@@ -62,20 +69,25 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "side": ("Our code drew this side of the room. Does the room end there?", (C("yes", "Yes, about there", SETTLES), C("no", "No, it ends somewhere else"))),
     "joined": ("No wall is drawn between these spaces. Did we part them in the right place?", (
         C("yes", "Yes, about there", SETTLES), C("one", "They are one space: add them together", ONE_SPACE, settles=("no_name",)), C("no", "No, the line is somewhere else"))),
-    "stair_beside": ("Does the stair take up some of the marked floor?", (C("none", "No, the stair is outside it", SETTLES), C("some", "Yes, some of it is stair"))),
-    "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here"))),
+    "stair_beside": ("Does the stair take up some of the marked floor?", (
+        C("none", "No, the stair is outside it", SETTLES), C("some", "Yes, some of it is stair", takes_m2=True))),
+    "stair_in": ("Is there a stair in this space?", (C("none", "No stair here", SETTLES), C("some", "Yes, the stair is in here", takes_m2=True))),
     "stair_off": ("We took what is stair off this floor. Is that every stair here, all of it and no more?", (C("yes", "Yes, about as marked", SETTLES), C("no", "No, or not all of it"))),
-    "stair_more": ("We took some stair off this floor, and found what may be more. Is there more than we took off?", (C("none", "No, what is off is right, and all", SETTLES), C("some", "Yes, there is more"))),
+    "stair_more": ("We took some stair off this floor, and found what may be more. Is there more than we took off?", (
+        C("none", "No, what is off is right, and all", SETTLES), C("some", "Yes, there is more", takes_m2=True))),
     "no_stair": ("We found no stair on this storey. Is it in one of the rooms?", (C("none", "No, no stair is in them", SETTLES), C("some", "Yes, one of them holds it"))),
-    "lift_in": ("A lift is printed here. Is there a hole in the floor for it?", (C("on", "No, the floor runs on here", SETTLES), C("stops", "Yes, there is a hole for the lift"))),
-    "void_in": ("A void is printed here. Is some of this floor open?", (C("nothing", "No, the floor runs on here", SETTLES), C("some", "Yes, some of it is open"))),
+    "lift_in": ("A lift is printed here. Is there a hole in the floor for it?", (
+        C("on", "No, the floor runs on here", SETTLES), C("stops", "Yes, there is a hole for the lift", takes_m2=True))),
+    "void_in": ("A void is printed here. Is some of this floor open?", (
+        C("nothing", "No, the floor runs on here", SETTLES), C("some", "Yes, some of it is open", takes_m2=True))),
     "walked": ("Our reading took this space for a stair, a void or a lift, and we count it as a room. Is there floor all over it?", (
-        C("yes", "Yes, but for the stair you took off, if any", SETTLES), C("some", "No, some or all of it has no floor"))),
+        C("yes", "Yes, but for the stair you took off, if any", SETTLES), C("some", "No, some or all of it has no floor", takes_m2=True))),
     "hole_lost": ("A stair, lift or void is printed where we hold no room. Does floor or ceiling come off for it?", (C("nothing", "No, nothing", SETTLES), C("some", "Yes, some of it"))),
     "floor_hole": ("There is a hole in the floor here that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
     "ceiling_hole": ("There is a hole above this ceiling that we could not place. Is it real?", (C("no", "No, there is no hole", SETTLES), C("yes", "Yes, take it off"))),
     "open_above": ("Is the ceiling here open to the floor above?", (C("no", "No, all of it is ceiling", SETTLES), C("yes", "Yes, some of it is open"))),
-    "all_hole": ("Is the floor of this space all open, with nothing to walk on?", (C("yes", "Yes, no floor here", SETTLES), C("no", "No, there is some floor"))),
+    "all_hole": ("Is the floor of this space all open, with nothing to walk on?", (
+        C("yes", "Yes, no floor here", SETTLES), C("no", "No, there is some floor", takes_m2=True))),
     "all_open": ("Is there any ceiling to do here, such as under a stair?", (C("no", "No ceiling here", SETTLES), C("yes", "Yes, there is some"))),
     "ceiling": ("Is the ceiling flat here?", (C("flat", "Yes, flat", SETTLES), C("slopes", "No, it slopes or steps", SLOPES))),
     "drop": ("A ceiling height is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket?", (C("yes", "Yes, the rest is flat", SETTLES), C("no", "No, the ceiling slopes or steps", SLOPES))),
@@ -211,4 +223,5 @@ def pick(options: Sequence[Choice], key: str) -> Choice:
     raise ValueError(f"{key!r} is no answer: one of {[c.key for c in options]} or {UNKNOWN!r}")
 
 
-__all__ = ["ASKED", "DROPS", "KEPT", "LESS", "NAMES", "NO_WALL", "ONE_SPACE", "OTHER", "SETTLES", "SHORTER", "SLOPES", "THEN", "TOUCHES", "UNKNOWN", "Choice", "asked_before", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]
+__all__ = ["ASKED", "DROPS", "HOW_MUCH", "HOW_MUCH_IN_ALL", "HOW_MUCH_MORE", "KEPT", "LESS", "NAMES", "NO_FLOOR",
+           "NO_WALL", "ONE_SPACE", "OTHER", "SETTLES", "SHORTER", "SLOPES", "THEN", "TOUCHES", "UNKNOWN", "Choice", "asked_before", "bare", "choices", "fits_two", "is_asked", "pick", "place", "reached", "touches"]

@@ -46,6 +46,13 @@ KINDS = {
     "said_ceiling": K("A person gave floor in a space that we had left out, and did not say whether it has a ceiling. None is counted there.", adds=(CEILING,), who=US),
     "said_part": K("A person gave a part of the space above as floor, and not which part. All of that space is still off this ceiling, so there may be more ceiling here.", adds=(CEILING,), who=US),
     "said_open": K("A person gave a part of a space as floor with a ceiling, and not which part. Some of that space is open to the floor above, so its ceiling may be smaller.", changes=(CEILING,), who=US),
+    # a room that a person said has no floor in a part of it (W1.498, `no_floor.py`)
+    # the floor's half of the question: asked as `of` says, never by itself
+    "no_floor": K("You said how much of this room has no floor.", changes=(FLOOR,), who=US),
+    "round_it": K("You said how much of this room has no floor, and not where it lies. So its skirting, its walls and its ceiling may be other than this.",
+                  changes=(CEILING, PERIMETER, ROOM_WALLS), who=US),
+    "under_it": K("You said that some of the floor above has no floor, and not where it lies. So a part of this ceiling may be open to it.",
+                  changes=(CEILING,), who=US),
     "open_plan": K("One open space has more than one name. Is it one floor finish throughout, or where does it change?", named_on=ROOM, who=ESTIMATOR),
     "no_name": K("What is this room? No name was read for it.{}", named_on=ROOM),
     "words": K("The sheet also prints {} here, and we did not use it. Is it a room's name?", named_on=(FLOOR,)),

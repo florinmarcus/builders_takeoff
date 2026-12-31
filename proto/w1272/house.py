@@ -178,7 +178,7 @@ def given(path: Path | None, house: dict | None = None) -> tuple[list[an.Answer]
     for x in (x for x in rows if x["question"] in old):
         print(f"not needed any more: the answer to {x['question']!r}, about a 'do not scale' note")
     rows = [x for x in rows if x["question"] not in old]
-    return [an.Answer(x["question"], x["spots"], x.get("seconds")) for x in rows], {x["question"]: x.get("date") for x in rows}
+    return [an.Answer(x["question"], x["spots"], x.get("seconds"), x.get("m2", {})) for x in rows], {x["question"]: x.get("date") for x in rows}
 
 
 def said(x: li.Line | None) -> str:
