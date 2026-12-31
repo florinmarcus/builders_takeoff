@@ -116,10 +116,12 @@ def test_more_of_them_are_one_line_and_never_one_sum_and_the_proven_ones_stand_a
     sure, = spaces(missing())
     one, = spaces(beside())
     stairs = nc.Space(G, "R2", "Stairs, 12.00 m2", 12.0, "")
-    of = [one, sure, stairs, replace(one, called="about 5.0 m2 between walls, in no room", m2=5.0)]
+    of = [one, sure, stairs, replace(one, called=UNSURE.replace("17.4", "5.0"), m2=5.0)]
     both = "about 17.4 m2 and about 5.0 m2 between walls, in no room (we cannot tell if they are rooms or outside)"
     assert nc.named(of) == [both, CALLED, "Stairs, 12.00 m2"]
     assert nc.added_up(of) == f"1 space, 12.00 m2, and {CALLED}, and {both}"
+    den = replace(one, called=f"{UNSURE}, which may hold Den, 9.00 m2 as read")
+    assert nc.named([den, *of]) == [den.called, both, CALLED, "Stairs, 12.00 m2"]            # what may be counted twice is said with its own space
 
 
 def test_each_has_a_mark_with_its_place_and_its_size_for_the_picture_and_nothing_else_has():

@@ -125,10 +125,10 @@ def scraps(of: Sequence[Space]) -> str:
 
 
 def named(of: Sequence[Space]) -> list[str]:
-    """Each with its size; those of which we cannot tell whether they are inside as one, in the place of the first; and the scraps last."""
-    unsure, small = [s for s in of if not s.is_inside], scraps(of)
-    all_ = unsure[0].called if len(unsure) == 1 else _rough([s.m2 for s in unsure], False)
-    out = [s.called if s.is_inside else all_ for s in of if not s.is_scrap and (s.is_inside or s is unsure[0])]
+    """Each with its size; those of which we cannot tell whether they are inside as one, in the place of the first, but for one that may hold a refused room;
+    and the scraps last."""
+    unsure, small = [s for s in of if not s.is_inside and s.called == _rough([s.m2], False)], scraps(of)
+    out = [s.called if s not in unsure else _rough([x.m2 for x in unsure], False) for s in of if not s.is_scrap and s not in unsure[1:]]
     return [*out, *([f"and {small}" if out else small] if small else [])]
 
 
