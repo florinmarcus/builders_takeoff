@@ -89,6 +89,7 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "inside_wall_lost": ("We found something here that may be an inside wall, and could not use it. Is there a wall we do not list?", LOST),
     "outside_wall_lost": ("We found something that may be an outside wall, and could not use it. Is there a wall we do not list?", LOST),
     "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
+    "size_walls": ("Are the walls beside this room each in their place, and none missing?", (C("yes", "Yes, they look right", SETTLES), C("no", "No, something is wrong"))),
     "door": ("Is this door right?", DOOR),
     "schedule": ("The door schedule leaves these sizes in doubt. Are they right as printed?", (C("yes", "Yes, as printed", SETTLES), C("no", "No, they will change"))),
     "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),

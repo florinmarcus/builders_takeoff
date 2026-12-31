@@ -136,6 +136,22 @@ Florin corrects it.
 
 ## What an answer does
 
+<a id="a-room-not-its-walls"></a>
+
+**A yes about a room settles the room, not the walls beside it** (W1.474). A question of the reading on a room's size reaches the walls too: the size may be off because a wall is. So far a yes made their metres "By your answer", though nobody was asked about a wall.
+
+```mermaid
+flowchart LR
+    q["a question of the reading:<br/>a room, or its size"] --> yes["'Yes, it looks right'"]
+    yes --> r["the room's lines:<br/>by your answer"]
+    yes --> w["the walls it reached:<br/>still in doubt, in words<br/>of their own"]
+    w --> page["the page of questions:<br/>asked by itself"]
+    w --> run["the single run: a mark,<br/>none of the ten"]
+```
+
+- **Which questions** (`doubts.of_rooms_alone`): one that sets a room's size beside the printed one, whatever walls it lists; and one that names rooms or m2 and no wall. One that names a wall is about that wall, and a yes settles it.
+- **What is left** is a doubt of its own (`size_walls`, made by `answers._walls_left_open`), on the same wall lines as before. Two wordings of one room leave one. With no yes there is none, and nothing changes.
+
 **An answer settles only what its question said.** Two doubts at one place in other words are two places: the first keeps the name, the next has its words
 added, and is asked by itself. Doors that differ between the readings are named last, so they never take the place of a doubt asked there before. Sizes, ids held and
 counts in the words do not make them other words: they move with the answers. The page says so where a door's size is held as a guess. Known limits: P326.

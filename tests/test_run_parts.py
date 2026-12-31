@@ -394,7 +394,7 @@ def test_one_size_in_two_wordings_is_one_question_and_one_answer_settles_both():
         assert more == {next(iter(both - set(x.places))): key}
         after = listing.works([Storey(F, Reading(F, wrong_size(), tagged(1, 1.5), 50, "P-1"))], said | more)
         floor = next(y for y in after[0].lines if y.item == li.FLOOR and y.what == "Landing")
-        told = {d.answer for d in floor.doubts if d.kind == "reader"}
+        told = {d.answer for d in floor.doubts if d.asks == "reader"}
         assert len(told) == 1 and not [z for z in money.doubts(after, items) if z.question == "reader"]                                         # never a yes and a no
 
 
@@ -415,7 +415,7 @@ def test_the_run_puts_one_answer_on_both_wordings(tmp_path):
     assert [q["question"] for q in asked].count("reader") == 1
     floor, = get(got.draft, F, li.FLOOR, "Landing")
     assert len([n for n in got.notes if n.startswith("Your answer on ") and "the sheet gives 25 m2" in n and "asked once" in n]) == 1
-    assert all(d.settled for d in floor.doubts if d.kind == "reader") and floor.how.count("you said: yes, it looks right") >= 1
+    assert all(d.settled for d in floor.doubts if d.asks == "reader") and floor.how.count("you said: yes, it looks right") >= 1
 
 
 def test_the_two_sizes_are_read_out_of_the_very_words_of_the_code_that_writes_them():

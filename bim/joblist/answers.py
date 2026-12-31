@@ -26,7 +26,15 @@ from bim.joblist.compare import (
     pair_rooms,
     same_shape,
 )
-from bim.joblist.doubts import AREAS, KINDS, US, Doubt, text, told
+from bim.joblist.doubts import (
+    AREAS,
+    KINDS,
+    US,
+    Doubt,
+    of_rooms_alone,
+    text,
+    told,
+)
 from bim.joblist.held import Held, Reading, Taken, hold
 
 ASK = "ask "                              # the questions a person wrote for this one job go by their number
@@ -282,7 +290,7 @@ def _placed(h: Held, names: Mapping[str, Name], before: Mapping[tuple, str], say
             h.doubts[n] = replace(d, place=place)
 
 
-def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice]) -> None:
+def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: Mapping[str, qs.Choice], said: Mapping[str, str] | None = None) -> None:
     """The answers onto the doubts of both readings, and what they change: in both, whichever of them had the doubt."""
     bare, more = set(), []
     for h, n in zip(both, names, strict=True):
@@ -296,7 +304,24 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
     for h, n in zip(both, names, strict=True):
         h.bare |= {i for i in h.model.rooms if n.get(i) in bare}
         out = [d if d.waits else _put(d, chosen, {})[0] for d in h.doubts]
-        h.doubts = [next((told(d, c.words, True) for c, rooms in more if d.asks in c.settles and rooms & {n.get(i) for i in d.about} and not d.answer), d) for d in out]
+        out = [next((told(d, c.words, True) for c, rooms in more if d.asks in c.settles and rooms & {n.get(i) for i in d.about} and not d.answer), d) for d in out]
+        h.doubts = _walls_left_open(h, n, out, said or {})
+
+
+def _walls_left_open(h: Held, names: Mapping[str, Name], doubts: Sequence[Doubt], said: Mapping[str, str]) -> list[Doubt]:
+    """A yes about a room settles the room. The walls the question reached stay in doubt, in words of their own: nobody was asked about them (W1.474)."""
+    out, left = [], {}
+    for d in doubts:
+        if not (d.settled and of_rooms_alone(d, h.model.walls)):
+            out.append(d)
+            continue
+        out.append(replace(d, kind="room_right", of=d.asks))
+        rooms = sorted({names[i][1] for i in d.about if i in names and i in h.model.rooms})
+        left.setdefault((d.storey, f"size_walls|{d.storey}|{','.join(rooms)}"), {}).update(dict.fromkeys(d.about))
+    for (st, place), about in left.items():                   # two wordings of one room: one doubt on its walls
+        h.question(text("size_walls"), st, *about)
+        out.append(_put(Doubt("size_walls", st, text("size_walls"), tuple(about), place=place), {}, said)[0])
+    return out
 
 
 @dataclass(frozen=True)
@@ -370,7 +395,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         for h, n, of in zip(both, names, gone, strict=True):
             h.doubts += dict.fromkeys(x.said(h, n) for x in of)
         chosen = _chosen(both, said) | chosen                 # a space found again has questions of its own, and they may be answered already
-    _settle(both, names, chosen)
+    _settle(both, names, chosen, said)
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)

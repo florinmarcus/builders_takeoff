@@ -3,6 +3,7 @@ from the doubts that reach it and from nothing else; no code reads a question's 
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
@@ -93,6 +94,9 @@ KINDS = {
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
     "reader": K(changes=(*ROOM, *ANY_WALL, DOORWAY)),                     # a question of the reading we have no words of our own for: it may change all it is about
+    # what is left of a question of the reading that named a room and no wall, once a yes settled it (W1.474)
+    "room_right": K(changes=ROOM, who=US),                               # the room's half: asked as `of` says, never by itself
+    "size_walls": K("You were asked about a room here, and not about the walls beside it. Is each of them in its place, and none missing?", (*ANY_WALL, DOORWAY)),
     # the doors
     "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE)),
     "schedule": K("Please check these doors' sizes: {}.", (*A_DOOR, *BESIDE), who=ESTIMATOR),       # one cause on many doors
@@ -147,7 +151,7 @@ class Doubt:
     about: tuple[str, ...] = ()           # the elements held it is about; the storey's own name: all of the storey; none: we do not know which
     waits: int | None = None              # the number of the question to the estimator that would settle it
     found: str = ""                       # what the line says of it, beside how it was worked out
-    of: str = ""                          # "second": the kind the second reading has it as
+    of: str = ""                          # the kind whose question it is, where that is another: "second", as the second reading has it; "room_right"
     place: str = ""                       # the one place it is about, under the same name in every run and in both readings
     answer: str = ""                      # what was said of it, in words
     at: tuple[float, float] | None = None            # where it is, when it is about no element held
@@ -178,6 +182,11 @@ def sizes(said: str) -> tuple[tuple[float, float], ...]:
     return next((tuple((round(float(m["space"]), 2), round(float(m["print"]), 2)) for m in got) for x in SIZES if (got := list(x.finditer(said)))), ())
 
 
+def of_rooms_alone(d: Doubt, walls: Collection[str]) -> bool:
+    """Whether a question of the reading names a room or its size, and no wall: a yes to it is then no word on a wall (W1.474). `walls`: those held."""
+    return d.kind == "reader" and (bool(sizes(d.text)) or not set(d.about) & set(walls) and (bool(d.about) or " m2" in d.text))
+
+
 def text(kind: str, *words: object) -> str:
     return KINDS[kind].text.format(*(words or ("",)))
 
@@ -188,4 +197,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "sizes", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "of_rooms_alone", "sizes", "text", "told"]

@@ -52,6 +52,7 @@ reading's words into kinds. Words we do not know may change every area and lengt
 | a height on one side of a wall only (W1.364) | a hall with no height: the wall is taken to the ceiling on its other side | both areas of the walls of that group between those rooms |
 | a height nobody gave, a ceiling known to slope | | the total of the room walls: more may be there |
 | a space taken for a stair, a lift, a void or a shaft (W1.461) | [a space left out](#spaces-left-out), by a printed word or by the AI's label alone | the floor, ceiling and room wall totals: more may be there |
+| the walls beside a room said to be right (W1.474) | [nobody was asked about them](questions.md#a-room-not-its-walls) | the lengths and areas of the walls the question reached, and the floor in the doorways |
 | a room the reading took for a stair, a void or a lift (W1.462) | [a landing with its name in it](#walked-into), counted as a room | that room's floor, ceiling, skirting and walls |
 | the skirting and walls of [floor that a person gave](#floor-that-a-person-gave) (W1.470) | nobody measured them | the skirting and room wall totals: more is there |
 | such floor, and not said whether it has a ceiling (W1.470) | none is counted | the ceiling total |
