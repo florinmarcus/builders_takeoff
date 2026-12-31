@@ -184,7 +184,8 @@ def _old(offered: Offer, looks: Sequence[Look]) -> tuple[tuple[Page, ...], ...]:
 
 def no_answer(offered: Offer) -> Found:
     """The AI gave nothing we can use: nobody judged a drawing whose words speak of what is there now, so each may show it."""
-    return Found(None, maybe_old=tuple(dict.fromkeys(p for x in offered.lines if x.is_drawn and speaks(x.words, "old") for p, _ in x.at)), why="The AI gave no answer that we can use, so nothing is offered.",
+    maybe = tuple(dict.fromkeys(p for x in offered.lines if x.is_drawn and speaks(x.words, "old") for p, _ in x.at))
+    return Found(None, maybe_old=maybe, no_new_floor=tuple(p for p in maybe if p not in offered.new_floor), why="The AI gave no answer that we can use, so nothing is offered.",
                  unread=offered.unread, blank=offered.blank, priced=offered.priced)
 
 

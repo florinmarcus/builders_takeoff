@@ -728,6 +728,9 @@ def test_a_drawn_job_whose_ai_gives_no_answer_is_asked_with_nothing_offered(tmp_
     got = first(job)
     assert got["found"]["maybe_old"] == [{"file": "old.pdf", "page": 1}] and "may show the old house: old.pdf, page 1" in got["text"]
     assert got["found"]["kind"] is None and got["says"] == ["put right"] and "gave no answer that we can use" in got["text"]
+    job.what_job(says="put right", kind="in place of old")
+    job.answer(job.run / "gate1", floors=[{"name": "Ground floor", "file": "old.pdf", "page": 1, "box_mm": [50, 45, 270, 235], "number": "P-001", "schedules": []}], not_yours=[])
+    assert "old.pdf, page 1 may show the old house, and we find no title of a new floor plan on it" in job.go()
 
 
 def test_a_drawn_job_with_no_paper_is_asked_and_costs_no_call(tmp_path):
