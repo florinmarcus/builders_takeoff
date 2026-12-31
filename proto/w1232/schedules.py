@@ -56,7 +56,7 @@ def pages_of(file: str, only: set[int] | None = None) -> list[Page]:
 
 
 def _good(file: str) -> list[Page]:
-    """A file's pages; one that prints prices, or is of a quotation, is emptied, so that no size comes from it."""
+    """A file's pages; one that prints prices is emptied, so that no size comes from it."""
     pages = pages_of(file)
     out = left_out(pages)
     return [empty(p) if (p.file, p.number) in out else p for p in pages]
@@ -122,7 +122,7 @@ def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
     seen = {(_whole(p.file), p.number) for _, p in out}
     for f in dict.fromkeys(p.file for _, p in out):
         if gone := [str(p.number) for _, p in out if p.file == f and not p.words]:
-            print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or prices, or lies in a quotation")
+            print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or a price")
     for kind in ("sheets", "doubted"):
         listed: dict[str, dict[int, dict]] = {}
         for x in _found(more).get(kind, []):
@@ -183,10 +183,33 @@ def main(out: Path, floors: list[Path], files: list[str]) -> None:
     shut = list(dict.fromkeys(Path(f).name for f in files if closed(f)))                  # once, also when its folder is given twice
     gone = list(dict.fromkeys(x for d in dict.fromkeys(Path(f).parent for f in files) for x in never(d) if x.casefold() not in {p.name.casefold() for p in d.iterdir()}))
     said = [*got.said(), *([f"could not be read (damaged, not there, or behind a password): {'; '.join(broken)}"] if broken else []), *([f"{NEVER} names what is not there: {'; '.join(gone)}. Is the name right?"] if gone else []), *([f"not opened, as {NEVER} says: {'; '.join(shut)}"] if shut else []), *(f"the plan of {json.loads(Path(c).read_text(encoding='utf-8'))['storey']} prints no tag: a schedule of its openings cannot be told" for c, t in tags.items() if not t)]
-    out.write_text(json.dumps({
-        "sheets": [{"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.sheets],
-        "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.doubted],
-        "doors": got.doors, "not_ours": got.not_ours, "priced": got.priced, "left_out": [vars(x) for x in got.left_out], "headless": got.headless, "numbered": got.numbered, "bare_no": got.bare_no, "something_else": got.something_else, "looked": got.looked, "no_words": got.no_words, "said": said, "not_read": broken, "never_opened": shut, "never_open_not_there": gone, "seconds": round(time.time() - start, 1)}, indent=1), encoding="utf-8")
+    out.write_text(
+        json.dumps(
+            {
+                "sheets": [
+                    {"file": s.file, "page": s.page, "title": s.title, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.sheets
+                ],
+                "doubted": [{"file": s.file, "page": s.page, "tags": [r.mark for r in s.rows.values()], "copies": s.copies} for s in got.doubted],
+                "doors": got.doors,
+                "not_ours": got.not_ours,
+                "priced": got.priced,
+                "left_out": [vars(x) for x in got.left_out],
+                "headless": got.headless,
+                "numbered": got.numbered,
+                "bare_no": got.bare_no,
+                "something_else": got.something_else,
+                "looked": got.looked,
+                "no_words": got.no_words,
+                "said": said,
+                "not_read": broken,
+                "never_opened": shut,
+                "never_open_not_there": gone,
+                "seconds": round(time.time() - start, 1),
+            },
+            indent=1,
+        ),
+        encoding="utf-8",
+    )
     print("\n".join(said))
 
 

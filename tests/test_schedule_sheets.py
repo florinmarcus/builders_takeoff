@@ -153,276 +153,40 @@ def test_the_same_sizes_with_another_word_of_status_are_two_sheets():
     assert len(find([page(ONE), page([[*HEAD, "Notes"], [*ONE[1], "Existing"], [*ONE[2], ""]], "b.pdf")], {"Q01"}).sheets) == 2
 
 
-# ---- prices -------------------------------------------------------------------------------------------------------
+# ---- a pound sign shuts its own page (ADR 0232) ----------------------------------------------------------------------
 
 def test_a_page_that_prints_a_price_is_named_and_left_out_and_the_amount_is_not_said():
-    got = find([page(ONE, says="Total £ 123.45")], {"Q01"})
-    assert not got.sheets and got.priced == ("a.pdf, page 1",) and "1 page left out" in " ".join(got.said()) and "123" not in " ".join(got.said())
+    got = find([page(ONE, says="Total \u00a3 123.45")], {"Q01"})
+    assert not got.sheets and got.priced == ("a.pdf, page 1",) and got.left_out[0].tags == ("Q-01",)
+    assert "1 page left out" in " ".join(got.said()) and "123" not in " ".join(got.said())
 
 
-def test_a_quotation_with_no_pound_beside_an_amount_gives_no_size():
-    got = find([page(says="Quotation"), page([[*HEAD, "Price"], [*ONE[1], "450.00"]], number=2), page(ONE, "b.pdf")], {"Q01"})
-    assert names(got) == ["b.pdf, page 1"] and got.priced == ("a.pdf, page 1", "a.pdf, page 2")
-
-
-@pytest.mark.parametrize("head", ["Price (£)", "Total GBP"])
+@pytest.mark.parametrize("head", ["Price (\u00a3)", "Total GBP"])
 def test_a_pound_in_a_heading_is_a_price(head):
     assert not find([page([[*HEAD, head], [*ONE[1], "450.00"]])], {"Q01"}).sheets
 
 
-def test_no_page_of_a_quotation_gives_a_size():
-    got = find([page(says="Quotation\nTotal £123.45"), page(ONE, number=2), page(ONE, "b.pdf")], {"Q01"})
-    assert names(got) == ["b.pdf, page 1"] and got.priced == ("a.pdf, page 1", "a.pdf, page 2")
-
-
-def test_a_price_elsewhere_in_a_joined_set_does_not_lose_its_schedule():
-    assert names(find([page(says="Insurance £5,000,000"), page(ONE, number=2)], {"Q01"})) == ["a.pdf, page 2"]
-
-
-@pytest.mark.parametrize("says", ["Ironmongery: see the quote by the maker", "Refer to the supplier's quotation", "Hinges as quote from the maker", "To quote for all works on this sheet"])
-def test_a_note_that_names_a_quote_does_not_make_the_file_one(says):
-    got = find([page(says=says + "\nLever £12.50"), page(ONE, number=2)], {"Q01"})
+@pytest.mark.parametrize("says", ["Insurance \u00a35,000,000", "Quotation\nTotal \u00a3123.45", "Refer to the supplier's quotation\nLever \u00a312.50"])
+def test_a_price_shuts_its_own_page_and_never_its_file(says):
+    got = find([page(says=says), page(ONE, number=2)], {"Q01"})
     assert names(got) == ["a.pdf, page 2"] and got.priced == ("a.pdf, page 1",)
 
 
-@pytest.mark.parametrize("says", ["Quotation", "Quote No. 1234", "Sales quotation 77", "Quotation for new windows and doors", "Our quote for windows", "QUOTATION REF: A1"])
-def test_a_heading_makes_the_file_a_quotation(says):
-    assert not find([page(says=says + "\nTotal £12.50"), page(ONE, number=2)], {"Q01"}).sheets
+@pytest.mark.parametrize("says", ["Quotation", "Quote No. 1234", "Acme quote 12", "Price on request", "Cost plan by others"])
+def test_a_word_of_offers_or_prices_shuts_nothing(says):
+    assert names(find([page(ONE, says=says)], {"Q01"})) == ["a.pdf, page 1"]
 
 
-def test_a_quotation_may_print_its_heading_and_its_total_on_two_pages():
-    got = find([page(says="Quotation"), page(ONE, number=2), page(number=3, says="Total £900.00")], {"Q01"})
-    assert not got.sheets and len(got.priced) == 3
+def test_a_schedule_that_refers_to_a_quote_in_a_narrow_cell_is_found():
+    words, rules = table([[*HEAD, "Glass U-value", "Notes"], [*ONE[1], "1.40", ""], [*ONE[2], "1.20", ""]])
+    note = [("Refer", (92, 6.5, 97, 8)), ("to", (98, 6.5, 100, 8)), ("Acme", (92, 9, 97, 10.5)), ("Quote", (98, 9, 103, 10.5))]
+    assert names(find([Page("a.pdf", 1, (*words, *note), tuple(rules))], {"Q01"})) == ["a.pdf, page 1"]
 
 
-def lines(*of, file="a.pdf", number=1, rows=None):
-    """A page of lines, each (text, x, y, height), and a table."""
-    words, rules = table(rows) if rows else ([], [])
-    for text, x, y, high in of:
-        for w in text.split():
-            words.append((w, (x, y, x + 0.6 * high * len(w), y + high)))
-            x += 0.6 * high * (len(w) + 1)
-    return Page(file, number, tuple(words), tuple(rules))
-
-
-@pytest.mark.parametrize("number", [1, 2])
-def test_a_schedule_that_refers_to_a_quote_in_a_narrow_cell_is_found(number):
-    rows = [[*HEAD, "Glass U-value", "Notes"], [*ONE[1], "1.40", ""], [*ONE[2], "1.20", ""]]
-    p = lines(("Refer to", 92, 6.5, 1.5), ("Acme Quote", 92, 9, 1.5), ("Drawing title", 0, 100, 3), rows=rows, number=number)
-    got = find([*([page(ONE, says="Elevations")] if number == 2 else []), p], {"Q01"})
-    assert ("a.pdf", number) in [x for s in got.sheets for x in s.places] and not got.left_out
-
-
-@pytest.mark.parametrize("says", [("QUOTE", 50, 60, 3), ("QUOTE", 50, 21, 3), ("Acme quote 12", 10, 90, 3)])
-def test_a_label_quote_on_a_drawing_shuts_nothing(says):
-    many = [(f"+{n}.45 level", 10, 20 + 10 * n, 3) for n in range(8)]
-    got = find([lines(("Elevations", 0, 15, 3), says, *many), page(ONE, number=2)], {"Q01"})
-    assert names(got) == ["a.pdf, page 2"] and not got.left_out
-
-
-@pytest.mark.parametrize("offer", [
-    [("Quotation 77", 0, 10, 6), ("Total", 0, 80, 3), ("450.00", 60, 80, 3)], [("Our quote", 0, 30, 3), ("Unit price", 60, 40, 3), ("1,450.00", 60, 50, 3)],
-    [("Our quote", 0, 30, 3), ("Total ex VAT", 0, 80, 3), ("1,250", 90, 80, 3)], [("Total \u00a3450", 0, 80, 3)],
-    [("Our quote", 0, 30, 3), ("Total 450", 0, 80, 3)], [("Our quote", 0, 30, 3), ("Price", 60, 40, 3), ("450", 60, 50, 3)], [("Our quote", 0, 30, 3), ("Rate", 60, 40, 3), ("450.00", 60, 50, 3)]])
-def test_a_quotation_inside_a_joined_set_is_left_out_alone(offer):
-    got = find([page(says="Elevations"), lines(*offer, number=2, rows=None), page(ONE, number=3)], {"Q01"})
-    assert names(got) == ["a.pdf, page 3"] and got.priced == ("a.pdf, page 2",)
-
-
-@pytest.mark.parametrize(("head", "shut"), [("Total", True), ("Total (ex VAT)", True), ("Price", True), ("Total area", True), ("Sheet", False)])
-def test_a_column_of_money_in_a_quotation_is_told_by_its_heading_whatever_side_its_amounts_stand_on(head, shut):
-    words, rules = table([[*HEAD, head], *ONE[1:]])
-    words += [("450.00", (82, 8, 89, 10)), ("1,450", (82, 14, 89, 16)), ("Our", (0, 40, 4, 43)), ("quote", (5, 40, 12, 43)), ("Elevations", (0, -20, 30, -17))]
-    p = Page("a.pdf", 2, tuple(words), tuple(rules))
-    assert bool(find([page(says="Elevations"), p], {"Q01"}).left_out) is shut
-
-
-def an_offer(head, value, line, number=2):
-    return replace(under([["Ref", "Size", head], ["Q-01", "1110 x 2130", value], ["", line, ""]], "Quotation 77"), number=number)
-
-
-@pytest.mark.parametrize("head", ["Supply", "Value", "Sum"])
-@pytest.mark.parametrize(("value", "line"), [("450.00", "Carriage 45.00"), ("450", "Carriage"), ("1,450", "Carriage"), ("", "Carriage 45.00"), ("450.00ea", "")])
-def test_a_quotation_is_left_out_whatever_word_its_amounts_stand_by(head, value, line):
-    """The fresh reader, 31 Dec 2026: the doubt quoted "Carriage 45.00" from a page nobody opened."""
-    after = page([["Ref", "Size", head], ["Q-05", "900 x 900", "450"], ["", "Delivery 150.00", ""]], number=3)
-    got = find([page(says="Elevations"), an_offer(head, value, line), after, page(ONE, number=4)], {"Q01", "Q05"})
-    assert [x.page for x in got.left_out] == [2, 3] and [s.page for s in got.sheets] == [4]
-    inside = find([page([["Quotation 77", "", ""], ["Ref", "Size", head], ["Q-01", "1110 x 2130", value], ["", line, ""]])], {"Q01"})
-    assert [x.page for x in inside.left_out] == [1] and not inside.sheets
-
-
-@pytest.mark.parametrize("head", ["Supply & glazing", "Per item", "Frame and glass", "Description", "Qty", "Notes"])
-def test_an_amount_with_pence_under_any_heading_but_a_measure_s_shuts_a_quotation(head):
-    got = find([page(says="Elevations"), an_offer(head, "450.00", ""), page(ONE, number=3)], {"Q01"})
-    assert [x.page for x in got.left_out] == [2] and [s.page for s in got.sheets] == [3]
-
-
-@pytest.mark.parametrize(("head", "value"), [("U-value", "1.40"), ("Qty", "2"), ("Fire rating", "30"), ("Thickness", "44"), ("Room", "Bed 1"), ("Notes", "Refer to X quote"), ("Sill height", "900"), ("Area m2", "12"), ("RAL colour", "7016"), ("Hinges and handles", "12"), ("Glass U-value", "1.20")])
-def test_a_schedule_right_after_a_quotation_is_still_looked_at(head, value):
-    clean = page([[*HEAD, head], [*ONE[1], value]], number=3)
-    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), clean], {"Q01"})
-    assert [s.page for s in got.sheets] == [3] and [x.page for x in got.left_out] == [2]
-
-
-@pytest.mark.parametrize("amount", ["450.00", "450.00ea", "450.50+VAT"])
-def test_an_amount_alone_under_the_heading_of_the_sizes_shuts_a_quotation(amount):
-    rows = [["Ref", "Size", "Qty"], ["Q-01", "1110 x 2130", "Oak"], ["", amount, ""]]
-    got = find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2), page(ONE, number=3)], {"Q01"})
-    assert [x.page for x in got.left_out] == [2] and [s.page for s in got.sheets] == [3]
-
-
-@pytest.mark.parametrize("head", ["Supply", "Area m2", "Glass", "Notes", "Qty"])
-def test_pence_in_a_schedule_right_after_a_quotation_shut_it_whatever_it_says_of_its_sizes(head):
-    for size in ("Structural opening", "Size", "Leaf"):
-        got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page([["Ref", size, head], [*ONE[1], "45.00"]], number=3)], {"Q01"})
-        assert [x.page for x in got.left_out] == [2, 3] and not got.sheets
-
-
-@pytest.mark.parametrize("amount", ["4,500", "4,500.00", "4500.00"])
-def test_an_amount_under_the_table_of_a_quotation_shuts_it_whatever_words_stand_before(amount):
-    sheet = under([["Ref", "Size"], ["Q-01", "1110 x 2130"]], "Quotation 77")
-    more = tuple((t, (10 * n, 300, 10 * n + 9, 303)) for n, t in enumerate(["Supply", "and", "fit", amount]))
-    assert find([page(says="Elevations"), replace(sheet, words=sheet.words + more, number=2)], {"Q01"}).left_out
-
-
-def test_a_title_inside_the_table_is_not_taken_for_its_headings():
-    rows = [["Ref", "Size", "Supply"], ["Q-01", "1110 x 2130", "450"]]
-    for title in (["", "", "Door frame"], ["", "Leaf", ""], ["Frame", "", "Oak"]):
-        assert find([page(says="Elevations"), replace(under([title, *rows], "Quotation 77"), number=2)], {"Q01"}).left_out
-
-
-@pytest.mark.parametrize("amount", ["45.00", "45", "45.00ea"])
-@pytest.mark.parametrize("words", ["Door frame", "Frame size", "Width"])
-def test_a_line_with_an_amount_is_never_taken_for_headings(words, amount):
-    rows = [["Ref", "Size", "Supply"], ["Q-01", "1110 x 2130", "Oak"], ["", words, amount]]
-    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
-    assert [x.page for x in got.left_out] == [2, 3]
-
-
-@pytest.mark.parametrize(("head", "is_out"), [("Leaf fixing kit", True), ("Frame supply", True), ("Leaf type", False), ("Frame finish", False), ("Door type", False)])
-def test_a_whole_number_under_a_heading_with_leaf_or_frame_in_it_is_let_be_only_where_every_word_is_known(head, is_out):
-    rows = [["Ref", "Size", head], ["Q-01", "1110 x 2130", "45"]]
-    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
-    assert (3 in [x.page for x in got.left_out]) == is_out
-
-
-@pytest.mark.parametrize("amount", ["450", "450.00", "45"])
-def test_a_heading_with_a_number_in_it_is_still_a_heading(amount):
-    rows = [["Ref", "Size", "Fire FD 30", "Supply"], ["Q-01", "1110 x 2130", "", amount]]
-    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
-    assert [x.page for x in got.left_out] == [2, 3]
-    assert find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2)], {"Q01"}).left_out
-
-
-@pytest.mark.parametrize("words", ["by others", "made to size", "2 x"])
-def test_a_line_that_looks_like_headings_takes_none_away_from_the_rows_under_it(words):
-    rows = [["Ref", "Size", "Supply"], ["Q-01", "1110 x 2130", "Oak"], ["", "Delivery", words], ["", "Fitting", "450"]]
-    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
-    assert [x.page for x in got.left_out] == [2, 3]
-    assert find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2)], {"Q01"}).left_out
-    first = [rows[0], rows[2], rows[1], rows[3]]                       # right under the headings, too
-    assert find([page(says="Elevations"), replace(under(first, "Quotation 77"), number=2)], {"Q01"}).left_out
-
-
-def test_an_amount_between_two_rows_of_headings_after_a_quotation_shuts_the_page():
-    rows = [["Ref", "Leaf", "Supply"], ["Q-01", "1110 x 2130", "450"], ["Ref", "Size", "Notes"], ["Q-02", "910 x 2130", "Oak"]]
-    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01", "Q02"})
-    assert [x.page for x in got.left_out] == [2, 3]
-
-
-def test_a_schedule_with_two_rows_of_headings_right_after_a_quotation_is_read():
-    rows = [["Ref", "Structural opening", ""], ["", "Width", "Height"], ["Q-01", "1110", "2130"]]
-    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
-    assert [x.page for x in got.left_out] == [2]
-
-
-def test_levels_and_dates_after_a_quotation_shut_no_drawing():
-    drawing = lines(("Elevations", 0, 0, 3), ("45.30", 0, 60, 3), ("Date 12.03", 40, 60, 3), number=3, rows=ONE)
-    assert [s.page for s in find([page(says="Elevations"), an_offer("Supply", "450.00", ""), drawing], {"Q01"}).sheets] == [3]
-
-
-def test_a_width_is_no_amount_whatever_else_its_heading_says():
-    assert not find([page(says="Elevations"), page([["Ref", "Width of each leaf", "Net height"], ["D1", "826", "2040"]], number=2, says="Acme quote")], {"D1"}).left_out
-
-
-def test_a_total_with_words_before_its_whole_amount_is_an_amount():
-    p = page([*ONE, ["", "Total including delivery 450"]], number=2, says="Our quote")
-    assert [x.page for x in find([page(says="Elevations"), p], {"Q01"}).left_out] == [2]
-
-
-def test_a_quotation_over_several_pages_of_a_joined_set_is_left_out_whole_and_the_page_after_it_is_not():
-    set_ = [page(says="Elevations"), under(ONE, "Our quote", 2), page([["Item", "Name"], ["Q-02", "Window"]], number=3), page(number=4, says="Total 2,900.00"), page([[*HEAD, "Amount"], [*ONE[1], "450"]], number=5), page(ONE, number=6)]
-    got = find(set_, {"Q01"})
-    assert [s.page for s in got.sheets] == [6] and [x.page for x in got.left_out] == [2, 3, 4, 5]
-    first = lines(("Terms", 0, 0, 3), ("Our quote", 0, 90, 3), ("Total \u00a3450", 0, 120, 3), number=2)
-    assert [x.page for x in find([set_[0], first, page([[*HEAD, "Amount"], [*ONE[1], "450"]], number=3)], {"Q01"}).left_out] == [2, 3]
-    far = find([*set_[:2], page(number=3, says="Plan"), page(number=4, says="Plan"), page(number=5, says="Plan"), page(number=6, says="Total 2,900.00")], {"Q01"})
-    assert [s.page for s in far.sheets] == [2] and not far.left_out
-
-
-def test_a_real_quotation_with_amounts_and_no_pound_is_left_out_and_the_tags_it_sizes_are_named():
-    offer = [[*HEAD, "Amount"], [*ONE[1], "450.00"], ["Z-09", "900 x 900", "99.00"]]
-    got = find([page(says="Elevations"), replace(under(offer, "Quotation 77"), number=2), page(ONE, "b.pdf")], {"Q01"})
-    assert names(got) == ["b.pdf, page 1"] and [(x.name, x.tags) for x in got.left_out] == [("a.pdf, page 2", ("Q-01",))]
-    (said,) = [x for x in got.said() if "Q-01" in x]
-    assert "a.pdf, page 2" in said and "quotation" in said and "we do not read it; its sizes stay a question" in said and "450" not in " ".join(got.said())
-
-
-def test_a_price_under_its_heading_with_no_pound_is_a_price_and_a_unit_behind_a_number_changes_nothing():
-    assert find([page([[*HEAD, "Price"], [*ONE[1], "450.00"]])], {"Q01"}).priced == ("a.pdf, page 1",)
-    assert find([lines(("Elevations", 0, 0, 3), ("Acme quote", 0, 90, 3), ("Total", 0, 80, 3), ("12.50 m2", 60, 80, 3))], {"Q01"}).left_out
-
-
-@pytest.mark.parametrize("says", [("Cost plan by others see drawing for the level of 45.30", 0, 80, 3), ("Cost", 6, 0, 3)])
-def test_the_word_cost_in_a_note_makes_no_number_far_from_it_or_outside_its_table_a_price(says):
-    assert not find([lines(says, ("Level 2,100", 0, 120, 3), rows=None)], {"Q01"}).left_out
-
-
-@pytest.mark.parametrize("price", ["457", "1,457.00", "TBC 1,457/-", "\u00a3457"])
-@pytest.mark.parametrize(("head", "rows"), [(HEAD, ["Q-01", "Q-05"]), (["Door ref", "Leaf size"], ["D1", "D5"]), (["Door no", "Leaf size"], ["101", "103"])])
-def test_the_page_after_a_priced_table_that_goes_on_there_gives_nothing_and_only_the_page_is_named(head, rows, price):
-    """A table overleaf is not read (P1282): reading it let a price through in three ways (developer 1, 31 Dec 2026)."""
-    one, two = page([[*head, "Price"], [rows[0], "826 x 2040", "\u00a3450"]]), page([[rows[1], "726 x 2040", price]], number=2)
-    got = find([one, two], {"Q01", "Q05", "D1", "D5"}, {"101", "103", "457", "1457"})
-    assert not (got.sheets or got.doors or got.doubted or got.numbered or got.bare_no) and got.left_out[0].page == 1
-    told = [x for x in got.said() if "page 2" in x]
-    assert told and "457" not in repr(got) + " ".join(got.said())
-    if price != "\u00a3457":
-        assert got.headless == ("a.pdf, page 2",) and told == ["a.pdf, page 2: a table there has no headings we can read, and may go on from the page before; its rows may not be read: please give the sizes of the doors and windows in it"]
-
-
-@pytest.mark.parametrize("over", [["Q-05", "900 x 1200", "TBC 1,457/-"], ["Q-05", "900 x 1200", "457.00"]])
-def test_a_table_overleaf_is_read_under_no_headings_of_the_page_before(over):
-    for head in ([[*HEAD, "Price"]], [["", "", "Price"], [*HEAD, "Supply"]]):
-        got = find([page([*head, [*ONE[1], "457"]]), page([over], number=2)], {"Q01", "Q05"})
-        assert [s.page for s in got.sheets] == [1] and got.headless == ("a.pdf, page 2",) and "Q-05" not in repr(got) + " ".join(got.said())
-
-
-@pytest.mark.parametrize("first", [["Window ref", "Frame size", "Glazing"], ["", "Width", "Height"], ["", "Size", "Width"]])
-def test_a_page_on_the_same_grid_as_a_priced_door_schedule_before_it_is_left_out_and_told(first):
-    """The first is a schedule of its own (P1279); the others name no column of tags, so 457 under "Width" may be the price of page 1. Code does not tell, so all are left out."""
-    doors = page([["Door ref", "Leaf size", "Price"], ["D1", "826 x 2040", "\u00a3457"]])
-    more = ["Q-05", "900 x 1200", "Clear"] if first[0] else ["D5", "726 x 2040", "457"]
-    got = find([doors, page([first, more], number=2)], {"D1", "D5", "Q05"})
-    assert [x.page for x in got.left_out] == [1, 2] and got.left_out[1].tags and not (got.sheets or got.doubted)
-
-
-def test_a_page_that_only_carries_a_priced_table_on_does_not_break_the_chain():
-    one, two, three = [["Ref", "Size", "Price"], ["Q-01", "826 x 2040", "\u00a3457"]], [["Q-02", "826 x 2040", "457"]], [["", "Width", "Height"], ["Q-05", "726", "457"]]
-    got = find([page(rows, number=n) for n, rows in enumerate((one, two, three), 1)], {"Q01", "Q02", "Q05"})
-    assert [x.page for x in got.left_out] == [1, 3] and got.headless == ("a.pdf, page 2",) and not (got.sheets or got.doubted) and "457" not in repr(got)
-
-
-def test_a_table_with_all_its_headings_on_the_page_after_a_priced_one_is_read():
-    doors = page([["Door ref", "Leaf size", "Price"], ["D1", "826 x 2040", "\u00a3457"]])
-    got = find([doors, page([["Door ref", "Leaf size", "Fire"], ["D5", "726 x 2040", "FD30"]], number=2)], {"D1", "D5"})
-    assert [x.page for x in got.left_out] == [1] and [s.page for s in got.sheets] == [2]
-
-
-def test_the_pages_left_out_are_named_together_by_file_and_reason():
+def test_the_pages_left_out_are_named_together():
     got = find([*(page(says="Total \u00a35", number=n) for n in (1, 2, 3, 5)), *(page(file="b.pdf", number=n) for n in (1, 2))], {"Q01"})
-    assert got.said() == ["no schedule found on 6 pages; 2 of them have no words and were not read (b.pdf, pages 1, 2)", "4 pages left out, as a price is printed there: a.pdf, pages 1 to 3, 5"]
+    assert got.said() == ["no schedule found on 6 pages; 2 of them have no words and were not read (b.pdf, pages 1, 2)",
+                          "4 pages left out, as a price is printed there: a.pdf, pages 1 to 3, 5"]
 
 
 # ---- a table with no headings of its own ----------------------------------------------------------------------------------
@@ -433,11 +197,21 @@ DOORS = [["Door ref", "Leaf width", "Leaf height"], ["D1", "826", "2040"]]
 @pytest.mark.parametrize("why", ["the same columns", "other columns", "a title of its own", "headings we do not know"])
 def test_a_page_whose_rows_nothing_names_is_said_by_its_page_alone_and_not_read(why):
     more = [["Q-05", "1210 x 2130"], ["Z-07", "900 x 900"]]
-    p = {"the same columns": lambda: page(more, number=2), "other columns": lambda: Page("a.pdf", 2, *map(tuple, table(more, wide=41.0))), "a title of its own": lambda: under(more, "Rooflights", 2),
-         "headings we do not know": lambda: page([["Mark-up", "Extent"], *more], number=2)}[why]()
+    p = {
+        "the same columns": lambda: page(more, number=2),
+        "other columns": lambda: Page("a.pdf", 2, *map(tuple, table(more, wide=41.0))),
+        "a title of its own": lambda: under(more, "Rooflights", 2),
+        "headings we do not know": lambda: page([["Mark-up", "Extent"], *more], number=2),
+    }[why]()
     got = find([page(ONE), p], {"Q01", "Q05"})
     assert [s.page for s in got.sheets] == [1] and got.headless == ("a.pdf, page 2",)
     assert any("a.pdf, page 2" in x and "may not be read" in x for x in got.said()) and not any("Q-05" in x or "1210" in x for x in got.said())
+
+
+def test_a_page_after_a_priced_one_that_may_go_on_from_it_gives_nothing_and_is_named_alone():
+    got = find([page([[*HEAD, "Price"], [*ONE[1], "\u00a3450"]]), page([["Q-05", "1210 x 2130", "457"]], number=2)], {"Q01", "Q05"})
+    assert not (got.sheets or got.doors or got.doubted) and got.headless == ("a.pdf, page 2",)
+    assert "457" not in repr(got) + " ".join(got.said()) and "Q-05" not in " ".join(got.said())
 
 
 @pytest.mark.parametrize("rows", [[["", "TBC"]], [["by site", "to be confirmed"]], [["Q-01", "to be confirmed"]], [["", "Oak"]]])
@@ -454,14 +228,22 @@ def test_a_page_where_the_doors_reader_reads_a_row_is_named_too():
     assert find([page(DOORS), page([["D5", "926", "2040"]], number=2)], {"D1", "D5"}).headless == ("a.pdf, page 2",)
     low = under([["Door ref", "Leaf size"], ["D1", "826 x 2040"]], "Door schedule", 2)
     more = page([["Q-06, Q-07", "900 x 900"]], number=2)
-    both = replace(more, words=more.words + tuple((t, (b[0], b[1] + 200, b[2], b[3] + 200)) for t, b in low.words), rules=more.rules + tuple(((a[0], a[1] + 200), (b[0], b[1] + 200)) for a, b in low.rules))
+    both = replace(
+        more,
+        words=more.words + tuple((t, (b[0], b[1] + 200, b[2], b[3] + 200)) for t, b in low.words),
+        rules=more.rules + tuple(((a[0], a[1] + 200), (b[0], b[1] + 200)) for a, b in low.rules),
+    )
     assert find([page(ONE), both], {"Q01", "Q06", "Q07", "D1"}).headless == ("a.pdf, page 2",)
 
 
 def test_a_title_block_under_the_schedule_does_not_hide_the_page_after_it():
     words, rules = table([["Job", "Drawn by", "Sheet"], ["A made up house", "Somebody", "1"]], x0=20.0, wide=25.0)
     first = page(DOORS)
-    one = replace(first, words=(*first.words, *((w, (b[0], b[1] + 150, b[2], b[3] + 150)) for w, b in words)), rules=(*first.rules, *(((a[0], a[1] + 150), (b[0], b[1] + 150)) for a, b in rules)))
+    one = replace(
+        first,
+        words=(*first.words, *((w, (b[0], b[1] + 150, b[2], b[3] + 150)) for w, b in words)),
+        rules=(*first.rules, *(((a[0], a[1] + 150), (b[0], b[1] + 150)) for a, b in rules)),
+    )
     assert find([one, page([["D5", "926", "2040"]], number=2)], {"D1", "D5"}).headless == ("a.pdf, page 2",)
 
 
@@ -472,7 +254,14 @@ def test_a_line_above_headings_printed_again_names_the_page_but_a_title_does_not
 
 
 def test_every_page_a_schedule_may_go_on_over_is_named():
-    pages = [page(ONE), page([["Q-05", "900 x 900"]], number=2), page([["", "TBC"]], number=3), page([["Q-06, Q-07", "900 x 900"]], number=4), page(says="Elevations", number=5), page([["", "Oak"]], number=6)]
+    pages = [
+        page(ONE),
+        page([["Q-05", "900 x 900"]], number=2),
+        page([["", "TBC"]], number=3),
+        page([["Q-06, Q-07", "900 x 900"]], number=4),
+        page(says="Elevations", number=5),
+        page([["", "Oak"]], number=6),
+    ]
     assert find(pages, {"Q01", "Q05", "Q06", "Q07"}).headless == tuple(f"a.pdf, page {n}" for n in (2, 3, 4))
 
 
@@ -503,12 +292,12 @@ ON_PLAN = {"101", "102", "103", "104", "900", "2100", "1", "2"}                 
 
 
 @pytest.mark.parametrize("first", [PLAIN, [["Door no", "Leaf width", "Leaf height"], ["101", "826", "2040"]]])
-def test_plain_door_numbers_on_a_priced_page_are_counted_and_the_pages_after_it_named(first):
-    """Counted, not named: on a page with prices a plain number may be an amount."""
+def test_plain_door_numbers_on_a_priced_page_are_not_named_and_the_pages_after_it_named(first):
+    """On a page with prices a plain number may be an amount."""
     more = OVER if len(first) == 3 else [["103", "726", "2040"], ["104", "726", "2040"]]
     got = find([page(first, says="Total \u00a3450"), page(more, number=2), page([["2", *more[0][1:]]], number=3)], {"Q01"}, ON_PLAN)
-    assert not got.doors and [(x.page, x.tags, x.numbers) for x in got.left_out] == [(1, (), len(first) - 1)] and got.headless == ("a.pdf, page 2", "a.pdf, page 3")
-    assert any("page 1" in x and f"{len(first) - 1} of the plain numbers on the plans" in x and "we do not read it; its sizes stay a question" in x for x in got.said()) and "450" not in " ".join(got.said())
+    assert not got.doors and [(x.page, x.tags) for x in got.left_out] == [(1, ())] and got.headless == ("a.pdf, page 2", "a.pdf, page 3")
+    assert not any(x in " ".join(got.said()) for x in ("101", "103", "450"))
 
 
 def test_a_door_schedule_with_plain_numbers_is_found_and_the_doors_reader_goes_on_overleaf_as_before():
@@ -517,7 +306,10 @@ def test_a_door_schedule_with_plain_numbers_is_found_and_the_doors_reader_goes_o
     assert not any("no schedule found" in x for x in got.said()) and any("page 2" in x and "103, 104" in x for x in got.said())
 
 
-@pytest.mark.parametrize("rows", [[PLAIN[0], ["101", "TBC", "TBC"], ["102", "TBC", ""]], [["Door no", "Leaf size to site", "Notes"], ["101", "826 x 2040", ""], ["102", "826 x 2040", ""]]])
+@pytest.mark.parametrize(
+    "rows",
+    [[PLAIN[0], ["101", "TBC", "TBC"], ["102", "TBC", ""]], [["Door no", "Leaf size to site", "Notes"], ["101", "826 x 2040", ""], ["102", "826 x 2040", ""]]],
+)
 def test_plain_door_numbers_whose_sizes_are_not_read_yet_are_not_lost(rows):
     says = "Door schedule"
     got = find([under(rows, says)], {"Q01"}, ON_PLAN)
@@ -525,7 +317,7 @@ def test_plain_door_numbers_whose_sizes_are_not_read_yet_are_not_lost(rows):
     shut = under(rows, says)
     priced = replace(shut, words=(*shut.words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))))
     got = find([priced, page([["103", *rows[1][1:]]], number=2)], {"Q01"}, ON_PLAN)
-    assert not got.doors and [(x.page, x.numbers) for x in got.left_out] == [(1, 2)]
+    assert not got.doors and [x.page for x in got.left_out] == [1] and got.headless == ("a.pdf, page 2",)
 
 
 @pytest.mark.parametrize("sign", [".", "/", "-"])
@@ -554,9 +346,14 @@ def test_plain_door_numbers_overleaf_that_nothing_names_are_said(why):
         assert got.headless == (f"a.pdf, page {p[-1].number}",)
 
 
-OF_NUMBERS = {"levels": [["Level", "Height"], ["1", "2100"], ["2", "2400"]], "levels, two sides": [["Floor", "Width", "Height"], ["1", "900", "2100"]],
-              "areas": [["Room no", "Name", "Area"], ["101", "Kitchen", "12.5"], ["102", "Hall", "900"]], "rooms": [["Room no", "Size"], ["101", "3500 x 2100"]],
-              "prices": [["Item no", "Description", "Rate"], ["1", "Door 900 x 2100", "450"], ["2", "Lining", "101"]], "no headings": [["1", "2100", "101"], ["2", "900", "102"]]}
+OF_NUMBERS = {
+    "levels": [["Level", "Height"], ["1", "2100"], ["2", "2400"]],
+    "levels, two sides": [["Floor", "Width", "Height"], ["1", "900", "2100"]],
+    "areas": [["Room no", "Name", "Area"], ["101", "Kitchen", "12.5"], ["102", "Hall", "900"]],
+    "rooms": [["Room no", "Size"], ["101", "3500 x 2100"]],
+    "prices": [["Item no", "Description", "Rate"], ["1", "Door 900 x 2100", "450"], ["2", "Lining", "101"]],
+    "no headings": [["1", "2100", "101"], ["2", "900", "102"]],
+}
 
 
 @pytest.mark.parametrize("name", OF_NUMBERS)
@@ -581,10 +378,22 @@ def test_the_step_hears_of_the_plain_numbers_on_a_plan(tmp_path):
     head, price = [*PLAIN[0], "Price"], ("Total \u00a3450", (22, 150))
     book = joined(tmp_path / "set.pdf", ([head, [*PLAIN[1], "451"]], [("Door schedule", (22, 15)), price]), ([[*OVER[0], "452"]], []))
     cfg, out = tmp_path / "floor.json", tmp_path / "found.json"
-    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("101", (60, 60)), ("103", (60, 90)), ("01.02.03", (60, 120)), ("101.1", (60, 150)), ("204/2", (60, 180)), ("999", (300, 260))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+    cfg.write_text(
+        json.dumps(
+            {
+                "plan": drawn_pdf(
+                    tmp_path / "plan.pdf",
+                    [((50, 50), (90, 50))],
+                    [("101", (60, 60)), ("103", (60, 90)), ("01.02.03", (60, 120)), ("101.1", (60, 150)), ("204/2", (60, 180)), ("999", (300, 260))],
+                ),
+                "storey": "ground",
+                "plan_box_mm": [20, 30, 200, 200],
+            }
+        )
+    )
     main(out, [cfg], [book])
     got = json.loads(out.read_text())
-    assert [(x["page"], x["tags"], x["numbers"]) for x in got["left_out"]] == [(1, [], 1)] and got["headless"] == ["set.pdf, page 2"] and got["doors"] == got["numbered"] == []
+    assert [(x["page"], x["tags"]) for x in got["left_out"]] == [(1, [])] and got["headless"] == ["set.pdf, page 2"] and got["doors"] == got["numbered"] == []
     long = joined(tmp_path / "long.pdf", ([PLAIN[0], *([n, *PLAIN[1][1:]] for n in ("01.02.03", "101.1", "204/2"))], []))
     main(out, [cfg], [long])
     assert json.loads(out.read_text())["numbered"] == [[long, 1, ["01.02.03", "101.1", "204/2"]]]
@@ -593,20 +402,10 @@ def test_the_step_hears_of_the_plain_numbers_on_a_plan(tmp_path):
     assert set(read_doors(door_files({"found": str(out)})[0], {})[0]["clean.pdf"]) == {"101", "102", "103", "104"}
 
 
-@pytest.mark.parametrize("sign", ["\u00a3457", "\u20ac457", "GBP 457", "457 GBP", "EUR457"])
-def test_an_amount_in_the_column_of_the_numbers_shuts_the_page_and_is_not_named(sign):
-    got = find([page([*PLAIN[:2], [sign, *PLAIN[2][1:]]])], {"Q01"}, {*ON_PLAN, "457"})
-    assert [(x.tags, x.numbers) for x in got.left_out] == [((), 1)] and "457" not in repr((got.said(), got))
-
-
-@pytest.mark.parametrize("rows", [[["Item", "Size", "Price"], ["", "900 x 2100", "450"]], [["", "900 x 2100", "450"]], [["450", "900 x 2100", "101"]], [["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]],
-    [["Quotation 77", "", ""], ["Price", "Size", "Item"], ["450", "900 x 2100", "Door"]], [["Door no", "Leaf size", "Notes"], ["450", "826 x 2040", ""]], [["Ref", "Size"], ["Fit 450", "900 x 2100"]]])
-def test_an_amount_on_a_page_left_out_is_never_named(rows):
+def test_a_number_on_a_page_left_out_is_never_named():
     """450 is on the plan too, as a dimension."""
-    words, rules = table(rows, wide=41.0)
-    p = Page("a.pdf", 2, (*words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))), tuple(rules))
-    got = find([page(PLAIN), p], {"Q01"}, {*ON_PLAN, "450"})
-    assert [x.tags for x in got.left_out] == [()] and "450" not in " ".join(got.said())
+    got = find([page([*PLAIN[:2], ["450", *PLAIN[2][1:]]], says="Total \u00a3450")], {"Q01"}, {*ON_PLAN, "450"})
+    assert got.left_out[0].tags == () and "450" not in " ".join(got.said())
 
 
 @pytest.mark.parametrize("number", ["10101", "00102", "101A", "101 A", "101-A", "101/A", "101.A", "101.1A", "101-1-A", "1_01", "2-101-03", "1", "12AB"])
@@ -621,19 +420,12 @@ def test_a_page_of_plain_door_numbers_written_another_way_is_named_too():
     assert find([page(PLAIN), p], {"Q01"}, {*ON_PLAN, "104A", "1051", "9"}).headless == ("a.pdf, page 2",)
 
 
-@pytest.mark.parametrize("rows", [[["103", "726"], ["104", "726"]], [["Kitchen", "103", "726 x 2040"], ["Hall", "104", "726 x 2040"]], [["103", "TBC"], ["104", "TBC"]]])
+@pytest.mark.parametrize(
+    "rows", [[["103", "726"], ["104", "726"]], [["Kitchen", "103", "726 x 2040"], ["Hall", "104", "726 x 2040"]], [["103", "TBC"], ["104", "TBC"]]]
+)
 def test_a_page_of_plain_door_numbers_in_other_columns_is_named_whatever_stands_beside_them(rows):
     p = Page("a.pdf", 2, *map(tuple, table(rows, wide=41.0)))
     assert find([page(PLAIN), p], {"Q01"}, ON_PLAN).headless == ("a.pdf, page 2",)
-
-
-@pytest.mark.parametrize(("first", "rows", "tags", "numbers"), [(PLAIN, OVER, (), 2), (ONE, [["Q-05", "900 x 900"]], ("Q-05",), 0)])
-def test_a_page_left_out_for_its_own_price_tells_of_its_tags_in_other_columns_too(first, rows, tags, numbers):
-    words, rules = table(rows, wide=41.0)
-    p = Page("a.pdf", 2, (*words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))), tuple(rules))
-    for says in ("", "Total \u00a35"):
-        gone = find([page(first, says=says), p], {"Q01", "Q05"}, ON_PLAN).left_out[-1]
-        assert (gone.tags, gone.numbers) == (tags, numbers)
 
 
 def two_on_one(second="1300 x 2130"):
@@ -873,8 +665,17 @@ def joined(path, *pages):
     out = pymupdf.open()
     for n, (rows, more) in enumerate(pages):
         wide = 30
-        grid = [((20, 21 + 6 * r), (20 + wide * len(rows[0]), 21 + 6 * r)) for r in range(len(rows) + 1)] + [((20 + wide * c, 21), (20 + wide * c, 21 + 6 * len(rows))) for c in range(len(rows[0]) + 1)] if rows else []
-        with pymupdf.open(drawn_pdf(path.with_name(f"one {n}.pdf"), grid, [*((t, (22 + wide * c, 25 + 6 * r)) for r, row in enumerate(rows) for c, t in enumerate(row)), *more])) as one:
+        grid = (
+            [((20, 21 + 6 * r), (20 + wide * len(rows[0]), 21 + 6 * r)) for r in range(len(rows) + 1)]
+            + [((20 + wide * c, 21), (20 + wide * c, 21 + 6 * len(rows))) for c in range(len(rows[0]) + 1)]
+            if rows
+            else []
+        )
+        with pymupdf.open(
+            drawn_pdf(
+                path.with_name(f"one {n}.pdf"), grid, [*((t, (22 + wide * c, 25 + 6 * r)) for r, row in enumerate(rows) for c, t in enumerate(row)), *more]
+            )
+        ) as one:
             out.insert_pdf(one)
     out.save(path)
     return str(path)
@@ -884,9 +685,24 @@ def test_the_steps_after_it_read_what_the_doors_reader_goes_on_with_and_never_a_
     pytest.importorskip("pymupdf")
     sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1232"))
     from schedules import besides, door_files, main, sheets_of
-    book = joined(tmp_path / "set.pdf", (DOORS, [("Door schedule", (22, 15))]), ([["D5", "926", "2040"]], []), ([], [("Elevations", (22, 15))]), ([HEAD, ["Q-01", "1110 x 2130"]], [("Total £450", (22, 150))]))
+
+    book = joined(
+        tmp_path / "set.pdf",
+        (DOORS, [("Door schedule", (22, 15))]),
+        ([["D5", "926", "2040"]], []),
+        ([], [("Elevations", (22, 15))]),
+        ([HEAD, ["Q-01", "1110 x 2130"]], [("Total £450", (22, 150))]),
+    )
     cfg, out = tmp_path / "floor.json", tmp_path / "found.json"
-    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("D5", (60, 60)), ("Q-01", (60, 90)), ("D1", (60, 120))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+    cfg.write_text(
+        json.dumps(
+            {
+                "plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("D5", (60, 60)), ("Q-01", (60, 90)), ("D1", (60, 120))]),
+                "storey": "ground",
+                "plan_box_mm": [20, 30, 200, 200],
+            }
+        )
+    )
     main(out, [cfg], [book])
     got = json.loads(out.read_text())
     assert [s["page"] for s in got["sheets"]] == [1] and [(x["page"], x["tags"]) for x in got["left_out"]] == [(4, ["Q-01"])]
@@ -895,8 +711,10 @@ def test_the_steps_after_it_read_what_the_doors_reader_goes_on_with_and_never_a_
     files, where, _ = door_files(more)
     from bim.reader.job.schedule_sheets import read_doors
     rows, bands = read_doors(files, {})
-    assert set(rows["set.pdf"]) == {"D1", "D5"} and besides(more, {(where[f], n): b for (f, n), b in bands.items()}) == []          # the doors' reader has them all
-    assert sheets_of({**more, "schedules": [book]}) == sheets_of(more)                     # listed by hand beside the search, the priced page gives nothing either
+    # the doors' reader has them all
+    assert set(rows["set.pdf"]) == {"D1", "D5"} and besides(more, {(where[f], n): b for (f, n), b in bands.items()}) == []
+    # listed by hand beside the search, the priced page gives nothing either
+    assert sheets_of({**more, "schedules": [book]}) == sheets_of(more)
     assert not any("1110" in w[0] for words, _ in door_files({**more, "schedules": [book]})[0]["set.pdf"] for w in words)
 
 

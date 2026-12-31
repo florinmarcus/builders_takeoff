@@ -163,7 +163,8 @@ def _blocks(up, flat) -> list[tuple[list, list]]:
             home[i] = home[home[i]]
             i = home[i]
         return i
-    down = sorted(range(len(flat)), key=lambda j: flat[j][0])                 # only the level rules at the heights an upright runs over can touch it: a drawing has thousands
+    # only the level rules at the heights an upright runs over can touch it: a drawing has thousands
+    down = sorted(range(len(flat)), key=lambda j: flat[j][0])
     ys = [flat[j][0] for j in down]
     for i, (x, y0, y1) in enumerate(up):
         for j in down[bisect_left(ys, y0 - NEAR_MM - 1e-6):bisect_right(ys, y1 + NEAR_MM + 1e-6)]:

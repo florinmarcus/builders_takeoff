@@ -22,16 +22,26 @@ def test_a_door_whose_only_schedule_prints_a_price_has_no_printed_size_and_a_que
         pdf.save(priced)
     got = {}
     for f in (clean, priced):
-        done = subprocess.run([sys.executable, str(BUILD.with_name("schedules.py")), str(tmp_path / "found.json"), "--floors", str(tmp_path / "config.json"), "--files", str(f)], capture_output=True, text=True, check=False)
+        done = subprocess.run(
+            [sys.executable, str(BUILD.with_name("schedules.py")), str(tmp_path / "found.json"), "--floors", str(tmp_path / "config.json"), "--files", str(f)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         assert done.returncode == 0, done.stderr
         found = json.loads((tmp_path / "found.json").read_text())
-        door, = doors_said(tmp_path, {"K1": {"what": "sliding door"}}, {"found": str(tmp_path / "found.json"), **({"schedules": [str(f)]} if listed else {})})["doors"]
+        (door,) = doors_said(
+            tmp_path, {"K1": {"what": "sliding door"}}, {"found": str(tmp_path / "found.json"), **({"schedules": [str(f)]} if listed else {})}
+        )["doors"]
         got[f] = found, door
     found, door = got[clean]
     assert (door["mark"], door["leaf_w"][0]) == ("D7", 1.5) and not found["left_out"]                 # the same schedule with no price: its size is held
     found, door = got[priced]
     out, = found["left_out"]
     assert (out["page"], out["tags"]) == (1, ["D7"]) and not found["sheets"] and not found["doors"]
-    assert any("priced.pdf, page 1" in x and "a price is printed there" in x and "its sizes stay a question" in x for x in found["said"]) and "450" not in json.dumps(found)
-    assert (door["leaf_w"], door["leaf_h"], door["hole_w"][1], door["hole_h"]) == (None, None, "scaled", [None, "missing"])                 # the break as drawn, and nothing in place of the rest
+    assert any(
+        "priced.pdf, page 1" in x and "a price is printed there" in x and "its sizes stay a question" in x for x in found["said"]
+    ) and "450" not in json.dumps(found)
+    # the break as drawn, and nothing in place of the rest
+    assert (door["leaf_w"], door["leaf_h"], door["hole_w"][1], door["hole_h"]) == (None, None, "scaled", [None, "missing"])
     assert "no size is printed for it" in door["doubts"]

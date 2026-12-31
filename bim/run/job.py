@@ -274,7 +274,7 @@ STAY = 'Give the new page in the sheets answer. Or, if that page is the right on
 def _not_read(x: Found) -> list[str]:
     return [*([f"{x.unread} more page{'s' if x.unread > 1 else ''} may speak of it, and we did not read {'them' if x.unread > 1 else 'it'}: there was too much."] if x.unread else []),
             *([f"{x.blank} page{'s have' if x.blank > 1 else ' has'} no words that code can read, as a scan has none: look at {'them' if x.blank > 1 else 'it'} yourself."] if x.blank else []),
-            *([f"We left out {x.priced} page{'s, as a price is printed there or they lie' if x.priced > 1 else ', as a price is printed there or it lies'} in a quotation."] if x.priced else [])]
+            *([f"We left out {x.priced} page{'s' if x.priced > 1 else ''}, as a price is printed there."] if x.priced else [])]
 
 
 def notes(job: Job | None, seen: Found, floors: Mapping[str, Page], beside: Iterable[tuple[str, str, Page]] = ()) -> list[str]:
