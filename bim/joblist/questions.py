@@ -17,6 +17,7 @@ NO_FLOOR = "no floor"                     # "some of it", with how many m2 (W1.4
 HOW_MUCH = "How many m2 of this room have no floor? Leave it out if you do not know."
 HOW_MUCH_MORE = "How many m2 have no floor beside the {:.2f} m2 already taken off? Do not count those again. Leave it out if you do not know."
 HOW_MUCH_IN_ALL = "We took all {:.2f} m2 of this floor off. How many m2 have no floor in truth? Leave it out if you do not know."
+TWO = "two"
 THEN = {                                  # what the code does with an answer, as the person reads it
     SETTLES: "The number stands, on your word.",
     KEPT: "We write it down. We cannot work it into the numbers yet, so a number it is about stays in doubt. You are not asked again.",
@@ -27,12 +28,14 @@ THEN = {                                  # what the code does with an answer, a
     LESS: "The other one comes off the length.",
     NO_WALL: "The wall comes out of every number, and the rooms beside it are found again without it.",
     ONE_SPACE: "They become one line, with the m2 of both once.",
+    TWO: "Two doors are counted there. How wide each is nobody has read, so what they take off the skirting and the walls stays in doubt.",
     SLOPES: "The ceiling is not counted flat any more. How steep it is nobody has read, so it gets no area, and the draft says so.",
     NO_FLOOR: "It comes off the floor. Where it lies nobody said, so the skirting, the walls and the ceilings there stay in doubt.",
 }
 
 
-TOUCHES = {DROPS: "openings", NO_WALL: "walls", SHORTER: "rooms", NAMES: "rooms"}         # what an answer takes off or changes: given for one thing (W1.388)
+# what an answer takes off or changes: given for one thing (W1.388)
+TOUCHES = {DROPS: "openings", TWO: "openings", NO_WALL: "walls", SHORTER: "rooms", NAMES: "rooms"}
 
 
 @dataclass(frozen=True)
@@ -111,6 +114,9 @@ ASKED: dict[str, tuple[str, tuple[Choice, ...]]] = {
     "reader": ("Our reading was not sure of this place. Does what we marked look right?", (C("yes", "Yes, it looks right", SETTLES), C("no", "No, something is wrong"))),
     "size_walls": ("Are the walls beside this room each in their place, and none missing?", (C("yes", "Yes, they look right", SETTLES), C("no", "No, something is wrong"))),
     "door": ("Is this door right?", DOOR),
+    "two_doors": ("Is this one door, or two doors side by side?", (
+        C("one", "One door, as marked", SETTLES), C("two", "Two doors side by side", TWO),
+        C("size", "One door, but of another size"), C("no", "No door there", DROPS))),
     "schedule": ("The door schedule leaves these sizes in doubt. Are they right as printed?", (C("yes", "Yes, as printed", SETTLES), C("no", "No, they will change"))),
     "way": ("Is this an open way with no door in it?", (C("yes", "Yes, an open way", SETTLES), C("size", "Yes, but of another width"), C("no", "No, there is nothing there", DROPS))),
     "window": ("Is this window right?", (C("yes", "Yes, that window", SETTLES), C("size", "A window, but of another size"), C("no", "No window there"))),

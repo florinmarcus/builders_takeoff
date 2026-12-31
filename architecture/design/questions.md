@@ -104,6 +104,17 @@ where it is not sure that it opens downwards ([which ones](bim-model-inside.md#a
 For `stair_off`, "Yes, about as marked" settles it, and "No, or not all of it" is written down and the line stays a question. With a stair not sure beside a sure one it is `stair_more`: "No, what is off is right, and all" settles it, and "Yes, there is more" leaves the line a question.
 **A space our reading took for a stair, a void or a lift, and that a person walks into** (`walked`, W1.462, [which ones](quantities.md#walked-into)) is asked about as a whole, once a room. "Yes, but for the stair you took off, if any" settles it; "No, some or all of it has no floor" is written down and the lines stay a question.
 
+<a id="one-door-or-two"></a>
+**One door, or two side by side** (`two_doors`, W1.495, [which places](bim-reader-job.md#two-doors-side-by-side)). It stands in place of "Is this door
+right?" at that door, and says all else that is in doubt there, so one place is one question.
+
+| Answer | What it does |
+|---|---|
+| "One door, as marked" | settles it |
+| "Two doors side by side" | the count takes two there, "By your answer" (`Held.two`). Nobody read how wide each is, so what comes off the skirting and the walls, and the floor in the doorways, stays in doubt (`two_wide`) |
+| "One door, but of another size" | written down |
+| "No door there" | it comes off the count |
+
 ## The order
 
 `Work.open`, worked out again after every answer: the lines a question can change, then how much of the house they hold (each line's share of its
@@ -167,6 +178,7 @@ reads it in the same words (`THEN`):
 |---|---|
 | `settles` | the doubt goes. The line is "said by the estimator", never better, and still "read by eye" if it was |
 | `drops` | the door or open way goes from both readings: count and skirting are worked out again. A door with no wall held (W1.377) goes from the count alone |
+| `two` | the count takes two doors at that place: [above](#one-door-or-two) |
 | `other` | the second reading's number is taken, for each line of that room |
 | `shorter` | the length beside the hole comes off the skirting |
 | `less` | the walls named come off the outside length, where it is a sum of walls; an inside wall comes off its length and its areas |

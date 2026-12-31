@@ -107,6 +107,9 @@ KINDS = {
     "size_walls": K("You were asked about something else here, such as a room, and not about these walls. Is each of them in its place, and none missing?", (*ANY_WALL, DOORWAY)),
     # the doors
     "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE)),
+    "two_doors": K("Is this one door, or two doors side by side? {}.", (*A_DOOR, *BESIDE)),            # in place of "door" at that door (W1.495)
+    "two_wide": K("You said that two doors stand side by side here. How wide each is nobody has read, so what comes off the skirting and the walls for "
+                  "them, and the floor in them, is not sure.", (DOORWAY, *BESIDE), who=US),
     "schedule": K("Please check these doors' sizes: {}.", (*A_DOOR, *BESIDE), who=ESTIMATOR),       # one cause on many doors
     "way": K("Please check this open way: {}.", BESIDE),
     "no_width": K("The width of this door was not read. What is it? Without it the skirting of the rooms beside it is not measured.", (*A_DOOR, *BESIDE)),

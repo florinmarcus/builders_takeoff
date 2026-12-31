@@ -31,6 +31,7 @@ SHORT = {                                 # each kind in few words, as a line sa
     "no_ring": "the outside walls do not all meet", "roof_behind": "some side walls may have the roof space behind them", "open_end": "a wall ends with nothing drawn to close it", "not_new": "a wall {0} m thick", "wall_head": "inside walls are taken to stop at the ceiling",
     "wall_wait": "some inside walls wait for a height", "wall_side": "a height on one side of a wall only", "wall_two": "an inside wall beside two ceiling heights or a slope", "wall_door": "a door taller than the ceiling beside its wall", "inside_wall_lost": "a wall was found and could not be held", "outside_wall_lost": "an outside wall was found and could not be held",
     "reader": "our reading was not sure here", "room_right": "our reading was not sure of the room", "size_walls": "you were asked about something else here, and not about the wall",
+    "two_doors": "one door, or two side by side: {0}", "two_wide": "two doors by your answer, and how wide each is was not read",
     "door": "a door to check: {0}", "schedule": "sizes the door schedule leaves in doubt", "way": "an open way to check: {0}", "window": "a window to check: {0}",
     "no_height": "the height of a window was not read", "window_lost": "there may be a window we do not count",
     "opening_lost": "there may be a window or an outside door we do not count", "openings_asked": "a question about the windows and outside doors", "windows_asked": "a question about the windows",

@@ -42,6 +42,7 @@ from bim.joblist.stairs import DRAWN
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
+TWO_DOORS = "two doors side by side, the size of each not read"
 NO_LENGTH = 0.005                         # m: less than this is no skirting at all
 WEAKEST = (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID)
 
@@ -340,9 +341,22 @@ def _doors(h: Held, st: str) -> list[Line]:
     m, groups = h.model, {}
     for o in (o for o in m.openings.values() if o.storey == st and o.kind == "door"):
         item = OUTSIDE_DOOR if m.walls[o.wall].external else INSIDE_DOOR
-        groups.setdefault((item == OUTSIDE_DOOR, door_size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
-    return [Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, len(doors), "nr", Basis.CALCULATED, tuple(o.id for o in doors), _once(o.source for o in doors),
-                 "counted" + (f": {', '.join(o.mark for o in doors)}" if all(o.mark for o in doors) else ""), doubt=doubt) for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0])] + _lone_doors(h, st)
+        groups.setdefault((item == OUTSIDE_DOOR, TWO_DOORS if o.id in h.two else door_size(o), any(o.id in d.about for d in h.doubts)), []).append(o)
+    out = []
+    for (outside, size, doubt), doors in sorted(groups.items(), key=lambda x: x[0]):
+        number = len(doors) * (2 if size == TWO_DOORS else 1)
+        out.append(Line(st, OUTSIDE_DOOR if outside else INSIDE_DOOR, size, number, "nr", Basis.CALCULATED, tuple(o.id for o in doors),
+                        _once(o.source for o in doors), _counted(doors, size), doubt=doubt))
+    return out + _lone_doors(h, st)
+
+
+def _counted(doors: Sequence[Opening], size: str) -> str:
+    """How the doors of one line were counted, with their tags."""
+    tags = [o.mark for o in doors if o.mark]
+    if size == TWO_DOORS:
+        whose = f"; a tag there is of one of the two, which one is not known: {', '.join(tags)}" if tags else ""
+        return f"counted, two at each of {len(doors)} place{'s' * (len(doors) > 1)}{whose}"
+    return "counted" + (f": {', '.join(tags)}" if len(tags) == len(doors) else "")
 
 
 def _lone_doors(h: Held, st: str) -> list[Line]:
@@ -382,6 +396,7 @@ def _doorways(h: Held, st: str) -> list[Line]:
     return [Line(st, DOORWAY, "all", sum(o.width.number * m.walls[o.wall].thickness for o in wide), "m2", next((b for b in WEAKEST if any(b in (o.width.basis, m.walls[o.wall].basis) for o in wide)), Basis.CALCULATED),
                  (*(o.id for o in doors), *(w.id for w in walls)), _once((*(o.source for o in wide), *(w.source for w in walls))),
                  f"{len(wide)} inside door{'s' * (len(wide) > 1)}, each its hole's width by its wall's thickness as drawn; in no room's floor and in no total: which room's finish runs through is not known"
+                 + ("; two doors side by side are one hole in it, as drawn" if h.two & {o.id for o in wide} else "")
                  + (f"; {late} more with no known width {'are' if late > 1 else 'is'} not in it" if late else ""))]
 
 
