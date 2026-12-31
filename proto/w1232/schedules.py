@@ -19,13 +19,10 @@ from dataclasses import replace
 from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
-from bim.bimmodel.elements import Pt
 from bim.reader.job import door_schedule as ds
 from bim.reader.job.door_sheet import read_words_and_rules
-from bim.reader.job.opening_sheet import read_printed
-from bim.reader.job.opening_tags import Printed, key, tags_on
+from bim.reader.job.plan_words import plan_numbers, plan_tags
 from bim.reader.job.schedule_sheets import (
-    PLAIN_NO,
     Bands,
     Page,
     Sheet,
@@ -41,7 +38,6 @@ from bim.reader.job.schedule_sheets import (
     without_amounts,
 )
 
-ROUND_MM = 30.0               # a tag of the plan is printed no further outside its box
 
 
 NEVER = "never_open.txt"
@@ -203,27 +199,6 @@ def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
         else:
             same |= {(f, n): boxes for n, boxes in enumerate(taken, 1) if boxes}
     return out, where, same
-
-
-def plan_tags(config: Path) -> set[str]:
-    """The keys of the tags printed on one plan, in its box or just outside it."""
-    cfg = json.loads(config.read_text())
-    return {t.key for t in tags_on(read_printed(Path(cfg["plan"]))) if _in_box(t.at, cfg["plan_box_mm"])}
-
-
-def plan_numbers(config: Path) -> set[str]:
-    """The plain numbers printed on one plan: some may be doors' numbers, and only a door schedule says which."""
-    return {key(t) for w in _on_plan(config) if PLAIN_NO.fullmatch(t := w.text.strip("()[],:;"))}
-
-
-def _on_plan(config: Path) -> list[Printed]:
-    cfg = json.loads(config.read_text())
-    return [w for w in read_printed(Path(cfg["plan"])) if _in_box(w.at, cfg["plan_box_mm"])]
-
-
-def _in_box(at: Pt, box: list[float]) -> bool:
-    x0, y0, x1, y1 = box
-    return x0 - ROUND_MM <= at[0] <= x1 + ROUND_MM and y0 - ROUND_MM <= at[1] <= y1 + ROUND_MM
 
 
 def _every(files: list[str], broken: list[str]) -> Iterator[Page]:
