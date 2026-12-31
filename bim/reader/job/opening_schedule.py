@@ -77,6 +77,7 @@ class Going:
     title: tuple[str, ...]
     forms: frozenset[str]
     low: float                            # where it ends on its page
+    last: tuple[str, ...]                 # the tags of its last row: a line first thing overleaf may be of that row
 
 
 def read_page(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | None = None) -> tuple[dict[str, Row], Going | None, bool]:
@@ -193,6 +194,8 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                 for n in last:
                     out[n] = replace(out[n], doubts=(*out[n].doubts, f'the schedule prints "{text}" under its row, with no tag of its own: it is not read'))
                 head = head and not said                             # a heading printed again names the tags' column, as the first did
+            if on and not forms and not named and any(_doubtful(c) for c in cells):          # overleaf: a doubt of the last row before, not a heading
+                head = False
             if head:
                 columns, mark, said, last = _paired(now), named[0] if named else None, bool(named), []
                 on, forms = False, set()
@@ -207,11 +210,14 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                         if _form(key(out[i].mark)) not in before.forms:
                             out[i] = replace(out[i], doubts=(*out[i].doubts, "the row stands overleaf, and its tag is not written as those before"))
                 forms |= {_form(key(m)) for m in marks}
-            elif on and not forms and sum(bool(c.split()) for c in cells) > 1:         # overleaf, a first row of words: headings of its own, which we do not know
-                on, mark, columns = False, None, []
+            elif on and not forms and (text := " ".join(" ".join(cells).split())):        # overleaf, before any tag: of the last row before, or headings of its own that we do not know
+                went_on = True
+                out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
+                if sum(bool(c.split()) for c in cells) > 1:
+                    on, mark, columns = False, None, []
         if t.ys[-1] > low:
             low = t.ys[-1]
-            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low) if mark is not None and (forms or on) else None
+            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low, tuple(out[i].mark for i in last) or (before.last if on else ())) if mark is not None and (forms or on) else None
     return out, left, went_on
 
 

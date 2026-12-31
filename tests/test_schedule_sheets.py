@@ -288,6 +288,26 @@ def test_a_table_of_something_else_goes_on_overleaf_as_that():
     assert not got.sheets and not got.headless and [t for _, t in got.something_else] == [("R1",), ("R7",)]
 
 
+@pytest.mark.parametrize(("line", "more"), [(["", "TBC"], True), (["", "TBC"], False), (["by site", "to be confirmed"], True)])
+def test_a_doubt_that_wraps_onto_the_next_page_goes_with_the_last_row(line, more):
+    got = find([page(ONE), page([line, *([["Q-05", "1210 x 2130"]] if more else [])], number=2)], {"Q01", "Q02", "Q05"})
+    size = pick("Q02", [*got.sheets, *got.doubted], (0.89, 0.91)).row
+    assert size.sizes and any("overleaf" in d and line[1] in d for d in size.doubts)
+    assert not pick("Q01", [*got.sheets, *got.doubted], (1.1, 1.12)).row.doubts
+
+
+@pytest.mark.parametrize("head", [["Nr of it", "Structural opening"], ["", "Structural opening"], HEAD])
+def test_a_page_with_headings_of_its_own_overleaf_reads_as_it_does_alone(head):
+    p = page([head, ["Q-05", "1210 x 2130"]], number=2)
+    both, alone = find([page(ONE), p], {"Q01", "Q05"}), find([p], {"Q05"})
+    assert both.sheets[1].rows == alone.sheets[0].rows and both.sheets[1].after == () and not both.doubted
+
+
+def test_a_page_with_no_words_between_ends_the_table():
+    got = find([page(ONE), page(number=2), page([["Q-05", "1210 x 2130"]], number=3)], {"Q01", "Q05"})
+    assert [s.page for s in got.sheets] == [1] and got.headless == (("a.pdf, page 3", ("Q-05",)),)
+
+
 def test_a_tag_written_another_way_overleaf_is_in_doubt():
     got = find([page(ONE), page([["AB-9", "900 x 1200"]], number=2)], {"Q01", "AB9"})
     assert any("overleaf" in d for d in got.sheets[1].rows["AB9"].doubts)
@@ -555,6 +575,7 @@ def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_
     assert set(rows["set.pdf"]) == {"D1", "D5"} and besides(more, {(where[f], n): b for (f, n), b in bands.items()}) == []          # the doors' reader has them all
     opened = {**more, "open": [[book, 4]]}
     assert {(s.page, *s.rows) for s in sheets_of(opened)} == {(1, "D1"), (2, "D5"), (4, "Q01")}
+    assert sheets_of({**more, "open": [[book, 2]]}) == sheets_of(more)                     # one the finder lists needs no opening
     alone = joined(tmp_path / "offer.pdf", (ONE, [("Total £450", (22, 150))]), (ONE, [("Total £99", (22, 150))]))
     assert [s.name for s in sheets_of({"found": str(out), "open": [[alone, 2]]})] == ["offer.pdf, page 2", "set.pdf, page 1", "set.pdf, page 2"]          # that page, and not the other
 
@@ -567,6 +588,7 @@ def test_a_page_opened_that_goes_on_from_one_left_out_keeps_its_headings(tmp_pat
     from schedules import door_files, sheets_of
     offer = joined(tmp_path / "set.pdf", (DOORS, [("Door schedule", (22, 15)), ("Total £450", (22, 150))]), ([["D5", "926", "2040"]], []), ([], [("Elevations", (22, 15))]))
     (tmp_path / "found.json").write_text("{}")
+    assert not read_sheet(replace(page(ONE), shut=True)).rows
     more = {"found": str(tmp_path / "found.json"), "open": [[offer, 2], [offer, 3]], **({"schedules": [offer]} if listed else {})}
     assert [(s.page, set(s.rows)) for s in sheets_of(more)] == [(2, {"D5"})] and "page 3: a person had it read, and it gives no row" in capsys.readouterr().out
     rows, _ = read_doors(door_files(more)[0], {})

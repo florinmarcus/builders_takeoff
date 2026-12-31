@@ -64,7 +64,7 @@ def pages_of(file: str, only: set[int] | None = None) -> list[Page]:
 def _good(file: str, more: Mapping, hand: bool = True) -> list[Page]:
     """A file's pages; one that prints prices, or is of a quotation, is emptied, so that no size comes from it, unless a person says it is to be read. `hand`: a person
     listed the file; else, of one that nobody found or listed, only the pages they opened."""
-    said = {n for f, n in more.get("open", []) if _whole(f) == _whole(file)}
+    said = {n for f, n in _said(more) if _whole(f) == _whole(file)}
     pages, shut = open_and_shut(pages_of(file), said)
     out = {n for _, n in shut} if hand else {p.number for p in pages} - said
     needed = {n for p in pages if p.on and p.number not in out for n in p.on.pages}
@@ -99,10 +99,16 @@ def _found(more: Mapping) -> dict:
     return json.loads(Path(more["found"]).read_text()) if more.get("found") else {}
 
 
+def _said(more: Mapping) -> list[tuple[str, int]]:
+    """The pages a person says are to be read, without those the finder lists: they are read already, by its rules."""
+    has = {(_whole(x["file"]), x["page"]) for of in ("sheets", "doubted") for x in _found(more).get(of, [])}
+    return [(f, n) for f, n in more.get("open", []) if (_whole(f), n) not in has]
+
+
 def _opened(more: Mapping, *lists: list[str]) -> list[str]:
     """The files with a page that a person says is to be read, and that none of these lists holds."""
     had = {_whole(f) for of in lists for f in of}
-    return [f for f in dict.fromkeys(f for f, _ in more.get("open", [])) if _whole(f) not in had]
+    return [f for f in dict.fromkeys(f for f, _ in _said(more)) if _whole(f) not in had]
 
 
 def sheets_of(more: Mapping) -> list[Sheet]:
@@ -140,7 +146,7 @@ def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
     for f in dict.fromkeys(p.file for _, p in out):
         if gone := [str(p.number) for _, p in out if p.file == f and not (p.words or p.rules)]:
             print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or prices, or lies in a quotation")
-    for f, n in more.get("open", []):
+    for f, n in _said(more):
         if not any((_whole(p.file), p.number) == (_whole(f), n) and s.rows for s, p in (*out, *opened)):
             print(f"{f}: page {n}: a person had it read, and it gives no row for any tag")
     out += opened

@@ -63,6 +63,7 @@ class Page:
     words: tuple[ds.Word, ...]
     rules: tuple[Line, ...]
     on: On | None = None                  # only where its first table goes on from the page before (`overleaf`)
+    shut: bool = False                    # left out: what it still holds is the headings for the next page (`headings`)
 
 
 @dataclass(frozen=True)
@@ -225,6 +226,7 @@ def overleaf(pages: Iterable[Page]) -> Iterator[Page]:
     """The pages of one file in order, each with what its first table goes on from."""
     last: On | None = None
     for p in pages:
+        last = last if last and last.pages[-1] == p.number - 1 else None
         _, left, on = read_page(p.words, p.rules, last.going if last else None)
         p = replace(p, on=last if on else None)
         yield p
@@ -248,8 +250,8 @@ def headings(page: Page) -> Page:
     t = max(ds._tables(page.rules), key=lambda t: t.ys[-1], default=None)
     rows = [b[1] for b in taken[0] if t and t.ys[0] <= b[1] <= t.ys[-1]]
     if not rows:
-        return replace(page, words=(), rules=())
-    return _words_in(page, [(t.xs[0], t.ys[0] - ds.HEAD_MM, t.xs[-1], min(rows))], True)
+        return replace(page, words=(), rules=(), shut=True)
+    return replace(_words_in(page, [(t.xs[0], t.ys[0] - ds.HEAD_MM, t.xs[-1], min(rows))], True), shut=True)
 
 
 def after(pages: Mapping[int, Page], number: int, before: Sequence[int]) -> Page:
@@ -331,6 +333,8 @@ def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box]) -> tupl
 
 
 def read_sheet(page: Page) -> Sheet:
+    if page.shut:
+        return Sheet(page.file, page.number, {})
     rows, _, _ = read_page(page.words, page.rules, page.on.going if page.on else None)
     return Sheet(page.file, page.number, rows, _titled(page), after=page.on.pages if page.on else ())
 
