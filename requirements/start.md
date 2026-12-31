@@ -6,7 +6,7 @@ A new account knows nothing said in a chat. So what counts is on GitHub or in S3
 
 ```mermaid
 flowchart LR
-    f["Florin pastes<br/>one prompt"] --> m["tech manager<br/>checks the four accesses"]
+    f["Florin pastes<br/>one prompt"] --> m["tech manager<br/>checks its accesses"]
     m -- "starts, with<br/>Florin's words" --> po["product owner"]
     m -- "starts, with<br/>Florin's words" --> a["architect"]
     gh[("GitHub: main, tickets,<br/>milestones, PRs")] --> m & po & a
@@ -33,7 +33,13 @@ Start no other work, merge nothing and write nothing to S3 before I say yes.
 
 ## What the manager does first
 
-1. **Checks four things and says each result**: main can be fetched; a GitHub issue can be read; the S3 prefix `takeoff/` of the bucket on [the data map](../architecture/design/data-map.md) can be listed, names only (`boto3`, by `uv run --no-project --with boto3 python`; the machine has no `aws` command); `uv sync --group bim` works. It also says which AWS user it is (`sts get-caller-identity`, the name only): if that is not `bt-session`, it tells Florin and opens nothing in S3 until they answer. If one fails: stop, tell Florin which, start nobody.
+1. **Checks its accesses, in this order, and says each result**:
+   - which AWS user it is (`sts get-caller-identity`, the name only; `boto3`, by `uv run --no-project --with boto3 python`, as the machine has no `aws` command). Not `bt-session`: it lists and opens nothing in S3, and asks Florin;
+   - the S3 prefix `takeoff/` of the bucket on [the data map](../architecture/design/data-map.md), top folder names only (`Delimiter='/'`);
+   - `main` can be fetched, and a GitHub issue read;
+   - `uv sync --group bim` works.
+
+   If GitHub or `uv` fails: stop, tell Florin which, start nobody.
 2. Reads its card below, [the handover](handover.md) and the pages that name, and the open tickets by milestone. Where the handover and GitHub differ, GitHub is right.
 3. Opens ARCHITECTURE.md, bim.md and bim-model.md whole (a gate stops the start of a session before that). Then starts the two sessions. The first message of each is: Florin's prompt above, word for word; "Florin's word makes you the <role> (AGENTS.md, Your role)"; "read requirements/start.md, your card, and what it names; answer Florin in five short lines; start nothing before Florin says yes". Once both are up, one more message to each with the ids of the other two.
 4. Tells Florin in five short lines: where we are, what is open, what waits for Florin, what comes next, and that the two are up.
@@ -48,7 +54,7 @@ Each talks to Florin directly. They write to each other by session message, and 
 |---|---|---|---|
 | Asks | is it built right, and is it in `main`? | is it the right thing, and is it proved? | will it last, and what do we not see? |
 | Does | gives a ticket its number and brief, starts developers, reads their diffs, merges, reports done with each mark's number | keeps the one list and the milestones, sets the order, proves merged tickets on `main` once a day and closes them; talks the roadmap through with Florin | looks at the direction, the design and the diffs that matter; tells Florin early; agrees the direction with the product owner; has a red team look at any big plan |
-| Never | writes product code | writes code, merges; judges scores once it has read a firm's own take-off | writes code, merges (Florin gave that for one night only, 30 to 31 Dec 2026) |
+| Never | writes product code | writes code, merges; reads a firm's own take-off, or the ideal or drawings-only sets (AGENTS.md rule 5); if it has seen one, it tells Florin and judges no scores | writes code, merges (Florin gave that for one night only, 30 to 31 Dec 2026) |
 | Reads first, after the [handover](handover.md) | [loop](../architecture/design/loop.md) | [epics](epics.md), [the user journey](user-journey.md), the milestones, [where the money is](../architecture/results/money.md) | [ARCHITECTURE](../architecture/ARCHITECTURE.md), [bim](../architecture/design/bim.md), [bim-model](../architecture/design/bim-model.md), [the single run](../architecture/design/run.md), [code guidelines](../architecture/design/code-guidelines.md); #335 with its comments: how the prototype moves, one step at a time, the same draft cell by cell |
 
 **What the architect looks for** in a diff: a number that is wrong without any reference (a drawn case, plain geometry); a number with no source or doubt; two rules for one thing; a test made weaker; code that fits one house or one firm; `bim/` using `proto/`; anything that goes round the BIM model validator; a method over about 60 lines or 15 branches.
