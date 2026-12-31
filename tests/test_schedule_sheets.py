@@ -315,6 +315,16 @@ def test_a_heading_with_a_number_in_it_is_still_a_heading(amount):
     assert find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2)], {"Q01"}).left_out
 
 
+@pytest.mark.parametrize("words", ["by others", "made to size", "2 x"])
+def test_a_line_that_looks_like_headings_takes_none_away_from_the_rows_under_it(words):
+    rows = [["Ref", "Size", "Supply"], ["Q-01", "1110 x 2130", "Oak"], ["", "Delivery", words], ["", "Fitting", "450"]]
+    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
+    assert [x.page for x in got.left_out] == [2, 3]
+    assert find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2)], {"Q01"}).left_out
+    first = [rows[0], rows[2], rows[1], rows[3]]                       # right under the headings, too
+    assert find([page(says="Elevations"), replace(under(first, "Quotation 77"), number=2)], {"Q01"}).left_out
+
+
 def test_an_amount_between_two_rows_of_headings_after_a_quotation_shuts_the_page():
     rows = [["Ref", "Leaf", "Supply"], ["Q-01", "1110 x 2130", "450"], ["Ref", "Size", "Notes"], ["Q-02", "910 x 2130", "Oak"]]
     got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01", "Q02"})

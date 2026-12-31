@@ -243,17 +243,19 @@ def _bare_amount(page: Page, own: bool) -> bool:
 
 
 def _under_heads(rows: Sequence[tuple[float, float, list[str]]]) -> Iterator[tuple[float, float, list[str], list[ds._Column]]]:
-    """Every row of a table with headings above it, one of them of a size, and those headings: the last printed above it, two rows of them one under the other taken as one. A row
-    that looks like headings is given too, held against those above it: "Door frame, 45" may be a line with an amount. One word alone in its row that only names a leaf or a frame heads nothing."""
-    columns: list[ds._Column] = []
+    """Every row of a table with each row of headings above it that has one of a size, not only the last: "Delivery, by others" may look like headings and be a line of the table, so
+    it is held against those above it, and takes none of them away. Of two rows of headings one right under the other, each fills the gaps of the other. One word alone in its row that only names a leaf or a
+    frame heads nothing."""
+    heads: list[list[ds._Column]] = []
     before = False                        # the row above is one of headings
     for ya, yb, cells in rows:
-        if columns:
+        for columns in heads:
             yield ya, yb, cells, columns
         now = [ds._column(c) for c in cells]
         head = not any(re.search(r"\d{3}", c) for c in cells) and (any(c.side for c in now) or any(c.kind in ds.SIZED for c in now) and sum(map(bool, cells)) > 1)
         if head:
-            columns = [n if n.heading or not before else o for n, o in zip(now, columns or now, strict=True)]
+            over = heads[-1] if before else now
+            heads[-1:] = [*([[o if o.heading else n for n, o in zip(now, over, strict=True)]] if before else heads[-1:]), [n if n.heading else o for n, o in zip(now, over, strict=True)]]
         before = head
 
 
