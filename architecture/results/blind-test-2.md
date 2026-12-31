@@ -146,3 +146,4 @@ A floor that stopped is never silent, by the rule: the draft says that it was no
 - P-027 to P-029 stay shut. Three are too few for a third test: it needs at least six that fit.
 - By the rule of three houses, new and known counted together, three causes may become tickets: the stair counted as floor (10 houses, 44.1 m2); boxing or a dead space counted as floor (3 new houses, 3.8 m2; not counted on the known ones);
   and a room missed (3 houses, 16.0 m2, of which 15.2 m2 is a landing taken out whole with a void, on two of them). The manager decides, and on the scale too.
+- **Decided with Florin, 31 Dec 2026:** the scale is a ticket all the same, for its m2 ([#420](https://github.com/florinmarcus/builders_takeoff/issues/420)); the stair is one ([#421](https://github.com/florinmarcus/builders_takeoff/issues/421)); the landing is added to the open ticket on lost landings ([#328](https://github.com/florinmarcus/builders_takeoff/issues/328)). Boxing has none.
