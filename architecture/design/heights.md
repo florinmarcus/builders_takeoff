@@ -198,5 +198,5 @@ table of two looks; a ceiling's level by its words; one storey's level on two sh
 | `bim/reader/job/heights/sums.py`, `settle.py` | a sum from ids; two looks into heights, ceilings, levels and questions |
 | `bim/reader/job/heights/floor_levels.py` | one storey's floor level, said on two sheets |
 | `bim/reader/job/heights/hand_on.py` | the shape the list takes |
-| `proto/w1332/heights.py`, `prompts/heights.v3.md` | the run: pictures with ids, two sessions a storey, the result |
+| `proto/w1332/heights.py`, `prompts/heights.v3.md` | the run: pictures with ids, two sessions a storey, the result; it asks through [`bim/reader/floor/ask.py`](model-calls.md#the-floors-reading-it-calls-claude--p-itself) |
 | `proto/w1332/score.py` | the marks, against a sealed list |

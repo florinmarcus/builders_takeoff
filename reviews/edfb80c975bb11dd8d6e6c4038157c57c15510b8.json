@@ -1,0 +1,77 @@
+{
+  "tree": "edfb80c975bb11dd8d6e6c4038157c57c15510b8",
+  "head": "c94f901bfb83e2687fb32ab5db3837f7c38fca4c",
+  "base": "a6bf593c5c913c7a382867c811cdaccccf2a4d6a",
+  "branch": "claude/gates-w1.483",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:14:58Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.483.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The change adds a new rule for starting work: the `ready` label, agreed by product owner, architect and manager, and a developer never starts before it. It also adds a `ready` step to the ticket's life. No ADR records this: ADR 0221 covers only the board. AGENTS.md says a decision made or changed is a new ADR.",
+      "fix": "Add a new ADR for the `ready` step (who agrees, and that no developer starts without it), and link it from the `ready` row in epics.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_board.py",
+        "tools/board.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.9,
+      "tokens": {
+        "input": 81408,
+        "output": 2927
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/board.yml",
+        "architecture/design/gates.md",
+        "architecture/flows.md",
+        "decisions/0221-the-board-follows-the-labels.md",
+        "requirements/briefs/W1.483.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The change adds a new rule for starting work: the `ready` label, agreed by product owner, architect and manager, and a developer never starts before it. It also adds a `ready` step to the ticket's life. No ADR records this: ADR 0221 covers only the board. AGENTS.md says a decision made or changed is a new ADR.",
+          "fix": "Add a new ADR for the `ready` step (who agrees, and that no developer starts without it), and link it from the `ready` row in epics.md."
+        }
+      ],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 88416,
+        "output": 2783
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 44.9,
+  "tokens": {
+    "input": 169824,
+    "output": 5710
+  }
+}

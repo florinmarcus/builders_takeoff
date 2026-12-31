@@ -178,6 +178,8 @@ flowchart LR
   merged, CI runs the merge commit's `python tools/gates.py merged-head <branch> <sha>`: a `claude/*` branch of this
   repo, its tip on `main`. Then `git push --force-with-lease=refs/heads/<branch>:<sha> origin --delete <branch>`.
   Work goes on in a fresh `claude/*` branch from `main`.
+- **The board** (`.github/workflows/board.yml`, `tools/board.py`, W1.483) is no gate: it moves the cards of the project board after the labels of the tickets, and stops nothing. Its one key,
+  `BOARD_TOKEN`, reaches boards and no code, and the GitHub environment `board` gives it to `main` alone. How: [epics, the board](../../requirements/epics.md#the-board). Tests: `tests/test_board.py`.
 
 ## Packaging (W1.25)
 

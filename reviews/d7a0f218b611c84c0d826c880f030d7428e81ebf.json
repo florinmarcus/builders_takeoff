@@ -1,0 +1,61 @@
+{
+  "tree": "d7a0f218b611c84c0d826c880f030d7428e81ebf",
+  "head": "d362e4e1eadc041a3557d3aa41afabaa3873ac94",
+  "base": "4d5a4bcf289a7f4378e6c7a82ef834644bf45111",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:14:09Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.486.md",
+    "requirements/briefs/W1.488.md",
+    "requirements/briefs/W1.489.md",
+    "requirements/briefs/W1.490.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.488.md",
+      "kind": "remark",
+      "problem": "The brief says the old `proto/w1232/find.py` goes in the same PR, but does not say what happens to its users. `cases.py`, `doors.py`, `glass.py`, `label.py`, `look_again.py`, `openings.py`, `build.py`, `proto/w1268/count.py` and `proto/w1332/heights.py` import from it, and `proto/w1451/steps.py` runs it as the `find` step. `count.py` also overwrites `find.TILE`, `find.STEP` and `find.PX_MM`, which would no longer change the tile sizes if `tiles` moved to another module. The brief also does not say what becomes of parts the run does not use.",
+      "fix": "Under 'In scope', say that every importer, inside and outside the run, gets its new import in the same PR, as W1.482 did for its callers. Say that `count.py` must still get its own tile sizes. Say whether code the run does not use moves too, or is dropped once nothing imports it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.486.md",
+        "requirements/briefs/W1.488.md",
+        "requirements/briefs/W1.489.md",
+        "requirements/briefs/W1.490.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.488.md",
+          "kind": "remark",
+          "problem": "The brief says the old `proto/w1232/find.py` goes in the same PR, but does not say what happens to its users. `cases.py`, `doors.py`, `glass.py`, `label.py`, `look_again.py`, `openings.py`, `build.py`, `proto/w1268/count.py` and `proto/w1332/heights.py` import from it, and `proto/w1451/steps.py` runs it as the `find` step. `count.py` also overwrites `find.TILE`, `find.STEP` and `find.PX_MM`, which would no longer change the tile sizes if `tiles` moved to another module. The brief also does not say what becomes of parts the run does not use.",
+          "fix": "Under 'In scope', say that every importer, inside and outside the run, gets its new import in the same PR, as W1.482 did for its callers. Say that `count.py` must still get its own tile sizes. Say whether code the run does not use moves too, or is dropped once nothing imports it."
+        }
+      ],
+      "seconds": 52.6,
+      "tokens": {
+        "input": 226108,
+        "output": 7632
+      },
+      "turns": 21
+    }
+  ],
+  "seconds": 52.6,
+  "tokens": {
+    "input": 226108,
+    "output": 7632
+  }
+}

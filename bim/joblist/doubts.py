@@ -3,6 +3,7 @@ from the doubts that reach it and from nothing else; no code reads a question's 
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
@@ -93,6 +94,9 @@ KINDS = {
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
     "reader": K(changes=(*ROOM, *ANY_WALL, DOORWAY)),                     # a question of the reading we have no words of our own for: it may change all it is about
+    # what is left of a question of the reading that is not about a wall, once a yes settled it (W1.474)
+    "room_right": K(changes=ROOM, who=US),                               # the room's half: asked as `of` says, never by itself
+    "size_walls": K("You were asked about something else here, such as a room, and not about these walls. Is each of them in its place, and none missing?", (*ANY_WALL, DOORWAY)),
     # the doors
     "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE)),
     "schedule": K("Please check these doors' sizes: {}.", (*A_DOOR, *BESIDE), who=ESTIMATOR),       # one cause on many doors
@@ -104,6 +108,8 @@ KINDS = {
     "door_out": K("You said that there is no door here, so {} is not counted and comes off no skirting.", BESIDE, who=US),
     "wall_out": K("You said that this is no wall, so {} is in no length and no area, and the rooms beside it were found again without it.", ROOM, who=US),
     "lone_door": K("A door is drawn here and we hold no wall. Is there a wall? The door is counted, and nothing comes off a wall or a skirting for it.", (INSIDE_DOOR,)),
+    "one_space": K("You said that these are one space. They are one line, with the m2 of both once.", ROOM, who=US),
+    "slope_said": K("You said that this ceiling slopes or steps. It is not counted flat, and has no area: how steep it is nobody has read.", named_on=(CEILING,), who=US),
     "lone_door_out": K("You said that there is no door here, so {} is not counted.", named_on=(INSIDE_DOOR, FLOOR), who=US),
     "screen_door": K("A screen's or a shower's door is drawn here. It is not counted with the inside doors.", named_on=(INSIDE_DOOR, FLOOR), who=US),
     "door_in_front": K("{} is drawn {} m in front of this door. Is it the same door, or a second one? It is counted once.", adds=(INSIDE_DOOR,)),
@@ -147,11 +153,12 @@ class Doubt:
     about: tuple[str, ...] = ()           # the elements held it is about; the storey's own name: all of the storey; none: we do not know which
     waits: int | None = None              # the number of the question to the estimator that would settle it
     found: str = ""                       # what the line says of it, beside how it was worked out
-    of: str = ""                          # "second": the kind the second reading has it as
+    of: str = ""                          # the kind whose question it is, where that is another: "second", as the second reading has it; "room_right"
     place: str = ""                       # the one place it is about, under the same name in every run and in both readings
     answer: str = ""                      # what was said of it, in words
     at: tuple[float, float] | None = None            # where it is, when it is about no element held
     settled: bool = False                 # the answer leaves nothing to doubt
+    did: str = ""                         # what we did with the answer, in words; "" while nothing is said, or "I don't know"
     who: str = ""                         # something not held, or its printed tags: who it is, where its words alone could be another's
 
     @property
@@ -163,19 +170,38 @@ class Doubt:
         k = KINDS[self.kind]
         return item in k.changes or item in k.adds
 
+    @property
+    def is_kept(self) -> bool:
+        """Whether it was answered, and the answer is only written down: no question any more, and the number stays in doubt."""
+        return bool(self.did) and not self.settled
+
     def moves(self, item: str) -> bool:
         """Whether it can change a line of the item: what makes the line no longer clear."""
         return not self.settled and self.about_item(item)
 
 
-def told(d: Doubt, words: str, settled: bool) -> Doubt:
-    """The doubt with an answer on it: the line says it, settled or not."""
-    return replace(d, answer=words, settled=settled, found="; ".join(x for x in (d.found, f"you said: {words[0].lower() + words[1:]}") if x))
+NOT_IN = " (written down, and not worked into a number yet)"
+
+
+def told(d: Doubt, words: str, settled: bool, did: str = "") -> Doubt:
+    """The doubt with an answer on it: the line says it, settled or not, and where it is only written down it says that too. `did`: what we did with it."""
+    return replace(d, answer=words, settled=settled, did=did, found="; ".join(x for x in (d.found, f"you said: {words[0].lower() + words[1:]}{NOT_IN if did and not settled else ''}") if x))
 
 
 def sizes(said: str) -> tuple[tuple[float, float], ...]:
     """Each room's size and the size printed for it, m2, that a question of the reading sets side by side. In whatever words, they are the same fact (W1.471)."""
     return next((tuple((round(float(m["space"]), 2), round(float(m["print"]), 2)) for m in got) for x in SIZES if (got := list(x.finditer(said)))), ())
+
+
+ABOUT_A_WALL = (                          # the questions of the reading that are about a wall: a yes to one of them settles it. Any other lists walls as what stands round a room
+    r"runs out between the walls", r"rooms along .* are all (?:larger|smaller) than printed", r"a wall straight on one side and curved on the other", r"a wall with no line drawn on one side",
+    r"strips of an outside wall side by side", r"a wall's trace stops at an opening", r"a wall line through an opening", r"a wall's end stops", r"a wall that was read and is not held", r"^Slightly uneven walls")
+
+
+def spares_the_walls(d: Doubt, walls: Collection[str]) -> bool:
+    """Whether a yes to a question of the reading, or to what a session saw, is no word on the walls it reaches. So for every wording but the short list: one that nobody thought of leaves
+    a wall in doubt, and never settles it (W1.474). So too for one on the list that names none of the `walls` held: asked on a room, it reaches every wall of the floor."""
+    return d.kind in ("reader", "looked") and not (set(d.about) & set(walls) and any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_WALL))
 
 
 def text(kind: str, *words: object) -> str:
@@ -188,4 +214,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "spares_the_walls", "sizes", "text", "told"]

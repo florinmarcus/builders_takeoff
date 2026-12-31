@@ -216,6 +216,7 @@ def test_a_door_in_a_wall_that_is_none_is_not_counted_and_is_asked_about():
 def test_the_questions_of_the_reading_follow_the_wall_and_the_rooms():
     a = across()
     a["gaps"] = [{"id": "G1", "from": "Z", "to": None, "start": [5.0, 2.35], "end": None}]
+    a["rooms"]["R2"]["printed_m2"] = 30.0                    # the whole is held against it, and fits
     causes = [("G1, a wall's end that stands open: what stands there?", "G1", "RG1"), ("G2, an open line: where does it stand?", "RG1", "RG2"), ("Z and P, strips side by side. Are they one wall?", "Z"),
               ("R2 is 16.50 m2 between its walls and 30.00 m2 printed: an inside wall missed?", "R2"), ("an empty space of 1.00 m2 at (2.00, 2.30) is no room: a shaft?",), ("What nobody foresaw?", "RG2")]
     a["questions"] = [{"id": f"Q{n}", "cause": c, "elements": list(on)} for n, (c, *on) in enumerate(causes)]
@@ -243,6 +244,15 @@ def test_the_printed_area_is_laid_beside_the_room_found_again(area, basis, asked
     a["questions"] = asked(f"R2 is 16.50 m2 between its walls and {area:.2f} m2 printed: a wall that is none, or in the wrong place?", "R2")
     x = get(run(read(a), said=NO).lines, G, FLOORS, "Landing")
     assert (x.quantity, x.basis, any("30.00 m2 between its walls and 40.00" in q for q in x.questions)) == (30.0, basis, asked_) and not any("16.50" in q for q in x.questions)
+
+
+def test_a_size_that_did_not_fit_stays_in_doubt_where_the_whole_is_held_against_no_print():
+    """Two named rooms and one print: with the wall out nothing says that the whole is right."""
+    a = across(("Bedroom",), ("Landing",))
+    a["rooms"]["R2"] |= {"printed_m2": 30.0, "outline_basis": "assumed"}
+    a["questions"] = asked("R2 is 16.50 m2 between its walls and 30.00 m2 printed: a wall that is none, or in the wrong place?", "R2")
+    x = get(run(read(a), said=NO).lines, G, FLOORS, "Bedroom + Landing (one open space)")
+    assert x.quantity == 30.0 and x.basis is Basis.ASSUMED and any("16.50" in q for q in x.questions)
 
 
 def test_a_room_that_rests_on_a_line_code_drew_still_does():

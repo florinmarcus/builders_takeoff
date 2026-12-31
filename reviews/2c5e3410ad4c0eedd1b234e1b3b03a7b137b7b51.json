@@ -1,0 +1,80 @@
+{
+  "tree": "2c5e3410ad4c0eedd1b234e1b3b03a7b137b7b51",
+  "head": "6277789d1c4400cbd0970d4eaf5dc02e3bad38c4",
+  "base": "a6bf593c5c913c7a382867c811cdaccccf2a4d6a",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T10:54:16Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "remark",
+      "problem": "In-scope item 3 still says a sheet a little off its printed scale (1:98.69 printed 1:100) \"stops and asks\". The new item 5 and mark (d) say that where many lengths agree within 5% (19 lengths at about 1:98.7), the run takes the measured scale and says so at stop 2 and in the draft. A developer cannot tell whether that sheet must block for an answer or go on with a notice.",
+      "fix": "Rewrite item 3 to match item 5: it stops and asks unless the lengths pass item 5's limits, and then the measured scale is used and said. State whether \"says so at stop 2\" blocks the run until a person answers."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "The page now lets the manager go on with a third AWS user, `trial-cloud`, which can list `bt-cloud/` where the answer sets sit. ADR 0104, the access table in evals.md (`bt-session` only), the data map, `tools/aws/` and the parking lot do not record this user or its rights. \"The known test houses\" names no S3 prefix, so a session cannot tell what it may open. The `evals.md` link given as the authority on who reads what does not cover it.",
+      "fix": "Record the user in a new ADR, and in evals.md and the data map, with the exact prefixes it may read and list. Until then, say in start.md which prefixes `trial-cloud` may open, and that nothing under `answer-key/`, `jobs/`, `bt-cloud/ideal*` or `bt-cloud/drawn-set*` is listed or opened."
+    },
+    {
+      "file": "requirements/start.md",
+      "kind": "remark",
+      "problem": "The AWS login change (adding `trial-cloud`) is outside brief W1.480, which covers only how a drawing's scale is judged.",
+      "fix": "Move the start.md change to its own item and brief, or have the manager record it as asked for under its own ID."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.480.md",
+        "requirements/start.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "remark",
+          "problem": "In-scope item 3 still says a sheet a little off its printed scale (1:98.69 printed 1:100) \"stops and asks\". The new item 5 and mark (d) say that where many lengths agree within 5% (19 lengths at about 1:98.7), the run takes the measured scale and says so at stop 2 and in the draft. A developer cannot tell whether that sheet must block for an answer or go on with a notice.",
+          "fix": "Rewrite item 3 to match item 5: it stops and asks unless the lengths pass item 5's limits, and then the measured scale is used and said. State whether \"says so at stop 2\" blocks the run until a person answers."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "The page now lets the manager go on with a third AWS user, `trial-cloud`, which can list `bt-cloud/` where the answer sets sit. ADR 0104, the access table in evals.md (`bt-session` only), the data map, `tools/aws/` and the parking lot do not record this user or its rights. \"The known test houses\" names no S3 prefix, so a session cannot tell what it may open. The `evals.md` link given as the authority on who reads what does not cover it.",
+          "fix": "Record the user in a new ADR, and in evals.md and the data map, with the exact prefixes it may read and list. Until then, say in start.md which prefixes `trial-cloud` may open, and that nothing under `answer-key/`, `jobs/`, `bt-cloud/ideal*` or `bt-cloud/drawn-set*` is listed or opened."
+        },
+        {
+          "file": "requirements/start.md",
+          "kind": "remark",
+          "problem": "The AWS login change (adding `trial-cloud`) is outside brief W1.480, which covers only how a drawing's scale is judged.",
+          "fix": "Move the start.md change to its own item and brief, or have the manager record it as asked for under its own ID."
+        }
+      ],
+      "seconds": 40.5,
+      "tokens": {
+        "input": 225671,
+        "output": 5853
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 40.5,
+  "tokens": {
+    "input": 225671,
+    "output": 5853
+  }
+}

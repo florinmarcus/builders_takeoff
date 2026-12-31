@@ -13,6 +13,7 @@ from bim.joblist.doubts import (
     ONE_BY_ONE,
     WINDOW,
     DOORWAY,
+    NOT_IN,
     PERIMETER,
     ROOM,
     Doubt,
@@ -29,7 +30,7 @@ from bim.joblist.lines import (
     keyed,
     total_of,
 )
-from bim.joblist.questions import DONT_KNOW, bare
+from bim.joblist.questions import DONT_KNOW, KEPT, THEN, bare
 
 SAME = 0.02                               # of the first reading's quantity
 LEAST = {"m2": 0.05, "m": 0.05}           # and at least this much: 10 mm, as far as two walls may be off and still meet, on each side of a space (questions.md)
@@ -202,7 +203,7 @@ def compare(one: Sequence[Line], two: Sequence[Line], rooms: dict[str, str], put
             x.item not in (*DOORS, WINDOW) and (not r.agrees or r.slight)) else (None, False)
         if d and (not r.slight or d.answer not in ("", DONT_KNOW.words)) and not (x.what == TOTAL and _rest_agrees(r, decided)):       # a slight one is not asked about; an answer to it holds
             if second and (r.other is None or x.what == TOTAL):
-                d = replace(d, settled=False)                 # no one number to take
+                d = replace(d, settled=False, did=THEN[KEPT], found=d.found + NOT_IN)              # no one number to take
             elif second:
                 took[x.key] = r.second
             if d.settled:

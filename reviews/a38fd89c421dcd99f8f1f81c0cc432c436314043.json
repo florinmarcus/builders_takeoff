@@ -1,0 +1,68 @@
+{
+  "tree": "a38fd89c421dcd99f8f1f81c0cc432c436314043",
+  "head": "63f5034a6e58320520ced8d1bc2ac50b4cbf2ca7",
+  "base": "062235c8cbb0b8799dade23b8442ddb8fe6bb167",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:22:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.480.md",
+      "kind": "wrong number",
+      "problem": "Point 7 does not keep what point 3 promises, that a floor on the same sheet as an off one does not go through unasked. Point 7 asks only where the page's lengths fit neither the printed scale nor another. Take a sheet that prints 1:100, where floor A measures 1:98.7, floor B proves nothing itself, and the other drawings' lengths are enough for the whole page to pass the limits at 1:100. Point 7 then says the page proves 1:100, so B is measured at 1:100 with no question, although its area may be 2.6% out.",
+      "fix": "Add to point 7: where another floor on the sheet is off its printed scale, a floor that proves nothing itself asks, whatever the whole page's lengths say. Add that sheet as a drawn case in the marks."
+    },
+    {
+      "file": "requirements/briefs/W1.484.md",
+      "kind": "remark",
+      "problem": "In scope 1 asks for every reason that holds, by calling the product's rules and copying none. `why_not` in bim/joblist/stairs.py returns at the first reason, and its tests are written inside it. The brief also forbids product code, so the developer must guess how to get the later reasons. A wrong guess would change the 'one reason alone' m2 that the decision rule uses.",
+      "fix": "State the method. Either call `why_not` again with the earlier cause neutralised in the input (for example `sure=True`, or one room at a time), with a drawn test where two or more reasons hold. Or allow a change to bim/joblist/stairs.py only, which returns all reasons and leaves `why_not`'s answer the same."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.480.md",
+        "requirements/briefs/W1.484.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.480.md",
+          "kind": "wrong number",
+          "problem": "Point 7 does not keep what point 3 promises, that a floor on the same sheet as an off one does not go through unasked. Point 7 asks only where the page's lengths fit neither the printed scale nor another. Take a sheet that prints 1:100, where floor A measures 1:98.7, floor B proves nothing itself, and the other drawings' lengths are enough for the whole page to pass the limits at 1:100. Point 7 then says the page proves 1:100, so B is measured at 1:100 with no question, although its area may be 2.6% out.",
+          "fix": "Add to point 7: where another floor on the sheet is off its printed scale, a floor that proves nothing itself asks, whatever the whole page's lengths say. Add that sheet as a drawn case in the marks."
+        },
+        {
+          "file": "requirements/briefs/W1.484.md",
+          "kind": "remark",
+          "problem": "In scope 1 asks for every reason that holds, by calling the product's rules and copying none. `why_not` in bim/joblist/stairs.py returns at the first reason, and its tests are written inside it. The brief also forbids product code, so the developer must guess how to get the later reasons. A wrong guess would change the 'one reason alone' m2 that the decision rule uses.",
+          "fix": "State the method. Either call `why_not` again with the earlier cause neutralised in the input (for example `sure=True`, or one room at a time), with a drawn test where two or more reasons hold. Or allow a change to bim/joblist/stairs.py only, which returns all reasons and leaves `why_not`'s answer the same."
+        }
+      ],
+      "seconds": 41.1,
+      "tokens": {
+        "input": 116242,
+        "output": 5903
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 41.2,
+  "tokens": {
+    "input": 116242,
+    "output": 5903
+  }
+}
