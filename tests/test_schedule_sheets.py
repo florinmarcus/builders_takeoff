@@ -233,6 +233,8 @@ def test_a_quotation_over_several_pages_of_a_joined_set_is_left_out_whole_and_th
     set_ = [page(says="Elevations"), under(ONE, "Our quote", 2), page([["Item", "Name"], ["Q-02", "Window"]], number=3), page(number=4, says="Total 2,900.00"), page([[*HEAD, "Amount"], [*ONE[1], "450"]], number=5), page(ONE, number=6)]
     got = find(set_, {"Q01"})
     assert [s.page for s in got.sheets] == [6] and [x.page for x in got.left_out] == [2, 3, 4, 5]
+    first = lines(("Terms", 0, 0, 3), ("Our quote", 0, 90, 3), ("Total \u00a3450", 0, 120, 3), number=2)
+    assert [x.page for x in find([set_[0], first, page([[*HEAD, "Amount"], [*ONE[1], "450"]], number=3)], {"Q01"}).left_out] == [2, 3]
     far = find([*set_[:2], page(number=3, says="Plan"), page(number=4, says="Plan"), page(number=5, says="Plan"), page(number=6, says="Total 2,900.00")], {"Q01"})
     assert [s.page for s in far.sheets] == [2] and not far.left_out
 
@@ -599,6 +601,9 @@ def test_the_steps_after_it_read_the_page_overleaf_too_and_a_page_left_out_only_
     opened = {**more, "open": [[book, 4]]}
     assert {(s.page, *s.rows) for s in sheets_of(opened)} == {(1, "D1"), (2, "D5"), (4, "Q01")}
     assert sheets_of({**more, "open": [[book, 2]]}) == sheets_of(more)                     # one the finder lists needs no opening
+    total = joined(tmp_path / "total.pdf", ([*ONE, ["", "Total £450.00"]], []))
+    (s,) = sheets_of({"found": str(tmp_path / "none.json"), "open": [[total, 1]]}) if (tmp_path / "none.json").write_text("{}") else ()
+    assert any("(an amount)" in d for d in s.rows["Q02"].doubts) and "450" not in repr(s)
     alone = joined(tmp_path / "offer.pdf", (ONE, [("Total £450", (22, 150))]), (ONE, [("Total £99", (22, 150))]))
     assert [s.name for s in sheets_of({"found": str(out), "open": [[alone, 2]]})] == ["offer.pdf, page 2", "set.pdf, page 1", "set.pdf, page 2"]          # that page, and not the other
 

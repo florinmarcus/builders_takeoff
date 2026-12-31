@@ -40,6 +40,7 @@ NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": 
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
+MONEY = re.compile(r"(?:£|\bGBP)\s*\d[\d,.]*|\b\d[\d,.]*\s*GBP\b|\b\d[\d,]*\.\d\d\b|(?<=total )\d[\d,]*", re.IGNORECASE)
 NEXT = 10                     # an amount beside "price" in a page's notes stands no further from it, in heights of its figures
 REACH = 3                     # a quotation inside a joined set may print its first amount this many pages after its title
 BIG = 1.2                     # a file's title is printed this much larger than its page's ordinary words, or is the page's first line,
@@ -64,6 +65,7 @@ class Page:
     words: tuple[ds.Word, ...]
     rules: tuple[Line, ...]
     on: On | None = None                  # only where its first table goes on from the page before (`overleaf`)
+    opened: bool = False                  # left out, and a person has it read all the same: no amount on it is ever quoted
     shut: bool = False                    # left out: what it still holds is the headings for the next page (`headings`)
 
 
@@ -182,15 +184,19 @@ def left_out(pages: Sequence[Page]) -> dict[tuple[str, int], str]:
         elif any(_names_offer(t) for t in read_lines(p.words)) and _amount(p, SUM, CHARGE, True):
             out[p.file, p.number] = AN_OFFER
     by = {(p.file, p.number): p for p in pages}
-    offer: set[tuple[str, int]] = {k for k, why in out.items() if why in (AN_OFFER, OF_AN_OFFER) or _is_offer(by[k])}
+    offer: set[tuple[str, int]] = {k for k in out if any(_names_offer(t) for t in read_lines(by[k].words)) or out[k] == OF_AN_OFFER}
     for (file, n), p in by.items():
         if (file, n) not in out and _is_offer(p):
             run = [(file, n + i) for i in range(REACH + 1)]
-            if last := next((i for i, k in enumerate(run) if k in by and _amount(by[k], SUM, CHARGE, True)), None):
+            if last := next((i for i, k in enumerate(run) if k in by and _money(by[k])), None):
                 offer |= {k for k in run[:last + 1] if k in by}
-        elif (file, n - 1) in offer and _amount(p, SUM, CHARGE, True):
+        elif (file, n - 1) in offer and _money(p):
             offer.add((file, n))
     return {k: out.get(k, MORE_OF_IT) for k in by if k in out or k in offer}
+
+
+def _money(page: Page) -> bool:
+    return bool(PRICE.search(" ".join(w[0] for w in page.words))) or _amount(page, SUM, CHARGE, True)
 
 
 def _names_offer(line: str) -> bool:
@@ -353,6 +359,8 @@ def read_sheet(page: Page) -> Sheet:
     if page.shut:
         return Sheet(page.file, page.number, {})
     rows, _, _ = read_page(page.words, page.rules, page.on.going if page.on else None)
+    if page.opened:
+        rows = {k: replace(r, doubts=tuple(MONEY.sub("(an amount)", d) for d in r.doubts), status=tuple(MONEY.sub("(an amount)", d) for d in r.status)) for k, r in rows.items()}
     return Sheet(page.file, page.number, rows, _titled(page), after=page.on.pages if page.on else ())
 
 
