@@ -1,0 +1,87 @@
+{
+  "tree": "d7582e509add2b9d0e45a2c3df86a9004742922f",
+  "head": "c9c13a5ce560ec4b6a0168eb61d13c88e37eca90",
+  "base": "b429f16a80ac5a1b397519227ab39836a07ea3fe",
+  "branch": "claude/bim-w1.487",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:08:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.487.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/expert.py",
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/opening_tags.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/offer.py",
+        "bim/reader/tolerances.py",
+        "bim/reader/write.py",
+        "bim/run/clock.py",
+        "bim/run/gates.py",
+        "bim/run/run.py",
+        "tests/test_text_encoding.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.1,
+      "tokens": {
+        "input": 58182,
+        "output": 1852
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/code-guidelines.md",
+        "proto/w1232/build.py",
+        "proto/w1232/compare.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/find.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/schedules.py",
+        "proto/w1232/sheet.py",
+        "proto/w1232/stairs.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1272/house.py",
+        "proto/w1272/marked.py",
+        "proto/w1272/page.py",
+        "proto/w1272/workbook.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.487.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.7,
+      "tokens": {
+        "input": 197391,
+        "output": 3044
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 38.0,
+  "tokens": {
+    "input": 255573,
+    "output": 4896
+  }
+}

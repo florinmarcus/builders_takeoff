@@ -70,10 +70,10 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
     vec = proved(read_vectors(Path(pdf)), pdf)
     found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=vec.scale[0]))
     (out / "habits.json").write_text(json.dumps({"habits": [e.trace() for e in found.habits],
-                                                 "hashes": found.hashes}, indent=1, sort_keys=True) + "\n")
+                                                 "hashes": found.hashes}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     if found.problem:
-        (out / "candidates.json").write_text("[]\n")
-        (out / "tiles.json").write_text("[]\n")
+        (out / "candidates.json").write_text("[]\n", encoding="utf-8")
+        (out / "tiles.json").write_text("[]\n", encoding="utf-8")
         return Prepared([], [], [], found.problem)
     scale = found.scale
     cands = []
@@ -84,7 +84,7 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
         cands.append({"id": cid, "axis_mm": [[round(v, 3) for v in q] for q in axis],
                       "thickness": round(b.thickness, 4), "finders": len(b.finders),
                       "poly": [[round(v, 4) for v in q] for q in b.corners()]})
-    (out / "candidates.json").write_text(json.dumps(cands, indent=1) + "\n")
+    (out / "candidates.json").write_text(json.dumps(cands, indent=1) + "\n", encoding="utf-8")
     src = pymupdf.open(pdf)
     turn = src[0].rotation_matrix          # the page's own frame (where its lines are) to the frame it is shown in
     rect = src[0].cropbox                  # the page's own frame: a turned page's lines come back unturned
@@ -121,7 +121,7 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
         clip = pymupdf.Rect(*(v * PT_PER_MM for v in t["box_mm"])) * turn   # cut where the lines are, as shown
         src[0].get_pixmap(dpi=DPI, clip=clip).save(out / t["left"])
         marked[0].get_pixmap(dpi=DPI, clip=clip).save(out / t["right"])
-    (out / "tiles.json").write_text(json.dumps(tiles, indent=1) + "\n")
+    (out / "tiles.json").write_text(json.dumps(tiles, indent=1) + "\n", encoding="utf-8")
     ids = [c["id"] for c in cands]
     return Prepared(ids, tiles, sample_ids(ids))
 
@@ -146,8 +146,8 @@ def _inside_part(axis: list, box: tuple, n: int = 100) -> tuple[float, float] | 
 
 
 def _load(out: Path) -> tuple[list[dict], list[str]]:
-    cands = json.loads((Path(out) / "candidates.json").read_text())
-    tiles = [t["id"] for t in json.loads((Path(out) / "tiles.json").read_text())]
+    cands = json.loads((Path(out) / "candidates.json").read_text(encoding="utf-8"))
+    tiles = [t["id"] for t in json.loads((Path(out) / "tiles.json").read_text(encoding="utf-8"))]
     return cands, tiles
 
 
@@ -176,7 +176,7 @@ def _measure(page, storey: str, outside: set[str], trace: Trace, model: BimModel
 
 def checker_tiles(out: Path, need: list[str]) -> dict[str, list[str]]:
     """{tile id: the ids the drawing checker labels on it}: each id in the first tile that shows it."""
-    tiles = json.loads((Path(out) / "tiles.json").read_text())
+    tiles = json.loads((Path(out) / "tiles.json").read_text(encoding="utf-8"))
     got: dict[str, list[str]] = {}
     for i in need:
         t = next((t for t in tiles if i in t["ids"]), None)

@@ -1,0 +1,60 @@
+{
+  "tree": "e0af7ec6e196255054cf7af24a774b78a58ba15b",
+  "head": "c3236812b1f01bc58d108eb667296dd784dcc6f3",
+  "base": "6adb31c52c4d212c98aa9de40f8c440ef88e5b34",
+  "branch": "claude/bim-w1.487",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:25:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.487.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/ask.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.6,
+      "tokens": {
+        "input": 44156,
+        "output": 1174
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/run.md",
+        "proto/w1232/trace_walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.7,
+      "tokens": {
+        "input": 53243,
+        "output": 1481
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 21.4,
+  "tokens": {
+    "input": 97399,
+    "output": 2655
+  }
+}

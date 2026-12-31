@@ -15,7 +15,7 @@ from pathlib import Path
 
 from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
-WORDS = json.loads((Path(__file__).parent / "room_words.json").read_text())
+WORDS = json.loads((Path(__file__).parent / "room_words.json").read_text(encoding="utf-8"))
 PARTS = re.compile(r"\s*(?:[/&+,\n]|\band\b|\bwith\b)\s*", re.IGNORECASE)          # two names of one space: "Landing / void"
 ELSEWHERE = re.compile(r"\b(?:under|over|above|below|beneath|beside|to|(?:double|triple)[- ]height|upper part)\b", re.IGNORECASE)          # speaks of another space: "Void over kitchen"
 LEADING = 0.7                 # lines of one label: the white between them is at most this part of the taller line
