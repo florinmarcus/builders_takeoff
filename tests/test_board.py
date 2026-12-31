@@ -51,9 +51,16 @@ def issue(n, *labels, state="OPEN", parent=None, at="o1", who="OWNER", on=("P",)
 
 
 def test_each_card_goes_to_its_column_and_a_right_one_is_left():
-    gh = Fake([issue(1, "in work"), issue(2, "to prove"), issue(3, state="CLOSED"), issue(4, "ready"), issue(5, at="o3"), issue(6, at=None)])
+    gh = Fake([issue(1, "in work"), issue(2, "dev complete"), issue(3, state="CLOSED"), issue(4, "ready"), issue(5, at="o3"), issue(6, at=None)])
     board.sync(gh, "o", "r")
     assert gh.moved == {"card-1": "o2", "card-2": "o2", "card-3": "o3", "card-5": "o1", "card-6": "o1"}
+
+
+def test_dev_complete_has_its_own_column_once_the_board_has_one_and_a_part_still_built_is_in_work():
+    gh = Fake([issue(1, "dev complete"), issue(2, "dev complete", "in work"), issue(3, "dev complete", state="CLOSED"), issue(4, "epic"), issue(5, "dev complete", parent=4)],
+              {**OPTIONS, "Dev complete": "o4"})
+    board.sync(gh, "o", "r")
+    assert gh.moved == {"card-1": "o4", "card-2": "o2", "card-3": "o3", "card-4": "o2", "card-5": "o4"}
 
 
 def test_an_epic_is_in_progress_once_a_ticket_of_it_is_and_done_only_when_closed():
