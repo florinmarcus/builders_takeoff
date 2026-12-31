@@ -1,0 +1,83 @@
+{
+  "tree": "9f2284c37c2497b2213cde06c52de7fb6bfcd86c",
+  "head": "1f578cebdc8f2904c19d8aefc9c23b055d13a0b2",
+  "base": "cdcdeb7d1220869ca2bb4e5606406c03adf2f3f2",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T15:26:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.446.md",
+    "requirements/briefs/W1.487.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/totals.py",
+      "kind": "remark",
+      "problem": "The Python 3.11 f-string fix here, and its new test tests/test_oldest_python.py, are labelled W1.487. That brief is about naming text encodings and puts `evals/` out of scope.",
+      "fix": "Give the 3.11 fix and its test their own item ID and brief, or have the manager add them to the W1.487 brief's scope."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/plan_words.py",
+        "bim/reader/job/schedule_sheets.py",
+        "evals/totals.py",
+        "tests/test_left_out_pages.py",
+        "tests/test_oldest_python.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "evals/totals.py",
+          "kind": "remark",
+          "problem": "The Python 3.11 f-string fix here, and its new test tests/test_oldest_python.py, are labelled W1.487. That brief is about naming text encodings and puts `evals/` out of scope.",
+          "fix": "Give the 3.11 fix and its test their own item ID and brief, or have the manager add them to the W1.487 brief's scope."
+        }
+      ],
+      "seconds": 68.1,
+      "tokens": {
+        "input": 224015,
+        "output": 9360
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/schedules.py",
+        "proto/w1451/run.py",
+        "requirements/briefs/W1.446.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.9,
+      "tokens": {
+        "input": 357193,
+        "output": 4943
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 105.2,
+  "tokens": {
+    "input": 581208,
+    "output": 14303
+  }
+}
