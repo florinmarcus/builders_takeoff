@@ -283,21 +283,20 @@ flowchart TD
 | How far what is measured lies from the printed scale | The run (W1.502, [ADR 0238](../../decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md)) |
 |---|---|
 | up to 1% | the printed scale: `checked`, where the drawing itself proves it |
-| over 1%, up to 2% | the printed scale, `stated`, and one line on the draft's first page: "the sheet says 1:100. Its written sizes are about 1.3% off that, so areas may be up to about 3% off" |
+| over 1%, up to 2% | the printed scale, `stated`, and one sentence on the draft's first page: "the sheet says 1:100, and by what we could measure its written sizes are about 1.3% off that, so areas may be up to about 3% off" |
 | over 2%, up to 10% | asks what a builder can answer: is there a better copy of this sheet, or shall we go on with 1:100? No odd scale is named, and the printed one, given once, is enough |
 | further off, half or twice | asks as before, naming both |
 
 - **Measured by any of them**: the drawing's own lengths, its bar, both where they do not agree, or, where nothing in the drawing proves its scale, the rest of the page. The worst counts, and is named. One or two lengths prove nothing (P1228).
-- **What is a little off never counts for more than what fits exactly**: `_a_little_off` decides as if it fitted, and adds the line. So a floor that proves nothing itself says "not checked by any dimension". Doors, a house's size or round furniture against the printed scale: it asks.
-- **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales that may both be meant: asked as before. None printed: "Its written sizes are close to 1:100. What is its scale?".
+- **What is a little off never counts for more than what fits exactly**: `_a_little_off` decides as if it fitted. A floor that proves nothing itself says "nothing in this drawing checks it". Doors, a house's size or round furniture against the printed scale: it asks.
+- **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales that may both be meant: asked. None printed: "Its written sizes are close to 1:100. What is its scale?".
 - **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
   alike does not change. Where that is over 1% off a usual scale, the usual one is not said to be proved: it asks.
-- **Lengths that merely stand within 30 mm of the box** may be the next drawing's: they may prove the printed scale, as before, never another one.
 - **Another drawing never gives a floor another scale than the printed one** (the architect, 31 Dec 2026): code cannot tell "the page is off" from "that drawing is off". Where nothing in a drawing measures its scale, the rest of the page speaks by the table above: 3 or more of its lengths that agree, of 2 sizes or more, all together or in one drawing, or a bar on its marks.
-  On a page of several printed scales each length is laid beside the one it is nearest, within 10%. A scale off the printed one is never "checked" by what another drawing's lengths say.
+  On a page of several printed scales each length is laid beside the one it is nearest, within 10%.
 - **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
   length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).
-- **A scale bar is measured on its drawn marks** (W1.480), not between the middles of its numbers: 53.8 mm between the numbers and 50.0 on the bar was a false 1:92.9.
+- **A scale bar is measured on its drawn marks** (W1.480), not between the middles of its numbers.
 
 ```mermaid
 flowchart LR
@@ -321,7 +320,7 @@ flowchart LR
   finder's pages are, the one printed scale is used and marked "the drawing is a picture, not checked" (P505).
 - **The weak witnesses** only rule out: the longest side 3 to 60 m, a section or elevation at most 20 m high, door leaves 0.6 to 1.0 m. They never pick. They speak against a scale bar too.
 - **Round furniture is no door** (W1.480): straight sides run on from both ends of its curve, and no line runs from the curve's middle to one of its ends. It tells no scale. Where the drawing's lengths, or its own bar on its marks, prove the scale, it
-  raises no doubt. Where nothing does, the sheet still asks, as it did when such curves counted as doors, and says why: "nothing in the drawing proves it". Judged in `_leaves`; `swings`, which finds the doors for the rooms, is not touched.
+  raises no doubt. Where nothing does, the sheet still asks, and says why: "nothing in the drawing proves it". Judged in `_leaves`.
 - **A bare "1:100" on a drawing** is no title: it may be a fall. "Falls 1:50" is one, and so is "1:100FALLS" with no space, a gradient, a slope, a crossfall or a ramp: never offered, never counted
   as one of several scales (W1.350). "Pitched roof plan 1:100" is a title.
 - **The paper:** a scale holds for the paper printed with it, each side within 5%. On another page code works out the page's scale; it is used when the drawing's lines or the settings say the same,

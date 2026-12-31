@@ -914,6 +914,9 @@ def test_the_bar_of_the_blind_test_is_read_on_its_marks_and_asks_without_them(tm
         assert (got.scale, got.known) == (100, "checked"), got.how
     else:
         assert got.scale is None and "read by its numbers alone, is about 7.0% off 1:100" in got.how and "1:100" in got.how, got.how
+        for answer in ({"told": 100}, {"pick": "S1"}):                                         # no reading is quoted that nobody made
+            got = scale_on(sheet, tmp_path, **answer)
+            assert got.scale == 100 and "says about" not in got.how and got.how.count("7.0% off") == 1, got.how
 
 
 def test_no_scale_printed_and_only_the_middles_asks_and_names_what_they_say(tmp_path):
@@ -1049,15 +1052,17 @@ def test_a_wrong_scale_that_only_furniture_spoke_against_still_asks(tmp_path, tr
 OFF = 98.69
 
 
-def taken(got, scale, lengths, what="Its written sizes are"):
-    """The printed scale, nothing asked, and the one line of the draft: what stands after "; " goes on its first page once. Areas: twice the lengths, rounded up."""
-    assert got.scale == scale and got.known == "stated" and "?" not in got.how and ", checked: " not in got.how, got.how
-    (said, areas), = re.findall(rf"; the sheet says 1:{scale}\. {what} about (\d\.\d)% off that, so areas may be up to about (\d)% off", got.how)
-    assert float(said) == pytest.approx(lengths, abs=0.11) and int(areas) == math.ceil(round(2 * float(said), 1)), got.how
-    assert not re.search(r"1:\d+\.\d", got.how), got.how
+def taken(got, scale, lengths, what="its written sizes are"):
+    """The printed scale, nothing asked, and one sentence for the person with both in it, and no other: what stands after "; " goes on the draft's first
+    page once. Areas: twice the lengths, rounded up."""
+    m = re.fullmatch(rf"as printed; the sheet says (.*)1:{scale}(.*), and by what we could measure {what} about (\d\.\d)% off that, so areas may be up to "
+                     r"about (\d)% off", got.how)
+    assert got.scale == scale and got.known == "stated" and m and "?" not in got.how and not re.search(r"1:\d+\.\d", got.how), got.how
+    assert float(m[3]) == pytest.approx(lengths, abs=0.11) and int(m[4]) == math.ceil(round(2 * float(m[3]), 1)), got.how
+    assert (m[2] == ", nothing in this drawing checks it") == (what in (ON_SHEET, BAR_ON_SHEET)), got.how
 
 
-ON_SHEET = "The sizes written on the sheet are"                                                # not in the floor's own box
+ON_SHEET, BAR_ON_SHEET = "the sizes written on the sheet are", "a scale bar on the sheet is"      # not in the floor's own box
 
 
 def a_copy(got, off, scale=100):
@@ -1276,7 +1281,7 @@ BARE = (30, 60, 175, 175)                                                       
 def test_a_floor_that_proves_nothing_says_so_and_how_far_another_on_the_sheet_is_off(tmp_path, floors, bar):
     for told in ({}, {"told": 100}):
         got = scale_on(beside(floors, bar), tmp_path, BARE, **told)
-        assert got.scale == 100 and "not checked by any dimension" in got.how and "about 1.3% off" in got.how and "?" not in got.how, got.how
+        assert got.scale == 100 and "nothing in this drawing checks it" in got.how and "about 1.3% off" in got.how and "?" not in got.how, got.how
 
 
 def test_a_floor_is_not_asked_about_for_its_neighbours_that_fit_nor_when_it_proves_its_own(tmp_path):
@@ -1295,7 +1300,7 @@ def test_a_bar_a_little_off_the_printed_scale_is_said_and_one_further_off_asks(t
     for put in ("above", "beside"):
         def sheet(true, put=put):
             return rule(Sheet().house(60, 70, true).words(360, 280, "1:100 @ A3"), 60, 240, true, put=put)
-        taken(scale_on(sheet(OFF), tmp_path), 100, 1.3, "Its scale bar is")
+        taken(scale_on(sheet(OFF), tmp_path), 100, 1.3, "its scale bar is")
         a_copy(scale_on(sheet(97), tmp_path), 3)
 
 
@@ -1329,7 +1334,7 @@ def test_a_plan_of_another_scale_that_is_off_speaks_for_the_whole_sheet(tmp_path
 def test_a_bar_elsewhere_that_is_off_speaks_for_the_whole_sheet(tmp_path):
     def sheet(true):
         return rule(two_floors(true, dims=False, said=("1:50", "1:100")).words(60, 180, "Ground floor plan 1:100", 9), 300, 230, true)
-    taken(scale_on(sheet(OFF), tmp_path, LEFT), 100, 1.3, "A scale bar on the sheet is")
+    taken(scale_on(sheet(OFF), tmp_path, LEFT), 100, 1.3, BAR_ON_SHEET)
     a_copy(scale_on(sheet(97), tmp_path, LEFT), 3)
 
 

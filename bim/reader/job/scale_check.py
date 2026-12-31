@@ -221,28 +221,32 @@ def _near(voices: Sequence[_Voice], proof: Proof) -> tuple[float, float, str] | 
         at = standard(said[0], SHRUNK) if said and proof.exact else None
     if not at:
         return None
-    bar = f"{'Its scale bar' if proof.own else 'A scale bar on the sheet'}{' is' if proof.exact else ', read by its numbers alone, is'}"
-    names = ("Its written sizes are", bar) if proof.either or proof.sure else (bar,)
+    bar = f"{'its scale bar' if proof.own else 'a scale bar on the sheet'}{' is' if proof.exact else ', read by its numbers alone, is'}"
+    names = ("its written sizes are", bar) if proof.either or proof.sure else (bar,)
     found = [(abs(s / at - 1), name) for s, name in zip(said, names, strict=False)]
     if proof.off:
-        found.append((abs(proof.off[0] - 1), "The sizes written on the sheet are" if "dimensions" in proof.off[1] else "A scale bar on the sheet is"))
+        found.append((abs(proof.off[0] - 1), "the sizes written on the sheet are" if "dimensions" in proof.off[1] else "a scale bar on the sheet is"))
     off, name = max(found, default=(0, ""))
     return (at, round(off, 4), name) if SAME < off <= SHRUNK else None
 
 
 def _a_little_off(voices: Sequence[_Voice], at: float, off: float, sizes: str, proof: Proof, person: float | None,
                   decided: Callable[[Proof], DrawingScale]) -> DrawingScale:
-    """The printed scale is used, and the draft says by how much it may be wrong; or one question. What is a little off never counts for more than what
-    fits exactly: so it is `decided` as if it did."""
-    against = proof.doubts(at)
-    fits = decided(replace(proof, scale=at if proof.scale or proof.either else None, against="", either=(), off=None))
+    """The printed scale is used, and one sentence says it and by how much it may be wrong; or one question. What is a little off never counts for more
+    than what fits exactly: so it is `decided` as if it did. A bar read by its numbers alone proves nothing: no reading of it is handed on."""
+    against, own = proof.doubts(at), proof.either or proof.scale and proof.own
+    fits = decided(replace(proof, scale=at if proof.exact and (proof.scale or proof.either) else None, against="", either=(), off=None))
     if not person and (not voices or off > TAKEN or against):
-        return replace(fits, scale=None, how=_better_copy(voices, at, off, sizes, against), known="none")
+        return replace(fits, scale=None, how=_better_copy(voices, at, off, sizes[0].upper() + sizes[1:], against), known="none")
     if fits.scale is None:
         return fits
-    how = fits.how.replace(f", checked: 1:{at:g} by {proof.by}", "").replace(f", 1:{at:g} by {proof.by}", "")          # it is not checked by what is off
-    says, that = (f"the sheet says 1:{at:g}", "that") if voices else ("no scale is printed on this sheet", f"1:{at:g}")
-    how += f"; {says}. {sizes} about {off * 100:.1f}% off {that}, so areas may be up to about {math.ceil(round(off * 200, 1))}% off"
+    says = "no scale is printed on this sheet"
+    if voices:
+        v = voices[0]
+        says = "the sheet says " + (f"1:{at:g}" if v.raw == at else f"1:{v.raw} for {v.paper} paper, which is 1:{at:g} on this page")
+        says += "" if own else ", nothing in this drawing checks it"
+    how = (f"{'given by the settings' if person else 'as printed'}; {says}, and by what we could measure {sizes} about {off * 100:.1f}% off "
+           f"{'that' if voices else f'1:{at:g}'}, so areas may be up to about {math.ceil(round(off * 200, 1))}% off")
     return replace(fits, how=how + (f"; but {against}" if against else ""), known="given" if person else "stated")
 
 

@@ -52,23 +52,23 @@ def test_a_floor_a_little_off_by_its_own_witness_is_read_at_the_printed_scale(tm
 
 
 def test_a_bar_a_little_off_is_said_to_be_the_bar(tmp_path):
-    taken(scale_on(rule(Sheet().house(60, 70, OFF).words(360, 280, "1:100 @ A3"), 60, 240, OFF), tmp_path), 100, 1.3, "Its scale bar is")
+    taken(scale_on(rule(Sheet().house(60, 70, OFF).words(360, 280, "1:100 @ A3"), 60, 240, OFF), tmp_path), 100, 1.3, "its scale bar is")
 
 
 @pytest.mark.parametrize("sheet, box, off, what", [
-    (lambda x: rule(own(100), 60, 240, x), BOX, OFF, "Its scale bar is"),                      # its sizes fit, its bar does not
-    (lambda x: rule(own(100), 60, 240, x), BOX, 97, "Its scale bar is"),
-    (lambda x: rule(own(x), 60, 240, 100), BOX, 97, "Its written sizes are"),                  # its bar fits, its sizes do not
-    (lambda x: elsewhere(bare().bar(650, 500, 100), x), FLOOR, OFF, "The sizes written on the sheet are"),              # a bar that fits, and sizes elsewhere that do not
-    (lambda x: elsewhere(bare(), x), FLOOR, 97, "The sizes written on the sheet are"),
-    (lambda x: bare().bar(650, 500, x).words(200, 310, "Ground floor plan 1:100", 9).words(650, 540, "1:50"), FLOOR, OFF, "A scale bar on the sheet is")])
+    (lambda x: rule(own(100), 60, 240, x), BOX, OFF, "its scale bar is"),                      # its sizes fit, its bar does not
+    (lambda x: rule(own(100), 60, 240, x), BOX, 97, "its scale bar is"),
+    (lambda x: rule(own(x), 60, 240, 100), BOX, 97, "its written sizes are"),                  # its bar fits, its sizes do not
+    (lambda x: elsewhere(bare().bar(650, 500, 100), x), FLOOR, OFF, "the sizes written on the sheet are"),              # a bar that fits, and sizes elsewhere that do not
+    (lambda x: elsewhere(bare(), x), FLOOR, 97, "the sizes written on the sheet are"),
+    (lambda x: bare().bar(650, 500, x).words(200, 310, "Ground floor plan 1:100", 9).words(650, 540, "1:50"), FLOOR, OFF, "a scale bar on the sheet is")])
 def test_the_line_and_the_question_name_the_one_that_is_off(tmp_path, sheet, box, off, what):
     got = scale_on(sheet(off), tmp_path, box)
     if off == OFF:
         taken(got, 100, 1.3, what)
     else:
         a_copy(got, 3)
-        assert f"{what} about 3.0% off" in got.how, got.how
+        assert f"{what[0].upper()}{what[1:]} about 3.0% off" in got.how, got.how
 
 
 @pytest.mark.parametrize("printed", [50, 100, 200])
@@ -106,13 +106,13 @@ def test_where_no_scale_is_printed_it_asks_and_names_the_usual_one(tmp_path):
     assert "No scale is printed on this sheet. Its written sizes are close to 1:100. What is its scale?" in got.how, got.how
     got = scale_on(sheet, tmp_path, told=100)
     assert (got.scale, got.known) == (100, "given") and "the sheet says" not in got.how, got.how
-    assert "; no scale is printed on this sheet. Its written sizes are about 1.3% off 1:100, so areas may be up to about 3% off" in got.how, got.how
+    assert "; no scale is printed on this sheet, and by what we could measure its written sizes are about 1.3% off 1:100, so areas" in got.how, got.how
 
 
 def test_a_scale_printed_for_another_paper_counts_as_what_it_is_on_this_page(tmp_path):
     got = scale_on(own(OFF, "1:50 @ A1"), tmp_path)                                             # an A1 sheet printed on A3: 1:100 here
     taken(got, 100, 1.3)
-    assert "printed for A1 paper" in got.how, got.how
+    assert "the sheet says 1:50 for A1 paper, which is 1:100 on this page" in got.how, got.how
 
 
 @pytest.mark.parametrize("floor", [50, 97, 100, 200])
@@ -128,7 +128,7 @@ def test_what_is_a_little_off_never_counts_for_more_than_what_fits_exactly(tmp_p
         answers.append(scale_on(sheet, tmp_path, (195, 195, 205 + 12.4 * k, 205 + 8.6 * k)))
     near, fits = answers
     assert near.scale in (fits.scale, None) and near.known != "checked", (near.how, fits.how)
-    assert fits.scale != 100 or near.scale is None or "% off that, so areas" in near.how, near.how
+    assert fits.scale != 100 or near.scale is None or near.how.count("% off that, so areas") == 1, near.how
 
 
 def test_a_person_who_gives_the_odd_scale_is_heard(tmp_path):
