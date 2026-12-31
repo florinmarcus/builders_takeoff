@@ -1,4 +1,4 @@
-# 0220. A test left out for a missing tool is a failure
+# 0220. A test left out for a missing tool is a failure on GitHub
 
 Date: 2026-12-31. Status: **proposed**; accepted when Florin merges its pull request.
 Design: [the gates](../architecture/design/gates.md#no-test-is-left-out-for-a-missing-tool-w1473).
@@ -6,7 +6,8 @@ Design: [the gates](../architecture/design/gates.md#no-test-is-left-out-for-a-mi
 ```mermaid
 flowchart LR
     t["a test needs a tool<br/>that is not installed"] --> w{"where?"}
-    w -- "CI, push gate" --> f["fails"]
+    w -- "GitHub (CI)" --> f["fails"]
+    w -- "push gate" --> n["skips, and the gate<br/>says how many"]
     w -- "a person's machine" --> s["skips, as before"]
 ```
 
@@ -16,16 +17,18 @@ CI and the push gate installed only the `dev` group. The tests that read a PDF s
 
 ## Decision
 
-1. CI and the push gate install the `bim` group.
-2. Both run pytest with `--no-missing-tools` (`tests/conftest.py`): a test, or a whole file, skipped for a missing tool fails. A skip for another reason, such as "Windows only", stays a skip.
-3. Without the option nothing changes: a person without the group still skips.
+1. GitHub's test job is the wall: CI installs the `bim` group.
+2. It runs pytest with `--no-missing-tools` (`tests/conftest.py`): a test, or a whole file, skipped for a missing tool fails. A skip for another reason, such as "Windows only", stays a skip.
+3. The push gate keeps its test set and its time. It says in one line how many tests it left out for a missing tool, and that GitHub runs them.
+4. Without the option nothing changes: a person without the group still skips.
 
 ## Not chosen
 
+- The group in the push gate too: 7 min 58 s of tests in place of 3 min 56 s on a 4-core machine, at every push. Nothing reaches `main` without a green GitHub job, so the push need not wait for the same tests.
 - Only installing the group: the next tool somebody forgets would be silent again.
 - Failing on every skip: a test for Windows alone can never run on Linux.
 
 ## Consequences
 
-- The push gate stops a branch that does not have `tests/conftest.py` yet: pytest does not know the option. Merge `main` into the branch.
+- A push can pass and GitHub then be red. The developer waits for GitHub before saying a piece is done.
 - `pytest -m bim` still runs by hand.

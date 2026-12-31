@@ -187,33 +187,34 @@ core and its release workflow went with ADR 0095.
 ```mermaid
 flowchart LR
     py["pyproject.toml<br/>only dependency list;<br/>uv pinned"] --> lock[("uv.lock<br/>committed")]
-    lock --> pg["push gate:<br/>uv run --locked --group bim pytest"]
+    lock --> pg["push gate:<br/>uv run --locked pytest"]
     lock --> ci["CI: uv lock --check,<br/>uv run --locked --group bim pytest"]
 ```
 
 - **uv**: `pyproject.toml` is the only dependency list. The `dev` group holds pytest, PyYAML and jsonschema
   (`uv sync`); the `bim` group holds IfcOpenShell and PyMuPDF (`uv sync --group bim`). `uv.lock` is committed;
   `[tool.uv] required-version` and CI pin the same uv; `.python-version` says 3.12. The push gate runs
-  `uv run --locked --group bim pytest` in its worktree: a lock out of step with `pyproject.toml`, or no uv, blocks.
+  `uv run --locked pytest` in its worktree: a lock out of step with `pyproject.toml`, or no uv, blocks.
 - **CI** (`ci.yml`): `uv lock --check`, `uv run --locked --group bim pytest -q -n auto --no-missing-tools`, then `gates.py ci` under uv. Tests:
   `tests/test_packaging.py`.
 
 ## No test is left out for a missing tool (W1.473)
 
 Until 31 Dec 2026 CI and the push gate installed no `bim` group. About 200 tests skipped themselves, the whole run from PDF to draft among them, and the check was
-green. Why it fails now: [ADR 0220](../../decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md).
+green. GitHub's job is the wall now, and why: [ADR 0220](../../decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md).
 
 ```mermaid
 flowchart LR
-    t["a test or a whole file<br/>skips itself"] --> o{"--no-missing-tools?<br/>(CI and the push gate)"}
-    o -- "no: a person's machine" --> s["skipped"]
+    t["a test or a whole file<br/>skips itself"] --> o{"--no-missing-tools?<br/>(CI)"}
+    o -- "no: the push gate,<br/>a person's machine" --> s["skipped; the push gate<br/>says how many"]
     o -- yes --> r{"the reason: could not import ...,<br/>or missing tool: ..."}
     r -- yes --> f["fails, and names the tool"]
     r -- "no: Windows only,<br/>an old git" --> s
 ```
 
 - **Where**: `tests/conftest.py`. A test that needs a Python package uses `pytest.importorskip`; one that needs a program skips with `missing tool: <name>`.
-- **A branch without that file** is stopped by the push gate ("unrecognized arguments"): merge `main` into it.
+- **The push gate** installs no `bim` group, so a push waits no longer than before. After a green run it says in one line, also in `.git/bt-loop.log`, how many tests or
+  whole files it left out for a missing tool (`LEFT_OUT`, `run_pytest`). So a push can pass and GitHub still be red: the merge gate wants GitHub green.
 - **Still by hand**: the tests marked `bim`, `uv run pytest -q -m bim`. They are deselected, not skipped, so this rule does not see them. They take 7 min 41 s alone on 4 cores, so a job
   of their own would make a push wait for them (P314).
 - **Time**, the same 4-core machine, 31 Dec 2026: all other tests 7 min 58 s with the `bim` group, 3 min 56 s when about 200 were left out.

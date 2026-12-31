@@ -125,7 +125,7 @@ the way along; the picture shows the last one.
 **Develop.** For a miss on a real plan, the failing small case is a flavour: [testing](testing.md).
 
 **Test.** The drawing reader's PDF tests need the `bim` group (`uv sync --group bim`). Without it they skip and your own run is
-still green; in the push gate and CI, which install it, a test left out for a missing tool [fails](gates.md#no-test-is-left-out-for-a-missing-tool-w1473). Tests
+still green; the push gate leaves them out too, and says how many; in CI, which installs it, a test left out for a missing tool [fails](gates.md#no-test-is-left-out-for-a-missing-tool-w1473). Tests
 marked `bim` are left out by default, there too: `uv run pytest -q -m bim` (about 9 minutes with `-n 4`). They
 fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alone first: several workers fetching it together can fail.
 

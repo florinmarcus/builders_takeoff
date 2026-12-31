@@ -28,9 +28,9 @@ What blocks (exit 2, reason on stderr):
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
               'Docs: no change, because <reason>' (logged);
-              `uv run --locked --group bim pytest -n auto --no-missing-tools` failing in a git worktree at HEAD
-              (1200 s, the whole process tree killed at the limit; no uv blocks; a test left out because a tool
-              is missing fails, W1.473);
+              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (1200 s, the whole process
+              tree killed at the limit; no uv blocks); it says how many tests it left out for a missing tool,
+              which CI runs (W1.473);
               tools/review.py not giving "ship" (240 s). The push has 1770 s in all (PUSH_DEADLINE): a suite
               that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
@@ -1059,9 +1059,10 @@ def commit_record(rec: dict, branch: str) -> str:
     return new
 
 
-# ADR 0014; -n: xdist (P117); the bim group, and no test left out for a missing tool (W1.473, ADR 0220; tests/conftest.py)
-PYTEST_CMD = ["uv", "run", "--locked", "--group", "bim", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto",
-              "--no-missing-tools"]
+# ADR 0014; -n: xdist (P117). No bim group: a push would wait about 4 minutes longer; CI runs those tests (W1.473, ADR 0220).
+# -rsfE: every skip with its reason, then the failures, so a failure is still in the tail that run_pytest shows.
+PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto", "-rsfE"]
+LEFT_OUT = re.compile(r"^SKIPPED \[(\d+)\] .*: (?:could not import |missing tool: )", re.M)    # the words of tests/conftest.py
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
 GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py",
@@ -1171,6 +1172,10 @@ def run_pytest(cwd: Path, timeout: float, gate_suite: bool = True) -> str | None
     if r.returncode not in (0, 5):                      # 5 = no tests collected
         tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-15:])
         return "pytest failed:\n" + tail
+    if (n := sum(int(k) for k in LEFT_OUT.findall(r.stdout))):
+        said = f"pytest passed, but left out {n} tests or whole test files for a missing tool: GitHub's test job runs them"
+        _log(f"push: {said}")
+        print(said, file=sys.stderr)
     return None
 
 

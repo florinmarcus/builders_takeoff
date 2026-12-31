@@ -1,6 +1,6 @@
 """A test left out because a tool is missing is a hole nobody sees (W1.473; design: architecture/design/gates.md, "No test
-is left out for a missing tool"). CI and the push gate run pytest with `--no-missing-tools`: there such a test fails. On a
-person's machine, without the option, it still skips."""
+is left out for a missing tool"). CI runs pytest with `--no-missing-tools`: there such a test fails. In the push gate, which
+says how many it left out, and on a person's machine it still skips."""
 import pytest
 
 # `pytest.importorskip` starts its reason with the first; a test that looks for a program itself (node) uses the second.
@@ -9,7 +9,7 @@ MISSING = ("could not import ", "missing tool: ")
 
 def pytest_addoption(parser):
     parser.addoption("--no-missing-tools", action="store_true",
-                     help="a test or a file skipped because a tool is missing fails (CI and the push gate)")
+                     help="a test or a file skipped because a tool is missing fails (CI)")
 
 
 def _fail_if_a_tool_is_missing(config, report):
