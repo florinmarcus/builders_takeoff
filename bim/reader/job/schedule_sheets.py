@@ -42,6 +42,7 @@ LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
 TOTALS = {"ex", "exc", "excl", "inc", "incl", "line", "£", "gbp", "£gbp", ""}          # what may stand beside "total" in the heading of a column of money; "Total area" is none
+TOTAL = re.compile("|".join(w for n in ("cost", "sum") for w in WORDS[n]), re.IGNORECASE)          # a line of a quotation that says one ends in its amount: "Total including delivery 450"
 NEXT = 10                     # an amount beside "price" in a page's notes stands no further from it, in heights of its figures
 REACH = 3                     # a quotation inside a joined set may print its first amount this many pages after its title
 BIG = 1.2                     # a file's title is printed this much larger than its page's ordinary words, or is the page's first line,
@@ -241,14 +242,16 @@ def _amounts(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> I
             texts[c] += f" {t}"
     sizes = {c for c, t in texts.items() if ds._column(t).side and not COST.search(t) and not PRICE.search(t)}          # "Net width", "Width of each leaf"
     alone = {c for c in set(cells) - {None} if offer and all(SUM.fullmatch(t) or t in TOTALS for (t, _, _), d in zip(plain, cells, strict=True) if d == c)}
-    said = [(b, y, c, bool(over.fullmatch(t)) or c in alone) for (t, b, y), c in zip(plain, cells, strict=True) if c not in sizes and (beside.fullmatch(t) or over.fullmatch(t))]
+    def of_a_size(b: ds.Box, y: float) -> bool:
+        return any(t in ("x", "×") and abs(v - y) < (b[3] - b[1]) / 2 and (0 <= c[0] - b[2] < b[3] - b[1] or 0 <= b[0] - c[2] < b[3] - b[1]) for t, c, v in plain)
+    said = [(b, y, c, bool(over.fullmatch(t)) or c in alone, bool(TOTAL.fullmatch(t))) for (t, b, y), c in zip(plain, cells, strict=True) if c not in sizes and (beside.fullmatch(t) or over.fullmatch(t))]
     for w, (t, b, y), at in zip(page.words, plain, cells, strict=True):
         written, high = AMOUNT.fullmatch(t), b[3] - b[1]
         if not (written or (offer and WHOLE.fullmatch(t))) or _has_unit(b, y, plain):
             continue
-        for c, v, its, is_over in said:
+        for c, v, its, is_over, total in said:
             if abs(v - y) < high / 2 and c[2] <= b[0]:
-                if written and (offer or b[0] - c[2] <= NEXT * high) or not written and not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain):
+                if written and (offer or b[0] - c[2] <= NEXT * high) or not written and (total and not of_a_size(b, y) and (its == at or not at or at[:2] not in {x[:2] for x in sizes}) or not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain)):
                     yield w
                     break
             elif is_over and v < y and (its[:2] == at[:2] if its and at else offer and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high):

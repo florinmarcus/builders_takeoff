@@ -259,6 +259,18 @@ def test_the_amounts_of_a_table_that_goes_on_overleaf_go_by_the_headings_of_the_
     assert not any(n in repr((p.words, s)) for n in ("300", "150"))
 
 
+def test_a_total_with_words_before_its_whole_amount_is_an_amount():
+    from bim.reader.job.schedule_sheets import without_amounts
+    p = page([*ONE, ["", "Total including delivery 450"]], number=2, says="Our quote")
+    assert [x.page for x in find([page(says="Elevations"), p], {"Q01"}).left_out] == [2]
+    q = without_amounts(p)
+    assert "450" not in repr((q.words, read_sheet(q))) and read_sheet(q).rows["Q01"].sizes[0].width == 1.11
+    kept = without_amounts(page([["Ref", "Notes", "Width", "Height"], ["Q-01", "Price to follow", "1110", "2130"]]))
+    assert read_sheet(kept).rows["Q01"].sizes[0].width == 1.11
+    sizes = page([*ONE, ["", "Total size 1110 x 2130"]], number=2, says="Our quote")
+    assert not find([page(says="Elevations"), sizes], {"Q01"}).left_out
+
+
 def test_the_amounts_under_a_pound_sign_go_from_an_opened_page():
     from bim.reader.job.schedule_sheets import without_amounts
     p = page([["Ref", "Width", "Height", "£"], ["Q-01", "1110", "2130", "450"], ["", "Delivery", "", "150.00"]])
