@@ -88,7 +88,7 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
         clock.save()
     if isinstance(got, Stop):
         for folder in got.folders:
-            floor = json.loads((folder / gates.QUESTION).read_text()).get("floor", "")
+            floor = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")).get("floor", "")
             status.tell(GATES[got.gate - 1], WAITING, floor, at=folder.relative_to(home).as_posix())
     else:
         steps.drop_job(home / "job" / steps.mark())           # also where nobody answered: the run is over
@@ -157,7 +157,7 @@ def _job(steps: Steps, home: Path, pages: Sequence[Page], clock: Clock, status: 
         gates.ask(folder, {"gate": 1, "text": jb.text(jb.without_words(seems)), "says": list(jb.says(seems)), "how_to_answer": jb.HOW, "kinds": {k: x.words for k, x in jb.KINDS.items()}, "found": jb.saved(seems)}, None)
         status.tell(PAPERS, DONE, at=where)
     else:
-        seems = jb.read(json.loads(asked.read_text())["found"])
+        seems = jb.read(json.loads(asked.read_text(encoding="utf-8"))["found"])
     if said is None:
         return seems, None, folder
     steps.drop_job(folder)
@@ -293,7 +293,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
     for folder in sorted((home / "gate3").glob("*")):
         if (got := gates.answered(folder)) is None:
             continue
-        q, n = json.loads((folder / gates.QUESTION).read_text()), n + 1
+        q, n = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")), n + 1
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
         if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first

@@ -29,9 +29,9 @@ MM = 25.4 / 72
 
 
 def main(config: Path, run: Path, out: Path) -> None:
-    cfg, a = json.loads(config.read_text()), json.loads((run / "answers.json").read_text())
+    cfg, a = json.loads(config.read_text(encoding="utf-8")), json.loads((run / "answers.json").read_text(encoding="utf-8"))
     out.mkdir(parents=True, exist_ok=True)
-    picture(cfg, a, json.loads((run / "found.json").read_text())["scale"] / 1000, out)
+    picture(cfg, a, json.loads((run / "found.json").read_text(encoding="utf-8"))["scale"] / 1000, out)
     t = a["totals"][0]
     floor, ceil = t["floor"], t["ceiling"]
     named = [r for i, r in a["rooms"].items() if r["names"] and i not in t["no_floor"]]

@@ -49,7 +49,7 @@ class Clock:
 
     def __init__(self, path: Path) -> None:
         self.path = path
-        self.entries: list[dict] = json.loads(path.read_text())["answers"] if path.exists() else []
+        self.entries: list[dict] = json.loads(path.read_text(encoding="utf-8"))["answers"] if path.exists() else []
 
     def add(self, gate: str, floor: str, at: str, answer: Mapping, times: Mapping | None = None) -> None:
         """`at`: where the answer stands; `times`: where its times do, if not in it. The last answer there read again counts once, and times put right in it take the
@@ -76,7 +76,7 @@ class Clock:
 
     def save(self) -> None:
         new = self.path.with_suffix(".new")                   # whole or not at all: a run stopped here loses no minutes
-        new.write_text(json.dumps({"answers": self.entries, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}, indent=1))
+        new.write_text(json.dumps({"answers": self.entries, "rows": [vars(r) for r in self.rows()], "says": said(self.rows())}, indent=1), encoding="utf-8")
         new.replace(self.path)
 
 

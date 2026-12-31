@@ -38,8 +38,8 @@ def to_look_at(rooms: dict) -> list[dict]:
 
 
 def main(config: Path, run: Path, model: str) -> None:
-    cfg = json.loads(config.read_text())
-    answers, found, words = [json.loads((run / f"{n}.json").read_text()) for n in ("answers", "found", "words")]
+    cfg = json.loads(config.read_text(encoding="utf-8"))
+    answers, found, words = [json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("answers", "found", "words")]
     k = found["scale"] / 1000
     drawn = [((a[0] * k, -a[1] * k), (b[0] * k, -b[1] * k)) for a, b in Lines(Path(cfg["plan"])).all]
     spaces = to_look_at(answers["rooms"])
@@ -52,7 +52,7 @@ def main(config: Path, run: Path, model: str) -> None:
         if n != "names" or (run / "names.json").exists():
             shutil.copy(run / f"{n}.json", new)
     shutil.copytree(run / "pictures", new / "pictures")
-    (new / "words.json").write_text(json.dumps({"G": words["G"], "RG": {}}, indent=1))
+    (new / "words.json").write_text(json.dumps({"G": words["G"], "RG": {}}, indent=1), encoding="utf-8")
     got = {}
     if out:
         def down(p):
@@ -69,9 +69,9 @@ def main(config: Path, run: Path, model: str) -> None:
         (new / "pictures4").mkdir()
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures4", "plan", lines, places=places)
         listed = "\n".join(f"- {s['id']}: from {units(s['start'], k)} to {units(s['end'], k)}" for s in out)
-        got = ask(new, (PROMPTS / "screens.v1.md").read_text() + listed, model, "glass_words",
+        got = ask(new, (PROMPTS / "screens.v1.md").read_text(encoding="utf-8") + listed, model, "glass_words",
                   lambda y: wrong({i: x["what"] for i, x in y.get("S", {}).items()}, (s["id"] for s in out), WHAT))["S"]
-    (new / "glass.json").write_text(json.dumps([{**s, **got[s["id"]]} for s in out], indent=1))
+    (new / "glass.json").write_text(json.dumps([{**s, **got[s["id"]]} for s in out], indent=1), encoding="utf-8")
     said = [x["what"] for x in got.values()]
     print(f"{len(spaces)} spaces looked at, {len(out)} lines; answers { {w: said.count(w) for w in sorted(set(said))} }")
 

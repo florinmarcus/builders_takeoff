@@ -4,7 +4,7 @@
 [the life cycle of one element](bim.md#the-life-cycle-of-one-element): find candidates, label them, measure them.
 Stages 4 to 6 (the BIM model validator) are on [bim model](bim-model.md). Read [the route's entry page](bim.md) first.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`. Its text files are [UTF-8 on every machine](code-guidelines.md#4a-text-files).
 > The drawing reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
 
 **What runs today.** Three ways to run it, one set of finders and one BIM model validator:

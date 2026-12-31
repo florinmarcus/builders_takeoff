@@ -24,7 +24,7 @@ def tone(r: dict) -> tuple:
 
 
 def main(path: Path, out: Path) -> None:
-    house, got = json.loads(path.read_text()), json.loads((out / "list.json").read_text())
+    house, got = json.loads(path.read_text(encoding="utf-8")), json.loads((out / "list.json").read_text(encoding="utf-8"))
     for s in house["storeys"]:
         x0, y0, x1, y1 = [v * PT for v in s["box_mm"]]
         page = plan_page(house, s)

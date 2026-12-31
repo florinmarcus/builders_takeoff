@@ -13,7 +13,7 @@ from pathlib import Path
 
 from bim.bimmodel.elements import Line
 
-WORDS = json.loads((Path(__file__).parent / "door_words.json").read_text())
+WORDS = json.loads((Path(__file__).parent / "door_words.json").read_text(encoding="utf-8"))
 Box = tuple[float, float, float, float]
 Word = tuple[str, Box]
 NEAR_MM = 0.3                 # rules this close are one

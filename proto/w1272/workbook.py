@@ -72,7 +72,7 @@ def page(ws, title: str, note: str, freeze: str, last: str, top: int = 3) -> Non
 
 
 def main(out: Path) -> None:
-    got = json.loads((out / "list.json").read_text())
+    got = json.loads((out / "list.json").read_text(encoding="utf-8"))
     lines, asks = got["lines"], got["asks"]
     known = dict(enumerate(got["questions"], len(asks) + 1))
     number = {q["id"]: n for n, q in known.items()}

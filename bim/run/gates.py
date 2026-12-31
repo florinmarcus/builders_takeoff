@@ -55,14 +55,14 @@ def ask(folder: Path, question: Mapping, picture: Callable[[Path], None] | None)
     """The question and its picture, written once: the same question asked again changes neither. No `picture`: it is drawn each time it is shown, and none is kept."""
     folder.mkdir(parents=True, exist_ok=True)
     words, path, png = json.dumps({**question, **({"picture": PICTURE} if picture else {})}, indent=1), folder / QUESTION, folder / PICTURE
-    if path.exists() and path.read_text() == words and (png.exists() or not picture):
+    if path.exists() and path.read_text(encoding="utf-8") == words and (png.exists() or not picture):
         return
     if not picture:
-        path.write_text(words)
+        path.write_text(words, encoding="utf-8")
         return
     path.unlink(missing_ok=True)                              # last, so that a question on file always has its own picture
     picture(png)
-    path.write_text(words)
+    path.write_text(words, encoding="utf-8")
 
 
 def answered(folder: Path) -> dict | None:
@@ -71,7 +71,7 @@ def answered(folder: Path) -> dict | None:
     if not path.exists():
         return None
     try:
-        got = json.loads(path.read_text())
+        got = json.loads(path.read_text(encoding="utf-8"))
     except ValueError as e:
         raise Refused(f"{path}: it is no JSON ({e})") from e
     if not isinstance(got, dict):

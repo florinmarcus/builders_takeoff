@@ -98,7 +98,7 @@ def _look(done: Path, offered: Offer, model: str, at: Path) -> dict:
     """One blind look, in a passing folder (`at`) that holds the lines and nothing else. What is kept in `done` is ids and words of our own lists: papers name people, so no word of theirs stays."""
     lines = listed(offered.lines)
     by = {"prompt": PROMPT.name, "model": model, "lines": hashlib.sha256(lines.encode()).hexdigest()}
-    if done.exists() and (had := json.loads(done.read_text()))["by"] == by:
+    if done.exists() and (had := json.loads(done.read_text(encoding="utf-8")))["by"] == by:
         return had["said"]
     at.mkdir(parents=True)
     try:
@@ -107,7 +107,7 @@ def _look(done: Path, offered: Offer, model: str, at: Path) -> dict:
     finally:
         shutil.rmtree(at, ignore_errors=True)
     said = {"S": {i: list(of) for i, of in got["S"].items()}, "D": {i: {"facts": list(x["facts"]), "old": x["old"]} for i, x in got["D"].items()}}              # nothing else it may have said
-    (new := done.with_name(f"{done.stem} {os.getpid()}.new")).write_text(json.dumps({"by": by, "said": said}, indent=1))
+    (new := done.with_name(f"{done.stem} {os.getpid()}.new")).write_text(json.dumps({"by": by, "said": said}, indent=1), encoding="utf-8")
     new.replace(done)                                         # whole or not at all
     return said
 

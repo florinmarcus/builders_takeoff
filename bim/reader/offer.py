@@ -57,7 +57,7 @@ class Trace:
         self.lines.append(_r({"run": self.run, "step": step, **kw}))
 
     def write(self, path: Path) -> None:
-        Path(path).write_text("".join(json.dumps(x, sort_keys=True) + "\n" for x in self.lines))
+        Path(path).write_text("".join(json.dumps(x, sort_keys=True) + "\n" for x in self.lines), encoding="utf-8")
 
 
 @dataclass(frozen=True)
