@@ -17,6 +17,7 @@ from pathlib import Path
 
 NEAR_M = 0.05                             # the same place, in the building
 SHARE = 0.8                               # and the same space: so much of each lies in the other
+WHO = "the stand-in of a replay"          # what it says of itself, and no AI does: `evals/replay.py` asks before it starts
 ASIDE = "never shown to the AI"           # said of a gap: no such word is known to any step, so it closes nothing
 
 
@@ -248,6 +249,9 @@ def pictures(at: Path) -> str:
 
 
 def main() -> None:
+    if sys.argv[1:] == ["--who"]:
+        print(WHO)
+        return
     settings, at, log = _read(Path(os.environ["BT_REPLAY"])), Path.cwd(), {}
     try:
         print(reply(settings, sys.argv[-1], at, log))

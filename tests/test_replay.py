@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -147,7 +148,8 @@ def test_a_long_thing_beside_the_middle_of_a_room_counts_too(tmp_path, points):
 
 def asked_heights(tmp_path, monkeypatch, then, now):
     """The spaces of a floor asked about with these printed heights, once and now. RG1 was given V1. What the stand-in answers, and writes down."""
-    monkeypatch.setattr(ai, "items", lambda *a: {i: {"shape": [[[x, 0], [x + 4, 0], [x + 4, 5], [x, 5]]], "points": [[x + 1, 1]]} for i, x in (("RG1", 0), ("RG2", 5))})
+    spaces = {i: {"shape": [[[x, 0], [x + 4, 0], [x + 4, 5], [x, 5]]], "points": [[x + 1, 1]]} for i, x in (("RG1", 0), ("RG2", 5))}
+    monkeypatch.setattr(ai, "items", lambda *a: spaces)
     start = next(k for k in ai.KINDS if k.name == "room_words").starts + ' {"RG" Heights: '
     at, saved, log = tmp_path / "home" / "floors" / "g" / "k" / "run", tmp_path / "saved" / "run", {}
     at.mkdir(parents=True)
@@ -163,12 +165,18 @@ def asked_heights(tmp_path, monkeypatch, then, now):
 
 
 @pytest.mark.parametrize("then, now, height, spaces, whole", [
-    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2700 at [50, 20], V2 +2400 at [10, 20]", "V2", False, False),          # other numbers alone
-    ("V1 +2400 at [10, 20], V2 +2400 at [10, 20]", "V1 +2400 at [10, 20], V2 +2400 at [10, 20]", "V1", False, False),          # printed twice at one place: the same height
-    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2700 at [50, 20]", "", True, False),                                   # the one that RG1 was given is gone
-    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2400 at [10, 20]", "V1", False, False),                                # one that nobody was given is gone
-    ("V1 +2400 at [10, 20]", "V1 +2400 at [11, 20]", "", True, True),                                                          # it moved
-    ("V1 +2400 at [10, 20]", "V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1", False, True)])                                # one more, that any space might have been given
+    # other numbers alone
+    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2700 at [50, 20], V2 +2400 at [10, 20]", "V2", False, False),
+    # printed twice at one place: the same height
+    ("V1 +2400 at [10, 20], V2 +2400 at [10, 20]", "V1 +2400 at [10, 20], V2 +2400 at [10, 20]", "V1", False, False),
+    # the one that RG1 was given is gone
+    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2700 at [50, 20]", "", True, False),
+    # one that nobody was given is gone
+    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2400 at [10, 20]", "V1", False, False),
+    # it moved
+    ("V1 +2400 at [10, 20]", "V1 +2400 at [11, 20]", "", True, True),
+    # one more, that any space might have been given
+    ("V1 +2400 at [10, 20]", "V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1", False, True)])
 def test_a_printed_height_that_the_ai_was_not_shown_is_told(tmp_path, monkeypatch, then, now, height, spaces, whole):
     got, f = asked_heights(tmp_path, monkeypatch, then, now)
     assert (got, bool(f.never_shown), f.nowhere) == (height, spaces, ["room_words"] if whole else [])
@@ -185,6 +193,77 @@ def test_rooms_that_no_call_was_written_down_for_are_a_fault():
     floors = {"g": rp.Floor(G, [A]), "f": rp.Floor("First floor", [B]), "s": rp.Floor("Second floor", stop="the scale")}
     assert rp._unheard(floors, [{"floor": "g"}, {"floor": "f"}]) == ""
     assert rp._unheard(floors, [{"floor": "g"}]) == "1 floors have rooms, and no call to the AI was written down: who answered is not known"
+
+
+def test_an_outline_that_moved_and_kept_its_size_is_a_move():
+    """Both side walls of the west room stand 0.5 m further east."""
+    assert [x.what for x in moved([A, B], [room("R1", 0.5, 0, 4, 5), B]) if x.result != rp.SAME] == ["2.50 m2 of its outline elsewhere"]
+
+
+def test_every_line_of_a_room_counts(tmp_path):
+    """Its floor stands on two lines: the first of them alone changes."""
+    def listed(m2):
+        line = {"item": "Floor area", "storey": G, "elements": ["R1"], "what": "Hall", "asked": []}
+        (tmp_path / "list").mkdir(exist_ok=True)
+        rooms = {"R1": {"storey": G, "loops": A.outline, "listed": True, "name": "Hall", "clear": True}}
+        (tmp_path / "list" / "list.json").write_text(json.dumps({"rooms": rooms, "lines": [{**line, "quantity": m2}, {**line, "quantity": 5.0}]}))
+        return rp._floor(G, tmp_path, "g", [], True).rooms
+    assert [x.what for x in moved(listed(15.0), listed(12.0))] == ["on the list 20.00 to 17.00 m2"]
+
+
+def test_two_floors_whose_readings_share_a_folder_stop_the_replay(tmp_path):
+    """One of them would be compared, and nothing said of the other."""
+    (tmp_path / "gate1").mkdir()
+    floors = [{"name": n, "file": "a.pdf", "page": 1} for n in ("12 Zanzibar Rd", "12 Zanzibar-Rd")]
+    (tmp_path / "gate1" / "answer.json").write_text(json.dumps({"floors": floors}))
+    with pytest.raises(SystemExit, match="floor 1 and floor 2") as e:
+        rp.job("P-901", tmp_path, {}, tmp_path / "in")
+    assert "Zanzibar" not in str(e.value)
+
+
+def test_a_change_that_is_not_committed_stops_the_replay_of_its_commit(monkeypatch, tmp_path):
+    def git(*words):
+        cmd = ["git", "-c", "user.name=a", "-c", "user.email=a@b", *words]
+        return subprocess.run(cmd, cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (tmp_path / "bim").mkdir()
+    (tmp_path / "bim" / "a.py").write_text("1")
+    git("add", "."), git("commit", "-qm", "a")
+    monkeypatch.setattr(rp, "ROOT", tmp_path)
+    head = git("rev-parse", "HEAD")
+    rp._all_committed(head)
+    (tmp_path / "bim" / "b.py").write_text("2")
+    with pytest.raises(SystemExit, match="not committed"):
+        rp._all_committed(head)
+    rp._all_committed("0" * 40), rp._all_committed(str(tmp_path))                               # another commit; or a folder, played as it stands
+
+
+@pytest.mark.parametrize("name, ended", [("a:b", False), ("plain", True)])
+def test_a_stand_in_that_would_not_be_run_stops_the_replay(tmp_path, name, ended):
+    """The next `claude` on the PATH would be: a folder with a colon in it is two folders there, and a script whose Python is gone is passed over."""
+    (tmp_path / name).mkdir()
+    env = {}
+    if not ended:
+        with pytest.raises(SystemExit, match="the AI itself would be asked"):
+            rp._stand_in(tmp_path / name, {}, ROOT)
+        return
+    env = rp._stand_in(tmp_path / name, {}, ROOT)
+    assert shutil.which("claude", path=env["PATH"]) == str(tmp_path / name / "bin" / "claude")
+    (tmp_path / "gone").mkdir()
+    with pytest.MonkeyPatch.context() as m, pytest.raises(SystemExit, match="the AI itself would be asked"):
+        m.setattr(rp.sys, "executable", "/no/python")
+        rp._stand_in(tmp_path / "gone", {}, ROOT)
+
+
+@pytest.mark.parametrize("git", ["file", "folder"])
+def test_rows_in_any_checkout_are_refused(tmp_path, git):
+    """Also in another one than the tool runs from: a worktree has a file .git, a clone a folder."""
+    at = tmp_path / "clone"
+    at.mkdir()
+    (at / ".git").mkdir() if git == "folder" else (at / ".git").write_text("gitdir: x")
+    for out in (at, at / "deep" / "rows"):
+        with pytest.raises(SystemExit, match="outside this repo"):
+            rp.main(["P-901=x", "--out", str(out)])
 
 
 # ---- the whole way, on a drawn house ------------------------------------------------------------------------------------------------------------------
@@ -254,12 +333,13 @@ def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
     assert {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()} == before              # the saved run is only read
 
 
+READS = '    cfg = json.loads(config.read_text(encoding="utf-8"))\n    found, trace'
 LARGER = BUILD, "        return (p[0] * k, -p[1] * k)", "        return (p[0] * k * 1.01, -p[1] * k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
 
 
 @pytest.mark.parametrize("edit, says", [
     (LARGER, r"the AI was called there \(near\)"),
-    ((BUILD, '    cfg = json.loads(config.read_text(encoding="utf-8"))\n    found, trace', '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
+    ((BUILD, READS, '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
 def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, edit, says):
     ended, said = run(saved, out, tmp_path, capsys, edit)
     assert ended == 1 and re.search(says, said), said
@@ -348,16 +428,45 @@ def test_a_thing_never_shown_that_stands_nowhere_marks_the_whole_floor(tmp_path)
     assert "nobody knows where: near" in "\n".join(rp.report(21, "t", [("P-901", *(rp.Replay("P-901", v, "", 1, {"g": f}) for v in "ab"), [])]))
 
 
+def gate2(tmp_path, folder, key, name, **what):
+    at = tmp_path / folder / "gate2" / f"ground-floor-{key}"
+    at.mkdir(parents=True, exist_ok=True)
+    (at / name).write_text(json.dumps(what))
+
+
+def said_at_gate2(tmp_path):
+    """The run now asks about one space as it was, and one that is larger. The listed reading is k1. What the replay answers, and how much of it is lost."""
+    gate2(tmp_path, "now", "k9", "question.json", floor=G, scale=50, spaces=[{"space": "3.00 m2 at 1, 2"}, {"space": "9.50 m2 at 7, 7"}])
+    lost = rp._gate2(tmp_path / "saved", tmp_path / "now", {"ground-floor": Path("floors/ground-floor/k1")})
+    return json.loads((tmp_path / "now" / "gate2" / "ground-floor-k9" / "answer.json").read_text()), lost
+
+
+SPACES = {"3.00 m2 at 1, 2": {"floor": "all"}, "9.00 m2 at 7, 7": {"floor": "none"}}
+TIMED = {"shown": "a", "answered": "b", "pauses": []}
+
+
 def test_what_a_person_said_of_a_space_goes_with_it_or_is_told_to_be_lost(tmp_path):
-    def at(folder, name, **what):
-        (tmp_path / folder / "gate2" / "g-1").mkdir(parents=True, exist_ok=True)
-        (tmp_path / folder / "gate2" / "g-1" / name).write_text(json.dumps(what))
-    at("saved", "question.json", floor=G)
-    at("saved", "answer.json", says="yes", shown="a", answered="b", pauses=[], spaces={"3.00 m2 at 1, 2": {"floor": "all"}, "9.00 m2 at 7, 7": {"floor": "none"}})
-    at("now", "question.json", floor=G, scale=50, spaces=[{"space": "3.00 m2 at 1, 2"}, {"space": "9.50 m2 at 7, 7"}])
-    assert rp._gate2(tmp_path / "saved", tmp_path / "now") == {G: 1}
-    got = json.loads((tmp_path / "now" / "gate2" / "g-1" / "answer.json").read_text())
-    assert got == {"says": "yes", "shown": "a", "answered": "b", "pauses": [], "spaces": {"3.00 m2 at 1, 2": {"floor": "all"}}}
+    gate2(tmp_path, "saved", "k1", "question.json", floor=G)
+    gate2(tmp_path, "saved", "k1", "answer.json", says="yes", spaces=SPACES, **TIMED)
+    assert said_at_gate2(tmp_path) == ({"says": "yes", **TIMED, "spaces": {"3.00 m2 at 1, 2": {"floor": "all"}}}, {G: 1})
+
+
+@pytest.mark.parametrize("older", [{"says": "another scale", "scale": 100}, {"says": "leave it out"}, {"says": "outline wrong", "where": "west"}])
+@pytest.mark.parametrize("key", ["k0", "k2"])
+def test_of_two_answers_on_a_floor_the_one_on_the_listed_reading_counts(tmp_path, older, key):
+    """The other one sorts before it, or after it."""
+    for k, what in (("k1", {"says": "yes", "spaces": SPACES}), (key, older)):
+        gate2(tmp_path, "saved", k, "question.json", floor=G)
+        gate2(tmp_path, "saved", k, "answer.json", **what, **TIMED)
+    got, lost = said_at_gate2(tmp_path)
+    assert got["says"] == "yes" and got["spaces"] == {"3.00 m2 at 1, 2": {"floor": "all"}} and lost == {G: 1}
+
+
+def test_spaces_told_of_another_reading_alone_are_lost_and_told(tmp_path):
+    gate2(tmp_path, "saved", "k2", "question.json", floor=G)
+    gate2(tmp_path, "saved", "k2", "answer.json", says="yes", spaces=SPACES, **TIMED)
+    got, lost = said_at_gate2(tmp_path)
+    assert "spaces" not in got and lost == {G: 2}
 
 
 def test_a_missing_sheet_is_told_without_the_name_a_person_gave_the_floor(tmp_path):
@@ -405,7 +514,8 @@ def test_a_house_that_was_not_compared_shows_its_fault_and_none_of_its_rooms(bro
     def side(house, rooms, fault=""):
         return rp.Replay(house, "v", "", 1, {"g": rp.Floor(G, rooms, stop="04 build" if fault else "")}, fault)
     off = [side("P-901", [], "the run itself broke off"), side("P-901", [room])]
-    rows = [(h, a, b, rp.compare(h, a, b)) for h, a, b in (("P-901", *(off if broken == "before" else off[::-1])), ("P-902", side("P-902", [room]), side("P-902", [])))]
+    both = ("P-901", *(off if broken == "before" else off[::-1])), ("P-902", side("P-902", [room]), side("P-902", []))
+    rows = [(h, a, b, rp.compare(h, a, b)) for h, a, b in both]
     said = rp.report(21, "t", rows)
     assert [x for x in said if "P-901" in x] == ["| P-901 | the run itself broke off | | | | | | | |"]
     assert said[0].startswith("1 of 21 ") and sum("P-902" in x and "moved: gone" in x for x in said) == 1
@@ -416,7 +526,12 @@ def test_a_house_that_was_not_compared_shows_its_fault_and_none_of_its_rooms(bro
 def test_no_replay_is_taken_from_an_earlier_run(saved, tmp_path, monkeypatch):
     """The same command twice into the same folder: every version is played again, as a gate's answer or a floor's settings may be another one since."""
     played = []
-    monkeypatch.setattr(rp, "replay", lambda house, run, code, version, first, work: (played.append(work.name), work.mkdir(parents=True, exist_ok=True), rp.Replay(house, version, "", 1, {}))[2])
+
+    def play(house, run, code, version, first, work):
+        played.append(work.name)
+        work.mkdir(parents=True, exist_ok=True)
+        return rp.Replay(house, version, "", 1, {})
+    monkeypatch.setattr(rp, "replay", play)
     monkeypatch.setattr(rp, "unlike_saved", lambda *a: [])
     ask = [f"P-901={saved}", "--out", str(tmp_path / "o"), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT)]
     rp.main(ask)

@@ -27,6 +27,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from evals.replay_ai import WHO
+
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = "dcd6f546"
 MOVED_M2 = 0.05                           # less is no move
@@ -107,6 +109,10 @@ def job(house: str, run: Path, floors: Mapping[str, Path], to: Path) -> dict:
     """The job's sheets as files of one page each, and gate 1's answer that names them. Returns that answer."""
     to.mkdir(parents=True)
     given = json.loads((run / "gate1" / "answer.json").read_text())
+    folder: dict[str, int] = {}
+    for n, f in enumerate(given["floors"], 1):
+        if (other := folder.setdefault(slug(f["name"]), n)) != n:
+            raise SystemExit(f"{house}: floor {other} and floor {n} have names that give one folder, so one of them would not be compared")
     out = []
     for n, f in enumerate(given["floors"], 1):
         at = floors.get(slug(f["name"]))
@@ -164,19 +170,14 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
         kept[name] = str(keep / name)
     for p in keep.rglob("*_raw.json") if keep.exists() else ():
         p.chmod(0o444)
-    settings = work / "settings.json"
-    settings.write_text(json.dumps({"saved": kept, "home": str(home), "first": str(first) if first else None, "log": str(log)}))
-    (work / "bin").mkdir()
-    (work / "bin" / "claude").write_text(f"#!{sys.executable}\nimport sys\nsys.path.insert(0, {str(ROOT)!r})\nfrom evals.replay_ai import main\nmain()\n")
-    (work / "bin" / "claude").chmod(0o755)
-    env = {**os.environ, "PATH": f"{work / 'bin'}{os.pathsep}{os.environ['PATH']}", "BT_REPLAY": str(settings), "PYTHONPATH": str(code)}
+    env = _stand_in(work, {"saved": kept, "home": str(home), "first": str(first) if first else None, "log": str(log)}, code)
 
     def go(*more: str) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(code / "proto" / "w1451" / "run.py"), str(work / "in"), str(home), *more], cwd=code, env=env, capture_output=True, text=True, check=False)
     r = go()
     unsaid: dict[str, int] = {}
     if r.returncode == 0:
-        unsaid = _gate2(run, home)
+        unsaid = _gate2(run, home, floors)
         r = go("--no-answer")
     (work / "said.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
     calls = [json.loads(p.read_text()) for p in sorted(log.glob("*.json"))]
@@ -185,7 +186,27 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
     out = {s: _floor(n, home, s, calls, s in floors) for s, n in names.items()}
     for s, n in names.items():
         out[s].unsaid = unsaid.get(n, 0)
-    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, _unheard(out, calls) if r.returncode == 0 else "the run itself broke off")
+    fault = _unheard(out, calls) if r.returncode == 0 else "the run itself broke off"
+    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, fault)
+
+
+def _stand_in(work: Path, settings: Mapping, code: Path) -> dict[str, str]:
+    """The surroundings of a replay, with the stand-in as its `claude`. Were it not the one that is found, or could it not be run, the next on the PATH
+    would be: the AI itself. So it is asked first who it is."""
+    (work / "settings.json").write_text(json.dumps(settings))
+    (work / "bin").mkdir()
+    at = work / "bin" / "claude"
+    at.write_text(f"#!{sys.executable}\nimport sys\nsys.path.insert(0, {str(ROOT)!r})\nfrom evals.replay_ai import main\nmain()\n")
+    at.chmod(0o755)
+    path = f"{at.parent}{os.pathsep}{os.environ['PATH']}"
+    env = {**os.environ, "PATH": path, "BT_REPLAY": str(work / "settings.json"), "PYTHONPATH": str(code)}
+    said = ""
+    if shutil.which("claude", path=path) == str(at):
+        with contextlib.suppress(OSError):
+            said = subprocess.run([str(at), "--who"], env=env, capture_output=True, text=True, check=False).stdout.strip()
+    if said != WHO:
+        raise SystemExit("Stopped: the stand-in for the AI cannot be run from --out, and the AI itself would be asked. Take another folder.")
+    return env
 
 
 def _unheard(floors: Mapping[str, Floor], calls: Sequence[Mapping]) -> str:
@@ -194,19 +215,31 @@ def _unheard(floors: Mapping[str, Floor], calls: Sequence[Mapping]) -> str:
     return f"{len(quiet)} floors have rooms, and no call to the AI was written down: who answered is not known" if quiet else ""
 
 
-def _gate2(run: Path, home: Path) -> dict[str, int]:
+def _said_at_gate2(run: Path, floors: Mapping[str, Path]) -> tuple[dict[str, dict], dict[str, int]]:
+    """By floor, what a person said of the reading that was listed. An answer on another reading of it is not used; and by floor with only such an
+    answer, how many spaces it spoke of."""
+    said, other = {}, {}
+    for f in sorted((run / "gate2").glob("*/answer.json")):
+        name, got = json.loads((f.parent / "question.json").read_text())["floor"], json.loads(f.read_text())
+        at = floors.get(slug(name))
+        if at and f.parent.name == f"{slug(name)}-{at.name}":
+            said[name] = got
+        else:
+            other[name] = max(other.get(name, 0), len(got.get("spaces") or {}))
+    return said, {k: n for k, n in other.items() if k not in said}
+
+
+def _gate2(run: Path, home: Path, floors: Mapping[str, Path]) -> dict[str, int]:
     """What a person said of each floor when it was read: leaving it out, that its outline is wrong, or how much of a space is floor. Else yes, as the reading was listed.
     A space goes by the size and place it is asked about with. Returns, by floor, how many answers on spaces fit none that is asked about now."""
-    said, lost = {}, {}
-    for f in sorted((run / "gate2").glob("*/answer.json")):
-        said[json.loads((f.parent / "question.json").read_text())["floor"]] = json.loads(f.read_text())
+    said, lost = _said_at_gate2(run, floors)
     for q in sorted((home / "gate2").glob("*/question.json")):
         asked = json.loads(q.read_text())
         if asked["scale"] is not None:                        # nobody knows its scale: nobody answers, and it stops there
             was = said.get(asked["floor"], {})
             here = {x["space"] for x in asked.get("spaces", ())}
             spaces = {k: v for k, v in (was.get("spaces") or {}).items() if k in here}
-            lost[asked["floor"]] = len(was.get("spaces") or {}) - len(spaces)
+            lost[asked["floor"]] = lost.get(asked["floor"], 0) + len(was.get("spaces") or {}) - len(spaces)
             times = {k: was.get(k, v) for k, v in TIMES.items()}
             (q.parent / "answer.json").write_text(json.dumps({**times, **({k: v for k, v in was.items() if k in ("says", "where")} if was.get("says") in ("outline wrong", "leave it out") else {"says": "yes", **({"spaces": spaces} if spaces else {})})}))
     return lost
@@ -216,8 +249,7 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
     out, mine = Floor(name), [c for c in calls if c["floor"] == folder]
     for f in sorted((home / "list").rglob("list.json")):
         got = json.loads(f.read_text())
-        floor, ceiling = ({x["elements"][0]: round(x["quantity"], 3) for x in got["lines"] if x["item"] == item and x["storey"] == name and x["elements"] and x["what"] != "All rooms listed"}
-                          for item in ("Floor area", "Ceiling area"))
+        floor, ceiling = (_by_room(got["lines"], name, item) for item in ("Floor area", "Ceiling area"))
         mark = "" if f.parent.name == "list" else f"{f.parent.name}/"
         for i, r in got["rooms"].items():
             if r["storey"] == name:
@@ -240,16 +272,30 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
         out.asked = failed["call"].rsplit("/", 1)[-1]
     out.changed = sorted({c["call"].rsplit("/", 1)[-1] for c in mine if c.get("changed")})
     out.pictures = sum(bool(c.get("other_pictures")) for c in mine)
-    out.nowhere = sorted({c["call"].rsplit("/", 1)[-1] for c in mine if c.get("new_heights") or any(not _places(c["items"][i]) for i in c.get("never_shown", ()))})
+    nowhere = [c for c in mine if c.get("new_heights") or any(not _places(c["items"][i]) for i in c.get("never_shown", ()))]
+    out.nowhere = sorted({c["call"].rsplit("/", 1)[-1] for c in nowhere})
     out.never_shown = [p for c in mine for i in c.get("never_shown", ()) for p in _places(c["items"][i])]
+    return out
+
+
+def _by_room(lines: Sequence[Mapping], storey: str, item: str) -> dict[str, float]:
+    """What the list holds of this item, by room: all of a room's lines together."""
+    out: dict[str, float] = {}
+    for x in lines:
+        if x["item"] == item and x["storey"] == storey and x["elements"] and x["what"] != "All rooms listed":
+            out[x["elements"][0]] = round(out.get(x["elements"][0], 0) + x["quantity"], 3)
     return out
 
 
 def _places(x: Mapping) -> list:
     """Where a thing stands: points along its whole length, as a room may lie beside its middle alone. Two points are a line, four the two faces of a strip."""
     p = x["points"]
-    lines = [(a, b) for loop in x.get("shape", ()) for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)] or list(zip(p[::2], p[1::2], strict=False))
-    return [*p, *([a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n] for a, b in lines for n in [max(1, math.ceil(math.dist(a, b) / (NEAR_M / 2)))] for t in range(n + 1))]
+    sides = [(a, b) for loop in x.get("shape", ()) for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)]
+    out = [*p]
+    for a, b in sides or zip(p[::2], p[1::2], strict=False):
+        n = max(1, math.ceil(math.dist(a, b) / (NEAR_M / 2)))
+        out += [[a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n] for t in range(n + 1)]
+    return out
 
 
 def _area(loops: Sequence) -> float:
@@ -354,6 +400,8 @@ def _moved(was: Sequence[Room], now: Sequence[Room]) -> list[str]:
     out = []
     if abs(x.m2 - y.m2) > MOVED_M2:
         out.append(f"outline {x.m2:.2f} to {y.m2:.2f} m2")
+    elif (off := max(x.m2, y.m2) - _shared(x, y)) > MOVED_M2:
+        out.append(f"{off:.2f} m2 of its outline elsewhere")
     if x.listed != y.listed or (x.listed_m2 is None) != (y.listed_m2 is None):
         out.append("counted now" if y.listed and y.listed_m2 is not None else "counted no more")
     elif x.listed_m2 is not None and abs(x.listed_m2 - y.listed_m2) > MOVED_M2:
@@ -368,6 +416,11 @@ def _moved(was: Sequence[Room], now: Sequence[Room]) -> list[str]:
         out.append("in doubt no more" if y.sure else "in doubt now")
     less, more = (sorted(set(p.questions) - set(q.questions)) for p, q in ((x, y), (y, x)))
     return out + [f"a warning less: {q}" for q in less] + [f"a warning more: {q}" for q in more]
+
+
+def _shared(x: Room, y: Room) -> float:
+    from bim.bimmodel import geometry as g
+    return g.shared_area(*([[tuple(p) for p in loop] for loop in r.outline] for r in (x, y)))
 
 
 def _near(p: Sequence[float], loops: Sequence) -> bool:
@@ -404,7 +457,8 @@ def report(known: int, title: str, houses: Sequence[tuple[str, Replay | None, Re
         out.append(f"| {house} | {_count(old)} | {_count(new)} | {n[SAME]} | {n[MOVED]} | {n[NOT]} | {sum(x for x in move if x > 0):.2f} | {-sum(x for x in move if x < 0):.2f} | {new.seconds:.0f} |")
     every = [x for *_, found in done for x in found if x.result != SAME]            # of a house with a fault nothing was compared: its row above says why
     number = {(h, f.name): n for h, old, *_ in done for n, f in enumerate(old.floors.values(), 1)}
-    out += ["", "| House | Floor | Before | After | m2 before | after | What |", "|---|---|---|---|---|---|---|"] if every else ["", "Nothing moved." if len(done) == len(houses) else "Nothing moved in the houses compared." if done else "No house was compared."]
+    none = "Nothing moved." if len(done) == len(houses) else "Nothing moved in the houses compared." if done else "No house was compared."
+    out += ["", "| House | Floor | Before | After | m2 before | after | What |", "|---|---|---|---|---|---|---|"] if every else ["", none]
     for x in sorted(every, key=lambda x: (x.result == NOT, -abs(x.m2_after - x.m2_before))):
         out.append(f"| {x.house} | {shown(x.floor, number[x.house, x.floor])} | {x.before or '-'} | {x.after or '-'} | {x.m2_before:.2f} | {x.m2_after:.2f} | {x.result}: {x.what} |")
     beside = []
@@ -443,12 +497,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--drawn", action="store_true", help="houses drawn by code: their rows may stand in this repo")
     a = ap.parse_args(argv)
     out = a.out.resolve()
-    if not a.drawn and (out == ROOT or ROOT in out.parents):
+    if not a.drawn and any(p == ROOT or (p / ".git").exists() for p in (out, *out.parents)):          # any checkout, not this one alone
         raise SystemExit("Stopped: --out must be outside this repo. Its files hold the layout of real drawings.")
     houses = dict(x.split("=", 1) for x in a.houses)
     if bad := [h for h in houses if not re.fullmatch(r"[A-Z]-\d{3}", h)]:
         raise SystemExit(f"Stopped: {len(bad)} houses have no id like P-014. An id is printed, so it is never a name.")
     names = {k: _commit(v) for k, v in (("first", a.read_with or a.baseline), ("baseline", a.baseline), ("against", a.against), ("new", a.new))}
+    _all_committed(names["new"])
     # first the version the AI answered, with its own numbers, to see that the answers are its own; then every version alike, by place. The new one is always played by itself,
     # also where it is the same code as another: what then moves is the replay's own fault
     plays = [("first", names["first"]), *dict.fromkeys((f"by place {names[k]}", names[k]) for k in ("baseline", "against")), ("new", names["new"])]
@@ -468,6 +523,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if was == "against":
             moved = any(x.result != SAME for *_, found in rows for x in found) or any(x.fault or y.fault or any(f.stop for f in (*x.floors.values(), *y.floors.values())) for _, x, y, _ in rows)
     return int(moved)
+
+
+def _all_committed(new: str) -> None:
+    """A commit is played as it was committed: a change that only stands in the files here would be missed, and nothing said."""
+    if Path(new).is_dir() or new != _commit("HEAD"):
+        return
+    if subprocess.run(["git", "status", "--porcelain", "--", "bim", "proto", "takeoff"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip():
+        raise SystemExit("Stopped: changes in bim/, proto/ or takeoff/ are not committed, so a replay of HEAD would not see them. Commit them, or "
+                         "give --new FOLDER.")
 
 
 def _fit(x: Replay, first: Replay) -> Replay:

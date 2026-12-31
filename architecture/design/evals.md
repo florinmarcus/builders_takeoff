@@ -310,7 +310,7 @@ flowchart LR
 | A room is | When |
 |---|---|
 | same | nothing below |
-| moved | there or not; split or joined; its outline, its floor line or its ceiling line by more than 0.05 m2; its name; counted or not; sure or in doubt; a warning less or more |
+| moved | there or not; split or joined; its outline, its floor line or its ceiling line by more than 0.05 m2, or as much of its outline elsewhere though its size is the same; its name; counted or not; sure or in doubt; a warning less or more |
 | not comparable | it stands within 0.3 m of a thing the AI was never shown, anywhere along that thing; the printed height it was given stands there no more; or, for its whole floor: the question itself is another one; the AI was called for what it was never asked; it was never shown a thing whose place no file holds, as a door with no wall; the ceiling plan prints a height that the AI was not shown; or what a person said of a space at stop 2 fits none that is asked about now |
 
 **Two comparisons.** With `main` as it is now: this one decides. With the fixed baseline, `dcd6f546`: how far we have come. The baseline is made by the same tool, and never moves; a newer one may stand beside it.
@@ -318,8 +318,10 @@ flowchart LR
 **Who says yes.** A loss is accepted by the product owner, by room, in writing; never by the one who merges.
 
 - **It needs replaying**: `bim/`, `proto/` that the run uses, prompts. Such changes merge one at a time. Nothing else waits.
-- **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo is refused.
-- **Nobody but the stand-in answers.** On Windows it would not be found, so there the tool stops at once. A house with rooms on a floor for which no call was written down is not compared.
+- **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo, or any other checkout, is refused.
+- **What a person said at stop 2** is taken from the reading that was listed, never from another reading of that floor.
+- **It stops rather than miss a move**: where changes here are not committed, as a replay of `HEAD` would not see them; and where two floors' names give one folder.
+- **Nobody but the stand-in answers.** Before each replay it is asked who it is; where it is not found or cannot run, the tool stops. On Windows it stops at once. A house with rooms on a floor for which no call was written down is not compared.
 - **On lines of their own**, not in a room's result: where a floor stops, its scale, how many wall strips were found, another question to the AI, other pictures.
 - **It does not cover** new pictures and prompts, a person's answers at stop 3, doors, walls, stairs and windows as items, or the workbook. Pictures are drawn again by each version, so a changed one is only told: the answer is still the one given to the old picture.
 - **Step 1b joins here**: `rows.json` holds each room by place, to be laid beside our own measures by a session that writes no code. Right and wrong, and McNemar, are not in this tool.
