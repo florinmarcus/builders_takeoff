@@ -1,0 +1,56 @@
+{
+  "tree": "6178f268a8b075573d04bc2fd07b1973d62afa78",
+  "head": "898641476f3887fe2ab3dbca3e9b238b1455023c",
+  "base": "da9e52757374502069894ab704a07e1512aada0b",
+  "branch": "claude/bim-w1.484",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:40:55Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/why_stairs.py",
+      "kind": "wrong number",
+      "problem": "The script does not rebuild the list the run actually made. `rows` calls `h.hold(read)` with the readings only and never reads the `answers.json` saved beside each `list/house.json`. The product builds that list with those gate-3 answers (`proto/w1451/steps.py` `check` \u2192 `house.main` \u2192 `an.play`), and `an.work` then holds the floors again with walls and doors taken out (`hold(r, asks, without, taken)`). Input: a saved run where an answer took a wall out. The stair is judged against the unmerged rooms, so its end, its reasons (for example 'over more than one room' or 'nearly all of this room') and its left m2 differ from the scored draft. Those m2 feed the brief's table and decision rule.",
+      "fix": "For each `list/\u2026/house.json`, load its sibling `answers.json` and build the model the way the product does: `an.play`/`an.work` over `[read, read]` with the saved spots. Watch `_stairs` on the final hold only and use that `both[0]` model and its (possibly changed) readings. Alternatively, pass the final `without` and `taken` to `h.hold`. Add a drawn-house test where an answer takes out a wall beside a stair and the counted end and reason match the answered list."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_why_stairs.py",
+        "tools/why_stairs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/why_stairs.py",
+          "kind": "wrong number",
+          "problem": "The script does not rebuild the list the run actually made. `rows` calls `h.hold(read)` with the readings only and never reads the `answers.json` saved beside each `list/house.json`. The product builds that list with those gate-3 answers (`proto/w1451/steps.py` `check` \u2192 `house.main` \u2192 `an.play`), and `an.work` then holds the floors again with walls and doors taken out (`hold(r, asks, without, taken)`). Input: a saved run where an answer took a wall out. The stair is judged against the unmerged rooms, so its end, its reasons (for example 'over more than one room' or 'nearly all of this room') and its left m2 differ from the scored draft. Those m2 feed the brief's table and decision rule.",
+          "fix": "For each `list/\u2026/house.json`, load its sibling `answers.json` and build the model the way the product does: `an.play`/`an.work` over `[read, read]` with the saved spots. Watch `_stairs` on the final hold only and use that `both[0]` model and its (possibly changed) readings. Alternatively, pass the final `without` and `taken` to `h.hold`. Add a drawn-house test where an answer takes out a wall beside a stair and the counted end and reason match the answered list."
+        }
+      ],
+      "seconds": 57.0,
+      "tokens": {
+        "input": 526768,
+        "output": 7378
+      },
+      "turns": 23
+    }
+  ],
+  "seconds": 57.1,
+  "tokens": {
+    "input": 526768,
+    "output": 7378
+  }
+}
