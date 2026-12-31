@@ -229,7 +229,7 @@ def test_a_quotation_inside_a_joined_set_is_left_out_alone(offer):
     assert names(got) == ["a.pdf, page 3"] and got.priced == ("a.pdf, page 2",)
 
 
-@pytest.mark.parametrize(("head", "shut"), [("Total", True), ("Total (ex VAT)", True), ("Price", True), ("Total area", False), ("Sheet", False)])
+@pytest.mark.parametrize(("head", "shut"), [("Total", True), ("Total (ex VAT)", True), ("Price", True), ("Total area", True), ("Sheet", False)])
 def test_a_column_of_money_in_a_quotation_is_told_by_its_heading_whatever_side_its_amounts_stand_on(head, shut):
     words, rules = table([[*HEAD, head], *ONE[1:]])
     words += [("450.00", (82, 8, 89, 10)), ("1,450", (82, 14, 89, 16)), ("Our", (0, 40, 4, 43)), ("quote", (5, 40, 12, 43)), ("Elevations", (0, -20, 30, -17))]
@@ -258,7 +258,7 @@ def test_an_amount_with_pence_under_any_heading_but_a_measure_s_shuts_a_quotatio
     assert [x.page for x in got.left_out] == [2] and [s.page for s in got.sheets] == [3]
 
 
-@pytest.mark.parametrize(("head", "value"), [("U-value", "1.40"), ("Qty", "2"), ("Fire rating", "30"), ("Thickness", "44"), ("Room", "Bed 1"), ("Notes", "Refer to X quote"), ("Sill height", "900"), ("Area m2", "2.36"), ("RAL colour", "7016"), ("Hinges and handles", "12"), ("Glass U-value", "1.20")])
+@pytest.mark.parametrize(("head", "value"), [("U-value", "1.40"), ("Qty", "2"), ("Fire rating", "30"), ("Thickness", "44"), ("Room", "Bed 1"), ("Notes", "Refer to X quote"), ("Sill height", "900"), ("Area m2", "12"), ("RAL colour", "7016"), ("Hinges and handles", "12"), ("Glass U-value", "1.20")])
 def test_a_schedule_right_after_a_quotation_is_still_looked_at(head, value):
     clean = page([[*HEAD, head], [*ONE[1], value]], number=3)
     got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), clean], {"Q01"})
@@ -266,12 +266,17 @@ def test_a_schedule_right_after_a_quotation_is_still_looked_at(head, value):
 
 
 @pytest.mark.parametrize("amount", ["450.00", "450.00ea", "450.50+VAT"])
-def test_an_amount_alone_under_the_heading_of_the_sizes_shuts_a_quotation_and_a_size_in_metres_does_not(amount):
+def test_an_amount_alone_under_the_heading_of_the_sizes_shuts_a_quotation(amount):
     rows = [["Ref", "Size", "Qty"], ["Q-01", "1110 x 2130", "Oak"], ["", amount, ""]]
     got = find([page(says="Elevations"), replace(under(rows, "Quotation 77"), number=2), page(ONE, number=3)], {"Q01"})
     assert [x.page for x in got.left_out] == [2] and [s.page for s in got.sheets] == [3]
-    metres = replace(under([["Ref", "Width", "Height"], ["Q-01", "1.11", "2.13"]], "Quotation 77"), number=2)
-    assert not find([page(says="Elevations"), metres], {"Q01"}).left_out
+
+
+@pytest.mark.parametrize("head", ["Supply", "Area m2", "Glass", "Notes", "Qty"])
+def test_pence_in_a_schedule_right_after_a_quotation_shut_it_whatever_it_says_of_its_sizes(head):
+    for size in ("Structural opening", "Size", "Leaf"):
+        got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page([["Ref", size, head], [*ONE[1], "45.00"]], number=3)], {"Q01"})
+        assert [x.page for x in got.left_out] == [2, 3] and not got.sheets
 
 
 def test_levels_and_dates_after_a_quotation_shut_no_drawing():
@@ -286,8 +291,6 @@ def test_a_width_is_no_amount_whatever_else_its_heading_says():
 def test_a_total_with_words_before_its_whole_amount_is_an_amount():
     p = page([*ONE, ["", "Total including delivery 450"]], number=2, says="Our quote")
     assert [x.page for x in find([page(says="Elevations"), p], {"Q01"}).left_out] == [2]
-    sizes = page([*ONE, ["", "Total size 1110 x 2130"]], number=2, says="Our quote")
-    assert not find([page(says="Elevations"), sizes], {"Q01"}).left_out
 
 
 def test_a_title_in_the_table_overleaf_is_no_doubt_of_the_row_before():
@@ -314,9 +317,9 @@ def test_a_real_quotation_with_amounts_and_no_pound_is_left_out_and_the_tags_it_
     assert "a.pdf, page 2" in said and "quotation" in said and "we do not read it; its sizes stay a question" in said and "450" not in " ".join(got.said())
 
 
-def test_a_price_under_its_heading_with_no_pound_is_a_price_and_a_unit_makes_a_number_none():
+def test_a_price_under_its_heading_with_no_pound_is_a_price_and_a_unit_behind_a_number_changes_nothing():
     assert find([page([[*HEAD, "Price"], [*ONE[1], "450.00"]])], {"Q01"}).priced == ("a.pdf, page 1",)
-    assert not find([lines(("Elevations", 0, 0, 3), ("Acme quote", 0, 90, 3), ("Total", 0, 80, 3), ("12.50 m2", 60, 80, 3))], {"Q01"}).left_out
+    assert find([lines(("Elevations", 0, 0, 3), ("Acme quote", 0, 90, 3), ("Total", 0, 80, 3), ("12.50 m2", 60, 80, 3))], {"Q01"}).left_out
 
 
 @pytest.mark.parametrize("says", [("Cost plan by others see drawing for the level of 45.30", 0, 80, 3), ("Cost", 6, 0, 3)])
@@ -340,16 +343,27 @@ def test_an_amount_overleaf_under_a_price_headed_on_the_page_before_shuts_the_pa
     assert not find(pages[:1] + [page([[*more, "Oak"]], number=2)], {"Q01", "Q05"}, ON_PLAN).left_out
 
 
-@pytest.mark.parametrize(("head", "value"), [("Net area (m2)", "1.08"), ("Total area", "1.08"), ("Gross area", "2.36 m2"), ("Rate of heat loss, U-value", "1.40"), ("Total", "2.36 m2"), ("Total weight", "45.00kg")])
-def test_a_measure_overleaf_under_a_heading_with_a_word_of_money_shuts_nothing(head, value):
-    got = find([page([[*HEAD, head], [*ONE[1], value]]), page([["Q-05", "900 x 1200", value]], number=2)], {"Q01", "Q05"})
-    assert [s.page for s in got.sheets] == [1, 2] and not got.left_out
+@pytest.mark.parametrize("head", ["Net area (m2)", "Total area", "Price inc. cill", "Price per m2", "Cost of width", "Total"])
+def test_nothing_lets_a_page_back_in_that_prints_an_amount_under_a_word_of_money_overleaf(head):
+    """"Net area" 1.08 is no price. The page is left out all the same, and told: every exception here let a price through."""
+    for value in ("1,457.00", "1.08", "1.08 m2"):
+        got = find([page([[*HEAD, head], [*ONE[1], "457"]]), page([["Q-05", "900 x 1200", value]], number=2)], {"Q01", "Q05"})
+        assert [x.page for x in got.left_out] == [2] and got.left_out[0].tags == ("Q-05",)
 
 
-def test_a_window_schedule_with_headings_of_its_own_after_a_priced_door_schedule_on_the_same_grid_is_read():
+@pytest.mark.parametrize("first", [["Window ref", "Frame size", "Glazing"], ["", "Width", "Height"], ["", "Size", "Width"]])
+def test_a_page_on_the_same_grid_as_a_priced_door_schedule_before_it_is_left_out_and_told(first):
+    """The first is a schedule of its own (P1279); the others name no column of tags, so 457 under "Width" may be the price of page 1. Code does not tell, so all are left out."""
     doors = page([["Door ref", "Leaf size", "Price"], ["D1", "826 x 2040", "\u00a3457"]])
-    got = find([doors, page([["Window ref", "Frame size", "Glazing"], ["Q-05", "900 x 1200", "Clear"]], number=2)], {"D1", "Q05"})
-    assert [x.page for x in got.left_out] == [1] and [s.page for s in got.sheets] == [2] and got.sheets[0].rows["Q05"].sizes
+    more = ["Q-05", "900 x 1200", "Clear"] if first[0] else ["D5", "726 x 2040", "457"]
+    got = find([doors, page([first, more], number=2)], {"D1", "D5", "Q05"})
+    assert [x.page for x in got.left_out] == [1, 2] and got.left_out[1].tags and not (got.sheets or got.doubted)
+
+
+def test_a_table_with_all_its_headings_on_the_page_after_a_priced_one_is_read():
+    doors = page([["Door ref", "Leaf size", "Price"], ["D1", "826 x 2040", "\u00a3457"]])
+    got = find([doors, page([["Door ref", "Leaf size", "Fire"], ["D5", "726 x 2040", "FD30"]], number=2)], {"D1", "D5"})
+    assert [x.page for x in got.left_out] == [1] and [s.page for s in got.sheets] == [2]
 
 
 def test_the_pages_left_out_are_named_together_by_file_and_reason():

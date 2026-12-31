@@ -43,9 +43,8 @@ MEASURE, NO_MONEY = (re.compile(rf"(?<!\w)(?:{'|'.join(w for n in names for w in
 PENCE, POUNDS = re.compile(r"\D?(\d[\d,]*\.\d\d)(?!\d)(\D.*)?"), re.compile(r"\d{1,3}(?:,\d{3})+|\d{2,}")          # as an amount is written: "450.00ea", "1,450"
 PLAIN_NO = re.compile(r"\d[\dA-Za-z]{0,7}(?:[ ./_-]{1,3}[\dA-Za-z]{1,4}){0,4}")          # a door number with no letter before it, in any way of writing one: "101", "1.01", "101-A"
 LONG = 8                      # a title has no more words than this
-COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
+COST, CHARGE, SUM = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
-TOTALS = {"ex", "exc", "excl", "inc", "incl", "line", "£", "gbp", "£gbp", ""}          # what may stand beside "total" in the heading of a column of money; "Total area" is none
 TOTAL = re.compile("|".join(w for n in ("cost", "sum") for w in WORDS[n]), re.IGNORECASE)          # a line of a quotation that says one ends in its amount: "Total including delivery 450"
 NEXT = 10                     # an amount beside "price" in a page's notes stands no further from it, in heights of its figures
 REACH = 3                     # a quotation inside a joined set may print its first amount this many pages after its title
@@ -227,32 +226,27 @@ def _grids(page: Page) -> list[tuple[tuple[float, ...], list[tuple[float, float,
 
 
 def _bare_amount(page: Page, own: bool) -> bool:
-    """An amount with no word of money beside it: a number with two decimals and no unit, or a number alone under a heading that is of no tag, size, count or measure.
-    `own`: the page calls itself a quotation; else it comes right after one, and only a table with a heading of a size counts: a drawing prints levels and dates."""
-    plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
-    pence = [(ds._mid(w), b, y) for w, (t, b, y) in zip(page.words, plain, strict=True) if (m := PENCE.fullmatch(t)) and not UNIT.match((m[2] or "").strip()) and not _has_unit(b, y, plain) and not any(
-        u in ("x", "×") and abs(v - y) < (b[3] - b[1]) / 2 and min(abs(c[0] - b[2]), abs(b[0] - c[2])) < b[3] - b[1] for u, c, v in plain)]
-    left = list(pence)
+    """An amount with no word of money beside it: any number with two decimals, or a number alone under a heading that is of no tag, size, count or other word of a schedule.
+    `own`: the page calls itself a quotation; else it comes right after one, and only a table with a heading of a size counts: a drawing prints levels and dates. The one column let be there
+    is of U-values, which true schedules print."""
+    pence = [ds._mid(w) for w in page.words if PENCE.fullmatch(w[0].strip("():*"))]
+    if own and pence:
+        return True
     for xs, rows in _grids(page):
-        head = next((n for n, (_, _, cells) in enumerate(rows) if any(ds._column(c).side for c in cells) and not any(re.search(r"\d{3}", c) for c in cells)), None)
+        head = _head_row(rows)
         columns = [ds._column(c) for c in rows[head][2]] if head is not None else []
-        inside = [x for x in left if xs[0] <= x[0][0] <= xs[-1] and rows[0][0] <= x[0][1] <= rows[-1][1]]
-        left = [x for x in left if x not in inside]
-        if head is None:
-            if own and inside:
-                return True
-            continue
-        for ya, yb, cells in rows[head + 1:]:
+        for ya, yb, cells in rows[head + 1:] if head is not None else ():
             for xa, xb, cell, c in zip(xs, xs[1:], cells, columns, strict=False):
-                here = any(xa <= x < xb and ya <= y < yb for (x, y), _, _ in inside)
-                if c.side:
-                    if here and (sum(map(bool, cells)) == 1 or re.search("[a-z]", PENCE.sub("", cell.lower()))):          # alone in its row, or "Delivery 150.00" under "Size"
-                        return True
-                elif here and not _all_of(c.heading, MEASURE) and (own or not (c.sure or _all_of(c.heading, NO_MONEY))):
+                if any(xa <= x < xb and ya <= y < yb for x, y in pence) and not _all_of(c.heading, MEASURE):
                     return True
-                elif POUNDS.fullmatch(cell) and not (c.sure or c.kind in ds.SIZED or _all_of(c.heading, NO_MONEY)):
+                if POUNDS.fullmatch(cell) and not (c.side or c.sure or c.kind in ds.SIZED or _all_of(c.heading, NO_MONEY)):
                     return True
-    return own and bool(left)
+    return False
+
+
+def _head_row(rows: Sequence[tuple[float, float, list[str]]]) -> int | None:
+    """The first row of a table that heads a column of sizes."""
+    return next((n for n, (_, _, cells) in enumerate(rows) if any((x := ds._column(c)).side or x.kind in ds.SIZED for c in cells) and not any(re.search(r"\d{3}", c) for c in cells)), None)
 
 
 def _all_of(heading: str, words: re.Pattern) -> bool:
@@ -280,8 +274,8 @@ def _placed_lines(words: Sequence[ds.Word]) -> list[tuple[tuple[float, float], f
 
 
 def _amount(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> bool:
-    """It prints an amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`; a unit behind it says that it is none. `offer`: the page calls itself
-    a quotation, so a whole number may be one too, right behind the word or under it, and a column headed "Total" holds amounts; else it must be written as money, and stand
+    """It prints an amount of money with no pound sign: after a word of `beside` on its line, or under one of `over`. `offer`: the page calls itself
+    a quotation, so a whole number may be one too, right behind the word or under it, and a column with "total" in its heading holds amounts; else it must be written as money, and stand
     near the word or in its column. Under: in one column of a ruled table, whatever side each stands on; with no rules, right below."""
     plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
     if not any(beside.fullmatch(t) or over.fullmatch(t) for t, _, _ in plain):
@@ -297,26 +291,18 @@ def _amount(page: Page, beside: re.Pattern, over: re.Pattern, offer: bool) -> bo
         if c:
             texts[c] += f" {t}"
     sizes = {c for c, t in texts.items() if ds._column(t).side and not COST.search(t) and not PRICE.search(t)}          # "Net width", "Width of each leaf"
-    alone = {c for c in set(cells) - {None} if offer and all(SUM.fullmatch(t) or t in TOTALS for (t, _, _), d in zip(plain, cells, strict=True) if d == c)}
-    def of_a_size(b: ds.Box, y: float) -> bool:
-        return any(t in ("x", "×") and abs(v - y) < (b[3] - b[1]) / 2 and (0 <= c[0] - b[2] < b[3] - b[1] or 0 <= b[0] - c[2] < b[3] - b[1]) for t, c, v in plain)
-    said = [(b, y, c, bool(over.fullmatch(t)) or c in alone, bool(TOTAL.fullmatch(t))) for (t, b, y), c in zip(plain, cells, strict=True) if c not in sizes and (beside.fullmatch(t) or over.fullmatch(t))]
+    said = [(b, y, c, bool(over.fullmatch(t) or offer and c and SUM.fullmatch(t)), bool(TOTAL.fullmatch(t))) for (t, b, y), c in zip(plain, cells, strict=True) if c not in sizes and (beside.fullmatch(t) or over.fullmatch(t))]
     for w, (t, b, y), at in zip(page.words, plain, cells, strict=True):
         written, high = AMOUNT.fullmatch(t), b[3] - b[1]
-        if not (written or (offer and WHOLE.fullmatch(t))) or _has_unit(b, y, plain):
+        if not (written or (offer and WHOLE.fullmatch(t))):
             continue
         for c, v, its, is_over, total in said:
             if abs(v - y) < high / 2 and c[2] <= b[0]:
-                if written and (offer or b[0] - c[2] <= NEXT * high) or not written and (total and not of_a_size(b, y) and (its == at or not at or at[:2] not in {x[:2] for x in sizes}) or not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain)):
+                if written and (offer or b[0] - c[2] <= NEXT * high) or not written and (total and (its == at or not at or at[:2] not in {x[:2] for x in sizes}) or not any(abs(z - y) < high / 2 and c[2] <= d[0] < b[0] for _, d, z in plain)):
                     return True
             elif is_over and v < y and (its[:2] == at[:2] if its and at else offer and c[0] - high <= (b[0] + b[2]) / 2 <= c[2] + high):
                 return True
     return False
-
-
-def _has_unit(b: ds.Box, y: float, plain: Sequence[tuple[str, ds.Box, float]]) -> bool:
-    high = b[3] - b[1]
-    return any(UNIT.fullmatch(u) and abs(v - y) < high / 2 and 0 <= c[0] - b[2] < 2 * high for u, c, v in plain)
 
 
 def _of_money(c: ds._Column) -> bool:
@@ -336,35 +322,37 @@ def overleaf(pages: Iterable[Page]) -> Iterator[Page]:
 
 
 def open_and_shut(pages: Sequence[Page]) -> tuple[list[Page], dict[tuple[str, int], str], list[ds.OnPage]]:
-    """The pages of one file, each with what it goes on from; those left out with why: also one that goes on, for either reader, from a page left out, or that prints an amount under
-    a price headed on the page before; and what the doors'
-    reader reads on each page, none left out."""
+    """The pages of one file, each with what it goes on from; those left out with why: also one that goes on, for either reader, from a page left out, or whose headings on the same
+    uprights name no column of tags, or that prints an amount under a price headed on the page before; and what the doors' reader reads on each page, none left out."""
     out = left_out(pages)
     doors = _doors_on(pages)
     whole = {p.number: p for p in overleaf(p for p in pages if p.words)}
     ready = [whole.get(p.number, p) for p in pages]
+    by = {p.number: p for p in pages}
     for p, d in zip(ready, doors, strict=True):
-        before = [x for x in (p.on and p.on.going, None if _headed(p) else d.before) if x]          # with headings of its own it is another table, whatever stood before it
+        before = [x for x in (p.on and p.on.going, d.before) if x]
         if any(_under_a_price(p, x) for x in before):
             out.setdefault((p.file, p.number), A_PRICE)
-        elif before and (p.file, p.number - 1) in out:
+        elif (p.file, p.number - 1) in out and (before or p.number - 1 in by and _half_headed(p, by[p.number - 1])):
             out.setdefault((p.file, p.number), OVERLEAF)
     return ready, out, doors
 
 
-def _headed(page: Page) -> bool:
-    """The first row of its first table is one of headings, with one of a size."""
-    grid = next(iter(_grids(page)), None)
-    return grid is not None and any(ds._column(c).side for c in grid[1][0][2]) and not any(re.search(r"\d{3}", c) for c in grid[1][0][2])
+def _half_headed(page: Page, before: Page) -> bool:
+    """A table on the same uprights as one of the page before, whose headings name a size and no column of tags: "", "Width", "Height" may stand over what the page before calls a price."""
+    theirs = [xs for xs, _ in _grids(before)]
+    for xs, rows in _grids(page):
+        if any(len(xs) == len(o) and all(abs(a - b) <= 2 * ds.NEAR_MM for a, b in zip(xs, o, strict=True)) for o in theirs) and (n := _head_row(rows)) is not None:
+            if not any(c.kind == "mark" and c.sure for c in map(ds._column, rows[n][2])):
+                return True
+    return False
 
 
 def _under_a_price(page: Page, before: Going | ds._Going) -> bool:
-    """An amount, written as one, in a column of the first table that the page before heads as money; "Net area" is none, nor is a number with a unit."""
+    """An amount, written as one, in a column of the first table that the page before heads with any word of money, "Net area" too: nothing lets the page back in."""
     t = ds._tables(page.rules)[0]
-    money = [(a, b) for a, b, c in zip(before.xs, before.xs[1:], before.columns, strict=False) if _of_money(c) and not MEASURE.search(c.heading)]
-    plain = [(w[0].strip("():*").lower(), w[1], ds._mid(w)[1]) for w in page.words]
-    return any((AMOUNT.fullmatch(w) or (m := PENCE.fullmatch(w)) and not UNIT.match((m[2] or "").strip())) and not _has_unit(b, y, plain)
-               for w, b, y in plain if t.ys[0] <= y <= t.ys[-1] and any(x0 <= (b[0] + b[2]) / 2 <= x1 for x0, x1 in money))
+    money = [(a, b) for a, b, c in zip(before.xs, before.xs[1:], before.columns, strict=False) if _of_money(c)]
+    return any(AMOUNT.fullmatch(t_ := w[0].strip("():*")) or PENCE.fullmatch(t_) for w in page.words if t.ys[0] <= ds._mid(w)[1] <= t.ys[-1] and any(a <= ds._mid(w)[0] <= b for a, b in money))
 
 
 def _doors_on(pages: Sequence[Page]) -> list[ds.OnPage]:

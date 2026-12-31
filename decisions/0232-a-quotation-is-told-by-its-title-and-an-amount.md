@@ -18,16 +18,20 @@ By ADR 0195 the word "quotation" in a heading on any page shut the whole file. O
 
 1. A page that prints a price written as money is left out, by itself. So is one that calls itself a quotation and prints an amount, whatever word stands by the amount.
 2. A whole file is left out only where its first page has "quotation" for its title. A label "quote", or a note that names one, does nothing on a page with no amount.
-3. A quotation of several pages in a joined set goes out from its title to its first amount, and so does a page whose table goes on from one left out.
+3. A quotation of several pages in a joined set goes out from its title to its first amount, and so does each page right after a quotation that prints an amount, and a page whose table goes on from one left out.
 4. A page left out is not read at all. It is named with why, with our tags that have a letter; its sizes stay a question.
+5. Nothing lets a page back in; in doubt it is left out and told.
 
 ## Not chosen
 
 - **A person opens such a page and it is read without its amounts.** Built and taken out the same day: an amount came through in every round of review. It is a ticket of its own (P1240).
 - **The word alone**, as before: it loses true schedules.
+- **Exceptions for what looks like no money** (a unit behind the number, "Net area", a page overleaf with headings of its own). Built, and each let a price through.
 
 ## Consequences
 
 - On a page that is no quotation and not next to one, a whole number with no money sign and no comma for its thousands ("457") shuts no page, not even under "Price".
 - A true schedule right after a quotation may be left out for a column of numbers under a heading we do not know. The run says so.
-- The rules were made on what one known house showed.
+- Counted on 21 known houses, before the exceptions of "Not chosen" went out: no tag and no size lost; on F-005 8 -> 10 sheets, 59 -> 80 tags, 52 -> 73 with a size; 43 pages read that were left out before, none newly left out.
+- 12 of the 13 pages of F-005 still left out are left out wrongly, as before: a legend's note breaks over two lines, and the word for a quotation stands alone on the second (P1281).
+- The rules were made on what one known house showed, so it proves nothing new.
