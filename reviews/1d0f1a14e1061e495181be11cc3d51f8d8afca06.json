@@ -1,0 +1,73 @@
+{
+  "tree": "1d0f1a14e1061e495181be11cc3d51f8d8afca06",
+  "head": "d413661b880f8e99bb2283c2209aea07b467500f",
+  "base": "573671214c82e8bd22ad8a19bb08bca1e6358b15",
+  "branch": "claude/bim-w1.480-picture",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:55:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.480.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The page says the sentence \"The sheet prints 1:100. 19 printed sizes say 1:98.7, so we measure at 1:98.7.\" is the scale finder's own, shown at stop 2. In this tree nothing under `bim/reader/` writes \"so we measure at\". `pictures.OFF` therefore matches nothing the finder says today, and the tests put the sentence in by hand. Parking row P1218 says the two pieces are not joined until both are in `main`, but the design page reads as built.",
+      "fix": "In the W1.480 bullet of run.md, say that the finder's half comes in a separate change and that stop 2 says nothing until it is merged. Remove that note in the change that adds the sentence to `scale_check.py`, with a test that runs the real finder into `pictures.longest`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/run.py",
+        "tests/test_run_scale_words.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.3,
+      "tokens": {
+        "input": 62106,
+        "output": 2042
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "proto/w1451/pictures.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The page says the sentence \"The sheet prints 1:100. 19 printed sizes say 1:98.7, so we measure at 1:98.7.\" is the scale finder's own, shown at stop 2. In this tree nothing under `bim/reader/` writes \"so we measure at\". `pictures.OFF` therefore matches nothing the finder says today, and the tests put the sentence in by hand. Parking row P1218 says the two pieces are not joined until both are in `main`, but the design page reads as built.",
+          "fix": "In the W1.480 bullet of run.md, say that the finder's half comes in a separate change and that stop 2 says nothing until it is merged. Remove that note in the change that adds the sentence to `scale_check.py`, with a test that runs the real finder into `pictures.longest`."
+        }
+      ],
+      "seconds": 28.6,
+      "tokens": {
+        "input": 150628,
+        "output": 3791
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 44.9,
+  "tokens": {
+    "input": 212734,
+    "output": 5833
+  }
+}
