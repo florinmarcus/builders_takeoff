@@ -8,8 +8,8 @@ import shutil
 from pathlib import Path
 
 import pymupdf
-from trace_walls import PROMPTS, ask, wrong
 
+from bim.reader.floor.ask import PROMPTS, ask, wrong
 from bim.reader.job.lone_doors import WORDS, Drawn
 
 ACROSS_M, PX = 3.0, 1000

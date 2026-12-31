@@ -56,7 +56,7 @@ HALL = re.compile(r"\b(hall(way)?|landing|corridor)\b", re.IGNORECASE)
 FLAT = ("flat", "not said")               # not said: taken as flat, with a question
 CHECKS = {"the wall is drawn right through": "the plan draws the wall running on where the door stands",
           "no size is printed for it": "we read no printed size for it"}
-SLOPES = "sloping or stepped"
+SLOPES, BY_ANSWER = "sloping or stepped", "you said that it slopes or steps"
 WHY = {                                   # why a room is not held, in plain words, by the BIM model's rule; the others say it in their own
     "room-edge": "A side of it does not stand on the wall we hold there.", "room-closed": "The line round it is broken, or crosses itself.", "room-hides-wall": "A wall we hold stands inside it.",
     "rooms-overlap": "It lies over another room we hold."}
@@ -76,6 +76,14 @@ class Taken:
 
 
 @dataclass(frozen=True)
+class RoomSaid:
+    """What an answer says of rooms of a reading, by the reading's own ids: that they are one space, or that their ceiling slopes (W1.478)."""
+    storey: str
+    does: str                             # `questions.ONE_SPACE` or `questions.SLOPES`
+    rooms: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Reading:
     """One storey as read: `answers` and `doors` as `proto/w1232` saves them. `scale` turns their paper mm into metres."""
     storey: str
@@ -88,6 +96,7 @@ class Reading:
     seen: tuple = ()                                          # what a look at other sheets adds: `by_eye.Level`, `Ceiling`, `Height`, `Hole`, `Bay`
     openings: dict | None = None                              # as `proto/w1232/openings.py` saves them; None: nobody looked for windows
     floor_said: tuple[fs.FloorAnswer, ...] = ()               # what a person said at gate 2 of its spaces on no floor line
+    slopes: frozenset[str] = frozenset()                      # the rooms whose ceiling a person said slopes
 
     def up(self, p: Sequence[float]) -> tuple[float, float]:
         return p[0] * self.scale / 1000, -p[1] * self.scale / 1000
@@ -107,7 +116,8 @@ class Held:
     bare: set[str] = field(default_factory=set)               # the rooms with no skirting beside the hole in their floor, by an answer
     without: frozenset[tuple[str, str]] = frozenset()         # (storey, the reading's id) of each door and wall an answer took out
     taken: tuple[Taken, ...] = ()                             # the doors that went with them: no step that compares the readings asks about one again
-    into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall: the rooms held that stand there now
+    rooms_said: tuple[RoomSaid, ...] = ()                     # what answers say of rooms
+    into: dict[tuple[str, str], tuple[str, ...]] = field(default_factory=dict)       # such a wall, or rooms said to be one ("R1+R2"): the rooms held that stand there now
     windows: dict[str, tuple[float, float]] = field(default_factory=dict)            # each window held: its place, as the one look has it
     printed: dict[str, Value] = field(default_factory=dict)   # a window taller than its wall, held without a height: the height it has
     looked: set[str] = field(default_factory=set)             # the storeys whose windows were looked for
@@ -177,9 +187,9 @@ def _why_no_floor(is_: str, printed: Sequence[str]) -> str:
     return f"{took}, though {'only ' + chr(34) + ', '.join(printed) + chr(34) + ' is printed there' if printed else 'no word is printed there'}. It may be a hall, a landing or a room with floor."
 
 
-def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = (), taken: Sequence[Taken] = ()) -> Held:
-    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out; `taken`: the doors that went, as they were held."""
-    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without), taken=tuple(taken))
+def hold(readings: Sequence[Reading], asks: Sequence[ak.Ask] = (), without: Iterable[tuple[str, str]] = (), taken: Sequence[Taken] = (), rooms_said: Sequence[RoomSaid] = ()) -> Held:
+    """One BIM model of all the storeys, lowest first. `without`: the doors and walls an answer took out; `taken`: the doors that went, as they were held; `rooms_said`: what answers say of rooms."""
+    h = Held(asks=tuple(sorted(asks, key=lambda x: x.number)), without=frozenset(without), taken=tuple(taken), rooms_said=tuple(rooms_said))
     for x in h.asks:
         if lost := sorted({st for st, _ in (*x.rooms, *x.units)} - {r.storey for r in readings}):
             raise ValueError(f"question {x.number}: no storey {', '.join(lost)}")
@@ -234,7 +244,8 @@ def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, 
     st, m = r.storey, h.model
     crosses = [tuple(v["at"]) for v in r.answers.get("voids", ()) if v["what"] == CROSS]
     left = [d for d in r.doors["doors"] if (st, d["id"]) not in h.without]
-    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], left, r.stairs, _texts(r), crosses, SCRAP_M2)})
+    r = replace(r, answers={**r.answers, "rooms": with_rooms(r.answers["rooms"], left, r.stairs, _texts(r), crosses, SCRAP_M2)},
+                slopes=frozenset(i for x in h.rooms_said if (x.storey, x.does) == (st, qs.SLOPES) for i in x.rooms))
     _one_room_a_name(r, h.asks)
     highs, own = _heights(h, r)
     r = _drops(r, h.asks, highs)
@@ -364,7 +375,7 @@ def _changed(r: Reading, h: Held) -> tuple[dict, list[tuple[str, str]], dict[str
         new = eye.with_bay(a, b)
         a = new or a
         lost += [] if new else [("outside_wall_lost", f"a bay seen by eye on {b.source.drawing}, and no room and wall for it was found.")]
-    now = without_walls(a, {i for s, i in h.without if s == r.storey}, r.up)
+    now = without_walls(a, {i for s, i in h.without if s == r.storey}, r.up, [x.rooms for x in h.rooms_said if (x.storey, x.does) == (r.storey, qs.ONE_SPACE)])
     a = now.answers
     for x in h.asks:
         if x.kind == ak.SPLIT and x.choice == "two" and x.rooms[0][0] == r.storey:
@@ -496,7 +507,7 @@ def _drops(r: Reading, asks: Sequence[ak.Ask], highs: dict[str, eye.Height]) -> 
     return replace(r, answers={**r.answers, "rooms": {i: {**x, "drop": highs[_region(x)].number} if is_drop(i, x) else x for i, x in r.answers["rooms"].items()}})
 
 
-def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | None]:
+def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
     """What a room's ceiling goes as, and what says so. Flat where one printed height stands against the drop or slope seen (`_drops`), in each part of a space found
     again; a drop joined to a slope, or to another height, is as seen."""
     word, says = _as_seen(r, asks, i)
@@ -504,16 +515,20 @@ def _ceiling(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | 
     return ("flat", None) if says is None and len(drops) == 1 and drops != {None} else (word, says)
 
 
-def _as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | None]:
-    """An answer, before a section, before the look at the rooms."""
+def _as_seen(r: Reading, asks: Sequence[ak.Ask], i: str) -> tuple[str, ak.Ask | eye.Ceiling | str | None]:
+    """An answer, before a section, before the look at the rooms. A slope said of one part of a space is one of the whole."""
     def about(refs) -> bool:
         return any(i in _find(r, ref) for ref in refs)
     if parts := r.answers["rooms"][i].get("parts"):           # found again without a wall: what is said of one part is not said of the whole
         got = [_as_seen(replace(r, answers={**r.answers, "rooms": parts}), asks, p) for p in parts]
+        if (SLOPES, BY_ANSWER) in got:
+            return SLOPES, BY_ANSWER
         return got[0] if all(x == got[0] for x in got) else ("not said", None)
     word = r.answers["rooms"][i]["ceiling"]
     if word == "none":
         return word, None
+    if i.split("/")[0] in r.slopes:                           # said of a space, and so of the parts another answer parts it in
+        return SLOPES, BY_ANSWER
     if over := next((y for y in asks if y.kind == ak.CEILING and about(ref for s, ref in y.rooms if s == r.storey)), None):
         return "flat" if over.choice == "flat" else "sloping or stepped", over
     drawn = next((x for x in r.seen if isinstance(x, eye.Ceiling) and about(x.rooms)), None)
@@ -558,6 +573,9 @@ def _rooms(h: Held, r: Reading, highs: dict[str, eye.Height], none: Value) -> No
         (word, says), told, high = _ceiling(r, h.asks, i), None, highs.get(region[i])
         if isinstance(says, ak.Ask):
             told = Told(Basis.ASSUMED if says.waits else Basis.SAID, Source(r.sheet, r.page, f"question {says.number}"), h.question(says.text, st))
+        elif says == BY_ANSWER:
+            h.model.answer(q := h.question(text("slope_said"), st), BY_ANSWER)
+            told = Told(Basis.SAID, Source(r.sheet, r.page, BY_ANSWER), q)
         elif says:
             told = Told(Basis.BY_EYE, says.source)
         drop = None
@@ -894,6 +912,8 @@ def _lone_doors(h: Held, r: Reading) -> None:
 def _named(cause: str, r: Reading) -> str:
     """The reading's question with its own ids said in words: they mean nothing beside ours."""
     rooms = {k: x["names"][0] if x["names"] else "a space with no name" for i, x in r.answers["rooms"].items() for k in (i, x["region"], x.get("was"))}
+    parts = {k: x["names"][0] if x["names"] else "a space with no name" for y in r.answers["rooms"].values() for i, x in y.get("parts", {}).items() for k in (i, x["region"], x.get("was"))}
+    rooms = parts | rooms                                     # a space that is one now: its parts keep their names in the words, so that the question stays the same
     walls = {k for i, x in r.answers["walls"].items() for k in (i, x["id"])}
     return re.sub(r"\b[A-Z]{1,2}\d+(?:/\d+)?\b", lambda x: rooms.get(x[0]) or ("a wall" if x[0] in walls else "a place on the plan"), cause)
 
@@ -926,4 +946,4 @@ def _loops(h: Held, st: str, room: dict) -> tuple[tuple[Edge, ...], ...]:
     return along_walls(loops, [w for w in h.model.walls.values() if w.storey == st])
 
 
-__all__ = ["FILL", "NOT_SURE", "SCRAP_M2", "Held", "Reading", "Taken", "hold", "is_listed"]
+__all__ = ["FILL", "NOT_SURE", "SCRAP_M2", "Held", "Reading", "RoomSaid", "Taken", "hold", "is_listed"]

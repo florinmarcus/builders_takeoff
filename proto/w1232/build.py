@@ -20,9 +20,6 @@ import pymupdf
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "proto" / "w1228"), str(ROOT / "proto" / "w1232")]
-from find import page_texts, tiles
-from measure import displayed
-
 from bim.bimmodel import (
     Basis,
     BimModel,
@@ -39,6 +36,8 @@ from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.bimmodel.rules import JOIN_M
+from bim.reader.floor.pictures import tiles
+from bim.reader.floor.texts import displayed, page_texts
 from bim.reader.job import second_space
 from bim.reader.job.boxed import boxed_in
 from bim.reader.job.curved import curved, run_together
@@ -58,7 +57,6 @@ from bim.reader.job.left_open import (
 )
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.reader.job.meets import IN_LINE_DEG, meet, slanted
-from bim.reader.job.open_lines import not_held as walls_not_held
 from bim.reader.job.open_lines import (
     Printed,
     Seen,
@@ -68,6 +66,7 @@ from bim.reader.job.open_lines import (
     open_lines,
     splits,
 )
+from bim.reader.job.open_lines import not_held as walls_not_held
 from bim.reader.job.ring import shut as shut_ring
 from bim.reader.job.room_names import (
     Text,

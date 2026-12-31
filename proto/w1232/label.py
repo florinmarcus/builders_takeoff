@@ -18,10 +18,9 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "w1228"), str(Path(__file__).resolve().parents[2])]
-from find import page_texts, tiles
-from measure import text_lines
-from trace_walls import PROMPTS, ask, wrong
-
+from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.pictures import tiles
+from bim.reader.floor.texts import page_texts, text_lines
 from bim.reader.job.room_names import HOME, NONE, ROOM, UNSURE, asked
 
 GAPS = (PROMPTS / "gaps.v2.md").read_text(encoding="utf-8")             # v1: up to W1.246, worded for one plan of B-002; v2: W1.249

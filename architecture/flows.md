@@ -26,6 +26,7 @@ flowchart LR
 |---|---|
 | `bim/reader/` | `architecture/design/bim-reader.md` |
 | `bim/reader/job/` | `architecture/design/bim-reader-job.md` |
+| `bim/reader/floor/` | `architecture/design/model-calls.md` |
 | `proto/w1232/` | `architecture/design/bim-reader-job.md` |
 | `bim/reader/job/heights/` | `architecture/design/heights.md` |
 | `bim/reader/job/opening_heights.py` | `architecture/design/heights-off-elevations.md` |

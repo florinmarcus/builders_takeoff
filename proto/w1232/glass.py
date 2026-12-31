@@ -22,10 +22,10 @@ from label import units
 
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from build import Lines
-from find import around, tiles
-from trace_walls import PROMPTS, ask, wrong
 
 from bim.bimmodel.room_rules import AREA_PCT
+from bim.reader.floor.ask import PROMPTS, ask, wrong
+from bim.reader.floor.pictures import around, tiles
 from bim.reader.job.screens import candidates
 
 WHAT = {"glass screen", "not a screen", "not sure"}
