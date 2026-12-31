@@ -18,6 +18,7 @@ from bim.joblist import not_counted as nc
 from bim.joblist.held import Reading, hold
 from bim.run import clock, gates, listing, money, work
 from bim.run.gates import Page, Refused
+from bim.run.job import Found
 from bim.run.listing import Storey
 from bim.run.run import ONCE, Done, Read, Stop, go
 from bim.run.status import Status
@@ -48,6 +49,21 @@ class Fake:
 
     def show_pages(self, to):
         to.write_bytes(b"picture")
+
+    def mark(self):
+        return "all"
+
+    def shut(self):
+        return 0
+
+    def what_job(self, at):
+        return Found(None, why="The papers are not looked at here.")
+
+    def show_job(self, x, at):
+        return "drawn"
+
+    def drop_job(self, at):
+        pass
 
     def key(self, f):
         return f"{f.scale}-{f.sure}"
@@ -83,9 +99,11 @@ class Fake:
 
 
 class Job:
-    def __init__(self, home: Path, steps: Fake, not_yours=(), **more):
+    def __init__(self, home: Path, steps: Fake, not_yours=(), kind="new", **more):
         self.home, self.steps = home, steps
         (home / "gate1").mkdir()
+        (home / "job" / "all").mkdir(parents=True)
+        self.say(home / "job" / "all", says="put right", kind=kind)
         self.say(home / "gate1", floors=[{"name": n, "file": f"{n}.pdf", "box_mm": [0, 0, 100, 100], "number": f"P-{k}"} for k, n in enumerate(steps.floors, 1)], not_yours=list(not_yours), set_up=SHOWN, **more)
 
     def say(self, folder, **said):
@@ -277,7 +295,7 @@ def test_a_run_that_stops_with_a_fault_says_so_and_a_line_cut_short_spoils_no_ot
     with pytest.raises(Refused):
         job.go()
     lines = (tmp_path / "status.jsonl").read_text().splitlines()
-    assert [json.loads(x)["state"] for x in lines[1:]] == ["started", "failed"] and "may not hold" in json.loads(lines[-1])["why"]
+    assert [x["state"] for x in map(json.loads, lines[1:]) if x["step"] == "run"] == ["started", "failed"] and "may not hold" in json.loads(lines[-1])["why"]
 
 
 # ---- the kinds of work, and which doubt --------------------------------------------------------------------------------------------------------
@@ -322,7 +340,7 @@ def test_ten_doubts_a_job_are_put_to_a_person_and_the_rest_are_marks_and_said(tm
     job = Job(tmp_path, Fake(many))
     job.look()
     asked, done = job.doubts()
-    assert len(asked) == 10 and [q["question"] for q in asked[:2]] == ["status", "ceiling"] and {q["size"] for q in asked[1:]} == {"medium"}
+    assert len(asked) == 10 and asked[0]["question"] == "ceiling" and {q["size"] for q in asked} == {"medium"}
     assert any("not put to a person (10 a job is the most)" in x for x in done.notes)
     assert sum("door" in w for x in done.draft.lines if x.line.item == li.INSIDE_DOOR for w in x.words) >= 3
     assert (job.go().path.parent.parent / "earlier").exists() and not list((tmp_path / "gate3").glob("11"))
@@ -344,7 +362,7 @@ def wrong_size(**more):
 
 
 def test_a_question_that_moves_no_number_is_none_of_the_ten_and_stands_in_the_draft(tmp_path):
-    job = Job(tmp_path, Fake(house()))
+    job = Job(tmp_path, Fake(house()), kind="mix")
     job.look()
     asked, done = job.doubts()
     assert not {"finish", "type"} & {q["question"] for q in asked} and len(asked) >= 3
@@ -354,19 +372,13 @@ def test_a_question_that_moves_no_number_is_none_of_the_ten_and_stands_in_the_dr
     assert {"all new work or not", "which finishes", "which wall type"} <= kinds                                                                # and still a question there
 
 
-@pytest.mark.parametrize(("choice", "told"), [("new", False), ("mixed", True), ("unknown", True), (None, True)])
-def test_whether_all_is_new_is_always_the_first_question_and_the_draft_says_when_nobody_said_so(tmp_path, choice, told):
-    job = Job(tmp_path, Fake(house()))
+def test_with_nobody_to_say_what_the_job_is_the_draft_says_that_some_of_it_may_stay(tmp_path):
+    job = Job(tmp_path, Fake(house()))                        # said, it is the answer to "Is all of this new work?": tests/test_run_job.py
     job.look()
-    got = job.go(no_answer=choice is None)
-    if choice:
-        q = json.loads((got.folders[0] / "question.json").read_text())
-        assert (q["question"], q["text"], q["places"], q["stands_on"]) == ("status", "Is all of this new work?", ["status||"], {})             # of the job: a floor read again does not ask it again
-        while isinstance(got, Stop):
-            job.say(got.folders[0], choice=choice if json.loads((got.folders[0] / "question.json").read_text())["question"] == "status" else "unknown")
-            got = job.go()
-        assert [json.loads(p.read_text())["question"] for p in sorted((tmp_path / "gate3").glob("*/question.json"))].count("status") == 1
-    assert (money.MAY_STAY in got.notes) is told and not any("new work" in n for n in got.notes if n != money.MAY_STAY)
+    assert money.MAY_STAY not in job.go(no_answer=True).notes
+    (tmp_path / "job" / "all" / "answer.json").unlink()
+    got = job.go(no_answer=True)
+    assert money.MAY_STAY in got.notes and not any("new work" in n for n in got.notes if n != money.MAY_STAY)
     assert not any("new work" in y for x in got.draft.lines for y in x.words)
 
 

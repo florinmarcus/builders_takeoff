@@ -1,0 +1,91 @@
+{
+  "tree": "8d09afffe5d7357b3a446b4d04aae67c1854a480",
+  "head": "d83cef3ec2aa264cdd86897e90b08b0576f3473e",
+  "base": "378aee835bca40cee89ee30ced24d621b30c4142",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:09:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.479.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "The draft's note now says \"Pages that by their titles show ...\" for every page in job.old, including pages a person named. Input: answer \"put right\" with \"old\": [{\"file\": \"Site.pdf\", \"page\": 1}]. `confirmed` sets old = a.old, and the first sheet credits those pages to their titles instead of the person's answer (principle 4: what a person confirmed says \"by your answer\"). tests/test_run_job.py, in test_what_a_person_puts_right_is_by_their_answer_..., asserts this wording for exactly that case.",
+      "fix": "Keep on Job whether the old pages came from the answer (a.old is not None). For those, write \"Pages that by your answer show ...\", and keep \"by their titles\" only for pages taken from the looks. Change the assertion after old=[Site.pdf page 1] to match."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The new W1.479 bullet (line 1110) is inserted in the middle of the 'An answer is refused whole' bullet. That sentence now breaks after 'spaces, look' and resumes at 'again, [glass screens]...' under the new bullet. The ask-once-more rule, with its list of steps and what happens on a second refusal, reads as part of the session-record rule.",
+      "fix": "Move the 'No call leaves a record of its own on the machine' bullet below the whole 'An answer is refused whole' bullet, after its last line ('...This shows the rule:') and its diagram, or above its first line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "bim/run/papers.py",
+        "bim/run/run.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "The draft's note now says \"Pages that by their titles show ...\" for every page in job.old, including pages a person named. Input: answer \"put right\" with \"old\": [{\"file\": \"Site.pdf\", \"page\": 1}]. `confirmed` sets old = a.old, and the first sheet credits those pages to their titles instead of the person's answer (principle 4: what a person confirmed says \"by your answer\"). tests/test_run_job.py, in test_what_a_person_puts_right_is_by_their_answer_..., asserts this wording for exactly that case.",
+          "fix": "Keep on Job whether the old pages came from the answer (a.old is not None). For those, write \"Pages that by your answer show ...\", and keep \"by their titles\" only for pages taken from the looks. Change the assertion after old=[Site.pdf page 1] to match."
+        }
+      ],
+      "seconds": 27.7,
+      "tokens": {
+        "input": 157842,
+        "output": 3819
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/run.md",
+        "proto/w1232/trace_walls.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The new W1.479 bullet (line 1110) is inserted in the middle of the 'An answer is refused whole' bullet. That sentence now breaks after 'spaces, look' and resumes at 'again, [glass screens]...' under the new bullet. The ask-once-more rule, with its list of steps and what happens on a second refusal, reads as part of the session-record rule.",
+          "fix": "Move the 'No call leaves a record of its own on the machine' bullet below the whole 'An answer is refused whole' bullet, after its last line ('...This shows the rule:') and its diagram, or above its first line."
+        }
+      ],
+      "seconds": 27.6,
+      "tokens": {
+        "input": 183979,
+        "output": 3781
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 55.3,
+  "tokens": {
+    "input": 341821,
+    "output": 7600
+  }
+}

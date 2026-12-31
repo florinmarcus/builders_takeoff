@@ -76,9 +76,10 @@ def job(home):
 
 def test_the_three_answers_go_from_the_drawings_to_the_draft(tmp_path):
     j = job(tmp_path)
+    j.what_job(says="put right", kind="in place of old")      # "all new" is said of the job, before any floor
 
     def choice(q):
-        return {"status": "new", "joined": "one"}.get(q["question"], "unknown")
+        return {"joined": "one"}.get(q["question"], "unknown")
     put = []
     while j.go() and (left := j.open(3)):
         (folder,) = left.values()
@@ -89,7 +90,7 @@ def test_the_three_answers_go_from_the_drawings_to_the_draft(tmp_path):
             j.answer(folder, choice=choice(put[-1]))
         assert len(put) <= 10
     kinds = [q["question"] for q in put]
-    assert kinds.count("status") == kinds.count("joined") == kinds.count("ceiling") == 1, kinds
+    assert kinds.count("joined") == kinds.count("ceiling") == 1 and "status" not in kinds, kinds
     got = j.draft()
     m2 = {(r[1], r[2].partition(", area")[0] + r[2].partition(":")[2]): (round(r[3], 2), r[7]) for r in got["lines"] if r[4] == "m2"}
     one = "Kitchen + Study (one open space)"
@@ -99,7 +100,7 @@ def test_the_three_answers_go_from_the_drawings_to_the_draft(tmp_path):
     assert not [k for k in m2 if k[0] == F and k[1].startswith("Ceiling")] and m2["Whole house", "Ceiling total of the whole house"] == (47.6, "In doubt")
     missing = {(r[1], r[2]): r[3] for r in got["missing"]}
     assert all("How steep it is nobody has read" in missing[f"Ceiling: {x}", F] for x in ("Bedroom", "Office")) and "nothing was found" not in missing["Ceiling area", F]
-    assert "By your answer nothing here is existing" in got["first"] and "Some of this may be existing" not in got["first"]
+    assert "The job: a new house in place of an old one, by your answer" in got["first"] and "Some of this may be existing" not in got["first"]
     book = openpyxl.load_workbook(next((j.run / "draft").glob("*.xlsx")))
     answers = {(r[1].value, r[2].value) for r in book["Your answers"].iter_rows(min_row=4)}
     assert answers >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "Yes, flat"), ("Is the ceiling flat here?", "No, it slopes or steps"),

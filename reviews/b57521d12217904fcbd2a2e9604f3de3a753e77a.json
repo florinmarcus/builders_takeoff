@@ -1,0 +1,71 @@
+{
+  "tree": "b57521d12217904fcbd2a2e9604f3de3a753e77a",
+  "head": "f98f4fcace2afe29ac0f4634560283c37bb1a4cc",
+  "base": "b6b39a29a1469d1ba54d36bea8ab8797703f056f",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:55:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.479.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/ask_job.py",
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/prompts/what_is_the_job.v1.md",
+        "bim/run/prompts/what_is_the_job.v2.md",
+        "bim/run/run.py",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_answers_from_drawings.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 46.2,
+      "tokens": {
+        "input": 169292,
+        "output": 6276
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 58.0,
+      "tokens": {
+        "input": 157728,
+        "output": 8492
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 104.4,
+  "tokens": {
+    "input": 327020,
+    "output": 14768
+  }
+}

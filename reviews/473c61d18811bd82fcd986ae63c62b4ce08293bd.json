@@ -1,0 +1,100 @@
+{
+  "tree": "473c61d18811bd82fcd986ae63c62b4ce08293bd",
+  "head": "471ab56aeff0295e7cddc5ef15ed6354d7979927",
+  "base": "0ae473bac964ba415594bd7c479a2868c98db2ed",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T15:53:10Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.479.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.479.md",
+      "kind": "remark",
+      "problem": "The brief says that `bim/joblist/`, `bim/draft/` and `bim/run/listing.py` belong to W1.474, and that putting the totals of a job that is not all new \"In doubt\" is W1.474's PR two. This W1.479 change does that itself: a new `some_there` doubt kind, `_some_stays` in listing.py, a changed answer text in questions.py and a new entry in causes.py. The brief does not record that this work moved to W1.479.",
+      "fix": "Have the manager confirm the hand-over, and update the brief's \"Role\", \"In scope\" point 5 and \"The order\" lines to say that W1.479 now marks every line and total in doubt."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The bullet \"What is never read\" says that a page printing a price, or lying in a quotation, is never read. The code only leaves such a page out of the lines the AI gets for the job question (`bim/run/papers.py`, `offer`). `Scripts.pages()` drops only `never_open.txt` files, so a priced page is still drawn on the gate 1 sheets picture and as `pages/NN.png`. A person or a session can read it there, and it can be given as a schedule or another plan.",
+      "fix": "Say that a priced or quotation page is only left out of the reading of what the job is, and that it is still drawn and offered at the sheets question. Name `never_open.txt` as the way to keep a file out of the whole run."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/questions.py",
+        "bim/run/listing.py",
+        "bim/run/run.py",
+        "tests/run_house.py",
+        "tests/test_joblist_doorway.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_run.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.479.md",
+          "kind": "remark",
+          "problem": "The brief says that `bim/joblist/`, `bim/draft/` and `bim/run/listing.py` belong to W1.474, and that putting the totals of a job that is not all new \"In doubt\" is W1.474's PR two. This W1.479 change does that itself: a new `some_there` doubt kind, `_some_stays` in listing.py, a changed answer text in questions.py and a new entry in causes.py. The brief does not record that this work moved to W1.479.",
+          "fix": "Have the manager confirm the hand-over, and update the brief's \"Role\", \"In scope\" point 5 and \"The order\" lines to say that W1.479 now marks every line and total in doubt."
+        }
+      ],
+      "seconds": 58.6,
+      "tokens": {
+        "input": 439170,
+        "output": 8254
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0223-the-run-says-what-the-job-is-first.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The bullet \"What is never read\" says that a page printing a price, or lying in a quotation, is never read. The code only leaves such a page out of the lines the AI gets for the job question (`bim/run/papers.py`, `offer`). `Scripts.pages()` drops only `never_open.txt` files, so a priced page is still drawn on the gate 1 sheets picture and as `pages/NN.png`. A person or a session can read it there, and it can be given as a schedule or another plan.",
+          "fix": "Say that a priced or quotation page is only left out of the reading of what the job is, and that it is still drawn and offered at the sheets question. Name `never_open.txt` as the way to keep a file out of the whole run."
+        }
+      ],
+      "seconds": 57.3,
+      "tokens": {
+        "input": 308842,
+        "output": 8215
+      },
+      "turns": 18
+    }
+  ],
+  "seconds": 116.1,
+  "tokens": {
+    "input": 748012,
+    "output": 16469
+  }
+}

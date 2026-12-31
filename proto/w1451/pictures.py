@@ -16,6 +16,7 @@ from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.run.gates import Floor, Page
+from bim.run.job import Found, as_it_was, named
 from bim.run.money import Asked
 
 PT = 72 / 25.4
@@ -27,6 +28,7 @@ WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a 
 PROVED = re.compile(r"\bby (\d+ printed dimensions(?: alone)?)")            # in the scale finder's words: a scale that printed dimensions prove
 WIDE, HEAD, MARGIN = 420, 22, 24          # one page on the picture of all of them, points
 MOST_PX = 6000
+MOST_TILES = 9                            # pages on the picture of what the job is; the question names them all
 
 
 class Sheet:
@@ -101,6 +103,39 @@ def pages(folder: Path, of: Sequence[Page], to: Path) -> None:
         old.unlink()
     for n, (p, r, *_) in enumerate(tiles, 1):
         _grid(folder / p.file, p.page - 1, r).save(each / f"{n:02}.png")
+
+
+def job(folder: Path, x: Found, to: Path) -> None:
+    """The pages that say what the job is, the words boxed; then those that show the old house, or may. None: the question alone is on it."""
+    old = {**dict.fromkeys(x.old, f"shows {as_it_was(x.kind)}: not measured"), **dict.fromkeys(x.maybe_old, f"may show {as_it_was(x.kind)}"), **dict.fromkeys(x.both, f"shows both {as_it_was(x.kind)} and the new work"), **dict.fromkeys(x.outline, f"has the outline of {as_it_was(x.kind)} on it")}
+    of = [*((p, "") for p in dict.fromkeys(s.page for s in x.because)), *old.items()][:MOST_TILES]
+    doc, wide = pymupdf.open(), 2 * WIDE
+    if not of:
+        page = doc.new_page(width=wide, height=wide / 4)
+        page.insert_textbox(page.rect + (MARGIN, MARGIN, -MARGIN, -MARGIN), f"What is the job? {x.why}", fontname="hebo", fontsize=18)
+    else:
+        sized = []
+        for p, note in of:
+            with pymupdf.open(folder / p.file) as pdf:
+                r, z = pdf[p.page - 1].rect, wide / pdf[p.page - 1].rect.width
+                sized.append((p, note, z, r.height * z, pdf[p.page - 1].get_pixmap(matrix=pymupdf.Matrix(2 * z, 2 * z)).tobytes("png")))
+        cell = (wide + 2 * MARGIN, max(h for *_, h, _ in sized) + HEAD + 2 * MARGIN)
+        cols = min(len(sized), 3)
+        page = doc.new_page(width=cols * cell[0], height=math.ceil(len(sized) / cols) * cell[1])
+        for n, (p, note, z, high, png) in enumerate(sized):
+            left, top = n % cols * cell[0] + MARGIN, n // cols * cell[1] + HEAD + MARGIN
+            here = pymupdf.Rect(left, top, left + wide, top + high)
+            page.insert_image(here, stream=png)
+            page.draw_rect(here, color=BLUE if note else GREY, width=3 if note else 0.6)
+            page.insert_text((left, top - 8), f"{_middle_out(named(p), 60)}{f': {note}' if note else ''}", fontname="hebo", fontsize=13, color=BLUE if note else INK)
+            for b in ([v * z for v in b] for s in x.because if s.page == p for b in s.boxes):
+                page.draw_rect(pymupdf.Rect(left + b[0] - 4, top + b[1] - 2, left + b[2] + 4, top + b[3] + 2) & here, color=RED, width=2.5)
+    zoom = min(2.0, MOST_PX / max(page.rect.width, page.rect.height))
+    page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False).save(to)
+
+
+def _middle_out(name: str, most: int) -> str:
+    return name if len(name) <= most else f"{name[:most // 2 - 2]}...{name[-(most // 2 - 1):]}"
 
 
 def _short(before: str, name: str, after: str, names: Collection[str]) -> str:

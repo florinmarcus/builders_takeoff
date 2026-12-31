@@ -13,7 +13,10 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs
 from bim.joblist import questions as qs
-from bim.run import money
+from bim.joblist.held import Reading
+from bim.run import listing, money
+from bim.run.job import NOT_APART
+from bim.run.listing import Storey
 from bim.run.run import Stop
 from tests import joblist_house as d
 from tests.test_joblist_answers import read, run
@@ -77,7 +80,7 @@ def test_the_run_asks_the_same_questions_in_the_same_order_whatever_is_said_of_t
         (home := tmp_path / key).mkdir()
         got, _ = through(home, house, lambda q, key=key: {"choice": key if q["question"] == "reader" else "unknown"})
         put[key] = [(q["question"], q["places"]) for q in got]
-    assert put["yes"] == put["no"] == put["unknown"] and [k for k, _ in put["yes"]].count("reader") == 1 and put["yes"][0][0] == "status"
+    assert put["yes"] == put["no"] == put["unknown"] and [k for k, _ in put["yes"]].count("reader") == 1 and "status" not in dict(put["yes"])           # what the job is answers that before any floor
 
 
 def test_in_the_run_the_wall_is_a_mark_and_no_question_of_the_ten(tmp_path):
@@ -438,9 +441,10 @@ def test_an_answer_taken_back_gives_the_first_list_again():
 
 # ---- the three answers of the trial, through the run (W1.478) ---------------------------------------------------------------
 
-def through(tmp_path, floors_, choose):
-    """The run from gate 2 to the draft, with what is chosen at each doubt; every question it put."""
+def through(tmp_path, floors_, choose, kind="mix"):
+    """The run from gate 2 to the draft, with what is chosen at each doubt; every question it put. `kind`: what a person said the job is."""
     job = Job(tmp_path, Fake(floors_))
+    job.say(tmp_path / "job" / "all", says="put right", kind=kind)
     job.look()
     put = []
     while isinstance(got := job.go(), Stop):
@@ -454,25 +458,28 @@ def test_the_three_answers_of_the_trial_end_in_the_draft(tmp_path):
     def choose(q):
         if q["question"] == "ceiling":
             return {"places": {p: "slopes" if p.startswith(f"ceiling|{F}") else "flat" for p in q["places"]}}
-        return {"choice": {"status": "new", "joined": "one"}.get(q["question"], "unknown")}
-    put, got = through(tmp_path, {G: (parted(), tagged(1, 1.5)), F: (d.upper(), tagged(11, 1.5))}, choose)
-    assert [q["question"] for q in put].count("ceiling") == [q["question"] for q in put].count("joined") == [q["question"] for q in put].count("status") == 1
+        return {"choice": {"joined": "one"}.get(q["question"], "unknown")}
+    put, got = through(tmp_path, {G: (parted(), tagged(1, 1.5)), F: (d.upper(), tagged(11, 1.5))}, choose, kind="in place of old")          # "all new" is said of the job, before any floor
+    assert [q["question"] for q in put].count("ceiling") == [q["question"] for q in put].count("joined") == 1 and "status" not in [q["question"] for q in put]
     lines = {(x.line.storey, x.line.item, x.line.what): x for x in got.draft.lines}
     one = lines[G, li.FLOOR, "Bedroom + Study (one open space)"]
     assert (one.line.quantity, one.state, lines[G, li.FLOOR, li.TOTAL].line.quantity) == (30.0, "By your answer", pytest.approx(47.4))
     assert not [k for k in lines if k[:2] == (F, li.CEILING)] and lines[li.HOUSE, li.CEILING, li.TOTAL].line.quantity == pytest.approx(47.4) and lines[li.HOUSE, li.CEILING, li.TOTAL].state == "In doubt"
     assert all(f"without {x}, whose ceiling slopes or steps: its area is not known" in lines[li.HOUSE, li.CEILING, li.TOTAL].how for x in ("Landing", "Bathroom"))
     assert {x.name for x in got.draft.not_measured if x.storey == F and "How steep it is nobody has read" in x.why} == {"Ceiling: Landing", "Ceiling: Bathroom"}
-    assert money.SAID_NEW in got.notes and money.MAY_STAY not in got.notes
+    assert got.notes[0].startswith("The job: a new house in place of an old one, by your answer") and not {money.MAY_STAY, NOT_APART} & set(got.notes)
     asked_open = " ".join(c.text for c in got.draft.causes)
     assert "Is all of this new work" not in asked_open and "No wall is drawn between" not in asked_open and "Is this ceiling flat" not in asked_open
     assert {(x.about, x.said) for x in got.draft.replies} >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "No, it slopes or steps"), ("Is the ceiling flat here?", "Yes, flat"),
                                                               ("No wall is drawn between these spaces. Did we part them in the right place?", "They are one space: add them together")}
 
 
-def test_some_is_there_already_is_written_down_and_the_first_sheet_says_both(tmp_path):
-    _, got = through(tmp_path, {F: (d.upper(), tagged(1, 1.5))}, lambda q: {"choice": "mixed" if q["question"] == "status" else "unknown"})
-    assert {money.MAY_STAY, money.SAID_MIXED} <= set(got.notes) and "Is all of this new work" not in " ".join(c.text for c in got.draft.causes)
+def test_some_is_there_already_is_written_down_and_the_first_sheet_says_both():
+    """Of the list: the run asks nobody this any more, and hands on no "some is there already" (W1.479)."""
+    said = {"status||": "mixed"}
+    of = [Storey(F, Reading(F, d.upper(), tagged(1, 1.5), 50, "P-1"))]
+    works = listing.works(of, said)
+    assert {money.MAY_STAY, money.SAID_MIXED} <= set(money.not_all_new(works, said)) and "Is all of this new work" not in " ".join(c.text for c in listing.draft(of, works).causes)
 
 
 def test_the_workbook_has_a_sheet_of_answers_only_where_there_are_some(tmp_path):

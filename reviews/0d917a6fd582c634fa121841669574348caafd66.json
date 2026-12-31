@@ -1,0 +1,130 @@
+{
+  "tree": "0d917a6fd582c634fa121841669574348caafd66",
+  "head": "43872ef6df926fb00a5f16ff04074e7f7b7dd0ca",
+  "base": "2912580d0ae3b44a683ba51d12ac726083e59e69",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:10:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.479.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "The docstring of `Said` says no file of the run or the draft ever holds the papers' words. Gate 1's `pictures.pages` still draws every listed page, letters and priced pages included, into the run folder as `gate1/picture.png` and `gate1/pages/NN.png`. The names printed on them are therefore kept there. The new test only searches the files' bytes for text, so it cannot see this.",
+      "fix": "Narrow the claim in the `Said` docstring, and in run.md if it says the same, to text files and the draft, and say that gate 1's page pictures show the papers. The other choice is to leave paper pages out of the pictures kept in the run folder."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "`show_job` saves a picture of the paper pages, which may name people, under a predictable name in the shared system temp folder. It gets the default file mode, so on a shared Linux machine other users can read it, and it is never removed once the question is answered.",
+      "fix": "Save it in a per-user folder made with mode 0700, outside the run and the repo, and delete it once the job question has an answer."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The page says \"No word of the papers is kept\", and lists priced pages under \"What is never read\". Gate 1's sheets question still calls `pictures.pages(self.folder, self.pages(), to)`, which draws every page not shut by never_open.txt. So pages of papers, with their names, and priced pages are kept as pictures in the run's `gate1/` folder. Only the job question leaves them out.",
+      "fix": "Say that the job question keeps no words and reads no priced page, and that gate 1's sheets pictures in the run folder still show every page, papers and priced pages too. Or leave those pages out of the sheets pictures."
+    },
+    {
+      "file": "proto/w1451/ask_job.py",
+      "kind": "remark",
+      "problem": "The lines of the papers now go to a passing folder, but `ask` runs `claude -p` there without turning off session saving. The CLI's own transcript under the user's `~/.claude/projects/` can therefore keep the papers' words and names after the folder is deleted. \"No word of theirs stays\" and ADR 0223 claim more than the code does.",
+      "fix": "Ask the manager to have `once` in proto/w1232/trace_walls.py pass `--no-session-persistence` for this call, after checking the flag in the CLI docs. Otherwise say in run.md and ADR 0223 that \"kept\" means the run's folder, and that the AI tool's own session log is not covered."
+    },
+    {
+      "file": "proto/w1451/steps.py",
+      "kind": "remark",
+      "problem": "The schedule finder warns when never_open.txt names a file that is not there (\"Is the name right?\"). The run only counts the files it shut. With a mistyped name in the list, the run opens that file and offers it to the AI, and no line says the name matched nothing.",
+      "fix": "Have `Scripts` also list the never_open.txt names that match no file beside them. Print them at the start and put them on the draft's first sheet, as the finder does."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/papers.py",
+        "bim/run/run.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "The docstring of `Said` says no file of the run or the draft ever holds the papers' words. Gate 1's `pictures.pages` still draws every listed page, letters and priced pages included, into the run folder as `gate1/picture.png` and `gate1/pages/NN.png`. The names printed on them are therefore kept there. The new test only searches the files' bytes for text, so it cannot see this.",
+          "fix": "Narrow the claim in the `Said` docstring, and in run.md if it says the same, to text files and the draft, and say that gate 1's page pictures show the papers. The other choice is to leave paper pages out of the pictures kept in the run folder."
+        },
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "`show_job` saves a picture of the paper pages, which may name people, under a predictable name in the shared system temp folder. It gets the default file mode, so on a shared Linux machine other users can read it, and it is never removed once the question is answered.",
+          "fix": "Save it in a per-user folder made with mode 0700, outside the run and the repo, and delete it once the job question has an answer."
+        }
+      ],
+      "seconds": 63.2,
+      "tokens": {
+        "input": 360044,
+        "output": 8690
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "decisions/0223-the-run-says-what-the-job-is-first.md",
+        "proto/w1451/ask_job.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The page says \"No word of the papers is kept\", and lists priced pages under \"What is never read\". Gate 1's sheets question still calls `pictures.pages(self.folder, self.pages(), to)`, which draws every page not shut by never_open.txt. So pages of papers, with their names, and priced pages are kept as pictures in the run's `gate1/` folder. Only the job question leaves them out.",
+          "fix": "Say that the job question keeps no words and reads no priced page, and that gate 1's sheets pictures in the run folder still show every page, papers and priced pages too. Or leave those pages out of the sheets pictures."
+        },
+        {
+          "file": "proto/w1451/ask_job.py",
+          "kind": "remark",
+          "problem": "The lines of the papers now go to a passing folder, but `ask` runs `claude -p` there without turning off session saving. The CLI's own transcript under the user's `~/.claude/projects/` can therefore keep the papers' words and names after the folder is deleted. \"No word of theirs stays\" and ADR 0223 claim more than the code does.",
+          "fix": "Ask the manager to have `once` in proto/w1232/trace_walls.py pass `--no-session-persistence` for this call, after checking the flag in the CLI docs. Otherwise say in run.md and ADR 0223 that \"kept\" means the run's folder, and that the AI tool's own session log is not covered."
+        },
+        {
+          "file": "proto/w1451/steps.py",
+          "kind": "remark",
+          "problem": "The schedule finder warns when never_open.txt names a file that is not there (\"Is the name right?\"). The run only counts the files it shut. With a mistyped name in the list, the run opens that file and offers it to the AI, and no line says the name matched nothing.",
+          "fix": "Have `Scripts` also list the never_open.txt names that match no file beside them. Print them at the start and put them on the draft's first sheet, as the finder does."
+        }
+      ],
+      "seconds": 53.3,
+      "tokens": {
+        "input": 341731,
+        "output": 7518
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 116.5,
+  "tokens": {
+    "input": 701775,
+    "output": 16208
+  }
+}

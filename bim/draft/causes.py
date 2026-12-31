@@ -13,7 +13,7 @@ from bim.joblist.questions import ASKED
 SECOND = KINDS["second"].text.format("")  # what stands before the words of a doubt that only the second reading has
 LIKE = re.compile(r" \(Number (\d+) like this\.\)$")          # `held.Held.lost`: the same thing found again
 SHORT = {                                 # each kind in few words, as a line says it. {0}, {1}: what the case adds, see `EACH`
-    "level": "no storey height, so walls are missing", "status": "all new work or not", "finish": "which finishes", "type": "which wall type", "stair": "a space taken for a stair, a lift or a void is left out",
+    "level": "no storey height, so walls are missing", "status": "all new work or not", "some_there": "which part is there already", "finish": "which finishes", "type": "which wall type", "stair": "a space taken for a stair, a lift or a void is left out",
     "said_walls": "skirting and walls of a space whose floor a person gave are not measured", "said_ceiling": "nobody said whether a space whose floor a person gave has a ceiling",
     "said_part": "a part of the space above was given as floor, and all of it is off this ceiling", "said_open": "some of this space is open to the floor above, and nobody said whether the floor given lies there",
     "open_plan": "more than one name in one open space", "no_name": "a room with no name read.{0}", "words": "printed here and not used: {0}", "screen": "a glass screen, not measured",

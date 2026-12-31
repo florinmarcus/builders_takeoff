@@ -31,10 +31,11 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="A job's drawings to a draft take-off.")
     ap.add_argument("folder", type=Path)
     ap.add_argument("run", type=Path)
-    ap.add_argument("--no-answer", action="store_true", help="do not wait at gates 2 and 3: a floor nobody looked at is not measured, a doubt stays a mark")
+    ap.add_argument("--no-answer", action="store_true", help="do not wait for what the job is, nor at gates 2 and 3: the draft says that nobody confirmed the job, a floor nobody looked at is not measured, a doubt stays a mark")
     ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed")
     ap.add_argument("--model", help="which AI the reading asks")
     a = ap.parse_args()
+    sys.stdout.reconfigure(errors="replace")                  # a question holds words of the papers: a letter that the terminal lacks stops nothing
     folder, home = a.folder.resolve(), a.run.resolve()
     if not folder.is_dir():
         raise SystemExit(f"Stopped: there is no folder {folder}.")
@@ -53,7 +54,7 @@ def main() -> None:
     if isinstance(got, single.Stop):
         print(f"\nThe run waits at gate {got.gate}. To answer, write answer.json beside each of these questions, then start it again:")
         for f in got.folders:
-            print(f"  {f / gates.QUESTION}: {json.loads((f / gates.QUESTION).read_text(encoding='utf-8'))['text']}")
+            print(f"  {f / gates.QUESTION}: {got.shown or json.loads((f / gates.QUESTION).read_text(encoding='utf-8'))['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
     for what, why in steps.failed.items():

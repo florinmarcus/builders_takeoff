@@ -1,0 +1,143 @@
+{
+  "tree": "c07ae7aadc509226e5ed196a129e89d8db82b731",
+  "head": "0041d1c1625c5debbb5fd29c06ccaada5ac1ab4d",
+  "base": "7a9a8ea88c441abc89945deeae1c8a2bc717f16f",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T10:55:53Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.479.md",
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "lost data",
+      "problem": "`confirmed` takes `old = x.old` when the answer names no `old`, so `maybe_old` is dropped. Input: one look marks a plan page as showing the old house and the other says no. The question says it \"may show the old house ... we do not measure it\", and the person answers \"yes\". `notes` then lists nothing about that page. If gate 1 takes a floor from it, the draft carries no CHECK line, although the unconfirmed draft would carry one. The old house can be measured as the new one with no warning.",
+      "fix": "Keep the maybe-old pages on `Job` when the answer gives no `old` list. In `notes`, list them as \"may show the old house\" and raise the CHECK line for a floor read off one. An explicit `old` list from the person replaces both. Add a test: maybe_old page, answer \"yes\", floor read off that page."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "Point 5 of the W1.479 brief is not built. After a confirmed new house the run still asks \"is it all new work?\", and unless that is answered the first sheet also says \"Some of this may be existing or to be demolished\" (`money.MAY_STAY`). That sits beside \"Not in the draft: demolition. The site is taken as cleared.\" `Job.is_all_new` steers nothing but the wording of one note.",
+      "fix": "Pass the confirmed job to the doubts step so that an all-new job closes the `status` question and drops MAY_STAY, with a test that no question speaks of old walls. Otherwise record point 5 as still open in the parking lot and in run.md."
+    },
+    {
+      "file": "bim/run/papers.py",
+      "kind": "remark",
+      "problem": "`offer` counts as unread every page that printed any drawing phrase past MOST_DRAWN, including pages whose other words were given to the AI, and it can count a page already counted among the papers. The question then says \"N more pages may speak of it, and we did not read them\" with N too high.",
+      "fix": "Count unique pages that had no line shown: take the set of dropped pages minus the pages in the shown lines. Add a test with MOST_DRAWN patched low."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "wrong number",
+      "problem": "run.md (\"The old lines\") says a floor read off a page that \"may show\" the old house is told on the draft's first sheet. That only happens while the job is unconfirmed. Input: the two looks are not sure about a drawing (one says \"the old house\", the other \"no\"), so it is in `maybe_old`. The person answers \"yes\", or \"put right\" with no `old`. `confirmed()` keeps only `x.old`, and `notes()` then uses only `job.old`. If gate 1 (sheets) takes a floor from that page, there is no CHECK line, and the old house's areas can stand in the draft as the new work with no warning.",
+      "fix": "In `notes()`, when the job is confirmed and the person gave no `old` list of their own, keep `found_.maybe_old` as \"may show\": list those pages, and add the CHECK line for any floor read off one. Record on `Job` whether `old` came from the person. Add a test: an unsure page, answer \"yes\", a floor on that page."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "Sentences of planning papers are copied word for word into `question.json` and onto the draft's first sheet. Such sentences often name the applicant and the address, and AGENTS.md rule 6 says no personal data in stored records.",
+      "fix": "Record in the parking lot, or in run.md, how names and addresses in quoted sentences are handled: either mask them in code before storing, or have Florin accept that the run folder in the firm's storage may hold them."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/job_words.json",
+        "bim/run/papers.py",
+        "bim/run/run.py",
+        "tests/run_house.py",
+        "tests/test_run.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "lost data",
+          "problem": "`confirmed` takes `old = x.old` when the answer names no `old`, so `maybe_old` is dropped. Input: one look marks a plan page as showing the old house and the other says no. The question says it \"may show the old house ... we do not measure it\", and the person answers \"yes\". `notes` then lists nothing about that page. If gate 1 takes a floor from it, the draft carries no CHECK line, although the unconfirmed draft would carry one. The old house can be measured as the new one with no warning.",
+          "fix": "Keep the maybe-old pages on `Job` when the answer gives no `old` list. In `notes`, list them as \"may show the old house\" and raise the CHECK line for a floor read off one. An explicit `old` list from the person replaces both. Add a test: maybe_old page, answer \"yes\", floor read off that page."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "Point 5 of the W1.479 brief is not built. After a confirmed new house the run still asks \"is it all new work?\", and unless that is answered the first sheet also says \"Some of this may be existing or to be demolished\" (`money.MAY_STAY`). That sits beside \"Not in the draft: demolition. The site is taken as cleared.\" `Job.is_all_new` steers nothing but the wording of one note.",
+          "fix": "Pass the confirmed job to the doubts step so that an all-new job closes the `status` question and drops MAY_STAY, with a test that no question speaks of old walls. Otherwise record point 5 as still open in the parking lot and in run.md."
+        },
+        {
+          "file": "bim/run/papers.py",
+          "kind": "remark",
+          "problem": "`offer` counts as unread every page that printed any drawing phrase past MOST_DRAWN, including pages whose other words were given to the AI, and it can count a page already counted among the papers. The question then says \"N more pages may speak of it, and we did not read them\" with N too high.",
+          "fix": "Count unique pages that had no line shown: take the set of dropped pages minus the pages in the shown lines. Add a test with MOST_DRAWN patched low."
+        }
+      ],
+      "seconds": 81.0,
+      "tokens": {
+        "input": 438744,
+        "output": 11092
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0223-the-run-says-what-the-job-is-first.md",
+        "proto/w1451/ask_job.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/prompts/what_is_the_job.v1.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.446.md",
+        "requirements/briefs/W1.474.md",
+        "requirements/briefs/W1.479.md",
+        "requirements/briefs/W1.480.md",
+        "requirements/briefs/W1.481.md",
+        "requirements/epics.md",
+        "requirements/start.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "wrong number",
+          "problem": "run.md (\"The old lines\") says a floor read off a page that \"may show\" the old house is told on the draft's first sheet. That only happens while the job is unconfirmed. Input: the two looks are not sure about a drawing (one says \"the old house\", the other \"no\"), so it is in `maybe_old`. The person answers \"yes\", or \"put right\" with no `old`. `confirmed()` keeps only `x.old`, and `notes()` then uses only `job.old`. If gate 1 (sheets) takes a floor from that page, there is no CHECK line, and the old house's areas can stand in the draft as the new work with no warning.",
+          "fix": "In `notes()`, when the job is confirmed and the person gave no `old` list of their own, keep `found_.maybe_old` as \"may show\": list those pages, and add the CHECK line for any floor read off one. Record on `Job` whether `old` came from the person. Add a test: an unsure page, answer \"yes\", a floor on that page."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "Sentences of planning papers are copied word for word into `question.json` and onto the draft's first sheet. Such sentences often name the applicant and the address, and AGENTS.md rule 6 says no personal data in stored records.",
+          "fix": "Record in the parking lot, or in run.md, how names and addresses in quoted sentences are handled: either mask them in code before storing, or have Florin accept that the run folder in the firm's storage may hold them."
+        }
+      ],
+      "seconds": 54.1,
+      "tokens": {
+        "input": 171076,
+        "output": 7582
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 135.2,
+  "tokens": {
+    "input": 609820,
+    "output": 18674
+  }
+}

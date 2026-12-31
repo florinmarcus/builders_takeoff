@@ -1,0 +1,111 @@
+{
+  "tree": "d182bfc7a046deb23db9a6a4133ecdd4b3a3a13b",
+  "head": "4981348964c8a7c39e1a9c3c211da967e1b5d0f5",
+  "base": "a6bf593c5c913c7a382867c811cdaccccf2a4d6a",
+  "branch": "claude/bim-w1.479",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:28:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.479.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "`notes()` adds `_not_read(found_)` only when `job` is None. Take a job with more than MOST_DRAWN different drawing words, or with a scanned page, where the person answers \"yes\". The draft's first sheet then no longer says that some pages were not read. Those pages were never judged as old or not, so a floor read off one of them gets no CHECK line either.",
+      "fix": "Add `_not_read(found_)` to the draft notes after a confirmed answer too, unless the person named the old pages. Add a test with `unread` and `blank` above 0 and a \"yes\"."
+    },
+    {
+      "file": "bim/run/job.py",
+      "kind": "remark",
+      "problem": "Sentences copied from the papers go word for word into question.json and the draft's first sheet. A sentence such as \"a replacement dwelling for Mr and Mrs ...\" would put a client's name into stored records and into a draft that gets passed on. AGENTS.md rule 6 says no personal data in stored records, and nothing here screens for it or records that it is accepted.",
+      "fix": "In run.md and ADR 0223, record that quoted sentences may hold names and that this is accepted. Otherwise keep the quotes in the question only, and give just the file and page on the draft's first sheet."
+    },
+    {
+      "file": "decisions/0223-the-run-says-what-the-job-is-first.md",
+      "kind": "remark",
+      "problem": "Sentences copied off the papers, which may name a person or a place, are stored in job/<mark>/ (lines.txt, question.json) and on the draft's first sheet. AGENTS.md rule 6 says no personal data in stored records. The ADR records this as open for Florin, and nothing leaves the firm's storage or enters git.",
+      "fix": "Get Florin's decision before the ADR is accepted. Then either record the exception to rule 6 in AGENTS.md through a decision, or keep only the sentence id, file and page in stored records."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/gates.py",
+        "bim/run/job.py",
+        "bim/run/job_words.json",
+        "bim/run/papers.py",
+        "bim/run/run.py",
+        "tests/run_house.py",
+        "tests/test_run.py",
+        "tests/test_run_job.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "`notes()` adds `_not_read(found_)` only when `job` is None. Take a job with more than MOST_DRAWN different drawing words, or with a scanned page, where the person answers \"yes\". The draft's first sheet then no longer says that some pages were not read. Those pages were never judged as old or not, so a floor read off one of them gets no CHECK line either.",
+          "fix": "Add `_not_read(found_)` to the draft notes after a confirmed answer too, unless the person named the old pages. Add a test with `unread` and `blank` above 0 and a \"yes\"."
+        },
+        {
+          "file": "bim/run/job.py",
+          "kind": "remark",
+          "problem": "Sentences copied from the papers go word for word into question.json and the draft's first sheet. A sentence such as \"a replacement dwelling for Mr and Mrs ...\" would put a client's name into stored records and into a draft that gets passed on. AGENTS.md rule 6 says no personal data in stored records, and nothing here screens for it or records that it is accepted.",
+          "fix": "In run.md and ADR 0223, record that quoted sentences may hold names and that this is accepted. Otherwise keep the quotes in the question only, and give just the file and page on the draft's first sheet."
+        }
+      ],
+      "seconds": 88.1,
+      "tokens": {
+        "input": 613284,
+        "output": 12137
+      },
+      "turns": 22
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0223-the-run-says-what-the-job-is-first.md",
+        "proto/w1451/ask_job.py",
+        "proto/w1451/pictures.py",
+        "proto/w1451/prompts/what_is_the_job.v1.md",
+        "proto/w1451/run.py",
+        "proto/w1451/steps.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0223-the-run-says-what-the-job-is-first.md",
+          "kind": "remark",
+          "problem": "Sentences copied off the papers, which may name a person or a place, are stored in job/<mark>/ (lines.txt, question.json) and on the draft's first sheet. AGENTS.md rule 6 says no personal data in stored records. The ADR records this as open for Florin, and nothing leaves the firm's storage or enters git.",
+          "fix": "Get Florin's decision before the ADR is accepted. Then either record the exception to rule 6 in AGENTS.md through a decision, or keep only the sentence id, file and page in stored records."
+        }
+      ],
+      "seconds": 51.3,
+      "tokens": {
+        "input": 205030,
+        "output": 7057
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 139.6,
+  "tokens": {
+    "input": 818314,
+    "output": 19194
+  }
+}

@@ -19,6 +19,7 @@ from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
 from bim.run import gates, listing, money, work
+from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
 from bim.run.listing import Storey
@@ -26,7 +27,7 @@ from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
 AT_ONCE = 2                               # floors read at the same time
-STATUS, RUN, READING = "status.jsonl", "run", "reading"
+STATUS, RUN, READING, PAPERS = "status.jsonl", "run", "reading", "papers"
 ONCE = "Each floor was read once. No second reading was laid beside it, so nothing here says that two readings agree."
 
 
@@ -43,7 +44,12 @@ class Read:
 class Steps(Protocol):
     """The pieces that do the work (`proto/w1451/steps.py`). `at`: the folder of one floor's reading."""
     def pages(self) -> Sequence[Page]: ...
+    def shut(self) -> int: ...                                # the files of the folder that nobody may open: they are in no list of pages
     def show_pages(self, to: Path) -> None: ...
+    def mark(self) -> str: ...                                # stands on the bytes of all the job's PDFs
+    def what_job(self, at: Path) -> jb.Found: ...             # what the papers say the job is; what is saved in `at` is not asked again, and no word of a paper is saved there
+    def show_job(self, x: jb.Found, at: Path) -> str: ...     # draws its picture outside the run's folder, and says where
+    def drop_job(self, at: Path) -> None: ...                 # takes its pictures away: a page of a paper may name people
     def key(self, f: Floor) -> str: ...                       # all a reading stands on
     def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read: ...              # goes on where it stopped; what is done is not done again. `tell(step, state)`: for each step it does
     def reading(self, f: Floor, at: Path) -> Reading: ...
@@ -55,9 +61,10 @@ class Steps(Protocol):
 
 @dataclass(frozen=True)
 class Stop:
-    """Where the run waits: the questions with no answer yet, each a folder."""
+    """Where the run waits: the questions with no answer yet, each a folder. `shown`: what to show a person in place of the question's file, where that may not hold it all."""
     gate: int
     folders: tuple[Path, ...]
+    shown: str = ""
 
 
 @dataclass(frozen=True)
@@ -68,7 +75,7 @@ class Done:
 
 
 def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None = None) -> Stop | Done:
-    """From where it stands to the next question, or to the draft. `no_answer`: gates 2 and 3 are not waited for, and the draft says so."""
+    """From where it stands to the next question, or to the draft. `no_answer`: what the job is, and gates 2 and 3, are not waited for, and the draft says so."""
     clock, status = Clock(home / "clock.json"), status or Status(home / STATUS)
     status.tell(RUN, STARTED)
     try:
@@ -84,6 +91,7 @@ def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None 
             floor = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")).get("floor", "")
             status.tell(GATES[got.gate - 1], WAITING, floor, at=folder.relative_to(home).as_posix())
     else:
+        steps.drop_job(home / "job" / steps.mark())           # also where nobody answered: the run is over
         status.tell("draft", DONE, at=got.path.relative_to(home).as_posix())
     status.tell(RUN, DONE)                                    # this start is over: it waits at a gate, or there is a draft
     return got
@@ -93,12 +101,17 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     pages = steps.pages()
     if not pages:
         raise Refused("there is no PDF page in the folder")
+    seems, job, wait = _job(steps, home, pages, clock, status)
+    if wait and not no_answer:
+        return Stop(1, (wait,), f"{jb.text(seems)}\nIts picture: {steps.show_job(seems, wait)}")
     first = home / "gate1"
     gates.ask(first, {"gate": 1, "text": "Which page is which floor, and which of this work is yours?", "pages": [{**vars(p), "larger": f"pages/{n:02}.png"} for n, p in enumerate(pages, 1)], "kinds of work": list(work.NAMES),
                       "covered by the run": [w.name for w in work.WORKS if w.items]}, steps.show_pages)
     if (got := gates.answered(first)) is None:
         return Stop(1, (first,))
     floors, not_yours = gates.sheets(got, pages, work.NAMES)
+    if again := jb.stands_on_old(job, {f.name: f.plan for f in floors}, _beside(floors)):
+        return Stop(1, (first,), f"{again} {jb.STAY}")        # before anything is read: at the draft's end it would be told too late
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
     clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
 
@@ -112,11 +125,11 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         return Stop(2, wait)
     storeys = [x.storey for x in looked]
     keys = {x.storey.name: x.key for x in looked}
-    done = _doubts(steps, home, storeys, {f.name: f for f in (x.floor for x in looked)}, keys, not_yours, no_answer, clock)
+    done = _doubts(steps, home, storeys, {f.name: f for f in (x.floor for x in looked)}, keys, not_yours, no_answer, clock, job)
     if isinstance(done, Stop):
         return done
     works, answers, notes = done
-    d = listing.draft(storeys, works, not_yours)
+    d = listing.draft(storeys, works, not_yours, job is None or job.is_all_new)
     faults = []
     for n, b in enumerate(blocks := listing.blocks(storeys), 1):
         names = {s.name for s in b}
@@ -124,9 +137,38 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         faults += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
     used = {p for f in floors for p in f.pages}
     gone = [s.name for s in storeys if s.reading is None]
-    notes = [ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+    read_ = [x.floor for x in looked if x.storey.reading]
+    notes = [*jb.notes(job, seems, {f.name: f.plan for f in read_}, _beside(read_)), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+             *([f"{n} file{'s' if n > 1 else ''} of the folder {'were' if n > 1 else 'was'} not opened, as never_open.txt says."] if (n := steps.shut()) else []),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+
+
+# ---- gate 1, first: what the job is ------------------------------------------------------------------------------------------------------------
+
+def _job(steps: Steps, home: Path, pages: Sequence[Page], clock: Clock, status: Status) -> tuple[jb.Found, jb.Job | None, Path | None]:
+    """What the papers say, what a person made of it, and the question's folder while nobody answered. Once answered, what was shown then is what was answered: the papers are not read again."""
+    folder = home / "job" / steps.mark()
+    where, asked = folder.relative_to(home).as_posix(), folder / gates.QUESTION
+    said = gates.answered(folder)
+    if said is None or not asked.exists():
+        status.tell(PAPERS, STARTED, at=where)
+        seems = steps.what_job(folder)
+        gates.ask(folder, {"gate": 1, "text": jb.text(jb.without_words(seems)), "says": list(jb.says(seems)), "how_to_answer": jb.HOW, "kinds": {k: x.words for k, x in jb.KINDS.items()}, "found": jb.saved(seems)}, None)
+        status.tell(PAPERS, DONE, at=where)
+    else:
+        seems = jb.read(json.loads(asked.read_text(encoding="utf-8"))["found"])
+    if said is None:
+        return seems, None, folder
+    steps.drop_job(folder)
+    a = gates.what_job(said, jb.says(seems), tuple(jb.KINDS), pages)
+    clock.add(GATES[0], "", where, said)
+    return seems, jb.confirmed(seems, a), None
+
+
+def _beside(floors: Sequence[Floor]) -> list[tuple[str, str, Page]]:
+    """The pages a floor is read with beside its plan: what each was given as, of which floor."""
+    return [(what, f.name, p) for f in floors for what, of in (("ceiling plan", (f.ceilings,)), ("schedule", f.schedules), ("other plan", f.plans)) for p in of if p]
 
 
 def _aside(home: Path) -> None:
@@ -240,11 +282,12 @@ def _how(f: Floor, got: Read) -> str:
 # ---- gate 3: the biggest doubts ----------------------------------------------------------------------------------------------------------------
 
 def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping[str, Floor], keys: Mapping[str, str], not_yours: Sequence[str], no_answer: bool,
-            clock: Clock) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
-    """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them."""
-    items, given, notes, n = work.kept(not_yours), {}, [], 0
+            clock: Clock, job: jb.Job | None) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
+    """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them. `job`: what a person said it is, which answers whether all is new."""
+    items, first, notes, n = work.kept(not_yours), [job.as_answer] if job and job.as_answer else [], [], 0
+    given = {p: c for a in first for p, c in a.spots.items()}
     works = listing.works(storeys, given)
-    answers: list[list[an.Answer]] = [[] for _ in works]
+    answers: list[list[an.Answer]] = [list(first) for _ in works]
     readings = {s.name: (floors[s.name], s.reading) for s in storeys if s.reading}
     for folder in sorted((home / "gate3").glob("*")):
         if (got := gates.answered(folder)) is None:
@@ -252,6 +295,9 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
         q, n = json.loads((folder / gates.QUESTION).read_text(encoding="utf-8")), n + 1
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
+        if job and q["question"] == jb.STATUS:                # of a run begun before the job was asked first
+            notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
+            continue
         fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
         on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c)} for w in works]
         if not fits or not any(on):
@@ -264,8 +310,8 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             choice = choice | more
         given |= choice
         works = listing.works(storeys, given)
-    left = money.doubts(works, items)
-    notes += [*money.not_all_new(works, given), *money.to_confirm(works, items), *money.said_too(works, given)]
+    left = [x for x in money.doubts(works, items) if not (job and x.question == jb.STATUS)]                 # who said what the job is has said it: not asked again, and where it is not all new the doubt stands
+    notes += [*([] if job else money.not_all_new(works, given)), *money.to_confirm(works, items), *money.said_too(works, given)]
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
         gates.ask(folder, {"gate": 3, "text": x.text, "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),
