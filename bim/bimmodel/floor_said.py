@@ -1,4 +1,5 @@
-"""How much of a space held with no floor is floor, as a person said (W1.470; design: architecture/design/bim-model-inside.md, "Floor that a person gave").
+"""How much of a space held with no floor, or of a room, is floor, as a person said (W1.470, W1.498;
+design: architecture/design/bim-model-inside.md, "Floor that a person gave").
 The element, its check, its add and what is read from it. Used through `BimModel` only."""
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
     from bim.bimmodel.bimmodel import BimModel
 
 ROUND_M2 = 0.005                          # a person gives the m2 with two decimals
+ALL_HOLE_M2 = 0.25                        # a room with less floor than this left beside its holes is all hole
 
 
 @dataclass(frozen=True)
@@ -47,9 +49,23 @@ def own_hole(r: Room, holes: Collection[Hole]) -> Hole | None:
 
 
 def most_floor(model: BimModel, rid: str) -> float:
-    """The most of the space that can be floor, m2: inside its outline, less what another room or another hole held there covers."""
-    r = model.rooms[rid]
-    return free_area(r, list(model.rooms.values()), list(model.holes.values()))
+    """The most of the space or the room that can be floor, m2: inside its outline, less what another room or another hole held there covers."""
+    return _most(model.rooms[rid], list(model.rooms.values()), list(model.holes.values()))
+
+
+def _most(r: Room, rooms: Sequence[Room], holes: Sequence[Hole]) -> float:
+    return free_area(r, rooms, holes_off(r, rooms, holes))
+
+
+def holes_off(r: Room, rooms: Sequence[Room], holes: Sequence[Hole]) -> Sequence[Hole]:
+    """The holes that come off a floor beside what a person says of it: the one place that decides, for the number and for its basis (W1.498).
+    None, where they leave a room no floor: there the answer is about them, and stands for them."""
+    return () if has_own_floor(r) and free_area(r, rooms, holes) < ALL_HOLE_M2 else holes
+
+
+def has_own_floor(r: Room) -> bool:
+    """A room, and no space held with no floor."""
+    return r.ceiling != "none"
 
 
 def free_area(r: Room, rooms: Sequence[Room], holes: Sequence[Hole], above: Sequence[Sequence[Pt]] = ()) -> float:
@@ -62,16 +78,17 @@ def free_area(r: Room, rooms: Sequence[Room], holes: Sequence[Hole], above: Sequ
 
 
 def floor_said_fits(x: FloorSaidIn, r: Room, held: Collection[FloorSaid], rooms: Sequence[Room], holes: Sequence[Hole]) -> Refused | None:
-    """On a space held with no floor, once, said by the estimator, and no more than is free there."""
+    """Once a room or a space, said by the estimator, and no more than is free there.
+    Of a room with a floor of its own nothing is said of the ceiling: it has one."""
     def broken(message: str, numbers: dict[str, float], hint: str) -> Refused:
         return Refused("floor-said", message, numbers, (r.id,), hint)
-    if r.ceiling != "none":
-        return broken("This room has a floor of its own, measured from its outline.", {}, "What a person says of a space holds only where no floor is counted.")
+    if has_own_floor(r) and x.has_ceiling is not None:
+        return broken("This room has a ceiling of its own.", {}, "Whether there is a ceiling is said only of a space held with no floor.")
     if any(y.room == r.id for y in held):
         return broken("A person's floor is held for this space already.", {}, "One answer a space: another is a new run.")
     if x.floor.basis is not Basis.SAID or x.floor.number is None or not x.floor.number >= 0:
         return broken("The floor must be a number of m2, 0 or more, said by the estimator.", {}, "Give the m2, with the question it answers.")
-    if x.floor.number > (most := free_area(r, rooms, holes)) + ROUND_M2:
+    if x.floor.number > (most := _most(r, rooms, holes)) + ROUND_M2:
         return broken(f"{x.floor.number:.2f} m2 is more than the {most:.2f} m2 that can be floor there.", {"said": x.floor.number, "most": most}, "The space's own size, less what another room or hole covers, is the most.")
     return None
 
@@ -114,4 +131,4 @@ def said_floor_area(said: Mapping[str, FloorSaid], rid: str) -> Value | None:
     return x.floor if x and x.floor.number else None
 
 
-__all__ = ["ROUND_M2", "FloorSaid", "FloorSaidAdds", "FloorSaidIn", "free_area", "most_floor", "own_hole", "said_floor_area"]
+__all__ = ["ROUND_M2", "FloorSaid", "FloorSaidAdds", "FloorSaidIn", "free_area", "has_own_floor", "holes_off", "most_floor", "own_hole", "said_floor_area"]

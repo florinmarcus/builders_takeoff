@@ -383,6 +383,12 @@ A developer does its brief; no brief: it asks the manager. The manager plans fro
 | P1292 | later | bim | W1.495: a place that may be two doors and that the BIM model refuses is asked about as one door that is not counted; nothing says that it may be two (`held._doors`, `not_held`). | Its question says so too. | asked about, never silent; not seen on a real job |
 | P1208 | later | bim | W1.474: four functions on the walls beside a room (`_walls_*`) stand in `answers.py`, which is long. | A file of their own when they are next touched. | tidy code, no wrong number |
 | P1211 | later | bim | W1.491: where the same question on a space in no room is held twice, the space is named twice in the list of what we did not count. | One place, one space, in `not_counted._in_no_room`: a drawn case first. | said twice, no wrong number |
+| P1286 | later | bim | W1.498: a second number for one room, in answer to another question (a stair, then a void), is not added to the first: they may be the same m2. It is told, and the floor stays in doubt. | One number for the room, asked once for all that has no floor there. | said, never silent |
+| P1287 | later | bim | W1.498: an answers file kept by hand holds the m2 with no floor, and not what was off already when they were given. Read again after the reading took a stair off by itself, the same m2 may come off twice. | Keep what was off beside the m2, and refuse where it grew. | by hand only: in the single run an answer goes when the reading it stands on changes |
+| P1288 | later | bim | W1.498: the question "how many m2 beside the .. already taken off?" also counts a hole of 1 m2 or less, which the floor line says is left in. | Name the two apart in the question. | under 1 m2; the number is right |
+| P1289 | later | bim | W1.498: a space that a person parted in two, by a written question of the job, takes no m2 with no floor: its parts have one lasting name. "Some of it" is written down and the floor stays in doubt. | Name the parts apart. | told, never silent; the single run writes no such question |
+| P1305 | later | bim | W1.498: two rooms with m2 that have no floor, over one ceiling, put the same mark on that ceiling twice (`no_floor.under`). | One mark a ceiling. | said twice, no number moves |
+| P1306 | later | bim | W1.498: the check in `proto/w1272/house.py` that every room is a line or a question prints "MISSED" for a room that a person said has no floor at all. | Count such a room as answered. | a false alarm in a scratch tool; the draft names the room |
 
 ## Dropped
 

@@ -181,13 +181,13 @@ def rooms(w: an.Work, s: an.Spot, storey: str) -> str:
 _STATE: dict = {}
 
 
-def _start(path: str, said: dict) -> None:
+def _start(path: str, said: dict, m2: dict) -> None:
     house = json.loads(Path(path).read_text(encoding="utf-8"))
-    _STATE.update(pair=hs.pair(house), asks=hs.questions(house, {}), looks=hs.looks(house), said=said)
+    _STATE.update(pair=hs.pair(house), asks=hs.questions(house, {}), looks=hs.looks(house), said=said, m2=m2)
 
 
 def _open_after(more: tuple[str, str]) -> set[str]:
-    now = an.work(_STATE["pair"], _STATE["asks"], _STATE["looks"], _STATE["said"] | dict([more]))
+    now = an.work(_STATE["pair"], _STATE["asks"], _STATE["looks"], _STATE["said"] | dict([more]), _STATE["m2"])
     return {s.place for q in now.open for s in q.spots}
 
 
@@ -195,7 +195,7 @@ def needless(path: Path, w: an.Work) -> dict[str, dict[str, list[str]]]:
     """For each place and choice: the other places that this one answer leaves with nothing to ask."""
     here = {s.place for q in w.open for s in q.spots}
     tries = [(s.place, c.key) for q in w.open for s in q.spots for c in s.choices]
-    with ProcessPoolExecutor(3, initializer=_start, initargs=(str(path), dict(w.said))) as pool:
+    with ProcessPoolExecutor(3, initializer=_start, initargs=(str(path), dict(w.said), dict(w.m2))) as pool:
         after = list(pool.map(_open_after, tries, chunksize=4))
     out: dict[str, dict[str, list[str]]] = {}
     for (place, key), left in zip(tries, after, strict=True):
@@ -209,7 +209,8 @@ def data(path: Path, answers: Path | None) -> dict:
     given, dates = hs.given(answers, house)
     _, steps = an.play(hs.pair(house), hs.questions(house, {}), hs.looks(house), given)
     w, plans = steps[-1].work if steps else _, Plans(house)
-    before = [{"question": a.question, "spots": dict(a.spots), "seconds": a.seconds, "date": dates.get(a.question)} for a in given]
+    before = [{"question": a.question, "spots": dict(a.spots), "seconds": a.seconds, "date": dates.get(a.question)}
+              | ({"m2": dict(a.m2)} if a.m2 else {}) for a in given]
     gone, out = needless(path, w), []
     for q in w.open:
         places = []
