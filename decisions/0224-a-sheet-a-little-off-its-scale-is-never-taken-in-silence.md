@@ -13,19 +13,20 @@ Florin: a run that stops is better than one that goes on, presumes, and gives wr
 ## Decision
 
 1. Two scales are one within 1%. What the lines say is kept as measured, never rounded to a usual scale further off than that.
-2. Where many printed lengths agree on one scale near the printed one, the run measures at that scale and says so: at stop 2 and in the draft. Where fewer do, but three or more, or where a bar on its marks says so, it stops and asks.
-3. A page is off all over. A floor with nothing of its own to measure is held to what the rest of its page says: measured at it by point 2, else asked about.
-   It is asked about also where only one other drawing on the page is off, though the rest fit the printed scale.
+2. Where many of a drawing's own printed lengths agree on one scale near the printed one, the run measures at that scale and says so: at stop 2 and in the draft. Where fewer do, but three or more, or where a bar on its marks says so, it stops and asks.
+3. Another drawing may stop a floor, never give it its scale. A floor with nothing of its own to measure is asked about where anything else on its page is off, though the rest fit the printed scale.
 4. A bar is measured on its drawn marks. Where they are not found, the middles of its numbers may stop the run, never prove a scale (the architect, 31 Dec 2026, #420).
 5. A round corner is no door leaf. But where nothing proves the scale, a sheet that asked because of one still asks, and says that nothing proves it (the manager and the architect, 31 Dec 2026).
 6. The question gives both scales and what says so. One answer ends it.
 
-Not taken: working at the printed scale with a note in the draft; asking even where 19 lengths agree (the first rule of the day, changed on Florin's yes); leaving round furniture out everywhere: of 1,200 sheets drawn by chance, 9 at a wrong scale would have lost
+Not taken: measuring a bare floor at the scale that the other drawings on its page prove. It was built so first; a fresh reader showed a floor truly at 1:100 taken at 1:97 and called "checked", as the drawing beside it was off (the
+architect took the rule back, 31 Dec 2026). Working at the printed scale with a note in the draft; asking even where 19 lengths agree (the first rule of the day, changed on Florin's yes); leaving round furniture out everywhere: of 1,200 sheets drawn by chance, 9 at a wrong scale would have lost
 their only stop.
 
 ## Consequences
 
-- One thing is looser than the first rule of the day: a scale nobody printed is used unasked. It takes eight lengths that also agree on how much longer the longer ones are, as arrow heads alone can make them agree on a wrong scale.
-- No other limit is looser. More sheets may be asked about: known houses must show how many, and could not be run on the day this was written.
+- One thing is looser than before: a scale nobody printed is used unasked. It takes eight of the drawing's own lengths, nothing in the drawing against them, that also agree on how much longer the longer ones are, as arrow heads alone can make them agree on a wrong scale.
+- A detail with many lengths of its own inside the box of a floor may give that floor its scale. The words say that they may be another drawing's (P1229).
+- More sheets may be asked about: known houses must show how many, and could not be run on the day this was written.
 - A sheet that is off, with no bar on its marks and fewer than three lengths that agree, still goes through at its printed scale, "not checked", unless a size, a door or a round corner speaks against it.
 - Fewer scales are "checked": a bar with no marks found is not a proof any more.

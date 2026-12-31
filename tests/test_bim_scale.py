@@ -1137,22 +1137,95 @@ def test_a_person_who_answers_goes_before_the_scale_the_lengths_say(tmp_path):
 PLAIN = (200, 75, 345, 195)                                                                    # a floor with no length of its own, beside the one of `many`
 
 
-def test_both_floors_of_a_page_are_measured_at_the_scale_its_many_lengths_say(tmp_path):
+def test_a_floor_with_many_lengths_is_measured_at_them_and_the_bare_one_beside_it_asks(tmp_path):
     def sheet(**more):
         return many(OFF, x=50, **more).house(210, 90, OFF)
     as_measured(scale_on(sheet(), tmp_path, (35, 45, 195, 252)), 19)
     got = scale_on(sheet(), tmp_path, PLAIN)
-    as_measured(got, 19)
-    assert "19 printed dimensions on the page" in got.how
+    assert got.scale is None and "say it is 1:98.7, not 1:100" in got.how and got.how.count("?") == 1, got.how
     for box in ((35, 50, 190, 185), PLAIN):                                                    # too few to go by: both ask
         got = scale_on(sheet(count=5), tmp_path, box)
         assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how, got.how
 
 
-def test_a_page_of_two_printed_scales_is_not_measured_at_another_floors_lengths(tmp_path):
-    sheet = many(OFF, x=50, said=("1:100", "1:50")).house(210, 90, OFF).words(215, 190, "First floor plan 1:100", 9)
-    got = scale_on(sheet, tmp_path, PLAIN)
-    assert got.scale is None and "1:98.7, not 1:100" in got.how, got.how
+# another drawing may stop a floor, never give it its scale
+
+def dims(sheet, x, y, scale, along=(), up=()):
+    """Lengths in rows of four from (x, y), and up the page left of them, true at a scale."""
+    for i in range(0, len(along), 4):
+        sheet.chain(x, y + 7 * i / 4, [(n / scale, n) for n in along[i:i + 4]])
+    for n in up:
+        upright(sheet, x - 8, y + 10, n / scale, str(n))
+        y += n / scale + 5
+    return sheet
+
+
+TWELVE = (2100, 2650, 3150, 2400, 1900, 3300, 2050, 2950), (2600, 2250, 3400, 1750)
+
+
+def a1(*others, floor=100, doors=0):
+    """A floor of 12.4 x 8.6 m at (200, 200) on an A1 page printed 1:100, at its own scale, and drawings with twelve lengths each at theirs."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, floor, doors=doors)
+    for i, scale in enumerate(others):
+        dims(sheet.house(500, 60 + 230 * i, 100), 500, 30 + 230 * i, scale, *TWELVE)
+    return sheet
+
+
+FLOOR = (190, 190, 330, 295)                                                                   # round that floor at 1:100, with nothing else in it
+
+
+@pytest.mark.parametrize("others", [(97,), (97, 97), (103,), (96, 98.7)])
+def test_a_bare_floor_is_never_given_the_scale_of_the_drawings_beside_it(tmp_path, others):
+    got = scale_on(a1(*others), tmp_path, FLOOR)
+    assert got.scale is None and "1:100" in got.how and got.how.count("?") == 1, got.how
+    by_a_person(scale_on(a1(*others), tmp_path, FLOOR, told=100), 100)
+    assert scale_on(a1(100, 100), tmp_path, FLOOR).known == "stated"                           # they all fit: as before, not checked
+
+
+@pytest.mark.parametrize("floor, doors", [(50, 4), (100, 0), (100, 4), (200, 0)])
+@pytest.mark.parametrize("scale", [96, 97, 103])
+def test_a_neighbours_lengths_round_the_box_are_not_the_floors_own(tmp_path, floor, doors, scale):
+    """Eight over the box and two up its left side, all within 30 mm of it, and the floor truly at another scale: it was "checked" at theirs."""
+    k = 1000 / floor
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, floor, doors=doors)
+    dims(sheet, 200, 172, scale, TWELVE[0], TWELVE[1][:2])
+    got = scale_on(sheet, tmp_path, (195, 195, 205 + 12.4 * k, 205 + 8.6 * k))
+    assert got.scale is None and f"1:{scale}" in got.how and "1:100" in got.how, got.how
+
+
+def test_many_lengths_in_the_box_do_not_pass_over_its_doors(tmp_path):
+    """A detail with ten lengths at 1:97 in the box of a plan that is 1:50."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 50, doors=4)
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2])
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 380))
+    assert got.scale is None and "4 doors would be twice as wide as a door" in got.how and got.how.count("?") == 1, got.how
+
+
+def test_many_lengths_near_one_of_two_printed_scales_ask_unless_the_title_says_which(tmp_path):
+    got = scale_on(many(OFF, said=("1:100", "1:50")), tmp_path)
+    assert got.scale is None and "1:98.7" in got.how, got.how
+    as_measured(scale_on(many(OFF, said=("1:100", "1:50")).words(62, 190, "Ground floor plan 1:100", 9), tmp_path), 19)
+
+
+def test_lengths_of_its_own_that_fit_the_printed_scale_are_named_beside_what_the_page_says(tmp_path):
+    sheet = dims(a1(97), 205, 192, 100, (3500, 4100))
+    got = scale_on(sheet, tmp_path, FLOOR)
+    assert got.scale is None and "1:97, not 1:100, though 2 of this drawing's own fit 1:100 (3500, 4100)" in got.how, got.how
+
+
+def test_the_drawings_own_lengths_just_outside_its_box_are_still_its_own(tmp_path):
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, OFF), 200, 184, OFF, *TWELVE)
+    for x in (200, 300):
+        sheet.line((x, 183), (x, 199))                                                         # the thin lines from the walls out to them
+    as_measured(scale_on(sheet, tmp_path, (202, 203, 324, 285)), 12)
+
+
+@pytest.mark.parametrize("beside", [
+    lambda s: s, lambda s: dims(s, 500, 60, 100, *TWELVE), lambda s: dims(s, 500, 60, 97, *TWELVE), lambda s: s.bar(500, 400, 100), lambda s: s.bar(500, 400, 97),
+    lambda s: s.bar(500, 400, 100, marks=False), lambda s: dims(s.bar(500, 400, 100), 500, 60, 100, *TWELVE), lambda s: s.words(200, 320, "Ground floor plan 1:100", 9).words(500, 320, "1:50")])
+@pytest.mark.parametrize("answer", [{}, {"told": 100}, {"told": 97}, {"told": 100, "sure": True}, {"pick": "S1"}])
+def test_checked_is_said_only_where_the_floors_own_lengths_or_bar_prove_it(tmp_path, beside, answer):
+    assert scale_on(beside(a1()), tmp_path, FLOOR, **answer).known != "checked"
 
 
 def test_the_pages_lengths_do_not_hide_what_the_drawing_says_against_them(tmp_path):
