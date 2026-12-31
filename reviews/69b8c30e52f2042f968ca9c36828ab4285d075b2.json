@@ -1,0 +1,151 @@
+{
+  "tree": "69b8c30e52f2042f968ca9c36828ab4285d075b2",
+  "head": "167e0b047289bad229771616521ca2d86045f694",
+  "base": "ec6b07f8b3b0a68e914502b7e643aff44fb1f445",
+  "branch": "claude/bim-w1.502",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:42:20Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.502.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "lost data",
+      "problem": "`_a_little_off` replaces `fits.how` with its own sentence, so the doubts `decide` had just appended to a person's answer are dropped. Input: the sheet prints 1:100 (the title in the floor's box) and 1:50, the floor has no sizes of its own, sizes elsewhere on the sheet are 1.3% off, a bar away from the drawing says 1:50, and the settings give scale 100. The nested `decide` adds \"; but a scale bar away from the drawing says 1:50\" (`far_says`). The new `how` keeps only `against` (`doubts(at)`), so that warning never reaches the draft's first page.",
+      "fix": "In `_a_little_off`, when a person gave the scale, carry `proof.far_says(person)` into the new `how` after \"; but \", joined with `against`. Add a drawn case with a far bar on a two-scale sheet."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "The new `how` of a taken scale no longer holds \"by N printed dimensions\", which `PROVED` in proto/w1451/pictures.py looks for. The picture at stop 2 then says \"No printed size checks this scale.\" and marks no length. This happens even when the floor's own four sizes fit 1:100 exactly and only its bar is 1.3% off (brief, decision 6: it must not say something untrue).",
+      "fix": "Where the drawing's own sizes fit the printed scale within `SAME`, keep the finder's \"by N printed dimensions\" words before the \"; \" part of `how`, or have `pictures.longest` get that proof another way. Add a case for sizes that fit with a bar that is off."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "`_near` judges the 2% limit and the area bound on a scale that `_most` has already rounded to one decimal. A 1:20 sheet true at 1:20.44 (2.2% off) reads 20.4, so it is taken unasked and said to be \"about 2.0% off, areas up to about 4%\", while the areas are 4.3% off. The brief's mark (b) asks for 1:20, and the tests cover only 50, 100 and 200.",
+      "fix": "Carry the unrounded measured ratio into `_near` and round only for printing. Add 1:20 to the limit cases, just over 2% each way."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "The brief's done mark 2 says more lines go out than come in, about 60 changed, and to report BLOCKED past that. This change adds clearly more lines to `scale_check.py` than it removes: three new functions against one small one removed.",
+      "fix": "Tell the manager the size against the brief's mark in the report, and have it accepted or the brief's mark changed."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The `checked` row of the \"How known\" table says a proof over 2% off every voice gives \"one question naming both\". From over 2% up to 10% off, the new rule and `_better_copy` name only the printed scale and no odd one. The row contradicts the table further down the same page.",
+      "fix": "Write: \"A proof over 2% off every voice is `none`, nothing measured: up to 10% off, the better-copy question naming only the printed scale; further off, one question naming both.\""
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "The ADR says it changes points 1, 2 and 6 of ADR 0224 and \"the rest of it stands\". It also changes point 3, which says a floor with nothing of its own to measure is asked about where anything else on its page is off. Now, for sizes up to 2% off, `_a_little_off` uses the printed scale without asking.",
+      "fix": "While the ADR is still proposed, list point 3 among the changed points. Say that such a floor is now asked about only when the rest of the page is over 2% off, or when doors, a house's size or round furniture speak against the scale."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The register row, and ADR 0238 under Consequences, say areas are at most about 4% wrong and the draft says so. A sheet measuring 1:98 for a printed 1:100 is taken, and `ceil(4.1)` makes the draft say \"up to about 5%\".",
+      "fix": "In both places write: \"about 4.1% in areas at most; rounded up, the draft may say 5%\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/code_size.txt",
+        "tests/test_bim_scale.py",
+        "tests/test_printed_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "lost data",
+          "problem": "`_a_little_off` replaces `fits.how` with its own sentence, so the doubts `decide` had just appended to a person's answer are dropped. Input: the sheet prints 1:100 (the title in the floor's box) and 1:50, the floor has no sizes of its own, sizes elsewhere on the sheet are 1.3% off, a bar away from the drawing says 1:50, and the settings give scale 100. The nested `decide` adds \"; but a scale bar away from the drawing says 1:50\" (`far_says`). The new `how` keeps only `against` (`doubts(at)`), so that warning never reaches the draft's first page.",
+          "fix": "In `_a_little_off`, when a person gave the scale, carry `proof.far_says(person)` into the new `how` after \"; but \", joined with `against`. Add a drawn case with a far bar on a two-scale sheet."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "The new `how` of a taken scale no longer holds \"by N printed dimensions\", which `PROVED` in proto/w1451/pictures.py looks for. The picture at stop 2 then says \"No printed size checks this scale.\" and marks no length. This happens even when the floor's own four sizes fit 1:100 exactly and only its bar is 1.3% off (brief, decision 6: it must not say something untrue).",
+          "fix": "Where the drawing's own sizes fit the printed scale within `SAME`, keep the finder's \"by N printed dimensions\" words before the \"; \" part of `how`, or have `pictures.longest` get that proof another way. Add a case for sizes that fit with a bar that is off."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "`_near` judges the 2% limit and the area bound on a scale that `_most` has already rounded to one decimal. A 1:20 sheet true at 1:20.44 (2.2% off) reads 20.4, so it is taken unasked and said to be \"about 2.0% off, areas up to about 4%\", while the areas are 4.3% off. The brief's mark (b) asks for 1:20, and the tests cover only 50, 100 and 200.",
+          "fix": "Carry the unrounded measured ratio into `_near` and round only for printing. Add 1:20 to the limit cases, just over 2% each way."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "The brief's done mark 2 says more lines go out than come in, about 60 changed, and to report BLOCKED past that. This change adds clearly more lines to `scale_check.py` than it removes: three new functions against one small one removed.",
+          "fix": "Tell the manager the size against the brief's mark in the report, and have it accepted or the brief's mark changed."
+        }
+      ],
+      "seconds": 95.5,
+      "tokens": {
+        "input": 305055,
+        "output": 12143
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+        "requirements/briefs/W1.502.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The `checked` row of the \"How known\" table says a proof over 2% off every voice gives \"one question naming both\". From over 2% up to 10% off, the new rule and `_better_copy` name only the printed scale and no odd one. The row contradicts the table further down the same page.",
+          "fix": "Write: \"A proof over 2% off every voice is `none`, nothing measured: up to 10% off, the better-copy question naming only the printed scale; further off, one question naming both.\""
+        },
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "The ADR says it changes points 1, 2 and 6 of ADR 0224 and \"the rest of it stands\". It also changes point 3, which says a floor with nothing of its own to measure is asked about where anything else on its page is off. Now, for sizes up to 2% off, `_a_little_off` uses the printed scale without asking.",
+          "fix": "While the ADR is still proposed, list point 3 among the changed points. Say that such a floor is now asked about only when the rest of the page is over 2% off, or when doors, a house's size or round furniture speak against the scale."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The register row, and ADR 0238 under Consequences, say areas are at most about 4% wrong and the draft says so. A sheet measuring 1:98 for a printed 1:100 is taken, and `ceil(4.1)` makes the draft say \"up to about 5%\".",
+          "fix": "In both places write: \"about 4.1% in areas at most; rounded up, the draft may say 5%\"."
+        }
+      ],
+      "seconds": 28.0,
+      "tokens": {
+        "input": 114526,
+        "output": 4075
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 123.5,
+  "tokens": {
+    "input": 419581,
+    "output": 16218
+  }
+}
