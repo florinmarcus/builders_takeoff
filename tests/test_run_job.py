@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from itertools import chain, combinations
+from pathlib import Path
 
 import pytest
 
@@ -124,8 +125,7 @@ def test_a_look_that_says_anything_but_ids_and_words_of_the_list_is_refused(chan
 
 
 def test_the_prompt_has_every_word_the_answer_may_hold():
-    from proto.w1451.ask_job import PROMPT
-    words = PROMPT.read_text()
+    words = (Path(__file__).resolve().parents[1] / "proto" / "w1451" / "prompts" / "what_is_the_job.v1.md").read_text()
     assert all(f'"{w}"' in words for w in (*FACTS, *jb.OLD))
 
 
