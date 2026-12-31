@@ -47,8 +47,8 @@ flowchart LR
 
 1. Done in the night: W1.446, W1.470, W1.462, W1.471 and the first part of W1.472. `8286a86e` stays the older safe commit to go back to.
 2. Both houses ran once more on `dcd6f546`, each through its three stops to a draft, with no crash and no floor lost; P-011 took 8.4 minutes from start to draft, an AI answering. **A fresh folder of each waits at stop 1** in the trial session.
-3. **Florin tries the run on that commit**, with the [trial guide](trial-guide.md) beside it. `main` stands still until it is over.
-4. First after it, W1.474: a yes about a room's size settles only the room, not the walls beside it. Until then the helper says so.
+3. **Florin tries the run on that commit**, P-011 first, then P-012, with the [trial guide](trial-guide.md) beside it. `main` stands still until it is over.
+4. First after it, W1.474: a yes about a room's size settles only the room, not the walls beside it, and one question never joins two facts. Until then the helper says so.
 5. Only after the trial, part 1 before part 2: Florin labels 39 rooms by eye, not knowing which outline is ours (part 1; pictures 3 and 39 are counted apart), then the whole of F-012 (part 2). Then the reference is mended, all houses are scored again, and a decision record puts Florin's eye above our AI measure.
 6. Then the pieces of the table, W1.447 first. W1.458 comes before any new rule in `main()` of `proto/w1232/build.py`.
 
