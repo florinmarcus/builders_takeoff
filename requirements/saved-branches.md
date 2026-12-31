@@ -10,7 +10,7 @@ them**. "Covered" means that the same functions, tests or decision stand in the 
 | 2 | w1.424-step2 (with PR 288), w1.437-window-heights | a ceiling cut by its lines, a height for each piece; window and door heights off an elevation | in work, one PR; nothing on the list uses them yet |
 | 3 | w1.404-stair-and-void | a landing or hall the AI calls a stair is floor again: 5 to 7% of the floor on five known houses, by the branch's own page | next, W1.462 |
 | 4 | w1.446-schedule-sheets | code finds the door and window schedules | unfinished, one known fault |
-| 5 | w1.447-outside-doors | one set of outside doors | no clash with `main` |
+| 5 | w1.447-outside-doors | one set of outside doors | four files clash with `main` (31 Dec) |
 | 6 | w1.421-floors-over, w1.353-storeys-laid | an attic, and any upper floor, laid over the floor below | unfinished |
 | 7 | w1.440-wall-heights, then w1.390-heights-chain (W1.378, W1.382, W1.390) | the area of outside walls to where the wall stops; heights assumed or typed reach the inside wall areas | the hardest to join, with 8 and 9: they change the same files |
 | 8 | w1.435-outside-openings | the table of openings: outside wall area less its openings, on top of 7. Its height rule is replaced by 7 | scored: no better and no worse than w1.406 |
