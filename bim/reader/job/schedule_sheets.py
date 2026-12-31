@@ -336,16 +336,33 @@ def overleaf(pages: Iterable[Page]) -> Iterator[Page]:
 
 
 def open_and_shut(pages: Sequence[Page]) -> tuple[list[Page], dict[tuple[str, int], str], list[ds.OnPage]]:
-    """The pages of one file, each with what it goes on from; those left out with why: also one that goes on, for either reader, from a page left out; and what the doors'
+    """The pages of one file, each with what it goes on from; those left out with why: also one that goes on, for either reader, from a page left out, or that prints an amount under
+    a price headed on the page before; and what the doors'
     reader reads on each page, none left out."""
     out = left_out(pages)
     doors = _doors_on(pages)
     whole = {p.number: p for p in overleaf(p for p in pages if p.words)}
     ready = [whole.get(p.number, p) for p in pages]
     for p, d in zip(ready, doors, strict=True):
-        if (p.on or d.before) and (p.file, p.number - 1) in out:
+        before = [x for x in (p.on and p.on.going, None if _headed(p) else d.before) if x]          # with headings of its own it is another table, whatever stood before it
+        if any(_under_a_price(p, x) for x in before):
+            out.setdefault((p.file, p.number), A_PRICE)
+        elif before and (p.file, p.number - 1) in out:
             out.setdefault((p.file, p.number), OVERLEAF)
     return ready, out, doors
+
+
+def _headed(page: Page) -> bool:
+    """The first row of its first table is one of headings, with one of a size."""
+    grid = next(iter(_grids(page)), None)
+    return grid is not None and any(ds._column(c).side for c in grid[1][0][2]) and not any(re.search(r"\d{3}", c) for c in grid[1][0][2])
+
+
+def _under_a_price(page: Page, before: Going | ds._Going) -> bool:
+    """An amount, written as one, in a column of the first table that the page before heads as money."""
+    t = ds._tables(page.rules)[0]
+    money = [(a, b) for a, b, c in zip(before.xs, before.xs[1:], before.columns, strict=False) if _of_money(c)]
+    return any(AMOUNT.fullmatch(w[0]) or PENCE.fullmatch(w[0]) for w in page.words if t.ys[0] <= ds._mid(w)[1] <= t.ys[-1] and any(a <= ds._mid(w)[0] <= b for a, b in money))
 
 
 def _doors_on(pages: Sequence[Page]) -> list[ds.OnPage]:

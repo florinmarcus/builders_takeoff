@@ -329,6 +329,23 @@ def test_what_goes_on_from_a_page_left_out_is_left_out_too_and_named():
     assert not got.sheets and [(x.page, x.tags) for x in got.left_out] == [(1, ("Q-01",)), (2, ("Q-05",))] and "goes on from a page left out" in got.left_out[1].why
 
 
+@pytest.mark.parametrize("amount", ["1,457", "1,457.00", "457.00", "TBC 1,457.00", "457.00ea"])
+@pytest.mark.parametrize(("head", "row", "more"), [(["Ref", "Structural opening"], ["Q-01", "1110 x 2130"], ["Q-05", "900 x 1200"]), (["Door no", "Leaf size"], ["101", "826 x 2040"], ["103", "726 x 2040"])])
+def test_an_amount_overleaf_under_a_price_headed_on_the_page_before_shuts_the_page(head, row, more, amount):
+    """Developer 1, 31 Dec 2026: each page was looked at alone, and the second was read as sure."""
+    pages = [page([[*head, "Price"], [*row, "457"]]), page([[*more, amount]], number=2), page([[more[0].replace("5", "6").replace("3", "4"), more[1], ""]], number=3)]
+    got = find(pages, {"Q01", "Q05", "Q06"}, ON_PLAN)
+    assert [x.page for x in got.left_out] == [2, 3] and "a price is printed" in got.left_out[0].why and "457" not in repr((got.said(), got.sheets, got.doubted))
+    pages[0] = page([[*head, "Notes"], [*row, "457"]])
+    assert not find(pages[:1] + [page([[*more, "Oak"]], number=2)], {"Q01", "Q05"}, ON_PLAN).left_out
+
+
+def test_a_window_schedule_with_headings_of_its_own_after_a_priced_door_schedule_on_the_same_grid_is_read():
+    doors = page([["Door ref", "Leaf size", "Price"], ["D1", "826 x 2040", "\u00a3457"]])
+    got = find([doors, page([["Window ref", "Frame size", "Glazing"], ["Q-05", "900 x 1200", "Clear"]], number=2)], {"D1", "Q05"})
+    assert [x.page for x in got.left_out] == [1] and [s.page for s in got.sheets] == [2] and got.sheets[0].rows["Q05"].sizes
+
+
 def test_the_pages_left_out_are_named_together_by_file_and_reason():
     got = find([*(page(says="Total \u00a35", number=n) for n in (1, 2, 3, 5)), *(page(file="b.pdf", number=n) for n in (1, 2))], {"Q01"})
     assert got.said() == ["no schedule found on 6 pages; 2 of them have no words and were not read (b.pdf, pages 1, 2)", "4 pages left out, as a price is printed there: a.pdf, pages 1 to 3, 5"]

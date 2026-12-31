@@ -1,0 +1,33 @@
+# 0232. A quotation is told by its title and an amount, and a page left out is not read
+
+Date: 2026-12-31. Status: **proposed**; accepted when its pull request is merged. Changes point 6 of [ADR 0195](0195-code-lists-the-schedule-sheets-and-the-drawn-width-picks.md); the rest of it stands. Brief: [W1.446](../requirements/briefs/W1.446.md).
+Design: [which sheets print the sizes](../architecture/design/bim-reader-job.md#which-sheets-print-the-sizes).
+
+```mermaid
+flowchart LR
+    p["a page"] --> m{"a price written as money,<br/>or a quotation's title<br/>and an amount?"}
+    m -- yes --> out["not read; named,<br/>its sizes a question"]
+    m -- no --> r["looked at"]
+```
+
+## Context
+
+By ADR 0195 the word "quotation" in a heading on any page shut the whole file. On a known house (F-005) that lost two true schedules: a note "Refer to X Quote", broken over the lines of a narrow cell, read as such a heading.
+
+## Decision
+
+1. A page that prints a price written as money is left out, by itself. So is one that calls itself a quotation and prints an amount, whatever word stands by the amount.
+2. A whole file is left out only where its first page has "quotation" for its title. A label "quote", or a note that names one, does nothing on a page with no amount.
+3. A quotation of several pages in a joined set goes out from its title to its first amount, and so does a page whose table goes on from one left out.
+4. A page left out is not read at all. It is named with why, with our tags that have a letter; its sizes stay a question.
+
+## Not chosen
+
+- **A person opens such a page and it is read without its amounts.** Built and taken out the same day: an amount came through in every round of review. It is a ticket of its own (P1240).
+- **The word alone**, as before: it loses true schedules.
+
+## Consequences
+
+- A whole number with no money sign and no word of money shuts no page, unless the page calls itself a quotation.
+- A true schedule right after a quotation may be left out for a column of numbers under a heading we do not know. The run says so.
+- The rules were made on what one known house showed.
