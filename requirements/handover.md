@@ -35,7 +35,7 @@ flowchart LR
 | 121 | W1.183: the reader that is given the outline, a core change | the same |
 | `claude/docs-second-blind-test` | the brief of the second blind test, W1.475 | the test is held to its commit `01059295`; no PR yet |
 | `claude/saved-blind-test-w1.475` | that test's seals, from the other account | leave it to that account |
-| W1.473, issue 383 | GitHub runs the tests of the whole run | built, **not on GitHub**: its session may not push its branch until Florin allows it there |
+| 417, issue 383 (W1.473) | GitHub runs the tests of the whole run | **Florin merges it**, it changes the checks |
 | `claude/saved-w1.472-rest` | the rest of the plain words at stops 2 and 3 | built; its whole suite and a review still to run |
 | `claude/saved-w1.469-stop1` | stop 1 proposes the schedules found | built; waits for 386 and its count |
 | `claude/saved-w1.447-outside-doors` | outside doors on the list, issue 320 | begun; four files clash with `main` |
@@ -59,7 +59,7 @@ Florin's own labels, 39 rooms by eye and then the whole of F-012, come only afte
 
 ## Waiting for Florin
 
-1. The trial, the labels, PR 293, and the yes to push W1.473's branch, in that session.
+1. The trial, the labels, and the merge of PRs 293 and 417.
 2. The saved branches: what may be dropped; and `claude/saved-bim-w1.254-finder`, an older copy, to delete.
 3. A word on ADR 0215 (the single run) and on W1.398 with ADR 0187.
 4. A new job from a firm, **opened by nobody**; an estimator for half a day, for the timed test.
