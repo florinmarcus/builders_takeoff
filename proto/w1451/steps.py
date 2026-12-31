@@ -22,8 +22,9 @@ sys.path[:0] = [str(ROOT)]
 from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
-from bim.joblist.held import Reading, hold
+from bim.joblist.held import Held, Reading, hold
 from bim.joblist.not_counted import asked, marks, named, not_counted
+from bim.joblist.stairs import Seen
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run import ask_job
@@ -52,6 +53,12 @@ ONCE = "Each floor was read once, and that one reading is laid beside itself her
 # The scale finder speaks to whoever writes a settings file; at gate 2 a person writes an answer, and its words are other ones (`bim/run/gates.py`).
 AS_ANSWER = (('"scale_sure"', '"sure"'), ('its id as "scale_id"', 'that scale as "scale"'), ("to the settings", "to your answer"), ("in the settings", "in your answer"), ("by the settings", "by a person"),
              ("The settings say", "A person said"), ("; the settings say", "; a person said"))
+
+
+def left_out(held: Held, stairs: Sequence[Seen]) -> dict:
+    """What the second stop says and shows of the spaces that are not counted; a floor with none in no room has no word of such."""
+    of = not_counted(held)
+    return {"not_counted": named(of), "spaces": asked(held, stairs), **({"in_no_room": of_none} if (of_none := marks(of)) else {})}
 
 
 def plain(how: str) -> str:
@@ -188,9 +195,8 @@ class Scripts:
                 break
         with PDF:
             held = hold([r := self.reading(f, at)])
-            of = not_counted(held)
-            seen = {**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(of), "spaces": asked(held, r.stairs or ())}
-            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen | ({"in_no_room": in_no_room} if (in_no_room := marks(of)) else {}))
+            seen = pictures.longest(plan, f.box_mm, got["scale"], got["how"]) | left_out(held, r.stairs or ())
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen=seen)
 
     def again(self, name: str, at: Path) -> int:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""

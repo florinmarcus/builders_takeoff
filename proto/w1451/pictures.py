@@ -80,6 +80,7 @@ class Sheet:
         p, room = _widest(loops)
         size = min(max(1.5 * room, 30), 170) / (1 if len(text) == 1 else 1.6)
         self.on.insert_text(p + (-pymupdf.get_text_length(text, "hebo", size) / 2, size * 0.36), text, fontname="hebo", fontsize=size, color=INK, fill_opacity=0.4)
+        self.taken.append(pymupdf.Rect(p, p) + (-size * 0.36, -size * 0.36, size * 0.36, size * 0.36))
 
     def save(self, to: Path) -> None:
         self.on.get_pixmap(alpha=False).save(to)

@@ -48,6 +48,22 @@ def test_a_floor_with_none_has_the_picture_it_had(plan, tmp_path):
     assert one.read_bytes() == two.read_bytes() and nc.marks(nc.not_counted(h.hold([h.Reading(G, d.ground(), d.doors(), 50, "P-1")]))) == []
 
 
+def test_the_run_hands_the_mark_to_the_picture_and_the_words_to_the_question():
+    from proto.w1451.steps import left_out
+    a, whole = (left_out(h.hold([h.Reading(G, x, d.doors(), 50, "P-1")]), ()) for x in (beside(), d.ground()))
+    assert a["in_no_room"][0]["at"] == [6.5, 3.0] and "about 17.4 m2" in a["not_counted"][0] and whole == {"not_counted": [], "spaces": []}
+
+
+def test_the_words_of_a_mark_leave_the_letter_of_a_space_beside_it_in_sight():
+    s = pictures.Sheet.__new__(pictures.Sheet)
+    s.doc = pymupdf.open()
+    s.on, s.taken = s.doc.new_page(width=900, height=700), []
+    s.letter([[pymupdf.Point(*p) for p in ((400, 320), (500, 320), (500, 420), (400, 420))]], "A")
+    s.marks([(pymupdf.Point(450, 300), "about 17.4 m2, in no room")])
+    letter, _, words = s.taken
+    assert letter.width > 40 and letter.contains(pymupdf.Point(450, 370)) and not words.intersects(letter)
+
+
 def test_marks_close_together_and_on_other_words_can_all_be_read():
     s = pictures.Sheet.__new__(pictures.Sheet)
     s.doc = pymupdf.open()
