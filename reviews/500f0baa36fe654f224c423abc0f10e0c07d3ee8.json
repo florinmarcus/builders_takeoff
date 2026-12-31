@@ -1,0 +1,100 @@
+{
+  "tree": "500f0baa36fe654f224c423abc0f10e0c07d3ee8",
+  "head": "c467f33ca85e79e04b043177a7e9e83a1b05a984",
+  "base": "3604c4013889dc60b2637ca82622188e521684e7",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T17:39:35Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_schedule_sheets.py",
+      "kind": "remark",
+      "problem": "The price rule in opening_words.json has three patterns: \"\u00a3\", \"\\\\bGBP\" and \"\\\\dGBP\\\\b\". The change removed the case that printed amounts such as \"457 GBP\" and \"GBP 457\". The only GBP case left is the heading \"Total GBP\". No test now covers an amount joined to the letters, such as \"457GBP\", which only \"\\\\dGBP\\\\b\" catches. Dropping that pattern would let a priced page be read with every test still green.",
+      "fix": "Add a case to test_a_price_shuts_its_own_page_and_never_its_file, or a small parametrised test, with says=\"457GBP\" and says=\"GBP 457\". Assert that the page is in got.priced and gives no sheet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/opening_schedule.py",
+        "bim/reader/job/opening_words.json",
+        "bim/reader/job/schedule_sheets.py",
+        "bim/run/job.py",
+        "bim/run/papers.py",
+        "tests/test_left_out_pages.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 53.6,
+      "tokens": {
+        "input": 413328,
+        "output": 6981
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_schedule_sheets.py",
+          "kind": "remark",
+          "problem": "The price rule in opening_words.json has three patterns: \"\u00a3\", \"\\\\bGBP\" and \"\\\\dGBP\\\\b\". The change removed the case that printed amounts such as \"457 GBP\" and \"GBP 457\". The only GBP case left is the heading \"Total GBP\". No test now covers an amount joined to the letters, such as \"457GBP\", which only \"\\\\dGBP\\\\b\" catches. Dropping that pattern would let a priced page be read with every test still green.",
+          "fix": "Add a case to test_a_price_shuts_its_own_page_and_never_its_file, or a small parametrised test, with says=\"457GBP\" and says=\"GBP 457\". Assert that the page is in got.priced and gives no sheet."
+        }
+      ],
+      "seconds": 18.0,
+      "tokens": {
+        "input": 174308,
+        "output": 2289
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0232-a-pound-sign-shuts-its-own-page.md",
+        "decisions/0232-a-quotation-is-told-by-its-title-and-an-amount.md",
+        "proto/w1232/doors.py",
+        "proto/w1232/schedules.py",
+        "requirements/briefs/W1.446.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.2,
+      "tokens": {
+        "input": 219431,
+        "output": 5441
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 111.9,
+  "tokens": {
+    "input": 807067,
+    "output": 14711
+  }
+}
