@@ -1,0 +1,99 @@
+{
+  "tree": "596b8875201c643a3ed4bc79cad9bfc725e28e1c",
+  "head": "b17c7c6a7a0cef84ac25ce8f060ce015266206d1",
+  "base": "9424cb8c2b64e473c93867c10a11a14a172bdb65",
+  "branch": "claude/bim-w1.446-misses",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:13:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.446.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/schedule_sheets.py",
+      "kind": "lost data",
+      "problem": "A door schedule numbered with no letter is silently dropped when the code cannot yet read its sizes. Input: headings \"Door no\" and a leaf size column, rows 101 and 102 that are on the plan, with size cells the strict reader leaves unread (\"TBC\", or a heading with unknown words that the AI has still to settle; `find` passes no `said`). Such rows have no leaves and no hole, and `chosen` is true, so `_door_rows` removes them. `mine`, `sure` and `unsaid` are then empty. `plain` stays false and `d.boxes` covers the rows, so `_headless` names nothing either. The file is not added to `doors` (that test uses `mine`, or `d.rows` against tags only), and the run can say \"no schedule found\". The doors step never sees the file, so its heading is never asked about. A schedule with lettered tags in the same state is still listed, because it uses all of `d.rows`. A left-out page of this kind is not named either.",
+      "fix": "Build the plain-number `nos` (and the left-out page's `sized` list) from all of `d.rows` / `read`, not from `_door_rows`, so a door schedule whose numbers are on a plan lists its file and names the page whether or not a size is read yet. If some rows are to stay out of `doors`, name their page and numbers as not read. Add a drawn case: \"Door no\" schedule, numbers on the plan, sizes unread."
+    },
+    {
+      "file": "proto/w1232/schedules.py",
+      "kind": "remark",
+      "problem": "A job whose doors are numbered 101, 102 and whose plan prints no lettered tag still gets 'the plan of <storey> prints no tag: a schedule of its openings cannot be told'. The same run's `find` can report a numbered door schedule found through `plan_numbers`, so the two messages contradict each other.",
+      "fix": "In `main`, when a plan has no tags but `got.numbered` names numbers on that plan, leave the line out, or reword it to say that only schedules with lettered tags cannot be told."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The new flowchart branch sends every 'door schedule numbered with no letter' to 'its file goes to the inside doors'. The text below and `find` require a heading that says these are doors' numbers, and at least one number on a plan read. Otherwise the page is named and not taken.",
+      "fix": "Label the edge 'door numbers with no letter, the heading says doors, one on a plan', and add an edge for the other case to 'named: not taken'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/door_schedule.py",
+        "bim/reader/job/schedule_sheets.py",
+        "tests/test_schedule_sheets.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/schedule_sheets.py",
+          "kind": "lost data",
+          "problem": "A door schedule numbered with no letter is silently dropped when the code cannot yet read its sizes. Input: headings \"Door no\" and a leaf size column, rows 101 and 102 that are on the plan, with size cells the strict reader leaves unread (\"TBC\", or a heading with unknown words that the AI has still to settle; `find` passes no `said`). Such rows have no leaves and no hole, and `chosen` is true, so `_door_rows` removes them. `mine`, `sure` and `unsaid` are then empty. `plain` stays false and `d.boxes` covers the rows, so `_headless` names nothing either. The file is not added to `doors` (that test uses `mine`, or `d.rows` against tags only), and the run can say \"no schedule found\". The doors step never sees the file, so its heading is never asked about. A schedule with lettered tags in the same state is still listed, because it uses all of `d.rows`. A left-out page of this kind is not named either.",
+          "fix": "Build the plain-number `nos` (and the left-out page's `sized` list) from all of `d.rows` / `read`, not from `_door_rows`, so a door schedule whose numbers are on a plan lists its file and names the page whether or not a size is read yet. If some rows are to stay out of `doors`, name their page and numbers as not read. Add a drawn case: \"Door no\" schedule, numbers on the plan, sizes unread."
+        }
+      ],
+      "seconds": 52.2,
+      "tokens": {
+        "input": 251279,
+        "output": 7028
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "proto/w1232/schedules.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "proto/w1232/schedules.py",
+          "kind": "remark",
+          "problem": "A job whose doors are numbered 101, 102 and whose plan prints no lettered tag still gets 'the plan of <storey> prints no tag: a schedule of its openings cannot be told'. The same run's `find` can report a numbered door schedule found through `plan_numbers`, so the two messages contradict each other.",
+          "fix": "In `main`, when a plan has no tags but `got.numbered` names numbers on that plan, leave the line out, or reword it to say that only schedules with lettered tags cannot be told."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The new flowchart branch sends every 'door schedule numbered with no letter' to 'its file goes to the inside doors'. The text below and `find` require a heading that says these are doors' numbers, and at least one number on a plan read. Otherwise the page is named and not taken.",
+          "fix": "Label the edge 'door numbers with no letter, the heading says doors, one on a plan', and add an edge for the other case to 'named: not taken'."
+        }
+      ],
+      "seconds": 45.6,
+      "tokens": {
+        "input": 195314,
+        "output": 6454
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 97.8,
+  "tokens": {
+    "input": 446593,
+    "output": 13482
+  }
+}
