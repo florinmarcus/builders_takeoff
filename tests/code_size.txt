@@ -1,0 +1,115 @@
+architecture/design/bim-model.md: 11500 words
+architecture/design/bim-reader-job.md: 45400 words
+architecture/design/bim-reader.md: 16100 words
+architecture/design/quantities.md: 10100 words
+architecture/design/rules-register.md: 13900 words
+bim/bimmodel/__init__.py: 2 wide lines
+bim/bimmodel/bimmodel.py: 1 wide lines
+bim/bimmodel/ceiling_cut.py: 3 wide lines, _cut 35 branches, _far_apart 27 branches
+bim/bimmodel/ceiling_heights.py: 10 wide lines, _answer 34 branches, _judge 26 branches
+bim/bimmodel/elements.py: 1 wide lines
+bim/bimmodel/floor_check.py: _open 30 branches
+bim/bimmodel/floor_said.py: 4 wide lines
+bim/bimmodel/hole_rules.py: 8 wide lines
+bim/bimmodel/lone_door_rules.py: 2 wide lines
+bim/bimmodel/quantities.py: 7 wide lines
+bim/bimmodel/roof_quantities.py: 1 wide lines
+bim/bimmodel/roof_rules.py: 13 wide lines
+bim/bimmodel/room_rules.py: room_closed 26 branches
+bim/bimmodel/seen_through.py: 3 wide lines
+bim/draft/causes.py: 30 wide lines, causes 31 branches
+bim/draft/sections.py: 2 wide lines
+bim/draft/takeoff.py: 13 wide lines, draft 35 branches
+bim/draft/workbook.py: 14 wide lines
+bim/joblist/answers.py: 30 wide lines, work 53 branches, work 61 lines
+bim/joblist/asks.py: 2 wide lines
+bim/joblist/by_eye.py: 3 wide lines
+bim/joblist/compare.py: 16 wide lines, compare 33 branches
+bim/joblist/doubts.py: 49 wide lines
+bim/joblist/floor_said.py: 7 wide lines
+bim/joblist/held.py: 73 wide lines, _doors 78 branches, _doors 87 lines, _printed 50 branches, _rooms 115 branches, _rooms 96 lines, _stairs 37 branches, _storey 77 branches, _storey 91 lines, _wall_heights 64 branches
+bim/joblist/lines.py: 40 wide lines, _rooms 59 branches, _totals 41 branches, _walls 41 branches
+bim/joblist/needs.py: 17 wide lines, left_out 45 branches
+bim/joblist/no_wall.py: 17 wide lines, _follow 34 branches, _room 39 branches, without 53 branches
+bim/joblist/not_counted.py: 13 wide lines, _in_no_room 26 branches
+bim/joblist/nrm.py: 2 wide lines
+bim/joblist/openings.py: 13 wide lines, hold 26 branches
+bim/joblist/places.py: 1 wide lines
+bim/joblist/questions.py: 44 wide lines
+bim/joblist/stairs.py: 7 wide lines
+bim/joblist/walked_into.py: 5 wide lines
+bim/reader/expert.py: apply_answers 31 branches, apply_answers 67 lines, prepare_sheet 62 lines
+bim/reader/floor/__init__.py: 1 wide lines
+bim/reader/floor/ask.py: 1 wide lines
+bim/reader/habit_runner.py: 1 wide lines
+bim/reader/habits/floor_pattern.py: 1 wide lines
+bim/reader/job/boxed.py: 2 wide lines, _pieces 31 branches
+bim/reader/job/corners.py: _joined 30 branches
+bim/reader/job/curved.py: 1 wide lines
+bim/reader/job/door_openings.py: 3 wide lines
+bim/reader/job/door_schedule.py: 11 wide lines, _column 29 branches, _read 58 branches, _row 64 branches, _row 63 lines
+bim/reader/job/door_sheet.py: 1 wide lines
+bim/reader/job/door_tags.py: printed_size 29 branches
+bim/reader/job/doors.py: _dashed 36 branches, _dashed 62 lines
+bim/reader/job/ends.py: 2 wide lines
+bim/reader/job/heights/floor_levels.py: 1 wide lines
+bim/reader/job/heights/hand_on.py: 2 wide lines
+bim/reader/job/heights/labels.py: fault 27 branches
+bim/reader/job/heights/own_words.py: 19 wide lines
+bim/reader/job/heights/printed.py: 2 wide lines
+bim/reader/job/heights/settle.py: settle 29 branches
+bim/reader/job/heights/sheets.py: 2 wide lines
+bim/reader/job/heights/sums.py: 2 wide lines
+bim/reader/job/left_open.py: left_open 26 branches
+bim/reader/job/lone_doors.py: 2 wide lines
+bim/reader/job/meets.py: 1 wide lines
+bim/reader/job/open_lines.py: open_lines 29 branches
+bim/reader/job/opening_heights.py: 1 wide lines
+bim/reader/job/opening_schedule.py: 7 wide lines, _cards 27 branches, _row 34 branches, _tables 27 branches
+bim/reader/job/opening_sheet.py: 1 wide lines
+bim/reader/job/opening_tags.py: 5 wide lines, give 26 branches
+bim/reader/job/ring.py: _another_way 31 branches
+bim/reader/job/roof_lines.py: 1 wide lines
+bim/reader/job/roof_offer.py: 6 wide lines, _put 36 branches
+bim/reader/job/roof_sides.py: 3 wide lines
+bim/reader/job/room_names.py: 4 wide lines, _as_said 27 branches, _part 29 branches, room_names 34 branches
+bim/reader/job/scale_check.py: 16 wide lines, _not_proved 26 branches, _proved 38 branches, _weigh 36 branches, drawing_scale 34 branches, proof_of 39 branches
+bim/reader/job/schedule_sheets.py: 20 wide lines, pick 28 branches
+bim/reader/job/second_space.py: 1 wide lines
+bim/reader/job/stair_cut.py: 5 wide lines
+bim/reader/job/stair_labels.py: 28 wide lines, _walked 28 branches, read 56 branches, settle 34 branches
+bim/reader/job/stair_lines.py: 1 wide lines
+bim/reader/job/stair_offer.py: 4 wide lines, offer 26 branches
+bim/reader/job/stairs.py: 10 wide lines
+bim/reader/not_supported.py: 2 wide lines
+bim/reader/scale.py: 2 wide lines
+bim/reader/sheet_vectors.py: 1 wide lines
+bim/reader/wall_faces.py: candidates_of 56 branches, candidates_of 120 lines
+bim/run/ask_job.py: 7 wide lines
+bim/run/clock.py: 2 wide lines
+bim/run/gates.py: 8 wide lines
+bim/run/job.py: 37 wide lines, found 26 branches, notes 31 branches
+bim/run/listing.py: 6 wide lines, draft 30 branches
+bim/run/money.py: 12 wide lines, doubts 36 branches
+bim/run/papers.py: 7 wide lines, offer 29 branches
+bim/run/run.py: 24 wide lines, _doubts 39 branches, _go 44 branches
+bim/run/status.py: 2 wide lines
+bim/run/work.py: 3 wide lines
+proto/w1232/build.py: 16 wide lines, main 354 branches, main 481 lines
+proto/w1232/doors.py: 27 wide lines, columns 26 branches, main 127 branches, main 165 lines
+proto/w1232/glass.py: main 26 branches
+proto/w1232/label.py: 2 wide lines
+proto/w1232/look_again.py: 2 wide lines
+proto/w1232/near_look.py: 2 wide lines
+proto/w1232/openings.py: 14 wide lines, main 103 branches, main 137 lines
+proto/w1232/schedules.py: 9 wide lines
+proto/w1232/sheet.py: 1 wide lines, main 30 branches, main 81 lines
+proto/w1232/stairs.py: 4 wide lines
+proto/w1232/trace_walls.py: 1 wide lines
+proto/w1272/house.py: 34 wide lines, main 134 branches, main 119 lines
+proto/w1272/marked.py: 2 wide lines, main 46 branches, main 79 lines
+proto/w1272/page.py: 7 wide lines, shapes 31 branches
+proto/w1272/workbook.py: 20 wide lines, main 67 branches, main 86 lines
+proto/w1451/pictures.py: 11 wide lines
+proto/w1451/run.py: 3 wide lines
+proto/w1451/steps.py: 19 wide lines
