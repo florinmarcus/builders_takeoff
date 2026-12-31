@@ -1,0 +1,139 @@
+{
+  "tree": "ec965b9251811eefbc1da67f598369e121780e3c",
+  "head": "79702ce7f031a7f9dea68ecdbe33287bc620d34d",
+  "base": "2d562a4ed6b21a079c3cd490ad21856b63ee2cd2",
+  "branch": "claude/bim-w1.502",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T19:47:32Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.502.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "wrong number",
+      "problem": "`_a_little_off` overwrites the witness's measured scale with the printed one (`scale=at`) but keeps `exact` and `by`. Take a scale bar read by its numbers alone (`exact=False`) at about 7% off a printed 1:100, on the page's own paper, and a person who answers `\"scale\": 100`. `_weigh` sends this to `_not_proved`, because `not exact` and the replaced scale matches a voice. Its told branch breaks out and appends \"the scale bar, read by its numbers alone, says about 1:100, and that proves nothing\". The bar says no such thing. The draft then also carries \"... is about 7.0% off that\", so it states a made-up reading and contradicts itself. A `pick` answer goes the same way.",
+      "fix": "In the `replace` in `_a_little_off`, set `scale=None` when `not proof.exact`, so that no overwritten bar reading is quoted. Add a test: the blind-test bar with no marks and `told=100` must not contain \"says about 1:100\"."
+    },
+    {
+      "file": "bim/reader/job/scale_check.py",
+      "kind": "remark",
+      "problem": "The brief's Done-means 2 says more lines go out than come in, about 60 changed in `scale_check.py`, with a stop (`BLOCKED`) past about 60. The diff adds clearly more lines to this file than it removes, with three new functions.",
+      "fix": "Tell the manager and the architect that the size mark in the brief is not met, or cut the change until it is."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "Older lines under the same rule still say a small mismatch asks. The arrow-head bullet says that where the fitted line is over 1% off a usual scale, \"it asks\". The scale-bar table says a marked bar that speaks against the printed scale \"stops and asks\", and the bullet below it says \"A bar against the printed scale is a question\". The new table and `_a_little_off` use the printed scale without asking when it is over 1% and up to 2% off, with no door or size against it.",
+      "fix": "Qualify all three: over 1% and up to 2% off the one printed scale, it is used and the difference is said. Further off, it asks as in the new table."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "Rows next to the new W1.502 row still describe the old behaviour. The W1.480 row says other drawings' lengths off by more than 1% stop a floor. The 'Eight lengths or more' row says a scale more than 1% off the usual one is asked about beside the printed one. With W1.502, up to 2% off neither one asks.",
+      "fix": "In both rows, add that up to 2% off the printed scale, that scale is used and the difference is said (ADR 0238). Stopping or asking starts above that."
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "The ADR says it changes points 1, 2 and 6 of ADR 0224 and that the rest stands. It also changes point 3, which says a floor with nothing of its own to measure is asked about where anything else on its page is off. Now, a neighbouring drawing up to 2% off gives no question (brief mark (a)).",
+      "fix": "Name point 3 among the changed points, and say that up to 2% off the floor takes the printed scale with the line instead of asking. The ADR is still proposed."
+    },
+    {
+      "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+      "kind": "remark",
+      "problem": "\"Areas may be up to 4% wrong, and the draft says so\" contradicts the next bullet. That bullet reports sheets now used at up to 6.4% off in length, and floors drawn at 1:200 or 1:50 taken as 1:100. For those floors the areas are far more than 4% wrong, and the draft's line states only how far off the neighbouring sizes are.",
+      "fix": "Say that the 4% bound holds only for the measured sizes that are off. Add that a floor which proves nothing itself can be far more wrong, and the draft's line does not show by how much."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/scale_check.py",
+        "tests/code_size.txt",
+        "tests/test_bim_scale.py",
+        "tests/test_printed_scale.py",
+        "tests/test_run_scale.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "wrong number",
+          "problem": "`_a_little_off` overwrites the witness's measured scale with the printed one (`scale=at`) but keeps `exact` and `by`. Take a scale bar read by its numbers alone (`exact=False`) at about 7% off a printed 1:100, on the page's own paper, and a person who answers `\"scale\": 100`. `_weigh` sends this to `_not_proved`, because `not exact` and the replaced scale matches a voice. Its told branch breaks out and appends \"the scale bar, read by its numbers alone, says about 1:100, and that proves nothing\". The bar says no such thing. The draft then also carries \"... is about 7.0% off that\", so it states a made-up reading and contradicts itself. A `pick` answer goes the same way.",
+          "fix": "In the `replace` in `_a_little_off`, set `scale=None` when `not proof.exact`, so that no overwritten bar reading is quoted. Add a test: the blind-test bar with no marks and `told=100` must not contain \"says about 1:100\"."
+        },
+        {
+          "file": "bim/reader/job/scale_check.py",
+          "kind": "remark",
+          "problem": "The brief's Done-means 2 says more lines go out than come in, about 60 changed in `scale_check.py`, with a stop (`BLOCKED`) past about 60. The diff adds clearly more lines to this file than it removes, with three new functions.",
+          "fix": "Tell the manager and the architect that the size mark in the brief is not met, or cut the change until it is."
+        }
+      ],
+      "seconds": 67.0,
+      "tokens": {
+        "input": 267446,
+        "output": 8748
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+        "requirements/briefs/W1.502.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "Older lines under the same rule still say a small mismatch asks. The arrow-head bullet says that where the fitted line is over 1% off a usual scale, \"it asks\". The scale-bar table says a marked bar that speaks against the printed scale \"stops and asks\", and the bullet below it says \"A bar against the printed scale is a question\". The new table and `_a_little_off` use the printed scale without asking when it is over 1% and up to 2% off, with no door or size against it.",
+          "fix": "Qualify all three: over 1% and up to 2% off the one printed scale, it is used and the difference is said. Further off, it asks as in the new table."
+        },
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "Rows next to the new W1.502 row still describe the old behaviour. The W1.480 row says other drawings' lengths off by more than 1% stop a floor. The 'Eight lengths or more' row says a scale more than 1% off the usual one is asked about beside the printed one. With W1.502, up to 2% off neither one asks.",
+          "fix": "In both rows, add that up to 2% off the printed scale, that scale is used and the difference is said (ADR 0238). Stopping or asking starts above that."
+        },
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "The ADR says it changes points 1, 2 and 6 of ADR 0224 and that the rest stands. It also changes point 3, which says a floor with nothing of its own to measure is asked about where anything else on its page is off. Now, a neighbouring drawing up to 2% off gives no question (brief mark (a)).",
+          "fix": "Name point 3 among the changed points, and say that up to 2% off the floor takes the printed scale with the line instead of asking. The ADR is still proposed."
+        },
+        {
+          "file": "decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md",
+          "kind": "remark",
+          "problem": "\"Areas may be up to 4% wrong, and the draft says so\" contradicts the next bullet. That bullet reports sheets now used at up to 6.4% off in length, and floors drawn at 1:200 or 1:50 taken as 1:100. For those floors the areas are far more than 4% wrong, and the draft's line states only how far off the neighbouring sizes are.",
+          "fix": "Say that the 4% bound holds only for the measured sizes that are off. Add that a floor which proves nothing itself can be far more wrong, and the draft's line does not show by how much."
+        }
+      ],
+      "seconds": 39.5,
+      "tokens": {
+        "input": 107679,
+        "output": 5874
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 106.6,
+  "tokens": {
+    "input": 375125,
+    "output": 14622
+  }
+}
