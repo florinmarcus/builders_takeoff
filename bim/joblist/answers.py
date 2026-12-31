@@ -11,6 +11,7 @@ from itertools import pairwise
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.regions import body_of
 from bim.joblist import asks as ak
+from bim.joblist import door_said as ds
 from bim.joblist import lines as li
 from bim.joblist import no_floor as nf
 from bim.joblist import nrm
@@ -45,6 +46,7 @@ SAME = 0.005
 OUTLINED = dict.fromkeys(("stair_in", "lift_in", "void_in"), qty.holes_in_floor) | {"open_above": qty.holes_in_ceiling}      # what a hole with a known outline settles
 BANDS = (10, 25, 50)                      # percent
 NEEDLESS = "Not used any more: another answer of yours changed what it was about. What is still open there is asked by itself."
+TOLD = (qs.NO_FLOOR, qs.ADDS)             # `no_floor.hold` and `door_said.hold` say themselves what came of the answer
 NO_SLOPE = "We write it down. We could not take that ceiling out of the numbers, so it stays in doubt."
 NO_LINE = "We write it down. We found no line of ours between them that could go, so they stay lines of their own."
 
@@ -434,7 +436,11 @@ def _said_of_rooms(both: Sequence[Held], names: Sequence[Mapping[str, Name]], ch
     out = {}
     for h, n in zip(both, names, strict=True):
         for d in h.doubts:
-            if d.waits is None and not d.answer and (c := chosen.get(d.place)) and c.does in (qs.ONE_SPACE, qs.SLOPES, qs.NO_FLOOR) and d.place not in out:
+            if d.waits is not None or d.answer or not (c := chosen.get(d.place)) or d.place in out:
+                continue
+            if c.does == qs.ADDS and (both_ := ds.said(h, d, c, RoomSaid)):
+                out[d.place] = c, d.asks, d.storey, both_
+            if c.does in (qs.ONE_SPACE, qs.SLOPES, qs.NO_FLOOR):
                 about, said = {n[i] for i in d.about if i in n and i in h.model.rooms}, []
                 for x, of in zip(both, names, strict=True):
                     said.append(RoomSaid(d.storey, c.does, nf.read_as(x, of, about),
@@ -445,8 +451,8 @@ def _said_of_rooms(both: Sequence[Held], names: Sequence[Mapping[str, Name]], ch
 
 def _room_told(h: Held, names: Mapping[str, Name], place: str, c: qs.Choice, asks: str, x: RoomSaid) -> Doubt | None:
     """What the rooms say once the reading is held again with that answer in it. None: it could not be worked in.
-    Nor of m2: there the doubt itself says it (`no_floor.py`)."""
-    if c.does == qs.NO_FLOOR:
+    Nor of m2, or a door that is there: the doubt itself says it (`TOLD`)."""
+    if c.does in TOLD:
         return None
     kind, own = "one_space" if c.does == qs.ONE_SPACE else "slope_said", own_ids(h)
     here = h.into.get((x.storey, "+".join(x.rooms)), ()) if c.does == qs.ONE_SPACE else tuple(i for i in h.model.rooms if own[i][0] == x.storey and set(own[i][1].split("+")) & set(x.rooms))
@@ -498,7 +504,7 @@ def _written_down(both: Sequence[Held], of_rooms: Mapping[str, tuple]) -> dict[s
     """The answers about rooms that changed nothing in the first reading, whose numbers the list shows, though that asks them: by place, as they are written down."""
     out = {}
     for place, (c, *_) in of_rooms.items():
-        if c.does == qs.NO_FLOOR:                             # `no_floor.hold` has told each room
+        if c.does in TOLD:
             continue
         first, second = ([d for d in h.doubts if d.place == place] for h in both)
         if not any(d.answer for d in first or second):
