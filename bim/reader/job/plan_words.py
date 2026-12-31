@@ -15,7 +15,7 @@ ROUND_MM = 30.0               # a tag of the plan is printed no further outside 
 
 def plan_tags(config: Path) -> set[str]:
     """The keys of the tags printed on one plan, in its box or just outside it."""
-    cfg = json.loads(config.read_text())
+    cfg = json.loads(config.read_text(encoding="utf-8"))
     return {t.key for t in tags_on(read_printed(Path(cfg["plan"]))) if _in_box(t.at, cfg["plan_box_mm"])}
 
 
@@ -25,7 +25,7 @@ def plan_numbers(config: Path) -> set[str]:
 
 
 def _on_plan(config: Path) -> list[Printed]:
-    cfg = json.loads(config.read_text())
+    cfg = json.loads(config.read_text(encoding="utf-8"))
     return [w for w in read_printed(Path(cfg["plan"])) if _in_box(w.at, cfg["plan_box_mm"])]
 
 

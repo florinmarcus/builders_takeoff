@@ -16,7 +16,7 @@ from bim.bimmodel.elements import Pt
 from bim.reader.job.doors import Host
 from bim.reader.job.openings import Place, beside
 
-WORDS = json.loads((Path(__file__).parent / "opening_words.json").read_text())
+WORDS = json.loads((Path(__file__).parent / "opening_words.json").read_text(encoding="utf-8"))
 MARK = re.compile(r"\d{0,2}[A-Z]{1,4}\d{1,3}[A-Z]?")          # its letters and numbers, the signs left out
 PRINTED = re.compile(r"[A-Z0-9]+(?:[ ._/-]{1,3}[A-Z0-9]+)*")
 GAP = 0.8                     # the parts of one tag on a line stand this near, in heights of its letters,

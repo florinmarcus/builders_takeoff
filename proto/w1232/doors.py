@@ -129,7 +129,7 @@ def columns(schedules: dict[str, list], new: Path, model: str, saved: bool, keep
         found |= {(name, heading): x for heading, x in asked.items()}
     ids = {f"C{n}": k for n, k in enumerate(found, 1)}
     old = (new if saved or not keep else keep) / "columns.json"
-    had = {(x["schedule"], x["heading"]): x for x in json.loads(old.read_text())["C"].values()} if (saved or keep) and old.exists() else {}
+    had = {(x["schedule"], x["heading"]): x for x in json.loads(old.read_text(encoding="utf-8"))["C"].values()} if (saved or keep) and old.exists() else {}
     got = {i: had[k] for i, k in ids.items() if k in had}
 
     def refused(y: dict, of: list[str]) -> str | None:
@@ -138,12 +138,12 @@ def columns(schedules: dict[str, list], new: Path, model: str, saved: bool, keep
     fresh, calls = [i for i in ids if i not in got], 0
     if fresh and not saved:
         listed = [f"- {i}: heading \"{found[ids[i]]['heading']}\"; the other headings: {'; '.join(x for x in found[ids[i]]['beside'] if x)}; some cells: {' | '.join(found[ids[i]]['cells'][:4])}" for i in fresh]
-        got |= ask(new, (PROMPTS / "door_columns.v1.md").read_text() + "\n".join(listed), model, "columns", lambda y: refused(y, fresh))["C"]
+        got |= ask(new, (PROMPTS / "door_columns.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "columns", lambda y: refused(y, fresh))["C"]
         calls = 1 + (new / "columns_refused.json").exists()
     if why := refused({"C": got}, list(got)):
         raise SystemExit(f"the answer on the headings is refused: {why}")
     if ids and not saved:
-        (new / "columns.json").write_text(json.dumps({"C": {i: {**x, "schedule": ids[i][0], "heading": ids[i][1]} for i, x in got.items()}}, indent=1))
+        (new / "columns.json").write_text(json.dumps({"C": {i: {**x, "schedule": ids[i][0], "heading": ids[i][1]} for i, x in got.items()}}, indent=1), encoding="utf-8")
     return {name: {h: COLUMNS[got[i]["what"]] for i, (n, h) in ids.items() if n == name and i in got} for name in schedules}, calls
 
 
@@ -172,8 +172,8 @@ def with_no_wall(m: BimModel, st: str, src: Source, drawn: dict, said: dict[str,
 
 
 def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bool, keep: Path | None = None) -> None:
-    cfg, more = json.loads(config.read_text()), json.loads(sheets.read_text())
-    a, found = [json.loads((run / f"{n}.json").read_text()) for n in ("answers", "found")]
+    cfg, more = json.loads(config.read_text(encoding="utf-8")), json.loads(sheets.read_text(encoding="utf-8"))
+    a, found = [json.loads((run / f"{n}.json").read_text(encoding="utf-8")) for n in ("answers", "found")]
     scale, st = found["scale"], cfg["storey"]
     k = scale / 1000
     page = read_door_sheet(Path(cfg["plan"]))
@@ -188,12 +188,12 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
 
     def down(p):
         return p[0] / k, -p[1] / k
-    kept = same_places(places, hosts, *[json.loads((keep / "doors.json").read_text())[n] for n in ("places", "said")]) if keep else {}
+    kept = same_places(places, hosts, *[json.loads((keep / "doors.json").read_text(encoding="utf-8"))[n] for n in ("places", "said")]) if keep else {}
     kept = {i: x for i, x in kept.items() if i in asked}
     fresh = [i for i in asked if i not in kept]
     calls = int(not saved and bool(fresh))
     if not saved and not fresh:
-        (new / "words.json").write_text(json.dumps({"K": kept}, indent=1))
+        (new / "words.json").write_text(json.dumps({"K": kept}, indent=1), encoding="utf-8")
     if calls:
         shutil.rmtree(new / "pictures5", ignore_errors=True)
         (new / "pictures5").mkdir()
@@ -211,11 +211,11 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             spots.append((((x0 + x1) / 2 - (y1 - y0) / n * off - 1.5, (y0 + y1) / 2 + (x1 - x0) / n * off + 1), i))
             listed.append(f"- {i}: from {units(p, k)} to {units(q, k)}")
         tiles(Path(cfg["plan"]), cfg["plan_box_mm"], [], new / "pictures5", "plan", lines, places=spots)
-        got = ask(new, (PROMPTS / "doors.v1.md").read_text() + "\n".join(listed), model, "words",
+        got = ask(new, (PROMPTS / "doors.v1.md").read_text(encoding="utf-8") + "\n".join(listed), model, "words",
                   lambda y: wrong({i: x["what"] for i, x in y.get("K", {}).items()}, fresh, WHAT))["K"]
         calls += (new / "words_refused.json").exists()
-        (new / "words.json").write_text(json.dumps({"K": {**kept, **got}}, indent=1))
-    said = json.loads((new / "words.json").read_text())["K"]
+        (new / "words.json").write_text(json.dumps({"K": {**kept, **got}}, indent=1), encoding="utf-8")
+    said = json.loads((new / "words.json").read_text(encoding="utf-8"))["K"]
     if why := wrong({i: x["what"] for i, x in said.items()}, asked, WHAT):        # saved, or kept from an earlier run
         raise SystemExit(f"the answer is refused: {why}")
 
@@ -332,7 +332,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
            "alone": by_itself, "loose_swings": swung, "said": {i: x["what"] for i, x in said.items()}, "places": {i: {"wall": c.wall, "at": point_on(hosts[c.wall], c.middle), "how": c.how, "leaves": c.leaves, "broken": c.broken} for i, c in places.items()},
            "fits": fits, "tags": len(tags), "schedule_rows": len(rows), "tags_with_no_door": unplaced, "net_areas": net, "by_size": by_size,
            "questions": len(m.questions), "ai_calls": calls, "asked_now": len(fresh) if calls else 0}
-    (new / "doors.json").write_text(json.dumps(out, indent=1))
+    (new / "doors.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     clean = [d for d in doors if d["kind"] == "door" and not d["doubts"]]
     print(f"{len(places)} places, {len(outside)} outside, {len(alone)} drawn with no wall ({sum(bool(d['held']) for d in by_itself)} held); held {len(doors)}, sure {len(clean)}, not held {len(not_held)}; tags {len(tags)}, no door {len(unplaced)}; "
           f"fits {[(f['ok'], round(f.get('share', 0), 2)) for f in fits]}; questions {len(m.questions)}")

@@ -97,7 +97,7 @@ class Scripts:
                 check(plan, 0, list(f.box_mm))
             except NotSupported as e:
                 return Read(None, "", str(e))
-            got = json.loads(log.read_text()) if log.exists() else {}
+            got = json.loads(log.read_text(encoding="utf-8")) if log.exists() else {}
             if "how" not in got:
                 s = drawing_scale(plan, 0, f.box_mm, f.scale, None, sure=f.sure)
                 got = {"scale": s.scale, "how": s.how, "done": [], "failed": ""}
@@ -114,7 +114,7 @@ class Scripts:
                 print(f"{f.name}: {step}", flush=True)
                 tell(step, STARTED)
                 r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
-                (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
+                (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr, encoding="utf-8")
                 if r.returncode:
                     got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
                 else:
@@ -140,7 +140,7 @@ class Scripts:
         """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""
         n = 0
         for log in (at / slug(name)).glob("*/steps.json"):
-            got = json.loads(log.read_text())
+            got = json.loads(log.read_text(encoding="utf-8"))
             if got["failed"]:
                 _save(log, {**got, "failed": ""})
                 n += 1
@@ -187,11 +187,11 @@ class Scripts:
 
     def _storey(self, f: Floor, at: Path, scale: float) -> dict:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
-        stairs = {} if json.loads((at / "steps.json").read_text())["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
+        stairs = {} if json.loads((at / "steps.json").read_text(encoding="utf-8"))["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
         return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}), "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
-        return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text())["scale"])]}, 0)[0]
+        return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text(encoding="utf-8"))["scale"])]}, 0)[0]
 
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None:
         pictures.floor(at / "plan.pdf", f, self.reading(f, at) if got.scale else None, got.seen, to)
@@ -211,8 +211,8 @@ class Scripts:
         except SystemExit as e:
             raise Refused(str(e)) from e
         finally:
-            (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}")
-        return json.loads((to / "list.json").read_text())["missed_marks"]
+            (to / "checks.txt").write_text(f"{ONCE}\n\n{said.getvalue()}", encoding="utf-8")
+        return json.loads((to / "list.json").read_text(encoding="utf-8"))["missed_marks"]
 
     def write(self, d: dr.Draft, notes: Sequence[str], to: Path) -> Path:
         to.mkdir(parents=True, exist_ok=True)
@@ -223,5 +223,5 @@ class Scripts:
 def _save(path: Path, what: object) -> None:
     """Whole or not at all: a run stopped halfway through writing finds the file it had."""
     new = path.with_suffix(".new")
-    new.write_text(json.dumps(what, indent=1))
+    new.write_text(json.dumps(what, indent=1), encoding="utf-8")
     new.replace(path)
