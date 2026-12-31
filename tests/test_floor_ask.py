@@ -1,6 +1,7 @@
 """W1.482: one place asks the AI, `bim/reader/floor/`, and no old copy of it is left in proto/ (design: architecture/design/model-calls.md)."""
 import ast
 import re
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,3 +24,13 @@ def test_what_was_moved_stands_once_and_is_short():
 def test_every_prompt_a_step_names_is_there():
     named = {x for p in (ROOT / "proto" / "w1232").glob("*.py") for x in re.findall(r'PROMPTS / "([\w.]+\.md)"', p.read_text())}
     assert len(named) >= 7 and all((FLOOR / "prompts" / x).is_file() for x in named)
+
+
+def test_the_call_leaves_no_record_on_the_machine_and_the_prompt_is_its_last_word(tmp_path, monkeypatch):
+    """Without the flag `claude -p` keeps all it read under ~/.claude/projects/."""
+    from bim.reader.floor import ask
+    seen = []
+    monkeypatch.setattr(ask.subprocess, "run", lambda cmd, **_: seen.append(cmd) or subprocess.CompletedProcess(cmd, 0, '{"result": "{}"}', ""))
+    assert ask.once(tmp_path, "the prompt", "a version", "said") == {}
+    cmd, = seen
+    assert cmd[:2] == ["claude", "-p"] and "--no-session-persistence" in cmd and cmd[-1] == "the prompt" and cmd[cmd.index("--model") + 1] == "a version"

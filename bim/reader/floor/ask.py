@@ -19,7 +19,7 @@ class NotRead(Exception):
 def once(run: Path, prompt: str, model: str, name: str) -> dict:
     """One call, for `ask` alone: any other caller would stop with a traceback where the answer cannot be read."""
     cmd = ["claude", "-p", "--settings", '{"disableAllHooks": true}', "--setting-sources", "", "--tools", "Read",
-           "--model", model, "--output-format", "json", prompt]
+           "--no-session-persistence", "--model", model, "--output-format", "json", prompt]
     saved, raw = run / f"{name}.json", run / f"{name}_raw.json"
     for old in (saved, raw):                                    # an answer of an earlier run never stands in for this one
         old.unlink(missing_ok=True)
