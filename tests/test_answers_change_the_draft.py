@@ -279,6 +279,23 @@ def test_a_slope_said_of_one_part_is_one_of_the_whole_though_nobody_spoke_of_the
     assert ceilings(w) == {f"ceiling|{G}|R2"} and not any(x.item == li.CEILING and x.what.startswith("Bedroom") for x in w.lines)
 
 
+def test_of_three_spaces_named_together_all_are_joined_or_none():
+    r = three()
+    r[0].answers["questions"] = asked("G1, an open line: where does it stand?", "RG1", "RG4", "RG5")
+    assert floors(run(r, said={f"joined|{G}|R1,R4,R5": "one"})) == {"Bedroom + Study + Hall (one open space)": 30.0, "Bathroom": 17.4, li.TOTAL: 47.4}
+    r[0].answers["questions"] = asked("G1, an open line: where does it stand?", "RG1", "RG4", "RG2")              # the bathroom stands behind a wall
+    now = run(r, said={f"joined|{G}|R1,R2,R4": "one"})
+    assert floors(now) == floors(run(r)) and [x.did for x in draft_of(now).replies] == [an.NO_LINE]
+
+
+def test_where_an_answer_changes_a_room_the_question_says_that_each_place_may_have_its_own(tmp_path):
+    """One floor, two ceilings: only the bathroom's slopes. The landing keeps its 30.00 m2."""
+    put, got = through(tmp_path, {F: (d.upper(), tagged(1, 1.5))}, lambda q: {"places": {p: "slopes" if p.endswith("R2") else "flat" for p in q["places"]}} if q["question"] == "ceiling" else {"choice": "unknown"})
+    asked_, = (q for q in put if q["question"] == "ceiling")
+    assert len(asked_["places"]) == 2 and asked_["text"].endswith(money.EACH_PLACE)
+    assert {x.line.what: x.line.quantity for x in got.draft.lines if x.line.item == li.CEILING} == {"Landing": 30.0, li.TOTAL: 30.0}
+
+
 def test_two_readings_of_which_one_alone_parts_the_space_agree_once_it_is_one():
     pair = read(parted("Landing", "")), read(d.upper())
     now = an.work(pair, said={JOINED: "one"})

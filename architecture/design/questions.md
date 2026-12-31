@@ -172,7 +172,7 @@ reads it in the same words (`THEN`):
 | `no wall` | the wall goes from both readings, where both have that shape, and the rooms beside it are found again: [below](#a-wall-that-is-none) |
 | `one space` | two spaces with no wall between them become one line, the m2 once: [below](#one-space) |
 | `slopes` | the ceiling is not counted flat: no line for it, and "not measured" says what is missing: [below](#it-slopes) |
-| `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open |
+| `kept` | written down, on the line too: "(written down, and not worked into a number yet)". **The number stays in doubt**, and the question is closed: not asked again, not listed as open. One exception: "some of it is there already" marks no line yet, and the first sheet says it |
 
 <a id="what-each-answer-does"></a>
 
@@ -212,6 +212,7 @@ It holds where every part that was asked has an answer: a line of ours on the si
 - A question of the reading that asks if the two are one is gone. One about something in a part stays, with its answer.
 - An answer about something that is gone now, as the name of a part, or about one part where the whole is now asked, is on the sheet "Your answers" as "not used any more" (`answers._needless`).
 - An area printed for one part, which that part has, says nothing of the whole. One that fits neither is still asked about.
+- **All that the question names are joined, or none.**
 - **No line of ours between them** (each stands in walls of its own): nothing is joined, both lines say so, and it is written down.
 
 <a id="it-slopes"></a>

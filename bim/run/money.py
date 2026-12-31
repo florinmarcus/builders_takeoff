@@ -25,6 +25,7 @@ SIZE = {kind: size for size, kinds in SIZES.items() for kind in kinds}
 RANK = {kind: n for n, kind in enumerate(SIZE)}
 TEXT = {"ceiling": "Is the ceiling flat here? This is a floor plan and does not show it: look at the section."}         # the question in other words, where the picture shows less than it asks
 EACH_FLOOR = " It is asked of all floors at once: give one answer for all, or, where one room or floor is not like the others, an answer for each numbered place."
+EACH_PLACE = " Give one answer for all of them, or, where one is not like the others, an answer for each numbered place."
 SAID = {"a wall that is none, or in the wrong place?": "we may have drawn a wall that is not there, or put one in the wrong place."}           # the reader's words, as a person is told them
 ALWAYS, ALL_NEW = "status", "new"         # the one question asked though no line moves by it, first of all: nothing here reads "existing" off a sheet, so a wall that stays would pass for new, and nobody told (W1.471)
 SAID_NEW = "By your answer nothing here is existing or to be demolished: the numbers take all of it as new."
@@ -101,7 +102,8 @@ def doubts(works: Sequence[Work], items: Collection[str]) -> list[Asked]:
         size = SIZE[key[0]]
         if size == MEDIUM and all(_cupboard(w, s) for w, s in of):
             size = SMALL
-        words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len({s.storey for _, s in of}) > 1 else "")
+        floors_, places = {s.storey for _, s in of}, {s.place for _, s in of}
+        words = texts[key] + (EACH_FLOOR if key[0] != ALWAYS and len(floors_) > 1 else EACH_PLACE if len(places) > 1 and any(c.does in (qs.ONE_SPACE, qs.SLOPES) for c in of[0][1].choices) else "")
         out.append(Asked(key[0], words, tuple(dict.fromkeys(_plain(s.text) for _, s in of)), tuple(of), size, sum(much(w, s) for w, s in of)))
     return sorted(out, key=lambda x: x.order)
 

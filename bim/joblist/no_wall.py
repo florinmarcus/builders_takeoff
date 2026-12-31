@@ -92,9 +92,13 @@ def _line(e: dict) -> tuple:
 
 
 def _between(rooms: dict, one: Sequence[str]) -> set[tuple]:
-    """The lines of ours that part these rooms from one another."""
+    """The lines of ours that part these rooms from one another. None where they would not all be one space without them: all are joined, or none is."""
     sides = [(i, e) for i in one if i in rooms for loop in rooms[i]["loops"] for e in loop if e["kind"] in PARTED]
-    return {_line(x) for (i, e), (k, f) in combinations(sides, 2) if i != k and _share(e, f) for x in (e, f)}
+    shared = [(i, k, e, f) for (i, e), (k, f) in combinations(sides, 2) if i != k and _share(e, f)]
+    reached = set(one[:1])
+    while more := {x for i, k, *_ in shared if {i, k} & reached for x in (i, k)} - reached:
+        reached |= more
+    return {_line(x) for *_, e, f in shared for x in (e, f)} if reached == set(one) else set()
 
 
 def _share(e: dict, f: dict) -> bool:
