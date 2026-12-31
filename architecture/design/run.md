@@ -217,7 +217,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
 | 1, the sheets | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
 | 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
-| 3 | `choice`, for all its places; or `places`: a choice for each |
+| 3 | `choice`, for all its places; or `places`: a choice for each. It does not take the m2 that have no floor yet: the list can (`listing.works`, [no floor there](questions.md#no-floor-there), W1.498), the question does not ask for them |
 
 ## Which doubts
 
