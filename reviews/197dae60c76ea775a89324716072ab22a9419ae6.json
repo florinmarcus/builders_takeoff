@@ -1,0 +1,92 @@
+{
+  "tree": "197dae60c76ea775a89324716072ab22a9419ae6",
+  "head": "0fe012e8a3e7ca257b6889954241c1ed6e0cfa4f",
+  "base": "f8c07df14ef27ab9b248fb5d3e8f165239f735d9",
+  "branch": "claude/docs-second-blind-test",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T04:43:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The verdict compares two different methods. The eight new houses are run by `proto/w1451/run.py` with no help beyond pages and boxes: no scale is given, and a floor with no scale is all missed. The known P houses are scored from saved readings set up by hand, which may have been given a scale. If a known house was given its scale and a new house with the same kind of sheet finds none, the new side's gross is higher because of the method alone. That can trigger 'It is fitted to the houses we know'. Saying which houses were helped does not change the rule's numbers.",
+      "fix": "Run the eight known P houses the same way as the new ones: `run.py` at `dcd6f546`, the same stop answers, two runs, the worse counted. Do this with the frozen script before the new houses are opened, and use those figures in both comparison clauses of the rule."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "wrong number",
+      "problem": "The pairing rule can count one true room twice. Say room X of ours overlaps true room A most and also covers 70% of true room B, and room Y of ours covers 30% of B and nothing else. B joins X's sum, so X is held against A+B. Y still 'goes to the true room it overlaps most', which is B, so Y is also held against B. B's m2 then appears in two rows, which inflates 'under' and gross.",
+      "fix": "Add before the script is frozen: a room of ours whose best true room has joined another sum is added to that same row, so X+Y is held against A+B. Each true m2 then appears in exactly one row."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The brief does not name the reference each of the 13 known houses is scored against, or say what to do if a reference has no room outlines in page mm, which pairing by place needs. The first test page says true areas are printed ones or an AI measurer's, while this brief says the truth is never the print.",
+      "fix": "Name the reference file for each known house. Say what happens where it has no page outlines or was taken from prints, for example that it is measured again and sealed before the script is run."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "Three separate sessions must pass files on: the file and page names to the runner, the sealed truth file to the scorer, and the run folders to the scorer. The brief says the truth 'stays in private storage' and that saving results to S3 needs Florin's word, but names no place or channel. A fresh session would have to guess.",
+      "fix": "Name the private place for each hand-over, such as an S3 folder under `takeoff/bt-cloud/`. Say that Florin's yes for those writes is asked for together with the start."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/blind-test.md",
+        "requirements/briefs/W1.475.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The verdict compares two different methods. The eight new houses are run by `proto/w1451/run.py` with no help beyond pages and boxes: no scale is given, and a floor with no scale is all missed. The known P houses are scored from saved readings set up by hand, which may have been given a scale. If a known house was given its scale and a new house with the same kind of sheet finds none, the new side's gross is higher because of the method alone. That can trigger 'It is fitted to the houses we know'. Saying which houses were helped does not change the rule's numbers.",
+          "fix": "Run the eight known P houses the same way as the new ones: `run.py` at `dcd6f546`, the same stop answers, two runs, the worse counted. Do this with the frozen script before the new houses are opened, and use those figures in both comparison clauses of the rule."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "wrong number",
+          "problem": "The pairing rule can count one true room twice. Say room X of ours overlaps true room A most and also covers 70% of true room B, and room Y of ours covers 30% of B and nothing else. B joins X's sum, so X is held against A+B. Y still 'goes to the true room it overlaps most', which is B, so Y is also held against B. B's m2 then appears in two rows, which inflates 'under' and gross.",
+          "fix": "Add before the script is frozen: a room of ours whose best true room has joined another sum is added to that same row, so X+Y is held against A+B. Each true m2 then appears in exactly one row."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The brief does not name the reference each of the 13 known houses is scored against, or say what to do if a reference has no room outlines in page mm, which pairing by place needs. The first test page says true areas are printed ones or an AI measurer's, while this brief says the truth is never the print.",
+          "fix": "Name the reference file for each known house. Say what happens where it has no page outlines or was taken from prints, for example that it is measured again and sealed before the script is run."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "Three separate sessions must pass files on: the file and page names to the runner, the sealed truth file to the scorer, and the run folders to the scorer. The brief says the truth 'stays in private storage' and that saving results to S3 needs Florin's word, but names no place or channel. A fresh session would have to guess.",
+          "fix": "Name the private place for each hand-over, such as an S3 folder under `takeoff/bt-cloud/`. Say that Florin's yes for those writes is asked for together with the start."
+        }
+      ],
+      "seconds": 38.9,
+      "tokens": {
+        "input": 218805,
+        "output": 5693
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 39.0,
+  "tokens": {
+    "input": 218805,
+    "output": 5693
+  }
+}
