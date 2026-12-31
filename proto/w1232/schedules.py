@@ -121,7 +121,7 @@ def _sheets(more: Mapping) -> list[tuple[Sheet, Page]]:
     out = [(read_sheet(p), p) for f in _open(more) for p in _good(f)]
     seen = {(_whole(p.file), p.number) for _, p in out}
     for f in dict.fromkeys(p.file for _, p in out):
-        if gone := [str(p.number) for _, p in out if p.file == f and not (p.words or p.rules)]:
+        if gone := [str(p.number) for _, p in out if p.file == f and not p.words]:
             print(f"{f}: page {', '.join(gone)}: nothing read, as it prints no words, or prices, or lies in a quotation")
     for kind in ("sheets", "doubted"):
         listed: dict[str, dict[int, dict]] = {}

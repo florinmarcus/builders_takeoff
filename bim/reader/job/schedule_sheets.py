@@ -127,7 +127,7 @@ class Found:
         out += [f"{'; '.join(names)}: sizes for {', '.join(tags)}, and none of them is on a plan read: is it of something else, or is a plan missing?" for names, tags in self.not_ours]
         out += [f"{name}: a table of something else (rooms, finishes and such) prints sizes for {', '.join(tags)}: not taken; is that right?" for name, tags in self.something_else]
         out += [f"{'; '.join(_at(*x) for x in s.places)}: no size we can read for {', '.join(r.mark for r in s.rows.values())}, and a doubt or a word of status, which goes with the size" for s in self.doubted]
-        out += [f"{name}: a table there has no headings we can read, and may go on from the page before; for windows and outside doors it is not read, please give its sizes" for name in self.headless]
+        out += [f"{name}: a table there has no headings we can read, and may go on from the page before; its rows may not be read: please give the sizes of the doors and windows in it" for name in self.headless]
         out += [f"{name}: {', '.join(tags)} stand in a table of door sizes under a heading that does not say whose numbers they are: are these the doors' numbers? The table is not taken" for name, tags in self.bare_no]
         for why in dict.fromkeys(x.why for x in self.left_out):
             of = [(x.file, x.page) for x in self.left_out if x.why == why]

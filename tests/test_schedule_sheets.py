@@ -389,7 +389,7 @@ def test_the_page_after_a_priced_table_that_goes_on_there_gives_nothing_and_only
     told = [x for x in got.said() if "page 2" in x]
     assert told and "457" not in repr(got) + " ".join(got.said())
     if price != "\u00a3457":
-        assert got.headless == ("a.pdf, page 2",) and told == ["a.pdf, page 2: a table there has no headings we can read, and may go on from the page before; for windows and outside doors it is not read, please give its sizes"]
+        assert got.headless == ("a.pdf, page 2",) and told == ["a.pdf, page 2: a table there has no headings we can read, and may go on from the page before; its rows may not be read: please give the sizes of the doors and windows in it"]
 
 
 @pytest.mark.parametrize("over", [["Q-05", "900 x 1200", "TBC 1,457/-"], ["Q-05", "900 x 1200", "457.00"]])
@@ -437,7 +437,7 @@ def test_a_page_whose_rows_nothing_names_is_said_by_its_page_alone_and_not_read(
          "headings we do not know": lambda: page([["Mark-up", "Extent"], *more], number=2)}[why]()
     got = find([page(ONE), p], {"Q01", "Q05"})
     assert [s.page for s in got.sheets] == [1] and got.headless == ("a.pdf, page 2",)
-    assert any("a.pdf, page 2" in x and "not read" in x for x in got.said()) and not any("Q-05" in x or "1210" in x for x in got.said())
+    assert any("a.pdf, page 2" in x and "may not be read" in x for x in got.said()) and not any("Q-05" in x or "1210" in x for x in got.said())
 
 
 @pytest.mark.parametrize("rows", [[["", "TBC"]], [["by site", "to be confirmed"]], [["Q-01", "to be confirmed"]], [["", "Oak"]]])
@@ -456,6 +456,13 @@ def test_a_page_where_the_doors_reader_reads_a_row_is_named_too():
     more = page([["Q-06, Q-07", "900 x 900"]], number=2)
     both = replace(more, words=more.words + tuple((t, (b[0], b[1] + 200, b[2], b[3] + 200)) for t, b in low.words), rules=more.rules + tuple(((a[0], a[1] + 200), (b[0], b[1] + 200)) for a, b in low.rules))
     assert find([page(ONE), both], {"Q01", "Q06", "Q07", "D1"}).headless == ("a.pdf, page 2",)
+
+
+def test_a_title_block_under_the_schedule_does_not_hide_the_page_after_it():
+    words, rules = table([["Job", "Drawn by", "Sheet"], ["A made up house", "Somebody", "1"]], x0=20.0, wide=25.0)
+    first = page(DOORS)
+    one = replace(first, words=(*first.words, *((w, (b[0], b[1] + 150, b[2], b[3] + 150)) for w, b in words)), rules=(*first.rules, *(((a[0], a[1] + 150), (b[0], b[1] + 150)) for a, b in rules)))
+    assert find([one, page([["D5", "926", "2040"]], number=2)], {"D1", "D5"}).headless == ("a.pdf, page 2",)
 
 
 def test_every_page_a_schedule_may_go_on_over_is_named():
