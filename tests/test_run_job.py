@@ -213,11 +213,23 @@ def test_what_a_person_puts_right_is_by_their_answer_and_changes_when_they_chang
     job.say(job.at, says="put right", kind="extension", old=[{"file": f"{parts.G}.pdf", "page": 1}])
     got = job.end()
     assert got.notes[0].startswith("The job: an extension to a house that stays, by your answer (") and "bungalow" not in "".join(got.notes)
-    assert f"CHECK: {parts.G} was read off {parts.G}.pdf, page 1, a page that shows the old house." in got.notes
+    assert f"CHECK: {parts.G} was read off {parts.G}.pdf, page 1, a page that shows the house as it stands today." in got.notes
     read = list(job.steps.log)
     job.say(job.at, says="put right", kind="in place of old", old=[])             # the kind the papers gave: it still stands on them
     got = job.end()
     assert "by the papers, confirmed" in got.notes[0] and not any("Pages that" in x or "CHECK" in x for x in got.notes) and job.steps.log == read
+
+
+@pytest.mark.parametrize("said", [{"says": "yes"}, {"says": "put right", "kind": "extension"}])
+def test_a_page_that_may_show_the_old_house_still_warns_after_the_answer_till_a_person_names_the_pages(tmp_path, said):
+    job = Job(tmp_path, Steps(Found("in place of old", FOUND.because, maybe_old=(Page(f"{parts.G}.pdf", 1),))))
+    job.go()
+    job.say(job.at, **said)
+    got = job.end()
+    assert f"CHECK: {parts.G} was read off {parts.G}.pdf, page 1, a page that may show {'the old house' if said['says'] == 'yes' else 'the house as it stands today'}." in got.notes
+    assert any(x.startswith("Pages that may show") for x in got.notes)
+    job.say(job.at, says="put right", kind="in place of old", old=[])
+    assert not any("CHECK" in x or "Pages that" in x for x in job.end().notes)
 
 
 @pytest.mark.parametrize(("seems", "told"), [(FOUND, "The papers seem to say: a new house in place of an old one. “The bungalow"), (Found(None, why="The papers say only a part of it."), "The papers say only a part of it.")])

@@ -38,6 +38,7 @@ class Job:
     old: tuple[Page, ...]                 # the pages that show the old house, to compare only
     by: str
     answered: str                         # date, time and offset. Nothing about who
+    maybe_old: tuple[Page, ...] = ()      # those that may, while the person has not named the pages
 
     @property
     def is_all_new(self) -> bool:
@@ -134,8 +135,9 @@ def _shown(lines: Mapping[str, Line], of: Collection[tuple[str, str]]) -> tuple[
 
 def confirmed(x: Found, a: WhatJob) -> Job:
     """The job by a person's answer. A kind the papers did not say has no sentence of theirs to stand on."""
-    kind, old = a.kind or x.kind, x.old if a.old is None else a.old
-    return Job(kind, x.because, old, BY_PAPERS, a.when) if kind == x.kind else Job(kind, (), old, BY_PERSON, a.when)
+    kind, (old, maybe) = a.kind or x.kind, (x.old, x.maybe_old) if a.old is None else (a.old, ())
+    is_theirs = kind == x.kind
+    return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe)
 
 
 def saved(x: Found) -> dict:
@@ -210,11 +212,12 @@ def notes(job: Job | None, found_: Found, floors: Mapping[str, Page]) -> list[st
         out = [f"WHAT THE JOB IS WAS NOT CONFIRMED: nobody said whether it is a new house, an extension or a refurbishment. {seems}"]
     else:
         out = [f"The job: {_short(job.kind)}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {_quoted(job.because)}.' if job.because else ''}"]
-    kind, old = (job.kind, job.old) if job else (None, (*found_.old, *found_.maybe_old))
+    kind, old, maybe = (job.kind, job.old, job.maybe_old) if job else (None, (), (*found_.old, *found_.maybe_old))
     out.append(left_out(kind, found_.part_down))
-    if old:
-        out.append(f"{'Pages that' if job else 'Pages that may'} show {'the house as it stands today' if job and not job.is_all_new else 'the old house'}, only to compare, not measured: {_pages(old)}.")
-    return out + [f"CHECK: {name} was read off {named(p)}, a page that {'shows' if job else 'may show'} the old house." for name, p in floors.items() if p in old]
+    for word, of in (("show", old), ("may show", maybe)):
+        if of:
+            out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(of)}.")
+    return out + [f"CHECK: {name} was read off {named(p)}, a page that {'shows' if p in old else 'may show'} {as_it_was(kind)}." for name, p in floors.items() if p in (*old, *maybe)]
 
 
 __all__ = ["ALL_NEW", "FACTS", "HOW", "KINDS", "OLD", "Found", "Job", "Look", "Said", "as_it_was", "confirmed", "found", "kind_of", "named", "notes", "read", "refused", "saved", "says", "text"]
