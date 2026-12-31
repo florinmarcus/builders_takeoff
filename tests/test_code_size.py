@@ -66,6 +66,7 @@ def wrong(now, then):
         what = f"lines over {WIDE} characters" if unit == "wide lines" else unit
         its = f"Write its line: {line(path, now[path])}" if path in now else "Take its line out"
         if n > limit and k not in old and n <= freed[unit]:
+            freed[unit] -= n
             out.append(f"{part}: {n} {what}, not in the list, and other parts lost as many. If it was moved or cut out of them: {its}")
         elif n > limit:
             out.append(f"{part}: {n} {what}, and the limit is {limit}. Make it shorter; the list never goes up")
@@ -107,4 +108,6 @@ def test_a_page_that_grows_is_refused_and_one_cut_in_two_is_told_what_to_write()
     old = {"a.md": of_page("a " * 30000)}
     assert "Make it shorter" in wrong({"a.md": of_page("a " * 30001)}, old)[0]
     first, second = wrong({name: of_page("a " * 15000) for name in ("a.md", "b.md")}, old)
+    three = wrong({name: of_page("a " * 15000) for name in ("a.md", "b.md", "c.md")}, old)
+    assert "Make it shorter" in three[2]                        # what one part lost is taken along once
     assert "a.md: 15000 words" in first and "moved or cut out" in second and "b.md: 15000 words" in second

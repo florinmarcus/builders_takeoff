@@ -123,10 +123,11 @@ flowchart LR
     part["a function, a file<br/>or a design page"] --> over{"over the limit?"}
     over -- no --> ok["fine"]
     over -- yes --> in{"in the list?"}
+    in -- "no, and others<br/>lost as many: moved?" --> less
     in -- "no, it is new" --> red["refused: make it shorter"]
     in -- "yes, and grown" --> red
     in -- "yes, the same" --> ok
-    in -- "yes, and shorter" --> less["the test gives the line<br/>to write in the list"]
+    in -- "yes, and shorter" --> less["red till its line is written:<br/>the test gives the line"]
 ```
 
 | What | Limit | How it is counted |
@@ -137,5 +138,5 @@ flowchart LR
 | A design page's words | 10,000 | up to the next hundred, so that a small edit does not touch the list |
 
 - **`tests/code_size.txt` holds what is over today**, a sorted line for each file, and no total: two branches seldom change the same line. A number there only goes down.
-- **A part that is moved, renamed or cut in two takes its numbers along**: the test sees that other parts lost as many, and gives the line to write.
-- **Known limit**: a hand that raises a number in the list passes the test. The review of the diff sees it.
+- **A part that is moved, renamed or cut in two takes its numbers along**: the test sees that other parts lost as many, and gives the line to write. It cannot tell a moved part from a new one of that size, and a part already in the list that grows is always refused.
+- **Known limit**: a hand that raises a number in the list passes the test. The review of the diff looks at each line of the list that is new or higher.
