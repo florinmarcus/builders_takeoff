@@ -1,0 +1,81 @@
+{
+  "tree": "5f9d1b3d97b052e3c4bfc527b1c45bc7f682a34c",
+  "head": "00f1a3afcdb144020fda4a7500d4177603e9726a",
+  "base": "2eecee447daf9877a261776398402c6f744ea73c",
+  "branch": "claude/bim-w1.492",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:14:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.492.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/not_counted.py",
+      "kind": "remark",
+      "problem": "A large space is now kept when `round_space` returns None, meaning its point is in no space found between the walls. In that case `_in_one` matches nothing. A refused room with a place at that same spot, for example 17.4 m2 as read at the point of a 17.4 m2 `space` doubt, neither suppresses the space nor is said with 'which may hold'. One area is then named twice, as the refused room and as 'about 17.4 m2 between walls, in no room', with nothing to say they may be the same. No sum adds the two.",
+      "fix": "When `around is None`, put every unsettled refused room of the storey into `may`, as is already done for one with no place on the plan. Add a test with a refused room and a `space` doubt both at NOWHERE."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/not_counted.py",
+        "tests/code_size.txt",
+        "tests/test_marks_in_no_room.py",
+        "tests/test_run.py",
+        "tests/test_space_in_no_room.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/not_counted.py",
+          "kind": "remark",
+          "problem": "A large space is now kept when `round_space` returns None, meaning its point is in no space found between the walls. In that case `_in_one` matches nothing. A refused room with a place at that same spot, for example 17.4 m2 as read at the point of a 17.4 m2 `space` doubt, neither suppresses the space nor is said with 'which may hold'. One area is then named twice, as the refused room and as 'about 17.4 m2 between walls, in no room', with nothing to say they may be the same. No sum adds the two.",
+          "fix": "When `around is None`, put every unsettled refused room of the storey into `may`, as is already done for one with no place on the plan. Add a test with a refused room and a `space` doubt both at NOWHERE."
+        }
+      ],
+      "seconds": 32.6,
+      "tokens": {
+        "input": 118222,
+        "output": 4310
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0240-a-large-space-is-named-though-it-may-be-outside.md",
+        "proto/w1451/pictures.py",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.492.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.9,
+      "tokens": {
+        "input": 154655,
+        "output": 4558
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 67.1,
+  "tokens": {
+    "input": 272877,
+    "output": 8868
+  }
+}

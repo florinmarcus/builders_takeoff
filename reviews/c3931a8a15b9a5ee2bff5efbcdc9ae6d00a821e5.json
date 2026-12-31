@@ -1,0 +1,61 @@
+{
+  "tree": "c3931a8a15b9a5ee2bff5efbcdc9ae6d00a821e5",
+  "head": "64cca0bd842c038252b2eec1be46122eb41aaf59",
+  "base": "06d7087ac5074a4885c7f6642fc191f680f28ce6",
+  "branch": "claude/bim-w1.492",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T20:55:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.492.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_marks_in_no_room.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 45052,
+        "output": 712
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0240-a-large-space-is-named-though-it-may-be-outside.md",
+        "proto/w1451/steps.py",
+        "requirements/briefs/W1.492.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.9,
+      "tokens": {
+        "input": 135904,
+        "output": 3488
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 32.4,
+  "tokens": {
+    "input": 180956,
+    "output": 4200
+  }
+}
