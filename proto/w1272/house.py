@@ -35,6 +35,7 @@ from bim.joblist import questions as qs
 from bim.joblist import stairs
 from bim.joblist.compare import changed, only_second, pair_rooms
 from bim.joblist.doubts import KINDS, ONE_BY_ONE, Doubt
+from bim.joblist.floor_said import FloorAnswer
 from bim.reader.not_supported import NotSupported
 from bim.reader.not_supported import check as supported
 
@@ -64,7 +65,7 @@ def reading(house: dict, n: int, seen: bool = True) -> list[held.Reading]:
         found = next((r[2] for r in (s["readings"][n], *s["readings"]) if len(r) > 2), None)      # one look at the openings, given to both readings (W1.389)
         out.append(held.Reading(s["name"], answers, doors, s["scale"], *sheet(house, s), openings=json.loads(Path(found).read_text()) if found else None,
                                 stairs=stairs.seen(json.loads(Path(s["stairs"][n]).read_text())) if "stairs" in s else None,
-                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else ()))
+                                seen=tuple(_eye(x) for x in s.get("by_eye", ())) if seen else (), floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ()))))
     return out
 
 
