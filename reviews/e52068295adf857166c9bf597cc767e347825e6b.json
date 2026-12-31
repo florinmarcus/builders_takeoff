@@ -1,0 +1,39 @@
+{
+  "tree": "e52068295adf857166c9bf597cc767e347825e6b",
+  "head": "7893f70a70034989e74575d79ac7cf264d264757",
+  "base": "60ff31dff3f23f42404c4f286acc78f6f4fc1dee",
+  "branch": "claude/docs-w1.462-score",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T01:00:44Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/fresh-measure.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.5,
+      "tokens": {
+        "input": 73389,
+        "output": 1444
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 11.5,
+  "tokens": {
+    "input": 73389,
+    "output": 1444
+  }
+}
