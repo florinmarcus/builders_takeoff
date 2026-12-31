@@ -20,6 +20,7 @@ from bim.run.money import Asked
 
 PT = 72 / 25.4
 RED, BLUE, GREEN, ORANGE, GREY = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0), (0.35, 0.35, 0.4)
+INK = (0.1, 0.1, 0.3)
 SIDE = 1400                               # points: the longest side of a plan's picture
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
@@ -56,6 +57,12 @@ class Sheet:
         x, y = min(max(p.x - wide / 2, 2), self.on.rect.width - wide - 2), min(max(p.y - size * 0.7, 2), self.on.rect.height - size * 1.4 - 2)
         self.on.draw_rect(pymupdf.Rect(x, y, x + wide, y + size * 1.4), color=colour, fill=(1, 1, 1), width=1)
         self.on.insert_text((x + 4, y + size * 1.05), text, fontname="hebo", fontsize=size, color=colour)
+
+    def letter(self, loops: Sequence[Sequence[pymupdf.Point]], text: str) -> None:
+        """Large, where the space is widest, and seen through: it marks the whole space, and what is printed under it can still be read."""
+        p, room = _widest(loops)
+        size = min(max(1.5 * room, 30), 170) / (1 if len(text) == 1 else 1.6)
+        self.on.insert_text(p + (-pymupdf.get_text_length(text, "hebo", size) / 2, size * 0.36), text, fontname="hebo", fontsize=size, color=INK, fill_opacity=0.4)
 
     def save(self, to: Path) -> None:
         self.on.get_pixmap(alpha=False).save(to)
@@ -175,6 +182,8 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
     s = Sheet(plan, 0, f.box_mm)
     if reading:
         _outline(s, held.hold([reading]).model, f.name, reading.scale, fill=True, letters={x["space"]: x["letter"] for x in seen.get("spaces", ())})
+        if seen.get("spaces"):
+            s.words(s.at(f.box_mm[0], f.box_mm[3]), "grey with a letter: not counted", GREY, 16)
         if seen.get("line_mm"):
             a, b = (s.at(*p) for p in seen["line_mm"])
             # the printed number itself must stay in sight: the line lets it through, and our words stand below
@@ -196,8 +205,10 @@ def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Ma
         if given:
             s.words(_middle(r, at), f"{given:.2f} m2 of floor, by your answer", GREEN, 16)
         elif not listed:
-            letter = letters.get(place_of(r)) if letters else None
-            s.words(_middle(r, at), f"{letter}: not counted" if letter else "not counted", GREY, 16)
+            if letter := letters.get(place_of(r)) if letters else None:
+                s.letter([[at(p) for p in loop] for loop in r.points], letter)
+            else:
+                s.words(_middle(r, at), "not counted", GREY, 16)
     for w in (w for w in model.walls.values() if w.storey == storey):
         s.on.draw_line(at(w.start), at(w.end), color=BLUE if w.external else RED, width=3 if fill else 1.2, stroke_opacity=0.8)
 
@@ -246,6 +257,26 @@ def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> S
         for m in middles:
             s.words(m + (0, 34), str(x.places.index(place) + 1), ORANGE, 24)
     return s
+
+
+def _widest(loops: Sequence[Sequence[pymupdf.Point]], n: int = 24) -> tuple[pymupdf.Point, float]:
+    """The point of a shape farthest from its edges, and how far; of some as far, the one nearest the middle. An L or a ring has its middle outside itself."""
+    edges = [(a, b) for loop in loops for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)]
+    xs, ys = [p.x for p in loops[0]], [p.y for p in loops[0]]
+    x0, y0, wide, high = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+    middle, best = pymupdf.Point(x0 + wide / 2, y0 + high / 2), None
+    for p in (pymupdf.Point(x0 + wide * i / n, y0 + high * k / n) for i in range(1, n) for k in range(1, n)):
+        if sum((a.y > p.y) != (b.y > p.y) and p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x for a, b in edges) % 2:
+            far = min(_off(p, a, b) for a, b in edges)
+            if best is None or (round(far), -abs(p - middle)) > best[0]:
+                best = (round(far), -abs(p - middle)), p, far
+    return (best[1], best[2]) if best else (middle, 0.0)
+
+
+def _off(p: pymupdf.Point, a: pymupdf.Point, b: pymupdf.Point) -> float:
+    along = b - a
+    t = min(max(((p - a) * along) / (along * along or 1), 0), 1)
+    return abs(p - a - along * t)
 
 
 def _middle(r, at) -> pymupdf.Point:

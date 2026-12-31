@@ -57,6 +57,8 @@ flowchart LR
     c -- "not said" --> cq["no ceiling line, and the<br/>ceiling total in doubt"]
 ```
 
+- **Asked as to a person** (W1.472): "The grey space A (Stairs) is 30.00 m2. How much of it is floor: none, all, or how many m2? And has that floor a ceiling?" How to write the answer down stands apart in the question file (`how_to_answer`), for whoever shows the question; it is not read out.
+- **The letter** is large and stands where the space is widest, so it is not read as the drawn void or stair alone. It is seen through: the name printed under it can still be read. "grey with a letter: not counted" stands once, in the corner.
 - **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space. Any other words there are refused.
 - **The most** is the space less what another room or hole held there covers. More is refused in a plain sentence; so is 0 (that is "none"), and a ceiling with no floor.
 - **A help, no more**: where [the stairs step](#the-stairs-step-w1463) measured a stair drawn in the space, its m2 stand beside it (`stair_m2`). No split is worked out from it, and nothing is filled in.
@@ -177,7 +179,7 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 ```mermaid
 flowchart TD
     d["an open doubt"] --> m{"does it make a number of<br/>this draft a guess?"}
-    m -- "no" --> c["'To confirm', on the<br/>first sheet, once;<br/>none of the ten"]
+    m -- "no, and big<br/>or medium" --> c["'To confirm', on the<br/>first sheet, once;<br/>none of the ten"]
     m -- "yes" --> s{"does another question<br/>ask the same fact?"}
     s -- "yes" --> f["not asked: it takes<br/>the other one's answer"]
     s -- "no" --> t{"small?"}
@@ -186,7 +188,7 @@ flowchart TD
 ```
 
 - **Only what can change a number of this draft** (W1.471, [ADR 0219](../../decisions/0219-ten-questions-that-each-change-something-each-once.md)): at one of its places at least, it stands on a line or a total whose number it makes a guess (`Spot.moves`), of a kind we measure and that is the person's work. The code finds this from the list, never from a list of question names. It counts also where our code cannot work the true answer in yet: the line then stays in doubt.
-- **What moves none is "To confirm"** (`money.to_confirm`): what we take for granted, in plain words, each once a job, on the draft's first sheet, such as "all of this is taken as new work". Its question stays on the sheet "Questions".
+- **A big or medium one that moves none is "To confirm"** (`money.to_confirm`): what we take for granted, in plain words, each once a job, on the draft's first sheet, such as "all of this is taken as new work". Its question stays on the sheet "Questions".
 - **One fact is asked once** ([how it is known](questions.md#one-fact)). A question that sets the same two sizes of the same room side by side in other words takes the answer of the one asked, so no line says yes and no. The flat ceiling is one question for all floors, floor by floor on one picture. It says that it takes one answer for all, or one for each room, so a loft that slopes is told apart from flat floors below; a room's answer moves nothing on another floor. A stair is asked on each floor.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
 - **A medium doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).

@@ -318,6 +318,26 @@ def test_gate_2_says_in_its_question_and_on_its_picture_that_nothing_checks_the_
     assert sorted(words) == ["No printed size checks this scale.", "not counted"] and colours.count(pictures.GREY) == 1 and pictures.GREEN in colours
 
 
+def test_the_letter_of_a_grey_space_stands_where_it_is_widest_and_lets_the_print_through(tmp_path):
+    import pymupdf
+
+    from proto.w1451 import pictures
+    P = pymupdf.Point
+    ell = [P(0, 0), P(400, 0), P(400, 100), P(100, 100), P(100, 400), P(0, 400)]                    # the middle of its box lies outside it
+    p, far = pictures._widest([ell])
+    assert min(p.x, p.y) < 100 and far > 45
+    (x, y), far = pictures._widest([[P(0, 0), P(300, 0), P(300, 100), P(0, 100)]])
+    assert (x, y) == (150, 50) and far == pytest.approx(50)
+    (blank := pymupdf.open()).new_page(width=400, height=400)
+    blank[0].insert_text((150, 205), "Landing", fontsize=20)
+    blank.save(tmp_path / "a.pdf")
+    s = pictures.Sheet(tmp_path / "a.pdf", 0, (0, 0, 400 / pictures.PT, 400 / pictures.PT), 400)
+    s.letter([[P(20, 20), P(380, 20), P(380, 380), P(20, 380)]], "A")
+    pix = s.on.get_pixmap(alpha=False)
+    dark = [pix.pixel(x, y) for x in range(140, 260) for y in range(130, 270)]
+    assert min(sum(c) for c in dark) < 60 and sum(300 < sum(c) < 700 for c in dark) > 1500          # the print is black still, under a large pale letter
+
+
 def test_a_refused_scale_names_the_word_that_the_answer_takes(tmp_path):
     job = Job(tmp_path)
     job.sheets()
@@ -445,13 +465,15 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     q = json.loads((open_["First floor"] / "question.json").read_text())
     (space,) = q["spaces"]
     assert (space["letter"], space["called"], space["most_m2"]) == ("A", "Bedroom, 30.00 m2", 30.0) and json.loads((open_["Ground floor"] / "question.json").read_text())["spaces"] == []
-    assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "the stair drawn in it measures 2.70 m2" in q["text"]          # 0.9 x 3.0 m
+    assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "The stair drawn in it is 2.70 m2." in q["text"]          # 0.9 x 3.0 m
     words = []
     monkeypatch.setattr(pictures.Sheet, "words", lambda self, p, text, *a: words.append(text))
+    letters = []
+    monkeypatch.setattr(pictures.Sheet, "letter", lambda self, loops, text: letters.append(text))
     at = next((job.run / "floors" / "first-floor").iterdir())
     f = Floor("First floor", Page("first.pdf", 1), tuple(h.BOX), "P-102")
     steps.Scripts(job.home / "in").show_floor(f, at, SimpleNamespace(scale=50, seen=q), tmp_path / "p.png")
-    assert "A: not counted" in words
+    assert letters == ["A"] and "grey with a letter: not counted" in words and "not counted" not in words
     job.answer(open_["Ground floor"], says="yes")
     job.answer(open_["First floor"], says="yes", spaces={space["space"]: {"floor": 20, "ceiling": True}})
     n = len(job.asked)
