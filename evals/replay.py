@@ -63,6 +63,7 @@ class Floor:
     changed: list[str] = field(default_factory=list)                 # the calls whose question itself is another one now
     never_shown: list = field(default_factory=list)                  # the places of what the AI was never shown
     nowhere: list[str] = field(default_factory=list)                 # the calls with such a thing whose place nobody knows: it may touch any room
+    unfit: str = ""                       # the call that failed in the first replay: its answers do not fit the very code they were given to
     unsaid: int = 0                       # what a person said of so many spaces at stop 2 fits none that is asked about now
     pictures: int = 0                     # calls whose pictures differ from those the AI saw
     scale: float | None = None
@@ -365,7 +366,8 @@ def _of_floor(house: str, a: Floor, b: Floor) -> list[Change]:
     n, out = len(a.rooms), []
     size = [g.shared_area(x, x) for x in shapes]
     pairs = [(i, j) for i in range(n) for j in range(n, len(shapes)) if g.shared_area(shapes[i], shapes[j]) >= HALF * min(size[i], size[j]) > 0]
-    whole = "the AI was called" if a.asked or b.asked else "the question to the AI is another one" if a.changed or b.changed else \
+    whole = f"a call failed in the version its answers were given to ({a.unfit})" if a.unfit else \
+        "the AI was called" if a.asked or b.asked else "the question to the AI is another one" if a.changed or b.changed else \
         "the AI was never shown a thing whose place is not known" if a.nowhere or b.nowhere else "what a person said of a space fits none now" if a.unsaid or b.unsaid else ""
     unsure = [*a.never_shown, *b.never_shown]
     for old, new in _groups(n, len(shapes), pairs):
@@ -555,6 +557,8 @@ def _fit(x: Replay, first: Replay) -> Replay:
     """Nothing is compared on answers that were not given to the code they are said to be of."""
     if first.fault:
         x.fault = first.fault
+    for s, f in first.floors.items():
+        x.floors[s].unfit = f.asked
     return x
 
 

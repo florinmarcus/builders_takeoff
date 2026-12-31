@@ -666,6 +666,21 @@ def test_a_house_whose_every_floor_stops_is_not_counted_as_compared():
     assert "- P-901, Ground floor: stops at the scale before" in said and "- P-901, Ground floor: stops at the scale after" in said
 
 
+@pytest.mark.parametrize("look", ["look_1", "look_2"])
+def test_a_floor_whose_answers_do_not_fit_their_own_code_says_so(saved, tmp_path, capsys, look):
+    """One id of a saved stair answer is another one: the first look, or the last one of all, after which nothing is missing."""
+    other = tmp_path / "other"
+    shutil.copytree(saved, other)
+    f = max(other.glob(f"floors/*/*/stairs/P*/{look}/said_raw.json"))
+    whole = json.loads(f.read_text())
+    said = json.loads(whole["result"])
+    said["L"]["L99"] = said["L"].pop(min(said["L"]))
+    f.write_text(json.dumps({**whole, "result": json.dumps(said)}))
+    ended = rp.main([f"P-901={other}", "--out", str(tmp_path / "o"), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT)])
+    table = capsys.readouterr().out
+    assert ended == 1 and "not comparable: a call failed in the version its answers were given to (said)" in table, table
+
+
 def test_an_earlier_run_is_never_taken_from_and_never_deleted(tmp_path, monkeypatch, capsys):
     """The same command twice into one folder: the second stops before it plays or writes anything. Another house beside the first is no trouble."""
     played = []
