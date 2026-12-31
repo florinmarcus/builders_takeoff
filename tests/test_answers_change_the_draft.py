@@ -160,8 +160,8 @@ def test_each_choice_of_each_question_ends_in_the_draft_and_is_never_asked_again
     before, after = ({(q.id, s.place) for q in w.open for s in q.spots} for w in (was, now))
     assert places and not places & {p for _, p in after} and {k for k, _ in after - before} <= NEW_AFTER.get((kind, key), set())
     d_now = draft_of(now)
-    reply, = (r for r in d_now.replies if r.said == choice.words)
-    assert reply.did == choice.then and (choice.does == qs.KEPT) == reply.did.startswith("We write it down.")
+    replies = [r for r in d_now.replies if r.said == choice.words]                    # one a room, where the answer took its line
+    assert {r.did for r in replies} == {choice.then} and (choice.does == qs.KEPT) == choice.then.startswith("We write it down.")
     asked_open = "\n".join(c.text for c in d_now.causes)       # its words are on the sheet of open questions no more
     assert not [s.text for s in spots if s.text in asked_open] and qs.ASKED[kind][0] not in asked_open
     moved = {x.key for x in was.lines if any(y.asks == kind and y.place in places and y.moves(x.item) for y in (x.own if x.what == li.TOTAL else x.doubts))}
@@ -169,7 +169,7 @@ def test_each_choice_of_each_question_ends_in_the_draft_and_is_never_asked_again
     if choice.does == qs.KEPT:                                # the number stays in doubt, and its line says what became of the answer
         assert numbers[0] == numbers[1]
         assert all(lines[k].basis is Basis.ASSUMED and f"you said: {choice.words[0].lower()}{choice.words[1:]} (written down" in lines[k].how for k in moved)
-        assert all(any(reply.name in w and choice.words in w for w in x.words) for x in d_now.lines if x.line.key in moved)
+        assert all(any(r.name in w and choice.words in w for r in replies for w in x.words) for x in d_now.lines if x.line.key in moved)
     else:
         assert not [y for x in now.lines for y in (*x.doubts, *x.own) if y.place in places and not y.settled]
         assert (numbers[0] == numbers[1]) == (choice.does == qs.SETTLES)              # else a number or a line moved, as the choice says
@@ -382,8 +382,8 @@ def test_the_three_answers_of_the_trial_end_in_the_draft(tmp_path):
     assert money.SAID_NEW in got.notes and money.MAY_STAY not in got.notes
     asked_open = " ".join(c.text for c in got.draft.causes)
     assert "Is all of this new work" not in asked_open and "No wall is drawn between" not in asked_open and "Is this ceiling flat" not in asked_open
-    assert {(x.about, x.said) for x in got.draft.replies} >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here?", "No, it slopes or steps"), ("Is the ceiling flat here?", "Yes, flat"),
-                                                              ("No wall is drawn between these spaces. Did we part them in the right place?", "They are one space: add them together")}
+    assert {(x.about, x.said) for x in got.draft.replies} >= {("Is all of this new work?", "Yes, all new"), ("Is the ceiling flat here? (Landing)", "No, it slopes or steps"), ("Is the ceiling flat here? (Bathroom)", "No, it slopes or steps"), ("Is the ceiling flat here?", "Yes, flat"),
+                                                              ("No wall is drawn between these spaces. Did we part them in the right place? (Bedroom + Study (one open space))", "They are one space: add them together")}
 
 
 def test_some_is_there_already_is_written_down_and_the_first_sheet_says_both(tmp_path):

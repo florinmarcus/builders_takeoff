@@ -219,15 +219,15 @@ def _chosen(both: Sequence[Held], said: Mapping[str, str]) -> dict[str, qs.Choic
     return out
 
 
-def _needless(both: Sequence[Held], said: Mapping[str, str], asked: Mapping[str, Doubt]) -> list[Doubt]:
+def _needless(both: Sequence[Held], said: Mapping[str, str], asked: Mapping[str, tuple[Doubt, str]]) -> list[Doubt]:
     """The answers whose question another answer took away, as the name of a room that is part of another now, and that no question of today took over: said, never lost in silence.
-    `said`: with those carried; `asked`: every doubt there was, by its place."""
+    `said`: with those carried; `asked`: every doubt there was, by its place, with the names of its rooms."""
     now = {d.place for h in both for d in h.doubts}
     used = {x for p in now if p in said for x in qs.asked_before(p, said)}
     out = []
-    for place, d in asked.items():
+    for place, (d, rooms) in asked.items():
         if place in said and place not in now | used and d.asks in qs.ASKED and qs.is_asked(d) and (c := qs.pick(qs.choices(d), said[place])).then and c.does not in (qs.DROPS, qs.NO_WALL):
-            out.append(told(Doubt("no_effect", d.storey, d.text, of=d.asks, place=place), c.words, True, NEEDLESS))
+            out.append(told(Doubt("no_effect", d.storey, d.text, of=d.asks, place=place, rooms=rooms), c.words, True, NEEDLESS))
     return out
 
 
@@ -380,7 +380,11 @@ def _room_told(h: Held, names: Mapping[str, Name], place: str, c: qs.Choice, ask
     kind, own = "one_space" if c.does == qs.ONE_SPACE else "slope_said", own_ids(h)
     here = h.into.get((x.storey, "+".join(x.rooms)), ()) if c.does == qs.ONE_SPACE else tuple(i for i in h.model.rooms if own[i][0] == x.storey and set(own[i][1].split("+")) & set(x.rooms))
     without = "" if c.does == qs.ONE_SPACE else f"without {' and '.join(li.called(h, h.model.rooms[i]) for i in here)}, whose ceiling slopes or steps: its area is not known"
-    return _told(Doubt(kind, x.storey, text(kind), here, of=asks, place=place, found=without), c) if here else None
+    return _told(Doubt(kind, x.storey, text(kind), here, of=asks, place=place, found=without, rooms=_rooms_called(h, here)), c) if here else None
+
+
+def _rooms_called(h: Held, about: Iterable[str]) -> str:
+    return " and ".join(dict.fromkeys(li.called(h, h.model.rooms[i]) for i in about if i in h.model.rooms))
 
 
 def _carried(both: Sequence[Held], said: Mapping[str, str], known: Iterable[str]) -> dict[str, str]:
@@ -444,7 +448,9 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         asks = ak.answered(asks, own)
         both, names = run()
     gone, taken, of_rooms = ([], []), ([], []), {}
-    chosen, asked = _chosen(both, said), {d.place: d for h in both for d in h.doubts}
+    def of_now() -> dict[str, tuple[Doubt, str]]:
+        return {d.place: (d, _rooms_called(h, d.about)) for h in reversed(both) for d in h.doubts}
+    chosen, asked = _chosen(both, said), of_now()
     while True:                                               # a space found again has questions of its own, and they may be answered already
         new = [[x for x in of if x.key not in {y.key for y in had}] for of, had in zip(_taken_out(both, names, chosen), gone, strict=True)]
         rooms = {k: v for k, v in _said_of_rooms(both, names, chosen).items() if k not in of_rooms}
@@ -455,7 +461,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
             had += of
         of_rooms |= rooms
         both, names = run([[x.key for x in of] for of in gone], taken, [[v[3][n] for v in of_rooms.values()] for n in (0, 1)])
-        asked = {d.place: d for h in both for d in h.doubts} | asked
+        asked = of_now() | asked
         said = _carried(both, said, says)
         chosen = _chosen(both, said) | chosen
     for n, (h, of) in enumerate(zip(both, gone, strict=True)):

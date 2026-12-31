@@ -243,7 +243,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             clock: Clock) -> Stop | tuple[list[an.Work], list[list[an.Answer]], list[str]]:
     """The list with every answer that still fits, or the next doubt to put to a person; and what the draft must say of them."""
     items, given, notes, n = work.kept(not_yours), {}, [], 0
-    works = listing.works(storeys, given)
+    works = asked = listing.works(storeys, given)
     answers: list[list[an.Answer]] = [[] for _ in works]
     readings = {s.name: (floors[s.name], s.reading) for s in storeys if s.reading}
     for folder in sorted((home / "gate3").glob("*")):
@@ -253,13 +253,13 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
         choice = gates.doubt(got, q["places"], [c["key"] for c in q["choices"]])
         clock.add(GATES[2], ", ".join(q["stands_on"]), folder.name, got)
         fits = all(keys.get(s) == k and s in readings for s, k in q["stands_on"].items())
-        on = [{p: c for p, c in choice.items() if _offers(w, q["question"], p, c)} for w in works]
+        on = [{p: c for p, c in choice.items() if any(_offers(x, q["question"], p, c) for x in (w, b))} for w, b in zip(works, asked, strict=True)]      # `asked`: another answer may have taken the question away since; the draft says so
         if not fits or not any(on):
             notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q['text']} {', '.join(q['stands_on'])}".strip())
             continue
         for of, a in zip(answers, on, strict=True):
             of += [an.Answer(q["question"], a)] if a else []
-        for of, more in zip(answers, money.follow(works, choice | given), strict=True):          # the same fact in other words
+        for of, more in zip(answers, (x | y for x, y in zip(money.follow(asked, choice | given), money.follow(works, choice | given), strict=True)), strict=True):          # the same fact in other words
             of += [an.Answer("reader", more)] if more else []
             choice = choice | more
         given |= choice

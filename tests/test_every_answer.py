@@ -2,7 +2,9 @@
 and what "some of it is there already" does to the numbers (mark (e)). Every value is invented."""
 from __future__ import annotations
 
+import json
 import re
+import shutil
 from dataclasses import replace
 from pathlib import Path
 
@@ -17,6 +19,7 @@ from bim.joblist import lines as li
 from bim.joblist import questions as qs
 from bim.joblist.stairs import Seen
 from bim.run import money
+from bim.run.run import Stop
 from tests import joblist_house as d
 from tests import test_joblist_windows as wi
 from tests.test_answers_change_the_draft import (
@@ -43,7 +46,7 @@ from tests.test_joblist_doubts import (
 )
 from tests.test_joblist_no_wall import in_the_landing
 from tests.test_joblist_not_counted import two_scraps
-from tests.test_run_parts import F, tagged
+from tests.test_run_parts import F, Fake, Job, tagged
 
 # ---- the drawn case of each kind ----------------------------------------------------------------------------------------
 
@@ -253,3 +256,92 @@ def test_all_new_is_on_the_sheet_of_answers_and_not_on_the_sheet_of_questions(tm
     sheets = {ws.title: " ".join(str(c.value) for row in ws.iter_rows() for c in row) for ws in book}
     assert "all of this new work" not in sheets["Questions"] and "Is all of this new work? Yes, all new" in sheets["Your answers"].replace("None ", "")
     assert f"{len(got.draft.causes)} questions are open" in sheets["Read me first"]
+
+
+# ---- what a run on a real house showed (31 Dec 2026) ----------------------------------------------------------------------
+
+def test_an_answer_that_is_not_used_any_more_names_its_room():
+    a = parted()
+    a["questions"].append({"id": "Q2", "cause": "R4 is 18.00 m2 between its walls and 25.00 m2 printed: a wall that is none, or in the wrong place?", "elements": ["R4", "S", "P", "N"]})
+    r = read(a)
+    size, = (s.place for q in run(r).open if q.id == "reader" for s in q.spots)
+    reply, = (x for x in draft_of(run(r, said={size: "no", f"joined|{G}|R1,R4": "one"})).replies if x.said == "No, something is wrong")
+    assert reply.did == an.NEEDLESS and reply.about.endswith("(Study)") and "18.00 m2" in reply.about
+
+
+PRINTED = "R{} is {:.2f} m2 between its walls and 30.00 m2 printed: a wall that is none, or in the wrong place?"
+
+
+def in_two():
+    """A bedroom of 27.00 m2 read as two, 12.00 and 15.00 m2, and 30.00 m2 printed for it by the name in the first."""
+    a = d.upper()
+    a["walls"]["P"] = {**d.wall(((4.5, 0), (4.5, 6.0)), ((4.6, 0), (4.6, 6.0))), "id": "P"}
+    a["rooms"]["R1"] = d.room("RG1", ["Bedroom"], d.loop(((0, 0), "wall", "S", "b"), ((2, 0), "open", "G1", None), ((2, 6), "wall", "N", "b"), ((0, 6), "wall", "W", "b")), 12.0)
+    a["rooms"]["R1"] |= {"printed_m2": 30.0, "outline_basis": "assumed"}
+    a["rooms"]["R4"] = d.room("RG4", [], d.loop(((2, 0), "wall", "S", "b"), ((4.5, 0), "wall", "P", "a"), ((4.5, 6), "wall", "N", "b"), ((2, 6), "open", "G1", None)), 15.0)
+    a["rooms"]["R2"] = d.room("RG2", ["Bathroom"], d.loop(((4.6, 0), "wall", "S", "b"), ((8, 0), "wall", "E", "b"), ((8, 6), "wall", "N", "b"), ((4.6, 6), "wall", "P", "b")), 20.4)
+    a["names_read"] = [{"name": "Bedroom", "at": d.at(1.0, 3.0)}, {"name": "Bathroom", "at": d.at(6.5, 3.0)}]
+    a["questions"] = [*asked("G1, an open line: where does it stand?", "RG1", "RG4"), {"id": "Q2", "cause": PRINTED.format(1, 12.0), "elements": ["R1", "S", "N", "W"]},
+                      {"id": "Q3", "cause": "outline 12.00 m2, the sheet gives 30 m2 (printed: beside its name)", "elements": ["RG1"]}]
+    return a
+
+
+def replayed(tmp_path, first, floors=None):
+    """A run whose saved answers are, in this order: they are one space, and "something is wrong" of the bedroom's size; then what it still asks, up to the draft."""
+    job = Job(tmp_path, Fake(floors or {F: (in_two(), d.doors())}))
+    job.look()
+    saved, put = {}, []
+    while set(saved) != {"joined", "reader"}:                 # each question as the run writes it, with nothing said but "I don't know"
+        folder, = job.go().folders
+        q = json.loads((folder / "question.json").read_text())
+        saved |= {q["question"]: q} if q["question"] in ("joined", "reader") else {}
+        job.say(folder, choice="unknown")
+    shutil.rmtree(tmp_path / "gate3")
+    for n, k in enumerate((first, *({"joined", "reader"} - {first})), 1):
+        (folder := tmp_path / "gate3" / f"{n:02}").mkdir(parents=True)
+        (folder / "question.json").write_text(json.dumps(saved[k]))
+        job.say(folder, choice={"joined": "one", "reader": "no"}[k])
+    while isinstance(got := job.go(), Stop):
+        put.append(json.loads((got.folders[0] / "question.json").read_text()))
+        job.say(got.folders[0], choice="unknown")
+    return job, put, got
+
+
+@pytest.mark.parametrize("first", ["joined", "reader"])
+def test_an_answer_whose_room_another_answer_joined_is_told_with_its_name_and_settles_nothing(tmp_path, first):
+    _, put, got = replayed(tmp_path, first)
+    lost, = (x for x in got.draft.replies if x.said == "No, something is wrong" and "between its walls" in x.about)
+    assert lost.did == an.NEEDLESS and lost.about.endswith("(Bedroom)") and not any("nothing asks it any more" in n for n in got.notes)
+    size, = (q for q in put if q["question"] == "reader")     # the joined room beside the print is a new question, and is asked
+    assert "27.00 m2" in size["says"][0] and "30.00 m2 printed" in size["says"][0]
+    x, = (x for x in got.draft.lines if x.line.item == li.FLOOR and x.line.what == "Bedroom")
+    assert x.line.quantity == pytest.approx(27.0) and x.state == "In doubt" and "something is wrong" not in x.how
+
+
+def test_the_same_answers_in_another_order_give_the_same_draft(tmp_path):
+    out = []
+    for first in ("joined", "reader"):
+        (home := tmp_path / first).mkdir()
+        _, put, got = replayed(home, first)
+        out.append((put, got.draft, sorted(got.notes)))
+    assert out[0] == out[1]
+
+
+def test_an_answer_to_a_floor_that_was_read_again_is_still_dropped_with_its_sentence(tmp_path):
+    job, _, _ = replayed(tmp_path, "joined")
+    gate = next(p for p in (tmp_path / "gate2").glob("*") if (p / "answer.json").exists())
+    job.say(gate, says="another scale", scale=100)
+    job.look()
+    while isinstance(got := job.go(), Stop):
+        job.say(got.folders[0], choice="unknown")
+    assert any("not used, as its floor was read again" in n for n in got.notes) and an.NEEDLESS not in {x.did for x in got.draft.replies}
+
+
+def test_the_same_answer_to_two_questions_stands_once_on_a_line_and_on_its_total():
+    a = landing()
+    a["questions"] += [{"id": f"Q{n}", "cause": c, "elements": ["RG1"]} for n, c in ((7, "outline 30.00 m2, the sheet gives 25 m2 (printed: beside its name)"), (8, "A flight of stairs is drawn across RG1: is it one room?"))]
+    r = read(a)
+    places = [s.place for q in run(r).open if q.id == "reader" for s in q.spots]
+    now = run(r, said=dict.fromkeys(places, "yes"))
+    assert len(places) == 3 and all(x.how.count("you said: yes, it looks right") <= 1 for x in now.lines)
+    assert get(now.lines, G, li.FLOOR, "Landing").how.count("you said: yes, it looks right") == 1 and [x.said for x in draft_of(now).replies].count("Yes, it looks right") == 3

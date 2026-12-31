@@ -41,6 +41,7 @@ from bim.joblist.stairs import DRAWN
 
 (FLOOR, CEILING, PERIMETER, ROOM_WALLS), (INSIDE_DOOR, OUTSIDE_DOOR), (INSIDE_WALL, OUTSIDE_WALL, ROUND), (WALL_GROSS, WALL_NET) = ROOM, DOORS, WALLS, AREAS
 TOTAL, HOUSE = "All rooms listed", "Whole house"
+SAID = "you said: "                       # how `doubts.told` begins
 NO_LENGTH = 0.005                         # m: less than this is no skirting at all
 WEAKEST = (Basis.MISSING, Basis.ASSUMED, Basis.BY_EYE, Basis.SAID)
 
@@ -137,6 +138,15 @@ def _reached(h: Held, lines: Sequence[Line], d: Doubt) -> list[Line]:
     return out
 
 
+def _said_once(found: Iterable[str]) -> list[str]:
+    """What a line says of its doubts, each answer once: the same one to two questions is one sentence, and the draft's sheet of answers has both."""
+    out: list[str] = []
+    for f in found:
+        if not (f.startswith(SAID) and f in out):
+            out.append(f)
+    return out
+
+
 def total_of(lines: Sequence[Line], st: str, item: str) -> list[Line]:
     """The total something on this storey would add to: the storey's, or the house's when the storey has none."""
     return next(([x] for s in (st, HOUSE) for x in lines if (x.storey, x.item, x.what) == (s, item, TOTAL)), [])
@@ -147,7 +157,7 @@ def doubted(lines: Sequence[Line], found: Callable[[Line], Iterable[Doubt]]) -> 
     out = []
     for x in lines:
         new = [d for d in dict.fromkeys(found(x)) if d not in (*x.doubts, *x.own)]
-        out.append(x if not new else replace(x, own=(*x.own, *new)) if x.what == TOTAL else replace(x, doubts=(*x.doubts, *new), how="; ".join((x.how, *(d.found for d in new if d.found)))))
+        out.append(x if not new else replace(x, own=(*x.own, *new)) if x.what == TOTAL else replace(x, doubts=(*x.doubts, *new), how="; ".join((x.how, *(f for f in _said_once(d.found for d in new if d.found) if not (f.startswith(SAID) and f"; {f};" in f"; {x.how};"))))))
     return with_totals(out)
 
 
@@ -182,7 +192,7 @@ def _totals(st: str, rooms: Sequence[Line], had: dict, storeys: Sequence[Line], 
         aside = tuple(left) if item in (FLOOR, CEILING) else ()
         said += [f"not in it: {added_up(aside)}, named under 'Not measured'"] if aside else []
         said += [d.found for x in of for d in x.own if d.kind == "slope_said" and d.found]                    # a whole house's total says too which rooms it is without
-        said += [*(f"the {x.storey} total is a question of its own" for x in of), *(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
+        said += [*(f"the {x.storey} total is a question of its own" for x in of), *_said_once(d.found for d in own if d.found), *(["more may be there"] if any(not d.found for d in own) else [])]
         late = tuple(d for x in all_ if x.apart for d in x.doubts if not KINDS[d.kind].guess)      # an answer may yet bring a room listed apart into it
         out.append(Line(st, item, TOTAL, sum(x.quantity for x in parts), unit, next((b for b in WEAKEST if any((Basis.SAID if x.basis is Basis.SAID else x.known) is b for x in parts)), Basis.CALCULATED),
                         _once(e for x in parts for e in x.elements), _once(s for x in parts for s in x.sources), "; ".join(said), doubts=_once((*doubts, *late)), own=own, left=aside))

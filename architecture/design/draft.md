@@ -139,7 +139,7 @@ flowchart LR
     s -- "I don't know" --> q["'Questions', as before:<br/>nobody has answered it"]
 ```
 
-- **A1, A2 and on** (`Cause.answer`, `takeoff.Reply`): first those only written down, as lines name them ("A1: a door to check: two tags. You said: ..."), then those that closed their question. The same answer to the same question is one row.
+- **A1, A2 and on** (`Cause.answer`, `takeoff.Reply`): first those only written down, as lines name them ("A1: a door to check: two tags. You said: ..."), then those that closed their question. The same answer to the same question is one row; an answer that took a line away, or joined two, names its rooms, as no line is left to say it. On a line and a total the same answer stands once, however many questions it was given to.
 - **The sheet is there only where there are answers.** With none the draft is, cell by cell, as it was.
 - A storey where a person said that every ceiling slopes says that under "Ceiling area", never "nothing was found".
 

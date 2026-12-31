@@ -160,6 +160,7 @@ class Doubt:
     at: tuple[float, float] | None = None            # where it is, when it is about no element held
     settled: bool = False                 # the answer leaves nothing to doubt
     did: str = ""                         # what we did with the answer, in words; "" while nothing is said, or "I don't know"
+    rooms: str = ""                       # what an answer changed: the rooms it was about, by name, where no line is left to say it
     who: str = ""                         # something not held, or its printed tags: who it is, where its words alone could be another's
 
     @property

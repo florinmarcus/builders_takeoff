@@ -366,7 +366,7 @@ def test_whether_all_is_new_is_always_the_first_question_and_the_draft_says_when
             job.say(got.folders[0], choice=choice if json.loads((got.folders[0] / "question.json").read_text())["question"] == "status" else "unknown")
             got = job.go()
         assert [json.loads(p.read_text())["question"] for p in sorted((tmp_path / "gate3").glob("*/question.json"))].count("status") == 1
-    assert (money.MAY_STAY in got.notes) is told and not any("new work" in n for n in got.notes if n != money.MAY_STAY)
+    assert (money.MAY_STAY in got.notes) is told and not any("new work" in n for n in got.notes if n not in (money.MAY_STAY, money.SAID_NEW))
     assert not any("new work" in y for x in got.draft.lines for y in x.words)
 
 

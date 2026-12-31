@@ -101,10 +101,11 @@ def _asks(d: Doubt) -> str:
 def asked_as(d: Doubt) -> str:
     """What an answered doubt was about: the question it was put as and its case; or, of what an answer took out, that."""
     said = ASKED[d.asks][0] if d.asks in ASKED else ""
+    rooms = f" ({d.rooms})" if d.rooms else ""
     if d.kind in ("one_space", "slope_said") or not said:
-        return said or parts(d)[0]
+        return (said or parts(d)[0]) + rooms
     case = _fits(d)
-    return said if case == () else f"{said} {_own(d)}"
+    return (said if case == () else f"{said} {_own(d)}") + rooms
 
 
 def short(d: Doubt) -> str:

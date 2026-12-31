@@ -227,7 +227,8 @@ It holds where every part that was asked has an answer: a line of ours on the si
 
 - The m2, the ceiling and the skirting are of the one outline. It has both names; one name where one had none.
 - A question of the reading that asks if the two are one is gone. One about something in a part stays, with its answer.
-- An answer about something that is gone now, as the name of a part, or about one part where the whole is now asked, is on the sheet "Your answers" as "not used any more" (`answers._needless`).
+- An answer about something that is gone now, as the name of a part, or about one part where the whole is now asked, is on the sheet "Your answers" as "not used any more", with the names of its rooms (`Doubt.rooms`, `answers._needless`).
+- The same answer to two questions stands once on a line; "Your answers" has both.
 - An area printed for one part, which that part has, says nothing of the whole. One that fits neither is still asked about.
 - **All that the question names are joined, or none.** Of two readings the first decides, as the list shows its numbers: where it cannot join them, the answer is only written down.
 - **No line of ours between them** (each stands in walls of its own): nothing is joined, both lines say so, and it is written down.
