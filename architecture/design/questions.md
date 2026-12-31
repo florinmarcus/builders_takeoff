@@ -215,7 +215,7 @@ It holds where every part that was asked has an answer: a line of ours on the si
 - An answer about something that is gone now, as the name of a part, or about one part where the whole is now asked, is on the sheet "Your answers" as "not used any more" (`answers._needless`).
 - **A doubt on the size of a part goes only where the whole is held against the prints**: the one print, where the space has one name; or the sum, where every part has a print. If that fits, the size is measured; if not, the whole is asked about, with the prints named. Where the whole can be held against nothing (two names and one print), the doubt stays, now on the whole and on the walls it named. The same holds for a wall that is none.
 - An area printed for one part, which that part has, says nothing of the whole.
-- **What was said of the walls beside a part** (`size_walls`): a "no" holds for the whole; a "yes" only where every part has one, else the walls of the whole are asked about. Where no doubt on them is left, the answer is on "Your answers" as "not used any more" (`answers._walls_needless`).
+- **What was said of the walls beside a part** (`size_walls`): a "no" holds for the whole; a "yes" only where every part has one, else the walls of the whole are asked about. Where the prints now fit and nothing more is asked, a "no" stays on the walls it was about, in doubt; a "yes" is on "Your answers" as "not used any more" (`answers._walls_needless`).
 - **All that the question names are joined, or none.** Of two readings the first decides, as the list shows its numbers: where it cannot join them, the answer is only written down.
 - **No line of ours between them** (each stands in walls of its own): nothing is joined, both lines say so, and it is written down.
 

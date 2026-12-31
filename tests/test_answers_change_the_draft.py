@@ -278,11 +278,16 @@ def test_what_was_said_of_a_parts_size_and_of_its_walls_goes_with_it():
     walls, = (s.place for q in run(r, said={size: "yes"}).open if q.id == "size_walls" for s in q.spots)
     now = run(r, said={size: "yes", walls: "no", JOINED: "one"})
     assert get(now.lines, G, li.INSIDE_WALL, WALL_P).basis is Basis.ASSUMED and "something is wrong" in get(now.lines, G, li.INSIDE_WALL, WALL_P).how and "size_walls" not in {q.id for q in now.open}
-    fits = printed_two(20.0, 10.0)                            # the question is gone with its reason: what was said of the walls is told, not lost
+    fits = printed_two(20.0, 10.0)                            # the question on the size is gone with its reason; a "no" on the walls stays on them, a yes is told as not used
     places = [s.place for q in run(fits).open if q.id == "reader" for s in q.spots]
     asked_ = [s.place for q in run(fits, said=dict.fromkeys(places, "yes")).open if q.id == "size_walls" for s in q.spots]
-    gone = draft_of(run(fits, said=dict.fromkeys(places, "yes") | dict.fromkeys(asked_, "no") | {JOINED: "one"}))
-    assert ("No, something is wrong", an.NEEDLESS) in {(x.said, x.did) for x in gone.replies}
+    kept = run(fits, said=dict.fromkeys(places, "yes") | dict.fromkeys(asked_, "no") | {JOINED: "one"})
+    wall = get(kept.lines, G, li.INSIDE_WALL, WALL_P)
+    assert wall.basis is Basis.ASSUMED and wall.how.count("something is wrong") == 1 and get(kept.lines, G, li.OUTSIDE_WALL, "all").basis is Basis.ASSUMED
+    assert set(told_needless(kept)) == {"Yes, it looks right"} and "size_walls" not in {q.id for q in kept.open} and len([x for x in draft_of(kept).replies if x.said.startswith("No, something")]) == 1
+    assert "something is wrong" not in get(kept.lines, G, li.FLOOR, WHOLE).how
+    gone = run(fits, said=dict.fromkeys((*places, *asked_), "yes") | {JOINED: "one"})
+    assert "Yes, they look right" in told_needless(gone)
 
 
 def test_a_yes_on_the_walls_of_one_part_is_none_on_those_of_the_other():

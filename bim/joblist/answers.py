@@ -237,16 +237,23 @@ def _needless(both: Sequence[Held], said: Mapping[str, str], asked: Mapping[str,
     return out
 
 
-def _walls_needless(both: Sequence[Held], names: Mapping[str, Name], said: Mapping[str, str]) -> list[Doubt]:
-    """What was said of the walls beside a part of a space that is one now, where no question on them is left, in either reading, that took it over. A look at the marked plans has walls of its own (`_looked`)."""
+def _walls_needless(both: Sequence[Held], names: Sequence[Mapping[str, Name]], said: Mapping[str, str], reached: Sequence[Mapping[str, set[Name]]]) -> None:
+    """What was said of the walls beside a part of a space that is one now, where no question on them is left, in either reading, that took it over. A "no" stays on the walls it was
+    about (`reached`): that two spaces are one is no word on them. A yes has nothing left to settle: told as not used. A look at the marked plans has walls of its own (`_looked`)."""
     now = {d.place: d for h in both for d in h.doubts if d.kind == "size_walls"}
     used = {x for p, d in now.items() if d.answer for x in qs.asked_before(p, said) if qs.pick(qs.ASKED["size_walls"][1], said[x]).words == d.answer}
-    out = []
     for place, key in said.items():
-        if place.startswith("size_walls|") and not place.startswith("size_walls|looked|") and place not in now and place not in used and (c := qs.pick(qs.ASKED["size_walls"][1], key)).then:
-            st = place.split("|")[1]
-            out.append(told(Doubt("no_effect", st, text("size_walls"), _held(names, st, place.split("|")[2].split(",")), of="size_walls", place=place), c.words, True, NEEDLESS))
-    return out
+        if not place.startswith("size_walls|") or place.startswith("size_walls|looked|") or place in now or place in used or not (c := qs.pick(qs.ASKED["size_walls"][1], key)).then:
+            continue
+        st, left = place.split("|")[1], False
+        for h, n, of in zip(both, names, reached, strict=True):
+            on = _held(n, st, {x for _, x in of.get(place, ())})
+            if c.does == qs.KEPT and set(on) & set(h.model.walls):
+                h.question(text("size_walls"), st, *on)
+                h.doubts.append(_told(Doubt("size_walls", st, text("size_walls"), on, place=place), c))
+                left = True
+        if not left:
+            both[0].doubts.append(told(Doubt("no_effect", st, text("size_walls"), of="size_walls", place=place), c.words, True, NEEDLESS))
 
 
 Name = tuple[str, str]                    # a storey, and what one of its elements is called in every run and in both readings
@@ -346,6 +353,22 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
         h.doubts = _walls_left_open(h, n, out, said or {})
 
 
+def _walls_place(h: Held, names: Mapping[str, Name], d: Doubt) -> str:
+    """The place of the question on the walls that a yes to this doubt leaves open."""
+    rooms = sorted({names[i][1] for i in d.about if i in names and i in h.model.rooms} or {names[i][1] for i in d.about if i in names})
+    return f"size_walls|{d.storey}|{','.join(rooms)}"
+
+
+def _walls_reached(h: Held, names: Mapping[str, Name], had: Mapping[str, set[Name]]) -> dict[str, set[Name]]:
+    """By that place, what each such doubt names, beside what is known already: a space found again may ask no more of it."""
+    out = dict(had)
+    for d in h.doubts:
+        if spares_the_walls(d, h.model.walls):
+            place = _walls_place(h, names, d)
+            out[place] = out.get(place, set()) | {names[i] for i in d.about if i in names}
+    return out
+
+
 def _walls_left_open(h: Held, names: Mapping[str, Name], doubts: Sequence[Doubt], said: Mapping[str, str]) -> list[Doubt]:
     """A yes settles the walls only where the question is about one (`doubts.ABOUT_A_WALL`). Any other the question reached stay in doubt, in words of their own: nobody was asked about them (W1.474)."""
     out, left = [], {}
@@ -354,8 +377,7 @@ def _walls_left_open(h: Held, names: Mapping[str, Name], doubts: Sequence[Doubt]
             out.append(d)
             continue
         out.append(replace(d, kind="room_right", of=d.asks))
-        rooms = sorted({names[i][1] for i in d.about if i in names and i in h.model.rooms} or {names[i][1] for i in d.about if i in names})
-        left.setdefault((d.storey, f"size_walls|{d.storey}|{','.join(rooms)}"), {}).update(dict.fromkeys(d.about))
+        left.setdefault((d.storey, _walls_place(h, names, d)), {}).update(dict.fromkeys(d.about))
     for (st, place), about in left.items():                   # two wordings of one room: one doubt on its walls
         h.question(text("size_walls"), st, *about)
         d = Doubt("size_walls", st, text("size_walls"), tuple(about), place=place)
@@ -467,6 +489,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         both, names = run()
     gone, taken, of_rooms = ([], []), ([], []), {}
     chosen, asked = _chosen(both, said), {d.place: d for h in both for d in h.doubts}
+    reached = [_walls_reached(h, n, {}) for h, n in zip(both, names, strict=True)]
     while True:                                               # a space found again has questions of its own, and they may be answered already
         new = [[x for x in of if x.key not in {y.key for y in had}] for of, had in zip(_taken_out(both, names, chosen), gone, strict=True)]
         rooms = {k: v for k, v in _said_of_rooms(both, names, chosen).items() if k not in of_rooms}
@@ -478,6 +501,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         of_rooms |= rooms
         both, names = run([[x.key for x in of] for of in gone], taken, [[v[3][n] for v in of_rooms.values()] for n in (0, 1)])
         asked = {d.place: d for h in both for d in h.doubts} | asked
+        reached = [_walls_reached(h, n, had) for h, n, had in zip(both, names, reached, strict=True)]
         said = _carried(both, said, says)
         chosen = _chosen(both, said) | chosen
     for n, (h, of) in enumerate(zip(both, gone, strict=True)):
@@ -494,7 +518,7 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         both[0].doubts += _needless(both, said, asked)
     _settle(both, names, chosen, said)
     if gone[0] or gone[1] or of_rooms:
-        both[0].doubts += _walls_needless(both, names[0], said)
+        _walls_needless(both, names, said, reached)
 
     def put(d: Doubt) -> tuple[Doubt, bool]:
         d, c = _put(d, chosen, said)
