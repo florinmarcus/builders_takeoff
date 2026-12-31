@@ -1,4 +1,4 @@
-"""Puts every ticket's card in the right column of the project board (W1.483), and in its iteration (W1.485). Design: requirements/epics.md, "The board".
+"""Puts every ticket's card in the right column of the project board (W1.483, W1.509), and in its iteration (W1.485). Design: requirements/epics.md, "The board".
 
   BOARD_TOKEN=... python tools/board.py        # run by .github/workflows/board.yml
 
@@ -17,8 +17,10 @@ from datetime import UTC, date, datetime, timedelta
 
 API = "https://api.github.com/graphql"
 OURS = {"OWNER", "MEMBER", "COLLABORATOR"}          # a stranger may open an issue here: it gets no card by itself
-STARTED = {"in work", "to prove"}
+BUILT = "dev complete"                              # the label: merged, not proved on a real job yet
+STARTED = {"in work", BUILT}
 TODO, DOING, DONE = "todo", "inprogress", "done"
+PROVING = "devcomplete"                             # its own column, where the board has one; else it stands with DOING
 NOW, NEXT = "this iteration", "next iteration"      # the labels
 
 Ask = Callable[[str, dict], dict]
@@ -103,7 +105,7 @@ def columns(all_tickets: Iterable[Ticket]) -> dict[int, str]:
     """The column of each ticket. An epic is in progress once one of its tickets is started or closed; only closing it makes it done."""
     ts = list(all_tickets)
     begun = {t.parent for t in ts if t.parent is not None and (t.closed or t.labels & STARTED)}
-    return {t.number: DONE if t.closed else DOING if t.labels & STARTED or t.number in begun else TODO for t in ts}
+    return {t.number: DONE if t.closed else DOING if "in work" in t.labels else PROVING if BUILT in t.labels else DOING if t.number in begun else TODO for t in ts}
 
 
 def the_board(boards: Mapping[str, str], wanted: str) -> str:
@@ -139,6 +141,7 @@ def sync(ask: Ask, owner: str, name: str, wanted: str = "", today: date | None =
     options = {"".join(ch for ch in o["name"].lower() if ch.isalnum()): o["id"] for o in field["options"]}
     if missing := {TODO, DOING, DONE} - options.keys():
         raise BoardError(f"the board has no column for: {', '.join(sorted(missing))}. It has: {', '.join(o['name'] for o in field['options'])}")
+    options.setdefault(PROVING, options[DOING])
     plan, stands_for, about = now_and_next(ask, board, today or datetime.now(UTC).date())
     said = [about]
     where = columns(ts)
