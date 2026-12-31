@@ -316,11 +316,15 @@ def _half_headed(page: Page, before: Page) -> bool:
     return any(_same(xs, o) and any(not any(c.kind == "mark" and c.sure for c in columns) for _, _, _, columns in _under_heads(rows)) for xs, rows in _grids(page) for o, _ in _grids(before))
 
 
-def _carried_on(page: Page, before: Page) -> bool:
-    """Its first table has words and no heading of a size, and stands on the same uprights as a table of the page before that has one: it may go on from that, and is not read."""
+def _carried_on(page: Page, before: Sequence[Sequence[float]]) -> bool:
+    """Its first table has words and no heading of a size, and stands on the same uprights as one that has it on a page before: it may go on from that, and is not read."""
     first = next(iter(_grids(page)), None)
-    return first is not None and any(c for _, _, cells in first[1] for c in cells) and not any(True for _ in _under_heads(first[1])) and any(
-        _same(first[0], xs) and any(True for _ in _under_heads(rows)) for xs, rows in _grids(_words_in(before, _something_else(before), False)))
+    return first is not None and any(c for _, _, cells in first[1] for c in cells) and not any(True for _ in _under_heads(first[1])) and any(_same(first[0], xs) for xs in before)
+
+
+def _headed(page: Page) -> list[tuple[float, ...]]:
+    """The uprights of each table with a heading of a size, but those of something else."""
+    return [xs for xs, rows in _grids(_words_in(page, _something_else(page), False)) if any(True for _ in _under_heads(rows))]
 
 
 def _same(xs: Sequence[float], others: Sequence[float]) -> bool:
@@ -354,10 +358,12 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
         looked += len(here)
         blind += [(file, p.number) for p in here if not p.words]
         out, read = left_out(here), _doors_on(here)
-        by = {(file, p.number): p for p in here}
         good = [empty(p) if (file, p.number) in out else p for p in here]          # one left out between two others ends a table
+        on: list[tuple[float, ...]] = []                                       # the uprights of the tables that a next page may go on from
         plain = False                                                          # a door schedule with numbers that have no letter stands on a page before
         for p, d, whole_p, every in zip(good, _doors_on(good) if out else read, here, read, strict=True):
+            goes_on = _carried_on(whole_p, on)
+            on = [*(on if goes_on else ()), *_headed(whole_p)]
             near = numbers if plain else ()
             plain = plain or any(_plain_no(r.mark) for r in every.rows)
             if (file, p.number) in out:
@@ -370,7 +376,7 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
             nos = [r for r in d.rows if _plain_no(r.mark)]                      # its size read or not: the AI may still say what a heading means
             sure = [r for r in nos if ds.NOT_SAID not in r.unread]
             mine, unsaid = (tuple(dict.fromkeys(r.mark for r in of if key(r.mark) in numbers)) for of in (sure, [r for r in nos if r not in sure]))
-            if not d.boxes and (file, p.number - 1) in by and _carried_on(p, by[file, p.number - 1]) or _headless(p, {k for k in tags if k not in s.rows}, d.boxes, near):
+            if goes_on and not d.boxes or _headless(p, {k for k in tags if k not in s.rows}, d.boxes, near):
                 headless.append(s.name)
             if unsaid:
                 bare_no.append((s.name, unsaid))

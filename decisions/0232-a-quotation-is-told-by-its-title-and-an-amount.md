@@ -27,7 +27,7 @@ By ADR 0195 the word "quotation" in a heading on any page shut the whole file. O
 - **A person opens such a page and it is read without its amounts.** Built and taken out the same day: an amount came through in every round of review. It is a ticket of its own (P1240).
 - **The word alone**, as before: it loses true schedules.
 - **Exceptions for what looks like no money** (a unit behind the number, "Net area"). Built, and each let a price through.
-- **Reading a table that goes on overleaf under the headings of the page before**, for windows and outside doors. Built and taken out the same day: a price came through in three ways that `main` does not have ("TBC 1,457/-" under "Price"; "Price" over "Supply" in two rows of headings; a first page that ends in a second table). Such a page is named, by file and page alone, and not read. The doors' reader goes on overleaf as before. A ticket of its own (P1282).
+- **Reading a table that goes on overleaf under the headings of the page before**, for windows and outside doors. Built and taken out the same day: a price came through in three ways that `main` does not have ("TBC 1,457/-" under "Price"; "Price" over "Supply" in two rows of headings; a first page that ends in a second table). Such a page is named, by file and page alone, and not read. The doors' reader goes on overleaf as before. A ticket of its own (P1282). Till then a doubt that wraps over the page puts no doubt on its row: the run names the page and asks.
 
 ## Consequences
 

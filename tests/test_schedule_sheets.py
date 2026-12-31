@@ -443,6 +443,11 @@ def test_a_page_that_may_go_on_from_a_schedule_is_named_whatever_it_prints(rows)
     assert not find([page(ONE), other], {"Q01"}).headless and not find([page(says="Elevations"), page([["", "Oak"]], number=2)], {"Q01"}).headless
 
 
+def test_every_page_a_schedule_may_go_on_over_is_named():
+    pages = [page(ONE), page([["Q-05", "900 x 900"]], number=2), page([["", "TBC"]], number=3), page([["Q-06, Q-07", "900 x 900"]], number=4), page(says="Elevations", number=5), page([["", "Oak"]], number=6)]
+    assert find(pages, {"Q01", "Q05", "Q06", "Q07"}).headless == tuple(f"a.pdf, page {n}" for n in (2, 3, 4))
+
+
 def test_a_doubt_beside_a_tag_in_other_columns_names_the_page_too():
     p = Page("a.pdf", 2, *map(tuple, table([["Q-01", "TBC"]], wide=41.0)))
     assert find([page(ONE), p], {"Q01"}).headless == ("a.pdf, page 2",)
