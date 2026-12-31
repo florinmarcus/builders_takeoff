@@ -41,7 +41,7 @@ because the prototype broke the first one.
 <a id="known-exception"></a>
 **What runs today: a known exception to principle 3, waiting for Florin.** The rough rooms reading (`proto/w1232/`) also asks the AI
 for positions. No finder gives every wall, so the AI traces the walls and piers no strip gives whole, in rough sheet units
-([prompt](../../proto/w1232/prompts/trace_walls.v2.md)). Code then looks for the drawn lines near each trace and measures those.
+([prompt](../../bim/reader/floor/prompts/trace_walls.v2.md)). Code then looks for the drawn lines near each trace and measures those.
 
 | Of a trace | Where the number comes from |
 |---|---|
@@ -871,7 +871,7 @@ flowchart TD
 - **What is offered.** Dashes and pieces on one line are one line (150 mm between them at most; not over a side that runs between two flights), a curve is one line. Left out: hatches (four lines or more beside each other within 200 mm; twelve for a line as long as a tread, which has a nosing, a riser and rails near it), a wall's filling
   (more than eight short lines of one length), scraps, and the sides of a painted area (`DoorSheet.areas`: a shape filled in the colour of its own edge, pale or thicker than 0.8 mm on paper; each shape by itself, at any slant).
 
-**2. The words** (ids L; prompt `proto/w1232/prompts/stairs.v1.md`). The AI sees the place as printed, and with the ids, whole and in quarters. It gives each id one word, and never a size, a place or a count. Each look is a fresh session in a folder with the pictures alone.
+**2. The words** (ids L; prompt `bim/reader/floor/prompts/stairs.v1.md`). The AI sees the place as printed, and with the ids, whole and in quarters. It gives each id one word, and never a size, a place or a count. Each look is a fresh session in a folder with the pictures alone.
 
 **3. The measuring** (`stair_labels.py`). Every limit below is a size of a house or of the pen, our own judgement where no source is named; none is taken from one job.
 
@@ -1106,9 +1106,9 @@ flowchart TD
   names listed are the ones code read. It is shown no count and no number of rooms to expect.
 - **A trace is a position to look near**, not a measurement: code finds the drawn lines
   ([faces](#faces-on-one-drawn-line); an end with no line there stays as traced: [the known exception](#known-exception)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
-- **An answer is refused whole** when it names an unknown id or a word outside the set, or leaves out an id asked about. **It is asked for once more** (W1.309), one rule for every step that asks the AI here: the first look, gaps, spaces, look
 - **No call leaves a record of its own on the machine** (`--no-session-persistence`, W1.479): it would keep all it read, papers with names too. The answer and its raw text stay in the run's folder.
-  again, [glass screens](#glass-screens), [doors](#inside-doors) (`trace_walls.py`, `ask`). The same prompt goes again, with the reason and the ids under it. Refused again, the step stops and names them; there is never a third
+- **An answer is refused whole** when it names an unknown id or a word outside the set, or leaves out an id asked about. **It is asked for once more** (W1.309), one rule for every step that asks the AI here: the first look, gaps, spaces, look
+  again, [glass screens](#glass-screens), [doors](#inside-doors) (`bim/reader/floor/ask.py`, `ask`). The same prompt goes again, with the reason and the ids under it. Refused again, the step stops and names them; there is never a third
   call. Nothing is guessed and no wrong id is dropped. The first answer stays in the run's files as `NAME_refused.json` and `NAME_refused_raw.json`, and the run prints "asked twice".
   A found strip the first look does not label is not offered, and the run lists it (P285). This shows the rule:
 
@@ -1126,7 +1126,7 @@ flowchart LR
   `NAME_refused.json` says why (`not_read`). `once` is for `ask` alone.
 
 - **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
-- **The prompts** are files with a version: `proto/w1232/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
+- **The prompts** are files with a version: `bim/reader/floor/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
 
 Result on nine floors, three of them jobs never run before: [rooms](../results/inside.md#result-of-two-looks).
 
@@ -1559,7 +1559,7 @@ flowchart LR
 - **Roof lights** are counted by their tags, each tag once. An open way (an arch of a porch) goes in as kind `opening`. A curtain wall is one question and is not held.
 - **Known limits.** An opening in a wall we do not hold and with no tag is not found, and nothing says so. A bay's own slanted walls are often not held: its tag is then a question. A table that goes on overleaf without its headings is not read there. Roof lights with no tag are not counted. The least and the most a place may be wide can differ by half a metre, so a wrong printed width that near passes. Picture pages: no lines, so no places.
 
-Run by `proto/w1232/openings.py`, after `build.py`; prompt `prompts/openings.v1.md`; tests in `tests/test_outside_openings.py`. [What it found on the known houses](../results/outside-and-openings.md#windows-and-outside-doors-by-place-w1318).
+Run by `proto/w1232/openings.py`, after `build.py`; prompt `bim/reader/floor/prompts/openings.v1.md`; tests in `tests/test_outside_openings.py`. [What it found on the known houses](../results/outside-and-openings.md#windows-and-outside-doors-by-place-w1318).
 
 <a id="which-sheets-print-the-sizes"></a>
 ### Which sheets print the sizes (built, W1.415, W1.434, W1.446)

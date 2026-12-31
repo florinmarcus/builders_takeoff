@@ -14,11 +14,11 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[2])]
+from bim.reader.floor.ask import ask
 from bim.reader.job import schedule_sheets as sheets
 from bim.run.gates import Page
 from bim.run.job import Found, found, no_answer, refused
 from bim.run.papers import Box, Offer, Seen, Text, listed, offer
-from proto.w1232.trace_walls import ask
 
 PROMPT = Path(__file__).parent / "prompts" / "what_is_the_job.v2.md"          # a prompt changed is a new version, never an edit
 PT = 72 / 25.4

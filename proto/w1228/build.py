@@ -18,8 +18,6 @@ import pymupdf
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from measure import displayed
-
 from bim.bimmodel import (
     Basis,
     BimModel,
@@ -31,6 +29,7 @@ from bim.bimmodel import (
     WallTypeIn,
 )
 from bim.bimmodel import quantities as qty
+from bim.reader.floor.texts import displayed
 from bim.reader.sheet_vectors import read_vectors
 
 SNAP_MM = 1.0                   # a traced face snaps to a drawn line this close on paper

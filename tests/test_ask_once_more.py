@@ -213,10 +213,10 @@ def test_the_older_steps_that_ask_the_ai_go_the_same_way(tmp_path, script, name,
 
 
 def test_a_call_that_does_not_start_or_does_not_end_is_a_failed_call(tmp_path):
-    code = ("import subprocess, sys; from pathlib import Path; import trace_walls as t; e = getattr(subprocess, 'TimeoutExpired')('c', 1) if sys.argv[1] == 'slow' else FileNotFoundError('claude')\n"
+    code = ("import subprocess, sys; from pathlib import Path; import bim.reader.floor.ask as t; e = getattr(subprocess, 'TimeoutExpired')('c', 1) if sys.argv[1] == 'slow' else FileNotFoundError('claude')\n"
             "def no(*a, **k): raise e\nt.subprocess.run = no; t.ask(Path(sys.argv[2]), 'p', 'm', 'x', lambda y: None)")
     for how, why in (("slow", "no answer in 1700 seconds"), ("none", "it did not start")):
-        r = subprocess.run([sys.executable, "-c", code, how, str(tmp_path)], cwd=STEPS, capture_output=True, text=True, check=False)
+        r = subprocess.run([sys.executable, "-c", code, how, str(tmp_path)], cwd=STEPS.parents[1], capture_output=True, text=True, check=False)
         assert r.returncode and "Traceback" not in r.stderr and "x: the answer is refused twice: the call failed" in r.stderr and why in r.stderr
 
 
