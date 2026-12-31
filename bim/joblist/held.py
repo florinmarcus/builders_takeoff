@@ -223,7 +223,7 @@ def _storey_high(readings: Sequence[Reading], r: Reading) -> float:
 
 def _room_as_held(h: Held, r: Room) -> None:
     m, on = h.model, {"about": (r.id,)}
-    if qty.floor_area(m, r.id).number < SCRAP_M2 and r.id not in m.floor_said:
+    if qty.floor_area(m, r.id).number < SCRAP_M2 and not nf.is_told(h, r.id):
         h.note(r.storey, "all_hole", **on)
     if qty.ceiling_area(m, r.id).number < SCRAP_M2:
         h.note(r.storey, "all_open", **on)

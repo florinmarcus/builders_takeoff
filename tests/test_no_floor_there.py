@@ -3,9 +3,7 @@ The house is drawn in `joblist_house.py`, every size invented: upstairs a Landin
 from __future__ import annotations
 
 import json
-import sys
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 
@@ -13,6 +11,7 @@ from bim.bimmodel import Basis, FloorSaidIn, Source, Value
 from bim.bimmodel import quantities as qty
 from bim.draft import takeoff as dr
 from bim.joblist import answers as an
+from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 from bim.joblist import lines as li
@@ -149,6 +148,7 @@ def test_more_than_there_is_is_refused_in_a_plain_sentence_and_changes_nothing(k
     assert [(x.key, round(x.quantity, 6), x.basis) for x in now.lines] == [(x.key, round(x.quantity, 6), x.basis) for x in plain.lines]
     assert any(f"{free + 0.5:.2f} m2 is more than the {free:.2f} m2 of floor" in r.did for r in draft_of(now).replies)
     assert spot.place not in {s.place for q in now.open for s in q.spots} and not now.both[0].model.floor_said
+    assert not any("It comes off the floor" in r.did for r in draft_of(now).replies)
 
 
 @pytest.mark.parametrize("kind", CASES)
@@ -300,6 +300,19 @@ def test_a_stair_that_stands_in_one_room_now_does_not_come_off_twice():
     assert any("may be in it" in r.did for r in draft_of(now).replies)
 
 
+def test_a_space_that_a_person_parted_takes_no_m2():
+    """Its two parts have one name, that of the space as read: no number could say which it is of (P1289)."""
+    a = d.ground()
+    a["unsure_texts"].append({"text": "STAIR", "box": [*d.at(0.9, 1.1), *d.at(1.1, 0.9)]})
+    r = [h.Reading(G, a, d.doors(), 50, "P-1", stairs=())]
+    ask = ak.Ask(1, ak.SPLIT, "One space, or two?", {"one": "One", "two": "Two"}, "one", rooms=((G, "Kitchen"),), corner=(2.1, 3.9), answer="two")
+    w = an.work((r, r), (ask,))
+    assert len({i for i, n in w.names[0].items() if n == (G, "R1")}) == 2
+    spots = [s for q in w.questions if q.id == "stair_in" for s in q.spots]
+    assert spots and all((s.most_m2, s.ask_m2, s.rooms_m2) == (None, "", ()) for s in spots)
+    assert "takes no m2 here" in nf.refused(spots[0], "some", 4.2)
+
+
 def test_a_second_number_for_one_room_is_told_and_not_added():
     a = word("LIFT")
     a["unsure_texts"].append({"text": "VOID", "box": [*d.at(3.9, 4.1), *d.at(4.1, 3.9)]})
@@ -354,8 +367,7 @@ def test_with_no_m2_nothing_knows_of_it():
 
 
 def test_an_answer_carries_its_m2_by_place_through_the_play_and_the_answers_file(tmp_path):
-    sys.path.insert(0, str(Path(__file__).parents[1] / "proto/w1272"))
-    from house import given
+    from proto.w1272.house import given
     r = house(word("STAIR"))
     place = asked(r, "stair_in").place
     row = {"question": "stair_in", "spots": {place: "some"}, "m2": {place: 4.2}}
@@ -379,8 +391,8 @@ def test_a_saved_answer_whose_hole_is_known_by_now_is_told_not_needed_with_its_m
 
 # ---- the validator ---------------------------------------------------------------------------------------------------------------------------
 
-def model():
-    held = h.hold(house(d.upper(), stairs=(STRAIGHT,)))
+def model(**more):
+    held = h.hold(house(d.upper(), **(more or {"stairs": (STRAIGHT,)})))
     m = held.model
     m._closed.discard(F)
     room = next(r.id for r in m.rooms.values() if r.names == ("Landing",))
@@ -394,15 +406,32 @@ def test_a_room_with_a_floor_of_its_own_holds_what_a_person_says_is_floor_and_it
     m, x = model()
     was = qty.ceiling_area(m, x.room)
     assert m.say_floor(FloorSaidIn(x.room, Value(m2, Basis.SAID, x.floor.question), x.source)).accepted
-    assert qty.floor_area(m, x.room) == Value(m2, Basis.SAID, x.floor.question) and qty.ceiling_area(m, x.room) == was
+    assert m.floor_said[x.room].floor == Value(m2, Basis.SAID, x.floor.question) and qty.floor_area(m, x.room).number == m2
+    assert qty.ceiling_area(m, x.room) == was
 
 
-@pytest.mark.parametrize("weak", [Basis.ASSUMED, Basis.BY_EYE])
-def test_what_a_person_says_of_the_hole_does_not_make_a_guessed_outline_sure(weak):
-    m, x = model()
-    m._rooms[x.room] = replace(m._rooms[x.room], outline_basis=weak, outline_question=x.floor.question)
-    assert m.say_floor(x).accepted
-    assert (qty.floor_area(m, x.room).number, qty.floor_area(m, x.room).basis) == (pytest.approx(23.1), weak)
+MEASURED, EYE, GUESS, SAID = Basis.CALCULATED, Basis.BY_EYE, Basis.ASSUMED, Basis.SAID
+
+
+@pytest.mark.parametrize(("outline", "hole", "said", "m2", "basis"), [
+    (MEASURED, None, None, 30.0, MEASURED), (MEASURED, None, 4.2, 25.8, SAID),
+    (MEASURED, "measured", None, 27.3, MEASURED), (MEASURED, "measured", 4.2, 23.1, SAID),
+    (MEASURED, "by eye", None, 27.3, EYE), (MEASURED, "by eye", 4.2, 23.1, EYE),
+    (MEASURED, "all", None, 0.0, EYE), (MEASURED, "all", 4.2, 25.8, SAID),               # there the m2 are about that hole: it takes nothing off
+    (GUESS, None, None, 30.0, GUESS), (GUESS, None, 4.2, 25.8, GUESS),
+    (GUESS, "measured", None, 27.3, GUESS), (GUESS, "measured", 4.2, 23.1, GUESS),
+    (GUESS, "by eye", None, 27.3, GUESS), (GUESS, "by eye", 4.2, 23.1, GUESS),
+    (GUESS, "all", None, 0.0, GUESS), (GUESS, "all", 4.2, 25.8, GUESS)])
+def test_a_floor_is_no_surer_than_the_weakest_of_all_that_goes_into_it(outline, hole, said, m2, basis):
+    """The outline, each hole that comes off, and the m2 said (`quantities._of`)."""
+    m, x = model(**({"stairs": (STRAIGHT,)} if hole in ("measured", "by eye") else {"seen": (WHOLE,)} if hole else {"stairs": ()}))
+    q = x.floor.question
+    m._rooms[x.room] = replace(m._rooms[x.room], outline_basis=outline, outline_question=q if outline is GUESS else None)
+    m._holes.update({i: replace(y, basis=MEASURED if hole == "measured" else EYE, question=q) for i, y in m.holes.items()})
+    if said is not None:
+        assert m.say_floor(FloorSaidIn(x.room, Value(m2, SAID, q), x.source)).accepted
+    got = qty.floor_area(m, x.room)
+    assert (got.number, got.basis) == (pytest.approx(m2, abs=1e-6), basis)
 
 
 @pytest.mark.parametrize("bad", ["more than is free", "a ceiling", "twice"])

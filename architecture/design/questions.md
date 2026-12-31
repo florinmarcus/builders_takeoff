@@ -235,9 +235,11 @@ To "some of it is stair", or open, or a hole, a person may add **how many m2 hav
 flowchart TD
     q["a question on a room,<br/>or on several: m2 for each<br/>(Choice.takes_m2)"] --> a{"m2 given?"}
     a -- no --> doubt["written down,<br/>in doubt, as before"]
-    a -- "yes (Answer.m2)" --> f["no_floor.py: floor =<br/>what is free now - the m2"]
+    a -- "yes (Answer.m2)" --> r{"no_floor.refused:<br/>can it be taken?"}
+    r -- "too much, or one number<br/>for several rooms" --> ask["refused at once, with the reason;<br/>the question stays open"]
+    r -- yes --> f["no_floor.py: floor =<br/>what is free now - the m2"]
     f --> v{"validator: say_floor"}
-    v -- "refused: more than<br/>there is" --> why["written down with the reason;<br/>the line stays in doubt"]
+    v -- "refused: there is less<br/>floor by now" --> why["written down with the reason;<br/>the line stays in doubt"]
     v -- held --> line["the floor line and its total<br/>read it: 'By your answer'"]
     v -- held --> round["the room's skirting, walls and<br/>ceiling, and the ceiling below:<br/>in doubt, not worked out"]
 ```
@@ -249,6 +251,7 @@ flowchart TD
 - **Several rooms at one place**, as one stair drawn over a hall and a landing: the person gives the m2 **room by room**, in the one answer, each held against what is free in that room. A room left out keeps its doubt, and is not asked again. One number for all of them is refused at once, with the rooms named: code never shares m2 out among rooms.
 - **A second number for one room**, from another question, is not worked in, and said (P1286). Two rooms of one answer that a person says are one space have both numbers together.
 - **Nothing comes off twice.** An answer remembers what was off when it was asked. Where another answer makes us take more off there ourselves, as a stair over two rooms that are one now, the m2 are written down and not taken off. It remembers this within a run only: an answers file kept by hand does not say what was off (P1287).
+- **A space that a person parted in two** takes no m2: its parts have one name, so no number could say which it is of (P1289).
 - **What a person is asked** names what is off already, else they give the whole stair and it comes off twice: "How many m2 have no floor beside the 2.70 m2 already taken off?" Of `all_hole`: "We took all 30.00 m2 of this floor off. How many m2 have no floor in truth?"
 - **For the stops**: `Choice.takes_m2`; at a place of one room `Spot.ask_m2`, its words, and `Spot.most_m2`, the most; at a place of several `Spot.rooms_m2`: each room's lasting name (`room`), what it is called, its most and its words. Neither: it takes no m2. `no_floor.refused` says in a plain sentence why an answer cannot be taken, before anything of it is kept. The answer is `4.2`, or `{"R1": 3.0, "R3": 1.2}` by those names. Asking for the number at the third stop is not built yet.
 

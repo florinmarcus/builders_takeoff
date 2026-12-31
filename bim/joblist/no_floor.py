@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from bim.bimmodel import Basis, FloorSaidIn, Room, Value
 from bim.bimmodel import quantities as qty
-from bim.bimmodel.floor_said import ALL_HOLE_M2, ROUND_M2, has_own_floor, most_floor
+from bim.bimmodel.floor_said import ROUND_M2, has_own_floor, holes_off, most_floor
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.doubts import FLOOR, Doubt, told
@@ -73,7 +73,9 @@ def asked_at(both: Sequence[Held], names: Sequence[Mapping[str, Name]], about: S
     None and no room: it takes no number."""
     h, n, on = next((x for x in zip(both, names, about, strict=True) if x[2]), (both[0], names[0], ()))
     here = [h.model.rooms[i] for i in on if i in h.model.rooms and h.is_listed(i)] if any(c.takes_m2 for c in options) else []
-    if not here or not all(r.loops for r in here):
+    same = [n[i] for i in h.model.rooms if i in n]
+    parted = any(same.count(n[r.id]) > 1 for r in here)                  # by an answer: its parts have the one name of the space as read (P1289)
+    if not here or parted or not all(r.loops for r in here):
         return None, "", ()
     asks = tuple(RoomAsk(n[r.id][1], called(h, r), round(most_floor(h.model, r.id), 2), _how_much(h, r)) for r in here)
     return (None, "", asks) if len(asks) > 1 else (asks[0].most_m2, asks[0].ask_m2, ())
@@ -82,7 +84,7 @@ def asked_at(both: Sequence[Held], names: Sequence[Mapping[str, Name]], about: S
 def _how_much(h: Held, r: Room) -> str:
     cut = qty.holes_in_floor(h.model, r.id)
     off = sum(cut.values())
-    return (qs.HOW_MUCH_IN_ALL if _is_all_hole(r, cut) else qs.HOW_MUCH_MORE if off else qs.HOW_MUCH).format(off)
+    return (qs.HOW_MUCH_IN_ALL if _is_all_hole(h, r, cut) else qs.HOW_MUCH_MORE if off else qs.HOW_MUCH).format(off)
 
 
 def read_as(h: Held, names: Mapping[str, Name], about: Collection[Name]) -> tuple[str, ...]:
@@ -139,6 +141,11 @@ def _hold_one(h: Held, x: RoomSaid, asked: Doubt, here: tuple[str, ...], parts: 
     return [*left, told(replace(asked, kind="no_floor", of=x.asks, about=here), f"{x.words}: {sum(given):.2f} m2 have no floor", True, qs.THEN[qs.NO_FLOOR])]
 
 
+def is_told(h: Held, i: str) -> bool:
+    """Whether a person's m2 for this room are held, or were refused with the reason: then nothing asks again whether it is all hole."""
+    return i in h.model.floor_said or any(d.asks == "all_hole" and d.answer and i in d.about for d in h.doubts)
+
+
 def _say(h: Held, x: RoomSaid, i: str, m2: float) -> str:
     """Offers it to the validator. Empty: held; else why not, in a plain sentence."""
     m, free = h.model, most_floor(h.model, i)
@@ -174,11 +181,11 @@ def in_words(h: Held, r: Room, cut: Mapping[str, float]) -> tuple[Mapping[str, f
     if not h.model.floor_said[r.id].floor.number:
         return {}, {}
     off = most_floor(h.model, r.id) - h.model.floor_said[r.id].floor.number
-    return ({} if _is_all_hole(r, cut) else cut), {FLOOR: f", less {off:.2f} m2 with no floor, as you said"}
+    return ({} if _is_all_hole(h, r, cut) else cut), {FLOOR: f", less {off:.2f} m2 with no floor, as you said"}
 
 
-def _is_all_hole(r: Room, cut: Mapping[str, float]) -> bool:
-    return r.outline_area - sum(cut.values()) < ALL_HOLE_M2
+def _is_all_hole(h: Held, r: Room, cut: Collection[str]) -> bool:
+    return bool(cut) and not holes_off(r, list(h.model.rooms.values()), [h.model.holes[i] for i in cut])
 
 
-__all__ = ["M2", "RoomAsk", "asked_at", "by_room", "hold", "in_words", "read_as", "refused", "under", "with_m2"]
+__all__ = ["M2", "RoomAsk", "asked_at", "by_room", "hold", "in_words", "is_told", "read_as", "refused", "under", "with_m2"]

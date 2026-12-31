@@ -54,9 +54,13 @@ def most_floor(model: BimModel, rid: str) -> float:
 
 
 def _most(r: Room, rooms: Sequence[Room], holes: Sequence[Hole]) -> float:
-    """Of a room that is all hole, as we hold it, an answer is about that hole itself: then the holes do not count against it (W1.498)."""
-    free = free_area(r, rooms, holes)
-    return free_area(r, rooms, ()) if has_own_floor(r) and free < ALL_HOLE_M2 else free
+    return free_area(r, rooms, holes_off(r, rooms, holes))
+
+
+def holes_off(r: Room, rooms: Sequence[Room], holes: Sequence[Hole]) -> Sequence[Hole]:
+    """The holes that come off a floor beside what a person says of it: the one place that decides, for the number and for its basis (W1.498).
+    None, where they leave a room no floor: there the answer is about them, and stands for them."""
+    return () if has_own_floor(r) and free_area(r, rooms, holes) < ALL_HOLE_M2 else holes
 
 
 def has_own_floor(r: Room) -> bool:
@@ -127,4 +131,4 @@ def said_floor_area(said: Mapping[str, FloorSaid], rid: str) -> Value | None:
     return x.floor if x and x.floor.number else None
 
 
-__all__ = ["ALL_HOLE_M2", "ROUND_M2", "FloorSaid", "FloorSaidAdds", "FloorSaidIn", "free_area", "has_own_floor", "most_floor", "own_hole", "said_floor_area"]
+__all__ = ["ROUND_M2", "FloorSaid", "FloorSaidAdds", "FloorSaidIn", "free_area", "has_own_floor", "holes_off", "most_floor", "own_hole", "said_floor_area"]

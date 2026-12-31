@@ -332,7 +332,8 @@ def main(path: Path, out: Path, answers: Path | None = None) -> dr.Draft:
 
 
 def _step(x: an.Step) -> dict:
-    return {"question": x.answer.question, "asked": x.asked, "chosen": x.chosen, "answers": dict(x.answer.spots), "seconds": x.answer.seconds, "changes": [
+    return {"question": x.answer.question, "asked": x.asked, "chosen": x.chosen, "answers": dict(x.answer.spots), "m2": dict(x.answer.m2),
+            "seconds": x.answer.seconds, "changes": [
         {"storey": (y or z).storey, "item": (y or z).item, "what": (y or z).what, "before": _waits(y), "after": _waits(z)} for y, z in x.changes]}
 
 
