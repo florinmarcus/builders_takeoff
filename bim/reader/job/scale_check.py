@@ -34,7 +34,10 @@ from bim.reader.scale import (
 )
 from bim.reader.sheet_vectors import SheetVectors
 
-SAME = 0.015                            # two scales this near are one; the usual ones lie 20% apart or more
+SAME = 0.01                             # two scales this near are one: a sheet 1.3% off its printed scale is 2.6% wrong in m2
+APART = 0.045                           # and dimensions that say one this far off speak for another; the usual ones lie 20% apart or more
+NEAR = 0.015                            # lengths this near a usual scale are tried at it too
+SHRUNK = 0.10                           # a sheet printed or saved a little off its scale: up to this much
 AGREE, AGREE_MM = 0.01, 0.15            # a dimension fits a scale by this share of its line, or this much paper
 PAIR, PAIR_M, PAIR_MM = 2, 2.0, 20.0     # so many lengths pick among the printed scales alone, each this long in the building and on paper,
 BESIDE_MM = 15.0                         # and in the drawing's box or this near it
@@ -44,7 +47,10 @@ ROUND_MM = 30.0                         # a drawing's dimensions and title stand
 BAR = 3                                 # numbers on a scale bar, from 0
 BAR_MM = 15.0
 BAR_OFF, BAR_OFF_MM = 0.02, 1.0         # a number stands this near its place on the bar: its middle is not its mark
-BAR_NEAR = 0.035                        # and the bar this near a usual scale
+BAR_NEAR = 0.035                        # and the bar, read by those middles, this near a usual scale
+BAR_BY_MM, BAR_DEEP_MM = 5.0, 10.0      # a bar's drawn marks stand this near its numbers, and are no taller
+BAR_ONE_MM = 0.4                        # the two sides of a thin mark are one mark
+BAR_ON_MM = 0.5                         # a number whose middle is this near its mark stands on it
 PASTED = 0.5                            # pictures over this share of a drawing, holding more of its marks than its lines do: a pasted picture
 LEAF_M = (0.6, 1.0)                     # a door leaf, a person's width
 LEAVES, LEAF_TIMES = 3, 3               # so many leaves at half or twice the scale, and so many times those at it, rule it out
@@ -70,6 +76,8 @@ class Proof:
     two: str = ""                       # two drawings of two scales stand here: the scales, by two long dimensions each
     far: float | None = None            # what a bar away from the drawing says on a sheet of several scales: no proof, only a doubt beside a person's answer
     person: float | None = None         # the scale a person gave: doors are a doubt beside it, never against it
+    exact: bool = True                  # measured on drawn marks; a bar read by the middles of its numbers is not
+    off: tuple[float, str] | None = None                              # the sheet is a little off the scales it prints: this many times, and what says so
 
     def denies(self, scale: float) -> str:
         """Why the drawing cannot be at this scale, or nothing. A person's scale is denied by a size no house has, never by its doors."""
@@ -81,6 +89,13 @@ class Proof:
 
     def far_says(self, scale: float) -> str:
         return f"a scale bar away from the drawing says 1:{self.far:g}" if self.far and not _same(scale, self.far) else ""
+
+    def true(self, scale: float) -> float:
+        """What a scale the sheet prints is on it, by its dimensions."""
+        return round(scale * self.off[0], 1) if self.off else scale
+
+    def off_says(self, scale: float) -> str:
+        return f"{self.off[1]} 1:{self.true(scale):g}, not 1:{scale:g}" if self.off else ""
 
     def _size(self, scale: float) -> str:
         if self.long is not None and not HOUSE_M[0] <= self.long * scale / 1000 <= HOUSE_M[1]:
@@ -134,6 +149,8 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
                             "Which one is this drawing's? Give its id as \"scale_id\" in the settings", "none", tuple(printed), looked)
     if (proof.scale is None or not proof.sure) and not proof.against and _pasted(pdf, page, looked or sheet.box):
         proof = Proof(pasted=True)                            # its few lines are not the drawing: neither its size nor its doors
+    if not (proof.against or proof.scale and proof.own and proof.exact):         # nothing in the drawing measures its scale: what the rest of its sheet says of it
+        proof = replace(proof, off=_off(sheet, may_be | ({float(proof.scale)} if proof.scale else set())))
     return replace(decide(printed, papers, sheet.box[2:], proof, looked, told, pick, sure), looked=looked)
 
 
@@ -154,7 +171,7 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
         return _weigh(printed, papers, page_mm, proof, box, told, pick)
     proof = replace(proof, person=person)
     got = _weigh(printed, papers, page_mm, proof, box, told, pick)
-    doubt = "; but ".join(d for d in ("" if proof.scale and proof.sure and _same(proof.scale, person) else proof.doubts(person), proof.far_says(person)) if d)
+    doubt = "; but ".join(d for d in ("" if proof.scale and proof.sure and _same(proof.scale, person) else proof.doubts(person), proof.far_says(person), _off_beside(proof, person, printed, papers, page_mm)) if d)
     if got.scale is not None:
         by = "" if got.known != "stated" else f"{pick} picked in the settings, " if pick else "given by the settings, " if doubt else ""
         return replace(got, how=by + got.how + (f"; but {doubt}" if doubt else ""), known="given" if by else got.known)
@@ -164,6 +181,12 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     against = [proof.against, f"{proof.by} {'say' if proof.sure else 'says'} 1:{proof.scale:g}" if proof.scale else "", f"the sheet has {_said(voices)}" if voices else "",
                *dict.fromkeys(v.other for v in voices), doubt]
     return DrawingScale(int(person) if person == int(person) else person, "given by a person who is sure, not checked; " + "; ".join(a for a in against if a), "given", tuple(printed))
+
+
+def _off_beside(proof: Proof, person: float, printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[float, float]) -> str:
+    """The doubt of a sheet off its scale beside a person's answer, unless they gave the scale it is truly at."""
+    may_be = {at for p in printed for at in _Voice(p, papers, page_mm).may_be()}
+    return proof.off_says(person) if any(_same(person, at) for at in (*may_be, *filter(None, [proof.scale]))) else ""
 
 
 def _picked(voice: _Voice, proof: Proof) -> float | None:
@@ -186,9 +209,14 @@ def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
         return answer(None, f"The drawing does not agree with itself: {proof.against}. What is its scale? Give it as \"scale\" in the settings", "none")
     if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
         return answer(*_pasted_in(voices, told or proof.person))
-    if proof.scale is not None:
-        return answer(*_proved(voices, bool(own), printed, proof, told))
-    return answer(*_not_proved(voices, printed, papers, proof, told, box is None))
+    said = told or proof.person
+    if proof.off and said and not proof.denies(said) and (at := next((s for v in voices for s in sorted(v.may_be()) if _same(proof.true(s), said)), None)):
+        return answer(said, f"given by the settings; the sheet has {_said(voices)}, and {proof.off_says(at)}", "given")
+    got = answer(*(_proved(voices, bool(own), printed, proof, told) if proof.scale is not None else _not_proved(voices, printed, papers, proof, told, box is None)))
+    if proof.off and got.scale is not None and not said:
+        has = f"The sheet has {_said(voices)}" if voices else f"{proof.by} says 1:{got.scale:g}"
+        return answer(None, f"{has}, but {proof.off_says(got.scale)}. Which one is it? Give it as \"scale\" in the settings", "none")
+    return got
 
 
 class _Voice:
@@ -233,7 +261,8 @@ def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     if told:
         return told, f"given by the settings, {checked}" + (f"; the sheet has {said}" if voices else "") + lone, known
     if voices:
-        return None, f"{'The drawing' if own else 'The sheet'} has {said}, but {proof.by} {say} 1:{s:g}. Which one is it? Give it as \"scale\" in the settings", "none"
+        stay = ", and to stay with the printed one against them, add \"scale_sure\": true to the settings" if proof.sure else ""
+        return None, f"{'The drawing' if own else 'The sheet'} has {said}, but {proof.by} {say} 1:{s:g}. Which one is it? Give it as \"scale\" in the settings{stay}", "none"
     if standard(s, SAME):
         return s, f"no scale printed, 1:{s:g} by {proof.by}{lone}", known
     return None, f"No scale is printed, and {proof.by} {say} 1:{s:g}, which is no usual scale. Is it? Then give \"scale\": {s:g} in the settings", "none"
@@ -317,8 +346,8 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
     if dims is None and box and not drawn:
         dims = by_dimensions(_round(sheet, box, ROUND_MM), box) or (_by_two(_lengths(_round(sheet, box, BESIDE_MM))[0], may_be, box) if several else None)
     under = _cut_to(sheet, (*box[:3], box[3] + ROUND_MM)) if box else None
-    bar = _one(scale_bars(under)) if under else None
-    away = None if bar or dims else _one(scale_bars(sheet))
+    bar, marked = _one(_bars(under)) if under else (None, True)
+    away, away_marked = (None, True) if bar or dims else _one(_bars(sheet))
     away, far = (None, away) if several else (away, None)
     ends = [p for s in near.segments for p in (s.a, s.b)]
     wide, high = [max(p[i] for p in ends) - min(p[i] for p in ends) for i in (0, 1)] if box and ends else (None, None)
@@ -328,11 +357,13 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
         return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", either=(dims[0], bar), **weak)
     if dims:
         return Proof(dims[0], dims[1] + (" and the scale bar" if bar else ""), **weak)
-    return Proof(bar or away, "the scale bar" if bar or away else "", sure=False, own=bar is not None, **weak)
+    return Proof(bar or away, "the scale bar" if bar or away else "", sure=False, own=bar is not None, exact=marked if bar else away_marked, **weak)
 
 
-def _one(bars: Sequence[float]) -> float | None:
-    return bars[0] if bars and all(_same(b, bars[0]) for b in bars) else None
+def _one(bars: Sequence[tuple[float, bool]]) -> tuple[float | None, bool]:
+    """The scale all the bars say, and whether it was measured on drawn marks. One read by its numbers has to agree too, as near as those can say."""
+    first = next((b for b in bars if b[1]), bars[0] if bars else (None, True))
+    return first if all(_same(b, first[0]) or not marked and first[1] and abs(b / first[0] - 1) <= BAR_NEAR for b, marked in bars) else (None, True)
 
 
 def _pasted(pdf: Path | str, page: int, box: Box) -> bool:
@@ -359,19 +390,51 @@ def by_dimensions(sheet: LevelSheet, box: Box | None = None) -> tuple[float, str
 
 def _most(found: Sequence[tuple[int, DimensionMark]]) -> tuple[float, str] | None:
     marks = [m for _, m in found]
-    read, rough = [(m.metres * 1000, m.hi - m.lo) for m in marks], [rounding(m.text.text) * 1000 for m in marks]
+    got = _agreed([(m.metres * 1000, m.hi - m.lo) for m in marks], [rounding(m.text.text) * 1000 for m in marks])
+    return got and (standard(got[0], SAME) or round(got[0], 1), f"{got[1]} printed dimensions")
+
+
+def _agreed(read: Sequence[tuple[float, float]], rough: Sequence[float]) -> tuple[float, int] | None:
+    """The scale most lengths (printed, on paper) agree on, and how many. A usual one where they are as many for it, or lie on it all together;
+    else the one measured, not rounded: a sheet may be a little off its scale."""
     votes = {r: [(v, n) for (v, n), off in zip(read, rough, strict=True) if abs(v / r - n) <= max(AGREE * n, AGREE_MM, off / r)]
-             for r in {standard(v / n, SAME) or v / n for v, n in read}}
+             for v, n in read for r in {standard(v / n, NEAR) or v / n, v / n}}
     if not votes:
         return None
-    best = max(votes, key=lambda r: (len(votes[r]), standard(r, SAME) is not None, -r))
+    best = max(votes, key=lambda r: (len(votes[r]), r in SCALES, -r))
+    fit = votes[best]
     short, less = _with_heads(read)
-    if len(less) > len(votes[best]):
-        return float(short), f"{len(less)} printed dimensions"
-    rest = max((len(f) for r, f in votes.items() if abs(r / best - 1) > 3 * SAME), default=0)
-    if len(votes[best]) < MARKS or len({v for v, _ in votes[best]}) < 2 or len(votes[best]) < AHEAD * rest:
+    if len(less) > len(fit) or len(less) == len(fit) and best not in SCALES and standard(best, NEAR) and _heads_fit_better(short, less, fit):
+        return float(short), len(less)
+    rest = max((len(f) for r, f in votes.items() if abs(r / best - 1) > APART), default=0)
+    if len(fit) < MARKS or len({v for v, _ in fit}) < 2 or len(fit) < AHEAD * rest:
         return None
-    return standard(best, SAME) or round(median(v / n for v, n in votes[best]), 1), f"{len(votes[best])} printed dimensions"
+    if best in SCALES:
+        return best, len(fit)
+    true = sum(v for v, _ in fit) / sum(n for _, n in fit)      # the long ones weigh most: they are measured best
+    return true, len(fit)
+
+
+def _heads_fit_better(short: int, less: Sequence[tuple[float, float]], fit: Sequence[tuple[float, float]]) -> bool:
+    """Whether lines short by one same piece explain the lengths better than a sheet off its scale does."""
+    pieces, true = [v / short - n for v, n in less], sum(v for v, _ in fit) / sum(n for _, n in fit)
+    return (max(pieces) - min(pieces)) / 2 <= max(abs(v / true - n) for v, n in fit)
+
+
+def _off(sheet: LevelSheet, may_be: Collection[float]) -> tuple[float, str] | None:
+    """How far the sheet is off the scales it prints, and what says so: 0.987 for a 1:100 that is 1:98.7. A page printed or saved a little too big or
+    too small is so all over: its dimensions speak together, a plan at 1:50 with one at 1:100; where they say nothing, a bar measured on its marks."""
+    def nearest(ratio: float) -> float | None:
+        s = min(may_be, key=lambda s: abs(ratio / s - 1), default=None)
+        return s if s and abs(ratio / s - 1) <= SHRUNK else None
+    for found in _lengths(sheet):
+        near = [(m, s) for _, m in found if (s := nearest(m.metres * 1000 / (m.hi - m.lo)))]
+        if got := _agreed([(m.metres * 1000 / s, m.hi - m.lo) for m, s in near], [rounding(m.text.text) * 1000 / s for m, s in near]):
+            return None if _same(got[0], 1) else (got[0], f"{got[1]} printed dimensions on the sheet say it is")
+    bar, marked = _one(_bars(sheet))
+    if bar and marked and (s := nearest(bar)) and not _same(bar, s):
+        return bar / s, "a scale bar on the sheet says it is"
+    return None
 
 
 def _by_two(found: Sequence[tuple[int, DimensionMark]], may_be: Collection[float], box: Box | None = None) -> tuple[float, str] | None:
@@ -446,30 +509,91 @@ def _with_heads(read: Sequence[tuple[float, float]]) -> tuple[int, list[tuple[fl
 
 
 def scale_bars(sheet: LevelSheet) -> list[float]:
-    """The scale of each bar: numbers in a row from 0, each as far along as it says."""
-    rows: dict[int, list[tuple[float, float]]] = {}
+    """The scale of each bar: numbers in a row from 0, each at its drawn mark, or as far along as it says."""
+    return [ratio for ratio, _ in _bars(sheet)]
+
+
+def _bars(sheet: LevelSheet) -> list[tuple[float, bool]]:
+    """Each bar's scale, and whether it was measured on its drawn marks."""
+    rows: dict[int, list[tuple[TextItem, float]]] = {}
     for t in sheet.texts:
         digits = t.text.lower().removesuffix("metres").removesuffix("mm").removesuffix("m").strip()
         if not t.turned and digits.replace(".", "", 1).isdecimal():
-            rows.setdefault(round(t.centre[1]), []).append((t.centre[0], float(digits)))
-    out = []
+            rows.setdefault(round(t.centre[1]), []).append((t, float(digits)))
+    out: dict[int, tuple[float, bool]] = {}                   # by its 0: a bar's numbers may be read in two rows
     for y, row in sorted(rows.items()):
-        row = sorted(row + rows.get(y + 1, []))
-        for i, (x0, zero) in enumerate(row):
-            if zero == 0 and (ratio := _bar([(x - x0, v) for x, v in row[i + 1:]])):
-                out.append(ratio)
-    return out
+        row = sorted(row + rows.get(y + 1, []), key=lambda r: (r[0].centre[0], r[1]))
+        for i, (first, zero) in enumerate(row):
+            if zero == 0 and (got := _bar(sheet, row[i:])) and (got[1] or first.id not in out):
+                out[first.id] = got
+    return list(out.values())
 
 
-def _bar(on: list[tuple[float, float]]) -> float | None:
-    """The longest run of numbers that stand as far along as they say, and its scale."""
-    for k in range(len(on), BAR - 2, -1):
-        far, last = on[k - 1]
-        if last == 0 or far < BAR_MM or any(abs(x - v * far / last) > max(BAR_OFF * far, BAR_OFF_MM) for x, v in on[:k]) or any(b[1] <= a[1] for a, b in pairwise(on[:k])):
+def _bar(sheet: LevelSheet, row: Sequence[tuple[TextItem, float]]) -> tuple[float, bool] | None:
+    """A bar whose 0 is the first of the row: its scale on its drawn marks; where they are not found, by the middles of its numbers."""
+    runs = [on for k in range(len(row), BAR - 1, -1) if (on := row[:k])[-1][0].centre[0] - on[0][0].centre[0] >= BAR_MM and all(b[1] > a[1] for a, b in pairwise(on))]
+    for on in runs:
+        if (long := _marked(sheet, on)) and (ratio := _ratio(on[-1][1], long)) >= 9:
+            return float(standard(ratio, SAME) or round(ratio, 1)), True
+    for on in runs:                                           # the longest run of numbers that stand as far along as they say
+        at = [t.centre[0] - on[0][0].centre[0] for t, _ in on]
+        if any(abs(x - v * at[-1] / on[-1][1]) > max(BAR_OFF * at[-1], BAR_OFF_MM) for x, (_, v) in zip(at, on, strict=True)):
             continue
-        ratio = last * (1 if last >= 500 else 1000) / far
-        return float(standard(ratio, BAR_NEAR) or round(ratio, 1)) if ratio >= 9 else None
+        ratio = _ratio(on[-1][1], at[-1])
+        return (float(standard(ratio, BAR_NEAR) or round(ratio, 1)), False) if ratio >= 9 else None
     return None
+
+
+def _ratio(last: float, long: float) -> float:
+    """The scale of a bar that says `last`, metres or mm, and is `long` mm on paper."""
+    return last * (1 if last >= 500 else 1000) / long
+
+
+def _marked(sheet: LevelSheet, on: Sequence[tuple[TextItem, float]]) -> float | None:
+    """How long the bar is from its 0 to its last number, paper mm, between drawn marks: one for each number, as far along as it says, and no
+    further from it than a number written beside its mark. None: no such marks, or more than one way to take them."""
+    (first, _), (end, last) = on[0], on[-1]
+    slack = [(t.box[2] - t.box[0]) / 2 + t.height for t, _ in on]
+    top, foot = min(t.box[1] for t, _ in on) - BAR_BY_MM, max(t.box[3] for t, _ in on) + BAR_BY_MM
+    ways = []
+    for marks in _marks_by_level(sheet, (first.centre[0] - slack[0], top, end.centre[0] + slack[-1], foot)):
+        for a in (m for m in marks if abs(m - first.centre[0]) <= slack[0]):
+            for b in (m for m in marks if abs(m - end.centre[0]) <= slack[-1] and m - a >= BAR_MM):
+                at = [a + (b - a) * v / last for _, v in on]
+                if all(abs(x - t.centre[0]) <= far and any(abs(m - x) <= AGREE_MM for m in marks) for x, (t, _), far in zip(at, on, slack, strict=True)):
+                    ways.append((b - a, max(abs(x - t.centre[0]) for x, (t, _) in zip(at, on, strict=True)) <= BAR_ON_MM, (a, b) == (marks[0], marks[-1])))
+    for some in ([w for w in ways if w[1]], [w for w in ways if w[2]], ways):        # each number on its mark; the bar from end to end; else the only way
+        if some:
+            lengths = sorted(w[0] for w in some)
+            return median(lengths) if lengths[-1] - lengths[0] <= AGREE_MM * 2 else None
+    return None
+
+
+def _marks_by_level(sheet: LevelSheet, within: Box) -> list[list[float]]:
+    """The places of the drawn marks near a bar's numbers, for each level a bar may lie at: short upright lines, the sides of its blocks, and the
+    ends of the lines it is drawn in."""
+    x0, y0, x1, y1 = within
+    upright, level = [], []
+    for s in sheet.segments:
+        (ax, ay), (bx, by) = s.a, s.b
+        if max(ay, by) < y0 or min(ay, by) > y1 or max(ax, bx) < x0 or min(ax, bx) > x1:
+            continue
+        if abs(ax - bx) <= AGREE_MM < abs(ay - by) <= BAR_DEEP_MM:
+            upright.append(((ax + bx) / 2, min(ay, by), max(ay, by)))
+        elif abs(ay - by) <= AGREE_MM < abs(ax - bx):
+            level.append(((ay + by) / 2, ax, bx))
+    out = {}
+    for y in sorted({round(y, 1) for y, *_ in level} | {round((lo + hi) / 2, 1) for _, lo, hi in upright}):
+        at = sorted([x for x, lo, hi in upright if lo - AGREE_MM <= y <= hi + AGREE_MM] + [x for h, *ends in level if abs(h - y) <= AGREE_MM for x in ends])
+        marks: list[list[float]] = []
+        for x in at:
+            if x0 <= x <= x1:
+                if marks and x - marks[-1][0] <= BAR_ONE_MM:
+                    marks[-1].append(x)
+                else:
+                    marks.append([x])
+        out[tuple((m[0] + m[-1]) / 2 for m in marks)] = None
+    return [list(m) for m in out if len(m) >= BAR]
 
 
 def _cut_to(sheet: LevelSheet, box: Box) -> LevelSheet:
