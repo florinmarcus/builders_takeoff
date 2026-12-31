@@ -114,6 +114,9 @@ def test_with_no_height_the_draft_is_as_it_was(tmp_path, height):
     ({"ceiling_m": 0.24}, "0.24 m is no ceiling height"), ({"ceiling_m": 2400}, "2400 m is no ceiling height"),
     ({"ceiling_m": "high"}, "a number of metres, or 'unknown'"), ({"ceiling_m": True}, "a number of metres, or 'unknown'"),
     ({"ceiling_m": 2.4, "rooms": {"Garage": 9}}, "Garage: 9 m is no ceiling height"), ({"ceiling_m": 2.4, "rooms": {"Attic": 2.2}}, "'Attic' is no room of this floor. They are Kitchen"),
+    ({"ceiling_m": 2.4, "rooms": ["Garage"]}, "rooms names each room that differs, with its height"), ({"ceiling_m": 2.4, "rooms": 3}, "rooms names each room"),
+    ({"ceiling_m": [2.4]}, "a number of metres, or 'unknown'"),
+    ({"ceiling_m": 2.4, "walls_stop": ["yes"]}, "walls_stop is 'yes', 'no' or 'unknown'"), ({"ceiling_m": 2.4, "walls_stop": {}}, "walls_stop is"),
     ({"ceiling_m": 2.4, "walls_stop": "maybe"}, "walls_stop is 'yes', 'no' or 'unknown'"), ({"ceiling_m": 2.4, "who": "me"}, "may not hold 'who'"), (2.4, "is no answer")])
 def test_what_cannot_be_is_refused_in_a_plain_sentence(tmp_path, height, says):
     j = job(tmp_path).height(Ground=height)

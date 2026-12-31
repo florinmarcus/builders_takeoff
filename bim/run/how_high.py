@@ -34,15 +34,18 @@ def taken(got: Mapping, floor: str, question: Mapping) -> HeightSaid | None:
         raise Refused(f"{at}: {x!r} is no answer")
     if lost := sorted(set(x) - {"ceiling_m", "walls_stop", "rooms"}):
         raise Refused(f"{at}: it may not hold {', '.join(map(repr, lost))}")
-    if (stops := x.get("walls_stop", UNKNOWN)) not in STOPS:
+    stops, own = x.get("walls_stop", UNKNOWN), x.get("rooms") or {}
+    if not isinstance(stops, str) or stops not in STOPS:
         raise Refused(f"{at}: walls_stop is 'yes', 'no' or 'unknown'")
-    if other := [name for name in x.get("rooms") or {} if name not in rooms]:
+    if not isinstance(own, Mapping):
+        raise Refused(f"{at}: rooms names each room that differs, with its height")
+    if other := [name for name in own if name not in rooms]:
         raise Refused(f"{at}: {other[0]!r} is no room of this floor. They are {', '.join(rooms)}")
     number = _metres(x.get("ceiling_m", UNKNOWN), at)
-    own = tuple((tuple(rooms[name]), _metres(n, f"{at}, {name}")) for name, n in (x.get("rooms") or {}).items())
-    if number is None and not any(n for _, n in own):
+    each = tuple((tuple(rooms[name]), _metres(n, f"{at}, {name}")) for name, n in own.items())
+    if number is None and not any(n for _, n in each):
         return None
-    return HeightSaid(number, STOPS[stops], gates.when(got, f"gate 2, {floor}", "with the height"), own)
+    return HeightSaid(number, STOPS[stops], gates.when(got, f"gate 2, {floor}", "with the height"), each)
 
 
 def _metres(n: object, at: str) -> float | None:
