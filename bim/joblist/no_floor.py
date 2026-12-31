@@ -42,7 +42,7 @@ class RoomAsk:
 
 def with_m2(c: qs.Choice, m2: M2 | None) -> qs.Choice:
     """The choice with the m2 a person added to it."""
-    return c if m2 is None or m2 == {} else replace(c, does=qs.NO_FLOOR, takes_m2=False)
+    return c if m2 is None or m2 == {} or not c.takes_m2 else replace(c, does=qs.NO_FLOOR, takes_m2=False)
 
 
 def refused(at: Spot, key: str, m2: M2) -> str:
@@ -169,8 +169,7 @@ def under(h: Held, done: Sequence[Reading]) -> None:
         shift = pl.shift_down(h.model, r.storey, low.storey)
         for i in (i for i, (asks, m2) in h.less.items() if h.model.rooms[i].storey == r.storey and (m2 or asks == "all_hole")):
             below = [k for k in pl.under(h.model, shift, low.storey, h.model.rooms[i]) if h.is_listed(k)]
-            if left := [k for k in below if not any(k in d.about for d in asked)]:
-                h.note(low.storey, "under_it", about=left)
+            h.note_below(low.storey, "under_it", [k for k in below if not any(k in d.about for d in asked)], shift is not None)
 
 
 def in_words(h: Held, r: Room, cut: Mapping[str, float]) -> tuple[Mapping[str, float], dict[str, str]]:

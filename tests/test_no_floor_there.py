@@ -17,6 +17,7 @@ from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs, nrm
 from bim.joblist import no_floor as nf
+from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.stairs import Seen
 from bim.run import listing
@@ -359,11 +360,21 @@ def test_it_holds_when_the_room_becomes_one_with_the_next():
     assert line(now, what=li.TOTAL).quantity == pytest.approx(30.0 - 4.2 + 17.4)
 
 
-def test_with_no_m2_nothing_knows_of_it():
-    for kind in CASES:
-        up, more = CASES[kind][0]()
-        r = house(up, **more)
-        assert cells(an.work((r, r))) == cells(an.work((r, r), m2={}))
+@pytest.mark.parametrize("kind", ["stair_beside", "stair_more", "all_hole"])
+def test_where_the_floors_do_not_line_up_every_ceiling_below_may_be_open(kind, monkeypatch):
+    """As for a stair or a void (`Held.note_below`): not the ceilings under that room alone, as nobody knows which they are."""
+    monkeypatch.setattr(pl, "shift_down", lambda *_: None)
+    before, now = run(kind)[0], run(kind, 4.2)[0]
+    asked_there = [d for d in now.both[0].doubts if d.storey == G and d.kind == "open_above" and not d.about]
+    marks = [d.about for d in now.both[0].doubts if (d.kind, d.storey) == ("under_it", G)]
+    assert marks == ([] if asked_there else [()])
+    a, b = (line(w, li.CEILING, li.TOTAL, G) for w in (before, now))
+    assert b.quantity == pytest.approx(a.quantity) and b.basis is Basis.ASSUMED
+
+
+def test_m2_beside_a_choice_that_takes_none_change_nothing():
+    """As the page of questions tries every choice at a place, with the m2 of the answers before."""
+    assert cells(run("stair_in", 4.2, "none")[0]) == cells(run("stair_in", key="none")[0])
 
 
 def test_an_answer_carries_its_m2_by_place_through_the_play_and_the_answers_file(tmp_path):

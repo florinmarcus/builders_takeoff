@@ -150,6 +150,11 @@ class Held:
         self.doubts.append(d)
         return self.question(d.text, st, *d.about)
 
+    def note_below(self, low: str, kind: str, below: Sequence[str], known: bool) -> None:
+        """What a floor above may take off these ceilings. Not `known` where it lies, as where the two floors do not line up: off any ceiling there."""
+        if below or not known:
+            self.note(low, kind, about=below)
+
     def lost(self, st: str, kind: str, *words: object, about: Iterable[str] = (), at: tuple[float, float] | None = None, who: str = "") -> str:
         """Something found and not held: the doubt's words. Two lost in the same words, but for a room's size, are two."""
         first = said = text(kind, *words)
@@ -244,8 +249,7 @@ def _open_above(h: Held, done: Sequence[Reading]) -> None:
         shift = pl.shift_down(h.model, r.storey, low.storey)
         for _, room, at in dict.fromkeys(x for x in h.open_up if x[0] == r.storey):
             below = [i for i in pl.under(h.model, shift, low.storey, h.model.rooms.get(room), at) if h.is_listed(i) or fs.has_ceiling(h, i)]
-            if below or shift is None or (room, at) == (None, None):
-                h.note(low.storey, "open_above", about=below)
+            h.note_below(low.storey, "open_above", below, shift is not None and (room, at) != (None, None))
 
 
 def _storey(h: Held, r: Reading, low: Reading | None, stacked: bool, top: bool, tallest: float) -> Reading:
