@@ -1,0 +1,85 @@
+{
+  "tree": "af88a17322bc19c141875d334aab110e42c1ad9b",
+  "head": "d5deba84ec36747bef77bf8d2b4b561950a1fb19",
+  "base": "d561ffa3d2baa278ad5d16a1278f4f06e487d61f",
+  "branch": "claude/bim-w1.482-flag",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T14:13:23Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.482.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/floor/ask.py",
+      "kind": "remark",
+      "problem": "Adding `--no-session-persistence` to `once` changes how the call behaves. Brief W1.482 says the asking is moved as it is, lists \"any mend\" as out of scope, and says a fault found is told to the manager. The brief does not record this mend.",
+      "fix": "Keep the flag, since it stops the call's session record from holding what it read. Add a line to requirements/briefs/W1.482.md saying the manager allowed this one mend, or say so in the PR."
+    },
+    {
+      "file": "architecture/design/model-calls.md",
+      "kind": "remark",
+      "problem": "The new line says \"A call leaves no record on the machine\". That is too wide. `once` in `bim/reader/floor/ask.py` writes NAME_raw.json (all the call printed) and, when the answer can be read, NAME.json into the run folder, as the diagram just above shows. A session that trusts the line could think no firm text stays on disk after a call.",
+      "fix": "Say what the flag does: \"A call keeps no session transcript (`--no-session-persistence`): without the flag `claude -p` keeps all it read, a firm's papers too, under `~/.claude/projects/`. The answer files stay in the run folder.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/ask.py",
+        "tests/test_floor_ask.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/reader/floor/ask.py",
+          "kind": "remark",
+          "problem": "Adding `--no-session-persistence` to `once` changes how the call behaves. Brief W1.482 says the asking is moved as it is, lists \"any mend\" as out of scope, and says a fault found is told to the manager. The brief does not record this mend.",
+          "fix": "Keep the flag, since it stops the call's session record from holding what it read. Add a line to requirements/briefs/W1.482.md saying the manager allowed this one mend, or say so in the PR."
+        }
+      ],
+      "seconds": 11.3,
+      "tokens": {
+        "input": 50943,
+        "output": 1459
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/model-calls.md",
+          "kind": "remark",
+          "problem": "The new line says \"A call leaves no record on the machine\". That is too wide. `once` in `bim/reader/floor/ask.py` writes NAME_raw.json (all the call printed) and, when the answer can be read, NAME.json into the run folder, as the diagram just above shows. A session that trusts the line could think no firm text stays on disk after a call.",
+          "fix": "Say what the flag does: \"A call keeps no session transcript (`--no-session-persistence`): without the flag `claude -p` keeps all it read, a firm's papers too, under `~/.claude/projects/`. The answer files stay in the run folder.\""
+        }
+      ],
+      "seconds": 9.5,
+      "tokens": {
+        "input": 49931,
+        "output": 1238
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 20.8,
+  "tokens": {
+    "input": 100874,
+    "output": 2697
+  }
+}
