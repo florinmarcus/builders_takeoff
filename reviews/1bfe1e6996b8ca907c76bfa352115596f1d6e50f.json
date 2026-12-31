@@ -1,0 +1,67 @@
+{
+  "tree": "1bfe1e6996b8ca907c76bfa352115596f1d6e50f",
+  "head": "74986f577ef4bb18bbe243e3be593467f90ba346",
+  "base": "1f1a504045fe0beceed4d39202bbb611bac4c83d",
+  "branch": "claude/bim-w1.478",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:39:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/questions.py",
+        "tests/same_drafts.py",
+        "tests/test_every_answer.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_what_a_question_is_about.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 68.6,
+      "tokens": {
+        "input": 546799,
+        "output": 9108
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.9,
+      "tokens": {
+        "input": 195169,
+        "output": 3736
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 96.6,
+  "tokens": {
+    "input": 741968,
+    "output": 12844
+  }
+}
