@@ -57,6 +57,8 @@ flowchart LR
     c -- "not said" --> cq["no ceiling line, and the<br/>ceiling total in doubt"]
 ```
 
+- **Asked as to a person** (W1.472): "The grey space A (Stairs) is 30.00 m2. How much of it is floor: none, all, or how many m2? And has that floor a ceiling?" How to write the answer down stands apart in the question file (`how_to_answer`), for whoever shows the question; it is not read out.
+- **The letter** is large and stands where the space is widest, so it is not read as the drawn void or stair alone. It is seen through: the name printed under it can still be read. "grey with a letter: not counted" stands once, in the corner.
 - **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space. Any other words there are refused.
 - **The most** is the space less what another room or hole held there covers. More is refused in a plain sentence; so is 0 (that is "none"), and a ceiling with no floor.
 - **A help, no more**: where [the stairs step](#the-stairs-step-w1463) measured a stair drawn in the space, its m2 stand beside it (`stair_m2`). No split is worked out from it, and nothing is filled in.
@@ -172,9 +174,25 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 ## Which doubts
 
-`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. The whole-job ones (all new? which finishes? which wall type?) come first; then, inside one size, the share of the measured work it can change. A stair taken off a floor (`stair_off`, `stair_more`) is medium, as one that was not. A space counted though our reading took it for a stair, a void or a lift (`walked`, [the rule](quantities.md#walked-into), W1.462) is medium too.
+`bim/run/money.py`, by the table of [biggest money first](questions.md#biggest-money-first): each kind of doubt is big, medium or small. Inside one size, a question with an answer the code can use comes before one whose answers are only written down; then goes the share of the measured work it can change. A stair taken off a floor (`stair_off`, `stair_more`) is medium, as one that was not. A space counted though our reading took it for a stair, a void or a lift (`walked`, [the rule](quantities.md#walked-into), W1.462) is medium too.
 
-- **Only what bears on this draft**: a doubt that can change no line of a kind we measure and that is the person's work is not asked. What is asked of the whole job (all new? which finishes? which wall type?) is, though no number moves yet.
+```mermaid
+flowchart TD
+    d["an open doubt"] --> w{"is it all<br/>new work?"}
+    w -- "yes, that one" --> one["always asked,<br/>and first"]
+    w -- "another" --> m{"does it make a number of<br/>this draft a guess?"}
+    m -- "no, and big<br/>or medium" --> c["'To confirm', on the<br/>first sheet, once;<br/>none of the ten"]
+    m -- "yes" --> s{"does another question<br/>ask the same fact?"}
+    s -- "yes" --> f["not asked: it takes<br/>the other one's answer"]
+    s -- "no" --> t{"small?"}
+    t -- "yes" --> mark["a mark on its line"]
+    t -- "no" --> ten["one of the ten,<br/>biggest money first"]
+```
+
+- **Only what can change a number of this draft** (W1.471, [ADR 0219](../../decisions/0219-ten-questions-that-each-change-something-each-once.md)): at one of its places at least, it stands on a line or a total whose number it makes a guess (`Spot.moves`), of a kind we measure and that is the person's work. The code finds this from the list, never from a list of question names. It counts also where our code cannot work the true answer in yet: the line then stays in doubt.
+- **One exception: "Is all of this new work?" is always asked, and first** (`money.ALWAYS`), though no line of ours moves by it yet. Nothing in the run reads "existing" off a sheet, so a wall that stays would be counted as new and nobody told: the biggest money, and silent. No word is searched for. Till a person says "all new", the first sheet says that some of it may be existing or to be demolished, and that the numbers take all as new. The answer is of the job: a floor read again does not ask it again.
+- **A big or medium one that moves none is "To confirm"** (`money.to_confirm`): what we take for granted, in plain words, each once a job, on the draft's first sheet, such as "no floor, wall or ceiling finish is named". Its question stays on the sheet "Questions".
+- **One fact is asked once** ([how it is known](questions.md#one-fact)). A question that sets the same two sizes of the same room side by side in other words takes the answer of the one asked, so no line says yes and no, and the draft's first sheet says which answer went where. The flat ceiling is one question for all floors, floor by floor on one picture. It says that it takes one answer for all, or one for each room, so a loft that slopes is told apart from flat floors below; a room's answer moves nothing on another floor. A stair is asked on each floor.
 - **Places with the same words on one storey are one doubt**, with one picture, where no answer to it can take anything off. Else each place is one ([one thing](questions.md#one-thing)).
 - **A medium doubt about cupboards alone is small**: rooms under 2 m2 (a guess, [rules register](rules-register.md#the-single-run)).
 

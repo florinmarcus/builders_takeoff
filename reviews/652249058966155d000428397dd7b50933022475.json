@@ -1,0 +1,92 @@
+{
+  "tree": "652249058966155d000428397dd7b50933022475",
+  "head": "880246b700c4eaa0c79b4189544da59602d5a64e",
+  "base": "155435835649e1d6ca55b3b104d5ab0510917eee",
+  "branch": "claude/bim-w1.471",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T01:06:55Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.471.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/money.py",
+      "kind": "remark",
+      "problem": "`_followers` removes a place only when other places cover all of its size facts. Take a many-room reading question naming rooms a and b, with a one-room floor-check question for room a only (b has none). Both are asked, so room a takes two of the ten. Answering \"yes\" to one and \"no\" to the other leaves a yes and a no from the same size fact on room a's line. The brief (items 2 and 3) and run.md (\"so no line says yes and no\") say this cannot happen. The tests cover only the case where every room of the wide question has its own question, or none does.",
+      "fix": "In a partial overlap, make the wide place ask only about the rooms that no one-room question covers, or let it take the covered room's answer for that room's lines. Add a drawn case with a two-room question and only one matching one-room question."
+    },
+    {
+      "file": "architecture/design/run.md",
+      "kind": "remark",
+      "problem": "The \"Which doubts\" diagram and the bullet \"What moves none is To confirm\" say that every open doubt which makes no number a guess is listed under \"To confirm\". `money.to_confirm` leaves out small kinds (`SIZE[q.id] != SMALL`). A small doubt that moves no number, such as `no_name` or `screen`, is therefore not listed there, so the diagram does not match the code.",
+      "fix": "In the diagram, test \"small?\" before the \"To confirm\" branch, or label that branch \"no, and big or medium\". In the bullet, say \"a big or medium question that moves none\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/doubts.py",
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/money.py",
+          "kind": "remark",
+          "problem": "`_followers` removes a place only when other places cover all of its size facts. Take a many-room reading question naming rooms a and b, with a one-room floor-check question for room a only (b has none). Both are asked, so room a takes two of the ten. Answering \"yes\" to one and \"no\" to the other leaves a yes and a no from the same size fact on room a's line. The brief (items 2 and 3) and run.md (\"so no line says yes and no\") say this cannot happen. The tests cover only the case where every room of the wide question has its own question, or none does.",
+          "fix": "In a partial overlap, make the wide place ask only about the rooms that no one-room question covers, or let it take the covered room's answer for that room's lines. Add a drawn case with a two-room question and only one matching one-room question."
+        }
+      ],
+      "seconds": 78.9,
+      "tokens": {
+        "input": 374137,
+        "output": 11250
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0219-ten-questions-that-each-change-something-each-once.md",
+        "proto/w1451/pictures.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/run.md",
+          "kind": "remark",
+          "problem": "The \"Which doubts\" diagram and the bullet \"What moves none is To confirm\" say that every open doubt which makes no number a guess is listed under \"To confirm\". `money.to_confirm` leaves out small kinds (`SIZE[q.id] != SMALL`). A small doubt that moves no number, such as `no_name` or `screen`, is therefore not listed there, so the diagram does not match the code.",
+          "fix": "In the diagram, test \"small?\" before the \"To confirm\" branch, or label that branch \"no, and big or medium\". In the bullet, say \"a big or medium question that moves none\"."
+        }
+      ],
+      "seconds": 51.7,
+      "tokens": {
+        "input": 319313,
+        "output": 7574
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 130.6,
+  "tokens": {
+    "input": 693450,
+    "output": 18824
+  }
+}
