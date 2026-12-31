@@ -180,7 +180,7 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
             whole = extent(pdf, page, box)
             wide = prove(whole, box)
             if wide.many and _same(wide.scale, proof.scale):
-                proof, looked = replace(proof, many=wide.many), whole
+                proof, looked = replace(proof, many=wide.many, lengths=wide.lengths), whole
         on_marks = [bar for bar, marked in _bars(sheet) if marked] if proof.many else []
         if not any(_same(bar, proof.scale) for bar in on_marks) or not all(_bar_allows(bar, proof.scale, may_be) for bar in on_marks):
             proof = replace(proof, many=0)                    # lengths alone may be those of a detail in the box: a bar measured on its marks has to say the same
@@ -311,7 +311,8 @@ def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     if voices:
         mine = next((x for v in voices for at in sorted(v.may_be()) if (x := proof.fit_only(at, s))), "") if proof.sure else ""
         also = "; ".join(x for x in (f"though {mine}" if mine else "", proof.doubts(s) if proof.sure else "") if x)
-        one_word = f" ({s:g}, or {next((v.here for v in voices if v.here), voices[0].raw):g})"
+        near = sorted({float(v.here or v.raw) for v in voices}, key=lambda x: abs(s / x - 1))
+        one_word = f" ({s:g}, or {' or '.join(f'{x:g}' for x in near)})"
         stay = ", and to stay with the printed one against them, add \"scale_sure\": true to the settings" if proof.sure else ""
         return None, f"{'The drawing' if own else 'The sheet'} has {said}, but {proof.by} {say} 1:{s:g}{', ' * bool(also)}{also}. Which one is it? Give it as \"scale\" in the settings{one_word}{stay}", "none"
     if standard(s, SAME):

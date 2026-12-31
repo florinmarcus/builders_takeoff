@@ -1235,6 +1235,25 @@ def test_a_detail_with_many_lengths_in_the_box_never_gives_the_floor_its_scale(t
     assert scale_on(sheet, tmp_path, (190, 190, 460, 390), told=scale).scale == scale          # one word ends it
 
 
+def test_an_own_length_just_outside_the_box_that_fits_the_printed_scale_stops_it_too(tmp_path):
+    """The box is drawn on the walls. Round it, joined to them by thin lines, twelve lengths at 1:97 and one that fits 1:100 alone."""
+    def sheet(last):
+        s = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 97), 200, 184, 97, *TWELVE).bar(700, 500, 97)
+        for x in (200, 300):
+            s.line((x, 183), (x, 199))
+        return s.chain(200, 292, [(last, 4100)]).line((200, 289), (200, 291)) or s
+    box = (202, 203, 324, 285)
+    got = scale_on(sheet(4100 / 97), tmp_path, box)
+    assert got.scale == 97 and "so we measure at 1:97" in got.how, got.how
+    got = scale_on(sheet(41.0), tmp_path, box)
+    assert got.scale is None and "1 of this drawing's own fits 1:100 (4100)" in got.how, got.how
+
+
+def test_the_answers_a_question_offers_hold_the_printed_scale_near_the_measured_one(tmp_path):
+    got = scale_on(many(97, said=("1:50", "1:100")), tmp_path)
+    assert got.scale is None and "(97, or 100 or 50)" in got.how, got.how
+
+
 def test_own_lengths_that_fit_the_printed_scale_stop_a_detail_in_the_same_box(tmp_path):
     sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100), 205, 206, 100, (3500, 4100))
     dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
