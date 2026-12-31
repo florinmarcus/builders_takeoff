@@ -1,0 +1,99 @@
+{
+  "tree": "91d9599d22e844fb4c92db5f985ce2803e1c3e96",
+  "head": "dd05cd4bb8e3a940aa7c19634029624c8795cb64",
+  "base": "b429f16a80ac5a1b397519227ab39836a07ea3fe",
+  "branch": "claude/bim-w1.491",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:54:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.491.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/not_counted.py",
+      "kind": "remark",
+      "problem": "`_in_no_room` calls a space filled when the refused rooms in the same empty space add up to at least 90% of its size. There is no upper limit and no check of where they lie. A space's size is only the part no held room covers. So a 20 m2 refused room that lies mostly over a held room, in the same open space as an 8 m2 uncovered patch, drops the patch from the second stop and from the total's 'not in it'. The doubt's own question still asks about it. No test has a refused room much larger than the space.",
+      "fix": "Suppress the space only when the refused sizes are within ROUGH_PCT of it on both sides. Otherwise name it with 'which may hold ...'. Add a test with a refused room much larger than the space, and say the same in quantities.md."
+    },
+    {
+      "file": "requirements/briefs/W1.491.md",
+      "kind": "remark",
+      "problem": "In scope 5 and mark (e) say that where a refused room and a space between walls are the same place, only the refused room is named. quantities.md, rules-register.md and not_counted.py do something else: the rough space is dropped only when the refused rooms' sizes as read reach 90% of its rough size. Otherwise both are named. A session building or checking to the brief would read the second name as a fault.",
+      "fix": "Change item 5 and mark (e) to the 90% rule: the refused rooms are named alone when they fill the space; otherwise both are named, with \"which may hold ...\". If the architect's 12:09 comment set this rule, say so there."
+    },
+    {
+      "file": "architecture/design/quantities.md",
+      "kind": "remark",
+      "problem": "Under \"Spaces left out\", the \"No quantity changes\" bullet says the totals stand in doubt because of the doubts `stair`, `scrap` and `room_lost`. The diagram and the new bullet now also put a space in no room into the totals' \"not in it\", and the doubt behind it, `space`, is missing from that list.",
+      "fix": "Add `space` to the list: \"(the doubts `stair`, `scrap`, `room_lost`, `space`)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/joblist/not_counted.py",
+        "tests/test_space_in_no_room.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/not_counted.py",
+          "kind": "remark",
+          "problem": "`_in_no_room` calls a space filled when the refused rooms in the same empty space add up to at least 90% of its size. There is no upper limit and no check of where they lie. A space's size is only the part no held room covers. So a 20 m2 refused room that lies mostly over a held room, in the same open space as an 8 m2 uncovered patch, drops the patch from the second stop and from the total's 'not in it'. The doubt's own question still asks about it. No test has a refused room much larger than the space.",
+          "fix": "Suppress the space only when the refused sizes are within ROUGH_PCT of it on both sides. Otherwise name it with 'which may hold ...'. Add a test with a refused room much larger than the space, and say the same in quantities.md."
+        }
+      ],
+      "seconds": 83.1,
+      "tokens": {
+        "input": 589160,
+        "output": 11360
+      },
+      "turns": 26
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.491.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.491.md",
+          "kind": "remark",
+          "problem": "In scope 5 and mark (e) say that where a refused room and a space between walls are the same place, only the refused room is named. quantities.md, rules-register.md and not_counted.py do something else: the rough space is dropped only when the refused rooms' sizes as read reach 90% of its rough size. Otherwise both are named. A session building or checking to the brief would read the second name as a fault.",
+          "fix": "Change item 5 and mark (e) to the 90% rule: the refused rooms are named alone when they fill the space; otherwise both are named, with \"which may hold ...\". If the architect's 12:09 comment set this rule, say so there."
+        },
+        {
+          "file": "architecture/design/quantities.md",
+          "kind": "remark",
+          "problem": "Under \"Spaces left out\", the \"No quantity changes\" bullet says the totals stand in doubt because of the doubts `stair`, `scrap` and `room_lost`. The diagram and the new bullet now also put a space in no room into the totals' \"not in it\", and the doubt behind it, `space`, is missing from that list.",
+          "fix": "Add `space` to the list: \"(the doubts `stair`, `scrap`, `room_lost`, `space`)\"."
+        }
+      ],
+      "seconds": 17.0,
+      "tokens": {
+        "input": 59258,
+        "output": 2426
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 100.1,
+  "tokens": {
+    "input": 648418,
+    "output": 13786
+  }
+}
