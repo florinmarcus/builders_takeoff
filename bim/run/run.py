@@ -302,7 +302,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             notes.append(f"An earlier answer at gate 3 to \"{q['text']}\" is not used: what was said the job is takes its place.")
             continue
         if not any(on):
-            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q['text']} {', '.join(q['stands_on'])}".strip())
+            notes.append(f"An answer at gate 3 was not used, as {'its floor was read again or is not measured' if not fits else 'nothing asks it any more'}: {q.get('asks', q['text'])} {', '.join(q['stands_on'])}".strip())
             continue
         m2 |= much
         for of, new in zip(answers, how_many.answers(q["question"], on, much), strict=True):

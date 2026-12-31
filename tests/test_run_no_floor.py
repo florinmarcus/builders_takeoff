@@ -170,7 +170,8 @@ def test_the_m2_go_with_the_answer_when_its_floor_is_read_again(tmp_path):
     j.steps.key = lambda f: "read again"
     j.look()
     got = j.end()
-    assert floor(got, "Landing").line.quantity == 30.0 and any("was not used, as its floor was read again" in x for x in got.notes)
+    said, = (x for x in got.notes if "was not used, as its floor was read again" in x)
+    assert floor(got, "Landing").line.quantity == 30.0 and "Is there a stair in this space?" in said and "m2" not in said
 
 
 @pytest.mark.parametrize(("up", "stairs", "kind", "free", "says"), [

@@ -38,10 +38,11 @@ def words(x: Asked) -> str:
 
 
 def asked(x: Asked) -> dict:
-    """The same for whoever writes the answer: by place the most that can be given, or that by room. Nothing where the question takes none."""
+    """The same for whoever writes the answer: by place the most that can be given, or that by room. Nothing where the question takes none.
+    `asks`: the question alone, as the draft may name it."""
     if not words(x):
         return {}
-    return {"how_to_answer": HOW, "m2": {
+    return {"how_to_answer": HOW, "asks": x.text, "m2": {
         s.place: {"rooms": {r.room: {"called": r.called, "most": r.most_m2} for r in s.rooms_m2}} if s.rooms_m2 else {"most": s.most_m2} for s in _spots(x)}}
 
 
