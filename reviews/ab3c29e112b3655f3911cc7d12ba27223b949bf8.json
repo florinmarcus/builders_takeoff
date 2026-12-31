@@ -1,0 +1,105 @@
+{
+  "tree": "ab3c29e112b3655f3911cc7d12ba27223b949bf8",
+  "head": "ce606d7d83dcd9adba9c078031368a0805de8a5b",
+  "base": "805914c70709d7e97c7a0d01ea8a7f3d6192f330",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T13:53:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.486.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The new S3 rule contradicts docs left unchanged. AGENTS.md 'Branches and S3' still says 'Read only unless Florin says'. golden-set.md:176 says every other S3 write needs Florin's own words. requirements/handover.md:104 says the same for new kinds of S3 writes. A session cannot tell whether the architect's yes is enough for a new folder.",
+      "fix": "In all three places, add: 'for a new folder worth keeping, the architect may say yes; never for deleting, moving or overwriting (ADR 0231)'."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The header line says writes need Florin's own words 'but for a new folder'. Read alone, a new folder needs nobody's yes. The next paragraph and ADR 0231 say the architect must say yes.",
+      "fix": "Write: 'writes need Florin's own words; for a new folder worth keeping, the architect's yes will do (ADR 0231)'."
+    },
+    {
+      "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+      "kind": "remark",
+      "problem": "Rule 4 lets 'the session that runs known houses' read the drawings of B-002, B-004, F-002, F-008 and F-013, but does not say from where. The second firm's packs sit with its priced quotes under `jobs/`, which only the answer-key builder reads (data-map.md). ADR 0051 point 4 asks for a line in that record before a copy goes under `takeoff/`. The rule is also in no design page.",
+      "fix": "In data-map.md and evals.md, say these drawings are read only from `takeoff/drawings/<job>/`, and that `jobs/` and its quotes stay closed. If B-002 or B-004 are not there, record the copy as ADR 0051 point 4 requires before any session reads them."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "kind": "remark",
+      "problem": "'Our own measures of the known houses' does not say which files these are, where they sit, or who starts the 'session apart' and in which role. data-map.md says a `reference/` folder of sealed measures is never opened by a developer. A fresh session would have to guess whether it may open them.",
+      "fix": "Name the S3 folders that hold these measures, say who starts the scoring session and its role, and say where it keeps the room names outside the repo."
+    },
+    {
+      "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+      "kind": "remark",
+      "problem": "Out of scope. Brief W1.486 is a room replay with ADR 0228 kept for it, and says nobody opens our own measures for it. This change adds a separate decision (ADR 0231) on splitting new batches, who opens our measures and who approves S3 writes.",
+      "fix": "Commit this under its own item ID with a brief that asks for ADR 0231, apart from the W1.486 work."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "decisions/0231-half-of-each-new-batch-is-shut.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The new S3 rule contradicts docs left unchanged. AGENTS.md 'Branches and S3' still says 'Read only unless Florin says'. golden-set.md:176 says every other S3 write needs Florin's own words. requirements/handover.md:104 says the same for new kinds of S3 writes. A session cannot tell whether the architect's yes is enough for a new folder.",
+          "fix": "In all three places, add: 'for a new folder worth keeping, the architect may say yes; never for deleting, moving or overwriting (ADR 0231)'."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The header line says writes need Florin's own words 'but for a new folder'. Read alone, a new folder needs nobody's yes. The next paragraph and ADR 0231 say the architect must say yes.",
+          "fix": "Write: 'writes need Florin's own words; for a new folder worth keeping, the architect's yes will do (ADR 0231)'."
+        },
+        {
+          "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+          "kind": "remark",
+          "problem": "Rule 4 lets 'the session that runs known houses' read the drawings of B-002, B-004, F-002, F-008 and F-013, but does not say from where. The second firm's packs sit with its priced quotes under `jobs/`, which only the answer-key builder reads (data-map.md). ADR 0051 point 4 asks for a line in that record before a copy goes under `takeoff/`. The rule is also in no design page.",
+          "fix": "In data-map.md and evals.md, say these drawings are read only from `takeoff/drawings/<job>/`, and that `jobs/` and its quotes stay closed. If B-002 or B-004 are not there, record the copy as ADR 0051 point 4 requires before any session reads them."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "kind": "remark",
+          "problem": "'Our own measures of the known houses' does not say which files these are, where they sit, or who starts the 'session apart' and in which role. data-map.md says a `reference/` folder of sealed measures is never opened by a developer. A fresh session would have to guess whether it may open them.",
+          "fix": "Name the S3 folders that hold these measures, say who starts the scoring session and its role, and say where it keeps the room names outside the repo."
+        },
+        {
+          "file": "decisions/0231-half-of-each-new-batch-is-shut.md",
+          "kind": "remark",
+          "problem": "Out of scope. Brief W1.486 is a room replay with ADR 0228 kept for it, and says nobody opens our own measures for it. This change adds a separate decision (ADR 0231) on splitting new batches, who opens our measures and who approves S3 writes.",
+          "fix": "Commit this under its own item ID with a brief that asks for ADR 0231, apart from the W1.486 work."
+        }
+      ],
+      "seconds": 40.4,
+      "tokens": {
+        "input": 296345,
+        "output": 5834
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 40.4,
+  "tokens": {
+    "input": 296345,
+    "output": 5834
+  }
+}
