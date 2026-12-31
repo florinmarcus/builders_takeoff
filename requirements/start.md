@@ -44,7 +44,7 @@ Start no other work, merge nothing and write nothing to S3 before I say yes.
 3. Opens ARCHITECTURE.md, bim.md and bim-model.md whole (a gate stops the start of a session before that). Then starts the two sessions. The first message of each is: Florin's prompt above, word for word; "Florin's word makes you the <role> (AGENTS.md, Your role)"; "read requirements/start.md, your card, and what it names; answer Florin in five short lines; start nothing before Florin says yes". Once both are up, one more message to each with the ids of the other two.
 4. Tells Florin in five short lines: where we are, what is open, what waits for Florin, what comes next, and that the two are up.
 
-**The second blind test (W1.475, #388) has a session of its own**, on the account Florin gave it. Whoever you are: leave it, its seals branch and its houses alone, and take its verdict from Florin or from the issue.
+**The second blind test (W1.475, #388) is done**: [the results](../architecture/results/blind-test-2.md), "Not decided". P-019 to P-026 are known houses now; P-027 to P-029 stay shut.
 
 ## The three cards
 

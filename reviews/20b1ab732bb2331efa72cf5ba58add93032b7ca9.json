@@ -1,0 +1,41 @@
+{
+  "tree": "20b1ab732bb2331efa72cf5ba58add93032b7ca9",
+  "head": "850452cb9c006178934b82dbbbf0a32c61d1fe5e",
+  "base": "9df3545f0561b397a1dfdcff2d6adfb04846942e",
+  "branch": "claude/docs-w1.475-result",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T08:27:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/blind-test-2.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.1,
+      "tokens": {
+        "input": 56635,
+        "output": 1359
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 11.1,
+  "tokens": {
+    "input": 56635,
+    "output": 1359
+  }
+}

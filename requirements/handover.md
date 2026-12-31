@@ -33,8 +33,7 @@ flowchart LR
 | 272 | W1.372: the stair's opening comes off the floor above, assumed and asked | the same |
 | 271 | W1.349: where one room stops and the next starts | the same |
 | 121 | W1.183: the reader that is given the outline, a core change | the same |
-| `claude/docs-second-blind-test` | the brief of the second blind test, W1.475 | the test is held to its commit `01059295`; no PR yet |
-| `claude/saved-blind-test-w1.475` | that test's seals, from the other account | leave it to that account |
+| `claude/docs-second-blind-test`, `claude/saved-blind-test-w1.475` | the brief and the seals of the second blind test, W1.475 | the test is over and both pages are on `main` (PR 419): nothing left on them, kept as the record of what was sealed when |
 | 417, issue 383 (W1.473) | GitHub runs the tests of the whole run | **Florin merges it**, it changes the checks |
 | `claude/saved-w1.472-rest` | the rest of the plain words at stops 2 and 3 | built; its whole suite and a review still to run |
 | `claude/saved-w1.469-stop1` | stop 1 proposes the schedules found | built; waits for 386 and its count |
@@ -47,7 +46,7 @@ All the others: [saved branches](saved-branches.md).
 ## Next, in this order
 
 1. **Florin tries the run**, P-011 first, then P-012, with the [trial guide](trial-guide.md) beside it. A fresh folder of each waits at stop 1 in the trial session, and the same two are in S3, `trial-3/run011.florin/` and `run012.florin/`: if that session is gone, a new one takes them from there, with the trial guide, on `dcd6f546`. Both houses ran once through to a draft on this code, with no crash. `8286a86e` stays the older safe commit to go back to.
-2. **The second blind test** (W1.475, issue 388) runs in its own session on Florin's second account, on the frozen `dcd6f546`, and does not wait for the trial. Nobody else touches it.
+2. **The second blind test** (W1.475, issue 388) **is done**: "Not decided", gross 18.3% on eight new houses, 3.5% on the eight known ones run the same way ([the results](../architecture/results/blind-test-2.md)). The product owner checks and closes 388. Its causes: issue 420 (a good scale doubted), 421 (the stair counted as floor), and a section added to 328 (a landing thrown out). Still to decide: whether the stairs step's wait for a blind test (P430) is over.
 3. After the trial, issues 385 and 383. 385 is W1.474: a yes about a room's size settles only the room, not the walls beside it, and one question never joins two facts. Until it is in, the trial's helper says so.
 4. PRs 384 and 386.
 5. `claude/saved-w1.472-rest`, if it joins cleanly.
@@ -76,6 +75,7 @@ All in S3, under `takeoff/bt-cloud/` ([data map](../architecture/design/data-map
 | The run folders of P-012 and P-011, and the note for Florin: first runs, then the second ones, on `8286a86e` | `backup-2026-12-30-night/trial/`, `trial-2/` |
 | The last runs of both houses, on the trial's code | `backup-2026-12-30-night/trial-3/` |
 | The tester's newest files | `backup-2026-12-31-tester/` |
+| The second blind test: runs, scores, the sealed script, and in `measurer/` the answer sheet (scoring only, no developer) | `blind-test-w1.475/` |
 
 Florin's trial itself is saved by the trial session once it is done (they said yes). All of these are there and were checked after the upload; start with each README. **No developer opens a `reference/`, `key/`, `log/` or `scores_SHUT_to_developers/` folder.**
 
@@ -84,7 +84,7 @@ Florin's trial itself is saved by the trial session once it is done (they said y
 - Who merges: AGENTS.md, Branches and S3. The architect's session decided in Florin's place for the night of 30 to 31 Dec only; that ends this morning.
 - A missed score holds no merge; a wrong number, lost data, a leak or a crash does. Florin's own eye on pictures is the best measure.
 - Both measurements stay: the known houses, and the full blind one ([ADR 0213](../decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md)).
-- Holdout, never tuned on or read: F-003, F-006, F-010, B-001, B-003. Unseen planning houses: nobody opens any P-0xx but 003, 009, 010, 011, 012, 014, 015 and 017, save the second blind test's own sessions on the other account, as its brief lets them.
+- Holdout, never tuned on or read: F-003, F-006, F-010, B-001, B-003. Unseen planning houses: nobody opens any P-0xx but 003, 009, 010, 011, 012, 014, 015, 017 and 019 to 026. P-027 to P-029 stay shut.
 - Push at each whole step, at least every hour. A branch behind `main` takes `main` in before its push; after one timeout of the review, run it by hand with `--time-limit 570` (P1145).
 - A developer's session can take a second piece on a new branch, once the manager says so.
 - The account's weekly use: at 90% nothing new starts, at 95% all stop and the work moves to the other account (Florin, 30 Dec).

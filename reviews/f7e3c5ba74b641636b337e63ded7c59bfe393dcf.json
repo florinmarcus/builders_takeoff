@@ -1,0 +1,59 @@
+{
+  "tree": "f7e3c5ba74b641636b337e63ded7c59bfe393dcf",
+  "head": "9073ca4af9062e97ba0e9c42004ddd35c87159f2",
+  "base": "3ec6edc74248f2f374069e63c1ac51417136f6f3",
+  "branch": "claude/docs-w1.475-result",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T08:55:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The new status line says the text below is the brief \"as it was held to\". The run order was changed by Florin's word. The seals page says the start message wins where it differs: the new houses ran first, and the known P houses only if the first row of the decision table was missed. The results page also says new houses first. Step 2 of Marks and Done means 1 below still say the eight known P houses are run and scored before the first new house is opened, so a reader would think that order was followed.",
+      "fix": "Add to the status line: \"Except the order: by Florin's word the new houses ran first and the eight known P houses after ([the seals](W1.475-seals.md)).\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/blind-test-2.md",
+        "requirements/briefs/W1.475-seals.md",
+        "requirements/briefs/W1.475.md",
+        "requirements/handover.md",
+        "requirements/start.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The new status line says the text below is the brief \"as it was held to\". The run order was changed by Florin's word. The seals page says the start message wins where it differs: the new houses ran first, and the known P houses only if the first row of the decision table was missed. The results page also says new houses first. Step 2 of Marks and Done means 1 below still say the eight known P houses are run and scored before the first new house is opened, so a reader would think that order was followed.",
+          "fix": "Add to the status line: \"Except the order: by Florin's word the new houses ran first and the eight known P houses after ([the seals](W1.475-seals.md)).\""
+        }
+      ],
+      "seconds": 18.1,
+      "tokens": {
+        "input": 98597,
+        "output": 2430
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 18.1,
+  "tokens": {
+    "input": 98597,
+    "output": 2430
+  }
+}
