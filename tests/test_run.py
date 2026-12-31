@@ -316,6 +316,21 @@ def test_a_notes_number_by_a_line_is_never_set_beside_what_we_measure(tmp_path, 
         assert seen == {"printed_m": None, "measured_m": None, "line_mm": None, "scale_check": "No printed size checks this scale."}
 
 
+@pytest.mark.parametrize(("by", "says"), [
+    ("its written sizes are", "The printed sizes are a little off this scale; how much stands in the question."),
+    ("the sizes written on the sheet are", "The printed sizes are a little off this scale; how much stands in the question."),
+    ("its scale bar is", "A scale bar is a little off this scale; how much stands in the question."),
+    ("a scale bar on the sheet, read by its numbers alone, is", "A scale bar is a little off this scale; how much stands in the question.")])
+@pytest.mark.parametrize("known", ["as printed; the sheet says 1:100", "as printed; the sheet says 1:100, nothing in this drawing checks it", "given by the settings; no scale is printed on this sheet"])
+def test_the_picture_says_what_is_a_little_off_as_the_words_of_the_scale_do(by, says, known):
+    """W1.510, seen on a real house: in red "No printed size checks this scale", though its sizes were read and are 1.3% off."""
+    from pathlib import Path
+
+    from proto.w1451 import pictures
+    how = f"{known}, and by what we could measure {by} about 1.3% off that, so areas may be up to about 3% off"
+    assert pictures.longest(Path("not opened.pdf"), h.BOX, 100, how) == {"printed_m": None, "measured_m": None, "line_mm": None, "scale_check": says}
+
+
 def test_gate_2_says_in_its_question_and_on_its_picture_that_nothing_checks_the_scale(tmp_path, monkeypatch):
     from bim.run.gates import Floor, Page
     from proto.w1451 import pictures
@@ -401,6 +416,24 @@ def test_a_shortened_file_name_keeps_the_words_that_tell_two_sheets_apart():
         assert pictures.pymupdf.get_text_length(x, "hebo", 9) <= pictures.WIDE
     assert len(set(said)) == len(names)
     assert pictures._short("1. ", "ground.pdf", after, ["ground.pdf", "first.pdf"]) == f"1. ground.pdf{after}"                    # it fits: nothing is cut
+
+
+def test_the_first_question_shortens_a_file_name_as_the_sheets_question_does(tmp_path, monkeypatch):
+    """W1.517, seen on a real house: two pages whose names had lost the one word that tells them apart, in the middle."""
+    from bim.run.gates import Page
+    from bim.run.job import Found
+    from proto.w1451 import pictures
+    names = [f"24-0000 Application for a made up house issued for planning existing {floor} floor plan drawn for the applicant at the same address.pdf" for floor in ("ground", "first")]
+    for n in names:
+        h.sheet(tmp_path / n, "Ground floor", ROOMS["Ground floor"], "D1")
+    put = []
+    real = pictures.pymupdf.Page.insert_text
+    monkeypatch.setattr(pictures.pymupdf.Page, "insert_text", lambda self, p, text, **k: put.append((text, k["fontsize"])) or real(self, p, text, **k))
+    pictures.job(tmp_path, Found("in place of old", old=tuple(Page(n, 1) for n in names)), tmp_path / "p.png")
+    said = [x for x in put if "page 1" in x[0]]
+    assert len(said) == 2 and "ground" in said[0][0] and "first" in said[1][0]
+    assert all(text.endswith(", page 1: shows the old house: not measured") for text, _ in said)
+    assert all(pictures.pymupdf.get_text_length(text, "hebo", size) <= 2 * pictures.WIDE for text, size in said)
 
 
 def test_a_sheet_number_that_repeats_the_job_number_still_tells_the_sheet_apart():

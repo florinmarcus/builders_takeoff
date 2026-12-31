@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from bim.joblist.answers import Spot
     from bim.joblist.held import Held, Reading, RoomSaid
 
+LEAST_SAID_M2 = 0.005                      # less than this would read as 0.00
 LEAST = {True: ROUND_M2}                   # a floor that a person said is no scrap, however small
 SEVERAL = "You said {:.2f} m2 for these rooms together; we did not take it off, as we do not know which room it is in."
 TWICE = "A number was given for this room already, in answer to another question, and we do not add the two up: they may be the same m2."
@@ -138,7 +139,16 @@ def _hold_one(h: Held, x: RoomSaid, asked: Doubt, here: tuple[str, ...], parts: 
     h.less[here[0]] = x.asks, sum(given)
     if sum(given):
         h.note(x.storey, "round_it", about=here)
-    return [*left, told(replace(asked, kind="no_floor", of=x.asks, about=here), f"{x.words}: {sum(given):.2f} m2 have no floor", True, qs.THEN[qs.NO_FLOOR])]
+    did = qs.THEN[qs.NO_FLOOR if sum(given) >= LEAST_SAID_M2 else qs.SETTLES]
+    return [*left, told(replace(asked, kind="no_floor", of=x.asks, about=here), f"{x.words}: {_much(h, here[0], sum(given))}", True, did)]
+
+
+def _much(h: Held, i: str, m2: float) -> str:
+    """What a person said has no floor, in words. 0 is no number to read out."""
+    r = h.model.rooms[i]
+    cut = qty.holes_in_floor(h.model, i)
+    more = "more " if cut and not _is_all_hole(h, r, cut) else ""
+    return f"{m2:.2f} m2 have no floor" if m2 >= LEAST_SAID_M2 else f"nothing {more}comes off this room"
 
 
 def is_told(h: Held, i: str) -> bool:
@@ -180,7 +190,8 @@ def in_words(h: Held, r: Room, cut: Mapping[str, float]) -> tuple[Mapping[str, f
     if not h.model.floor_said[r.id].floor.number:
         return {}, {}
     off = most_floor(h.model, r.id) - h.model.floor_said[r.id].floor.number
-    return ({} if _is_all_hole(h, r, cut) else cut), {FLOOR: f", less {off:.2f} m2 with no floor, as you said"}
+    return ({} if _is_all_hole(h, r, cut) else cut), {
+        FLOOR: f", less {off:.2f} m2 with no floor, as you said" if off >= LEAST_SAID_M2 else f", and {_much(h, r.id, 0.0)}, as you said"}
 
 
 def _is_all_hole(h: Held, r: Room, cut: Collection[str]) -> bool:
