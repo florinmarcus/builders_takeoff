@@ -1,0 +1,111 @@
+{
+  "tree": "bff0bec2d60c6ade49029d2a6f2444bd275da8bb",
+  "head": "1cf94256fc57256a5c2bfb62611a9d940a72091b",
+  "base": "b429f16a80ac5a1b397519227ab39836a07ea3fe",
+  "branch": "claude/bim-w1.482",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:42:42Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.482.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "kind": "remark",
+      "problem": "The inside-doors section still says the step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`. This change moved that prompt to `bim/reader/floor/prompts/`. `proto/w1232/README.md` also still names `prompts/room_text.v1.md`, `prompts/gaps.v2.md`, `prompts/door_columns.v1.md` and `prompts/door_alone.v1.md` in the short form, which reads as a folder under proto/w1232.",
+      "fix": "Write the full path `bim/reader/floor/prompts/<name>` in the inside-doors line of bim-reader-job.md and in the four README mentions."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/floor/__init__.py",
+        "bim/reader/floor/ask.py",
+        "bim/reader/floor/pictures.py",
+        "bim/reader/floor/prompts/door_alone.v1.md",
+        "bim/reader/floor/prompts/door_columns.v1.md",
+        "bim/reader/floor/prompts/doors.v1.md",
+        "bim/reader/floor/prompts/gaps.v1.md",
+        "bim/reader/floor/prompts/gaps.v2.md",
+        "bim/reader/floor/prompts/look_again.v1.md",
+        "bim/reader/floor/prompts/openings.v1.md",
+        "bim/reader/floor/prompts/room_text.v1.md",
+        "bim/reader/floor/prompts/screens.v1.md",
+        "bim/reader/floor/prompts/stairs.v1.md",
+        "bim/reader/floor/prompts/trace_walls.v1.md",
+        "bim/reader/floor/prompts/trace_walls.v2.md",
+        "bim/reader/floor/texts.py",
+        "tests/test_ask_once_more.py",
+        "tests/test_floor_ask.py",
+        "tests/test_rooms_pictures.py",
+        "tests/test_rooms_step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.8,
+      "tokens": {
+        "input": 210998,
+        "output": 3945
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/heights.md",
+        "architecture/design/model-calls.md",
+        "architecture/flows.md",
+        "proto/w1228/build.py",
+        "proto/w1228/label.py",
+        "proto/w1228/measure.py",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "proto/w1232/doors.py",
+        "proto/w1232/find.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/near_look.py",
+        "proto/w1232/openings.py",
+        "proto/w1232/stairs.py",
+        "proto/w1232/trace_walls.py",
+        "proto/w1268/count.py",
+        "proto/w1332/heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "kind": "remark",
+          "problem": "The inside-doors section still says the step is `proto/w1232/doors.py`, prompt `prompts/doors.v1.md`. This change moved that prompt to `bim/reader/floor/prompts/`. `proto/w1232/README.md` also still names `prompts/room_text.v1.md`, `prompts/gaps.v2.md`, `prompts/door_columns.v1.md` and `prompts/door_alone.v1.md` in the short form, which reads as a folder under proto/w1232.",
+          "fix": "Write the full path `bim/reader/floor/prompts/<name>` in the inside-doors line of bim-reader-job.md and in the four README mentions."
+        }
+      ],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 252249,
+        "output": 4656
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 64.2,
+  "tokens": {
+    "input": 463247,
+    "output": 8601
+  }
+}
