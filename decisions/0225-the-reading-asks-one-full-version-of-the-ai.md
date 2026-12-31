@@ -23,7 +23,7 @@ Every step of the reading asked the AI by its family name. A new version could r
 
 ## Not chosen
 
-- The newest version, whatever read the houses of our scores. The saved answers of the second blind test were counted: 617 of 617 name the very version fixed here, so the scores stand on it.
+- The newest version, whatever read the houses of our scores. The saved answers of the second blind test were counted: 617 of 617 looked at name the very version fixed here. They are not all the saved answers there are.
 - The version in the floor's mark: every saved reading, and every answer a person gave on it, would be thrown away.
 - Only a warning where another one answers: nobody reads it, and the numbers are in the draft by then.
 

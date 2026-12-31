@@ -145,8 +145,9 @@ def _record(folder: Path, answer: Path, model: str, by: list[str]) -> None:
     with WRITES:
         at = folder / "ai.json"
         got = json.loads(at.read_text(encoding="utf-8")) if at.exists() else {"asked_for": model, "answered_by": {}}
-        got["answered_by"][str(answer.resolve().relative_to(folder))] = by[0]
-        at.write_text(json.dumps(got, indent=1), encoding="utf-8")
+        got["answered_by"][answer.resolve().relative_to(folder).as_posix()] = by[0]
+        (new := at.with_name("ai.new")).write_text(json.dumps(got, indent=1), encoding="utf-8")          # whole or not at all: a run may be stopped here
+        new.replace(at)
 
 
 def _tried(run: Path, prompt: str, model: str, name: str, refused: Callable[[dict], str | None]) -> tuple[dict | None, str | None]:

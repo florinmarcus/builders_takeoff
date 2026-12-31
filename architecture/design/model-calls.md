@@ -84,7 +84,7 @@ flowchart LR
 
 - **To change the version**: change `AI` in `bim/reader/floor/ask.py`, in a commit of its own, and evaluate it like any change of what the reader finds ([five steps](evals-standard.md)). `--model` tries another one by hand, by its full version; a family name is refused, with the reason.
 - **The record** is `ai.json` in the folder of a floor's reading, the one with `steps.json`; for a step run by hand, in the step's own folder. The raw answers beside each question say the same.
-- **A reading is never by two versions.** One begun before there was a record is told by its raw answers. The floor's mark does not hold the version, so a saved reading, and every answer given on it, stays.
+- **A reading is never by two versions**, in the single run. By hand this holds within one step's own folder: nobody checks an answer kept by an earlier step. One begun before there was a record is told by its raw answers. The floor's mark does not hold the version, so a saved reading, and every answer given on it, stays.
 - The draft says why a floor stopped, as for any step that is refused twice. The version does not stand on the draft's first sheet yet.
 - **What the job is** ([`ask_job.py`](../../bim/run/ask_job.py)) asks the same version by the same `ask`. Answered by another one, nothing is offered and a person says it, as for any answer that is refused. One kept from before, under a family name, does not say who gave it: it is asked afresh, unless a person has answered the question already.
 - **The scores stand on this version**: 617 of 617 saved answers looked at, of the second blind test, name it alone (31 Dec 2026). They are not all the saved answers there are.

@@ -62,6 +62,21 @@ def test_the_record_holds_the_version_asked_for_and_the_one_that_answered(tmp_pa
     assert json.loads((tmp_path / "ai.json").read_text()) == {"asked_for": a.AI, "answered_by": {"run/trace": a.AI, "run/again/look": a.AI}}
 
 
+def test_a_run_stopped_while_it_writes_the_record_leaves_the_old_one_whole(tmp_path, monkeypatch):
+    answers(monkeypatch, a.AI, a.AI)
+    a.ask(tmp_path, "p", a.AI, "trace", lambda _: None)
+    was = (tmp_path / "ai.json").read_text()
+
+    def stopped(self, words, **_):
+        with self.open("w") as f:
+            f.write(words[:9])
+        raise KeyboardInterrupt
+    with monkeypatch.context() as m, pytest.raises(KeyboardInterrupt):
+        m.setattr(Path, "write_text", stopped)
+        a._record(tmp_path, tmp_path / "names", a.AI, [a.AI])
+    assert (tmp_path / "ai.json").read_text() == was
+
+
 @pytest.mark.parametrize(("by", "why"), [(OTHER, OTHER), (f"{a.AI}+{OTHER}", OTHER), (None, "does not say which version")])
 def test_an_answer_by_another_version_or_by_none_named_is_refused_and_nothing_is_recorded(tmp_path, monkeypatch, by, why):
     answers(monkeypatch, by, by)
