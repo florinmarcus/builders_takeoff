@@ -119,13 +119,13 @@ def same_places(places: dict, hosts: dict, before: dict, said: dict) -> dict[str
 COLUMNS = {**{v: k for k, v in NAMES.items()}, "neither": "", "cannot tell": ""}        # what the AI may say a column's sizes are of
 
 
-def columns(schedules: dict[str, list], new: Path, model: str, saved: bool, keep: Path | None) -> tuple[dict[str, dict[str, str]], int]:
+def columns(schedules: dict[str, list], new: Path, model: str, saved: bool, keep: Path | None, choose: bool = True) -> tuple[dict[str, dict[str, str]], int]:
     """For each schedule, the kind of each heading code does not know and the AI does; and the calls it took. A saved answer stands for the same heading of
-    the same file; `saved` with none there: nothing is said."""
+    the same file; `saved` with none there: nothing is said. `choose`: as in `read_pages`."""
     found = {}
     for name, pages in schedules.items():
         asked: dict[str, dict] = {}
-        read_pages(pages, asked=asked)
+        read_pages(pages, asked=asked, choose=choose)
         found |= {(name, heading): x for heading, x in asked.items()}
     ids = {f"C{n}": k for n, k in enumerate(found, 1)}
     old = (new if saved or not keep else keep) / "columns.json"
@@ -222,7 +222,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
     # the tags: on this sheet first, then on the others that line up with it
     listed = by_hand(more)                                   # none: the finder's list is given, and its rules hold
     schedules, where, same = door_files(more) if listed is None else (listed, {}, {})
-    kinds, column_calls = columns(schedules, new, model, saved, keep)
+    kinds, column_calls = columns(schedules, new, model, saved, keep, listed is not None)
     calls += column_calls
     by_name, bands = read_doors(schedules, kinds, choose=listed is not None)
     cards = besides(more, same | {(where[f], n): b for (f, n), b in bands.items()}) if listed is None else []

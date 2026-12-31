@@ -65,14 +65,16 @@ def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Map
     the headings printed there hold for it too. `asked` is filled with each column whose heading names a leaf or a hole, a size, and words we do not know,
     by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole". `taken` gets, for each page, where the rows
     read there stand: a page read alone may give none, as the headings or the word "door" stand on the page before. `choose`: of two sizes that differ the smaller or the first is held, in doubt; false: none
-    is (W1.446, for the sheets the finder lists)."""
+    is (W1.446, for the sheets the finder lists), and a table that is no door schedule, as a sheet's title block, may stand under the one that goes on."""
     rows: list[Row] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
         at: list[Box] = []
         for n, t in enumerate(_tables(rules)):
-            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at)), key=lambda x: x[0])
+            left = _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at)
+            if choose or left:
+                last = max(last, (t.ys[-1], left), key=lambda x: x[0])
         going = last[1]
         if taken is not None:
             taken.append(at)

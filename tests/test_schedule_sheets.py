@@ -297,6 +297,19 @@ def test_a_doubt_that_wraps_onto_the_next_page_goes_with_the_last_row(line, more
 
 
 @pytest.mark.parametrize("head", [["Nr of it", "Structural opening"], ["", "Structural opening"], HEAD])
+@pytest.mark.parametrize(("rows", "more", "ours"), [(ONE, ["Q-05", "1210 x 2130"], "Q05"), (DOORS, ["D5", "926", "2040"], "D5")])
+def test_a_title_block_under_the_schedule_does_not_end_it(rows, more, ours):
+    words, rules = table([["Job", "Drawn by", "Sheet"], ["A made up house", "Somebody", "1"]], x0=20.0, wide=25.0)
+    low = [(w, (b[0], b[1] + 150, b[2], b[3] + 150)) for w, b in words], [((a[0], a[1] + 150), (b[0], b[1] + 150)) for a, b in rules]
+    first = page(rows)
+    pages = [replace(first, words=(*first.words, *low[0]), rules=(*first.rules, *low[1])), page([more], number=2)]
+    got = find(pages, {"Q01", "D1", ours})
+    assert [s.page for s in got.sheets] == [1, 2] and got.sheets[1].rows[ours].sizes and not got.headless
+    if ours == "D5":
+        from bim.reader.job.schedule_sheets import read_doors
+        assert set(read_doors({"a": [(p.words, p.rules) for p in pages]}, {})[0]["a"]) == {"D1", "D5"}
+
+
 def test_a_page_with_headings_of_its_own_overleaf_reads_as_it_does_alone(head):
     p = page([head, ["Q-05", "1210 x 2130"]], number=2)
     both, alone = find([page(ONE), p], {"Q01", "Q05"}), find([p], {"Q05"})

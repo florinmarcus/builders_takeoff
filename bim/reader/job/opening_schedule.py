@@ -215,9 +215,9 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                 out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
                 if sum(bool(c.split()) for c in cells) > 1:
                     on, mark, columns = False, None, []
-        if t.ys[-1] > low:
+        if t.ys[-1] > low and mark is not None and (forms or on):                 # a table of no tags below it, as a sheet's title block, does not end it
             low = t.ys[-1]
-            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low, tuple(out[i].mark for i in last) or (before.last if on else ())) if mark is not None and (forms or on) else None
+            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low, tuple(out[i].mark for i in last) or (before.last if on else ()))
     return out, left, went_on
 
 

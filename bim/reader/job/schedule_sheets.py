@@ -250,11 +250,11 @@ def empty(page: Page) -> Page:
 def headings(page: Page) -> Page:
     """Of a page left out, only the headings of the door schedule at its foot, for the page that goes on from it."""
     taken: list[list[ds.Box]] = []
-    ds.read_pages([(page.words, page.rules)], taken=taken)
-    t = max(ds._tables(page.rules), key=lambda t: t.ys[-1], default=None)
-    rows = [b[1] for b in taken[0] if t and t.ys[0] <= b[1] <= t.ys[-1]]
-    if not rows:
+    ds.read_pages([(page.words, page.rules)], taken=taken, choose=False)
+    held = [(t, rows) for t in ds._tables(page.rules) if (rows := [b[1] for b in taken[0] if b[0] == t.xs[0] and t.ys[0] <= b[1] <= t.ys[-1]])]
+    if not held:
         return empty(page)
+    t, rows = max(held, key=lambda x: x[0].ys[-1])
     return replace(_words_in(page, [(t.xs[0], t.ys[0] - ds.HEAD_MM, t.xs[-1], min(rows))], True), shut=True)
 
 
@@ -282,7 +282,7 @@ def find(pages: Iterable[Page], tags: Collection[str]) -> Found:
         shut += [Out(file, p.number, out[file, p.number], tuple(r.mark for k, r in read_found(p).rows.items() if _sized(r) and k in tags)) for p in whole if (file, p.number) in out]
         good = [p if p.words and (file, p.number) not in out else empty(p) for p in whole]          # one between two others ends a table, for both readers
         taken: list[list[ds.Box]] = []
-        its_doors = ds.read_pages(((p.words, p.rules) for p in good), taken=taken)
+        its_doors = ds.read_pages(((p.words, p.rules) for p in good), taken=taken, choose=False)
         for p, bands in zip(good, taken, strict=True):
             if p.shut:
                 continue

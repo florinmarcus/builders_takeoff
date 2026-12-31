@@ -184,7 +184,7 @@ def door_files(more: Mapping) -> tuple[dict[str, list], dict[str, str], Bands]:
         pages = [(p.words, p.rules) for p in _good(f, more, f not in alone)]
         taken: list[list[ds.Box]] = []
         asked: dict[str, dict] = {}
-        rows = ds.read_pages(pages, taken=taken, asked=asked)
+        rows = ds.read_pages(pages, taken=taken, asked=asked, choose=False)
         prints = [[w for w, at in p[0] if any(b[0] <= (at[0] + at[2]) / 2 <= b[2] and b[1] <= (at[1] + at[3]) / 2 <= b[3] for b in boxes)] for p, boxes in zip(pages, taken, strict=True) if boxes]
         rows = rows, asked, prints                                             # what is not read yet too: the AI may say what a heading means, and two files differ under it
         if f in hand or rows not in had:
