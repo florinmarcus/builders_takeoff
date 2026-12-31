@@ -1,0 +1,111 @@
+{
+  "tree": "ce5755cc450be395769f8fc39887fa708cd80554",
+  "head": "5fdbf940efa46e812410895916f0f918d6eda2a6",
+  "base": "573671214c82e8bd22ad8a19bb08bca1e6358b15",
+  "branch": "claude/w1.484-iterations",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:41:11Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/board.py",
+      "kind": "remark",
+      "problem": "A closed ticket with any iteration is skipped (`t.closed and has`), so it does not always stay in the iteration it was done in, as ADR 0226 point 3 and epics.md say. Case 1: the card is in w1, w2 starts with no ticket change, and the first change is closing that ticket in w2. It stays in w1 and is missing from the current view. Case 2: a `next iteration` ticket closed early stays in the future iteration.",
+      "fix": "Keep a closed ticket's iteration only if that is where it was done: compare the issue's `closedAt` with the iteration dates (include completed iterations) and set the matching one. Add tests for a ticket closed after rollover before any run, and for a `next iteration` ticket closed early."
+    },
+    {
+      "file": "tools/board.py",
+      "kind": "remark",
+      "problem": "A ticket labelled `next iteration` sits in w2 during w1. When w2 starts, the next run moves it to w3, so work planned for the now-current week drops out of the current view until the product owner relabels it. ADR 0226 and epics.md do not say this relabelling is needed, and the rollover test covers only `this iteration`.",
+      "fix": "Say in epics.md and ADR 0226 that the product owner must change `next iteration` to `this iteration` at each rollover, and add a test that fixes this behaviour. Or have the script keep a `next iteration` card in the iteration that has now started."
+    },
+    {
+      "file": "decisions/0226-an-iteration-is-two-labels.md",
+      "kind": "remark",
+      "problem": "Neither the ADR nor epics.md says what happens to a `next iteration` ticket when that iteration starts. The labels do not change, and `now_and_next` maps `next iteration` to the iteration after the current one. So an open ticket planned as next is pushed out again at each rollover and never shows as current unless someone relabels it.",
+      "fix": "Add to the Decision here and to the Iterations bullet in epics.md: at the start of each iteration the product owner relabels `next iteration` tickets to `this iteration`, or they move one further out."
+    },
+    {
+      "file": "decisions/0226-an-iteration-is-two-labels.md",
+      "kind": "remark",
+      "problem": "\"What is closed stays in the iteration it was done in\" is not always true. Nothing runs on a schedule (board.yml runs on issue events and by hand). If an iteration rolls over and the first event is closing a ticket worked in the new one, `sync` sees it closed with an old iteration and leaves it in the old one.",
+      "fix": "Say in Consequences, and in the epics.md bullet, that a ticket closed before the first run of a new iteration stays in the previous one."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_board.py",
+        "tools/board.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tools/board.py",
+          "kind": "remark",
+          "problem": "A closed ticket with any iteration is skipped (`t.closed and has`), so it does not always stay in the iteration it was done in, as ADR 0226 point 3 and epics.md say. Case 1: the card is in w1, w2 starts with no ticket change, and the first change is closing that ticket in w2. It stays in w1 and is missing from the current view. Case 2: a `next iteration` ticket closed early stays in the future iteration.",
+          "fix": "Keep a closed ticket's iteration only if that is where it was done: compare the issue's `closedAt` with the iteration dates (include completed iterations) and set the matching one. Add tests for a ticket closed after rollover before any run, and for a `next iteration` ticket closed early."
+        },
+        {
+          "file": "tools/board.py",
+          "kind": "remark",
+          "problem": "A ticket labelled `next iteration` sits in w2 during w1. When w2 starts, the next run moves it to w3, so work planned for the now-current week drops out of the current view until the product owner relabels it. ADR 0226 and epics.md do not say this relabelling is needed, and the rollover test covers only `this iteration`.",
+          "fix": "Say in epics.md and ADR 0226 that the product owner must change `next iteration` to `this iteration` at each rollover, and add a test that fixes this behaviour. Or have the script keep a `next iteration` card in the iteration that has now started."
+        }
+      ],
+      "seconds": 27.9,
+      "tokens": {
+        "input": 90136,
+        "output": 3678
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0226-an-iteration-is-two-labels.md",
+        "requirements/briefs/W1.484.md",
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0226-an-iteration-is-two-labels.md",
+          "kind": "remark",
+          "problem": "Neither the ADR nor epics.md says what happens to a `next iteration` ticket when that iteration starts. The labels do not change, and `now_and_next` maps `next iteration` to the iteration after the current one. So an open ticket planned as next is pushed out again at each rollover and never shows as current unless someone relabels it.",
+          "fix": "Add to the Decision here and to the Iterations bullet in epics.md: at the start of each iteration the product owner relabels `next iteration` tickets to `this iteration`, or they move one further out."
+        },
+        {
+          "file": "decisions/0226-an-iteration-is-two-labels.md",
+          "kind": "remark",
+          "problem": "\"What is closed stays in the iteration it was done in\" is not always true. Nothing runs on a schedule (board.yml runs on issue events and by hand). If an iteration rolls over and the first event is closing a ticket worked in the new one, `sync` sees it closed with an old iteration and leaves it in the old one.",
+          "fix": "Say in Consequences, and in the epics.md bullet, that a ticket closed before the first run of a new iteration stays in the previous one."
+        }
+      ],
+      "seconds": 20.3,
+      "tokens": {
+        "input": 78760,
+        "output": 2680
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 48.2,
+  "tokens": {
+    "input": 168896,
+    "output": 6358
+  }
+}
