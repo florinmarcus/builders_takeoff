@@ -332,7 +332,7 @@ def _walls_left_open(h: Held, names: Mapping[str, Name], doubts: Sequence[Doubt]
     """A yes settles the walls only where the question is about one (`doubts.ABOUT_A_WALL`). Any other the question reached stay in doubt, in words of their own: nobody was asked about them (W1.474)."""
     out, left = [], {}
     for d in doubts:
-        if not (d.settled and spares_the_walls(d)):
+        if not (d.settled and spares_the_walls(d, h.model.walls)):
             out.append(d)
             continue
         out.append(replace(d, kind="room_right", of=d.asks))
@@ -497,7 +497,7 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
             c = replace(c, does=qs.KEPT)
     d = _told(d, c) if c else d
     apart = {}
-    if d.settled and not x.choices and any(i in h.model.rooms for i in on) and any(i in h.model.walls for i in on) and spares_the_walls(d):          # a room and its walls marked together
+    if d.settled and not x.choices and any(i in h.model.rooms for i in on) and any(i in h.model.walls for i in on) and spares_the_walls(d, h.model.walls):          # a room and its walls marked together
         left = _put(Doubt("size_walls", x.storey, text("size_walls"), on, place=f"size_walls|{x.place}"), {}, said)[0]
         apart = {y.key: left for y in lines if y.key in hit and y.item in (*ANY_WALL, li.DOORWAY)}
     return li.doubted(out, lambda y: [apart.get(y.key, d)] if y.key in hit else ())

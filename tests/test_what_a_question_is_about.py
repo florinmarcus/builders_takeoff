@@ -79,7 +79,8 @@ def test_every_question_written_is_decided_and_the_code_says_the_same():
         about, (kind, said) = DECIDED[next(iter(fits))], ("reader", words) if words == rules.UNEVEN else of_reader(words)        # `held` asks that one itself
         assert (kind == "reader") == (about != OTHER), words
         if about != OTHER:
-            assert spares_the_walls(Doubt("reader", G, said, ("R1", "W1"))) == (about == ROOM), words
+            assert spares_the_walls(Doubt("reader", G, said, ("R1", "W1")), {"W1"}) == (about == ROOM), words
+            assert spares_the_walls(Doubt("reader", G, said, ("R1",)), {"W1"}), words                # asked on a room alone
     assert used == set(DECIDED)
     assert all(any(re.search(x, w, re.IGNORECASE) for w in written()) for x in ABOUT_A_WALL)       # none on the short list that nobody asks
 
@@ -99,6 +100,14 @@ def test_a_yes_to_a_question_that_lists_the_walls_of_a_room_settles_none_of_them
     assert get(now.lines, G, li.FLOOR, "Landing").basis is Basis.SAID
     assert {x.basis for x in now.lines if x.item in WALLS} == {Basis.ASSUMED} and not any("you said" in x.how for x in now.lines if x.item in WALLS)
     assert "size_walls" in {q.id for q in now.open} and [x.said for x in draft_of(now).replies] == ["Yes, it looks right"]
+
+
+def test_a_walls_own_question_asked_on_the_room_beside_it_settles_no_wall():
+    """The reading asks it of each room beside such a wall too (W1.383). With no wall named it reaches every wall of the floor."""
+    r = read(landing("T1, a wall with no line drawn on one side, measured there to the edge of its hatch: is that all of its thickness?", "RG1"))
+    place, = (s.place for q in run(r).open if q.id == "reader" for s in q.spots)
+    now = run(r, said={place: "yes"})
+    assert get(now.lines, G, li.FLOOR, "Landing").basis is Basis.SAID and {x.basis for x in now.lines if x.item in WALLS} == {Basis.ASSUMED} and "size_walls" in {q.id for q in now.open}
 
 
 def test_a_yes_that_one_wall_is_in_its_place_settles_it():

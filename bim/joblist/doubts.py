@@ -3,6 +3,7 @@ from the doubts that reach it and from nothing else; no code reads a question's 
 from __future__ import annotations
 
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, replace
 
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
@@ -197,10 +198,10 @@ ABOUT_A_WALL = (                          # the questions of the reading that ar
     r"strips of an outside wall side by side", r"a wall's trace stops at an opening", r"a wall line through an opening", r"a wall's end stops", r"a wall that was read and is not held", r"^Slightly uneven walls")
 
 
-def spares_the_walls(d: Doubt) -> bool:
+def spares_the_walls(d: Doubt, walls: Collection[str]) -> bool:
     """Whether a yes to a question of the reading, or to what a session saw, is no word on the walls it reaches. So for every wording but the short list: one that nobody thought of leaves
-    a wall in doubt, and never settles it (W1.474)."""
-    return d.kind in ("reader", "looked") and not any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_WALL)
+    a wall in doubt, and never settles it (W1.474). So too for one on the list that names none of the `walls` held: asked on a room, it reaches every wall of the floor."""
+    return d.kind in ("reader", "looked") and not (set(d.about) & set(walls) and any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_WALL))
 
 
 def text(kind: str, *words: object) -> str:
