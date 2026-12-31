@@ -21,7 +21,6 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_path):
-    assert False, "broken on purpose (W1.473): GitHub must turn red; the next commit takes this back"
     job = Job(tmp_path)
     assert "gate 1" in job.go().lower() and job.asked == []
     job.sheets()
