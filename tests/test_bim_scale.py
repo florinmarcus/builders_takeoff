@@ -1057,6 +1057,9 @@ def taken(got, scale, lengths, what="Its written sizes are"):
     assert not re.search(r"1:\d+\.\d", got.how), got.how
 
 
+ON_SHEET = "The sizes written on the sheet are"                                                # not in the floor's own box
+
+
 def a_copy(got, off, scale=100):
     """Over 2% and up to 10% off, by whoever says so: a question a builder can answer, and no scale named that nobody draws at."""
     assert got.scale is None and got.known == "none" and got.how.count("?") == 1, got.how
@@ -1140,8 +1143,8 @@ PLAIN = (200, 75, 345, 195)                                                     
 def test_a_floor_with_many_lengths_and_the_bare_one_beside_it_are_read_at_the_printed_scale(tmp_path):
     for count in (19, 5):
         sheet = many(OFF, x=50, count=count, bar=False).house(210, 90, OFF)
-        for box in ((35, 50, 190, 185), PLAIN):
-            taken(scale_on(sheet, tmp_path, box), 100, 1.3)
+        taken(scale_on(sheet, tmp_path, (35, 50, 190, 185)), 100, 1.3)
+        taken(scale_on(sheet, tmp_path, PLAIN), 100, 1.3, ON_SHEET)
 
 
 # another drawing may stop a floor, never give it its scale
@@ -1284,8 +1287,8 @@ def test_a_floor_is_not_asked_about_for_its_neighbours_that_fit_nor_when_it_prov
 
 
 def test_both_floors_of_a_page_that_is_off_are_read_at_the_printed_scale(tmp_path):
-    for box in (LEFT, (205, 55, 360, 170)):
-        taken(scale_on(two_floors(), tmp_path, box), 100, 1.3)
+    taken(scale_on(two_floors(), tmp_path, LEFT), 100, 1.3, ON_SHEET)
+    taken(scale_on(two_floors(), tmp_path, (205, 55, 360, 170)), 100, 1.3)
 
 
 def test_a_bar_a_little_off_the_printed_scale_is_said_and_one_further_off_asks(tmp_path):
@@ -1310,7 +1313,7 @@ LEFT = (40, 60, 185, 170)
 
 
 def test_a_floor_beside_one_that_is_off_goes_through_with_a_word_or_asks(tmp_path):
-    taken(scale_on(two_floors(), tmp_path, LEFT), 100, 1.3)
+    taken(scale_on(two_floors(), tmp_path, LEFT), 100, 1.3, ON_SHEET)
     a_copy(scale_on(two_floors(97), tmp_path, LEFT), 3)
     got = scale_on(two_floors(100), tmp_path, LEFT)
     assert (got.scale, got.known) == (100, "stated") and "about" not in got.how, got.how
@@ -1319,14 +1322,14 @@ def test_a_floor_beside_one_that_is_off_goes_through_with_a_word_or_asks(tmp_pat
 def test_a_plan_of_another_scale_that_is_off_speaks_for_the_whole_sheet(tmp_path):                 # 1:50 and 1:100, both too big by as much
     def sheet(true):
         return two_floors(true, true / 2, said=("1:50", "1:100")).words(60, 180, "Ground floor plan 1:100", 9)
-    taken(scale_on(sheet(OFF), tmp_path, LEFT), 100, 1.3)
+    taken(scale_on(sheet(OFF), tmp_path, LEFT), 100, 1.3, ON_SHEET)
     a_copy(scale_on(sheet(97), tmp_path, LEFT), 3)
 
 
 def test_a_bar_elsewhere_that_is_off_speaks_for_the_whole_sheet(tmp_path):
     def sheet(true):
         return rule(two_floors(true, dims=False, said=("1:50", "1:100")).words(60, 180, "Ground floor plan 1:100", 9), 300, 230, true)
-    taken(scale_on(sheet(OFF), tmp_path, LEFT), 100, 1.3, "Its scale bar is")
+    taken(scale_on(sheet(OFF), tmp_path, LEFT), 100, 1.3, "A scale bar on the sheet is")
     a_copy(scale_on(sheet(97), tmp_path, LEFT), 3)
 
 

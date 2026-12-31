@@ -8,9 +8,12 @@ import pytest
 
 from tests.test_bim_scale import (
     A1,
+    BOX,
+    FLOOR,
     OFF,
     TWELVE,
     Sheet,
+    a_copy,
     dims,
     many,
     rule,
@@ -24,6 +27,15 @@ ASKS_FOR_A_COPY = "Is there a better copy of this sheet, or shall we go on with 
 def own(true, printed="1:100 @ A3", x=60):
     """A house with its own four lengths, both true at one scale."""
     return Sheet().house(x, 70, true, dims=true).words(360, 280, printed)
+
+
+def bare():
+    return Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100)
+
+
+def elsewhere(sheet, x):
+    """Another drawing, with twelve sizes true at x."""
+    return dims(sheet.house(520, 100, 100), 520, 60, x, *TWELVE)
 
 
 def names_no_odd_scale(got, printed=100):
@@ -41,6 +53,22 @@ def test_a_floor_a_little_off_by_its_own_witness_is_read_at_the_printed_scale(tm
 
 def test_a_bar_a_little_off_is_said_to_be_the_bar(tmp_path):
     taken(scale_on(rule(Sheet().house(60, 70, OFF).words(360, 280, "1:100 @ A3"), 60, 240, OFF), tmp_path), 100, 1.3, "Its scale bar is")
+
+
+@pytest.mark.parametrize("sheet, box, off, what", [
+    (lambda x: rule(own(100), 60, 240, x), BOX, OFF, "Its scale bar is"),                      # its sizes fit, its bar does not
+    (lambda x: rule(own(100), 60, 240, x), BOX, 97, "Its scale bar is"),
+    (lambda x: rule(own(x), 60, 240, 100), BOX, 97, "Its written sizes are"),                  # its bar fits, its sizes do not
+    (lambda x: elsewhere(bare().bar(650, 500, 100), x), FLOOR, OFF, "The sizes written on the sheet are"),              # a bar that fits, and sizes elsewhere that do not
+    (lambda x: elsewhere(bare(), x), FLOOR, 97, "The sizes written on the sheet are"),
+    (lambda x: bare().bar(650, 500, x).words(200, 310, "Ground floor plan 1:100", 9).words(650, 540, "1:50"), FLOOR, OFF, "A scale bar on the sheet is")])
+def test_the_line_and_the_question_name_the_one_that_is_off(tmp_path, sheet, box, off, what):
+    got = scale_on(sheet(off), tmp_path, box)
+    if off == OFF:
+        taken(got, 100, 1.3, what)
+    else:
+        a_copy(got, 3)
+        assert f"{what} about 3.0% off" in got.how, got.how
 
 
 @pytest.mark.parametrize("printed", [50, 100, 200])
@@ -76,7 +104,9 @@ def test_where_no_scale_is_printed_it_asks_and_names_the_usual_one(tmp_path):
     got = scale_on(sheet, tmp_path)
     names_no_odd_scale(got)
     assert "No scale is printed on this sheet. Its written sizes are close to 1:100. What is its scale?" in got.how, got.how
-    assert scale_on(sheet, tmp_path, told=100).scale == 100
+    got = scale_on(sheet, tmp_path, told=100)
+    assert (got.scale, got.known) == (100, "given") and "the sheet says" not in got.how, got.how
+    assert "; no scale is printed on this sheet. Its written sizes are about 1.3% off 1:100, so areas may be up to about 3% off" in got.how, got.how
 
 
 def test_a_scale_printed_for_another_paper_counts_as_what_it_is_on_this_page(tmp_path):
