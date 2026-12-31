@@ -20,11 +20,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1])]
 from label import units
 
-sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
-from build import Lines
-
 from bim.bimmodel.room_rules import AREA_PCT
 from bim.reader.floor.ask import AI, PROMPTS, ask, exact, wrong
+from bim.reader.floor.lines import Lines
 from bim.reader.floor.pictures import around, tiles
 from bim.reader.job.screens import candidates
 

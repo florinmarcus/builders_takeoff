@@ -1,0 +1,86 @@
+{
+  "tree": "0acaa126b3679cc1ab268c5da946913efc0b9044",
+  "head": "b133d43b5170b36d10c8eafa1929afcbda95a4fb",
+  "base": "a7a63fb2d00c6a30989acf913c734c864f3ee738",
+  "branch": "claude/bim-w1.512",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T22:44:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.512.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_run_parts.py",
+      "kind": "remark",
+      "problem": "test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it only asserts that (FLOOR, \"Riser\") and (CEILING, \"Riser\") are not in the marked set. It never asserts that those lines exist. If the gate 2 answer stopped matching its space, or the Riser lines vanished, the test would still pass and would not show that `_given` excludes them.",
+      "fix": "Have `unread` return the draft's lines (it already returns `d`). Assert that a Floor line and a Ceiling line for (F, \"Riser\") are present, then assert that neither carries listing.UNREAD."
+    },
+    {
+      "file": "bim/run/listing.py",
+      "kind": "remark",
+      "problem": "run.md now says that the two storey totals \"and the house's\" say \"the stairs could not be read, no stair is taken off this floor\". `_stairs_unread` marks only lines whose storey is in `of`, so the house total goes In doubt and says \"the <floor> total is a question of its own\", not those words. The new test leaves li.HOUSE out of its comparison.",
+      "fix": "Change the run.md sentence to say that the house total is in doubt and names that floor's total as a question of its own."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/listing.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_run_parts.py",
+          "kind": "remark",
+          "problem": "test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it only asserts that (FLOOR, \"Riser\") and (CEILING, \"Riser\") are not in the marked set. It never asserts that those lines exist. If the gate 2 answer stopped matching its space, or the Riser lines vanished, the test would still pass and would not show that `_given` excludes them.",
+          "fix": "Have `unread` return the draft's lines (it already returns `d`). Assert that a Floor line and a Ceiling line for (F, \"Riser\") are present, then assert that neither carries listing.UNREAD."
+        },
+        {
+          "file": "bim/run/listing.py",
+          "kind": "remark",
+          "problem": "run.md now says that the two storey totals \"and the house's\" say \"the stairs could not be read, no stair is taken off this floor\". `_stairs_unread` marks only lines whose storey is in `of`, so the house total goes In doubt and says \"the <floor> total is a question of its own\", not those words. The new test leaves li.HOUSE out of its comparison.",
+          "fix": "Change the run.md sentence to say that the house total is in doubt and names that floor's total as a question of its own."
+        }
+      ],
+      "seconds": 44.0,
+      "tokens": {
+        "input": 132436,
+        "output": 5986
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "requirements/briefs/W1.512.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.0,
+      "tokens": {
+        "input": 102251,
+        "output": 2028
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 60.0,
+  "tokens": {
+    "input": 234687,
+    "output": 8014
+  }
+}

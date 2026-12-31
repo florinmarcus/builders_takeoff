@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FLOOR = ROOT / "bim" / "reader" / "floor"
-MOVED = {"once", "said", "one_object", "wrong", "lacks", "ask", "_tried", "displayed", "text_lines", "page_texts", "around", "tiles"}
+MOVED = {"once", "said", "one_object", "wrong", "lacks", "ask", "_tried", "displayed", "text_lines", "page_texts", "around", "tiles",
+         "fitted", "stem", "rough", "traced", "at_faces", "square_cut", "boxed", "gaps_of", "ends_of", "word_at"}
 
 
 def functions(path):
