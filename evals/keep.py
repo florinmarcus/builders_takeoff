@@ -4,8 +4,7 @@ architecture/design/data-map.md, "Every run keeps itself".
     uv run python -m evals.keep run FOLDER RUN --house P-009 [--reading 2] [--answered-by person|test] [--code CHECKOUT]
         [--no-answer] [--read-again FLOOR] [--model NAME]
     uv run python -m evals.keep replay P-009=SAVED_RUN ... --out OUT [--of P-009=KEPT_FOLDER] [what evals.replay takes]
-    uv run python -m evals.keep again RUN
-    uv run python -m evals.keep list
+    uv run python -m evals.keep again RUN      | check RUN | list | try
 
 The folder is taken before the run: no storage, no run. Ends with 3 where a run is not kept; else as the run command does. Our own test runs only."""
 from __future__ import annotations
@@ -45,6 +44,7 @@ HOUSE, FOLDER = re.compile(r"[A-Z]-\d{3}"), re.compile(r"(\d{4}-\d\d-\d\d)-(\d\d
 SHUT = HOLDOUT | {"P-027", "P-028", "P-029"}
 REPLAY = ["-m", "evals.replay"]
 NOT_TOLD = "not told"
+QUESTIONS = "questions"
 BEGUN, FILES, SENT, WHO, RUNNING = "begun.json", "files.json", "sent", "who.json", "running"
 
 
@@ -156,13 +156,47 @@ def send(to: str, path: Path) -> None:
                 raise s3paths.There(f"another file stands there already, and it was not touched: {path.name}") from None
 
 
+# ---- the questions to the AI ---------------------------------------------------------------------------------------------------------------------------
+
+# stands before the `claude` program: writes the question down as it was sent, and hands over to it. Whatever goes wrong with the writing, the question goes on.
+# One asked outside RUN is of the job's papers, which may name people: only its hash
+ASKED = """#!{python} -I
+import hashlib, json, os, sys, time
+try:
+    at, said = os.path.relpath(os.getcwd(), {home!r}), sys.argv[-1]
+    ours = at.split(os.sep)[0] != os.pardir
+    with open(os.path.join({to!r}, f"{{time.time_ns()}}-{{os.getpid()}}.json"), "x", encoding="utf-8") as f:
+        json.dump({{"at": at if ours else None, "options": sys.argv[1:-1],
+                   "sha256": hashlib.sha256(said.encode()).hexdigest(), "question": said if ours else None}}, f)
+except Exception:
+    pass
+os.environ["PATH"] = {path!r}
+os.execv({real!r}, [{real!r}, *sys.argv[1:]])
+"""
+
+
+@contextlib.contextmanager
+def asking(folder: Path, home: Path) -> Iterator[dict[str, str]]:
+    """The surroundings in which each question to the AI is kept, in `questions/`. No other run can find them."""
+    env, real = dict(os.environ), shutil.which("claude")
+    if not real:
+        yield env
+        return
+    (folder / QUESTIONS).mkdir()
+    with tempfile.TemporaryDirectory(prefix="bt-asked-") as tmp:
+        (at := Path(tmp) / "claude").write_text(ASKED.format(
+            python=sys.executable, home=str(home), to=str(folder / QUESTIONS), path=env.get("PATH", ""), real=os.path.abspath(real)))
+        at.chmod(0o755)
+        yield {**env, "PATH": f"{tmp}{os.pathsep}{env.get('PATH', '')}"}
+
+
 # ---- the run -----------------------------------------------------------------------------------------------------------------------------------------
 
-def start(cmd: Sequence[str], folders: Sequence[Path]) -> tuple[int, bool]:
+def start(cmd: Sequence[str], folders: Sequence[Path], env: Mapping[str, str] | None = None) -> tuple[int, bool]:
     """What it ended with, and whether it was broken off. A stop by hand, or a terminal that closes, goes on to it and to all it started, and then it is kept
     as any other. Were this one killed outright, the run would go on alone: so which processes they are is written down beside each folder."""
     broken = []
-    p = subprocess.Popen([sys.executable, *cmd], cwd=ROOT, start_new_session=True)
+    p = subprocess.Popen([sys.executable, *cmd], cwd=ROOT, env=env, start_new_session=True)
     for f in folders:
         _running(f, p.pid)
 
@@ -256,12 +290,13 @@ def run(a: argparse.Namespace) -> int:
         drawings = f"not told: a file could not be opened ({type(x).__name__})"
     more = [*(["--no-answer"] if a.no_answer else []), *(["--read-again", a.read_again] if a.read_again else []), *(["--model", a.model] if a.model else [])]
     from_ = earlier[-1].name if earlier else "a start that was not kept" if (home / "status.jsonl").exists() else None
-    more_of = {"claude": _claude(), "effort": _effort()}
+    more_of = {"claude": _claude(), "effort": _effort(), "made_with": _made_with()}
     _free(at, a.run)                                          # again, as all this took its time
     folder = begin(at, a.house, f"reading-{a.reading}", code, {
         "asked": more, "goes_on_from": from_, "drawings": drawings, "shut": of.shut(), **more_of})
     _save(at / WHO, by)
-    ended, broken = start([str(command(code)), str(a.folder.resolve()), str(home), *more], [folder])
+    with asking(folder, home) as env:
+        ended, broken = start([str(command(code)), str(a.folder.resolve()), str(home), *more], [folder], env)
     return ended if _kept(folder, a.run, lambda: pack(folder, home, ended, broken)) else NOT_KEPT
 
 
@@ -275,6 +310,12 @@ def _claude() -> str:
         r = subprocess.run(["claude", "--version"], capture_output=True, text=True, check=False, timeout=60, stdin=subprocess.DEVNULL)
         return r.stdout.strip() or NOT_TOLD
     return NOT_TOLD
+
+
+def _made_with() -> dict[str, str]:
+    """What draws the pictures, beside the code: another version of it may draw a dot otherwise."""
+    import pymupdf
+    return {"python": sys.version.split()[0], "pymupdf": pymupdf.VersionBind, "mupdf": pymupdf.VersionFitz}
 
 
 def _effort() -> dict[str, str] | str:
@@ -299,7 +340,7 @@ def pack(folder: Path, home: Path, ended: int | None, broken: bool) -> None:
         asks = code / "bim" / "run" / "ask_job.py"            # code that did not take the papers' words out of what the AI said of the job
         shut = set() if asks.exists() and "def bare(" in asks.read_text(encoding="utf-8") else {"job"}
         state = "failed" if ended != 0 or broken else "finished" if list((home / "draft").glob("*.xlsx")) else "waiting"
-        its = _of_reading(folder.parents[1], home, code)
+        its = _of_reading(folder, home)
         every = _files(home)
         found = {k: p for k, p in every.items() if k.split("/")[0] in PARTS}
         if other := sorted({k.split("/")[0] for k in every} - PARTS):
@@ -335,7 +376,8 @@ def _prompts(code: Path) -> dict[str, str]:
     return {p.relative_to(code).as_posix(): _hash(p) for part in CODE for p in sorted((code / part).rglob("prompts/*")) if p.is_file()}
 
 
-def _of_reading(at: Path, home: Path, code: Path) -> dict:
+def _of_reading(folder: Path, home: Path) -> dict:
+    at = folder.parents[1]
     by = _read(at / WHO) if (at / WHO).exists() else {}
     stops = []
     for q in questions(home):
@@ -343,7 +385,8 @@ def _of_reading(at: Path, home: Path, code: Path) -> dict:
         got = _hash(answer) if answer.exists() else None
         stops.append({"at": name, "answer": got, "by": by.get(f"{name} {got}", NOT_TOLD) if got else "nobody"})
     raw = [p for part in ("job", "floors") for p in sorted((home / part).rglob("*_raw.json"))]
-    return {"stops": stops, "ai": {"answers": {p.relative_to(home).as_posix(): _version(p) for p in raw}}}
+    return {"stops": stops, "ai": {"questions": len(list((folder / QUESTIONS).glob("*.json"))),
+                                   "answers": {p.relative_to(home).as_posix(): _version(p) for p in raw}}}
 
 
 def _version(raw: Path) -> str:
@@ -396,6 +439,41 @@ def again(a: argparse.Namespace) -> int:
     return NOT_KEPT if bad else 0
 
 
+def check(a: argparse.Namespace) -> int:
+    """Every kept file of this RUN fetched back, and laid beside its copy."""
+    bad = len(left := unsent(beside(a.run)))
+    print(*(f"{f.name}: not kept yet" for f in left), sep="\n", end="\n" if left else "")
+    for folder in (f for f in starts(beside(a.run)) if f not in left):
+        mine, there = _files(folder), {k.removeprefix(key(folder)) for k in s3paths.keys(key(folder))}
+        unlike = sorted(set(mine) ^ there)
+        with tempfile.TemporaryDirectory() as tmp:
+            for n, k in enumerate(sorted(set(mine) & there)):
+                s3paths.get(key(folder) + k, to := Path(tmp) / str(n))
+                unlike += [k] if to.read_bytes() != mine[k].read_bytes() else []
+        bad += bool(unlike)
+        said = f"{len(unlike)} missing or unlike: {', '.join(unlike)}" if unlike else "all fetched back equal"
+        print(f"{folder.parent.name}/{folder.name}: {len(mine)} files, {said}")
+    return int(bool(bad))
+
+
+def attempt() -> int:
+    """One harmless try of the storage, in a new folder of its own: a second write to a name is refused, and the first is fetched back as it was."""
+    to = f"{s3paths.PREFIXES['runs']}_try/{now():%Y-%m-%d-%H%M%S}-{os.urandom(4).hex()}/try.txt"
+    with tempfile.TemporaryDirectory() as tmp:
+        (one := Path(tmp) / "one").write_text("the first")
+        (two := Path(tmp) / "two").write_text("the second")
+        s3paths.put_new(to, one)
+        try:
+            s3paths.put_new(to, two)
+        except s3paths.There as x:
+            s3paths.get(to, back := Path(tmp) / "back")
+            if back.read_bytes() != one.read_bytes():
+                raise SystemExit("Stopped: what was fetched back is not what was written. Keep no run before that is settled.") from None
+            print(f"The storage refuses a second write to a name ({x}), and gave the first back as it was. Written: {to}")
+            return 0
+    raise SystemExit("Stopped: the storage took a second write to the same name. Keep no run before that is settled.")
+
+
 # ---- a replay ----------------------------------------------------------------------------------------------------------------------------------------
 
 def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
@@ -413,7 +491,7 @@ def replay(a: argparse.Namespace, more: Sequence[str]) -> int:
         if (out / h).exists():
             raise SystemExit(f"Stopped: a replay of {h} is there already under --out, and every run is kept. Give a new folder.")
     with _code_of(a.new) as code:
-        its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers"}
+        its = {"asked": [*more, "--new", a.new], "claude": "none: a stand-in gives the saved answers", "made_with": _made_with()}
         folders = {h: begin(at, h, f"replay-of-{of[h]}", code, {**its, "versions_of": of[h]}) for h in houses}
         ended, broken = start([*REPLAY, *a.houses, "--out", str(out), "--new", a.new, *more], list(folders.values()))
         done = [_kept(f, a.out, lambda h=h, f=f: pack(f, out / h, ended, broken)) for h, f in folders.items()]          # every one is tried
@@ -485,6 +563,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     g.add_argument("run", type=Path)
     g.add_argument("--up-to", type=float, metavar="MB", help="more than the most, with the architect's yes")
     g.add_argument("--ended", action="store_true", help="you looked: nothing of that run is at work any more")
+    sub.add_parser("check", allow_abbrev=False).add_argument("run", type=Path)
+    sub.add_parser("try", allow_abbrev=False)
     sub.add_parser("list", allow_abbrev=False)
     a, more = ap.parse_known_args(argv)
     if more and a.do != "replay":
@@ -497,6 +577,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if a.do == "again":
         return again(a)
     try:
+        if a.do == "check":
+            return check(a)
+        if a.do == "try":
+            return attempt()
         print("\n".join(listed(s3paths.keys(s3paths.PREFIXES["runs"]))))
     except s3paths.NotDone as x:
         raise SystemExit(f"Stopped: the storage did not answer: {x}") from None

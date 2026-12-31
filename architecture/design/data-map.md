@@ -98,7 +98,9 @@ flowchart LR
 uv run python -m evals.keep run FOLDER RUN --house P-009 [--reading 2] [--answered-by person|test] [--code CHECKOUT] [--no-answer] [--read-again FLOOR] [--model NAME]
 uv run python -m evals.keep replay P-009=SAVED_RUN ... --out OUT [--of P-009=KEPT_FOLDER] [what evals.replay takes]
 uv run python -m evals.keep again RUN      # or OUT: send what is not kept yet
+uv run python -m evals.keep check RUN      # fetch back every kept file of it, and lay it beside its copy
 uv run python -m evals.keep list           # every run in storage
+uv run python -m evals.keep try            # one harmless file: does the storage refuse a second write to its name?
 ```
 
 **A folder** is `<YYYY-MM-DD-hhmm>-<commit, 8 letters>-<what>`, the time in UTC when it began. `<what>` is `reading-1`, `reading-2`, or `replay-of-<the kept folder whose answers it played>`.
@@ -110,12 +112,13 @@ uv run python -m evals.keep list           # every run in storage
 |---|---|
 | `begun.json` | written first: house, time, commit, and whether the code was committed. Alone, it says that a run began and was never kept |
 | `run/` | the run's own files, byte for byte: the questions and answers of the stops, every answer of the AI as it came (`*_raw.json`), also one refused, the logs, the list with each room's outline, floor, id, m2 and warnings, the draft, the clock and the status file |
+| `questions/` | every question to the AI, word for word as it was sent, with where in RUN it was asked and with which options. A script that stands before the `claude` program writes it down and hands over. Of "what is the job" only a hash: it goes with sentences of the papers |
 | `files.json` | each file of the run with its hash and size, and whether it is kept. Pages and pictures are not kept: the drawings are in S3, and the same code draws the pictures again |
 | `changes.diff`, `changes/` | what stood beside the commit, where something did |
-| `record-<finished, waiting or failed>.json` | **written last**, so that a folder with one is whole: what the run command ended with, the AI's version by answer, the `claude` program's version, the effort, a hash of each drawing and each prompt, the pages, who answered at each stop |
+| `record-<finished, waiting or failed>.json` | **written last**, so that a folder with one is whole: what the run command ended with, the AI's version by answer, the `claude` program's version, the effort, the versions of Python and the PDF library, a hash of each drawing and each prompt, the pages, who answered at each stop |
 
 - **What is not told is said to be not told.** The AI's version stands in its own answers. The effort does not: kept is what the machine set for it, or "not told". Who answered (`person`, `test`) is said by whoever starts the run: with a new answer and no `--answered-by` nothing begins. A question with no answer: nobody.
-- **The prompts** are the files of the code, by hash. The whole question sent to the AI is not kept: the same commit writes it again.
+- **Pictures** are kept by hash alone: those of a drawn house of two floors are 11 MB. The same code on the same drawings and answers draws them again, byte for byte, and asks the same questions (a test holds that); so the record names the commit, each drawing's hash, and the versions of Python and of the PDF library. A picture whose hash is another one later is "another picture", never the same.
 - **Only what the run itself wrote.** A file in another place of RUN is not sent, and is named on the screen: a score or a reference never goes along. What the screen said of a reading is not kept, as a question there may hold words of the job's papers. Of code from before W1.503 the answers to "what is the job" are left out for the same reason, hashes only; of a replay always, as nobody answers that there.
 - **Paths** stand in the run's own files as it wrote them, so a run is made on our cloud machines, where no path holds a person's name.
 - **Over 10 MB** nothing is sent: it goes to the architect, then `again --up-to MB`.

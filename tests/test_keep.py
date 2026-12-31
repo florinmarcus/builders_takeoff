@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -27,12 +28,14 @@ def of(name):
 with (at / "asked.jsonl").open("a") as f:
     f.write(json.dumps(a) + "\\n")
 down = at / "down"
+if (at / "old").exists() and "--if-none-match" in a:
+    sys.exit("Unknown options: --if-none-match, *")
 if down.exists() and (down.read_text() == "all" or down.read_text() in " ".join(a)):
     sys.exit("Unable to locate credentials")
 assert a[0] == "s3api" and of("--bucket") == {bucket!r}
 if a[1] == "put-object":
     to = at / "s3" / of("--key")
-    if to.exists() and "--if-none-match" in a:
+    if to.exists() and "--if-none-match" in a and not (at / "careless").exists():
         sys.exit("An error occurred (PreconditionFailed) when calling the PutObject operation: At least one of the pre-conditions you specified did not hold")
     to.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy(of("--body"), to)
@@ -147,6 +150,7 @@ def test_a_run_to_its_draft_is_kept_whole_and_no_drawing_goes_along(desk):
     got = record(at)
     assert got["state"] == "finished" and got["ended_with"] == 0 and got["code"]["commit"] == commit
     assert [(x["file"], x["pages"]) for x in got["drawings"]] == [("plan.pdf", 1)] and got["shut"] == 1
+    assert set(got["made_with"]) == {"python", "pymupdf", "mupdf"} and all(got["made_with"].values())
     assert got["drawings"][0]["sha256"] == hashlib.sha256((desk.home / "in" / "plan.pdf").read_bytes()).hexdigest()
     assert got["ai"]["answers"] == {"floors/ground-floor/abc/run/trace_raw.json": "claude-x-1", "floors/ground-floor/abc/run/trace_refused_raw.json": "not told"}
     assert any(k.startswith("bim/reader/floor/prompts/") for k in got["prompts"])
@@ -460,6 +464,38 @@ def _begun(m, was, full, a):
     return out
 
 
+def test_an_aws_command_that_cannot_refuse_a_second_write_stops_the_run_and_nothing_is_written_without(desk):
+    (desk.home / "aws" / "old").write_text("")
+    with pytest.raises(SystemExit, match="not begun(.|\n)*Unknown options: --if-none-match"):
+        desk.go()
+    assert not desk.kept and not desk.run.exists()
+    with pytest.raises(SystemExit, match="Unknown options"):
+        keep.main(["try"])
+    assert not desk.s3.exists()
+
+
+def test_one_harmless_try_shows_that_the_storage_refuses_a_second_write(desk, capsys):
+    assert keep.main(["try"]) == 0
+    assert "refuses a second write" in capsys.readouterr().out
+    (at,) = (p for p in desk.s3.rglob("*") if p.is_file())
+    assert at.read_text() == "the first" and at.relative_to(desk.s3).as_posix().startswith(s3paths.PREFIXES["runs"] + "_try/")
+    keep.main(["list"])
+    assert "0 runs" in capsys.readouterr().out
+    (desk.home / "aws" / "careless").write_text("")
+    with pytest.raises(SystemExit, match="took a second write"):
+        keep.main(["try"])
+
+
+def test_what_was_kept_is_fetched_back_and_laid_beside_the_copy(desk, capsys):
+    desk.go()
+    assert keep.main(["check", str(desk.run)]) == 0 and "all fetched back equal" in capsys.readouterr().out
+    (at,) = desk.kept
+    (at / "files.json").write_text("another")
+    (at / "run" / "status.jsonl").unlink()
+    assert keep.main(["check", str(desk.run)]) == 1
+    assert "2 missing or unlike: run/status.jsonl, files.json" in capsys.readouterr().out
+
+
 def test_the_list_knows_those_kept_by_hand(desk, capsys):
     at = desk.s3 / s3paths.PREFIXES["runs"]
     (at / "P-003" / "2026-12-31-1101-dcd6f546-reading-1").mkdir(parents=True)
@@ -503,3 +539,40 @@ def test_a_drawn_house_from_its_first_stop_to_its_draft_keeps_every_start(tmp_pa
     assert list((last / "draft").glob("*.xlsx")) and not [p for x in kept for p in x.rglob("*") if p.suffix in (".pdf", ".png")]
     assert {x["by"] for x in record(kept[-1])["stops"]} == {"test"}
     assert not [p for x in kept for p in x.rglob("shown.txt")]
+
+    # what a kept run stands on: the same code, drawings and answers ask every question again in the same words, and draw every picture the same
+    def asked(at):
+        return sorted((x["at"], x["question"], x["options"]) for x in map(json.loads, (p.read_text() for p in (at / "questions").glob("*.json"))))
+    whole = kept[1]                                           # the start that read the floor
+    assert len(asked(whole)) == len(answers) == record(whole)["ai"]["questions"] and all(x[1] and x[0].startswith("floors/") for x in asked(whole))
+    second = tmp_path / "second"
+    for p in (whole / "run").rglob("answer.json"):
+        (to := second / p.relative_to(whole / "run")).parent.mkdir(parents=True)
+        to.write_bytes(p.read_bytes())
+    shown = next((whole / "run" / "job").glob("*/question.json"))
+    (second / shown.relative_to(whole / "run")).write_bytes(shown.read_bytes())
+    assert keep.main(["run", str(job.home / "in"), str(second), "--house", "P-901", "--reading", "2", "--answered-by", "test"]) == 0
+    again = desk.kept[-1]
+    assert again.name.endswith("reading-2") and asked(again) == asked(whole)
+    was, now = ({k: v["sha256"] for k, v in json.loads((x / "files.json").read_text()).items() if k.endswith((".png", "_raw.json"))} for x in (whole, again))
+    assert was == now and sum(k.endswith(".png") for k in was) > 50
+
+
+def test_a_question_that_goes_with_the_papers_is_kept_by_its_hash_alone_and_the_real_program_gets_it_as_it_was(tmp_path, monkeypatch):
+    (real := tmp_path / "bin" / "claude").parent.mkdir()
+    real.write_text(f"#!{sys.executable}\nimport json, os, sys\nprint(json.dumps([sys.argv[1:], os.environ['PATH']]))\nsys.exit(4)\n")
+    real.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{real.parent}{os.pathsep}{os.environ['PATH']}")
+    (home := tmp_path / "run").mkdir()
+    (folder := tmp_path / "copy").mkdir()
+    before = dict(os.environ)
+    with keep.asking(folder, home) as env:
+        assert dict(os.environ) == before and shutil.which("claude") == str(real)          # only the run it was made for finds it
+        for at in (home, tmp_path):
+            r = subprocess.run(["claude", "-p", "--model", "x", "What is it?\nSay."], cwd=at, env=env, capture_output=True, text=True, check=False)
+            assert r.returncode == 4 and json.loads(r.stdout) == [["-p", "--model", "x", "What is it?\nSay."], os.environ["PATH"]]
+        got = [json.loads(p.read_text()) for p in sorted((folder / "questions").iterdir())]
+        assert [(x["at"], x["question"]) for x in got] == [(".", "What is it?\nSay."), (None, None)] and got[0]["sha256"] == got[1]["sha256"]
+        shutil.rmtree(folder)                                 # it cannot be written down: the question goes on all the same
+        assert subprocess.run(["claude", "x"], cwd=home, env=env, capture_output=True, text=True, check=False).returncode == 4
+    assert shutil.which("claude", path=env["PATH"]) == str(real)
