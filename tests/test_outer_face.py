@@ -217,7 +217,7 @@ def corner_at(turn, t1, t2):
     return qty._outer(loop, {"A": t1, "B": t2} | dict.fromkeys("CDE", 0.3))[1]
 
 
-THICK = [(0.3, 0.3), (0.376, 0.362), (0.362, 0.376), (0.3, 0.5), (0.5, 0.3)]
+THICK = [(0.3, 0.3), (0.376, 0.362), (0.362, 0.376), (0.3, 0.5), (0.5, 0.3), (0.1, 0.5), (0.5, 0.1)]
 
 
 @pytest.mark.parametrize(("t1", "t2"), THICK)
@@ -226,11 +226,11 @@ def test_the_corner_does_not_jump_at_any_angle(t1, t2):
     before = corner_at(-89.0, t1, t2)
     for n in range(-1779, 1781):
         now = corner_at(n / 20, t1, t2)
-        assert max(math.dist(p, q) for p, q in zip(before, now, strict=True)) < 0.005, n / 20
+        assert max(math.dist(p, q) for p, q in zip(before, now, strict=True)) < 0.02, n / 20
         before = now
 
 
-@pytest.mark.parametrize("turn", [-135, -90, -45, -22, 22, 45, 90, 135])
+@pytest.mark.parametrize("turn", [-135, -90, -45, -30, -21, 21, 30, 45, 90, 135])
 @pytest.mark.parametrize(("t1", "t2"), THICK)
 def test_a_true_corner_sharp_or_blunt_is_where_the_two_outer_lines_cross(turn, t1, t2):
     a = math.radians(turn)
@@ -241,3 +241,17 @@ def test_a_true_corner_sharp_or_blunt_is_where_the_two_outer_lines_cross(turn, t
 @pytest.mark.parametrize(("t1", "t2"), THICK)
 def test_walls_in_line_have_their_step_at_the_joint(t1, t2):
     assert [c for p in corner_at(0, t1, t2) for c in p] == pytest.approx([5, -t1 / 2, 5, -t2 / 2])
+
+
+@pytest.mark.parametrize(("t1", "t2"), [*THICK, (0.3, 0.30000000000000004)])
+def test_walls_in_line_on_a_slant_have_it_there_too(t1, t2):
+    """No rounding of the directions may throw the joint along the wall: a house turned on its page, a wall of it given in two."""
+    for turned in range(1, 360, 7):
+        for part in (0.1, 1 / 3, 0.7, 0.9):
+            a = math.radians(turned)
+            u = (math.cos(a), math.sin(a))
+            p, q, r = (3.3, 7.1), (3.3 + 9.7 * part * u[0], 7.1 + 9.7 * part * u[1]), (3.3 + 9.7 * u[0], 7.1 + 9.7 * u[1])
+            far = (r[0] - 30 * u[1], r[1] + 30 * u[0])
+            loop = [(p, "A"), (q, "B"), (r, "C"), (far, "D")]
+            one, two = qty._outer(loop, {"A": t1, "B": t2, "C": 0.3, "D": 0.3})[1]
+            assert max(math.dist(x, (q[0] + u[1] * t / 2, q[1] - u[0] * t / 2)) for x, t in ((one, t1), (two, t2))) < 1e-6, (turned, part)

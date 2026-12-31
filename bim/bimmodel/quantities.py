@@ -571,7 +571,7 @@ def _outer(loop, thick: dict[str, float]) -> list[tuple[Pt, Pt]]:
     return [_corner(corners[i], edges[i - 1], edges[i]) for i in range(n)]
 
 
-IN_LINE_DEG = 10.0                    # two outside walls that lean apart by less are nearly in line
+TURN_DEG = 20.0                       # outside walls that turn by so much make a true corner; by less they may be meant to run in line
 
 
 def _corner(c: Pt, before: tuple[Pt, Pt, float], after: tuple[Pt, Pt, float]) -> tuple[Pt, Pt]:
@@ -580,15 +580,18 @@ def _corner(c: Pt, before: tuple[Pt, Pt, float], after: tuple[Pt, Pt, float]) ->
     lies the nearer to c the more they are in line (W1.506)."""
     thick, thin = (before, after) if before[2] >= after[2] else (after, before)
     (along, out, half), (_, other, less) = thick, thin
-    cos, lean = g.dot(out, other), g.dot(along, other)
+    lean, cos = g.dot(along, other), g.dot(out, other)
+    # how much the thicker one stands over the other's line at c: half x cos - less, free of rounding where the two are in line
+    over = half - less - half * math.dist(out, other) ** 2 / 2
 
     def at(far: float, up: float) -> Pt:
         """So far along the thicker wall from c, and so far out from its middle line."""
         return c[0] + along[0] * far + out[0] * up, c[1] + along[1] * far + out[1] * up
-    far = (less - half * cos) / lean if lean else 0.0                           # where the lines cross
-    if half * cos <= less:                                                      # a true corner: beyond both walls, or inside both
+    far = -over / lean if lean else 0.0                                         # where the lines cross
+    turn = math.degrees(math.atan2(abs(lean), cos)) / TURN_DEG
+    if over <= 0 or turn >= 1:                                                  # beyond both walls, or inside both; or a true corner
         return at(far, half), at(far, half)
-    most = half * min(1.0, math.degrees(math.acos(min(1.0, cos))) / IN_LINE_DEG)
+    most = half * turn / (1 - turn)                                             # none in line, and no limit at a true corner: so nothing jumps
     far = max(-most, min(most, far))
     end, step = at(far, half), at(far, (less - far * lean) / cos)
     return (end, step) if thick is before else (step, end)
