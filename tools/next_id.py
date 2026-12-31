@@ -2,7 +2,7 @@
 
   python tools/next_id.py adr      # next decisions/NNNN
   python tools/next_id.py p        # next parking-lot P number (header, the file, git history)
-  python tools/next_id.py w [N]    # next work-plan item in area N (or of each area): the plan, its history
+  python tools/next_id.py w [N]    # next ticket in area N (or of each area): the epics, the work plan, their history
                                    # and every commit subject (an ID used in a commit is taken)"""
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+LISTS = ("requirements/epics.md", "requirements/workplan.md")          # where tickets are, and where they were (ADR 0216)
 
 
 def _history(path: str, pattern: str) -> set[int]:
@@ -46,11 +47,10 @@ def _subjects() -> str:
 
 
 def next_w(area: str | None = None) -> str:
-    text = (ROOT / "requirements" / "workplan.md").read_text()
-    pairs = {(int(a), int(n)) for a, n in re.findall(r"\bW(\d+)\.(\d+)", text)}
+    pairs = {(int(a), int(n)) for name in LISTS for a, n in re.findall(r"\bW(\d+)\.(\d+)", (ROOT / name).read_text())}
     pairs |= {(int(a), int(n)) for a, n in
               re.findall(r"^[-+].*?\bW(\d+)\.(\d+)", subprocess.run(
-                  ["git", "log", "-p", "--", "requirements/workplan.md"], cwd=ROOT, capture_output=True,
+                  ["git", "log", "-p", "--", *LISTS], cwd=ROOT, capture_output=True,
                   text=True).stdout, re.M)}
     pairs |= {(int(a), int(n)) for a, n in re.findall(r"^W(\d+)\.(\d+)", _subjects(), re.M)}   # W1.156: used in a commit
     areas = sorted({a for a, _ in pairs}) if area is None else [int(area)]

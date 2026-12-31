@@ -36,22 +36,10 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | Finishes from rooms | - | - | - | - | - | - | - | - | - | - |
 
 <a id="next"></a>
-**Now (30 Dec, [ADR 0213](../decisions/0213-a-measurement-is-done-by-five-rules-and-measured-two-ways.md), after [ADR 0212](../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)): the measurements first, by [five rules](../architecture/design/measurements.md). No new reading rules.** In this order:
+**What is open, and in which order: [the GitHub issues](https://github.com/florinmarcus/builders_takeoff/issues), and nowhere else; [how they work](epics.md)** (Florin, 30 Dec; [ADR 0216](../decisions/0216-one-list-of-tickets-the-product-owner-orders-and-closes.md)). What the person sees: [the user journey](user-journey.md).
+This page keeps the roadmap, the grid and the history. A row below that is still open is ordered and closed there (E8.4).
 
-| | Item | What | State |
-|---|---|---|---|
-| 1 | W1.452 | Bring in the finished measurements, [branch by branch](saved-branches.md): rooms and stairs of the joined version first (`claude/saved-w1.431-joined`), then heights, windows and doors | in work since 30 Dec; the architect merges in the night of 30 Dec, by Florin's word |
-| | W1.460 | The picture at the scale stop claims a printed size only where the scale finder accepted it ([what the first real run found](../architecture/results/first-real-run.md)) | in work; before Florin's trial |
-| | W1.461 | A space that drops off the floor list is named with its m2, and puts the totals in doubt; no quantity changes | built, PR open |
-| | W1.462 | Landings and halls the AI calls a stair are counted again, or asked (rule of `claude/saved-w1.404-stair-and-void`) | after W1.461, only with a score |
-| 2 | W1.456 | The second measurement as a part of the product: one written way of working, one shape for its result, the comparing | not started |
-| 3 | W1.457 | All known houses measured again on that one version, both ways; net and gross | after 1 and 2 |
-| 4 | W1.458 | The prototype middle (`proto/w1232/`, `proto/w1272/`) turned into product code, no number changed | after 3 |
-| 5 | W1.451 | [The single run](../architecture/design/run.md) with its three human gates | on `main` since 30 Dec; [two real houses went through](../architecture/results/first-real-run.md); still to come: the stairs step, the second reading of a floor (W1.456) |
-| 6 | W1.453 | Four houses nobody has opened, public drawings only; marks fixed before | after 5 |
-| 7 | W1.454 | The timed test: an estimator checks our draft on two houses and measures two by hand on screen, then swaps. Keep this way at half the time or less on three of four, with no more unflagged error | after 6; Florin finds the estimator |
-
-The pieces below wait for that test; their order stands ([28 Dec](../decisions/0125-the-order-of-work-by-money.md)). Shares of a whole job, rough ([how](../architecture/results/money.md)); today's
+The pieces below wait for the timed test (W1.454); their order stands ([28 Dec](../decisions/0125-the-order-of-work-by-money.md)). Shares of a whole job, rough ([how](../architecture/results/money.md)); today's
 rooms and inside doors are about 13% at best. One order for every firm: the scope of a job, not the firm, decides which pieces run on it:
 
 | | Piece | Share | Rows |

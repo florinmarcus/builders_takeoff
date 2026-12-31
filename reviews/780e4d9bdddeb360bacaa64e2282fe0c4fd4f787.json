@@ -1,0 +1,89 @@
+{
+  "tree": "780e4d9bdddeb360bacaa64e2282fe0c4fd4f787",
+  "head": "ae2c892dbfb4750f78feb80b031f4808958c251e",
+  "base": "9a6c976449f684dc0ea1e3459368a11a61949a94",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:42:55Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "W1.463 and W1.464 are given here but have no row in requirements/workplan.md. tools/next_id.py reads only workplan.md, its history and commit subjects. With W1.462 the highest number there, `python tools/next_id.py w 1` can hand out W1.463 again for different work.",
+      "fix": "Add W1.463 and W1.464 rows to requirements/workplan.md in this change."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The new row W1.464 is 'Two readings of each floor in the run'. The W1.451 row in requirements/workplan.md still says the second reading of a floor is to come under W1.456. In this file W1.456 is a different job, the blind measurement done as a person with a ruler would. A session cannot tell which ticket owns the second reading.",
+      "fix": "In the W1.451 row of workplan.md, change 'the second reading of a floor (W1.456)' to '(W1.464)'."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "Row W1.462 takes the rule of `saved-w1.404-stair-and-void` as the architect's choice. requirements/workplan.md still lists W1.358, the other of the two rules for the same fault, as 'started (29 Dec)'. saved-branches.md says only one of the two is taken. A session could carry on with W1.358.",
+      "fix": "Mark W1.358 in workplan.md as replaced by W1.462, keeping only its set-aside m2 line, which W1.461 covers."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "Row W1.462 says its number comes 'after a score' without naming the score. The E1 score, W1.457, waits for 'all above', which includes W1.462. A session cannot tell which of the two waits for the other.",
+      "fix": "Name the score W1.462 waits for. If it is W1.457, change W1.457's state to 'all above, except the W1.462 number'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "W1.463 and W1.464 are given here but have no row in requirements/workplan.md. tools/next_id.py reads only workplan.md, its history and commit subjects. With W1.462 the highest number there, `python tools/next_id.py w 1` can hand out W1.463 again for different work.",
+          "fix": "Add W1.463 and W1.464 rows to requirements/workplan.md in this change."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The new row W1.464 is 'Two readings of each floor in the run'. The W1.451 row in requirements/workplan.md still says the second reading of a floor is to come under W1.456. In this file W1.456 is a different job, the blind measurement done as a person with a ruler would. A session cannot tell which ticket owns the second reading.",
+          "fix": "In the W1.451 row of workplan.md, change 'the second reading of a floor (W1.456)' to '(W1.464)'."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "Row W1.462 takes the rule of `saved-w1.404-stair-and-void` as the architect's choice. requirements/workplan.md still lists W1.358, the other of the two rules for the same fault, as 'started (29 Dec)'. saved-branches.md says only one of the two is taken. A session could carry on with W1.358.",
+          "fix": "Mark W1.358 in workplan.md as replaced by W1.462, keeping only its set-aside m2 line, which W1.461 covers."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "Row W1.462 says its number comes 'after a score' without naming the score. The E1 score, W1.457, waits for 'all above', which includes W1.462. A session cannot tell which of the two waits for the other.",
+          "fix": "Name the score W1.462 waits for. If it is W1.457, change W1.457's state to 'all above, except the W1.462 number'."
+        }
+      ],
+      "seconds": 28.9,
+      "tokens": {
+        "input": 203748,
+        "output": 4220
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 28.9,
+  "tokens": {
+    "input": 203748,
+    "output": 4220
+  }
+}

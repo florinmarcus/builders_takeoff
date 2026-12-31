@@ -172,7 +172,7 @@ def printed_size(row: Row, leaves: int, drawn: float | None, gap: float | None =
         if len({x[1] for x in row.leaves}) > 1:
             doubts.append("the two leaves have different heights")
     if w is None and row.hole_w is None:
-        doubts.append("the schedule row prints no size that can be read")
+        doubts.append("the schedule row prints no size that can be read" if row.chosen else "the schedule row prints sizes that differ, and none is held")
     if w is not None and row.hole_w is not None and w > row.hole_w + HOLE_M:
         doubts.append("the printed leaf is wider than the printed hole")
     if w is not None and row.hole_w is not None and row.hole_w - w > ROOM_M:

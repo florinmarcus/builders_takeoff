@@ -1,0 +1,69 @@
+{
+  "tree": "95bfd4d36f18ff936fba0db29610dd669ebd5930",
+  "head": "24c3d821c6e7a83c7e0476c85bed9d0bdaca3d4b",
+  "base": "5890b593a1c920fd6739c39a59771c704cc0573f",
+  "branch": "claude/docs-night-30-dec",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T22:07:36Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.8.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "leak",
+      "problem": "'Tonight, until the morning of 31 Dec, the architect decides and merges for Florin' sets no limit. AGENTS.md says Florin merges any PR that changes the checks or the drawing reader's core, and it defines no architect role. A session reading this page on the night of 30 Dec could let the architect merge PR 293 (a gate file) or a `bim/reader/core/` change without Florin. That goes round the check that keeps such code out of main. The same page's table says Florin merges 293, so the page also contradicts itself.",
+      "fix": "Remove the line, or limit it in the same sentence: 'The architect never merges a PR that changes `.github/`, gate files, `bim/reader/core/` or `tools/layers.json`; those stay Florin's (AGENTS.md, Branches and S3).' If Florin did give wider rights, record that in a decision record and AGENTS.md, not in the handover."
+    },
+    {
+      "file": "architecture/design/data-map.md",
+      "kind": "remark",
+      "problem": "The backup row seals only `reference/` folders from developers. The handover says the night backup also holds the labels' key apart, and that a `key/` folder is never opened by a developer either. A session following the data map alone would not know `key/` is sealed, and opening it would spoil the blind labelling.",
+      "fix": "In the backup row, write: 'A `reference/` or `key/` folder in it is sealed: never opened by a developer.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "requirements/handover.md",
+        "requirements/saved-branches.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "leak",
+          "problem": "'Tonight, until the morning of 31 Dec, the architect decides and merges for Florin' sets no limit. AGENTS.md says Florin merges any PR that changes the checks or the drawing reader's core, and it defines no architect role. A session reading this page on the night of 30 Dec could let the architect merge PR 293 (a gate file) or a `bim/reader/core/` change without Florin. That goes round the check that keeps such code out of main. The same page's table says Florin merges 293, so the page also contradicts itself.",
+          "fix": "Remove the line, or limit it in the same sentence: 'The architect never merges a PR that changes `.github/`, gate files, `bim/reader/core/` or `tools/layers.json`; those stay Florin's (AGENTS.md, Branches and S3).' If Florin did give wider rights, record that in a decision record and AGENTS.md, not in the handover."
+        },
+        {
+          "file": "architecture/design/data-map.md",
+          "kind": "remark",
+          "problem": "The backup row seals only `reference/` folders from developers. The handover says the night backup also holds the labels' key apart, and that a `key/` folder is never opened by a developer either. A session following the data map alone would not know `key/` is sealed, and opening it would spoil the blind labelling.",
+          "fix": "In the backup row, write: 'A `reference/` or `key/` folder in it is sealed: never opened by a developer.'"
+        }
+      ],
+      "seconds": 27.8,
+      "tokens": {
+        "input": 84169,
+        "output": 4263
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 27.8,
+  "tokens": {
+    "input": 84169,
+    "output": 4263
+  }
+}

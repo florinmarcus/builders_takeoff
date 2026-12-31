@@ -52,12 +52,12 @@ def gaps(draft):
 
 @pytest.mark.parametrize(("names", "called", "why"), [
     ((), "a space with no name read, 30.00 m2", "no word is printed there. It may be a hall, a landing or a room with floor."),
-    (("Hall",), "Hall, 30.00 m2", 'only "Hall" is printed there. It may be a hall'),
+    (("Riser",), "Riser, 30.00 m2", 'only "Riser" is printed there. It may be a hall'),
     (("Stairs",), "Stairs, 30.00 m2", 'the sheet prints "Stairs" there.')])
 def test_a_space_taken_for_a_stair_is_named_with_its_floor_its_size_and_why_and_the_totals_are_in_doubt(names, called, why):
     got = drafted(read(as_stair(d.upper(), names=names)))
     one, = gaps(got)
-    assert (one.name, one.storey) == (f"Not counted: {called}", F) and why in one.why and one.where.endswith(nc.ADD)
+    assert (one.name, one.storey) == (f"Not counted: {called}", F) and why in one.why and one.where.endswith(nc.SAY)
     for item in (li.FLOOR, li.CEILING):
         for st in (F, li.HOUSE):
             x = total(got, item, st)
@@ -113,4 +113,4 @@ def test_a_space_left_out_is_never_a_question_at_the_third_stop_and_changes_no_n
     assert not any(q.id == "stair" for q in w.open) and any(q.id == "stair" for q in w.questions)
     was = {x.key: x.quantity for x in li.lines(h.hold(plain))}
     assert all(x.quantity == was[x.key] for x in w.lines if x.what == "Bathroom")
-    assert all(x.why and nc.ADD in x.where for x in needs.left_out(w.both[0]) if x.name.startswith("Not counted"))
+    assert all(x.why and nc.SAY in x.where for x in needs.left_out(w.both[0]) if x.name.startswith("Not counted"))

@@ -15,7 +15,7 @@ BIG, MEDIUM, SMALL = "big", "medium", "small"
 WHOLE_JOB = ("status", "finish", "type")  # said of the whole job, so asked before all others
 SIZES = {
     BIG: (*WHOLE_JOB, "no_rooms", "outside_wall_lost", "outside_door_lost", "window_lost", "opening_lost", "openings_asked", "windows_asked", "no_height", "window"),
-    MEDIUM: ("room_lost", "joined", "side", "stair_in", "stair_off", "stair_more", "lift_in", "void_in", "hole_lost", "no_stair", "stair_beside", "floor_hole", "open_above", "ceiling_hole", "all_hole", "all_open", "ceiling", "drop", "two_parts",
+    MEDIUM: ("room_lost", "joined", "side", "stair_in", "stair_off", "stair_more", "lift_in", "void_in", "walked", "hole_lost", "no_stair", "stair_beside", "floor_hole", "open_above", "ceiling_hole", "all_hole", "all_open", "ceiling", "drop", "two_parts",
              "space", "open_end", "not_new", "no_ring", "roof_behind", "wall_head", "wall_wait", "wall_side", "wall_two", "wall_door", "inside_wall_lost", "door", "schedule", "inside_door_lost", "door_lost", "lone_door",
              "door_in_front", "door_before_way", "reader", "differ", "second", "only_second", "looked"),
     SMALL: ("open_plan", "no_name", "words", "screen", "scrap", "at_hole", "at_screen", "no_width", "way", "lift_door"),

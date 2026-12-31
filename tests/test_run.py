@@ -6,9 +6,11 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from bim.run import listing
 from tests import run_house as h
 from tests.run_house import FILES, ROOMS, Job
 
@@ -28,7 +30,7 @@ def test_one_floor_goes_from_its_pdf_to_the_draft_with_a_stop_at_each_gate(tmp_p
     assert (look["scale"], look["printed_m"], look["measured_m"]) == (50, 8.6, pytest.approx(8.6, abs=0.01))
     told = [json.loads(x) for x in (job.run / "status.jsonl").read_text().splitlines()]
     steps = [x["step"] for x in told if x["state"] == "done" and x["step"][:2].isdigit()]
-    assert steps[0] == "01 find" and steps[-1].endswith("doors") and steps == sorted(steps) and [x["state"] for x in told[-2:]] == ["waiting", "done"]
+    assert steps[0] == "01 find" and steps[-1] == "22 stairs" and steps == sorted(steps) and [x["state"] for x in told[-2:]] == ["waiting", "done"]
     calls = len(job.asked)
     job.yes()
     asked = job.doubts()
@@ -57,21 +59,25 @@ def by_hand(job: Job, name: str, n: int) -> dict:
     (at / "sheets.json").write_text(json.dumps({"schedules": [str(job.home / "in" / "doors.pdf")], "plans": []}))
     plan, c, r = str(job.home / "in" / FILES[name]), str(at / "config.json"), at / "run"
     (at / "config.json").write_text(json.dumps({"plan": plan, "ceilings": str(at / "blank.pdf"), "new_walls": str(at / "new_walls.json"), "plan_number": f"P-10{n}", "ceilings_number": "none", "storey": name, "plan_box_mm": h.BOX, "not_covered": []}))
+    (at / "stairs.json").write_text(json.dumps({"pdf": plan, "page": 0, "scale": 50, "box": [h.BOX[0] / 420, h.BOX[1] / 297, h.BOX[2] / 420, h.BOX[3] / 297]}))
+    (at / "stairs").mkdir()
     again, glass = r / "again", r / "again" / "glass"
     for step in (f"find {c} {r}", f"trace_walls {r}", f"label {c} {r} names", f"build {c} {r}", f"label {c} {r} gaps", f"build {c} {r}", f"label {c} {r} rooms", f"build {c} {r}", f"look_again {c} {r}", f"build {c} {again}",
                  f"label {c} {again} gaps --before {r}", f"build {c} {again}", f"label {c} {again} rooms --before {r}", f"build {c} {again}", f"glass {c} {again}", f"build {c} {glass}", f"label {c} {glass} rooms --before {again}",
-                 f"build {c} {glass}", f"doors {c} {glass} {at / 'sheets.json'} {r / 'doors'}"):
+                 f"build {c} {glass}", f"doors {c} {glass} {at / 'sheets.json'} {r / 'doors'}",
+                 *(f"stairs {at / 'stairs.json'} {at / 'stairs'} {x}" for x in ("find", "ask", "measure"))):
         script, *args = step.split()
         subprocess.run([sys.executable, str(ROOT / "proto" / "w1232" / f"{script}.py"), *args], capture_output=True, check=True, env=job.env)
     of = [str(glass / "answers.json"), str(r / "doors" / "doors.json")]
-    return {"name": name, "plan": plan, "box_mm": h.BOX, "scale": 50, "readings": [of, of], "sheet": f"P-10{n}", "page": 1}
+    return {"name": name, "plan": plan, "box_mm": h.BOX, "scale": 50, "readings": [of, of], "stairs": [str(at / "stairs" / "stairs.json")] * 2, "sheet": f"P-10{n}", "page": 1}
 
 
 def test_the_run_gives_every_line_of_the_same_steps_by_hand_and_a_changed_scale_reads_its_own_floor_only(tmp_path):
-    job = Job(tmp_path, ("Ground floor", "First floor"))
+    job = Job(tmp_path, ("Ground floor", "First floor"), **{"Ground floor": {"stair": True}, "First floor": {"stair": True}})
     job.sheets()
     job.go()
     calls = job.asked
+    assert [x for x in calls if x[1] == "stairs"].count(("First floor", "stairs")) == 2                       # two blind looks at its one place
     job.yes()
     asked = job.doubts(lambda q: "flat" if q["question"] == "ceiling" else "unknown")
     lines = job.draft()["lines"]
@@ -86,6 +92,9 @@ def test_the_run_gives_every_line_of_the_same_steps_by_hand_and_a_changed_scale_
     hand = in_scope(house.main(out / "house.json", out / "list", out / "answers.json"))
     assert len(hand) == len(lines) >= 17 and [(r[1], r[2], round(r[3], 9), r[4], r[7]) for r in lines] == hand            # every line, 0 different
 
+    floor = {r[2]: r[3] for r in lines if r[1] == "First floor"}
+    assert floor["Floor, area to finish: Bedroom"] == pytest.approx(30.0 - 2.7, abs=0.01) and "stair_off" in [q["question"] for q in asked]          # the stair arrives here
+
     # the scale of one floor changed after the draft: the drawing speaks against it, so the person is asked once more
     n = len(job.asked)
     was, = (job.run / "gate2").glob("first-floor-*")
@@ -95,14 +104,49 @@ def test_the_run_gives_every_line_of_the_same_steps_by_hand_and_a_changed_scale_
     assert "What is the scale" in json.loads((again / "question.json").read_text())["text"] and len(job.asked) == n and not (job.run / "draft").exists()
     job.answer(again, says="another scale", scale=100, sure=True)
     job.go()
-    assert job.asked[n:] == [x for x in calls if x[0] == "First floor"] and list(job.open(2)) == ["First floor"]
+    anew = [x for x in calls if x[0] == "First floor" and x[1] != "stairs"]                                   # at 1:100 its steps are 0.5 m deep: no stair is looked for
+    assert job.asked[n:] == anew and list(job.open(2)) == ["First floor"]
     job.yes()
     job.doubts()
     got = job.draft()
     floors = {(r[1], r[2]): r for r in got["lines"]}
     assert floors["Ground floor", "Floor, area to finish: Kitchen"][3] == pytest.approx(30.0) and floors["First floor", "Floor, area to finish: Bedroom"][3] == pytest.approx(120.0)
     assert "scale 1:100 given by a person at gate 2" in floors["First floor", "Floor, area to finish: Bedroom"][5] and "was not used, as its floor was read again" in got["first"]
-    assert job.asked[n:] == [x for x in calls if x[0] == "First floor"]
+    assert job.asked[n:] == anew
+
+
+def test_a_floor_whose_stairs_step_failed_is_listed_in_doubt_till_the_command_it_gives_reads_them(tmp_path):
+    import shlex
+    job = Job(tmp_path, ("Ground floor", "First floor"), **{"First floor": {"stair": True}})
+    said = job.ai / "said.json"
+    was = said.read_text()
+    said.write_text(json.dumps({**json.loads(was), "fails": {"First floor": ["stairs"]}}))
+    job.sheets()
+    job.go()
+    command = job.said.split("The stairs of First floor are not read: ")[1].split("type: ")[1].splitlines()[0]
+    assert shlex.split(command)[-2:] == ["--read-again", "First floor"]
+    job.yes()                                                 # both floors are asked at gate 2: the rooms were read
+    job.doubts()
+
+    def upstairs(got):
+        return {x[2]: x for x in got["lines"] if x[1] == "First floor"}
+    got = job.draft()
+    rows, totals = upstairs(got), [x for x in got["lines"] if "the stairs could not be read, no stair is taken off this floor" in str(x)]
+    assert rows["Floor, area to finish: Bedroom"][3] == pytest.approx(30.0, abs=0.01)
+    assert sorted((x[1], x[2].split(",")[0]) for x in totals) == [("First floor", "Ceiling"), ("First floor", "Floor")] and all("otal" in x[2] and "In doubt" in x for x in totals)
+    (gone,) = (r for r in got["missing"] if r[1] == listing.NO_STAIRS)
+    assert gone[2] == "First floor" and "step 21 stairs: " in gone[3] and "start the same run again with --read-again 'First floor'" in gone[3] and "P-102" in gone[4]
+    assert "Its stairs could not be read" in got["first"] and "NOT MEASURED" not in got["first"]
+    assert all(str(job.home) not in x for x in (str(got), (job.run / "status.jsonl").read_text()))           # a draft is passed on, and a path may hold a person's name
+
+    said.write_text(was)
+    n = len(job.asked)
+    r = subprocess.run(shlex.split(command), capture_output=True, text=True, check=True, env=job.env)
+    assert job.asked[n:] == [("First floor", "stairs")] * 2 and "not read" not in r.stdout and not job.open(2)
+    job.doubts()
+    got = job.draft()
+    assert upstairs(got)["Floor, area to finish: Bedroom"][3] == pytest.approx(27.3, abs=0.01) and len(job.asked) == n + 2
+    assert "stairs could not be read" not in str(got) and listing.NO_STAIRS not in str(got)
 
 
 def test_a_refused_floor_and_one_with_a_wrong_outline_are_named_in_the_draft_with_no_number(tmp_path):
@@ -346,3 +390,72 @@ def test_the_spaces_that_are_not_counted_are_named_with_their_size():
     assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["Stairs, 30.00 m2"]
     up["rooms"]["R1"]["names"] = []
     assert left(Reading("Ground floor", up, j.doors(), 50, "P")) == ["a space with no name read, 30.00 m2"]
+
+
+@pytest.mark.parametrize("err, ours", [("said: the answer is refused twice: ids missing: L3", False), ("Traceback (most recent call last):\n  File \"x.py\", line 1\nFileNotFoundError: made up: '{at}/run/x.json'", True)])
+def test_a_fault_of_the_program_is_told_apart_from_an_ai_that_refused(tmp_path, monkeypatch, err, ours):
+    from bim.run.gates import Floor, Page
+    from proto.w1451 import steps
+    job = Job(tmp_path)
+    monkeypatch.setattr(steps.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", err.format(at=tmp_path / "at")))
+    scripts = steps.Scripts(job.home / "in", command=lambda floor: f"go {floor}")
+    why = scripts.read(Floor("Ground floor", Page("ground.pdf", 1), tuple(h.BOX), "P"), tmp_path / "at", lambda *a, **k: None).failed
+    assert why.endswith("go on from that step, start the same run again with --read-again 'Ground floor'") and str(tmp_path) not in why and ("FileNotFoundError" if ours else "ids missing: L3") in why
+    assert not ours or f"{tmp_path / 'at'}/run/x.json" in scripts.failed["Ground floor is"]                   # the terminal says its last line
+    assert scripts.failed["Ground floor is"].endswith("go on from that step, type: go Ground floor")
+    assert all(("a fault in the program" in x and "will not mend" in x and "Once that is mended, to go on" in x) == ours for x in (why, scripts.failed["Ground floor is"]))
+
+
+def test_the_command_is_written_for_the_shell_it_is_typed_in():
+    from proto.w1451.run import typed
+    assert typed(["C:\\Program Files\\py.exe", "run.py", "O'Neil", "--read-again", "First floor"], windows=True) == "& 'C:\\Program Files\\py.exe' 'run.py' 'O''Neil' '--read-again' 'First floor'  # in PowerShell"
+    assert typed(["/usr/bin/python", "run.py", "First floor"], windows=False) == "/usr/bin/python run.py 'First floor'"
+
+
+@pytest.mark.parametrize("said", ["{F}FileNotFoundError: [Errno 2] No such file: 'C:\\\\Users\\\\A Person\\\\x.json'", "{F}OSError: /home/a person/lib/x.py", "{F}/home/a person/x: odd", "FileNotFoundError: no such file: '/home/person/x.json'",
+                                  "can't open file 'C:\\Users\\person\\x.py'", "no room on \\\\office\\person\\x", "look in ~/person/x"])
+def test_no_reason_that_is_passed_on_holds_a_path(said):
+    from proto.w1451 import steps
+    got = steps.shared(f"step 22 stairs: {said.replace('{F}', steps.FAULT)}")
+    assert got.startswith("step 22 stairs: ") and "erson" not in got and "home" not in got
+
+
+def test_a_reason_in_our_own_words_is_passed_on_whole():
+    from proto.w1451 import steps
+    for said in ("step 21 stairs: said: the answer is refused twice: ids missing: L3", "step 01 find: Stopped, nothing measured. The sheet prints 1:50 and 1:100, 1/50 / 1/100."):
+        assert steps.shared(said) == said
+
+
+def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_drawings_to_the_draft(tmp_path, monkeypatch):
+    """W1.470. The stand-in calls the west room upstairs a stair: 30.00 m2 on no floor line. A person says that 20 m2 of it is floor with a ceiling.
+    Its name is no word we know, or we would count it ourselves (W1.462)."""
+    from bim.run.gates import Floor, Page
+    from proto.w1451 import pictures, steps
+    monkeypatch.setitem(h.ROOMS, "First floor", ("Zephyr", "Office"))
+    job = Job(tmp_path, ("Ground floor", "First floor"), **{"First floor": {"stair": True}})
+    said = json.loads((job.ai / "said.json").read_text())
+    (job.ai / "said.json").write_text(json.dumps({**said, "stairs": {"First floor": ["RG1"]}}))
+    job.sheets()
+    job.go()
+    open_ = job.open(2)
+    q = json.loads((open_["First floor"] / "question.json").read_text())
+    (space,) = q["spaces"]
+    assert (space["letter"], space["called"], space["most_m2"]) == ("A", "Zephyr, 30.00 m2", 30.0) and json.loads((open_["Ground floor"] / "question.json").read_text())["spaces"] == []
+    assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "the stair drawn in it measures 2.70 m2" in q["text"]          # 0.9 x 3.0 m
+    words = []
+    monkeypatch.setattr(pictures.Sheet, "words", lambda self, p, text, *a: words.append(text))
+    at = next((job.run / "floors" / "first-floor").iterdir())
+    f = Floor("First floor", Page("first.pdf", 1), tuple(h.BOX), "P-102")
+    steps.Scripts(job.home / "in").show_floor(f, at, SimpleNamespace(scale=50, seen=q), tmp_path / "p.png")
+    assert "A: not counted" in words
+    job.answer(open_["Ground floor"], says="yes")
+    job.answer(open_["First floor"], says="yes", spaces={space["space"]: {"floor": 20, "ceiling": True}})
+    n = len(job.asked)
+    job.doubts()
+    got = job.draft()
+    of = [r for r in got["lines"] if str(r[2]).endswith(": Zephyr")]
+    assert len(of) == 2 and all(20 in r and "By your answer" in r and any("iven by a person at gate 2, 2026-03-02T09:02+00:00" in str(c) for c in r) for r in of)
+    assert len(job.asked) == n and "did not pass" not in got["first"]
+    assert "not counted" not in str(got["missing"]).lower() and "Skirting and walls: Zephyr, 30.00 m2" in str(got["missing"])
+    checks = next((job.run / "list").rglob("checks.txt")).read_text()
+    assert "MISSED" not in checks and "Zephyr" in checks

@@ -10,6 +10,7 @@ import pymupdf
 
 from bim.joblist import held
 from bim.joblist import places as pl
+from bim.joblist.floor_said import place_of
 from bim.joblist.held import Reading
 from bim.reader.job import scale_check as finder
 from bim.reader.job.level_finders.runs import ACROSS
@@ -173,7 +174,7 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
     """The outline over the plan, and the longest printed size beside what we measure. No reading: the plan alone, for its scale."""
     s = Sheet(plan, 0, f.box_mm)
     if reading:
-        _outline(s, held.hold([reading]).model, f.name, reading.scale, fill=True)
+        _outline(s, held.hold([reading]).model, f.name, reading.scale, fill=True, letters={x["space"]: x["letter"] for x in seen.get("spaces", ())})
         if seen.get("line_mm"):
             a, b = (s.at(*p) for p in seen["line_mm"])
             # the printed number itself must stay in sight: the line lets it through, and our words stand below
@@ -184,14 +185,19 @@ def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path
     s.save(to)
 
 
-def _outline(s: Sheet, model, storey: str, scale: float, fill: bool) -> None:
+def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Mapping[str, str] | None = None) -> None:
+    """`letters`: by place, of each space a person may say more of."""
     def at(p: Sequence[float]) -> pymupdf.Point:
         return s.at(p[0] * 1000 / scale, -p[1] * 1000 / scale)
     for r in (r for r in model.rooms.values() if r.storey == storey and fill):
-        listed = held.is_listed(r)
+        given = r.id in model.floor_said and model.floor_said[r.id].floor.number
+        listed = held.is_listed(r) or given
         s.shape([[at(p) for p in loop] for loop in r.points], GREEN if listed else GREY, full=0.16 if listed else 0.4)
-        if not listed:
-            s.words(_middle(r, at), "not counted", GREY, 16)
+        if given:
+            s.words(_middle(r, at), f"{given:.2f} m2 of floor, by your answer", GREEN, 16)
+        elif not listed:
+            letter = letters.get(place_of(r)) if letters else None
+            s.words(_middle(r, at), f"{letter}: not counted" if letter else "not counted", GREY, 16)
     for w in (w for w in model.walls.values() if w.storey == storey):
         s.on.draw_line(at(w.start), at(w.end), color=BLUE if w.external else RED, width=3 if fill else 1.2, stroke_opacity=0.8)
 

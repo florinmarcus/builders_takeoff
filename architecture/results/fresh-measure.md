@@ -127,5 +127,93 @@ By the tester, against our own blind measure, on the same 13 known houses. Known
 |---|---|---|
 | `main` at 2502a614 | -3.2% | 10.5% |
 | the joined version, W1.431 at a37a5de1, on an older `main` | +0.8% | 4.7% |
+| `main` at 565bd81e, before W1.452 | -3.2% | 10.5% |
+| W1.452 at 248ccb7b (PR 297) | **+0.8%** | **4.7%** |
 
-W1.452 brings the joined version to today's `main` and is scored again there; this row does not stand for that tree.
+The worse of two readings; against 3724.2 m2, the reference of 30 December (d312c0d00b8e161c), which is our own AI measure and no person's. W1.452's 58 readings were replayed with no new AI look, and no file differed.
+
+House by house, net / gross %:
+
+| House | `main` 565bd81e | W1.452 | | House | `main` 565bd81e | W1.452 |
+|---|---|---|---|---|---|---|
+| F-005 | -13.4 / 18.9 | +4.6 / 4.7 | | P-009 | -1.2 / 1.2 | +2.4 / 2.5 |
+| F-007 | +5.2 / 5.8 | +3.7 / 4.3 | | P-010 | -10.2 / 16.1 | -2.5 / 8.4 |
+| F-009 | +1.7 / 8.0 | +1.3 / 2.3 | | P-011 | -16.3 / 16.4 | -13.9 / 14.0 |
+| F-011 | -7.5 / 13.2 | -1.1 / 8.1 | | P-012 | +4.3 / 4.3 | +2.2 / 2.2 |
+| F-012 | -0.5 / 6.3 | +1.8 / 2.2 | | P-014 | +1.0 / 1.0 | 0.0 / 0.0 |
+| P-003 | +6.7 / 10.8 | +4.3 / 4.4 | | P-015 | +3.3 / 3.5 | +3.3 / 3.5 |
+| the five F | -3.4 / 10.9 | +1.9 / 4.0 | | P-017 | +0.3 / 0.3 | +0.3 / 0.3 |
+| the eight P | -2.6 / 9.7 | -1.5 / 6.2 | | | | |
+
+**The marks, fixed before, all met:** gross goes down; no house worse by more than 2 points gross (only P-009 is, by 1.3); no more m2 wrong with no question (21.3 to 4.3).
+
+<a id="landings-31-dec"></a>
+## Landings and halls counted, W1.462 beside main (31 Dec 2026)
+
+By the tester, the same way: 13 known houses, saved readings with their stairs, no new AI look, the worse of two readings, against 3724.2 m2, the reference d312c0d00b8e161c, our own AI measure and no person's.
+
+| The list | Net | Gross |
+|---|---|---|
+| `main` at 600943ad (every figure as W1.452's above) | +0.8% | 4.7% |
+| W1.462 at 208ec2ce | **+1.7%** | **4.6%** |
+
+**The net got worse: we lean further to too much.** The gross is hardly better, because one house swaps floor that was missing for floor that is too much. Three houses move; the other ten have the same lines. Net / gross %:
+
+| House | `main` 600943ad | W1.462 | | House | `main` 600943ad | W1.462 |
+|---|---|---|---|---|---|---|
+| F-005 | +4.6 / 4.7 | the same | | P-009 | +2.4 / 2.5 | the same |
+| **F-007** | +3.7 / 4.3 | +4.4 / 4.4 | | P-010 | -2.5 / 8.4 | the same |
+| **F-009** | +1.3 / 2.3 | +1.9 / 2.1 | | P-011 | -13.9 / 14.0 | the same |
+| **F-011** | -1.1 / 8.1 | +5.2 / 7.5 | | P-012 | +2.2 / 2.2 | the same |
+| F-012 | +1.8 / 2.2 | the same | | P-014 | 0.0 / 0.0 | the same |
+| P-003 | +4.3 / 4.4 | the same | | P-015 | +3.3 / 3.5 | the same |
+| the five F | +1.9 / 4.0 | +3.3 / 3.8 | | P-017 | +0.3 / 0.3 | the same |
+| the eight P | -1.5 / 6.2 | the same | | | | |
+
+| | `main` | W1.462 |
+|---|---|---|
+| Real floor on no line at all | 60.0 m2 | 40.6 m2 |
+| Counted where our measure has no floor, in the newly counted spaces | | 13.3 m2, every line with a question |
+| Floor wrong with no question | 4.3 m2 | 4.3 m2 |
+| Questions, all houses | 234 | 235 |
+
+- **What is newly counted:** three spaces. F-009's is all floor. F-007's cupboard is about a third floor. F-011's landing is counted with its open stairwell: 27.5 m2, of which 12.4 is no floor.
+- **The marks, fixed before, both met:** gross over all houses not worse; no house worse by more than 1 point (only F-007 is, by 0.1).
+- **Not settled:** Florin's eye judges F-011's landing (W1.466), and this table with it. The question on such a space cannot yet take "how much of it" as an answer (E4.7).
+- **Not run:** the reading steps again. No fresh house, so nothing here is proven on new ones.
+
+**Ceilings**, scored after, on the five F houses only (the P houses have no measure of ceilings, and none of their lists changes): net / gross +0.9 / 9.3 to +2.2 / 8.5%. The same lean to too much. F-011 -4.0 / 18.2 to +2.1 / 12.9; F-007 +2.8 / 4.9 to +3.5 / 5.5; F-009 +1.3 / 5.6 to +1.9 / 5.9; F-005 and F-012 the same. Ceiling on no line: 56.2 to 29.1 m2. The three new ceiling lines carry the same question.
+
+<a id="doubts-30-dec"></a>
+## Are the doubts well aimed? (30 Dec 2026)
+
+By the tester, on the first list of the same 13 houses. A room's floor is **in doubt** when a question about its size or extent stands on its line; **off** when it is over 5% from the reference, or is not in the reference.
+"Off" is off from our own AI measure, not proven wrong: a person's labels (W1.466) come first, then this table is settled. W1.467 starts from it.
+
+| W1.452 at 248ccb7b | |
+|---|---|
+| Of the floor that is off, how much carries a doubt | 98% |
+| Of the floor in doubt, how much is off | 24% |
+| Floor in doubt | 1802 of 3762 m2, 48% |
+| Floor on no line at all, in none of these numbers | 60.0 m2, 35.4 of them on P-011 and 19.9 on F-011 (`main` before it: 76.6) |
+| Questions, all houses | 234 (`main` before it: 239) |
+
+So the doubts miss little and ask too much. By kind; a line can carry several, so the m2 overlap and do not add up. "Alone" is where no other kind stands on the line:
+
+| Kind of doubt | Houses / places | m2 covered | of them off | alone: m2 / off |
+|---|---|---|---|---|
+| "not sure of this place", the reader's own | 12 / 122 | 1449 | 298 (21%) | 485 / 0 |
+| one floor finish throughout? (not about size) | 9 / 16 | 772 | 165 (21%) | 186 / 0 |
+| is there a stair here? | 9 / 17 | 406 | 300 (74%) | 92 / 54 |
+| our code drew this side | 4 / 9 | 279 | 137 (49%) | 27 / 0 |
+| parted in the right place? | 6 / 11 | 275 | 59 (22%) | 6 / 0 |
+| a stair taken off: is it all? | 7 / 13 | 267 | 152 (57%) | 113 / 16 |
+| two readings apart | 9 / 32 | 143 | 84 (59%) | 5 / 2 |
+| words not used | 4 / 4 | 114 | 0 | 0 / 0 |
+| more stair than was taken off? | 1 / 1 | 77 | 45 (58%) | 0 / 0 |
+| a void printed here | 1 / 1 | 60 | 60 (100%) | 0 / 0 |
+| no name read | 6 / 13 | 46 | 18 (39%) | 33 / 4 |
+| an outside wall not used | 1 / 1 | 36 | 36 (100%) | 0 / 0 |
+| a stair beside | 3 / 3 | 13 | 10 (82%) | 0 / 0 |
+
+**What it does not show:** that a doubt can go. The code was built on these houses, and "off" may move with the labels.

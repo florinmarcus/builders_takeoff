@@ -108,7 +108,7 @@ def _climbs(s: Stair, ring: Sequence[Pt], line: Line, solid: Sequence[Line], wor
     here = [w for w in words if g.point_in(w.at, [list(ring)])]
     if any(w.text.strip(".").upper() in ("DN", "DOWN") for w in words if g.point_in(w.at, [list(s.outline)])):
         return False
-    at = {int(w.text): abs(_place(s, w.at) - end) for w in here if w.text.strip().isdigit() and len(w.text.strip()) <= 2}
+    at = {int(w.text): abs(_place(s, w.at) - end) for w in here if w.text.strip().isdecimal() and len(w.text.strip()) <= 2}
     if any(0.5 <= at[n] - at[n + 1] <= 1.5 and 0.5 <= at[n + 1] - at[n + 2] <= 1.5 for n in at if {n + 1, n + 2} <= set(at)):
         return True
     if any(0.5 <= at[n + 1] - at[n] <= 1.5 for n in at if n + 1 in at):

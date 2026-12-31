@@ -1,0 +1,199 @@
+{
+  "tree": "8a22ce321dc87532f848bb96d87b0a673e911ac7",
+  "head": "a37811056b2311863b7049af220fceda00fe950b",
+  "base": "9de7af920878119263bc298595172bbb50ff3d08",
+  "branch": "claude/bim-w1.437",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T21:31:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.437.md",
+    "requirements/briefs/W1.424.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/ceiling_heights.py",
+      "kind": "wrong number",
+      "problem": "A height given along a side (`HeightIn` with `edge` and `at=None`) can be overridden by the plane without any question. Input: a sloping piece with a pitch and a foot, plus one printed height along a side that runs up the slope. `_plane` uses only `some[0]`, the start of that side. `_judge` takes the number out, gets no other plane (`other is None`) and skips it, and `_shape` only looks at the foot and top. The far end of that side then comes out as start + run \u00d7 tan(pitch), which can be far from the printed height. It is given as calculated, and the piece is only listed as 'not checked'.",
+      "fix": "After solving, compare every number with a value against the final plane of its own piece, at all its places (`_off(given, n, planes[n.piece]) > AGREE_M`, keeping the sure-before-assumed rule), and add 'heights disagree' with `plane.rests | {n.id}`. Add a drawn case: a pitch, a foot and one height along a raking side must be asked."
+    },
+    {
+      "file": "tests/test_bim_opening_heights.py",
+      "kind": "remark",
+      "problem": "CI runs `uv run --locked pytest -q` without the bim group, so numpy is missing there and the module-level `pytest.importorskip(\"numpy\")` skips the whole file. That includes checks that need no numpy: `covered`, `carried`, `beside`, and `settle` on hand-given levels (arch, looks-apart, no-line, not-looked, size). CI would not catch a regression in these rules of `opening_heights.py`.",
+      "fix": "Move the tests that need no pixels into a test module that imports only `bim.reader.job.opening_heights`, with no importorskip. Keep the drawn-sheet cases, which use `opening_lines`, behind the numpy skip."
+    },
+    {
+      "file": "tests/test_bim_opening_side.py",
+      "kind": "remark",
+      "problem": "The module-level `pytest.importorskip(\"numpy\")` skips the whole file when numpy is missing. That includes the side-and-shift tests, which use only plain code (`opening_side` and `opening_heights`). `ci.yml` runs `uv run --locked pytest -q`, and numpy is listed only in the `bim` dependency group, so on that evidence CI runs none of these tests. A regression in `where`, such as accepting a mirror or ambiguous fit, would pass CI.",
+      "fix": "Move the three picture tests (the `picture` helper and the `frames` cases) to their own file with the `importorskip`. Keep the `where` tests in a file that imports only `opening_heights` and `opening_side`, so they always run."
+    },
+    {
+      "file": "architecture/design/rules-register.md",
+      "kind": "remark",
+      "problem": "The new row \"An opening's height off an elevation (W1.437)\" has only 3 cells, while the rows around it have 5. It does not say whether the limits are a guess or were seen on real drawings, or what would break them.",
+      "fix": "Add the two missing cells. For example, mark it \"guess\", and give as what breaks it: a band or lintel as wide as the frame taken for the hole (P1190)."
+    },
+    {
+      "file": "decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md",
+      "kind": "remark",
+      "problem": "Consequences says of a band taken for the hole by both looks: \"Code has one sign against it, and says how often it spoke.\" The design page's table says \"**nothing**\" catches this case, and P1190 says \"no check sees it\". The ADR is still proposed, so it can be corrected.",
+      "fix": "Say that no code check catches a band as wide as the frame, and that the ring only catches a sill or lintel whose width differs from the frame's."
+    },
+    {
+      "file": "architecture/design/heights-off-elevations.md",
+      "kind": "remark",
+      "problem": "Runtime flow steps 3 and 4 describe drawing each strip as a picture without the printed words, with numbered lines, and two looks answering by number. The code map lists only the line and ring finding, the side fit and the checks. The page does not say where the picture drawing or the looks' prompt are, so a fresh session cannot tell whether they exist.",
+      "fix": "Under \"Built: step 1\", say that the strip pictures and the looks' prompt are not in the repo, if that is so, and name where the proof's versions are saved. Otherwise add them to the code map."
+    },
+    {
+      "file": "architecture/results/heights.md",
+      "kind": "remark",
+      "problem": "Mark 5 of brief W1.424 step 2 also asks to tell, with no bar, all 72 m of stepped ceilings, net and gross, with what waits by cause. The new section gives rooms under slopes and halls but no such figure, and does not say it was left out.",
+      "fix": "Add the net and gross figures for the 72 m of stepped ceilings with the waiting metres by cause, or state that they were not measured and why."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/ceiling_cut.py",
+        "bim/bimmodel/ceiling_heights.py",
+        "bim/reader/job/opening_heights.py",
+        "bim/reader/job/opening_lines.py",
+        "bim/reader/job/opening_side.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/ceiling_heights.py",
+          "kind": "wrong number",
+          "problem": "A height given along a side (`HeightIn` with `edge` and `at=None`) can be overridden by the plane without any question. Input: a sloping piece with a pitch and a foot, plus one printed height along a side that runs up the slope. `_plane` uses only `some[0]`, the start of that side. `_judge` takes the number out, gets no other plane (`other is None`) and skips it, and `_shape` only looks at the foot and top. The far end of that side then comes out as start + run \u00d7 tan(pitch), which can be far from the printed height. It is given as calculated, and the piece is only listed as 'not checked'.",
+          "fix": "After solving, compare every number with a value against the final plane of its own piece, at all its places (`_off(given, n, planes[n.piece]) > AGREE_M`, keeping the sure-before-assumed rule), and add 'heights disagree' with `plane.rests | {n.id}`. Add a drawn case: a pitch, a foot and one height along a raking side must be asked."
+        }
+      ],
+      "seconds": 94.9,
+      "tokens": {
+        "input": 269064,
+        "output": 14028
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_ceiling_cut.py",
+        "tests/test_bim_ceiling_heights.py",
+        "tests/test_bim_opening_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_bim_opening_heights.py",
+          "kind": "remark",
+          "problem": "CI runs `uv run --locked pytest -q` without the bim group, so numpy is missing there and the module-level `pytest.importorskip(\"numpy\")` skips the whole file. That includes checks that need no numpy: `covered`, `carried`, `beside`, and `settle` on hand-given levels (arch, looks-apart, no-line, not-looked, size). CI would not catch a regression in these rules of `opening_heights.py`.",
+          "fix": "Move the tests that need no pixels into a test module that imports only `bim.reader.job.opening_heights`, with no importorskip. Keep the drawn-sheet cases, which use `opening_lines`, behind the numpy skip."
+        }
+      ],
+      "seconds": 22.5,
+      "tokens": {
+        "input": 187285,
+        "output": 3253
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_opening_side.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_bim_opening_side.py",
+          "kind": "remark",
+          "problem": "The module-level `pytest.importorskip(\"numpy\")` skips the whole file when numpy is missing. That includes the side-and-shift tests, which use only plain code (`opening_side` and `opening_heights`). `ci.yml` runs `uv run --locked pytest -q`, and numpy is listed only in the `bim` dependency group, so on that evidence CI runs none of these tests. A regression in `where`, such as accepting a mirror or ambiguous fit, would pass CI.",
+          "fix": "Move the three picture tests (the `picture` helper and the `frames` cases) to their own file with the `importorskip`. Keep the `where` tests in a file that imports only `opening_heights` and `opening_side`, so they always run."
+        }
+      ],
+      "seconds": 17.3,
+      "tokens": {
+        "input": 121497,
+        "output": 2255
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-ceiling.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/heights-off-elevations.md",
+        "architecture/design/measurements.md",
+        "architecture/design/measuring.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "architecture/results/heights.md",
+        "architecture/results/outside-and-openings.md",
+        "decisions/0202-a-ceiling-is-the-rooms-outline-cut-once-by-lines.md",
+        "decisions/0203-a-height-crosses-a-ceiling-line-only-at-a-fold.md",
+        "decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md",
+        "requirements/briefs/W1.422.md",
+        "requirements/briefs/W1.424.md",
+        "requirements/briefs/W1.437.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "kind": "remark",
+          "problem": "The new row \"An opening's height off an elevation (W1.437)\" has only 3 cells, while the rows around it have 5. It does not say whether the limits are a guess or were seen on real drawings, or what would break them.",
+          "fix": "Add the two missing cells. For example, mark it \"guess\", and give as what breaks it: a band or lintel as wide as the frame taken for the hole (P1190)."
+        },
+        {
+          "file": "decisions/0206-an-openings-height-off-an-elevation-is-two-line-numbers.md",
+          "kind": "remark",
+          "problem": "Consequences says of a band taken for the hole by both looks: \"Code has one sign against it, and says how often it spoke.\" The design page's table says \"**nothing**\" catches this case, and P1190 says \"no check sees it\". The ADR is still proposed, so it can be corrected.",
+          "fix": "Say that no code check catches a band as wide as the frame, and that the ring only catches a sill or lintel whose width differs from the frame's."
+        },
+        {
+          "file": "architecture/design/heights-off-elevations.md",
+          "kind": "remark",
+          "problem": "Runtime flow steps 3 and 4 describe drawing each strip as a picture without the printed words, with numbered lines, and two looks answering by number. The code map lists only the line and ring finding, the side fit and the checks. The page does not say where the picture drawing or the looks' prompt are, so a fresh session cannot tell whether they exist.",
+          "fix": "Under \"Built: step 1\", say that the strip pictures and the looks' prompt are not in the repo, if that is so, and name where the proof's versions are saved. Otherwise add them to the code map."
+        },
+        {
+          "file": "architecture/results/heights.md",
+          "kind": "remark",
+          "problem": "Mark 5 of brief W1.424 step 2 also asks to tell, with no bar, all 72 m of stepped ceilings, net and gross, with what waits by cause. The new section gives rooms under slopes and halls but no such figure, and does not say it was left out.",
+          "fix": "Add the net and gross figures for the 72 m of stepped ceilings with the waiting metres by cause, or state that they were not measured and why."
+        }
+      ],
+      "seconds": 50.2,
+      "tokens": {
+        "input": 283635,
+        "output": 7416
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 185.1,
+  "tokens": {
+    "input": 861481,
+    "output": 26952
+  }
+}

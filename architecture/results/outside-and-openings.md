@@ -71,6 +71,29 @@ The same 156 openings, the same sealed count, the AI's saved answers of W1.318; 
 - **New questions, one a job:** the schedule's rows on none of the plans read, by name: F-005 8 rows, F-011 9, F-012 22. Only ground and first floors were read, so rows of a floor above, roof lights and inside doors are among them.
 - **Cannot show:** the other rules (a sill's height, "blocked up", a card with no size, a same tag far across) meet none of these sheets. They stand on drawn cases only.
 
+<a id="which-sheets-print-the-sizes-w1415"></a>
+### Code finds the schedule sheets (W1.415, 30 Dec 2026)
+
+Code looked at every page of the five known jobs but three files nobody may open. Known houses only: **this proves nothing on a new one.** [The rule](../design/bim-reader-job.md#which-sheets-print-the-sizes).
+
+| Job | Pages | With no words, not read | Left out for a price | Schedule sheets found (with copies) | By hand before | Time, one core |
+|---|---|---|---|---|---|---|
+| F-005 | 897 | 6 | 31 | 8 (23 pages) | 1 | 503 s |
+| F-007 | 7 | 0 | 0 | 1 | 1 | 30 s |
+| F-009 | 8 | 0 | 0 | none: said | none | 6 s |
+| F-011 | 437 | 4 | 4 | 1 | 1 | 252 s |
+| F-012 | 352 | 9 | 1 | 1 | **0** | 46 s |
+
+- **Every sheet known before is found;** no page taken for one that is not, in 1,701. Tables of steel, and one door on no plan read, were named and not taken.
+- **No sure size changed:** 65 outside openings and 56 inside doors (two readings of ten floors, each reading counted), all as before.
+- **Outside openings with a sure printed size: 65 before, 139 after, of 267.** The 74 more are on F-005 and F-012. **The labels were a stand-in made by code** (a place with a tag beside it is a window), since the AI's saved answers for these readings do not exist: it shows what the sheets give, not a score of openings.
+- **Inside doors: no sure size more.** F-012's door schedule is found, and its columns are not read (P1092).
+- **The drawn width picked once a reading:** F-005 has an outside door and an inside door by one tag. Two inside doors of F-005 are new questions: two sheets print different widths for one, different heights for the other.
+- With no list by hand at all the result is the same, line by line.
+- **Scored by the tester, with the AI's saved words** (windows and outside doors, both readings alike; no printed size held counts as wrong): F-007 from 100% to 14.2% gross, F-012 from 100% to 21.2%; F-005 stays 7.7%, F-011 25.7%, F-009 100% (it has no schedule). On the ones with a size held: 1.0, 0.3, none, 1.7 and 0.4%, in the order F-005, F-007, F-009, F-011, F-012. No right opening became wrong. On the tester's own sheets of each house, not the whole job folder, so F-005's two new questions were not tried.
+- **A mark not met:** the blanks, counted as wrong, had to go down on F-005 and on F-012. F-012 did; **F-005: no gain, no loss**, since its sheet was listed by hand already.
+- **W1.434 and W1.446 against W1.415,** on the developer's before-and-after above, run again on W1.446, not on the tester's: no size held changes. **A known fault, since mended (W1.446, on drawn cases; not run again on these houses):** with the finder's list alone, 40 door lines on F-005 (both readings) get one more question that repeats what their row says already, since `doors.py` reads each page alone when it asks which pages are a door schedule's. The table of rooms and finishes that is not taken, and the rule that a list by hand alone reads as before, came after these numbers too. What W1.446 closes (a word not known on another sheet, two door schedules that differ, a mark twice, two columns that differ) stands on no known house: proven on drawn sheets only.
+
 ## The AI points at schedule cells by id, code reads the numbers
 
 Marks: at least 90% right; 0 wrong without a flag; at most 15% right but flagged. Both runs were stopped.
@@ -196,6 +219,41 @@ of the metres on 3 houses or more. **Missed: 1 house of 5.**
 - **Numbers:** floor to floor and a whole build-up are both printed on F-005, F-007 and F-011's ground floor. On F-005's first floor two sheets give floor to floor 0.18 m apart.
 - **Bigger than the tops:** floors with no ceiling height taken. F-012 has none on 118 m of its two lower floors. On F-009's attic and F-011's second floor, 52 m, a height is printed and we take none; whether it is flat there was not looked at.
 - **Limits:** one look, no second blind one; seven marked sections and one detail sheet are not in the sets we hold.
+
+<a id="heights-off-the-elevations"></a>
+
+## Window and door heights off the elevations: not ready (W1.422, a look, 30 Dec 2026)
+
+Can code read a hole's height off an elevation? One look by one session on seven houses: F-005, F-011 and five planning houses. No product code. The marks were fixed before a sheet was opened. **Two of three are missed, so nothing is built.** Half of the second was not judged.
+
+```mermaid
+flowchart LR
+    p["an opening on the plan:<br/>place and width"] --> f["code finds the boxes<br/>on the elevation"] --> w{"a box of its width,<br/>within 50 mm?"}
+    w -- no --> n["cannot tell"]
+    w -- "one height" --> h["its height"]
+    w -- "several heights" --> n
+```
+
+| Mark | Needed | Got | |
+|---|---|---|---|
+| paired by width, of the openings shown | 70% on 5 houses of 7 | F-005 27 of 32, F-011 29 of 34, the five planning houses together 42 of 60; 5 houses of 7 | met, just |
+| wrong pairs on F-005 and F-011, code alone | 0 | 3 of 68 on the plan; 36 right, 18 asked, 11 with no pair | **missed** |
+| wrong pairs on the five planning houses | at most 1 in 50 | code was not run alone there: the look stopped when the row above was missed | not judged |
+| height within 25 mm of the schedule, judged blind | 9 in 10 | 39 of 49: F-005 14 of 21, F-011 25 of 28 | **missed** |
+
+For the first mark the session pointed at each opening by eye and code compared the widths; for the second, code was told only which side a drawing shows.
+
+| House | Given a height | Net | Gross | Not told | Net, not told as wrong | Gross, not told as wrong |
+|---|---|---|---|---|---|---|
+| F-005 | 21, 57.0 m2 | +1.1% | 1.6% | 50.5 m2 | about -46% | 47.8% |
+| F-011 | 28, 75.9 m2 | -0.2% | 1.2% | 23.7 m2 | about -24% | 24.6% |
+
+- **The money is in what code could not tell**, not in what it told wrong.
+- **Why 42 of 126 openings got no single height:** several boxes as wide as the hole, a sill, a lintel or a head (14); plan and elevation differ in width (11); an arched head (8); an outer frame not closed (8); hidden (1).
+- **This look paired by width only.** The elevations of F-005 and F-011 print each opening's tag in or beside it, as text code can read, and the look did not use it. Paired by the tag, the three wrong pairs would be right.
+- **What a next try must do, in this order** (P1160): the printed tag first; the width as its witness, or alone where no tag is printed; then the ring, which box is the hole. The tag does not mend the third mark.
+- **Traps seen:** on 3 of 8 drawings, all of F-005, the mirrored way fitted as many openings as the right one; frames of two floors stand in one column.
+- **Not shown:** that it works where no schedule is printed. On F-005 and F-011 most plan widths come from our reading of the schedule; no planning house has a true height to compare with, and their plan widths were measured by hand.
 
 ## Outside walls, by hand: length x printed height, less the openings
 

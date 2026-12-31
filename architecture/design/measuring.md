@@ -99,6 +99,7 @@ This is ours: NRM measures floors, ceilings and finishes and does not say what a
 | two names, and no wall between them | one room with both names, and a question |
 | open to the outside through a gap wider than 10 mm, with no line that may close it | not held: listed as found, not closed |
 | a stair or a void | no room of the list: no floor, no ceiling |
+| a space the AI calls a stair, a void or a lift, with a room's name in it; or, not a lift and with no name and no other word printed, a door on it and over 1 m2 of it beside its drawn stair (a void with no stair drawn: over 1 m2 in all) | [a room](quantities.md#walked-into), with a question |
 | under 0.25 m2 | no room, only a question |
 
 ## Inside walls
@@ -113,6 +114,20 @@ A stud wall may stop at the ceiling, or run on past it to the joists or the floo
 - **The sheet does not say where the studs stop:** the ceiling's height, assumed, with one question a storey ([ADR 0128](../../decisions/0128-an-inside-wall-stops-at-the-ceiling-until-answered.md)).
   A height on one side only: that one, assumed, with a question of its own ([ADR 0164](../../decisions/0164-a-wall-with-one-known-side-takes-that-sides-height.md), proposed). A taller door printed in the wall: up to its head, assumed and asked ([ADR 0177](../../decisions/0177-a-printed-door-wins-over-an-assumed-wall-height.md), proposed). Between ceilings of two heights, or beside a slope: up to the highest flat one, assumed, "at least this high", and asked ([ADR 0188](../../decisions/0188-a-wall-between-two-heights-goes-up-to-the-highest-flat-ceiling.md), proposed).
 - **Holes:** in a framed partition, one of 1 m2 or less stays in (section 20). A door stands at the wall's foot, so at the edge of the area: it always comes off (3.2.1, our reading).
+
+<a id="hall-open-above"></a>
+### A hall open to the floor above
+
+The wall beside the opening runs through two storeys. Each part counts once, with the storey it stands on (ours, W1.424):
+
+| The wall | On this storey | On the storey above |
+|---|---|---|
+| beside the opening | from the floor up to the floor level of the storey above | from that level up |
+| along the closed part of the hall | from the floor to the ceiling, as any wall | nothing |
+| under a stair's landing or last steps that hang in the opening | from the floor up to their underside; not printed: it waits | what shows above them goes with the stair |
+| beside the rising flight | as beside the opening | the same |
+
+So nothing counts twice, and the depth of the floor between is not lost. That floor level is printed, or read with its sheet; where it is not known, that length waits and the rest of the hall counts. Not on the list yet: nothing reads such a hall in two parts.
 
 <a id="do-not-scale"></a>
 ## "Do not scale" and "not to scale"

@@ -13,7 +13,8 @@ from bim.joblist import answers, needs
 from bim.joblist import lines as li
 from bim.joblist import questions as qs
 from bim.joblist.doubts import KINDS, US
-from bim.joblist.held import Reading
+from bim.joblist import not_counted as nc
+from bim.joblist.held import Reading, hold
 from bim.run import clock, gates, listing, money, work
 from bim.run.gates import Page, Refused
 from bim.run.listing import Storey
@@ -394,6 +395,20 @@ def test_a_line_measured_at_a_persons_scale_is_no_better_than_said_and_so_are_it
     assert {known[k] for k in ((F, li.FLOOR, "Landing"), (F, li.FLOOR, li.TOTAL), (li.HOUSE, li.FLOOR, li.TOTAL), (F, li.INSIDE_WALL, "60 to 120 mm thick"))} == {"said by the estimator"}
 
 
+@pytest.mark.parametrize("floors", [(G,), (G, F)])
+def test_stairs_that_were_not_read_put_the_floor_and_ceiling_totals_of_that_floor_in_doubt_and_change_no_number(floors):
+    of = [Storey(n, Reading(n, h.upper(), tagged(1 + 10 * k, 1.5), 50, "P")) for k, n in enumerate(floors)]
+    unread = [*of[:-1], replace(of[-1], no_stairs="step 21 stairs: made up.", where="P-9")]
+    was, now = (listing.draft(x, listing.works(x, {})) for x in (of, unread))
+    assert [(x.line.storey, x.line.item, x.line.what, x.line.quantity) for x in was.lines] == [(x.line.storey, x.line.item, x.line.what, x.line.quantity) for x in now.lines]
+    new = [x.line for a, x in zip(was.lines, now.lines, strict=True) if a.line.own != x.line.own]
+    assert {(x.storey, x.item, x.what) for x in new} == {(floors[-1], i, li.TOTAL) for i in (li.FLOOR, li.CEILING)}
+    assert all("the stairs could not be read, no stair is taken off this floor" in x.how and not x.clear for x in new)
+    assert [(x.storey, x.why, x.where) for x in now.not_measured if x.name == listing.NO_STAIRS] == [(floors[-1], "step 21 stairs: made up.", "P-9")]
+    if len(floors) > 1:
+        assert all(not x.line.clear for x in now.lines if x.line.storey == li.HOUSE and x.line.item in (li.FLOOR, li.CEILING))
+
+
 def test_a_floor_that_cannot_be_read_and_one_left_out_are_in_the_draft_by_name(tmp_path):
     job = Job(tmp_path, Fake(house(), fails={F: "step 02 trace_walls: refused twice"}))
     job.look(Second={"says": "leave it out"})
@@ -517,3 +532,90 @@ def test_gate_2_asks_with_the_spaces_it_leaves_out(tmp_path, left):
     (folder,) = Job(tmp_path, steps).go().folders
     said = ' Not counted on this floor: Stairs, 30.00 m2; Void, 2.10 m2. "yes" goes on without them, and the draft names them. If any of it should count, add its m2 to the floor and ceiling totals of the draft yourself, less what another room already covers: no answer can put it in yet.' if left else ""
     assert json.loads((folder / "question.json").read_text())["text"] == f"Is the scale right, and does the outline follow the walls?{said}"
+
+
+# ---- W1.470: how much of a space that is not counted is floor ----------------------------------------------------------------------------------
+
+def with_stair():
+    up = h.upper()
+    up["rooms"]["R1"] |= {"is": "stair", "names": ["Stairs"], "ceiling": "none"}
+    return up
+
+
+def found(d):
+    return next((x for x in d.lines if (x.line.storey, x.line.item, x.line.what) == (F, li.FLOOR, "Stairs")), None)
+
+
+class Spaces(Fake):
+    """As the real steps do: the question names the spaces as they are held, and the reading takes what was said of them."""
+    def read(self, f, at, tell):
+        held = hold([self.reading(f, at)])
+        return Read(50, "as the test says", seen={"not_counted": nc.named(nc.not_counted(held)), "spaces": nc.asked(held)})
+
+    def reading(self, f, at):
+        return replace(super().reading(f, at), floor_said=f.said)
+
+
+def with_spaces(tmp_path, **spaces):
+    job = Job(tmp_path, Spaces({G: (h.ground(), tagged(1, 1.5)), F: (with_stair(), tagged(2, 1.5))}))
+    place = json.loads((next(p for p in job.go().folders if "first" in p.name) / "question.json").read_text())["spaces"][0]["space"]
+    job.look(First={"says": "yes", **({"spaces": {spaces.pop("at", place): spaces}} if spaces else {})})
+    return job
+
+
+def test_gate_2_asks_of_each_space_how_much_is_floor_and_says_how_to_answer(tmp_path):
+    q = [json.loads((p / "question.json").read_text()) for p in Job(tmp_path, Spaces({F: (with_stair(), tagged(2, 1.5))})).go().folders][0]
+    (x,) = q["spaces"]
+    assert (x["letter"], x["called"], x["most_m2"]) == ("A", "Stairs, 30.00 m2", 30.0) and x["space"].startswith("30.00 m2 at ")
+    for words in ("(A is Stairs, 30.00 m2, at most 30.00 m2)", '"none", "all" or a number of m2', '"ceiling": true or false', "Nothing said: it stays out."):
+        assert words in q["text"]
+    assert nc.ADD[1:] not in q["text"]                        # only of a scrap or a refused room, and there is none
+
+
+@pytest.mark.parametrize(("said", "floor"), [({"floor": "none"}, None), ({"floor": "all", "ceiling": True}, 30.0), ({"floor": 12.5}, 12.5), ({}, None)])
+def test_what_is_said_of_a_space_at_gate_2_goes_into_the_draft(tmp_path, said, floor):
+    job = with_spaces(tmp_path, **said)
+    _, done = job.doubts()
+    x = found(done.draft)
+    assert (x and x.line.quantity) == floor and (x is None or x.state == "By your answer" and "iven by a person at gate 2, 2026-" in x.how)
+    names = [y.name for y in done.draft.not_measured]
+    assert ("Not counted: Stairs, 30.00 m2" in names) is (not said) and ("No floor, by your answer: Stairs, 30.00 m2" in names) is (said.get("floor") == "none")
+
+
+@pytest.mark.parametrize(("said", "why"), [
+    ({"floor": 30.02}, "30.02 m2 is more than the 30.00 m2 that can be floor there: its size, less what another room or hole covers"), ({"floor": 0}, "floor is 'none', 'all', or a number of m2 over 0"), ({"floor": True}, "floor is 'none'"),
+    ({"floor": "some"}, "floor is 'none'"), ({"floor": "none", "ceiling": True}, "only over a floor"), ({"floor": "all", "ceiling": "yes"}, "ceiling is true or false"), ({"floor": "all", "by": "someone"}, "it may not hold 'by'")])
+def test_what_cannot_be_floor_is_refused_in_plain_words(tmp_path, said, why):
+    with pytest.raises(Refused, match=re.escape(why)):
+        with_spaces(tmp_path, **said).go()
+
+
+@pytest.mark.parametrize("when", [None, "2026-03-02", "2026-03-02T09:01:00"])
+def test_an_answer_on_a_space_needs_its_date_time_and_offset(tmp_path, when):
+    job = with_spaces(tmp_path, floor="all")
+    path = next(p for p in (tmp_path / "gate2").glob("first*")) / "answer.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "answered": when}))
+    with pytest.raises(Refused, match="say when it was answered"):
+        job.go()
+
+
+def test_an_answer_on_a_space_that_is_not_there_is_not_used_and_the_draft_says_so(tmp_path):
+    _, done = with_spaces(tmp_path, at="24.00 m2 at 1.00;1.00", floor="all").doubts()
+    assert found(done.draft) is None and any("What was said there of the space of 24.00 m2 at 1.00;1.00 is not used" in n for n in done.notes)
+
+
+@pytest.mark.parametrize("name", ["A", "Stairs", "someone said 30.00 m2 at 2.50;3.00"])
+def test_a_space_named_by_its_letter_or_other_words_is_refused_and_told_how(tmp_path, name):
+    with pytest.raises(Refused, match="not by its letter or other words"):
+        with_spaces(tmp_path, at=name, floor="all").go()
+
+
+def test_a_floor_read_again_does_not_use_what_was_said_of_its_spaces(tmp_path):
+    job = with_spaces(tmp_path, floor="all")
+    job.doubts()
+    key = job.steps.key
+    job.steps.key = lambda f: key(f) + ("again" if f.name == F else "")
+    (again,) = job.go().folders
+    job.say(again, says="yes")
+    _, done = job.doubts()
+    assert found(done.draft) is None and "Not counted: Stairs, 30.00 m2" in [y.name for y in done.draft.not_measured]

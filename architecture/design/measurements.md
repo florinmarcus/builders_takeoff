@@ -46,12 +46,12 @@ flowchart LR
 
 | Measurement | List items | Code | 1 product | 2 any house | 3 BIM model | 4 both ways | 5 merged | Done | Missing |
 |---|---|---|---|---|---|---|---|---|---|
-| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `bim/joblist/stairs.py`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code: the joined rooms work (W1.452) is not scored yet; a stair comes off a floor only where the stairs step was run by hand, always asked about |
+| Floors and ceilings | `FLOOR` `CEILING` `DOORWAY` | `bim/reader/job/`, `bim/joblist/stairs.py`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; scored on known houses after the joined rooms work ([house by house](../results/fresh-measure.md)); a stair comes off a floor where the stairs step was run, by [the single run](run.md#the-stairs-step-w1463) or by hand, always asked about; a sloping ceiling's [cut and heights](bim-model-ceiling.md) are on `main`, not finished: no area, its mark missed, used by nothing |
 | Skirting | `PERIMETER` | `bim/joblist/lines.py`, `proto/w1232/` | no | no | yes | no | yes | no | comes from the rooms, as they do |
 | Inside walls, length | `INSIDE_WALL` | `bim/reader/job/`, `proto/w1232/` | no | no | yes | no | yes | no | set-up by hand; last scored on older code |
-| Inside wall areas | `WALL_GROSS` `WALL_NET` `ROOM_WALLS` | `bim/joblist/lines.py`, `proto/w1332/` | no | no | yes | no | yes | no | heights are read by a prototype and put in by hand |
+| Inside wall areas | `WALL_GROSS` `WALL_NET` `ROOM_WALLS` | `bim/joblist/lines.py`, `proto/w1332/` | no | no | yes | no | yes | no | heights are read by a prototype and put in by hand; under a slope none, as [the cut](bim-model-ceiling.md) is used by nothing |
 | Inside doors | `INSIDE_DOOR` | `bim/reader/job/doors.py`, `proto/w1232/doors.py` | no | no | yes | no | yes | no | scored against a count only |
-| Windows and outside doors | `WINDOW` `OUTSIDE_DOOR` | `bim/reader/job/openings.py`, `proto/w1232/openings.py` | no | no | yes | no | yes | no | heights and schedule sizes are on saved branches |
+| Windows and outside doors | `WINDOW` `OUTSIDE_DOOR` | `bim/reader/job/openings.py`, `proto/w1232/openings.py` | no | no | yes | no | yes | no | schedule sizes are on a saved branch; [heights off an elevation](heights-off-elevations.md) are on `main`, not finished: the side and its shift by hand, no result on real houses written down, used by nothing |
 | Outside walls | `OUTSIDE_WALL` `ROUND` | `bim/reader/job/ring.py`, `proto/w1232/` | no | no | yes | no | yes | no | lengths only; heights are on a saved branch |
 | Roofs | none | `bim/reader/job/roof_offer.py`, `proto/w1330/` | no | no | yes | no | yes | no | not on the list |
 | Stairs | none | `bim/reader/job/stairs.py`, `bim/reader/job/stair_cut.py`, `proto/w1232/stairs.py` | no | no | no | no | yes | no | not on the list; the BIM model holds only the hole one makes in the floor it is drawn on ([how](quantities.md#stair-opening)); not proven on new houses |

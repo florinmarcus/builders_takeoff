@@ -1,0 +1,101 @@
+{
+  "tree": "ac164b669e9cf8a3783611ab7669afa9cc90a69c",
+  "head": "485aaa7ac70825cd07becc4b896b7e05352a6dfb",
+  "base": "8286a86e2ad3377d3adbd7538246cbc94a867419",
+  "branch": "claude/bim-w1.462",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T23:30:53Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.462.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/walked_into.py",
+      "kind": "wrong number",
+      "problem": "The word check for a space with no name (`NO_FLOOR`) is narrower than `names_no_room`. Take an upstairs space with no name, labelled `void`, with \"Open below\" or \"Double height\" printed in it, a swing door in one of its walls, and a stairs step that ran and found no flight. `NO_FLOOR` matches neither text: it has only `open (to|over)`. `_why` then says \"a door swings on it and no stair is drawn in it\", so the whole void is counted as floor and ceiling. The sheet says there is no floor there, and the same words as a name would keep the space out.",
+      "fix": "Use one rule for both paths: extend `NO_FLOOR` to cover \"open below\" and \"double height\", or judge each text in the space with the same word logic as `names_no_room`, still leaving the stair's own words to the flight. Add both texts to `test_a_door_does_not_overrule_a_word_on_the_sheet_that_says_there_is_no_floor`."
+    },
+    {
+      "file": "bim/reader/job/room_names.py",
+      "kind": "wrong number",
+      "problem": "A printed name such as \"Upper part of living room\" or \"Double height living room\" on an upper-floor void gives `names_no_room` == False. The last known word is \"room\" or \"living\", \"of\" is not in `ASIDE`, and \"height\" is overridden by the room words. A space labelled `void` with that name is then counted as a room, adding floor, ceiling and skirting that do not exist. Before this change it stayed out.",
+      "fix": "In `_no_floor`, return True for a part that starts with or contains \"upper part of\" or \"double height\", at least where the label is `void`. Add both names to the parametrised list in `test_a_word_for_an_opening_a_shaft_or_the_stair_itself_is_no_rooms_name`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/questions.py",
+        "bim/joblist/walked_into.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "bim/run/money.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_not_counted.py",
+        "tests/test_joblist_walked_into.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/joblist/walked_into.py",
+          "kind": "wrong number",
+          "problem": "The word check for a space with no name (`NO_FLOOR`) is narrower than `names_no_room`. Take an upstairs space with no name, labelled `void`, with \"Open below\" or \"Double height\" printed in it, a swing door in one of its walls, and a stairs step that ran and found no flight. `NO_FLOOR` matches neither text: it has only `open (to|over)`. `_why` then says \"a door swings on it and no stair is drawn in it\", so the whole void is counted as floor and ceiling. The sheet says there is no floor there, and the same words as a name would keep the space out.",
+          "fix": "Use one rule for both paths: extend `NO_FLOOR` to cover \"open below\" and \"double height\", or judge each text in the space with the same word logic as `names_no_room`, still leaving the stair's own words to the flight. Add both texts to `test_a_door_does_not_overrule_a_word_on_the_sheet_that_says_there_is_no_floor`."
+        },
+        {
+          "file": "bim/reader/job/room_names.py",
+          "kind": "wrong number",
+          "problem": "A printed name such as \"Upper part of living room\" or \"Double height living room\" on an upper-floor void gives `names_no_room` == False. The last known word is \"room\" or \"living\", \"of\" is not in `ASIDE`, and \"height\" is overridden by the room words. A space labelled `void` with that name is then counted as a room, adding floor, ceiling and skirting that do not exist. Before this change it stayed out.",
+          "fix": "In `_no_floor`, return True for a part that starts with or contains \"upper part of\" or \"double height\", at least where the label is `void`. Add both names to the parametrised list in `test_a_word_for_an_opening_a_shaft_or_the_stair_itself_is_no_rooms_name`."
+        }
+      ],
+      "seconds": 70.6,
+      "tokens": {
+        "input": 392531,
+        "output": 10060
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/draft.md",
+        "architecture/design/measuring.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/run.md",
+        "decisions/0216-a-space-a-person-walks-into-is-a-room-whatever-its-label.md",
+        "requirements/briefs/W1.462.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.6,
+      "tokens": {
+        "input": 154485,
+        "output": 4469
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 101.3,
+  "tokens": {
+    "input": 547016,
+    "output": 14529
+  }
+}

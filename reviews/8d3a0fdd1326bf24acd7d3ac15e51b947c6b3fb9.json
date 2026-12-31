@@ -1,0 +1,53 @@
+{
+  "tree": "8d3a0fdd1326bf24acd7d3ac15e51b947c6b3fb9",
+  "head": "cb858a2cd2554412aea7fcd91bc598de25a2ba0c",
+  "base": "e662db3db1589d472de1956e38487313db533fff",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T19:13:58Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The W1.451 row now says the single run is \"on `main`, 30 Dec\", but this commit's repo does not bear that out. I found no single-run command in bim/ or tools/, and there is no proto/w1451/ folder. architecture/design/run.md still says \"Designed, not built\", as does the ARCHITECTURE.md doc map. requirements/workplan.md says \"built once, waits: PR 291, not merged\". A fresh session cannot tell whether to build on the run (W1.452, E1.1) or bring it in first.",
+      "fix": "If PR 291 has merged, bring this branch up to date with that `main`. In the same change, update the status in run.md, the ARCHITECTURE.md doc map and Parts row, and the workplan.md row 5. If it has not merged, set the State back to \"built, not merged: PR 291\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The W1.451 row now says the single run is \"on `main`, 30 Dec\", but this commit's repo does not bear that out. I found no single-run command in bim/ or tools/, and there is no proto/w1451/ folder. architecture/design/run.md still says \"Designed, not built\", as does the ARCHITECTURE.md doc map. requirements/workplan.md says \"built once, waits: PR 291, not merged\". A fresh session cannot tell whether to build on the run (W1.452, E1.1) or bring it in first.",
+          "fix": "If PR 291 has merged, bring this branch up to date with that `main`. In the same change, update the status in run.md, the ARCHITECTURE.md doc map and Parts row, and the workplan.md row 5. If it has not merged, set the State back to \"built, not merged: PR 291\"."
+        }
+      ],
+      "seconds": 18.4,
+      "tokens": {
+        "input": 165593,
+        "output": 2545
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 18.4,
+  "tokens": {
+    "input": 165593,
+    "output": 2545
+  }
+}

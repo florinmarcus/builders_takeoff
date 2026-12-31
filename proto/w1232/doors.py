@@ -3,8 +3,8 @@ what it is; code gives the wall, the place, the tag and the printed size, and of
 
     python proto/w1232/doors.py CONFIG.json RUN_DIR SHEETS.json OUT_DIR [--model opus] [--saved | --keep EARLIER_OUT_DIR]
 
-Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "plans": [pdf ...]}: the door schedules, and
-other plans of the same floor that may print the tags. Writes OUT_DIR: words.json (the AI's answer), columns.json (what it says of a schedule's headings
+Reads RUN_DIR after build.py's last run and changes nothing in it. SHEETS: {"schedules": [pdf ...], "found": what schedules.py wrote, "plans": [pdf ...]}: the door
+schedules by hand, or found, or both, and other plans of the same floor that may print the tags. Writes OUT_DIR: words.json (the AI's answer), columns.json (what it says of a schedule's headings
 code does not know, asked only where there is one; W1.316), near.json (what it says of a door drawn with no wall held; W1.377) and doors.json. `--saved`: the answer that is there
 already, no AI call. `--keep`: an earlier run of the same reading; its answers stand for the places that have not changed, and the AI is asked about the others only.
 """
@@ -25,6 +25,7 @@ from label import units
 sys.path.insert(0, str(HERE))        # label.py put proto/w1228 ahead, and that folder has a build.py of its own
 from find import around, tiles
 from near_look import look
+from schedules import NEVER, besides, by_hand, closed, door_files
 from trace_walls import PROMPTS, ask, wrong
 
 from bim.bimmodel import (
@@ -51,7 +52,7 @@ from bim.reader.job.door_offer import (
 )
 from bim.reader.job.door_openings import with_openings
 from bim.reader.job.door_schedule import NAMES, read_pages, together
-from bim.reader.job.door_sheet import read_door_sheet, read_door_sheets
+from bim.reader.job.door_sheet import read_door_sheet
 from bim.reader.job.door_tags import (
     Named,
     Tag,
@@ -65,6 +66,7 @@ from bim.reader.job.doors import Host, candidates, elsewhere, point_on, swings
 from bim.reader.job.lone_doors import COUNTED, in_front, lone
 from bim.reader.job.lone_doors import inside as on_plan
 from bim.reader.job.scale_check import drawing_scale
+from bim.reader.job.schedule_sheets import by_file, other_sizes, pick_door, read_doors
 from bim.reader.job.sheet_fit import fit
 
 SAME_M = 0.005                       # a place this near an earlier one is that place
@@ -218,10 +220,13 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         raise SystemExit(f"the answer is refused: {why}")
 
     # the tags: on this sheet first, then on the others that line up with it
-    schedules = {f: [(s.words, s.rules) for s in read_door_sheets(Path(f))] for f in more["schedules"]}
-    kinds, column_calls = columns({Path(f).name: x for f, x in schedules.items()}, new, model, saved, keep)
+    listed = by_hand(more)                                   # none: the finder's list is given, and its rules hold
+    schedules, where, same = door_files(more) if listed is None else (listed, {}, {})
+    kinds, column_calls = columns(schedules, new, model, saved, keep)
     calls += column_calls
-    rows = together(r for f, x in schedules.items() for r in read_pages(x, kinds[Path(f).name]).values())
+    by_name, bands = read_doors(schedules, kinds, choose=listed is not None)
+    cards = besides(more, same | {(where[f], n): b for (f, n), b in bands.items()}) if listed is None else []
+    printed, rows = by_file(by_name if listed is None else {"": together(r for x in by_name.values() for r in x.values())})
     x0, y0, x1, y1 = cfg["plan_box_mm"]
     tags = [Tag(t.mark, (t.at[0] * k, -t.at[1] * k), own=True) for t in tags_on(page.words, rows) if x0 <= t.at[0] <= x1 and y0 <= t.at[1] <= y1]
     here = {t.mark for t in tags}
@@ -229,7 +234,10 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
 
     def labels(words, by):
         return [(t, ((b[0] + b[2]) / 2 * by, -(b[1] + b[3]) / 2 * by)) for t, b in words]
-    for f in more["plans"]:
+    for f in more.get("plans", []):
+        if closed(f):
+            fits.append({"ok": False, "why": f"not opened, as {NEVER} says", "tags": 0})
+            continue
         s, known = read_door_sheet(Path(f)), drawing_scale(f)
         by = known.scale
         on = [t for t in tags_on(s.words, rows) if t.mark not in here]
@@ -260,19 +268,23 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
         h, n = hosts[c.wall], g.length(hosts[c.wall].axis)
         kind, leaf, leaves = kind_and_leaf(what, c.leaves)
         mark = given.given.get(i) if kind == "door" else None
-        second, s, agree = mark is not None and mark not in here, None, None
+        second, s, agree, its, picked = mark is not None and mark not in here, None, None, None, ""
         if mark is not None:
-            agree = rooms_agree(rows[mark].rooms, tuple(Named(names.get(r, ())) for r in beside[i]))
-            s = printed_size(rows[mark], leaves, *((c.end - c.start, None) if c.leaves else (None, c.end - c.start)))
+            wide = (c.end - c.start, None) if c.leaves else (None, c.end - c.start)
+            its, picked = pick_door(mark, printed, leaves, *wide)
+            agree = rooms_agree(its.rooms, tuple(Named(names.get(r, ())) for r in beside[i]))
+            s = printed_size(its, leaves, *wide)
         why = list(doubts(what, c.leaves, c.broken, mark, second_sheet=second, rooms=agree or "", size=s,
                           no_tag=given.doubts.get(i, "no tag stands by it" if rows else "")))
+        if its and (other := other_sizes(mark, its, cards, *wide)):
+            why.append(other)
         ids = [m.ask(d, st, (i, c.wall)).id for d in why]
         start, end = c.hole or (c.start, c.end)
 
-        def offered(s, ids=ids, c=c, n=n, kind=kind, leaf=leaf, mark=mark, start=start, end=end, how=s.how if s else ""):
+        def offered(s, ids=ids, c=c, n=n, kind=kind, leaf=leaf, mark=mark, start=start, end=end, its=its, how="; ".join(x for x in (s.how if s else "", picked) if x)):
             width, height, size = sizes(s, ids[0] if ids else None, end - start, q["head"], q["frame"])
             return OpeningIn(wall=c.wall, kind=kind, offset=Value(offset(n, (start + end) / 2, width.number), Basis.SCALED), sill=Value(0.0, Basis.ASSUMED, q["sill"]),
-                             width=width, height=height, source=replace(src, how=f"{src.how}; {how}") if how else src, mark=mark, leaf=leaf, leaf_size=size, fire=rows[mark].fire if mark else "not said",
+                             width=width, height=height, source=replace(src, how=f"{src.how}; {how}") if how else src, mark=mark, leaf=leaf, leaf_size=size, fire=its.fire if its else "not said",
                              status_question=q["status"])
         r = m.add_opening(offered(s))
         if not r.accepted and s is not None:                  # the printed size does not go into this wall: the door is there, its size is a question
@@ -280,7 +292,7 @@ def main(config: Path, run: Path, sheets: Path, new: Path, model: str, saved: bo
             m.ask(why[-1], st, (i, c.wall))
             r = m.add_opening(offered(None))
         row = {"id": i, "wall": c.wall, "at": point_on(h, c.middle), "kind": kind, "what": what, "how": c.how, "curves": c.leaves, "leaf": leaf, "mark": mark,
-               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why, **noted(rows, mark, all_=True)}
+               "drawn_m": c.end - c.start, "second_sheet": second, "rooms_agree": agree, "settled": s.how if s else "", "sides": beside[i], "doubts": why, **({"picked": picked} if picked else {}), **noted({mark: its} if its else {}, mark, all_=True)}
         if r.accepted:
             o = m.openings[r.id]
             doors.append({**row, "opening": r.id, "hole_w": [o.width.number, o.width.basis.value], "hole_h": [o.height.number, o.height.basis.value],

@@ -1,0 +1,66 @@
+{
+  "tree": "7237a9c08df6c8b301b82af519bb50d53ec72a98",
+  "head": "0eaabae6a4a2c4587003337b28cc60fae8e66f52",
+  "base": "d2862180924e701136b3c02b18441ebd93ff2e0c",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-30T21:57:24Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/morning-31-dec.md",
+      "kind": "remark",
+      "problem": "The line 'A missed score does not stop a merge tonight' goes on to list what still stops one: red tests, a crash, lost data and wrong numbers on plain geometry. It leaves out a leak and a push review that does not say `ship`, both of which AGENTS.md keeps as stops. It also narrows 'wrong number' to plain geometry. A session taking over could read this as the whole list.",
+      "fix": "Say that only the missed-score mark is waived for that night. Add that AGENTS.md task contract part 4 otherwise holds: CI green, push review `ship` on the last commit, and no wrong number, lost data, leak or crash. PRs that change the checks or the reader's core stay Florin's."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "epics.md now says W1.452 (PR 297) and W1.461 (PR 298) are on `main`. requirements/workplan.md still says W1.452 is 'in work' and W1.461 is 'built, PR open'. requirements/saved-branches.md, which epics.md cites as its evidence, still says both are in work. A session reading those could start merged work again.",
+      "fix": "Update the W1.452 and W1.461 rows in requirements/workplan.md and requirements/saved-branches.md to 'on `main`, 30 Dec', with PR 297 and PR 298."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md",
+        "requirements/morning-31-dec.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/morning-31-dec.md",
+          "kind": "remark",
+          "problem": "The line 'A missed score does not stop a merge tonight' goes on to list what still stops one: red tests, a crash, lost data and wrong numbers on plain geometry. It leaves out a leak and a push review that does not say `ship`, both of which AGENTS.md keeps as stops. It also narrows 'wrong number' to plain geometry. A session taking over could read this as the whole list.",
+          "fix": "Say that only the missed-score mark is waived for that night. Add that AGENTS.md task contract part 4 otherwise holds: CI green, push review `ship` on the last commit, and no wrong number, lost data, leak or crash. PRs that change the checks or the reader's core stay Florin's."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "epics.md now says W1.452 (PR 297) and W1.461 (PR 298) are on `main`. requirements/workplan.md still says W1.452 is 'in work' and W1.461 is 'built, PR open'. requirements/saved-branches.md, which epics.md cites as its evidence, still says both are in work. A session reading those could start merged work again.",
+          "fix": "Update the W1.452 and W1.461 rows in requirements/workplan.md and requirements/saved-branches.md to 'on `main`, 30 Dec', with PR 297 and PR 298."
+        }
+      ],
+      "seconds": 30.3,
+      "tokens": {
+        "input": 125867,
+        "output": 4381
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 30.3,
+  "tokens": {
+    "input": 125867,
+    "output": 4381
+  }
+}

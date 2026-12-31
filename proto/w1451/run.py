@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shlex
 import sys
 from pathlib import Path
 
@@ -20,12 +22,17 @@ from bim.run.status import Status
 from proto.w1451.steps import Scripts
 
 
+def typed(words: list[str], windows: bool = os.name == "nt") -> str:
+    """The command as a person types it: in PowerShell on Windows, else in a shell of Linux or a Mac."""
+    return "& " + " ".join("'" + w.replace("'", "''") + "'" for w in words) + "  # in PowerShell" if windows else shlex.join(words)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="A job's drawings to a draft take-off.")
     ap.add_argument("folder", type=Path)
     ap.add_argument("run", type=Path)
     ap.add_argument("--no-answer", action="store_true", help="do not wait at gates 2 and 3: a floor nobody looked at is not measured, a doubt stays a mark")
-    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read: go on from the step that failed")
+    ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed")
     ap.add_argument("--model", help="which AI the reading asks")
     a = ap.parse_args()
     folder, home = a.folder.resolve(), a.run.resolve()
@@ -34,7 +41,8 @@ def main() -> None:
     if ROOT == home or ROOT in home.parents or folder == home or folder in home.parents:
         raise SystemExit("Stopped: RUN must be outside this repo and outside FOLDER. It will hold the job's drawings.")
     home.mkdir(parents=True, exist_ok=True)
-    steps = Scripts(folder, a.model)
+    same = [sys.executable, str(Path(__file__).resolve()), str(folder), str(home), *(["--no-answer"] if a.no_answer else []), *(["--model", a.model] if a.model else [])]
+    steps = Scripts(folder, a.model, lambda floor: typed([*same, "--read-again", floor]))
     if a.read_again and not steps.again(a.read_again, home / "floors"):
         raise SystemExit(f"Stopped: no reading of {a.read_again!r} failed, so there is nothing to read again.")
     status = Status(home / single.STATUS)
@@ -48,6 +56,8 @@ def main() -> None:
             print(f"  {f / gates.QUESTION}: {json.loads((f / gates.QUESTION).read_text())['text']}")
     else:
         print(f"\nThe draft take-off: {got.path}\nIt is a draft for an estimator to check.")
+    for what, why in steps.failed.items():
+        print(f"\n{what} not read: {why}")
     print("\nThe clock:", *json.loads((home / "clock.json").read_text())["says"], sep="\n  ")
     if status.fault:
         print(f"\n{status.fault}")

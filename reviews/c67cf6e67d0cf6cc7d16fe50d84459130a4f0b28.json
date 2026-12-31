@@ -1,0 +1,68 @@
+{
+  "tree": "c67cf6e67d0cf6cc7d16fe50d84459130a4f0b28",
+  "head": "aecb1d26fef6645f6bdb408d0f716c630e864113",
+  "base": "0e691ddd9bf544cf8c5f3f31f2697a06f60d9840",
+  "branch": "claude/docs-w1.462-score",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T00:54:21Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.470.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "In 'Next, in this order', item 4 says Florin tries the run 'on that commit' and `main` stands still. Item 1 names `8286a86e` as the safe commit, while item 3 runs both houses on 'the last `main`'. A fresh manager could read either one as the commit for the trial.",
+      "fix": "Say which one in item 4, for example 'on the last `main` that both houses ran on in point 3; if it breaks the run, go back to `8286a86e`'."
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "The new bullet says that after 'all' the draft may give a false reason, that no stair was found. It cites no parking row or ticket for this fault, and the parking lot shows none for it, so it could be forgotten after the trial.",
+      "fix": "Add a parking-lot row or ticket for the false 'no stair was found' reason after a space is said to be all floor, and cite its ID in the bullet."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md",
+        "requirements/trial-guide.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "In 'Next, in this order', item 4 says Florin tries the run 'on that commit' and `main` stands still. Item 1 names `8286a86e` as the safe commit, while item 3 runs both houses on 'the last `main`'. A fresh manager could read either one as the commit for the trial.",
+          "fix": "Say which one in item 4, for example 'on the last `main` that both houses ran on in point 3; if it breaks the run, go back to `8286a86e`'."
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "The new bullet says that after 'all' the draft may give a false reason, that no stair was found. It cites no parking row or ticket for this fault, and the parking lot shows none for it, so it could be forgotten after the trial.",
+          "fix": "Add a parking-lot row or ticket for the false 'no stair was found' reason after a space is said to be all floor, and cite its ID in the bullet."
+        }
+      ],
+      "seconds": 23.8,
+      "tokens": {
+        "input": 113253,
+        "output": 3455
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 23.8,
+  "tokens": {
+    "input": 113253,
+    "output": 3455
+  }
+}

@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import io
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -19,7 +20,7 @@ from bim.draft import takeoff as dr
 from bim.draft import workbook
 from bim.joblist.answers import Answer
 from bim.joblist.held import Reading, hold
-from bim.joblist.not_counted import named, not_counted
+from bim.joblist.not_counted import asked, named, not_counted
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
@@ -31,9 +32,12 @@ from proto.w1451 import pictures
 
 READER = ROOT / "proto" / "w1232"
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
-ASKS = ("trace_walls", "label", "look_again", "glass", "doors")          # those that ask the AI, by its name
+STAIRS = "stairs"
+ASKS = ("trace_walls", "label", "look_again", "glass", "doors", STAIRS)          # those that ask the AI, by its name
 
 
+FAULT = "a fault in the program, not an answer of the AI, so doing it again will not mend it: "          # a script that stops by plan says why in a line, and leaves no traceback
+PATH = re.compile(r"[A-Za-z]:[\\/]|\\\\|(?<!\w)[/~]\S")                 # a folder of Linux, a Mac or Windows, or what may be one
 ONCE = "Each floor was read once, and that one reading is laid beside itself here. Where this says that two readings agree, it proves nothing."
 
 
@@ -49,11 +53,21 @@ def plain(how: str) -> str:
     return how
 
 
-class Scripts:
-    """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it."""
+def shared(failed: str) -> str:
+    """Why a step failed, for the draft and the status file: they are passed on, and a path may hold a person's name. Of a crash only its kind; the terminal says its last line, the step's log all."""
+    step, _, said = failed.partition(": ")
+    if said.startswith(FAULT):
+        kind = said.removeprefix(FAULT).split(":")[0]
+        return f"{step}: {FAULT}{kind if re.fullmatch(r'[A-Za-z_][A-Za-z0-9_.]*', kind) else 'the terminal says which'}"
+    return f"{step}: the terminal says why" if PATH.search(said) else failed
 
-    def __init__(self, folder: Path, model: str | None = None) -> None:
-        self.folder, self.model = folder, model
+
+class Scripts:
+    """`folder`: the job's PDFs. `model`: which AI the reading asks; none: as each script has it. `command`: what to type so that a floor goes on from the step that failed."""
+
+    def __init__(self, folder: Path, model: str | None = None, command: Callable[[str], str] = lambda _: "") -> None:
+        self.folder, self.model, self.command = folder, model, command
+        self.failed: dict[str, str] = {}                      # "First floor is", or "The stairs of First floor are" (not read): why, and what to type, for the terminal
 
     def pages(self) -> list[Page]:
         out = []
@@ -90,7 +104,8 @@ class Scripts:
                 _save(log, got)
             if got["scale"] is None:
                 return Read(None, plain(got["how"]))
-            steps = self._steps(f, at, plan)
+            steps = self._steps(f, at, plan, got["scale"])
+        no_stairs = ""
         for n, (name, *args) in enumerate(steps, 1):
             step = f"{n:02} {name}"
             if step in got["done"]:
@@ -101,21 +116,28 @@ class Scripts:
                 r = subprocess.run([sys.executable, str(READER / f"{name}.py"), *args, *(["--model", self.model] if self.model and name in ASKS else [])], capture_output=True, text=True, check=False)
                 (at / f"log {step}.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
                 if r.returncode:
-                    got["failed"] = f"step {step}: {(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
+                    got["failed"] = f"step {step}: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}"
                 else:
                     got["done"].append(step)
                 _save(log, got)
                 if got["failed"]:
-                    tell(step, FAILED, why=got["failed"])
+                    tell(step, FAILED, why=shared(got["failed"]))
                 else:
                     tell(step, DONE)
             if got["failed"]:
-                return Read(got["scale"], plain(got["how"]), got["failed"])
+                on = f". {'Once that is mended, to' if FAULT in got['failed'] else 'To'} go on from that step, "
+                self.failed[f"The stairs of {f.name} are" if name == STAIRS else f"{f.name} is"] = f"{got['failed'].rstrip('.')}{on}type: {self.command(f.name)}"
+                why = f"{shared(got['failed']).rstrip('.')}{on}start the same run again with --read-again '{f.name}'"
+                if name != STAIRS:
+                    return Read(got["scale"], plain(got["how"]), why)
+                no_stairs = why                               # the last steps, and no other stands on them: the floor is listed without
+                break
         with PDF:
-            return Read(got["scale"], plain(got["how"]), seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(hold([self.reading(f, at)])))})
+            held = hold([r := self.reading(f, at)])
+            return Read(got["scale"], plain(got["how"]), no_stairs=no_stairs, seen={**pictures.longest(plan, f.box_mm, got["scale"], got["how"]), "not_counted": named(not_counted(held)), "spaces": asked(held, r.stairs or ())})
 
     def again(self, name: str, at: Path) -> int:
-        """Forget why a floor could not be read, so that it goes on from the step that failed. A floor that was read stays as it is: its answers stand on it."""
+        """Forget why a floor, or its stairs alone, could not be read, so that it goes on from the step that failed. One read whole stays as it is: its answers stand on it."""
         n = 0
         for log in (at / slug(name)).glob("*/steps.json"):
             got = json.loads(log.read_text())
@@ -134,8 +156,8 @@ class Scripts:
             new.replace(to)                                   # whole or not at all, as `_save`
         return to
 
-    def _steps(self, f: Floor, at: Path, plan: Path) -> list[list[str]]:
-        """The order of `proto/w1232/README.md`: the first look, the second look, the glass, the doors."""
+    def _steps(self, f: Floor, at: Path, plan: Path, scale: float) -> list[list[str]]:
+        """The order of `proto/w1232/README.md`: the first look, the second look, the glass, the doors, the stairs."""
         if not (at / "config.json").exists():
             blank = at / "no ceiling plan.pdf"
             if not f.ceilings:
@@ -147,6 +169,11 @@ class Scripts:
             _save(at / "config.json", {"plan": str(plan), "ceilings": str(self._one(f.ceilings, at / "ceilings.pdf") if f.ceilings else blank), "new_walls": str(at / "new_walls.json"), "plan_number": f.number,
                                        "ceilings_number": "given at gate 1" if f.ceilings else "none", "storey": f.name, "plan_box_mm": list(f.box_mm), "not_covered": [],
                                        **({"scale": f.scale, "scale_sure": f.sure} if f.scale else {})})
+        if not (of_stairs := at / "stairs" / "settings.json").exists():             # its own file: the scale here is the one found, and in config.json a scale is one that a person gave
+            of_stairs.parent.mkdir(exist_ok=True)
+            with pymupdf.open(plan) as pdf:
+                r = pdf[0].rect
+            _save(of_stairs, {"pdf": str(plan), "page": 0, "scale": scale, "box": [v * pictures.PT / long for v, long in zip(f.box_mm, (r.width, r.height) * 2, strict=True)]})
         c, first = str(at / "config.json"), at / "run"
         again, glass = first / "again", first / "again" / "glass"
 
@@ -154,13 +181,14 @@ class Scripts:
             return [["build", c, str(run)], ["label", c, str(run), "gaps", *before], ["build", c, str(run)], ["label", c, str(run), "rooms", *before], ["build", c, str(run)]]
         return [["find", c, str(first)], ["trace_walls", str(first)], ["label", c, str(first), "names"], *rounds(first), ["look_again", c, str(first)], *rounds(again, "--before", str(first)),
                 ["glass", c, str(again)], ["build", c, str(glass)], ["label", c, str(glass), "rooms", "--before", str(again)], ["build", c, str(glass)],
-                ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")]]
+                ["doors", c, str(glass), str(at / "sheets.json"), str(first / "doors")], *([STAIRS, str(of_stairs), str(of_stairs.parent), x] for x in ("find", "ask", "measure"))]
 
     # ---- the readings, the list, the draft ---------------------------------------------------------------------------------------------------
 
     def _storey(self, f: Floor, at: Path, scale: float) -> dict:
         r = [str(at / "run" / "again" / "glass" / "answers.json"), str(at / "run" / "doors" / "doors.json")]
-        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], "sheet": f.number, "page": f.plan.page}
+        stairs = {} if json.loads((at / "steps.json").read_text())["failed"] else {"stairs": [str(at / "stairs" / "stairs.json")] * 2}
+        return {"name": f.name, "plan": str(self.folder / f.plan.file), "box_mm": list(f.box_mm), "scale": scale, "readings": [r, r], **stairs, **({"floor_said": [vars(x) for x in f.said]} if f.said else {}), "sheet": f.number, "page": f.plan.page}
 
     def reading(self, f: Floor, at: Path) -> Reading:
         return house.reading({"storeys": [self._storey(f, at, json.loads((at / "steps.json").read_text())["scale"])]}, 0)[0]
