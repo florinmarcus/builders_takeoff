@@ -273,6 +273,58 @@ more go down and none up). Tried on made-up changes, the count says "worse" wron
 reads no file; `evals.compare` takes `binom_p` from it), `evals/reader_scores.py` (the adapter), `evals/reader_compare.py` (pairing,
 verdict, report, command), `evals/reader_rules_sim.py` (the two rules). Written rule only: no gate checks that it was run.
 
+<a id="replay"></a>
+## Replay: which rooms moved (W1.486, step 1a of #438)
+
+Purpose: before a change that can move a measurement is merged, name every room that it moves on the known houses. A room can vanish while the total still looks right. It says what changed, never what is right. Why: [ADR 0228](../../decisions/0228-a-change-is-replayed-on-the-known-houses.md).
+
+```mermaid
+flowchart LR
+    pr["a change that<br/>can move a measurement"] --> rep["replay on all known houses,<br/>BEFORE the merge"] --> r{"each room"}
+    r --> same["same"]
+    r --> moved["moved: named"]
+    r --> nc["not comparable:<br/>the AI was not asked this"]
+    moved --> who{"better, or<br/>accepted by name?"}
+    who -- "no" --> stop["no merge"]
+    nc --> again["counted, never green;<br/>too many: a new AI look"]
+```
+
+**How one version is replayed.** Its own command and its own steps run (`proto/w1451/run.py`, in a checkout of that commit), in a new folder, from the first step to the list, so nothing is skipped as done. Only one thing is not its own: `claude`.
+
+```mermaid
+flowchart LR
+    sv[("a saved run,<br/>only read")] --> st
+    step["a step asks the AI<br/>about H1, G2, RG3 ..."] --> st{"the stand-in: does one<br/>saved thing, and only one,<br/>stand at that place?"}
+    st -- yes --> w["its saved answer,<br/>under today's number"]
+    st -- "no, or two" --> n["a word that closes and<br/>names nothing; the place<br/>is written down"]
+    st -- "a call that was<br/>never made" --> f["the step fails,<br/>and is named"]
+```
+
+- **By place, not by number.** The answers are tied to numbers that our code gives out. A new strip shifts them all, and `build.py` looks a word up by its number alone. So each word goes to the thing that stands within 5 cm of where the first one stood; a space, where the two share 80%; a text, by its words too.
+- **First the version that the AI answered** (`--read-with`; the baseline, where nothing is said) is played with its own numbers. If it puts things elsewhere than the saved run did, the answers are not its own: that house is not compared.
+
+| A room is | When |
+|---|---|
+| same | nothing below |
+| moved | there or not; split or joined; its outline or its floor line by more than 0.05 m2; its name; counted or not; sure or in doubt; a warning less or more |
+| not comparable | it stands within 0.3 m of a thing the AI was never shown; or, for its whole floor, the question itself is another one, or the AI was called for what it was never asked |
+
+**Two comparisons.** With `main` as it is now: this one decides. With the fixed baseline, `dcd6f546`: how far we have come. The baseline is made by the same tool, and never moves; a newer one may stand beside it.
+
+**Who says yes.** A loss is accepted by the product owner, by room, in writing; never by the one who merges.
+
+- **It needs replaying**: `bim/`, `proto/` that the run uses, prompts. Such changes merge one at a time. Nothing else waits.
+- **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo is refused.
+- **On lines of their own**, not in a room's result: where a floor stops, its scale, how many wall strips were found, another question to the AI, other pictures.
+- **It does not cover** new pictures and prompts, a person's answers at stop 3, doors, walls, stairs and windows as items, or the workbook. Pictures are drawn again by each version, so a changed one is only told: the answer is still the one given to the old picture.
+- **Step 1b joins here**: `rows.json` holds each room by place, to be laid beside our own measures by a session that writes no code. Right and wrong, and McNemar, are not in this tool.
+
+```
+uv run python -m evals.replay P-014=RUN [P-0xx=RUN ...] --out FOLDER [--new HEAD] [--against origin/main] [--baseline dcd6f546] [--read-with COMMIT] [--keep] [--at-once 2]
+```
+
+It ends with 0 only where every room is the same. `--keep` takes a replay of an older version that is under `--out` already. **Code:** `evals/replay.py`, `evals/replay_ai.py`. **Tests:** `tests/test_replay.py`: the same code twice, and one planted fault for each kind of move.
+
 <a id="how-far-we-trust-the-count"></a>
 ## How far we trust the count
 
@@ -287,6 +339,7 @@ python -m evals.drawn_set ...                                 # build the drawin
 python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (answer-key builder only)
 python -m evals.expected_judge ...                            # our lines against our calibrated take-offs: the one a session runs
 python -m evals.reader_compare --before READING ... --after READING ...  # two versions of the drawing reader (a session runs it)
+python -m evals.replay P-0xx=RUN ... --out FOLDER             # which rooms a change moves, on saved answers of the AI (a session runs it)
 python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4 (builder only)
 # the rest read the firm's lines: from Florin's own terminal only, until P238
 python -m evals.judge_flow ...                                # pair judge, count once: the headline

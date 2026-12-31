@@ -1,0 +1,278 @@
+"""The replay (evals/replay.py, W1.486): two versions of the code on the same saved answers of the AI, on a house drawn by code. Each planted fault is an edit to a copy of the
+code; each has to be caught, and a new number for the same thing must move nothing. No AI is asked, and every size is invented."""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+
+from evals import replay as rp
+from evals import replay_ai as ai
+
+ROOT = Path(__file__).resolve().parents[1]
+G = "Ground floor"
+
+
+# ---- the stand-in, piece by piece --------------------------------------------------------------------------------------------------------------------
+
+def strip(x: float, y0: float = 0.0, y1: float = 3.0) -> dict:
+    return {"points": [[x, y0], [x, y1], [x + 0.1, y0], [x + 0.1, y1]]}
+
+
+def test_an_answer_goes_with_the_thing_and_not_with_its_number():
+    then, now = {"H1": strip(1), "H2": strip(5)}, {"H1": strip(5.01), "H2": strip(1)}
+    same = ai.carried(now, then)
+    assert same == {"H1": "H2", "H2": "H1"}
+    trace = next(k for k in ai.KINDS if k.name == "trace")
+    said = {"H": {"H1": "outside wall", "H2": "not a wall"}, "walls": [], "piers": [], "doubts": []}
+    assert ai.answer(trace, said, same, now, {})["H"] == {"H1": "not a wall", "H2": "outside wall"}
+
+
+@pytest.mark.parametrize("now", [{"H1": strip(1.2)}, {"H1": strip(1), "H2": strip(1.02)}])               # it moved; or two stand where one stood
+def test_a_thing_that_moved_or_is_two_now_was_never_shown(now):
+    assert ai.carried(now, {"H1": strip(1)}) == {}
+
+
+def test_a_door_with_no_wall_is_known_by_its_picture_whatever_number_stands_on_it(tmp_path):
+    pymupdf = pytest.importorskip("pymupdf")
+    near = next(k for k in ai.KINDS if k.name == "near")
+
+    def cutting(folder, number, x):
+        page = pymupdf.open().new_page(width=1000, height=1000)
+        page.draw_line((x, 500), (x + 200, 500), color=(0.9, 0, 0), width=5)
+        page.draw_rect(pymupdf.Rect(0, 0, 90, 50), color=(0.6, 0, 0.6), fill=(1, 0.95, 0.2))
+        page.insert_text((14, 38), number, fontsize=36)
+        (tmp_path / folder / "near").mkdir(parents=True, exist_ok=True)
+        page.get_pixmap().save(tmp_path / folder / "near" / f"{number}.png")
+    for folder, number, x in (("then", "S1", 100), ("then", "S2", 400), ("now", "S1", 400), ("now", "S2", 100), ("now", "S3", 700)):
+        cutting(folder, number, x)
+    then, now = (ai.items(near, near.starts + "\n" + "\n".join(ids), tmp_path / f) for f, ids in (("then", ("- S1", "- S2")), ("now", ("- S1", "- S2", "- S3"))))
+    assert ai.carried(now, then) == {"S1": "S2", "S2": "S1"}
+
+
+def test_a_moved_gap_gets_a_word_that_closes_nothing_and_is_told():
+    gap = next(k for k in ai.KINDS if k.name == "gap_words")
+    then = {"G1": {"points": [[0, 0], [0, 1]], "words": ""}, "G2": {"points": [[4, 0]], "words": "nothing ahead"}}
+    now = {"G1": {"points": [[4, 0]], "words": "nothing ahead"}, "G2": {"points": [[0, 1], [0, 0]], "words": ""}, "G3": {"points": [[2, 0], [2, 1]], "words": ""}}
+    same = ai.carried(now, then)
+    assert same == {"G1": "G2", "G2": "G1"}                                                    # also from its other end
+    got = ai.answer(gap, {"G": {"G1": {"what": "open between rooms"}, "G2": {"what": "already closed"}}}, same, now, {})["G"]
+    assert (got["G1"]["what"], got["G2"]["what"], got["G3"]["what"]) == ("already closed", "open between rooms", ai.ASIDE)
+    build = (ROOT / "proto" / "w1232" / "build.py").read_text()
+    assert ai.ASIDE not in build
+
+
+def test_the_second_look_speaks_of_strips_by_place_and_of_its_own_traces_by_name():
+    look = next(k for k in ai.KINDS if k.name == "look")
+    said = {"open": {"A1": {"what": "wall missed"}}, "H": {"H1": "inside wall", "H7": "not a wall"}, "drop": ["H1", "T2", "H7"], "walls": [{"id": "L1", "replaces": "H1"}, {"id": "L2", "replaces": "H7"}], "piers": []}
+    got = ai.answer(look, said, {"A3": "A1"}, {"A3": {}, "A4": {}}, {"H": {"H1": "H4"}})
+    assert got["open"] == {"A3": {"what": "wall missed"}, "A4": {"what": "cannot tell"}} and got["H"] == {"H4": "inside wall"} and got["drop"] == ["H4", "T2"]
+    assert got["walls"] == [{"id": "L1", "replaces": "H4"}, {"id": "L2"}]
+
+
+def test_a_space_is_the_same_one_while_most_of_it_is():
+    def square(n):
+        return {"shape": [[[0, 0], [n, 0], [n, 5], [0, 5]]], "points": [[1, 1]]}
+    pytest.importorskip("bim.bimmodel")
+    assert ai.alike(square(4), square(4.3)) and not ai.alike(square(4), square(8))
+
+
+# ---- what moved -------------------------------------------------------------------------------------------------------------------------------------
+
+def room(i, x, y, wide, deep, name="a", sure=True, listed=True, questions=(), m2=None):
+    m2 = wide * deep if m2 is None else m2
+    return rp.Room(i, [[[x, y], [x + wide, y], [x + wide, y + deep], [x, y + deep]]], wide * deep, m2 if listed else None, listed, name, sure, list(questions))
+
+
+def moved(was, now, **after):
+    a, b = rp.Floor(G, list(was)), rp.Floor(G, list(now), **after)
+    return rp.compare("P-901", *(rp.Replay("P-901", v, "", 1, {"g": f}) for v, f in (("a", a), ("b", b))))
+
+
+A, B = room("R1", 0, 0, 4, 5), room("R2", 5, 0, 4, 5)
+
+
+def test_other_room_numbers_alone_are_no_move():
+    assert {x.result for x in moved([A, B], [room("R1", 5, 0, 4, 5), room("R2", 0, 0, 4, 5)])} == {rp.SAME}
+
+
+def test_one_gone_and_one_new_of_the_same_size_are_both_named():
+    got = moved([A, B], [A, room("R2", 20, 0, 4, 5)])
+    assert sorted((x.result, x.what) for x in got) == [("moved", "gone"), ("moved", "new"), ("same", "")]
+
+
+def test_one_larger_and_one_smaller_are_both_named_and_do_not_cancel():
+    got = moved([A, B], [room("R1", 0, 0, 5, 5), room("R2", 6, 0, 3, 5)])
+    assert [x.what for x in got] == ["outline 20.00 to 25.00 m2; on the list 20.00 to 25.00 m2", "outline 20.00 to 15.00 m2; on the list 20.00 to 15.00 m2"]
+    text = "\n".join(rp.report(21, "t", [("P-901", *(rp.Replay("P-901", "a", "", 1, {"g": rp.Floor(G)}) for _ in "ab"), got)]))
+    assert "| 0 | 2 | 0 | 5.00 | 5.00 |" in text
+
+
+@pytest.mark.parametrize("now, says", [
+    ([room("R1", 0, 0, 9, 5)], "joined"),
+    ([room("R1", 0, 0, 2, 5), room("R2", 2, 0, 2, 5), B], "split"),
+    ([room("R1", 0, 0, 4, 5, "b"), B], "another name"),
+    ([room("R1", 0, 0, 4, 5, listed=False), B], "counted no more"),
+    ([room("R1", 0, 0, 4, 5, sure=False), B], "in doubt now"),
+    ([room("R1", 0, 0, 4, 5, m2=18.0), B], "on the list 20.00 to 18.00 m2"),
+    ([room("R1", 0, 0, 4, 5, questions=["ceiling"]), B], "a warning more: ceiling")])
+def test_each_move_is_called_what_it_is(now, says):
+    assert [x.what for x in moved([A, B], now) if x.result != rp.SAME] == [says]
+
+
+def test_a_warning_that_is_gone_shows_though_no_m2_moves():
+    x, = (x for x in moved([room("R1", 0, 0, 4, 5, sure=False, questions=["stair_in"])], [room("R1", 0, 0, 4, 5)]))
+    assert (x.result, x.what, x.m2_before, x.m2_after) == ("moved", "in doubt no more; a warning less: stair_in", 20, 20)
+
+
+def test_a_room_beside_what_the_ai_was_never_shown_is_not_comparable_and_never_green():
+    got = moved([A, B], [A, B], never_shown=[[4.1, 2.0]])
+    assert [(x.before, x.result) for x in got] == [("R1", rp.NOT), ("R2", rp.SAME)]
+    assert {x.result for x in moved([A, B], [A, B], changed=["gap_words"])} == {rp.NOT} == {x.result for x in moved([A, B], [], asked="gap_words", stop="03 label")}
+
+
+# ---- the whole way, on a drawn house ------------------------------------------------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def saved(tmp_path_factory) -> Path:
+    """One drawn floor, read once: its west room is labelled a room, the east one a stair, so that a label on the wrong one shows."""
+    pytest.importorskip("pymupdf")
+    pytest.importorskip("openpyxl")
+    from tests.run_house import Job
+    home = tmp_path_factory.mktemp("made")
+    job = Job(home, **{G: {"stair": True}})
+    said = json.loads((job.ai / "said.json").read_text())
+    (job.ai / "said.json").write_text(json.dumps({**said, "stairs": {G: ["RG2"]}}))
+    job.sheets()
+    job.go()
+    job.yes()
+    job.go("--no-answer")
+    assert (job.run / "list" / "list.json").exists(), job.said
+    return job.run
+
+
+def code(to: Path, *edits: tuple[str, str, str]) -> Path:
+    """A copy of the code with something planted in it: (file, words, other words)."""
+    for part in ("bim", "proto", "takeoff"):
+        shutil.copytree(ROOT / part, to / part, ignore=shutil.ignore_patterns("__pycache__"))
+    for file, was, now in edits:
+        text = (to / file).read_text()
+        assert text.count(was) == 1, (file, was, text.count(was))
+        (to / file).write_text(text.replace(was, now))
+    return to
+
+
+@pytest.fixture(scope="module")
+def out(tmp_path_factory) -> Path:
+    """Where the replays are kept: our own code is played once for every test here."""
+    return tmp_path_factory.mktemp("out")
+
+
+def run(saved, out, tmp_path, capsys, *edits):
+    """The planted code against ours: what is printed of that comparison, and how it ends."""
+    new = code(tmp_path / "planted", *edits) if edits else ROOT
+    ended = rp.main([f"P-901={saved}", "--out", str(out), "--keep", "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
+    return ended, capsys.readouterr().out.split("**")[2]
+
+
+BUILD, STEPS, LABEL = "proto/w1232/build.py", "proto/w1451/steps.py", "proto/w1232/label.py"
+LAST = '        return json.loads((to / "list.json").read_text())["missed_marks"]'
+
+
+def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
+    before = {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()}
+    ended, said = run(saved, out, tmp_path, capsys)
+    assert ended == 0 and "Nothing moved." in said and "not comparable" not in said.lower().replace("not comparable |", "")
+    assert {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()} == before              # the saved run is only read
+
+
+LARGER = BUILD, "        return (p[0] * k, -p[1] * k)", "        return (p[0] * k * 1.01, -p[1] * k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
+
+
+@pytest.mark.parametrize("edit, says", [
+    (LARGER, r"the AI was called there \(near\)"),
+    ((BUILD, "    cfg = json.loads(config.read_text())\n    found, trace", '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
+def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, edit, says):
+    ended, said = run(saved, out, tmp_path, capsys, edit)
+    assert ended == 1 and re.search(says, said), said
+
+
+def test_faults_in_the_list_are_caught_each_by_its_name(saved, out, tmp_path, capsys):
+    """Put in as the last thing the run does with its list: another size, another name, a warning taken off, a room invented, and one gone."""
+    plant = """        got = json.loads((to / "list.json").read_text())
+        (west, _), (east, _) = sorted(got["rooms"].items(), key=lambda x: x[1]["loops"][0][0][0])
+        got["rooms"][west] |= {"name": "Zanzibar", "clear": True}
+        [x["asked"].clear() for x in got["lines"]]
+        next(x for x in got["lines"] if x["item"] == "Floor area" and x["elements"] == [west])["quantity"] -= 0.3
+        got["rooms"]["R9"] = {**got["rooms"].pop(east), "loops": [[[50, 0], [54, 0], [54, 5], [50, 5]]]}
+        (to / "list.json").write_text(json.dumps(got))
+"""
+    ended, said = run(saved, out, tmp_path, capsys, (STEPS, LAST, plant + LAST))
+    assert ended == 1 and "on the list 30.00 to 29.70 m2; another name" in said and "a warning less: stair_in" in said and "moved: gone" in said and "moved: new" in said, said
+    assert "Zanzibar" not in said
+
+
+def test_spaces_numbered_the_other_way_round_are_the_same_rooms(saved, out, tmp_path, capsys):
+    """The label "stair" was given to RG2. By its number alone it would now go to the other room."""
+    ended, said = run(saved, out, tmp_path, capsys, (BUILD, "    regions = opened.regions\n", "    regions = opened.regions[::-1]\n"))
+    assert ended == 0 and "Nothing moved." in said, said
+
+
+def test_a_thing_the_ai_was_never_shown_makes_its_room_not_comparable_and_loses_none(saved, out, tmp_path, capsys):
+    """New code asks about one text more, in the west room."""
+    was = "    return tuple((f\"T{i}\", t) for i, t in enumerate((t for t in dict.fromkeys(texts) if _inside(t, plan) and _is_words(t)), 1))\n"
+    more = """    got = [t for t in dict.fromkeys(texts) if _inside(t, plan) and _is_words(t)]
+    first = min(got, key=lambda t: t.box[0])
+    x0, y0, x1, y1 = first.box
+    return tuple((f"T{i}", t) for i, t in enumerate([Text(**{**vars(first), "text": "Zanzibar", "box": (x0, y0 + 9, x1, y1 + 9)}), *got], 1))
+"""
+    ended, said = run(saved, out, tmp_path, capsys, ("bim/reader/job/room_names.py", was, more))
+    table = said.split("What |")[1]
+    assert ended == 1 and "R1 | R1 | 30.00 | 30.00 | not comparable: the AI was never shown a thing beside it" in table and not re.search(r"gone|: new|; new|split|joined", table), said
+
+
+def test_another_question_to_the_ai_is_never_green(saved, out, tmp_path, capsys):
+    ended, said = run(saved, out, tmp_path, capsys, (LABEL, "For each RG id say:", "For each RG id, tell us:"))
+    assert ended == 1 and "another question to the AI: room_words" in said and "| 0 | 0 | " in said, said
+
+
+def test_a_call_that_was_never_made_fails_the_replay_and_its_step_is_named(saved, out, tmp_path, capsys):
+    ended, said = run(saved, out, tmp_path, capsys, (LABEL, "        got = ask(a.run, ROOMS + listed", '        ask(a.run, "Is this a house?", a.model, "house", lambda y: None)\n        got = ask(a.run, ROOMS + listed'))
+    assert ended == 1 and re.search(r"stops at 07 label after; the AI was called there", said) and "not comparable: the AI was called" in said, said
+
+
+# ---- what may be printed ------------------------------------------------------------------------------------------------------------------------------
+
+def test_what_is_printed_holds_no_place_no_name_and_no_address(saved, out, tmp_path, capsys):
+    ended, said = run(saved, out, tmp_path, capsys, LARGER)
+    rows = json.loads(next((out / "P-901").glob("was */rows.json")).read_text())["floors"]["ground-floor"]["rooms"]
+    assert ended == 1 and rows and all(len(r["name"]) == 12 for r in rows)
+    for word in ("Kitchen", "Study", "P-101", str(saved), "4.0,", "-10.0", "[["):
+        assert word not in said, (word, said)
+
+
+def test_a_floor_named_by_a_person_is_printed_by_its_number_unless_the_name_is_plain():
+    assert (rp.shown("First floor", 2), rp.shown("12 Zanzibar Road", 2), rp.shown("Lower ground", 1)) == ("First floor", "floor 2", "Lower ground")
+
+
+@pytest.mark.parametrize("args, why", [
+    (["P-901=x", "--out", str(ROOT / "rows")], "outside this repo"),
+    (["12 Zanzibar Road=x", "--out", "/tmp/rows"], "no id like P-014")])
+def test_rows_in_the_repo_and_a_house_called_by_its_address_are_refused(args, why):
+    with pytest.raises(SystemExit, match=why):
+        rp.main(args)
+
+
+def test_answers_given_to_other_code_prove_nothing(saved, out, tmp_path, capsys):
+    """The saved run's own numbers stand elsewhere than this version puts them."""
+    other = tmp_path / "other"
+    shutil.copytree(saved, other)
+    for f in other.glob("floors/*/*/run/words.json"):
+        got = json.loads(f.read_text())
+        got["RG"]["RG1"]["at"], got["RG"]["RG2"]["at"] = got["RG"]["RG2"]["at"], got["RG"]["RG1"]["at"]
+        f.write_text(json.dumps(got))
+    ended = rp.main([f"P-901={other}", "--out", str(tmp_path / "o"), "--new", str(ROOT), "--against", str(ROOT), "--baseline", str(ROOT)])
+    assert ended == 1 and "the answers were not given to" in capsys.readouterr().out
