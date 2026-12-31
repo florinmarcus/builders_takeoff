@@ -1,0 +1,56 @@
+{
+  "tree": "67001b52f588230e9c445df01befc406b4bee04d",
+  "head": "dc7f264761f0871df7279b090bd02f5c69363a2d",
+  "base": "ceb3911954a38b5cfd65294dd8e5bfb52ee75b17",
+  "branch": "claude/epic-cerf-kraca5",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T10:31:09Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.474.md",
+      "kind": "remark",
+      "problem": "The new split puts PR two on `claude/bim-w1.478`. The unchanged \"Role, branch and hand-over\" section still says the branch is `claude/bim-w1.474` and \"never push to another branch but this one\". A developer reaching PR two gets two conflicting instructions.",
+      "fix": "Change that line to: \"Branches: `claude/bim-w1.474` for PR one, `claude/bim-w1.478` for PR two, each from `main`. Never merge, never push to any branch but the one for the current PR.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.474.md",
+        "requirements/briefs/W1.479.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.474.md",
+          "kind": "remark",
+          "problem": "The new split puts PR two on `claude/bim-w1.478`. The unchanged \"Role, branch and hand-over\" section still says the branch is `claude/bim-w1.474` and \"never push to another branch but this one\". A developer reaching PR two gets two conflicting instructions.",
+          "fix": "Change that line to: \"Branches: `claude/bim-w1.474` for PR one, `claude/bim-w1.478` for PR two, each from `main`. Never merge, never push to any branch but the one for the current PR.\""
+        }
+      ],
+      "seconds": 11.8,
+      "tokens": {
+        "input": 47946,
+        "output": 1564
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 11.9,
+  "tokens": {
+    "input": 47946,
+    "output": 1564
+  }
+}
