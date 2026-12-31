@@ -416,6 +416,17 @@ def test_a_door_schedule_with_plain_numbers_is_found_and_read_overleaf():
     assert not any("no schedule found" in x for x in got.said()) and any("page 2" in x and "103, 104" in x for x in got.said())
 
 
+@pytest.mark.parametrize("rows", [[PLAIN[0], ["101", "TBC", "TBC"], ["102", "TBC", ""]], [["Door no", "Leaf size to site", "Notes"], ["101", "826 x 2040", ""], ["102", "826 x 2040", ""]]])
+def test_plain_door_numbers_whose_sizes_are_not_read_yet_are_not_lost(rows):
+    says = "Door schedule"
+    got = find([under(rows, says)], {"Q01"}, ON_PLAN)
+    assert got.doors == ("a.pdf",) and got.numbered == (("a.pdf, page 1", ("101", "102")),)
+    shut = under(rows, says)
+    priced = replace(shut, words=(*shut.words, ("\u00a3450", (0.0, 200.0, 10.0, 203.0))))
+    got = find([priced, page([["103", *rows[1][1:]]], number=2)], {"Q01"}, ON_PLAN)
+    assert not got.doors and [(x.page, x.tags) for x in got.left_out] == [(1, ("101", "102")), (2, ("103",))]
+
+
 def test_plain_door_numbers_on_no_plan_are_named_and_not_taken():
     got = find([page(PLAIN)], {"Q01"}, {"900"})
     assert not got.doors and got.not_ours == ((("a.pdf, page 1",), ("101", "102")),)

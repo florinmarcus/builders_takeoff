@@ -93,7 +93,7 @@ class Sheet:
 
 @dataclass(frozen=True)
 class Out:
-    """A page left out, and why. `tags`: ours, that it prints a size for."""
+    """A page left out, and why. `tags`: ours, that it prints a size for, or that stand in a door schedule there."""
     file: str
     page: int
     why: str
@@ -139,7 +139,7 @@ class Found:
         for why in dict.fromkeys(x.why for x in self.left_out):
             of = [(x.file, x.page) for x in self.left_out if x.why == why]
             out.append(f"{len(of)} page{'' if len(of) == 1 else 's'} left out, as {why}: {_pages(of)}")
-        return out + [f"{x.name}: left out, as {x.why}, and it prints sizes for {', '.join(x.tags)}: if it is a schedule of this job, say that it is to be read" for x in self.left_out if x.tags]
+        return out + [f"{x.name}: left out, as {x.why}, and it prints sizes, or rows of a door schedule, for {', '.join(x.tags)}: if it is a schedule of this job, say that it is to be read" for x in self.left_out if x.tags]
 
 
 @dataclass(frozen=True)
@@ -371,7 +371,7 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
         whole, out, read = open_and_shut(here)
         for p, d in zip(whole, read, strict=True):
             if (file, p.number) in out:
-                sized = [*((k, r.mark) for k, r in read_found(p).rows.items() if _sized(r) and k in tags), *((key(r.mark), r.mark) for r in _door_rows(d) if key(r.mark) in tags or _plain_no(r.mark) and key(r.mark) in numbers)]
+                sized = [*((k, r.mark) for k, r in read_found(p).rows.items() if _sized(r) and k in tags), *((key(r.mark), r.mark) for r in d.rows if key(r.mark) in tags or _plain_no(r.mark) and key(r.mark) in numbers)]
                 shut.append(Out(file, p.number, out[file, p.number], tuple(dict(sized).values())))
         good = [p if p.words and (file, p.number) not in out else empty(p) for p in whole]          # one between two others ends a table, for both readers
         plain = False                                                          # a door schedule with numbers that have no letter stands on a page before
@@ -380,7 +380,7 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
                 plain = plain or any(_plain_no(r.mark) for r in every.rows)
                 continue
             s = read_found(p)
-            nos = [r for r in _door_rows(d) if _plain_no(r.mark)]
+            nos = [r for r in d.rows if _plain_no(r.mark)]                      # its size read or not: the AI may still say what a heading means
             sure = [r for r in nos if ds.NOT_SAID not in r.unread]
             mine, unsaid = (tuple(dict.fromkeys(r.mark for r in of if key(r.mark) in numbers)) for of in (sure, [r for r in nos if r not in sure]))
             lost = _headless(p, {k for k in tags if k not in s.rows}, d.boxes, numbers if plain else ())
@@ -409,11 +409,6 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
 def _plain_no(mark: str) -> bool:
     """A door number that is no tag by itself, for it has no letter before its figures."""
     return PLAIN_NO.fullmatch(key(mark)) is not None
-
-
-def _door_rows(page: ds.OnPage) -> list[ds.Row]:
-    """The rows that print a size, or two."""
-    return [r for r in page.rows if _holds(r) or not r.chosen]
 
 
 def _at(file: str, number: int) -> str:
