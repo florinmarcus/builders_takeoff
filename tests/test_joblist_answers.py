@@ -412,9 +412,7 @@ def test_a_wall_read_twice_comes_off_the_length_by_the_answer():
 
 
 def test_spaces_said_to_be_one_need_no_name_of_their_own():
-    a = d.ground()
-    a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
-    a["questions"] = asked("G1, an open line: where does it stand?", "RG1", "RG2")
+    a = d.open_utility()
     assert {"no_name", "joined"} <= {q.id for q in run(read(a)).open}
     assert not {"no_name", "joined"} & {q.id for q in run(read(a), said={f"joined|{G}|R1,R2": "one"}).open}
     assert "no_name" in {q.id for q in run(read(a), said={f"joined|{G}|R1,R2": "yes"}).open}
@@ -449,7 +447,7 @@ def test_a_doubt_settled_in_both_readings_raises_no_new_one():
 def test_a_ceiling_said_to_slope_is_not_asked_about_again():
     said = {f"ceiling|{G}|{r}": "slopes" for r in ("R1", "R2", "R3")}
     w = run(said=said, asks=[ask(5, ak.CEILING, "flat", rooms=((G, "Utility"),))])
-    assert "slopes" not in {q.id for q in w.open} and not get(w.lines, G, li.CEILING, "Garage").clear
+    assert not {"slopes", "ceiling"} & {q.id for q in w.open} and {x.what for x in w.lines if x.item == li.CEILING} == {"Utility", ALL}             # that one waits for question 5
     w = run(said={"ask 5": "sloping"}, asks=[ask(5, ak.CEILING, "flat", rooms=((G, "Utility"),))])
     assert "slopes" not in {q.id for q in w.open} and any(x.name == "Ceiling and wall areas where the ceiling slopes" for x in needs.left_out(w.both[0]))
 

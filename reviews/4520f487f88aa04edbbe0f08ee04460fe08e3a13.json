@@ -1,0 +1,109 @@
+{
+  "tree": "4520f487f88aa04edbbe0f08ee04460fe08e3a13",
+  "head": "64d7abbaf942febbb5316ce2fd4cf68cb55cef25",
+  "base": "2cf331250b1b898a6965baa9fe51d6550fd5f2b8",
+  "branch": "claude/bim-w1.474",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T11:32:42Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.474.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/joblist/lines.py",
+      "kind": "remark",
+      "problem": "`is_said_to_slope` also drops the ceiling line when the slope comes from a job's own \"ask ceiling\" question answered \"sloping\", not only from the new answers. That route creates no `slope_said` doubt. So the storey and house ceiling totals leave the room out and do not say so, while the answer route's totals say \"without X\". The room is named only under 'Not measured'.",
+      "fix": "In `_totals` or `_rooms`, have the ceiling totals name every room left out because a person said it slopes, whichever question the answer came from. Add a drawn case that answers an `ak.CEILING` ask with \"sloping\" and checks the total's words."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/draft/causes.py",
+        "bim/draft/takeoff.py",
+        "bim/draft/workbook.py",
+        "bim/joblist/answers.py",
+        "bim/joblist/compare.py",
+        "bim/joblist/doubts.py",
+        "bim/joblist/held.py",
+        "bim/joblist/lines.py",
+        "bim/joblist/needs.py",
+        "bim/joblist/no_wall.py",
+        "bim/joblist/questions.py",
+        "bim/run/money.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/joblist/lines.py",
+          "kind": "remark",
+          "problem": "`is_said_to_slope` also drops the ceiling line when the slope comes from a job's own \"ask ceiling\" question answered \"sloping\", not only from the new answers. That route creates no `slope_said` doubt. So the storey and house ceiling totals leave the room out and do not say so, while the answer route's totals say \"without X\". The room is named only under 'Not measured'.",
+          "fix": "In `_totals` or `_rooms`, have the ceiling totals name every room left out because a person said it slopes, whichever question the answer came from. Add a drawn case that answers an `ak.CEILING` ask with \"sloping\" and checks the total's words."
+        }
+      ],
+      "seconds": 109.1,
+      "tokens": {
+        "input": 570561,
+        "output": 14818
+      },
+      "turns": 18
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/joblist_house.py",
+        "tests/test_answers_change_the_draft.py",
+        "tests/test_answers_from_drawings.py",
+        "tests/test_joblist.py",
+        "tests/test_joblist_answers.py",
+        "tests/test_joblist_doubts.py",
+        "tests/test_joblist_heights.py",
+        "tests/test_joblist_page.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 45554,
+        "output": 781
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft.md",
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0222-an-answer-is-worked-into-the-bim-model-or-said-to-be-only-written-down.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 67.9,
+      "tokens": {
+        "input": 756766,
+        "output": 9657
+      },
+      "turns": 25
+    }
+  ],
+  "seconds": 184.4,
+  "tokens": {
+    "input": 1372881,
+    "output": 25256
+  }
+}
