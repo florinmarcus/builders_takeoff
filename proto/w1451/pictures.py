@@ -9,7 +9,6 @@ from pathlib import Path
 import pymupdf
 
 from bim.joblist import held
-from bim.joblist import places as pl
 from bim.joblist.floor_said import place_of
 from bim.joblist.held import Reading
 from bim.reader.job import scale_check as finder
@@ -17,11 +16,12 @@ from bim.reader.job.level_finders.runs import ACROSS
 from bim.reader.job.level_sheet import read_level_sheet
 from bim.run.gates import Floor, Page
 from bim.run.job import Found, as_it_was, named
-from bim.run.money import Asked
+from bim.run.marks import HOLE, SPOT, TAKEN, WALL, Mark, saved
 
 PT = 72 / 25.4
 RED, BLUE, GREEN, ORANGE, GREY = (0.85, 0.1, 0.1), (0.1, 0.25, 0.75), (0.1, 0.6, 0.25), (0.95, 0.5, 0.0), (0.35, 0.35, 0.4)
-INK = (0.1, 0.1, 0.3)
+INK, PURPLE = (0.1, 0.1, 0.3), (0.5, 0.15, 0.6)           # PURPLE: what is taken off, and nothing else
+GAP = 30                                  # points between the clean picture and the marked one
 SIDE = 1400                               # points: the longest side of a plan's picture
 PAGE, FINE, LABEL = 2800, 10, 50          # one page of gate 1 by itself: its longest side; a line each so many mm of paper, and a number
 WORD = re.compile(r"[A-Z]?[a-z]+|[A-Z]+(?![a-z])|\d+|[^\W_]")            # of a file name: "FirstFloor_02" holds three
@@ -41,6 +41,8 @@ class Sheet:
         with pymupdf.open(pdf) as doc:
             here = pymupdf.Rect(x0, y0, x1, y1) & doc[page].rect                             # a box may go past the edge of the page
             pix = doc[page].get_pixmap(matrix=pymupdf.Matrix(self.zoom, self.zoom), clip=here)
+            turn = doc[page].rotation_matrix
+            self.printed = [pymupdf.Rect(self.at(r.x0 / PT, r.y0 / PT), self.at(r.x1 / PT, r.y1 / PT)) for w in doc[page].get_text("words") if (r := pymupdf.Rect(w[:4]) * turn).intersects(here)]
         self.doc = pymupdf.open()
         self.on = self.doc.new_page(width=(x1 - x0) * self.zoom, height=(y1 - y0) * self.zoom)
         self.on.insert_image(pymupdf.Rect(self.at(here.x0 / PT, here.y0 / PT), self.at(here.x1 / PT, here.y1 / PT)), stream=pix.tobytes("png"))
@@ -60,6 +62,12 @@ class Sheet:
         x, y = min(max(p.x - wide / 2, 2), self.on.rect.width - wide - 2), min(max(p.y - size * 0.7, 2), self.on.rect.height - size * 1.4 - 2)
         self.on.draw_rect(pymupdf.Rect(x, y, x + wide, y + size * 1.4), color=colour, fill=(1, 1, 1), width=1)
         self.on.insert_text((x + 4, y + size * 1.05), text, fontname="hebo", fontsize=size, color=colour)
+
+    def clear(self, p: pymupdf.Point, size: float) -> pymupdf.Point:
+        """The nearest point below, above or beside this one where a number of this size covers no printed word; the point itself, where there is none."""
+        def is_free(q: pymupdf.Point) -> bool:
+            return not any(r.intersects(pymupdf.Rect(q.x - size, q.y - size, q.x + size, q.y + size)) for r in self.printed)
+        return next((q for far in range(0, 5) for x, y in ((0, 1), (0, -1), (1, 0), (-1, 0)) if is_free(q := p + (x * far * size, y * far * size))), p)
 
     def lines(self, text: str, size: float = 20) -> list[str]:
         """The words in lines that this picture is wide enough for."""
@@ -225,31 +233,58 @@ def longest(plan: Path, box: Sequence[float], scale: float, how: str) -> dict:
 
 
 def floor(plan: Path, f: Floor, reading: Reading | None, seen: Mapping, to: Path) -> None:
-    """The outline over the plan, and the longest printed size beside what we measure. No reading: the plan alone, for its scale."""
+    """The plan as printed, and beside it the same with the outline over it, the stairs that come off, and the longest printed size beside what we measure. No reading: the plan alone, for its scale."""
     s = Sheet(plan, 0, f.box_mm)
-    if reading:
-        top = s.at(*f.box_mm[:2])
-        lines = s.lines(seen.get("scale_off", ""))
-        _outline(s, held.hold([reading]).model, f.name, reading.scale, fill=True, letters={x["space"]: x["letter"] for x in seen.get("spaces", ())})
-        if seen.get("spaces"):
-            s.words(s.at(f.box_mm[0], f.box_mm[3]), "grey with a letter: not counted", GREY, 16)
-        for n, line in enumerate(lines):
-            s.words(top + (0, n * 32), line, RED)
-        if seen.get("line_mm"):
-            a, b = (s.at(*p) for p in seen["line_mm"])
-            # the printed number itself must stay in sight: the line lets it through, and our words stand below
-            s.on.draw_line(a, b, color=RED, width=5, stroke_opacity=0.35)
-            s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
-        else:
-            s.words(top + (0, len(lines) * 32), seen["scale_check"], RED)
-    s.save(to)
+    if not reading:
+        s.save(to)
+        return
+    top = s.at(*f.box_mm[:2])
+    lines = s.lines(seen.get("scale_off", ""))
+    _outline(s, held.hold([reading]).model, f.name, reading.scale, letters={x["space"]: x["letter"] for x in seen.get("spaces", ())})
+    for x in seen.get("stairs_off", ()):
+        _shade(s, x, reading.scale, f"stair, {x['m2']:.2f} m2 taken off")
+    for n, line in enumerate(lines):
+        s.words(top + (0, n * 32), line, RED)
+    if seen.get("line_mm"):
+        a, b = (s.at(*p) for p in seen["line_mm"])
+        # the printed number itself must stay in sight: the line lets it through, and our words stand below
+        s.on.draw_line(a, b, color=RED, width=5, stroke_opacity=0.35)
+        s.words((a + b) / 2 + (0, 48), f"printed {seen['printed_m']:.3f} m, we measure {seen['measured_m']:.3f} m", RED)
+    else:
+        s.words(top + (0, len(lines) * 32), seen["scale_check"], RED)
+    grey = [(GREY, "grey: not counted")] if seen.get("not_counted") else []
+    off = [(PURPLE, "purple: a stair, taken off")] if seen.get("stairs_off") else []
+    _beside([("", Sheet(plan, 0, f.box_mm), s)], to, [(GREEN, "green: counted as floor"), *grey, *off, (BLUE, "blue line: the middle of the outside walls"), (RED, "red line: the middle of the inside walls")])
 
 
-def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Mapping[str, str] | None = None) -> None:
+def _beside(rows: Sequence[tuple[str, Sheet, Sheet]], to: Path, key: Sequence[tuple[tuple, str]] = ()) -> None:
+    """The clean piece of the sheet and the same piece marked, side by side, a row for each floor. `rows`: its name, where there are more than one. `key`: what each colour says, under them."""
+    named_, below = 2 * HEAD if len(rows) > 1 else 0, 1.6 * HEAD * len(key) + (HEAD if key else 0)
+    page = pymupdf.open().new_page(width=max(2 * s.on.rect.width for _, s, _ in rows) + GAP, height=sum(s.on.rect.height + named_ + 2 * HEAD for _, s, _ in rows) + below)
+    y = 0.0
+    for name, *pair in rows:
+        if named_:
+            page.insert_text((8, y + 1.5 * HEAD), name, fontname="hebo", fontsize=HEAD)
+        y += named_
+        for n, (s, says) in enumerate(zip(pair, ("the sheet as printed", "the same piece, with our marks"), strict=True)):
+            x = n * (s.on.rect.width + GAP)
+            page.insert_text((x + 8, y + 1.4 * HEAD), says, fontname="helv", fontsize=HEAD, color=INK)
+            here = pymupdf.Rect(x, y + 2 * HEAD, x + s.on.rect.width, y + 2 * HEAD + s.on.rect.height)
+            page.insert_image(here, stream=s.on.get_pixmap(alpha=False).tobytes("png"))
+            page.draw_rect(here, color=GREY, width=1)
+        y += pair[0].on.rect.height + 2 * HEAD
+    for n, (colour, says) in enumerate(key):
+        at = pymupdf.Point(rows[0][1].on.rect.width + GAP + 8, y + (n + 1) * 1.6 * HEAD)
+        page.draw_rect(pymupdf.Rect(at.x, at.y - 0.75 * HEAD, at.x + 1.6 * HEAD, at.y), color=colour, fill=colour, fill_opacity=0.5)
+        page.insert_text(at + (2.2 * HEAD, 0), says, fontname="helv", fontsize=HEAD, color=INK)
+    page.get_pixmap(alpha=False).save(to)
+
+
+def _outline(s: Sheet, model, storey: str, scale: float, letters: Mapping[str, str] | None = None) -> None:
     """`letters`: by place, of each space a person may say more of."""
     def at(p: Sequence[float]) -> pymupdf.Point:
         return s.at(p[0] * 1000 / scale, -p[1] * 1000 / scale)
-    for r in (r for r in model.rooms.values() if r.storey == storey and fill):
+    for r in (r for r in model.rooms.values() if r.storey == storey):
         given = r.id in model.floor_said and model.floor_said[r.id].floor.number
         listed = held.is_listed(r) or given
         s.shape([[at(p) for p in loop] for loop in r.points], GREEN if listed else GREY, full=0.16 if listed else 0.4)
@@ -261,53 +296,54 @@ def _outline(s: Sheet, model, storey: str, scale: float, fill: bool, letters: Ma
             else:
                 s.words(_middle(r, at), "not counted", GREY, 16)
     for w in (w for w in model.walls.values() if w.storey == storey):
-        s.on.draw_line(at(w.start), at(w.end), color=BLUE if w.external else RED, width=3 if fill else 1.2, stroke_opacity=0.8)
+        s.on.draw_line(at(w.start), at(w.end), color=BLUE if w.external else RED, width=3, stroke_opacity=0.8)
 
 
-def doubt(folder: Path, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
-    """Each floor a doubt is about (one of the whole job: every floor), its places marked and numbered in their order; more floors than one stand under each other, each with its name."""
-    of = [(name, _doubted(folder, x, name, *floors[name])) for name in x.storeys or dict.fromkeys(s for w, _ in x.on for s in w.both[0].model.storeys)]
-    if len(of) == 1:
-        of[0][1].save(to)
-        return
-    wide, high = max(s.on.rect.width for _, s in of), sum(s.on.rect.height + 2 * HEAD for _, s in of)
-    page, y = pymupdf.open().new_page(width=wide, height=high), 0.0
-    for name, s in of:
-        page.insert_text((8, y + 1.5 * HEAD), name, fontname="hebo", fontsize=HEAD)
-        y += 2 * HEAD
-        page.insert_image(pymupdf.Rect(0, y, s.on.rect.width, y + s.on.rect.height), stream=s.on.get_pixmap(alpha=False).tobytes("png"))
-        y += s.on.rect.height
-    page.get_pixmap(alpha=False).save(to)
+def doubt(folder: Path, of: Sequence[Mark], floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
+    """The marks of a question, each with its number, beside the clean sheet; floor under floor where they stand on more than one. Nothing else is coloured, and nothing is worked out here."""
+    rows = []
+    for name in dict.fromkeys(m.floor for m in of):
+        f, reading = floors[name]
+        clean, s = (Sheet(folder / f.plan.file, f.plan.page - 1, f.box_mm) for _ in range(2))
+        here = [m for m in of if m.floor == name]
+        for m in here:
+            for x in saved(m.shapes):
+                _shade(s, x, reading.scale, f"{x['m2']:.2f} m2 taken off" if "m2" in x else "")
+        for m in here:                                        # the numbers last: no colour lies over one
+            if m.shapes:
+                s.words(s.clear(_label(s, saved(m.shapes)[0], reading.scale), 26), str(m.number), ORANGE, 26)
+            else:
+                s.words(s.at(*f.box_mm[:2]), f"{m.number}: this whole floor", ORANGE, 26)
+        rows.append((name, clean, s))
+    _beside(rows, to)
 
 
-def _doubted(folder: Path, x: Asked, name: str, f: Floor, reading: Reading) -> Sheet:
-    s = Sheet(folder / f.plan.file, f.plan.page - 1, f.box_mm)
+def _on(s: Sheet, scale: float):
+    return lambda p: s.at(p[0] * 1000 / scale, -p[1] * 1000 / scale)
 
-    def at(p: Sequence[float]) -> pymupdf.Point:
-        return s.at(p[0] * 1000 / reading.scale, -p[1] * 1000 / reading.scale)
-    model = next(w.both[0].model for w, _ in x.on if name in w.both[0].model.storeys)
-    _outline(s, model, name, reading.scale, fill=False)
-    for place, spots in {k: [y for y in x.spots if y.place == k and y.storey == name] for k in x.places}.items():
-        middles = []
-        for i in dict.fromkeys(i for y in spots for i in y.about[0]):
-            if r := model.rooms.get(i):
-                s.shape([[at(p) for p in loop] for loop in r.points], ORANGE, 3, 0.3)
-                middles.append(_middle(r, at))
-            elif w := model.walls.get(i):
-                s.on.draw_line(at(w.start), at(w.end), color=ORANGE, width=7, stroke_opacity=0.7)
-                middles.append((at(w.start) + at(w.end)) / 2)
-            elif h := model.holes.get(i):
-                s.shape([[at(p) for p in h.outline]], ORANGE, 3, 0.3)
-                middles.append(at(h.outline[0]))
-            elif (o := model.openings.get(i)) or i in model.lone_doors:
-                middles.append(at(pl.middle(model, o) if o else model.lone_doors[i].middle))
-                s.on.draw_circle(middles[-1], 34, color=ORANGE, width=4)
-        for p in dict.fromkeys(p for y in spots for p in y.at):
-            middles.append(at(p))
-            s.on.draw_circle(middles[-1], 34, color=ORANGE, width=4)
-        for m in middles:
-            s.words(m + (0, 34), str(x.places.index(place) + 1), ORANGE, 24)
-    return s
+
+def _shade(s: Sheet, x: Mapping, scale: float, words: str) -> None:
+    """One shape of a mark, as the question's file has it."""
+    at = _on(s, scale)
+    if x["what"] == WALL:
+        a, b = map(at, x["line"])
+        s.on.draw_line(a, b, color=ORANGE, width=max(x.get("thick", 0) * 1000 / scale * PT * s.zoom, 6), stroke_opacity=0.55)
+    elif x["what"] == SPOT:
+        s.on.draw_circle(at(x["at"]), 34, color=ORANGE, width=4)
+    else:
+        loops = [[at(p) for p in loop] for loop in x["loops"]]
+        s.shape(loops, PURPLE if x["what"] == TAKEN else ORANGE, 3, 0.45 if x["what"] in (TAKEN, HOLE) else 0.3)
+        if words:
+            low = max(loops[0], key=lambda p: p.y)
+            s.words(pymupdf.Point(sum(p.x for p in loops[0]) / len(loops[0]), low.y + 22), words, PURPLE, 18)
+
+
+def _label(s: Sheet, x: Mapping, scale: float) -> pymupdf.Point:
+    """Where a number stands: in the widest part of what it marks, or beside a door or a wall."""
+    at = _on(s, scale)
+    if "loops" in x:
+        return _widest([[at(p) for p in loop] for loop in x["loops"]])[0]
+    return at(x["at"]) + (0, 54) if "at" in x else (at(x["line"][0]) + at(x["line"][1])) / 2
 
 
 def _widest(loops: Sequence[Sequence[pymupdf.Point]], n: int = 24) -> tuple[pymupdf.Point, float]:

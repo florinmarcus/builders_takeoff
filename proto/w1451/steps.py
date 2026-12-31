@@ -26,7 +26,7 @@ from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
 from bim.run.job import Found
-from bim.run.money import Asked
+from bim.run.marks import Mark
 from bim.run.run import Read, slug
 from bim.run.status import DONE, FAILED, STARTED
 from proto.w1232.schedules import closed
@@ -227,8 +227,8 @@ class Scripts:
     def show_floor(self, f: Floor, at: Path, got: Read, to: Path) -> None:
         pictures.floor(at / "plan.pdf", f, self.reading(f, at) if got.scale else None, got.seen, to)
 
-    def show_doubt(self, x: Asked, floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
-        pictures.doubt(self.folder, x, floors, to)
+    def show_doubt(self, of: Sequence[Mark], floors: Mapping[str, tuple[Floor, Reading]], to: Path) -> None:
+        pictures.doubt(self.folder, of, floors, to)
 
     def check(self, floors: Sequence[tuple[Floor, Path, float]], answers: Sequence[Answer], to: Path) -> list[str]:
         """The checks of `house.py` on these floors, its list and what it printed saved beside each other. Returns those that did not pass."""

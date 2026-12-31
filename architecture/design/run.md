@@ -19,7 +19,7 @@ flowchart LR
 |---|---|---|---|
 | 1, first. [What the job is](#what-the-job-is-w1479) | the kind of job in a sentence, with the words of the papers, their file and page; which pages show the old house; what is not in the draft. The picture: those pages, a red box round the words alone, line by line | yes; or "put right", with the kind, and the old pages where they are wrong | the run waits; with `--no-answer` it goes on, and the draft's first sheet says "not confirmed" |
 | 1, then. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
-| 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it; and first, where the printed sizes prove another scale than the sheet prints, [that sentence](#what-the-picture-of-gate-2-may-claim). Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
+| 2. Scale and outline | one picture a floor, [the clean sheet beside it](#one-picture-one-question-w1489): the outline over the plan, a stair that comes off in purple with its m2, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it; and first, where the printed sizes prove another scale than the sheet prints, [that sentence](#what-the-picture-of-gate-2-may-claim). Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
 
 A file name too long for its page at gate 1 loses first the words that all of the job's files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
@@ -66,6 +66,22 @@ All that is said or done differently for a kind is one row of one table (`KINDS`
 - **No word of the papers is kept**, as papers name people ([ADR 0223](../../decisions/0223-the-run-says-what-the-job-is-first.md)). `question.json` and the AI's saved answers hold the file, the page, the place on it, ids, and words of our own lists. Each time the question is shown, the sentences are read off the PDF again, the command prints them, and its picture is drawn in the machine's folder for passing files, and taken away once it is answered. The AI's calls leave no record on the machine (`--no-session-persistence`). The draft's first sheet names the paper and the page.
 - **It is asked for these files.** Its folder, `job/<mark>/`, stands on the bytes of all PDFs: a new paper asks again. Answered, it is not worked out again, and what was shown stays what was answered. It is in no floor's mark: a changed answer reads no floor again. A run begun before this is asked once more, and keeps its readings.
 
+### One picture, one question (W1.489)
+
+In the trial every mark said "1", walls ran on past the room, and one question coloured four spaces for one line. Why this way: [ADR 0230](../../decisions/0230-one-picture-one-question-one-answer.md).
+
+```mermaid
+flowchart LR
+    q["a question, its places,<br/>the lines its answer moves"] --> m["code works out the marks:<br/>one a place, 1, 2, 3"] --> f[("question.json:<br/>marks, in metres")] --> p["the picture draws them,<br/>and works out nothing"]
+    p --> two["left: the sheet as printed<br/>right: the same piece, marked"]
+```
+
+- **What is coloured is what the answer changes**: of the rooms, walls and doors that a question names, those that stand on a line whose number it can move. Nothing else is coloured.
+- **One mark a place**, numbered in the order asked, and no number twice. It covers no printed word, where there is room beside it. A place with no element of its own says "this whole floor".
+- **A wall is cut at the room it is asked about**, for the picture only; the BIM model keeps it whole.
+- **What is taken off is purple, with its m2**: at stop 3, where the question is about a stair, the stair and not its room; at stop 2, every stair that comes off that floor. Its outline is the hole that the BIM model holds. What comes off hangs on the floors above and below, so the whole house is held first, as the list does it. No stair off, no shade.
+- **Left the clean sheet, right the same piece with our marks**: same cut, same size, on both stops. At stop 2 a key under them says what each colour is. Where no scale is known, the plan stands alone.
+
 ### What the picture of gate 2 may claim
 
 The first real run showed a note's number as if it were a printed size, on two floors whose scale was right (W1.460). A person who trusts that gives another scale, and the whole floor goes wrong "by your answer".
@@ -102,8 +118,8 @@ flowchart LR
     c -- "not said" --> cq["no ceiling line, and the<br/>ceiling total in doubt"]
 ```
 
-- **Asked as to a person** (W1.472): "The grey space A (Stairs) is 30.00 m2. How much of it is floor: none, all, or how many m2? And has that floor a ceiling?" How to write the answer down stands apart in the question file (`how_to_answer`), for whoever shows the question; it is not read out.
-- **The letter** is large and stands where the space is widest, so it is not read as the drawn void or stair alone. It is seen through: the name printed under it can still be read. "grey with a letter: not counted" stands once, in the corner.
+- **Asked one plain question after the other** (W1.489): "We did not count the grey space A (Stairs). Is there floor to walk on?" Then, only where there is: "How much of it is floor: all of its 30.00 m2, or how many m2?", and "Is there a ceiling over that floor?". They stand in that order with each space (`ask`), apart from the question's text: a yes to the floor's scale and outline is no yes to a space. How to write the answer down stands apart in the question file (`how_to_answer`), for whoever shows the question; it is not read out. The answer's file is as it was.
+- **The letter** is large and stands where the space is widest, so it is not read as the drawn void or stair alone. It is seen through: the name printed under it can still be read. That grey is not counted stands once, in the key under the picture.
 - **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space. Any other words there are refused.
 - **The most** is the space less what another room or hole held there covers. More is refused in a plain sentence; so is 0 (that is "none"), and a ceiling with no floor.
 - **A help, no more**: where [the stairs step](#the-stairs-step-w1463) measured a stair drawn in the space, its m2 stand beside it (`stair_m2`). No split is worked out from it, and nothing is filled in.
@@ -283,6 +299,8 @@ flowchart LR
 
 `tests/test_run_job.py`: what the job is. The table of facts and kinds, whole; papers that say nothing, a part or two things; two looks that differ; what a drawing may do; what an answer may hold; and from drawn PDFs, one job of each kind, to its question, its answer and the draft.
 
+`tests/test_run_marks.py`: for every kind of question the marks are its places, one each, and only what its answer changes; walls cut at the room; the clean sheet beside the marked one; the stair's m2 as the list takes it off; a grey space asked in turn.
+
 `tests/test_run_scale_words.py`: a scale that is not the one printed, on the picture and in the question; and nothing more for any other.
 
 **To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; about half a minute, no AI is asked). It takes two drawn floors through all the gates and names each picture, question and the draft. Its answers and their times are made up.
@@ -299,6 +317,7 @@ flowchart LR
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
+| `bim/run/marks.py` | what a question's picture marks, in metres; the stairs that come off a floor |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/listing.py` | the floors to the list, and the list to the draft |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |

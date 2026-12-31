@@ -276,6 +276,7 @@ def test_a_doubt_on_more_floors_shows_each_and_one_above_a_gap_only_the_floor_th
     from bim.joblist.held import Reading
     from bim.run import listing, money, work
     from bim.run.gates import Floor, Page
+    from bim.run.marks import marks
     from proto.w1451 import pictures
     from tests import joblist_house as j
     names = ("Ground floor", "First floor", "Second floor")
@@ -286,11 +287,11 @@ def test_a_doubt_on_more_floors_shows_each_and_one_above_a_gap_only_the_floor_th
     high = []
     for some in ([above], [below, above]):
         x = next(x for x in money.doubts(some, work.kept(())) if x.question == "ceiling")
-        pictures.doubt(tmp_path, x, floors, tmp_path / "p.png")
+        pictures.doubt(tmp_path, marks(x), floors, tmp_path / "p.png")
         high.append(pymupdf.Pixmap(tmp_path / "p.png").height)
     whole = next(x for x in money.doubts([above], work.kept(())) if x.question == "status")
-    pictures.doubt(tmp_path, whole, floors, tmp_path / "whole.png")          # of the whole job: a plan of each floor in that part of the list
-    assert (tmp_path / "whole.png").stat().st_size > 1000 and whole.storeys == ()
+    pictures.doubt(tmp_path, marks(whole), floors, tmp_path / "whole.png")          # of the whole job: no place of its own, and the picture says so
+    assert (tmp_path / "whole.png").stat().st_size > 1000 and whole.storeys == () and [m.shapes for m in marks(whole)] == [()]
     assert x.storeys == (names[0], names[2]) and high[1] > 2 * high[0]
 
 
@@ -480,7 +481,7 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     q = json.loads((open_["First floor"] / "question.json").read_text())
     (space,) = q["spaces"]
     assert (space["letter"], space["called"], space["most_m2"]) == ("A", "Zephyr, 30.00 m2", 30.0) and json.loads((open_["Ground floor"] / "question.json").read_text())["spaces"] == []
-    assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "The stair drawn in it is 2.70 m2." in q["text"]          # 0.9 x 3.0 m
+    assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "The stair drawn in it is 2.70 m2." in space["ask"][1]          # 0.9 x 3.0 m
     words = []
     monkeypatch.setattr(pictures.Sheet, "words", lambda self, p, text, *a: words.append(text))
     letters = []
@@ -488,7 +489,7 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     at = next((job.run / "floors" / "first-floor").iterdir())
     f = Floor("First floor", Page("first.pdf", 1), tuple(h.BOX), "P-102")
     steps.Scripts(job.home / "in").show_floor(f, at, SimpleNamespace(scale=50, seen=q), tmp_path / "p.png")
-    assert letters == ["A"] and "grey with a letter: not counted" in words and "not counted" not in words
+    assert letters == ["A"] and "not counted" not in words          # said once, in the key of the colours
     job.answer(open_["Ground floor"], says="yes")
     job.answer(open_["First floor"], says="yes", spaces={space["space"]: {"floor": 20, "ceiling": True}})
     n = len(job.asked)

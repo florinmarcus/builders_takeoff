@@ -753,7 +753,8 @@ def test_gate_2_asks_of_each_space_how_much_is_floor_and_says_how_to_answer(tmp_
     q = [json.loads((p / "question.json").read_text()) for p in Job(tmp_path, Spaces({F: (with_stair(), tagged(2, 1.5))})).go().folders][0]
     (x,) = q["spaces"]
     assert (x["letter"], x["called"], x["most_m2"]) == ("A", "Stairs, 30.00 m2", 30.0) and x["space"].startswith("30.00 m2 at ")
-    assert "The grey space A (Stairs) is 30.00 m2. How much of it is floor: none, all, or how many m2? And has that floor a ceiling?" in q["text"]
+    assert "asked about apart, after this" in q["text"] and not any(a in q["text"] for a in x["ask"])
+    assert [a.split(":")[0] for a in x["ask"]] == ["We did not count the grey space A (Stairs). Is there floor to walk on?", "How much of it is floor", "Is there a ceiling over that floor?"]
     assert not any(x in q["text"] for x in ('"spaces"', '"space"', "true", "At most")) and '"ceiling": true or false' in q["how_to_answer"]      # how to write it down is not for a person
     assert nc.ADD[1:] not in q["text"]                        # only of a scrap or a refused room, and there is none
 
