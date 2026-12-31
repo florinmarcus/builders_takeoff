@@ -65,24 +65,20 @@ def read_pages(pages: Iterable[tuple[Sequence[Word], Sequence[Line]]], said: Map
     the headings printed there hold for it too. `asked` is filled with each column whose heading names a leaf or a hole, a size, and words we do not know,
     by its heading in plain letters; `said`: the kind the AI gave such a heading, "leaf" or "hole". `taken` gets, for each page, where the rows
     read there stand: a page read alone may give none, as the headings or the word "door" stand on the page before. `choose`: of two sizes that differ the smaller or the first is held, in doubt; false: none
-    is (W1.446, for the sheets the finder lists), and a table that is no door schedule, as a sheet's title block, may stand under the one that goes on.
-    `each` gets, for each page, the rows read there and what they go on from."""
+    is (W1.446, for the sheets the finder lists). `each` gets, for each page, the rows read there."""
     rows: list[Row] = []
     going: _Going | None = None
     for words, rules in pages:
         last: tuple[float, _Going | None] = (-math.inf, None)
         at: list[Box] = []
-        over: list[Box] = []
-        begin, before = len(rows), going
+        begin = len(rows)
         for n, t in enumerate(_tables(rules)):
-            left = _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at, over)
-            if choose or left:
-                last = max(last, (t.ys[-1], left), key=lambda x: x[0])
+            last = max(last, (t.ys[-1], _read(t, words, rows, going if n == 0 else None, said or {}, asked, choose, at)), key=lambda x: x[0])
         going = last[1]
         if taken is not None:
             taken.append(at)
         if each is not None:
-            each.append(OnPage(tuple(rows[begin:]), tuple(at), before if over else None))
+            each.append(OnPage(tuple(rows[begin:]), tuple(at)))
     return together(rows, choose)
 
 
@@ -247,10 +243,9 @@ class _Going:
 
 @dataclass(frozen=True)
 class OnPage:
-    """What one page gave. `before`: what the page before left, where the first rows here stand under its headings; else None."""
+    """What one page gave."""
     rows: tuple[Row, ...]
     boxes: tuple[Box, ...]                # where each stands
-    before: _Going | None
 
 
 def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
@@ -260,8 +255,8 @@ def _goes_on(t: _Table, title: Sequence[str], before: _Going | None) -> bool:
 
 
 def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | None = None,
-          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None, choose: bool = True, taken: list[Box] | None = None, over: list[Box] | None = None) -> _Going | None:
-    """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page; `taken` gets where each stands, `over` where those under `before`'s headings do. Several tables may
+          said: Mapping[str, str] | None = None, asked: dict[str, dict] | None = None, choose: bool = True, taken: list[Box] | None = None) -> _Going | None:
+    """Adds the rows under each heading row of the table to `rows`; gives what it leaves for the next page; `taken` gets where each stands. Several tables may
     stand one under the other in the same columns: a new heading, or a title between the rows, starts afresh. `before`: the last table before."""
     mine = [w for w in words if t.xs[0] - 1 <= _mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - HEAD_MM <= _mid(w)[1] <= t.ys[-1]]
     title = _lines([w for w in mine if _mid(w)[1] < t.ys[0]])
@@ -299,8 +294,6 @@ def _read(t: _Table, words: Sequence[Word], rows: list[Row], before: _Going | No
                 rows.append(_row(cells, columns, mark, two_rows, [x for x in (told, other, unmarked) if x and x != "windows"], told == "windows", choose))
                 if taken is not None:
                     taken.append((t.xs[0], ya, t.xs[-1], yb))
-                if over is not None and on:
-                    over.append((t.xs[0], ya, t.xs[-1], yb))
                 unmarked = ""
                 for cell, c in zip(cells, columns, strict=True):
                     if asked is not None and c.ask and _number_in(cell):

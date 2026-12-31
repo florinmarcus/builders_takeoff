@@ -68,30 +68,6 @@ def read_rows(pages: Iterable[tuple[Sequence[ds.Word], Sequence[Line]]]) -> dict
     return out
 
 
-@dataclass(frozen=True)
-class Going:
-    """What the lowest table of a page leaves for the page after it: where its columns stand, its headings, the lines above it, how its tags are written."""
-    xs: tuple[float, ...]
-    columns: tuple[ds._Column, ...]
-    mark: int
-    title: tuple[str, ...]
-    forms: frozenset[str]
-    low: float                            # where it ends on its page
-    last: tuple[str, ...]                 # the tags of its last row: a line first thing overleaf may be of that row
-    odd: str = ""                         # a line alone in one cell that stands above what goes on, and may be the title of another table
-
-
-def read_page(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | None = None) -> tuple[dict[str, Row], Going | None, bool]:
-    """The rows of one page, as `read_rows`; what it leaves for the next; and whether its first table goes on from `before`: the same columns, no headings of its own, and
-    above it no line but those above the other."""
-    out: dict[str, Row] = {}
-    rows, left, on = _overleaf(words, rules, before)
-    for r in [*rows, *_cards(words, rules)]:
-        k = key(r.mark)
-        out[k] = _both(out[k], r) if k in out else r
-    return out, left, on
-
-
 def _both(a: Row, b: Row) -> Row:
     """Two rows or cards of one tag: every doubt and status of both. Sizes that differ are none, whatever else is printed later."""
     doubts, status = (tuple(dict.fromkeys((*x, *y))) for x, y in ((a.doubts, b.doubts), (a.status, b.status)))
@@ -164,23 +140,11 @@ def values(size: Size | None, drawn: float | None, question: str | None, no_heig
 # ---- tables ---------------------------------------------------------------------------------------------------
 
 def _tables(words: Sequence[ds.Word], rules: Sequence[Line]) -> list[Row]:
-    return _overleaf(words, rules, None)[0]
-
-
-def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | None) -> tuple[list[Row], Going | None, bool]:
     out: list[Row] = []
-    left: Going | None = None
-    low, went_on = float("-inf"), False
-    for n_table, t in enumerate(ds._tables(rules)):
+    for t in ds._tables(rules):
         t = _closed(t)
         columns: list[ds._Column] = []
         mark: int | None = None
-        title = [_form(x) for x in ds._lines([w for w in words if t.xs[0] - 1 <= ds._mid(w)[0] <= t.xs[-1] + 1 and t.ys[0] - ds.HEAD_MM <= ds._mid(w)[1] < t.ys[0]])]
-        forms: set[str] = set()
-        on = n_table == 0 and before is not None and ds._goes_on(t, title, before)
-        if on:
-            columns, mark, title = list(before.columns), before.mark, list(before.title)
-        odd, foot, ended = before.odd if on else "", "", ()          # overleaf: such a line above the rows; the same after the last row; and that row's tags
         said = False                                                 # the heading of the tags' column is printed
         last: list[int] = []                                         # the rows the line above gave
         for ya, yb in zip(t.ys, t.ys[1:], strict=False):
@@ -196,56 +160,14 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                 for n in last:
                     out[n] = replace(out[n], doubts=(*out[n].doubts, f'the schedule prints "{text}" under its row, with no tag of its own: it is not read'))
                 head = head and not said                             # a heading printed again names the tags' column, as the first did
-            if on and not forms and not named and any(_doubtful(c) for c in cells):          # overleaf: a doubt of the last row before, not a heading
-                head = False
-            alone = sum(bool(c.split()) for c in cells) == 1
-            if on and alone and not marks and re.search("[a-z]", text := " ".join(" ".join(cells).split()), re.IGNORECASE) and not (
-                    any(_doubtful(c) for c in cells) or not forms and re.search(r"\bschedule\b|\bcontinued\b", text, re.IGNORECASE)) and (not head or cells[mark].split()):
-                if not forms:                                            # it may be of the last row before, too
-                    out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
-                odd, went_on = text if _of_another(text) else odd, True
-                continue
             if head:
-                odd = foot = ""
                 columns, mark, said, last = _paired(now), named[0] if named else None, bool(named), []
-                on, forms = False, set()
                 if mark is None:                     # its heading is not printed, or cut off: the first column that holds tags says it
                     mark = _of_tags(t, words, yb)
             elif marks:
-                foot, ended = "", tuple(marks)
                 last = list(range(len(out), len(out) + len(marks)))
                 out += [_row(m, cells, columns, mark) for m in marks]
-                if on:
-                    went_on = True
-                    for i in last:
-                        if odd:
-                            out[i] = replace(out[i], doubts=(*out[i].doubts, f'the line "{odd}" stands above it overleaf, and may be the title of another table'))
-                        if _form(key(out[i].mark)) not in before.forms:
-                            out[i] = replace(out[i], doubts=(*out[i].doubts, "the row stands overleaf, and its tag is not written as those before"))
-                forms |= {_form(key(m)) for m in marks}
-            elif forms and not on and alone and _of_another(text := " ".join(" ".join(cells).split())) and not any(_doubtful(c) for c in cells):
-                foot = text                                              # on the page the table starts on: a doubt only for the page after it
-            elif on and not forms and sum(bool(c.split()) for c in cells) == 1 and re.search(r"\bschedule\b|\bcontinued\b", " ".join(cells), re.IGNORECASE) and not any(_doubtful(c) for c in cells):
-                on, mark, columns = False, None, []          # a title printed in the table: headings of its own follow
-            elif on and not forms and (text := " ".join(" ".join(cells).split())):        # overleaf, before any tag: of the last row before, or headings of its own that we do not know
-                went_on = True
-                out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
-                if sum(bool(c.split()) for c in cells) > 1:
-                    on, mark, columns = False, None, []
-        if t.ys[-1] > low and mark is not None and (forms or on):                 # a table of no tags below it, as a sheet's title block, does not end it
-            low = t.ys[-1]
-            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low, ended or (before.last if on else ()), odd or foot)
-    return out, left, went_on
-
-
-def _of_another(text: str) -> bool:
-    """A line that may be another table's title, or a heading over the rows under it ("Sizes"): any but a floor's name and such plain words. "First floor" between the rows is none."""
-    return any(w in ("schedule", "schedules") or w not in ds.WORDS["title"] and not re.search(r"\d", w) for w in ds._plain(text).split())
-
-
-def _form(text: str) -> str:
-    """How it is written, its numbers left out: "Sheet 1 of 2" and "Sheet 2 of 2" are one."""
-    return re.sub(r"\d+", "0", ds._plain(text))
+    return out
 
 
 def _marks(cell: str) -> list[str]:
@@ -465,4 +387,4 @@ def _of_size(text: str) -> bool:
     return not here or bool(here & {*ds.WORDS["size"], "opening"} - {"x", "by"}) or bool(ds._kinds(plain)) or bool(re.search(r"\b\d{3,4}\b", plain))
 
 
-__all__ = ["HOLE", "Going", "Row", "Said", "Size", "read_lines", "read_page", "read_rows", "settle", "unsure", "values"]
+__all__ = ["HOLE", "Row", "Said", "Size", "read_lines", "read_rows", "settle", "unsure", "values"]
