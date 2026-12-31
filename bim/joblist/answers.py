@@ -27,11 +27,12 @@ from bim.joblist.compare import (
     same_shape,
 )
 from bim.joblist.doubts import (
+    ANY_WALL,
     AREAS,
     KINDS,
     US,
     Doubt,
-    of_rooms_alone,
+    spares_the_walls,
     text,
     told,
 )
@@ -328,14 +329,14 @@ def _settle(both: Sequence[Held], names: Sequence[Mapping[str, Name]], chosen: M
 
 
 def _walls_left_open(h: Held, names: Mapping[str, Name], doubts: Sequence[Doubt], said: Mapping[str, str]) -> list[Doubt]:
-    """A yes about a room settles the room. The walls the question reached stay in doubt, in words of their own: nobody was asked about them (W1.474)."""
+    """A yes settles the walls only where the question is about one (`doubts.ABOUT_A_WALL`). Any other the question reached stay in doubt, in words of their own: nobody was asked about them (W1.474)."""
     out, left = [], {}
     for d in doubts:
-        if not (d.settled and of_rooms_alone(d, h.model.rooms, h.model.walls)):
+        if not (d.settled and spares_the_walls(d)):
             out.append(d)
             continue
         out.append(replace(d, kind="room_right", of=d.asks))
-        rooms = sorted({names[i][1] for i in d.about if i in names and i in h.model.rooms})
+        rooms = sorted({names[i][1] for i in d.about if i in names and i in h.model.rooms} or {names[i][1] for i in d.about if i in names})
         left.setdefault((d.storey, f"size_walls|{d.storey}|{','.join(rooms)}"), {}).update(dict.fromkeys(d.about))
     for (st, place), about in left.items():                   # two wordings of one room: one doubt on its walls
         h.question(text("size_walls"), st, *about)
@@ -495,7 +496,11 @@ def _looked(h: Held, names: Mapping[str, Name], lines: Sequence[li.Line], x: See
         if off and whole:
             c = replace(c, does=qs.KEPT)
     d = _told(d, c) if c else d
-    return li.doubted(out, lambda y: [d] if y.key in hit else ())
+    apart = {}
+    if d.settled and not x.choices and any(i in h.model.rooms for i in on) and any(i in h.model.walls for i in on) and spares_the_walls(d):          # a room and its walls marked together
+        left = _put(Doubt("size_walls", x.storey, text("size_walls"), on, place=f"size_walls|{x.place}"), {}, said)[0]
+        apart = {y.key: left for y in lines if y.key in hit and y.item in (*ANY_WALL, li.DOORWAY)}
+    return li.doubted(out, lambda y: [apart.get(y.key, d)] if y.key in hit else ())
 
 
 def _much(h: Held, y: li.Line, walls: Sequence[str]) -> float:

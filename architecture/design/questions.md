@@ -149,7 +149,9 @@ flowchart LR
     w --> run["the single run: a mark,<br/>none of the ten"]
 ```
 
-- **Which questions** (`doubts.of_rooms_alone`): one that sets a room's size beside the printed one, whatever walls it lists; and one that names rooms or m2 and no wall. One that names a wall is about that wall, and a yes settles it.
+- **Which questions**: every one, but for a short list of those about a wall (`doubts.ABOUT_A_WALL`), such as "a wall's end stops short of the next: do they meet?". A yes to one on the list settles its walls. The floor check lists a room's walls beside many questions about the room ("is it the name of the room?"), so the walls a question lists say nothing. **A wording nobody thought of leaves the walls in doubt**, never the other way.
+- `tests/test_what_a_question_is_about.py` takes every wording out of `floor_check.py`, `build.py` and `second_space.py`, and fails on a new one until someone says "room" or "wall".
+- **A look at the marked plans** (`looked`) that marks a room and a wall together follows the same rule. One that marks walls alone is about them.
 - **On the old page of questions** the walls are asked about by themselves. It is the second half of a doubt that was asked before, not a new one.
 - **Split when the yes comes, not when the doubt is made.** Two doubts from the start would be two questions in a draft that nobody has answered, and would give the first a new place, so answers saved before would not fit it.
 - **What is left** is a doubt of its own (`size_walls`, made by `answers._walls_left_open`), on the same wall lines as before. Two wordings of one room leave one. With no yes there is none, and nothing changes.

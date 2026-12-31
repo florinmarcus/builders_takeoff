@@ -3,7 +3,6 @@ from the doubts that reach it and from nothing else; no code reads a question's 
 from __future__ import annotations
 
 import re
-from collections.abc import Collection
 from dataclasses import dataclass, replace
 
 FLOOR, CEILING, PERIMETER = "Floor area", "Ceiling area", "Room perimeter less doors (for skirting)"
@@ -94,9 +93,9 @@ KINDS = {
     "inside_wall_lost": K("A wall was found and could not be held, so it is in no quantity: {}", ROOM, (INSIDE_WALL, *AREAS)),
     "outside_wall_lost": K("An outside wall was found and could not be held, so it is in no quantity: {}", ROOM, (OUTSIDE_WALL, ROUND)),
     "reader": K(changes=(*ROOM, *ANY_WALL, DOORWAY)),                     # a question of the reading we have no words of our own for: it may change all it is about
-    # what is left of a question of the reading that named a room and no wall, once a yes settled it (W1.474)
+    # what is left of a question of the reading that is not about a wall, once a yes settled it (W1.474)
     "room_right": K(changes=ROOM, who=US),                               # the room's half: asked as `of` says, never by itself
-    "size_walls": K("You were asked about a room here, and not about the walls beside it. Is each of them in its place, and none missing?", (*ANY_WALL, DOORWAY)),
+    "size_walls": K("You were asked about something else here, such as a room, and not about these walls. Is each of them in its place, and none missing?", (*ANY_WALL, DOORWAY)),
     # the doors
     "door": K("Please check this door: {}.", (*A_DOOR, *BESIDE)),
     "schedule": K("Please check these doors' sizes: {}.", (*A_DOOR, *BESIDE), who=ESTIMATOR),       # one cause on many doors
@@ -193,10 +192,15 @@ def sizes(said: str) -> tuple[tuple[float, float], ...]:
     return next((tuple((round(float(m["space"]), 2), round(float(m["print"]), 2)) for m in got) for x in SIZES if (got := list(x.finditer(said)))), ())
 
 
-def of_rooms_alone(d: Doubt, rooms: Collection[str], walls: Collection[str]) -> bool:
-    """Whether a question of the reading names a room or its size, and no wall: a yes to it is then no word on a wall (W1.474). `rooms`, `walls`: those held."""
-    about = set(d.about)
-    return d.kind == "reader" and (bool(sizes(d.text)) or not about & set(walls) and (bool(about & set(rooms)) or not about and " m2" in d.text))
+ABOUT_A_WALL = (                          # the questions of the reading that are about a wall: a yes to one of them settles it. Any other lists walls as what stands round a room
+    r"runs out between the walls", r"rooms along .* are all (?:larger|smaller) than printed", r"a wall straight on one side and curved on the other", r"a wall with no line drawn on one side",
+    r"strips of an outside wall side by side", r"a wall's trace stops at an opening", r"a wall line through an opening", r"a wall's end stops", r"a wall that was read and is not held", r"^Slightly uneven walls")
+
+
+def spares_the_walls(d: Doubt) -> bool:
+    """Whether a yes to a question of the reading, or to what a session saw, is no word on the walls it reaches. So for every wording but the short list: one that nobody thought of leaves
+    a wall in doubt, and never settles it (W1.474)."""
+    return d.kind in ("reader", "looked") and not any(re.search(x, d.text, re.IGNORECASE) for x in ABOUT_A_WALL)
 
 
 def text(kind: str, *words: object) -> str:
@@ -209,4 +213,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "of_rooms_alone", "sizes", "text", "told"]
+__all__ = ["ABOUT_A_WALL", "NOT_IN", "ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "spares_the_walls", "sizes", "text", "told"]
