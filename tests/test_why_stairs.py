@@ -89,6 +89,18 @@ def by_eye(monkeypatch, shape):
     return the(counted((STRAIGHT,), seen=(eye.Hole("Landing", (1.0, 1.0), Source("S-1", 1, "read by eye: drawn by the test"), (0.0, 0.0)),)))
 
 
+def test_a_hole_that_runs_on_past_the_rooms_takes_off_only_what_lies_in_both():
+    """A hole of 2 m2, half of it past the room's edge; the stair is drawn over the half inside."""
+    room, stair, hole = [list(box(0, 0, 5.0, 5.0))], box(4.0, 0, 1.0, 1.0), box(4.0, 0, 2.0, 1.0)
+    assert w._outside(stair, [room], [hole]) == pytest.approx(0.0)
+    assert w._outside(box(3.0, 0, 2.5, 1.0), [room], [hole]) == pytest.approx(1.0)
+
+
+def test_two_outlines_over_one_another_leave_their_shared_m2_once():
+    a, b = (Seen(box(0, y, 0.9, 3.0), True, False, ("a tread is missing",)) for y in (0, 1.0))
+    assert [x.left for x in counted((a, b))] == [2.7, 0.9]
+
+
 def test_off_already_with_another_hole(monkeypatch):
     x = by_eye(monkeypatch, box(0, 0, 1.0, 3.0))
     assert (x.end, x.off, x.left, x.reasons) == (w.OTHER, 2.7, 0.0, ())
@@ -121,8 +133,13 @@ def test_two_stairs_of_one_room_are_two_rows_that_add_up():
     rows = counted((STRAIGHT, Seen(box(3.0, 0, 0.9, 2.0), True, False, ("a tread is missing",))))
     assert [(x.stair, x.end, x.left) for x in rows] == [("S1", w.OFF, 0.0), ("S2", w.IN, 1.8)]
     by = w.table([*rows, *counted((Seen(STRAIGHT.outline, True, False, ("a tread is missing", "the width is not certain")),))])
-    assert by["not sure: a tread is missing"] == {"stairs": 2, "runs": 1, "m2": 4.5, "alone_stairs": 1, "alone_m2": 1.8}
+    assert by["not sure: a tread is missing"] == {"stairs": 2, "runs": 1, "m2": 4.5, "of_boxes_m2": 0, "alone_stairs": 1, "alone_m2": 1.8}
     assert by["not sure: the width is not certain"]["alone_m2"] == 0
+
+
+def test_the_m2_of_a_stair_nobody_measured_stand_apart():
+    by = w.table(counted((Seen(STRAIGHT.outline, True, False, (), False),)))
+    assert by[w.NO_SIZE]["m2"] == by[w.NO_SIZE]["of_boxes_m2"] == 2.7
 
 
 def test_counting_leaves_the_products_rules_as_they_were():

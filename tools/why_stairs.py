@@ -35,7 +35,8 @@ SPECK = 0.005                             # m2: less is rounding
 @dataclass(frozen=True)
 class Row:
     """One stair of one floor. `found`: the m2 of its outline as the stairs step drew it, or of the box round its treads where it measured none (`measured` false).
-    `on_floor`: what of that lies in rooms of the list. `off`: what of that is a hole in their floor. `left`: the rest, still counted as floor."""
+    `on_floor`: what of that lies in rooms of the list. `off`: what of that is a hole in their floor. `left`: the rest, still counted as floor; what
+    two outlines share is left once, with the first."""
     run: str
     floor: str
     stair: str
@@ -116,8 +117,9 @@ def of_floor(run: str, r, held: h.Held, settled: list, lowest: bool, top: bool) 
         said = next(((about, why) for x, about, why in settled if x == cut), None)
         floor = {i: listed[i] for i in sr.rooms_of(s, listed)}
         on_floor = on(s.outline, floor.values())
-        off = min(on_floor, sum(_in_both(s.outline, x.outline, floor.values()) for x in holes))
-        left = on_floor - off if on_floor - off > SPECK else 0.0
+        gone, before = [x.outline for x in holes], [x.outline for x in r.stairs[:n - 1]]
+        off = on_floor - _outside(s.outline, floor.values(), gone)
+        left = x if (x := _outside(s.outline, floor.values(), [*gone, *before])) > SPECK else 0.0
         why: list[str] = []
         if said and said[1]:
             about = {i: listed[i] for i in said[0]}
@@ -127,7 +129,7 @@ def of_floor(run: str, r, held: h.Held, settled: list, lowest: bool, top: bool) 
             hole = h._stair_hole(st, r, cut)
             if no := bad_hole_geometry(hole) or hole_in_storey(hole, here, walls):
                 why.append(f"its outline could not be held: {no.message}")
-            why = [_plain(x) for x in dict.fromkeys(why)] or [UNKNOWN]
+            why = list(dict.fromkeys(map(_plain, why))) or [UNKNOWN]
             end = PART if off > SPECK else IN
         elif said:
             end = SMALL if any(tuple(x.outline) == tuple(cut.outline) for x in small) else PART if left > max(SPECK, sr.SPILL * s.area) else OFF
@@ -143,11 +145,10 @@ def of_floor(run: str, r, held: h.Held, settled: list, lowest: bool, top: bool) 
     return out or [Row(run, st, "-", NONE, 0, False, 0, 0, 0)]
 
 
-def _in_both(ring, hole, rooms: Iterable) -> float:
-    """What of the stair lies in the hole, and in these rooms: by the pieces of the hole's outline that stand in the stair's."""
-    both = g.shared_area([list(ring)], [list(hole)])
-    whole = g.shoelace_area(list(hole))
-    return both * min(1.0, on(hole, rooms) / whole) if whole else 0.0
+def _outside(ring, rooms: Iterable, others: Iterable) -> float:
+    """What of the stair lies in one of these rooms and in none of the other outlines."""
+    rest = [[list(x)] for x in others]
+    return sum(g.area_where([[list(ring)], [list(p) for p in x], *rest], lambda i: i[0] and i[1] and not any(i[2:]))[0] for x in rooms)
 
 
 def _plain(words: str) -> str:
@@ -188,18 +189,19 @@ def rows(run: Path, name: str | None = None) -> list[Row]:
 
 
 def table(found: Iterable[Row]) -> dict[str, dict]:
-    """By reason: the stairs, the runs that show it, their m2 left in, and the m2 where it is the only reason."""
-    out: dict[str, dict] = defaultdict(lambda: {"stairs": 0, "runs": set(), "m2": 0.0, "alone_stairs": 0, "alone_m2": 0.0})
+    """By reason: the stairs, the runs that show it, their m2 left in, what of that is only the box round a stair nobody measured, and the m2 where it is the only reason."""
+    out: dict[str, dict] = defaultdict(lambda: {"stairs": 0, "runs": set(), "m2": 0.0, "of_boxes_m2": 0.0, "alone_stairs": 0, "alone_m2": 0.0})
     for x in found:
         for why in x.reasons:
             t = out[why]
             t["stairs"] += 1
             t["runs"].add(x.run)
             t["m2"] += x.left
+            t["of_boxes_m2"] += 0 if x.measured else x.left
             if len(x.reasons) == 1:
                 t["alone_stairs"] += 1
                 t["alone_m2"] += x.left
-    return {k: {**t, "runs": len(t["runs"]), "m2": round(t["m2"], 2), "alone_m2": round(t["alone_m2"], 2)} for k, t in sorted(out.items(), key=lambda kv: (-kv[1]["alone_m2"], -kv[1]["m2"]))}
+    return {k: {**t, "runs": len(t["runs"]), "m2": round(t["m2"], 2), "of_boxes_m2": round(t["of_boxes_m2"], 2), "alone_m2": round(t["alone_m2"], 2)} for k, t in sorted(out.items(), key=lambda kv: (-kv[1]["alone_m2"], -kv[1]["m2"]))}
 
 
 def main() -> None:
@@ -216,7 +218,7 @@ def main() -> None:
         ends[x.end][1] += x.left
     print("\nEnds:", *(f"  {k}: {n}, {m2:.2f} m2 left in the floor" for k, (n, m2) in ends.items()), sep="\n")
     by = table(found)
-    print("\nReason | stairs | runs | m2 left | stairs where it is the only one | m2 of those", *(f"{k} | {t['stairs']} | {t['runs']} | {t['m2']:.2f} | {t['alone_stairs']} | {t['alone_m2']:.2f}" for k, t in by.items()), sep="\n")
+    print("\nReason | stairs | runs | m2 left | of that by a box, not measured | stairs where it is the only one | m2 of those", *(f"{k} | {t['stairs']} | {t['runs']} | {t['m2']:.2f} | {t['of_boxes_m2']:.2f} | {t['alone_stairs']} | {t['alone_m2']:.2f}" for k, t in by.items()), sep="\n")
     if a.json:
         a.json.write_text(json.dumps({"stairs": [asdict(x) for x in found], "reasons": by}, indent=1))
 
