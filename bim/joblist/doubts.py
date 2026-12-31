@@ -28,6 +28,7 @@ class Kind:
     named_on: tuple[str, ...] = ()        # the items whose lines name it, though it changes nothing
     guess: bool = True                    # False: the number stands, and only waits for the answer
     who: str = "plan"                     # who can answer it: PLAN, ESTIMATOR or US
+    one_fact: bool = False                # the same fact on every floor, as how ceilings are built: asked once for the job, place by place, in the same words (W1.471)
     warns: str = ""                       # what the first sheet says while it is open: a number known to be off, and which way
 
 
@@ -66,7 +67,7 @@ KINDS = {
     "ceiling_hole": K("Not taken off the ceiling: {}", (CEILING,)),
     "all_hole": K("The floor of this space is all hole, so no floor is measured. Is that right?", (FLOOR,)),
     "all_open": K("The floor above is open over this space, so no ceiling is measured. Does it have one, such as the underside of a stair?", (CEILING,), (ROOM_WALLS,), who=ESTIMATOR),
-    "ceiling": K("Is this ceiling flat? No section we looked at cuts through this space, so it is taken as flat.", (CEILING, ROOM_WALLS), who=ESTIMATOR),
+    "ceiling": K("Is this ceiling flat? No section we looked at cuts through this space, so it is taken as flat.", (CEILING, ROOM_WALLS), who=ESTIMATOR, one_fact=True),
     "drop": K("A height of {} m from floor to ceiling is printed for this room, and a drop or a slope is seen in its ceiling. Is it only a bulkhead or a pocket, with the rest of the ceiling flat?", (CEILING, ROOM_WALLS, *AREAS)),
     "slopes": K("This ceiling is not flat, so its area is more than the floor's. How steep is it?", (CEILING,), (ROOM_WALLS,), who=US),
     "two_parts": K("The sheet prints {} m2 for this open space, and its two parts measure {} m2 together. Which is right?", ROOM),
@@ -133,6 +134,11 @@ READER = tuple((re.compile(find), kind) for find, kind in (   # a saved reading 
     ("area read, no name", "no_effect"), ("", "reader")))
 
 
+SIZES = tuple(re.compile(x, re.IGNORECASE) for x in (    # a room's size and what is printed for it, as the reading words them: `proto/w1232/build.py`, `floor_check._by_print`
+    r"outline (?P<space>[\d.]+) m2, the sheet gives (?P<print>[\d.]+) m2", r"is (?P<space>[\d.]+) m2 between its walls and (?P<print>[\d.]+) m2 printed",
+    r"(?P<print>[\d.]+) m2 \((?:(?!, the space is ).)*\), the space is (?P<space>[\d.]+) m2"))
+
+
 @dataclass(frozen=True)
 class Doubt:
     kind: str
@@ -167,6 +173,11 @@ def told(d: Doubt, words: str, settled: bool) -> Doubt:
     return replace(d, answer=words, settled=settled, found="; ".join(x for x in (d.found, f"you said: {words[0].lower() + words[1:]}") if x))
 
 
+def sizes(said: str) -> tuple[tuple[float, float], ...]:
+    """Each room's size and the size printed for it, m2, that a question of the reading sets side by side. In whatever words, they are the same fact (W1.471)."""
+    return next((tuple((round(float(m["space"]), 2), round(float(m["print"]), 2)) for m in got) for x in SIZES if (got := list(x.finditer(said)))), ())
+
+
 def text(kind: str, *words: object) -> str:
     return KINDS[kind].text.format(*(words or ("",)))
 
@@ -177,4 +188,4 @@ def of_reader(cause: str) -> tuple[str | None, str]:
     return kind, text(kind, f"{float(m[1]):.1f}") if kind == "space" else cause[0].upper() + cause[1:] if kind in ("reader", "no_effect", None) else text(kind)
 
 
-__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "text", "told"]
+__all__ = ["ANY_WALL", "AREAS", "A_DOOR", "DOORS", "DOORWAY", "ESTIMATOR", "FLOOR", "INSIDE_DOOR", "KINDS", "ONE_BY_ONE", "PERIMETER", "PLAN", "ROOM", "ROOM_WALLS", "US", "WALLS", "WINDOW", "Doubt", "of_reader", "sizes", "text", "told"]

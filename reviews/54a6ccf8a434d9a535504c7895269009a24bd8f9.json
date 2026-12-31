@@ -1,0 +1,78 @@
+{
+  "tree": "54a6ccf8a434d9a535504c7895269009a24bd8f9",
+  "head": "88c1f6ed95e3b2d843d1f9d4d955b23decdc9252",
+  "base": "341110ffa02573d2a51365f3633f0ff2af4d049f",
+  "branch": "claude/docs-trial-morning",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T02:43:12Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "lost data",
+      "problem": "The new line says that at any question of right or not, if a part of what you see is wrong, Florin should answer that it is not right. Stop 2 is such a question. There, 'not right' is written as `outline wrong`, and `run.md` says nothing mends it in this version: the whole floor is not measured. If one wall or room on the P-011 ground floor looks wrong and Florin follows this line, every quantity of that floor drops out of the draft, and nothing in the guide warns of it.",
+      "fix": "Limit the line to the stop 3 questions. For stop 2 write: 'Saying the outline is wrong leaves the whole floor out of the draft. Say what is wrong first. The session notes it, and Florin chooses whether to leave the floor out or say yes and check those lines in the draft.'"
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "lost data",
+      "problem": "The new line asks Florin to say what is wrong in their own words, but not where the session keeps those words. A stop 3 answer file takes only `choice` or `places`, plus the times, and refuses any other word (`bim/run/gates.py`, `doubt` and `_known`). So Florin answers 'not right: this wall ends at the door', the session writes `no`, and the description of the fault is recorded nowhere, although the trial is there to count caught faults.",
+      "fix": "Add to the line: 'The session writes those words down at once, with the stop and the question, in a trial notes file in private storage, never in the answer file, which refuses them.'"
+    },
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "Item 4 under 'Next' reads 'W1.474: a yes about a room's size settles only the room, not the walls beside it, and one question never joins two facts. Until then the helper says so.' A new manager could read this as how the run behaves today. The trial guide says the opposite: today a yes also settles the wall doubts, and one question may join two facts. 'The helper' is also not defined.",
+      "fix": "Write: 'First after it, W1.474: make a yes about a room's size settle only the room, and stop one question joining two facts. Today it does both, so the session sitting with Florin says so before the answer (trial guide).'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md",
+        "requirements/trial-guide.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "lost data",
+          "problem": "The new line says that at any question of right or not, if a part of what you see is wrong, Florin should answer that it is not right. Stop 2 is such a question. There, 'not right' is written as `outline wrong`, and `run.md` says nothing mends it in this version: the whole floor is not measured. If one wall or room on the P-011 ground floor looks wrong and Florin follows this line, every quantity of that floor drops out of the draft, and nothing in the guide warns of it.",
+          "fix": "Limit the line to the stop 3 questions. For stop 2 write: 'Saying the outline is wrong leaves the whole floor out of the draft. Say what is wrong first. The session notes it, and Florin chooses whether to leave the floor out or say yes and check those lines in the draft.'"
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "lost data",
+          "problem": "The new line asks Florin to say what is wrong in their own words, but not where the session keeps those words. A stop 3 answer file takes only `choice` or `places`, plus the times, and refuses any other word (`bim/run/gates.py`, `doubt` and `_known`). So Florin answers 'not right: this wall ends at the door', the session writes `no`, and the description of the fault is recorded nowhere, although the trial is there to count caught faults.",
+          "fix": "Add to the line: 'The session writes those words down at once, with the stop and the question, in a trial notes file in private storage, never in the answer file, which refuses them.'"
+        },
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "Item 4 under 'Next' reads 'W1.474: a yes about a room's size settles only the room, not the walls beside it, and one question never joins two facts. Until then the helper says so.' A new manager could read this as how the run behaves today. The trial guide says the opposite: today a yes also settles the wall doubts, and one question may join two facts. 'The helper' is also not defined.",
+          "fix": "Write: 'First after it, W1.474: make a yes about a room's size settle only the room, and stop one question joining two facts. Today it does both, so the session sitting with Florin says so before the answer (trial guide).'"
+        }
+      ],
+      "seconds": 36.0,
+      "tokens": {
+        "input": 279200,
+        "output": 5341
+      },
+      "turns": 19
+    }
+  ],
+  "seconds": 36.0,
+  "tokens": {
+    "input": 279200,
+    "output": 5341
+  }
+}

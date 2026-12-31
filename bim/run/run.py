@@ -194,7 +194,7 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         known = got.scale is not None
         says = (gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)
         text = _right(got.seen.get("not_counted", ()), got.seen.get("spaces", ())) if known else f"What is the scale of this drawing? {got.how}"
-        gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says)}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
+        gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says), **({"how_to_answer": SPACES} if known and got.seen.get("spaces") else {})}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
             return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
         a = gates.look(said_, f.name, says, got.seen.get("spaces", ()))
@@ -215,16 +215,22 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
             raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
 
 
+# for the one who writes the answer file, never read out to a person
+SPACES = 'With "yes" the answer may hold "spaces": by the "space" of each, not its letter, "floor": "none", "all" or a number of m2, and "ceiling": true or false.'
+
+
 def _right(not_counted: Sequence[str], spaces: Sequence[Mapping]) -> str:
     """`spaces`: those of them that a person may say more of, each with its letter on the picture."""
     asked = "Is the scale right, and does the outline follow the walls?"
-    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {_say(spaces, len(not_counted) > len(spaces)) if spaces else ADD}' if not_counted else asked
+    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {" ".join(map(_ask, spaces))} And has that floor a ceiling? What you do not speak of stays out.{f" Of the others: {ADD[0].lower()}{ADD[1:]}" if len(not_counted) > len(spaces) else ""}' if spaces and not_counted else f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {ADD}' if not_counted else asked
 
 
-def _say(spaces: Sequence[Mapping], others: bool) -> str:
-    each = "; ".join(f"{x['letter']} is {x['called']}, at most {x['most_m2']:.2f} m2" + (f"; the stair drawn in it measures {x['stair_m2']:.2f} m2" if "stair_m2" in x else "") for x in spaces)
-    return (f'How much of each space with a letter is floor ({each})? With "yes" you may say, under "spaces", by its "space" in the question: "floor": "none", "all" or a number of m2; and "ceiling": true or false, whether that floor '
-            f"has a ceiling. Nothing said: it stays out.{f' Of the others: {ADD[0].lower()}{ADD[1:]}' if others else ''}")
+def _ask(x: Mapping) -> str:
+    """One grey space, as said to a person. How to write the answer down stands apart, for whoever shows the question (`SPACES`)."""
+    name, _, size = x["called"].rpartition(", ")
+    less = f" At most {x['most_m2']:.2f} m2: another room or hole covers the rest." if f"{x['most_m2']:.2f} m2" != size else ""
+    stair = f" The stair drawn in it is {x['stair_m2']:.2f} m2." if "stair_m2" in x else ""
+    return f"The grey space {x['letter']} ({name}) is {size}. How much of it is floor: none, all, or how many m2?{less}{stair}"
 
 
 def _how(f: Floor, got: Read) -> str:
@@ -253,9 +259,13 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
             continue
         for of, a in zip(answers, on, strict=True):
             of += [an.Answer(q["question"], a)] if a else []
+        for of, more in zip(answers, money.follow(works, choice | given), strict=True):          # the same fact in other words
+            of += [an.Answer("reader", more)] if more else []
+            choice = choice | more
         given |= choice
         works = listing.works(storeys, given)
     left = money.doubts(works, items)
+    notes += [*money.not_all_new(works, given), *money.to_confirm(works, items), *money.said_too(works, given)]
     if (x := money.to_ask(left, n)) and not no_answer:
         folder = next(p for p in (home / "gate3" / f"{k:02}" for k in range(1, money.MOST + 1)) if not (p / gates.ANSWER).exists())
         gates.ask(folder, {"gate": 3, "text": x.text, "says": list(x.says), "size": x.size, "number": f"{n + 1} of {money.MOST} at most", "question": x.question, "places": list(x.places),

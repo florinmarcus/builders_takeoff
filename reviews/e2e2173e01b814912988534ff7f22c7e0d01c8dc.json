@@ -1,0 +1,53 @@
+{
+  "tree": "e2e2173e01b814912988534ff7f22c7e0d01c8dc",
+  "head": "967b9850346d9f07483d821c7ec3dde95fd0ef52",
+  "base": "f8c07df14ef27ab9b248fb5d3e8f165239f735d9",
+  "branch": "claude/docs-handover-31-dec",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T06:59:02Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "Under 'Where things are', the first sentence says Florin's trial is saved only once it is done, so it is not yet in S3. The next sentence says 'All of these are there and were checked after the upload'. A new manager could take this to mean the trial is already saved.",
+      "fix": "Put 'All the rows above are in S3 and were checked after the upload' straight after the table. Then say separately: 'Florin's trial is not there yet; the trial session saves it once it is done.'"
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "Under 'Where things are', the first sentence says Florin's trial is saved only once it is done, so it is not yet in S3. The next sentence says 'All of these are there and were checked after the upload'. A new manager could take this to mean the trial is already saved.",
+          "fix": "Put 'All the rows above are in S3 and were checked after the upload' straight after the table. Then say separately: 'Florin's trial is not there yet; the trial session saves it once it is done.'"
+        }
+      ],
+      "seconds": 12.9,
+      "tokens": {
+        "input": 52598,
+        "output": 1771
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 12.9,
+  "tokens": {
+    "input": 52598,
+    "output": 1771
+  }
+}

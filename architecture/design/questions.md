@@ -60,6 +60,15 @@ flowchart LR
 - **An answer saved before** under `tag D9` fits the one door it stands at. Where it now fits two it is used for neither: the run goes on, "Your answers" says "not used", and both are asked (`answers.in_words`).
 - **The page's tick** "same answer here and in the next places" carries an answer that settles, never one that takes off or changes a thing. It says so.
 
+<a id="one-fact"></a>
+**One fact is one question** (W1.471, in [the single run](run.md#which-doubts) only; the page of questions still asks each).
+
+| Two questions | One, when | Never |
+|---|---|---|
+| "outline A, the sheet gives B" and "A between its walls and B printed" | same room, same two sizes (`doubts.sizes`). The one that names most is asked, the other takes its answer (`money.follow`) | two rooms, or other sizes |
+| "the sheet gives more area than the space has", over many rooms | each of its rooms is asked by a question of its own. It is "right" when all are, "wrong" when one is | one of its rooms is not asked elsewhere: then it is asked itself |
+| the same words on two floors | the table says that it is one fact of the job (`Kind.one_fact`): the flat ceiling | a stair, or any kind with an answer that takes something off |
+
 **Names that last.** The ids held in the BIM model are handed out in order: a door left out, or a space parted, moves them all. So no doubt and no answer
 goes by one. `answers.work` first holds the house with no answers, and names each element once: its storey and the first reading's own id; the second
 reading's rooms, doors and walls take the name of the first's in the same spot. Every later run looks an element up by that name (`Work.held`), and a doubt
@@ -113,7 +122,7 @@ Florin corrects it.
 
 | Money | A doubt about | What happens |
 |---|---|---|
-| big | the whole job: is it all new, which finishes, what each wall is made of; a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
+| big | the whole job: is it all new, which finishes, what each wall is made of (the single run always asks the first of these, first of all, and only tells the other two, "to confirm", as [no number moves](run.md#which-doubts)); a storey's height; an outside wall, a roof, a floor build-up, a window or an outside door, a kitchen or bathroom missing or counted twice | asked first |
 | medium | a whole room; an inside wall or door missing; a ceiling | asked next |
 | small | skirting; a cupboard; who owns a wall's corner; a boxing; a name; one line or two | a sensible default, not asked: a mark on its line |
 
