@@ -65,6 +65,7 @@ class Job:
     both: tuple[Page, ...] = ()           # those that show the new one too, by their titles; as above
     outline: tuple[Page, ...] = ()        # drawings of something else with the old house's outline on them, but for those the person named as old
     no_new_floor: tuple[Page, ...] = ()   # those of `both` with no title of a new floor plan, so the plan there is an old one; none once a person named the pages
+    is_old_said: bool = False             # a person named the pages of the old house; else their titles say so
 
     @property
     def is_all_new(self) -> bool:
@@ -181,7 +182,7 @@ def confirmed(x: Found, a: WhatJob) -> Job:
     """The job by a person's answer. A kind the papers did not say has no sentence of theirs to stand on."""
     kind, (old, maybe, both_, outline) = a.kind or x.kind, (x.old, x.maybe_old, x.both, x.outline) if a.old is None else (a.old, (), *(tuple(p for p in of if p not in a.old) for of in (x.both, x.outline)))
     is_theirs = kind == x.kind
-    return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe, both_, outline, x.no_new_floor if a.old is None else ())
+    return Job(kind, x.because if is_theirs else (), old, BY_PAPERS if is_theirs else BY_PERSON, a.when, maybe, both_, outline, x.no_new_floor if a.old is None else (), a.old is not None)
 
 
 def without_words(x: Found) -> Found:
@@ -286,7 +287,7 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page]) -> list[str]
         out = [f"The job: {KINDS[job.kind].words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {because}.' if because else ''}{'' if KINDS[job.kind].is_tried else ' This kind of job was tried on drawn papers only: please check.'}"]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
     out += [left_out(kind, found_.down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
-    by = "your answer" if job and old != found_.old else "their titles"
+    by = "your answer" if job and job.is_old_said else "their titles"
     for word, of in ((f"by {by} show", old), ("may show", maybe)):
         if of:
             out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(of)}.")
