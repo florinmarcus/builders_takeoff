@@ -301,6 +301,21 @@ def test_a_stand_in_that_would_not_be_run_stops_the_replay(tmp_path, name, ended
         rp._stand_in(tmp_path / "gone", {}, ROOT)
 
 
+@replays
+def test_the_stand_in_stands_on_its_own_code_whatever_tree_a_step_puts_first(tmp_path, monkeypatch):
+    """A step starts `claude` with the tree under test on its path. Its geometry may be the very thing that is changed there."""
+    (tmp_path / "tree" / "bim" / "bimmodel").mkdir(parents=True)
+    for f in ("bim/__init__.py", "bim/bimmodel/__init__.py", "bim/bimmodel/geometry.py"):
+        (tmp_path / "tree" / f).write_text("")
+    (tmp_path / "work").mkdir()
+    env = rp._stand_in(tmp_path / "work", {}, tmp_path / "tree")
+    assert env["PYTHONPATH"] == str(tmp_path / "tree")
+    at = tmp_path / "work" / "bin" / "claude"
+    at.write_text(at.read_text().replace("sys.path.insert(0, ", "sys.path.append("))           # and were it not first, it says so
+    said = subprocess.run([str(at), "--who"], env=env, capture_output=True, text=True, check=False).stdout.strip()
+    assert said != ai.WHO, said
+
+
 @pytest.mark.parametrize("git", ["file", "folder"])
 def test_rows_in_any_checkout_are_refused(tmp_path, monkeypatch, git):
     """Also in another one than the tool runs from: a worktree has a file .git, a clone a folder."""
@@ -373,11 +388,13 @@ def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_pa
     found = json.loads(next(job.run.glob("floors/*/*/run/found.json")).read_text())
     walls = [{"points": [[x / 20, -y / 20] for f in ("face_a", "face_b") for x, y in s[f]]} for s in found["strips"]]
     assert len(walls) == 10 and [i for i, x in enumerate(walls) if ai.alike(x, walls[8])] == [0, 1, 8]          # the case is there: H9 has two twins
-    after = "    new = json.loads(Path(cfg["
-    turned = "    strips = [{**s, 'id': f'H{n}'} for n, s in enumerate(strips[::-1], 1)]\n"
-    new = code(tmp_path / "planted", ("proto/w1232/find.py", after, turned + after)) if other_numbers else ROOT
+    turned = "    return [{**s, 'id': f'H{n}'} for n, s in enumerate(strips[::-1], 1)]\n"
+    new = code(tmp_path / "planted", (FIND, "    return strips\n", turned)) if other_numbers else ROOT
     ended = rp.main([f"P-901={job.run}", "--out", str(tmp_path / "out"), "--new", str(new), "--against", str(ROOT), "--baseline", str(ROOT)])
     said = capsys.readouterr().out
+    ids = [[s["finder_id"] for s in json.loads(next((tmp_path / "out" / "P-901").glob(f"{who} */run/floors/*/*/run/found.json")).read_text())["strips"]]
+           for who in ("was", "new")]
+    assert ids[1] == (ids[0][::-1] if other_numbers else ids[0]) != []                         # each version read the sheet by its own code
     assert ended == 0 and "not comparable:" not in said and "Nothing moved." in said, said
 
 
@@ -428,12 +445,15 @@ def test_the_same_code_twice_moves_nothing(saved, out, tmp_path, capsys):
     assert {p: p.read_bytes() for p in saved.rglob("*") if p.is_file()} == before              # the saved run is only read
 
 
+FIND = "bim/reader/floor/find.py"
 READS = '    cfg = json.loads(config.read_text(encoding="utf-8"))\n    found, trace'
 LARGER = BUILD, "        return (p[0] * k, -p[1] * k)", "        return (p[0] * k * 1.01, -p[1] * k)"          # 1% wider: its door no longer stands in the wall, and is looked at alone
 
 
 @pytest.mark.parametrize("edit, says", [
     (LARGER, r"the AI was called there \(near\)"),
+    # a step that runs out of bim/: each version by its own
+    ((FIND, "    return strips\n", '    raise ValueError("broken on purpose")\n'), "stops at 01 find after"),
     ((BUILD, READS, '    raise ValueError("broken on purpose")\n    found, trace'), "stops at 04 build after")])
 def test_a_fault_in_the_steps_is_caught(saved, out, tmp_path, capsys, edit, says):
     ended, said = run(saved, out, tmp_path, capsys, edit)

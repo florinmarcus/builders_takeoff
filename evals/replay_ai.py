@@ -261,7 +261,9 @@ def pictures(at: Path) -> str:
 
 def main() -> None:
     if sys.argv[1:] == ["--who"]:
-        print(WHO)
+        # what `overlap` stands on: a step puts the tree under test on the path
+        from bim.bimmodel import geometry
+        print(WHO if Path(geometry.__file__).resolve().is_relative_to(Path(__file__).resolve().parents[1]) else "on another tree's code")
         return
     settings, at, log = _read(Path(os.environ["BT_REPLAY"])), Path.cwd(), {}
     try:
