@@ -110,7 +110,7 @@ def asked_as(d: Doubt) -> str:
 def short(d: Doubt) -> str:
     """The doubt as its line says it, beside the question's number."""
     case, (_, second, n) = _case(d), parts(d)
-    words = SHORT[d.asks].format(*case) if case is not None else "see the question" if d.asks in EACH else SHORT.get(d.asks, "see the question")
+    words = SHORT[d.asks].format(*case) if case is not None else "see the question" if d.asks in EACH else SHORT.get(d.kind if d.kind == "some_there" else d.asks, "see the question")            # what an answer made says itself, and not the question
     return ("our second reading only: " if second and d.asks not in LISTED else "") + words.rstrip(".") + (f" (number {n} like this)" if n > 1 and d.asks not in LISTED else "")
 
 
