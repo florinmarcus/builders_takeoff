@@ -202,7 +202,7 @@ The questions this was built on. A test gives each of their choices once, on a d
 | `reader` | "yes": [the room, not its walls](#a-room-not-its-walls) | | "something is wrong" |
 
 **What was answered of the parts holds for the whole** (`questions.asked_before`, `answers._carried`). Two rooms that became one, by `one space` or `no wall`, have new names, and so every question on them would be new. An earlier answer stands for it only where it names a part of each thing the new question names, and nothing else.
-It holds where every part that was asked has an answer: a line of ours on the side of one part was asked of that part alone, and that is enough. **Of a ceiling, or the names in a space, every part must have one**, else the whole is asked. If the answers differ, the one that settles least goes first. **A slope said of any part makes the whole slope**, also where nobody spoke of the other. A wall that starts to wait for a height asks whether walls stop at the ceiling in other words (`wall_wait` for `wall_head`): it takes the answer given.
+It holds where every part that was asked has an answer: a line of ours on the side of one part was asked of that part alone, and that is enough. **Of "is the ceiling flat?" and of the names in a space (`ceiling`, `open_plan`) every part must have one**, else the whole is asked; a drop seen in one part alone (`drop`) is of that part, and its answer holds. If the answers differ, the one that settles least goes first. **A slope said of any part makes the whole slope**, also where nobody spoke of the other. A wall that starts to wait for a height asks whether walls stop at the ceiling in other words (`wall_wait` for `wall_head`): it takes the answer given.
 
 <a id="one-space"></a>
 
@@ -212,7 +212,7 @@ It holds where every part that was asked has an answer: a line of ours on the si
 - A question of the reading that asks if the two are one is gone. One about something in a part stays, with its answer.
 - An answer about something that is gone now, as the name of a part, or about one part where the whole is now asked, is on the sheet "Your answers" as "not used any more" (`answers._needless`).
 - An area printed for one part, which that part has, says nothing of the whole. One that fits neither is still asked about.
-- **All that the question names are joined, or none.**
+- **All that the question names are joined, or none.** Of two readings the first decides, as the list shows its numbers: where it cannot join them, the answer is only written down.
 - **No line of ours between them** (each stands in walls of its own): nothing is joined, both lines say so, and it is written down.
 
 <a id="it-slopes"></a>

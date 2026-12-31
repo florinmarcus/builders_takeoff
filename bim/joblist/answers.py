@@ -43,6 +43,7 @@ SAME = 0.005
 OUTLINED = dict.fromkeys(("stair_in", "lift_in", "void_in"), qty.holes_in_floor) | {"open_above": qty.holes_in_ceiling}      # what a hole with a known outline settles
 BANDS = (10, 25, 50)                      # percent
 NEEDLESS = "Not used any more: another answer of yours changed what it was about. What is still open there is asked by itself."
+NO_SLOPE = "We write it down. We could not take that ceiling out of the numbers, so it stays in doubt."
 NO_LINE = "We write it down. We found no line of ours between them that could go, so they stay lines of their own."
 
 
@@ -458,10 +459,14 @@ def work(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask] = (), seen: S
         chosen = _chosen(both, said) | chosen
     for n, (h, of) in enumerate(zip(both, gone, strict=True)):
         h.doubts += dict.fromkeys(x.said(h, names[n]) for x in of)
-        h.doubts += [d for place, (c, asks_, _, x) in of_rooms.items() if (d := _room_told(h, names[n], place, c, asks_, x[n]))]
-    for place, (c, *_) in of_rooms.items():                   # one that changed nothing: it is written down
-        if not any(d.place == place and d.answer for h in both for d in h.doubts):
-            chosen[place] = replace(c, does=qs.KEPT, did=NO_LINE, settles=())
+        for place, (c, asks_, _, x) in of_rooms.items():
+            if d := _room_told(h, names[n], place, c, asks_, x[n]):          # a line says it once, though each reading may call the rooms otherwise
+                h.doubts.append(replace(d, found="") if any((y.kind, y.about) == (d.kind, d.about) for y in h.doubts) else d)
+    for place, (c, *_) in of_rooms.items():                   # one that changed nothing in the first reading, whose numbers the list shows, though that asks it: it is written down
+        first, second = ([d for d in h.doubts if d.place == place] for h in both)
+        if not any(d.answer for d in first or second):
+            both[1].doubts = [d for d in both[1].doubts if not (d.place == place and d.answer)]
+            chosen[place] = replace(c, does=qs.KEPT, did=NO_LINE if c.does == qs.ONE_SPACE else NO_SLOPE, settles=())
     if gone[0] or gone[1] or of_rooms:
         both[0].doubts += _needless(both, said, asked)
     _settle(both, names, chosen, said)

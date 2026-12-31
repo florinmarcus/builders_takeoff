@@ -266,6 +266,25 @@ def test_where_no_line_of_ours_parts_them_nothing_is_joined_and_the_line_says_so
     assert "(written down" in get(now.lines, G, li.FLOOR, "Utility").how and [x.did for x in draft_of(now).replies] == [an.NO_LINE]
 
 
+@pytest.mark.parametrize("first_can", [True, False])
+def test_the_first_reading_says_whether_an_answer_was_worked_in(first_can):
+    """Both ask if the two are one. In one of them a wall stands there, and only our line can go: 12.00 + 18.00 m2, or 11.70 + 18.00 beside a wall 50 mm thick on each side of x = 2.0."""
+    walled = parted()
+    walled["walls"]["Q"] = {**d.wall(((1.95, 0), (1.95, 6.0)), ((2.0, 0), (2.0, 6.0))), "id": "Q"}
+    west, east_ = walled["rooms"]["R1"], walled["rooms"]["R4"]
+    west["loops"], west["outline_m2"] = [d.loop(((0, 0), "wall", "S", "b"), ((1.95, 0), "wall", "Q", "a"), ((1.95, 6), "wall", "N", "b"), ((0, 6), "wall", "W", "b"))], 11.7
+    east_["loops"][0][3].update(kind="wall", id="Q", face="b")
+    pair = (read(parted()), read(walled))[::1 if first_can else -1]
+    now = an.work(pair, said={JOINED: "one"})
+    whole = "Bedroom + Study (one open space)"
+    if first_can:
+        assert floors(now)[whole] == 30.0 and get(now.lines, G, li.FLOOR, whole).how.count("they are one space") == 1
+        return
+    assert {k: floors(now)[k] for k in ("Bedroom", "Study")} == {"Bedroom": 11.7, "Study": 18.0} and whole not in floors(now)
+    assert all(get(now.lines, G, li.FLOOR, x).basis is Basis.ASSUMED for x in ("Bedroom", "Study")) and an.NO_LINE in {x.did for x in draft_of(now).replies}
+    assert not {qs.THEN[qs.ONE_SPACE]} & {x.did for x in draft_of(now).replies}
+
+
 def test_an_answer_that_joined_nothing_closes_no_other_question_of_these_rooms():
     a = d.ground()
     a["rooms"]["R2"]["names"], a["names_read"] = [], [x for x in a["names_read"] if x["name"] != "Utility"]
