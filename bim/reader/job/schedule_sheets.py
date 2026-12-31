@@ -102,7 +102,7 @@ class Found:
     left_out: tuple[Out, ...] = ()                               # they print a price, or lie in a quotation
     something_else: tuple[tuple[str, tuple[str, ...]], ...] = ()  # a page, and tags of ours that a table of rooms, finishes and such prints a size for there: not taken
     doubted: tuple[Sheet, ...] = ()                              # no schedule sheet: a page that prints a doubt or a word of status for a tag of ours, and no size; its rows for our tags
-    headless: tuple[str, ...] = ()                               # pages with rows for tags of ours under no headings we can read: not read, and nothing but the page is told
+    headless: tuple[str, ...] = ()                               # pages with rows for tags of ours under no headings we can read, or a table that may go on from the page before: not read, and nothing but the page is told
     numbered: tuple[tuple[str, int, tuple[str, ...]], ...] = ()   # a file and page of a door schedule whose doors' numbers have no letter, and those on a plan: its file is among `doors`
     bare_no: tuple[tuple[str, tuple[str, ...]], ...] = ()         # a page, and numbers on a plan that stand there under a heading that does not say whose they are: not taken
     looked: int = 0
@@ -313,12 +313,18 @@ def _of_money(c: ds._Column) -> bool:
 
 def _half_headed(page: Page, before: Page) -> bool:
     """A table on the same uprights as one of the page before, whose headings name a size and no column of tags: "", "Width", "Height" may stand over what the page before calls a price."""
-    theirs = [xs for xs, _ in _grids(before)]
-    for xs, rows in _grids(page):
-        if any(len(xs) == len(o) and all(abs(a - b) <= 2 * ds.NEAR_MM for a, b in zip(xs, o, strict=True)) for o in theirs) and any(
-                not any(c.kind == "mark" and c.sure for c in columns) for _, _, _, columns in _under_heads(rows)):
-            return True
-    return False
+    return any(_same(xs, o) and any(not any(c.kind == "mark" and c.sure for c in columns) for _, _, _, columns in _under_heads(rows)) for xs, rows in _grids(page) for o, _ in _grids(before))
+
+
+def _carried_on(page: Page, before: Page) -> bool:
+    """Its first table has words and no heading of a size, and stands on the same uprights as a table of the page before that has one: it may go on from that, and is not read."""
+    first = next(iter(_grids(page)), None)
+    return first is not None and any(c for _, _, cells in first[1] for c in cells) and not any(True for _ in _under_heads(first[1])) and any(
+        _same(first[0], xs) and any(True for _ in _under_heads(rows)) for xs, rows in _grids(_words_in(before, _something_else(before), False)))
+
+
+def _same(xs: Sequence[float], others: Sequence[float]) -> bool:
+    return len(xs) == len(others) and all(abs(a - b) <= 2 * ds.NEAR_MM for a, b in zip(xs, others, strict=True))
 
 
 def _doors_on(pages: Sequence[Page]) -> list[ds.OnPage]:
@@ -348,6 +354,7 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
         looked += len(here)
         blind += [(file, p.number) for p in here if not p.words]
         out, read = left_out(here), _doors_on(here)
+        by = {(file, p.number): p for p in here}
         good = [empty(p) if (file, p.number) in out else p for p in here]          # one left out between two others ends a table
         plain = False                                                          # a door schedule with numbers that have no letter stands on a page before
         for p, d, whole_p, every in zip(good, _doors_on(good) if out else read, here, read, strict=True):
@@ -363,7 +370,7 @@ def find(pages: Iterable[Page], tags: Collection[str], numbers: Collection[str] 
             nos = [r for r in d.rows if _plain_no(r.mark)]                      # its size read or not: the AI may still say what a heading means
             sure = [r for r in nos if ds.NOT_SAID not in r.unread]
             mine, unsaid = (tuple(dict.fromkeys(r.mark for r in of if key(r.mark) in numbers)) for of in (sure, [r for r in nos if r not in sure]))
-            if _headless(p, {k for k in tags if k not in s.rows}, d.boxes, near):
+            if not d.boxes and (file, p.number - 1) in by and _carried_on(p, by[file, p.number - 1]) or _headless(p, {k for k in tags if k not in s.rows}, d.boxes, near):
                 headless.append(s.name)
             if unsaid:
                 bare_no.append((s.name, unsaid))
@@ -410,7 +417,7 @@ def _pages(of: Iterable[tuple[str, int]]) -> str:
 
 
 def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers: Collection[str] = ()) -> tuple[str, ...]:
-    """The tags among these that a table row prints beside a size, where neither reader took the row: nothing says what its columns are. One of the plain `numbers` too,
+    """The tags among these that a table row prints beside a size or a word of doubt, where neither reader took the row: nothing says what its columns are. One of the plain `numbers` too,
     beside a size, one side of it or a word of doubt; not in a column of rooms or of money."""
     out: dict[str, str] = {}
     aside = _something_else(page)
@@ -422,7 +429,7 @@ def _headless(page: Page, tags: Collection[str], read: Sequence[ds.Box], numbers
         for ya, yb in pairwise(t.ys):
             if not any(b[1] <= (ya + yb) / 2 <= b[3] and b[0] <= (xs[0] + xs[-1]) / 2 <= b[2] for b in read):
                 cells = [" ".join(ds._cell(page.words, xa, ya, xb, yb).split()) for xa, xb in pairwise(xs)]
-                if any(ds.SIZE.search(c) or ds._number(c) for c in cells):
+                if any(ds.SIZE.search(c) or ds._number(c) or _doubtful(c) for c in cells):
                     out |= {key(c): c for c in cells if MARK.fullmatch(key(c)) and key(c) in tags}
                 n = next((i for i, c in enumerate(cells) if _plain_no(c) and key(c) in numbers and i not in no_door), None)
                 if n is not None and any(ds.SIZE.search(c) or ds._number(c) is not None or _doubtful(c) for i, c in enumerate(cells) if i != n):

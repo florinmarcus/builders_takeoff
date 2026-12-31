@@ -434,6 +434,20 @@ def test_a_page_whose_rows_nothing_names_is_said_by_its_page_alone_and_not_read(
     assert any("a.pdf, page 2" in x and "not read" in x for x in got.said()) and not any("Q-05" in x or "1210" in x for x in got.said())
 
 
+@pytest.mark.parametrize("rows", [[["", "TBC"]], [["by site", "to be confirmed"]], [["Q-01", "to be confirmed"]], [["", "Oak"]]])
+def test_a_page_that_may_go_on_from_a_schedule_is_named_whatever_it_prints(rows):
+    """A doubt of the last row may wrap over the page: it is not read, and never passed over in silence."""
+    got = find([page(ONE), page(rows, number=2)], {"Q01", "Q02"})
+    assert [s.page for s in got.sheets] == [1] and got.headless == ("a.pdf, page 2",)
+    other = Page("a.pdf", 2, *map(tuple, table([["", "Oak"]], wide=41.0)))
+    assert not find([page(ONE), other], {"Q01"}).headless and not find([page(says="Elevations"), page([["", "Oak"]], number=2)], {"Q01"}).headless
+
+
+def test_a_doubt_beside_a_tag_in_other_columns_names_the_page_too():
+    p = Page("a.pdf", 2, *map(tuple, table([["Q-01", "TBC"]], wide=41.0)))
+    assert find([page(ONE), p], {"Q01"}).headless == ("a.pdf, page 2",)
+
+
 @pytest.mark.parametrize("head", [["Nr of it", "Structural opening"], ["", "Structural opening"], HEAD])
 def test_a_page_with_headings_of_its_own_reads_as_it_does_alone(head):
     p = page([head, ["Q-05", "1210 x 2130"]], number=2)
