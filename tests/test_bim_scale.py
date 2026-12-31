@@ -1053,8 +1053,8 @@ def test_dimensions_a_little_off_the_printed_scale_stop_and_ask(tmp_path):
     assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how and got.how.count("?") == 1, got.how
 
 
-def many(true, misread=0, said=("1:100 @ A3",), count=19, up=True, tall=None, x=60):
-    """A plan with `count` lengths at its true scale, some of them up it, and some that read 2% shorter than they are drawn. `tall`: the scale up the page."""
+def many(true, misread=0, said=("1:100 @ A3",), count=19, up=True, tall=None, x=60, bar=True):
+    """A plan with a bar and `count` lengths at its true scale, some of them up it, and some that read 2% shorter than they are drawn. `tall`: the scale up the page."""
     sheet = Sheet().house(x, 90, true)
     for i, w in enumerate(said):
         sheet.words(360, 262 + 9 * i, w)
@@ -1068,7 +1068,7 @@ def many(true, misread=0, said=("1:100 @ A3",), count=19, up=True, tall=None, x=
         y += n / (tall or true) + 4
     if misread:
         sheet.chain(x, 205, [(n / 96.7, n) for n in (3100, 2450, 3700)[:misread]])
-    return sheet
+    return sheet.bar(x, 222, true) if bar else sheet
 
 
 def as_measured(got, count, scale=98.7):
@@ -1089,7 +1089,10 @@ def test_many_lengths_that_agree_are_measured_at_the_scale_they_say_and_it_is_sa
     lambda: many(OFF, up=False),                                                               # all one way
     lambda: many(OFF, tall=100.2),                                                             # the page is pulled one way
     lambda: many(OFF, count=10, misread=3),                                                    # 10 of 13
-    lambda: many(OFF).bar(60, 225, 100)])                                                      # a bar on its marks says 1:100
+    lambda: many(OFF, bar=False),                                                              # no bar says the same
+    lambda: many(OFF, bar=False).bar(60, 222, OFF, marks=False),                               # only the numbers of one
+    lambda: many(OFF, bar=False).bar(60, 225, 100),                                            # a bar on its marks says 1:100
+    lambda: many(OFF).bar(200, 225, 100)])                                                     # one says the same, and another does not
 def test_anything_less_asks_and_names_both(tmp_path, sheet):
     got = scale_on(sheet(), tmp_path)
     assert got.scale is None and "1:100" in got.how and got.how.count("?") == 1, got.how
@@ -1114,9 +1117,9 @@ def test_many_lengths_short_by_their_arrow_heads_never_give_a_wrong_scale(tmp_pa
 
 
 def test_many_lengths_and_a_bar_with_no_scale_printed(tmp_path):
-    got = scale_on(many(100, said=()).bar(60, 225, 100), tmp_path)
+    got = scale_on(many(100, said=()), tmp_path)
     assert (got.scale, got.known) == (100, "checked") and "no scale printed" in got.how, got.how
-    got = scale_on(many(OFF, said=()).bar(60, 225, OFF), tmp_path)                              # nothing printed that it could be a little off
+    got = scale_on(many(OFF, said=()), tmp_path)                              # nothing printed that it could be a little off
     assert got.scale is None and "1:98.7, which is no usual scale" in got.how, got.how
     assert scale_on(many(OFF, said=()), tmp_path, PLAIN).scale is None
 
@@ -1141,10 +1144,10 @@ def test_a_floor_with_many_lengths_is_measured_at_them_and_the_bare_one_beside_i
     def sheet(**more):
         return many(OFF, x=50, **more).house(210, 90, OFF)
     as_measured(scale_on(sheet(), tmp_path, (35, 45, 195, 252)), 19)
-    got = scale_on(sheet(), tmp_path, PLAIN)
+    got = scale_on(sheet(bar=False), tmp_path, PLAIN)
     assert got.scale is None and "say it is 1:98.7, not 1:100" in got.how and got.how.count("?") == 1, got.how
     for box in ((35, 50, 190, 185), PLAIN):                                                    # too few to go by: both ask
-        got = scale_on(sheet(count=5), tmp_path, box)
+        got = scale_on(sheet(count=5, bar=False), tmp_path, box)
         assert got.scale is None and "1:98.7" in got.how and "1:100" in got.how, got.how
 
 
@@ -1217,7 +1220,26 @@ def test_the_drawings_own_lengths_just_outside_its_box_are_still_its_own(tmp_pat
     sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, OFF), 200, 184, OFF, *TWELVE)
     for x in (200, 300):
         sheet.line((x, 183), (x, 199))                                                         # the thin lines from the walls out to them
-    as_measured(scale_on(sheet, tmp_path, (202, 203, 324, 285)), 12)
+    assert scale_on(sheet, tmp_path, (202, 203, 324, 285)).scale is None
+    as_measured(scale_on(sheet.bar(700, 500, OFF), tmp_path, (202, 203, 324, 285)), 12)        # a bar elsewhere on the sheet will do
+
+
+@pytest.mark.parametrize("floor", [50, 98.7, 100, 200])
+@pytest.mark.parametrize("scale", [96, 97, 103])
+def test_a_detail_with_many_lengths_in_the_box_never_gives_the_floor_its_scale(tmp_path, floor, scale):
+    """No door, no bar: nothing but the detail's ten lengths speaks."""
+    sheet = Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, floor)
+    dims(sheet, 215, 300, scale, TWELVE[0], TWELVE[1][:2])
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 390))
+    assert got.scale is None and f"({scale}, or 100)" in got.how and got.how.count("?") == 1, got.how
+    assert scale_on(sheet, tmp_path, (190, 190, 460, 390), told=scale).scale == scale          # one word ends it
+
+
+def test_own_lengths_that_fit_the_printed_scale_stop_a_detail_in_the_same_box(tmp_path):
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 100), 205, 206, 100, (3500, 4100))
+    dims(sheet, 215, 300, 97, TWELVE[0], TWELVE[1][:2]).bar(700, 500, 97)
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 390))
+    assert got.scale is None and "though 2 of this drawing's own fit 1:100 (3500, 4100)" in got.how and "(97, or 100)" in got.how, got.how
 
 
 @pytest.mark.parametrize("beside", [
@@ -1230,12 +1252,12 @@ def test_checked_is_said_only_where_the_floors_own_lengths_or_bar_prove_it(tmp_p
 
 def test_the_pages_lengths_do_not_hide_what_the_drawing_says_against_them(tmp_path):
     for plain in (lambda s: s.house(210, 90, OFF / 2, doors=4), lambda s: sofa(sofa(s.house(210, 90, OFF), 215, 100, OFF), 215, 130, OFF)):
-        got = scale_on(plain(many(OFF, x=50)), tmp_path, (200, 75, 470, 275))                  # doors of another scale; and furniture, by which nothing is known
+        got = scale_on(plain(many(OFF, x=50, bar=False)), tmp_path, (200, 75, 470, 275))                  # doors of another scale; and furniture, by which nothing is known
         assert got.scale is None and "1:98.7, not 1:100" in got.how and got.how.count("?") == 1, got.how
 
 
 def test_the_pages_lengths_at_quite_another_scale_stop_a_drawing_that_proves_nothing(tmp_path):
-    got = scale_on(many(75, x=50).house(230, 90, 100), tmp_path, (220, 80, 360, 185))
+    got = scale_on(many(75, x=50, bar=False).house(230, 90, 100), tmp_path, (220, 80, 360, 185))
     assert got.scale is None and "1:75, not 1:100" in got.how, got.how
 
 

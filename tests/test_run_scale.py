@@ -53,6 +53,11 @@ def test_many_sizes_that_agree_are_measured_at_and_the_draft_and_the_question_sa
             pdf[0].draw_line([v * PT for v in p], [v * PT for v in q], width=0.3)
         at = (x + long / 2 - 3, y - 1) if i < 6 else (x + 1, y + long / 2)
         pdf[0].insert_text([v * PT for v in at], str(n), fontsize=6)
+    for m in range(6):                                                                          # and a scale bar, its marks and numbers
+        x = 185 + m * 1000 / 98.69
+        pdf[0].draw_line((x * PT, 170 * PT), (x * PT, 172 * PT), width=0.3)
+        pdf[0].insert_text(((x - 0.6) * PT, 168 * PT), str(m), fontsize=5)
+    pdf[0].draw_line((185 * PT, 172 * PT), (x * PT, 172 * PT), width=0.3)
     pdf.saveIncr()
     job.sheets()
     job.go()

@@ -105,11 +105,17 @@ class Proof:
         """What a scale the sheet prints is on it, by its dimensions."""
         return round(scale * self.off[0], 1) if self.off else scale
 
+    def fit_only(self, scale: float, other: float) -> str:
+        """Which of the drawing's own lengths fit this scale and not the other one."""
+        fit = [m.text.text for m in self.lengths if _fits(m, [scale]) and not _fits(m, [other])]
+        return f"{len(fit)} of this drawing's own {'fits' if len(fit) == 1 else 'fit'} 1:{scale:g} ({', '.join(fit[:3])})" if fit else ""
+
     def off_says(self, scale: float) -> str:
         """What the rest of the sheet says against a scale it prints, and which of the drawing's own lengths speak for that scale: too few to prove it."""
-        fit = [m.text.text for m in self.lengths if _fits(m, [scale])] if self.off else []
-        mine = f", though {len(fit)} of this drawing's own {'fits' if len(fit) == 1 else 'fit'} 1:{scale:g} ({', '.join(fit[:3])})" if fit else ""
-        return f"{self.off[1]} 1:{self.true(scale):g}, not 1:{scale:g}{mine}" if self.off else ""
+        if not self.off:
+            return ""
+        mine = self.fit_only(scale, self.true(scale))
+        return f"{self.off[1]} 1:{self.true(scale):g}, not 1:{scale:g}{', though ' * bool(mine)}{mine}"
 
     def _size(self, scale: float) -> str:
         if self.long is not None and not HOUSE_M[0] <= self.long * scale / 1000 <= HOUSE_M[1]:
@@ -175,8 +181,9 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
             wide = prove(whole, box)
             if wide.many and _same(wide.scale, proof.scale):
                 proof, looked = replace(proof, many=wide.many), whole
-        if proof.many and not all(_bar_allows(bar, proof.scale, may_be) for bar, marked in _bars(sheet) if marked):
-            proof = replace(proof, many=0)
+        on_marks = [bar for bar, marked in _bars(sheet) if marked] if proof.many else []
+        if not any(_same(bar, proof.scale) for bar in on_marks) or not all(_bar_allows(bar, proof.scale, may_be) for bar in on_marks):
+            proof = replace(proof, many=0)                    # lengths alone may be those of a detail in the box: a bar measured on its marks has to say the same
     return replace(decide(printed, papers, sheet.box[2:], proof, looked, told, pick, sure), looked=looked)
 
 
@@ -256,7 +263,7 @@ def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
     at = got.scale or (next(iter(only)) if len(only) == 1 and not proof.scale else None)              # used, or the one printed scale and something speaks against it too
     if proof.off and at and not said:
         has, also = f"The sheet has {_said(voices)}" if voices else f"{proof.by} says 1:{at:g}", proof.denies(at)
-        return answer(None, f"{has}, but {proof.off_says(at)}{', and ' * bool(also)}{also}. Which one is it? Give it as \"scale\" in the settings", "none")
+        return answer(None, f"{has}, but {proof.off_says(at)}{', and ' * bool(also)}{also}. Which one is it? Give it as \"scale\" in the settings ({proof.true(at):g}, or {at:g})", "none")
     return got
 
 
@@ -302,23 +309,25 @@ def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     if told:
         return told, f"given by the settings, {checked}" + (f"; the sheet has {said}" if voices else "") + lone, known
     if voices:
-        also = proof.doubts(s) if proof.sure else ""
+        mine = next((x for v in voices for at in sorted(v.may_be()) if (x := proof.fit_only(at, s))), "") if proof.sure else ""
+        also = "; ".join(x for x in (f"though {mine}" if mine else "", proof.doubts(s) if proof.sure else "") if x)
+        one_word = f" ({s:g}, or {next((v.here for v in voices if v.here), voices[0].raw):g})"
         stay = ", and to stay with the printed one against them, add \"scale_sure\": true to the settings" if proof.sure else ""
-        return None, f"{'The drawing' if own else 'The sheet'} has {said}, but {proof.by} {say} 1:{s:g}{', and ' * bool(also)}{also}. Which one is it? Give it as \"scale\" in the settings{stay}", "none"
+        return None, f"{'The drawing' if own else 'The sheet'} has {said}, but {proof.by} {say} 1:{s:g}{', ' * bool(also)}{also}. Which one is it? Give it as \"scale\" in the settings{one_word}{stay}", "none"
     if standard(s, SAME):
         return s, f"no scale printed, 1:{s:g} by {proof.by}{lone}", known
     return None, f"No scale is printed, and {proof.by} {say} 1:{s:g}, which is no usual scale. Is it? Then give \"scale\": {s:g} in the settings", "none"
 
 
 def _as_measured(voices, proof) -> tuple[float, str, str] | None:
-    """The scale that many of the drawing's own printed lengths agree on, where the sheet prints one that is a little off it: used, and said. Not where
-    its doors, its size or a bar speak against it. Another drawing's lengths never give a scale: they may only stop."""
+    """The scale that many of the drawing's own printed lengths and a scale bar on its marks agree on, where the sheet prints one that is a little off
+    it: used, and said. Not where its doors, its size, a bar or one of its own lengths speak against it. Another drawing's lengths never give a scale."""
     s = proof.scale
     if not proof.many or proof.doubts(s) or len({v.here for v in voices}) > 1:              # of several printed scales nobody knows which one the drawing is a little off
         return None
     for v in voices:
         for at in sorted(v.may_be()):
-            if not _same(s, at) and abs(s / at - 1) <= CLOSE:
+            if not _same(s, at) and abs(s / at - 1) <= CLOSE and not proof.fit_only(at, s):
                 here = f", which is 1:{at:g} on this page" if at != v.raw else ""
                 return s, (f"1:{s:g} by {proof.many} printed dimensions; the sheet prints 1:{v.raw}{here}. {proof.many} printed sizes say 1:{s:g}, so we measure at 1:{s:g}"
                            "; if another drawing stands in the box, they may be that one's"), "checked"
