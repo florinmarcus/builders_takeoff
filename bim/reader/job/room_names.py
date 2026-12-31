@@ -17,9 +17,7 @@ from bim.bimmodel.room_rules import AREA_PCT, PRINT_MOST
 
 WORDS = json.loads((Path(__file__).parent / "room_words.json").read_text())
 PARTS = re.compile(r"\s*(?:[/&+,\n]|\band\b|\bwith\b)\s*", re.IGNORECASE)          # two names of one space: "Landing / void"
-ASIDE = re.compile(r"\b(?:under|over|above|below|beside|to)\b", re.IGNORECASE)              # what stands after it is another space: "Void over kitchen" is a void, "Store under stairs" a store
-ELSEWHERE = re.compile(r"\b(?:above|below|beneath|over)\W*$", re.IGNORECASE)              # a name that ends so is of a room on another floor: "Dining below"
-UPPER = re.compile(r"\b(?:double|triple)[- ]height\b|\bupper part of\b", re.IGNORECASE)              # the room of the floor below, seen from this one
+ELSEWHERE = re.compile(r"\b(?:under|over|above|below|beneath|beside|to|(?:double|triple)[- ]height|upper part)\b", re.IGNORECASE)          # speaks of another space: "Void over kitchen"
 LEADING = 0.7                 # lines of one label: the white between them is at most this part of the taller line
 ALIGN = 0.9                   # and they share their middle or their left edge within this part of it
 ROW = 0.5                     # texts of one row of a list overlap by this part of the lower one
@@ -384,21 +382,20 @@ def _is_room(name: str) -> bool:
 
 
 def names_a_room(name: str) -> bool:
-    """Whether a printed text says what a space with a floor here is used for, by the words we know: "Landing", "Lift lobby", "Landing / void". An opening's, a shaft's or
-    a stair's own name does not ("Light well", "Void over hall", "Plant riser"), nor does a word we do not know."""
-    whole = re.sub(r"\bw/c\b", "wc", name, flags=re.IGNORECASE)
-    return any(map(_has_floor, PARTS.split(whole)))
-
-
-def _has_floor(part: str) -> bool:
-    """Of one name. The last word known decides, as in "Lift lobby", but for "area", which says nothing: "Void area". A room below or above is another space: "Dining below"
-    is written on the void over it."""
-    if ELSEWHERE.search(part) or UPPER.search(part):
+    """Whether a printed text says what a space with a floor here is used for, by the words we know: "Landing", "Lift lobby", "Stairs and landing". One that speaks of
+    another space ("Void over hall", "Kitchen / dining below"), or of a hole ("Light well", "Landing / void"), does not, nor does a word we do not know."""
+    if ELSEWHERE.search(name):
         return False
-    part = ASIDE.split(part)[0].strip() or part
+    said = [_last(p) for p in PARTS.split(re.sub(r"\bw/c\b", "wc", name, flags=re.IGNORECASE))]
+    hole = [w in WORDS["no_floor"] for w in said]
+    return not any(h and not w.startswith("stair") for h, w in zip(hole, said, strict=True)) and any(w and not h for h, w in zip(hole, said, strict=True))
+
+
+def _last(part: str) -> str:
+    """Of one name, the last word known, one of each; it decides, as in "Lift lobby". "Area" says nothing: "Void area". Empty: none is known."""
     words = [w for word in _words(part) for w in ([word] if word in WORDS["room"] else word.split("-"))]          # "Light-well"; "en-suite" is one word
-    known = [not none for w in words if (none := w.removesuffix("s") in WORDS["no_floor"]) or (w in WORDS["room"] and w != "area")]
-    return bool(known) and known[-1]
+    known = [one if one in WORDS["no_floor"] else w for w in words if (one := w.removesuffix("s")) in WORDS["no_floor"] or (w in WORDS["room"] and w != "area")]
+    return known[-1] if known else ""
 
 
 def _blocked(name: str) -> bool:
