@@ -177,6 +177,8 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
 
 def _bar_allows(bar: float, scale: float, may_be: Collection[float]) -> bool:
     """Whether a bar measured on its marks lets the sheet be a little off as `scale` says: it is off as much itself, or belongs to no printed scale."""
+    if not may_be:                                            # nothing is printed that the sheet could be off
+        return True
     said, prints = (min(may_be, key=lambda s: abs(x / s - 1)) for x in (bar, scale))
     return abs(bar / said - 1) > SHRUNK or _same(bar / said, scale / prints)
 

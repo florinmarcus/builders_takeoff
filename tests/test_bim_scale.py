@@ -1113,6 +1113,14 @@ def test_many_lengths_short_by_their_arrow_heads_never_give_a_wrong_scale(tmp_pa
     assert got.scale in (None, scale) and "so we measure" not in got.how, got.how
 
 
+def test_many_lengths_and_a_bar_with_no_scale_printed(tmp_path):
+    got = scale_on(many(100, said=()).bar(60, 225, 100), tmp_path)
+    assert (got.scale, got.known) == (100, "checked") and "no scale printed" in got.how, got.how
+    got = scale_on(many(OFF, said=()).bar(60, 225, OFF), tmp_path)                              # nothing printed that it could be a little off
+    assert got.scale is None and "1:98.7, which is no usual scale" in got.how, got.how
+    assert scale_on(many(OFF, said=()), tmp_path, PLAIN).scale is None
+
+
 def test_eight_lengths_of_three_sizes_ask(tmp_path):
     sheet = Sheet().house(60, 90, OFF).words(360, 280, "1:100 @ A3")
     sheet.chain(60, 74, [(n / OFF, n) for n in (2100, 2650, 3150, 2100)]).chain(60, 66, [(n / OFF, n) for n in (2650, 3150, 2100)])
