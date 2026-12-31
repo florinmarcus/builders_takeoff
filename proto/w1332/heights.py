@@ -17,9 +17,8 @@ from pathlib import Path
 import pymupdf
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "w1232"), str(Path(__file__).resolve().parents[1] / "w1228"), str(Path(__file__).resolve().parents[2])]
-from find import page_texts as plan_texts
-from trace_walls import ask
-
+from bim.reader.floor.ask import ask
+from bim.reader.floor.texts import page_texts as plan_texts
 from bim.reader.job.heights.hand_on import hand_on
 from bim.reader.job.heights.labels import fault
 from bim.reader.job.heights.printed import (

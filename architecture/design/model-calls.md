@@ -40,7 +40,27 @@ it (rule 5): the expert and its checker are subagents of a Claude session that r
 hand back a JSON answer, which code checks. The drawing checker (`ai/prompts/drawing_checker.v1.md`) is a
 sceptical peer: blind to the expert's labels, one fresh subagent per tile, no memory. How it runs: [bim-reader.md, the drawing expert](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 
-## The rough rooms reading: a prototype that calls `claude -p` itself
+## The floor's reading: it calls `claude -p` itself
 
-The scripts of `proto/w1232/` start a fresh headless session for each question (`trace_walls.py`, `ask`), not through `ai/`. The
-answer is a file, checked by the script; an answer that is refused, or cannot be read as one JSON object, is asked for once more; a second fault stops the step ([the rule](bim-reader-job.md#two-looks)). How it runs: [its README](../../proto/w1232/README.md).
+The steps that read one floor start a fresh headless session for each question, not through `ai/`. The steps are still a prototype (`proto/w1232/`); **the asking is
+product code** (W1.482), the first of eight steps that move the prototype out ([issue 335](https://github.com/florinmarcus/builders_takeoff/issues/335)). This shows one question of one step.
+
+```mermaid
+flowchart LR
+    step["a step of the reading<br/>(proto/w1232/, one process)"] --> pics["pictures.py, texts.py:<br/>the plan in pictures, with ids"]
+    pics --> ask["ask.py: ask<br/>prompt vN + the ids"]
+    ask --> once["once: a new claude -p,<br/>it may read files only"]
+    once --> check{"one JSON object,<br/>and the step's own check?"}
+    check -- yes --> file["NAME.json, and the raw<br/>answer beside it"]
+    check -- "no, the first time" --> ask
+    check -- "no, again" --> stop["the step stops,<br/>and says why"]
+```
+
+| `bim/reader/floor/` | Job |
+|---|---|
+| `ask.py` | `ask`: one question, checked, asked once more with the reason where it is refused ([the rule](bim-reader-job.md#two-looks)); `wrong`, `lacks`: the common checks |
+| `prompts/` | every prompt of the floor's reading, `*.vN.md`, never edited once used |
+| `pictures.py` | `tiles`: the plan cut into overlapping pictures with a grid and ids; `around`: the corners round two faces |
+| `texts.py` | the page's text lines, and the way from the reader's frame to the sheet as displayed |
+
+Who asks through it: the steps of `proto/w1232/` ([how they run](../../proto/w1232/README.md)), and `proto/w1332/heights.py`, `proto/w1268/count.py`, `proto/w1228/label.py`.

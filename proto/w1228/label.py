@@ -11,8 +11,8 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "w1232"))
-from trace_walls import ask, wrong
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from bim.reader.floor.ask import ask, wrong
 
 PROMPT = """You label a building plan for an estimator. In ./pictures: plan_r*_c*.png are overlapping tiles of one plan
 sheet; legend.png its wall types legend; context.png the same floor's general plan; sections.png sections through it.
