@@ -49,6 +49,7 @@ class Steps(Protocol):
     def mark(self) -> str: ...                                # stands on the bytes of all the job's PDFs
     def what_job(self, at: Path) -> jb.Found: ...             # what the papers say the job is; what is saved in `at` is not asked again, and no word of a paper is saved there
     def show_job(self, x: jb.Found) -> str: ...               # draws its picture outside the run's folder, and says where
+    def drop_job(self) -> None: ...                           # takes that picture away: a page of a paper may name people
     def key(self, f: Floor) -> str: ...                       # all a reading stands on
     def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read: ...              # goes on where it stopped; what is done is not done again. `tell(step, state)`: for each step it does
     def reading(self, f: Floor, at: Path) -> Reading: ...
@@ -108,7 +109,8 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     if (got := gates.answered(first)) is None:
         return Stop(1, (first,))
     floors, not_yours = gates.sheets(got, pages, work.NAMES)
-    if again := jb.stands_on_old(job, {f.name: f.plan for f in floors}):
+    beside = [(f"{what} of {f.name}", p) for f in floors for what, of in (("ceiling plan", (f.ceilings,)), ("schedule", f.schedules), ("other plan", f.plans)) for p in of if p]
+    if again := jb.stands_on_old(job, {f.name: f.plan for f in floors}, beside):
         return Stop(1, (first,), f"{again} {jb.STAY}")        # before anything is read: at the draft's end it would be told too late
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
     clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
@@ -157,6 +159,7 @@ def _job(steps: Steps, home: Path, pages: Sequence[Page], clock: Clock, status: 
         seems = jb.read(json.loads(asked.read_text())["found"])
     if said is None:
         return seems, None, folder
+    steps.drop_job()
     a = gates.what_job(said, jb.says(seems), tuple(jb.KINDS), pages)
     clock.add(GATES[0], "", where, said)
     return seems, jb.confirmed(seems, a), None

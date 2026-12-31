@@ -9,7 +9,7 @@ from pathlib import Path
 
 from bim.run.gates import Page
 
-WORDS = {k: [re.compile(w, re.IGNORECASE) for w in v] for k, v in json.loads((Path(__file__).parent / "job_words.json").read_text()).items() if k != "_doc"}
+WORDS = {k: [re.compile(w, re.IGNORECASE) for w in v] for k, v in json.loads((Path(__file__).parent / "job_words.json").read_text(encoding="utf-8")).items() if k != "_doc"}
 MOST_LETTERS = 60_000                     # a guess: of papers, what one look takes in; the rest is counted and told
 MOST_DRAWN = 150                          # a guess: different words on drawings; as above
 END = re.compile(r"(?<=[.;!?])(?<!\bNo\.)(?<!\bSt\.)(?<!\bMr\.)(?<!\bDr\.)\s+(?=[A-Z0-9\"“(])")

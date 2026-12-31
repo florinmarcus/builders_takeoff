@@ -62,6 +62,9 @@ class Fake:
     def show_job(self, x):
         return "drawn"
 
+    def drop_job(self):
+        pass
+
     def key(self, f):
         return f"{f.scale}-{f.sure}"
 

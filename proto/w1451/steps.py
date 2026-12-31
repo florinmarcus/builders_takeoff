@@ -99,10 +99,16 @@ class Scripts:
         return ask_job.what_job(self.folder, self.pages(), at, self.model)
 
     def show_job(self, x: Found) -> str:
-        """A page of a paper may name people, so its picture is no part of the run: it goes in the machine's folder for passing files, over the last one of this job."""
-        to = Path(tempfile.gettempdir()) / f"what the job is {self.mark()}.png"
-        pictures.job(self.folder, x, to)
-        return str(to)
+        """A page of a paper may name people, so its picture is no part of the run: it goes in the machine's folder for passing files, over the last one of this job, and is taken away once a person answered."""
+        pictures.job(self.folder, x, self._passing)
+        return str(self._passing)
+
+    def drop_job(self) -> None:
+        self._passing.unlink(missing_ok=True)
+
+    @property
+    def _passing(self) -> Path:
+        return Path(tempfile.gettempdir()) / f"what the job is {hashlib.sha256(str(self.folder.resolve()).encode()).hexdigest()[:10]}.png"
 
     def key(self, f: Floor) -> str:
         """The mark of all a reading stands on."""

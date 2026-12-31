@@ -283,7 +283,7 @@ def test_a_yes_stands_first_on_the_first_sheet_with_its_source_and_the_papers_ar
     got = job.end()
     assert isinstance(got, Done) and job.steps.looked == n                      # what was shown is what was answered
     assert got.notes[:3] == (f"The job: a new house in place of an old one, by the papers, confirmed ({WHEN[:16]}+00:00). The papers: letter.pdf, page 1.",
-                             "Not in the draft: demolition. The site is taken as cleared.", "Pages that show the old house, only to compare, not measured: Site.pdf, page 1.")
+                             "Not in the draft: demolition. The site is taken as cleared.", "Pages that by their titles show the old house, only to compare, not measured: Site.pdf, page 1.")
     rows = json.loads((tmp_path / "clock.json").read_text())["answers"]
     assert [x["gate"] for x in rows if x["at"] == "job/all"] == ["gate 1, sheets and scope"]
 
@@ -294,7 +294,7 @@ def test_what_a_person_puts_right_is_by_their_answer_and_changes_when_they_chang
     job.say(job.at, says="put right", kind="extension", old=[{"file": "Site.pdf", "page": 1}])
     got = job.end()
     assert got.notes[0].startswith("The job: an extension to a house that stays, by your answer (") and "bungalow" not in "".join(got.notes)
-    assert "Pages that show the house as it stands today, only to compare, not measured: Site.pdf, page 1." in got.notes
+    assert "Pages that by their titles show the house as it stands today, only to compare, not measured: Site.pdf, page 1." in got.notes
     read = list(job.steps.log)
     job.say(job.at, says="put right", kind="in place of old", old=[])             # the kind the papers gave: it still stands on them
     got = job.end()
@@ -310,6 +310,40 @@ def test_a_floor_on_a_page_that_shows_the_old_house_stops_at_the_sheets_question
     assert got.shown.startswith(f"{parts.G}.pdf, page 1 shows the old house, as was confirmed when the job was asked about. Which page is the new {parts.G}?") and "put the job right" in got.shown
     job.say(job.at, says="put right", kind="in place of old", old=[])            # the title was wrong, and a person says so
     assert job.go().gate == 2
+
+
+@pytest.mark.parametrize(("what", "said"), [("ceilings", "ceiling plan"), ("schedules", "schedule"), ("plans", "other plan")])
+def test_a_ceiling_plan_a_schedule_or_another_plan_of_the_old_house_stops_it_too(tmp_path, what, said):
+    job = Job(tmp_path)                                       # Site.pdf shows the old house
+    job.go()
+    job.say(job.at, says="yes")
+    at = tmp_path / "gate1" / "answer.json"
+    got = json.loads(at.read_text())
+    got["floors"][0][what] = {"file": "Site.pdf", "page": 1} if what == "ceilings" else [{"file": "Site.pdf", "page": 1}]
+    at.write_text(json.dumps(got))
+    stop = job.go()
+    assert (stop.gate, stop.folders) == (1, (tmp_path / "gate1",)) and stop.shown.startswith(f"Site.pdf, page 1 shows the old house, as was confirmed when the job was asked about. Which page is the new {said} of {parts.G}?") and job.steps.log == []
+
+
+def test_the_picture_of_the_question_goes_once_it_is_answered(tmp_path):
+    job = drawn(tmp_path, SAYS["new"])
+    first(job)
+    picture = Path(job.said.split("Its picture: ")[1].splitlines()[0])
+    paper(tmp_path / "in" / "more.pdf", ("The house next door has a hedge.",))
+    first_again = job.go()
+    assert picture.exists() and first_again.split("Its picture: ")[1].splitlines()[0] == str(picture)          # another paper, the same picture drawn over
+    job.what_job(says="yes")
+    job.go()
+    assert not picture.exists()
+
+
+def test_no_call_of_the_ai_leaves_a_record_on_the_machine(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from proto.w1232 import trace_walls
+    seen = []
+    monkeypatch.setattr(trace_walls.subprocess, "run", lambda cmd, **k: (seen.append(cmd), SimpleNamespace(stdout=json.dumps({"result": "{}"}), returncode=0))[1])
+    trace_walls.ask(tmp_path, "words", "any", "job", lambda x: None)
+    assert "--no-session-persistence" in seen[0] and seen[0][-1] == "words"
 
 
 @pytest.mark.parametrize("said", [{"says": "yes"}, {"says": "put right", "kind": "extension"}])

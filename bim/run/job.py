@@ -260,10 +260,11 @@ def left_out(kind: str | None, down: Collection[str] = ()) -> str:
     return said + (f"Not in the draft: demolition. The site is taken as cleared.{row.not_measured}" if row.is_cleared else f"Not in the draft: demolition, or taking anything down.{row.not_measured}")
 
 
-def stands_on_old(job: Job | None, floors: Mapping[str, Page]) -> str:
-    """Why the sheets question is asked again: a floor is to be read off a page that, as confirmed, shows the old house. Empty: none is."""
+def stands_on_old(job: Job | None, floors: Mapping[str, Page], beside: Iterable[tuple[str, Page]] = ()) -> str:
+    """Why the sheets question is asked again: a floor is to be read off a page that, as confirmed, shows the old house. Empty: none is. `beside`: the other pages a floor is read with, each by what it is given as."""
+    others = [(what, p) for what, p in beside if job and p in job.old]
     return " ".join(f"{named(p)} shows {as_it_was(job.kind)}, {'as was confirmed when the job was asked about' if p in job.old else 'and we find no title of a new floor plan on it'}. Which page is the new {name}?"
-                    for name, p in floors.items() if p in (*job.old, *job.no_new_floor)) if job else ""
+                    for name, p in (*((n, p) for n, p in floors.items() if p in (*job.old, *job.no_new_floor)), *others)) if job else ""
 
 
 STAY = 'Give the new page in the sheets answer. Or, if that page is the right one after all, put the job right first: "says": "put right", with its "kind", and "old" without that page.'
@@ -285,7 +286,7 @@ def notes(job: Job | None, seen: Found, floors: Mapping[str, Page]) -> list[str]
         out = [f"The job: {KINDS[job.kind].words}, {'by the papers, confirmed' if job.by == BY_PAPERS else 'by your answer'} ({job.answered}).{f' The papers: {because}.' if because else ''}{'' if KINDS[job.kind].is_tried else ' This kind of job was tried on drawn papers only: please check.'}"]
     kind, old, maybe, both_, outline = (job.kind, job.old, job.maybe_old, job.both, job.outline) if job else (None, (), (*found_.old, *found_.maybe_old), found_.both, found_.outline)
     out += [left_out(kind, found_.down), *([NOT_APART] if job and not job.is_all_new else []), *([] if job else _not_read(found_))]
-    for word, of in (("show", old), ("may show", maybe)):
+    for word, of in (("by their titles show", old), ("may show", maybe)):
         if of:
             out.append(f"Pages that {word} {as_it_was(kind)}, only to compare, not measured: {_pages(of)}.")
     if both_:
