@@ -603,9 +603,11 @@ def test_an_amount_on_a_page_left_out_is_never_named_as_a_door_number(rows, tags
     assert [x.tags for x in got.left_out] == [tags]
 
 
-def test_door_numbers_of_five_figures_are_door_numbers():
-    rows = [PLAIN[0], ["10101", *PLAIN[1][1:]], ["00102", *PLAIN[1][1:]]]
-    assert find([page(rows)], set(), {"10101", "00102"}).numbered == (("a.pdf", 1, ("10101", "00102")),)
+@pytest.mark.parametrize("number", ["10101", "00102", "101A", "101 A", "101-A", "101/A", "101.A", "101.1A", "101-1-A", "1_01", "2-101-03", "1", "12AB"])
+def test_whatever_starts_with_a_figure_is_a_door_number_under_a_heading_that_says_so(number):
+    from bim.reader.job.opening_tags import key
+    rows = [PLAIN[0], [number, *PLAIN[1][1:]]]
+    assert find([page(rows)], set(), {key(number)}).numbered == (("a.pdf", 1, (number,)),)
 
 
 def test_a_plain_door_number_written_another_way_overleaf_is_named_too():
