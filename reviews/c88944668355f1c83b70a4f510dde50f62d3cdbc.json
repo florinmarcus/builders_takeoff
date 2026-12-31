@@ -1,0 +1,159 @@
+{
+  "tree": "c88944668355f1c83b70a4f510dde50f62d3cdbc",
+  "head": "a62890f8b14229633c08822cb25851dac02222fd",
+  "base": "5b81f681555eb8ab80241ac57e82d176c2b913ae",
+  "branch": "claude/bim-w1.499",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T18:13:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.499.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_code_size.py",
+      "kind": "remark",
+      "problem": "The line the test says to write can raise a limit. `wrong()` builds it as `line(path, now[path])`, which holds every current number in the file. Take a list line `a.py: f 70 branches, g 30 branches`, then f shrinks to 60 and g grows to 35. The message for f says to write `a.py: f 60 branches, g 35 branches`. Pasting it makes the test green with g raised, although the design says a listed part that grows is always refused.",
+      "fix": "Build the suggested line from the smaller of the old and new number for each part already in the list. Add parts not in the list only when they are accepted as moved. Add a case with one part better and another worse in the same file, and check that the suggested line does not raise g."
+    },
+    {
+      "file": "tests/test_code_size.py",
+      "kind": "remark",
+      "problem": "A page cut in two can be refused, against the brief's 'A page that is cut in two is not punished'. Each half is rounded up on its own. A listed 30000-word page cut into 15050 and 14950 words counts as 15100 and 15000. Only 14900 is then freed, so the second page gets 'Make it shorter'. The test only covers an exact 15000/15000 split.",
+      "fix": "In the moved-or-cut comparison for words, allow one STEP of rounding for each new piece, or compare unrounded counts. Add a test with the 15050/14950 split."
+    },
+    {
+      "file": "tests/test_code_size.py",
+      "kind": "remark",
+      "problem": "`freed` counts a part that drops to its limit as having lost its whole old number, because `new.get(k, 0)` is 0 once it is no longer over. Trimming a listed function from 61 to 60 lines frees 61 'lines'. A brand-new 61-line function is then reported as possibly moved, with a line to write, instead of being refused. The brief says a new part may not be over the limit at all.",
+      "fix": "Count a part's loss as freed only when the part is gone, or use its real current size, including sizes at or under the limit, to work out the loss (61 to 60 frees 1). Add a test for this case."
+    },
+    {
+      "file": "architecture/design/code-guidelines.md",
+      "kind": "remark",
+      "problem": "Section 7 says a part that is moved, renamed or cut in two takes its numbers along. `tests/test_code_size.py` refuses many real cuts. A listed 115-branch function cut into two halves of 58 frees 57, so the new 58 is told \"Make it shorter\", because each half has its own base of 1. A 30,000-word page cut into two halves of 15,000, with a 20-word title and links added to the new one, frees 15,000 but needs 15,100. The brief says a page cut in two is not punished.",
+      "fix": "Allow for the added base branch, `def` lines and page heading in the test's freed total, and add those cases to the test. Otherwise, say in section 7 that a cut passes only if the new parts add up to no more than the old one lost."
+    },
+    {
+      "file": "decisions/0236-a-list-of-todays-sizes-that-only-goes-down.md",
+      "kind": "remark",
+      "problem": "The Decision says a new part may not be over the limit. The design page and the test do accept a new over-limit part when other listed parts lost as much. A part that drops under its limit counts as having lost its whole old number, so shortening a listed 115-branch function to 20 lets a new 115-branch function be listed as \"moved\".",
+      "fix": "State the move exception and this limit in the ADR's Decision or Consequences while it is still proposed, or count only the real reduction (old number minus new size) as freed."
+    },
+    {
+      "file": "architecture/design/code-guidelines.md",
+      "kind": "remark",
+      "problem": "Section 7 and ADR 0236 say the review of the diff looks at each new or higher line of `tests/code_size.txt`, and rely on this against a hand-raised number. Nothing under `tools/`, `.github/` or `.claude/` mentions that list, so no reviewer is told to check it.",
+      "fix": "Add a rule to `tools/review/code.md` to check every new or raised line in `tests/code_size.txt` (a gate file change, so tell the manager). Otherwise, say in both docs that nothing checks a raised number automatically."
+    },
+    {
+      "file": "architecture/design/code-guidelines.md",
+      "kind": "remark",
+      "problem": "The diagram sends every part that is not over the limit to \"fine\". A listed part shortened to the limit or below is red in the test (\"Take its line out\") until the list is edited.",
+      "fix": "Add a branch from \"over the limit? no\": if the part is still in the list, it is red until its line is taken out."
+    },
+    {
+      "file": "requirements/briefs/W1.499.md",
+      "kind": "remark",
+      "problem": "\"Done means\" requires under 200 lines with the list. `tests/test_code_size.py` is about 113 lines and `tests/code_size.txt` about 115, so about 228 in total and the change does not meet its own done mark.",
+      "fix": "Have the manager change that mark in the brief and record why (the list alone is one line per file over a limit), or report it as not met in the PR."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/code_size.txt",
+        "tests/test_code_size.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "tests/test_code_size.py",
+          "kind": "remark",
+          "problem": "The line the test says to write can raise a limit. `wrong()` builds it as `line(path, now[path])`, which holds every current number in the file. Take a list line `a.py: f 70 branches, g 30 branches`, then f shrinks to 60 and g grows to 35. The message for f says to write `a.py: f 60 branches, g 35 branches`. Pasting it makes the test green with g raised, although the design says a listed part that grows is always refused.",
+          "fix": "Build the suggested line from the smaller of the old and new number for each part already in the list. Add parts not in the list only when they are accepted as moved. Add a case with one part better and another worse in the same file, and check that the suggested line does not raise g."
+        },
+        {
+          "file": "tests/test_code_size.py",
+          "kind": "remark",
+          "problem": "A page cut in two can be refused, against the brief's 'A page that is cut in two is not punished'. Each half is rounded up on its own. A listed 30000-word page cut into 15050 and 14950 words counts as 15100 and 15000. Only 14900 is then freed, so the second page gets 'Make it shorter'. The test only covers an exact 15000/15000 split.",
+          "fix": "In the moved-or-cut comparison for words, allow one STEP of rounding for each new piece, or compare unrounded counts. Add a test with the 15050/14950 split."
+        },
+        {
+          "file": "tests/test_code_size.py",
+          "kind": "remark",
+          "problem": "`freed` counts a part that drops to its limit as having lost its whole old number, because `new.get(k, 0)` is 0 once it is no longer over. Trimming a listed function from 61 to 60 lines frees 61 'lines'. A brand-new 61-line function is then reported as possibly moved, with a line to write, instead of being refused. The brief says a new part may not be over the limit at all.",
+          "fix": "Count a part's loss as freed only when the part is gone, or use its real current size, including sizes at or under the limit, to work out the loss (61 to 60 frees 1). Add a test for this case."
+        }
+      ],
+      "seconds": 24.6,
+      "tokens": {
+        "input": 55810,
+        "output": 3134
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/code-guidelines.md",
+        "decisions/0236-a-list-of-todays-sizes-that-only-goes-down.md",
+        "requirements/briefs/W1.499.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "architecture/design/code-guidelines.md",
+          "kind": "remark",
+          "problem": "Section 7 says a part that is moved, renamed or cut in two takes its numbers along. `tests/test_code_size.py` refuses many real cuts. A listed 115-branch function cut into two halves of 58 frees 57, so the new 58 is told \"Make it shorter\", because each half has its own base of 1. A 30,000-word page cut into two halves of 15,000, with a 20-word title and links added to the new one, frees 15,000 but needs 15,100. The brief says a page cut in two is not punished.",
+          "fix": "Allow for the added base branch, `def` lines and page heading in the test's freed total, and add those cases to the test. Otherwise, say in section 7 that a cut passes only if the new parts add up to no more than the old one lost."
+        },
+        {
+          "file": "decisions/0236-a-list-of-todays-sizes-that-only-goes-down.md",
+          "kind": "remark",
+          "problem": "The Decision says a new part may not be over the limit. The design page and the test do accept a new over-limit part when other listed parts lost as much. A part that drops under its limit counts as having lost its whole old number, so shortening a listed 115-branch function to 20 lets a new 115-branch function be listed as \"moved\".",
+          "fix": "State the move exception and this limit in the ADR's Decision or Consequences while it is still proposed, or count only the real reduction (old number minus new size) as freed."
+        },
+        {
+          "file": "architecture/design/code-guidelines.md",
+          "kind": "remark",
+          "problem": "Section 7 and ADR 0236 say the review of the diff looks at each new or higher line of `tests/code_size.txt`, and rely on this against a hand-raised number. Nothing under `tools/`, `.github/` or `.claude/` mentions that list, so no reviewer is told to check it.",
+          "fix": "Add a rule to `tools/review/code.md` to check every new or raised line in `tests/code_size.txt` (a gate file change, so tell the manager). Otherwise, say in both docs that nothing checks a raised number automatically."
+        },
+        {
+          "file": "architecture/design/code-guidelines.md",
+          "kind": "remark",
+          "problem": "The diagram sends every part that is not over the limit to \"fine\". A listed part shortened to the limit or below is red in the test (\"Take its line out\") until the list is edited.",
+          "fix": "Add a branch from \"over the limit? no\": if the part is still in the list, it is red until its line is taken out."
+        },
+        {
+          "file": "requirements/briefs/W1.499.md",
+          "kind": "remark",
+          "problem": "\"Done means\" requires under 200 lines with the list. `tests/test_code_size.py` is about 113 lines and `tests/code_size.txt` about 115, so about 228 in total and the change does not meet its own done mark.",
+          "fix": "Have the manager change that mark in the brief and record why (the list alone is one line per file over a limit), or report it as not met in the PR."
+        }
+      ],
+      "seconds": 41.9,
+      "tokens": {
+        "input": 57191,
+        "output": 5674
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 66.6,
+  "tokens": {
+    "input": 113001,
+    "output": 8808
+  }
+}
