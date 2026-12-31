@@ -1,0 +1,56 @@
+{
+  "tree": "8106ee5892524a1fea4e13e29102797d8685add5",
+  "head": "6e2e1f882cb93cd49f6fc8cc4e31cdaba78f0293",
+  "base": "da9e52757374502069894ab704a07e1512aada0b",
+  "branch": "claude/bim-w1.484",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T12:32:29Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.484.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/why_stairs.py",
+      "kind": "wrong number",
+      "problem": "`_in_both` does not measure what lies in the stair, the hole and the rooms together. It takes stair\u2229hole times the share of the whole hole that lies in the rooms, which is right only when the hole sits inside the stair's outline or wholly inside the rooms. Example: a 2 m2 hole, half in a listed room and half in the stair's own space (ceiling none), and a second stair covering only the room half. `off` comes out 0.5 m2 instead of 1.0 m2. The row then shows 0.5 m2 still left in the floor, can end as 'only a part came off', and that false m2 goes into the reason table that decides which mend is made.",
+      "fix": "Measure the three-way overlap for each room: `g.area_where([[list(ring)], [list(hole)], room], all)[0]`, summed over the rooms, and drop the ratio. Add a drawn case with a hole partly outside the listed rooms and a stair over only the inside part."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_why_stairs.py",
+        "tools/why_stairs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/why_stairs.py",
+          "kind": "wrong number",
+          "problem": "`_in_both` does not measure what lies in the stair, the hole and the rooms together. It takes stair\u2229hole times the share of the whole hole that lies in the rooms, which is right only when the hole sits inside the stair's outline or wholly inside the rooms. Example: a 2 m2 hole, half in a listed room and half in the stair's own space (ceiling none), and a second stair covering only the room half. `off` comes out 0.5 m2 instead of 1.0 m2. The row then shows 0.5 m2 still left in the floor, can end as 'only a part came off', and that false m2 goes into the reason table that decides which mend is made.",
+          "fix": "Measure the three-way overlap for each room: `g.area_where([[list(ring)], [list(hole)], room], all)[0]`, summed over the rooms, and drop the ratio. Add a drawn case with a hole partly outside the listed rooms and a stair over only the inside part."
+        }
+      ],
+      "seconds": 70.7,
+      "tokens": {
+        "input": 485410,
+        "output": 9399
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 70.8,
+  "tokens": {
+    "input": 485410,
+    "output": 9399
+  }
+}
