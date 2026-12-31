@@ -1,0 +1,80 @@
+{
+  "tree": "9ac0b47346f2a1ec4dab01e1da41ee4122579777",
+  "head": "88be087bf0c2b37f2dd739ea1e2b609f0af058f3",
+  "base": "f8c07df14ef27ab9b248fb5d3e8f165239f735d9",
+  "branch": "claude/docs-second-blind-test",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T05:01:41Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.475.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The measurer looks again only where print and outline differ by more than 5% and also by more than half of the print's last digit. ADR 0160 (decision 2) and evals-standard.md say someone looks wherever they differ by more than 5%. For a room printed as 3 m2 and measured at 3.3 m2, the brief skips the look the accepted rule asks for.",
+      "fix": "Drop the half-digit condition, so the measurer looks at every difference over 5%. If the exception is wanted, record it in a new ADR and cite that here."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The three sessions must pass files on: the floor pages to the runner, and the sealed truth and run folders to the scorer. These may only sit in private storage, and saving to S3 needs Florin's word. The brief names no place or channel, so a fresh session has to guess.",
+      "fix": "Name the private location for each hand-over, and say that Florin's yes for those writes is asked for together with the start."
+    },
+    {
+      "file": "requirements/briefs/W1.475.md",
+      "kind": "remark",
+      "problem": "The eight known P houses must be run and scored before any new house is opened, with the same stop answers. Stop 1 takes each floor's file and page as the measurer names them, but no step says who names them for the known houses. The runner must not get the sealed truth. The diagram also leaves this first step out.",
+      "fix": "Say that the measurer first hands the runner the file and page of each proposed floor of the eight known P houses, with no areas or outlines. Add this known-house run to the diagram, before the new houses are opened."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/results/blind-test.md",
+        "requirements/briefs/W1.475.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The measurer looks again only where print and outline differ by more than 5% and also by more than half of the print's last digit. ADR 0160 (decision 2) and evals-standard.md say someone looks wherever they differ by more than 5%. For a room printed as 3 m2 and measured at 3.3 m2, the brief skips the look the accepted rule asks for.",
+          "fix": "Drop the half-digit condition, so the measurer looks at every difference over 5%. If the exception is wanted, record it in a new ADR and cite that here."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The three sessions must pass files on: the floor pages to the runner, and the sealed truth and run folders to the scorer. These may only sit in private storage, and saving to S3 needs Florin's word. The brief names no place or channel, so a fresh session has to guess.",
+          "fix": "Name the private location for each hand-over, and say that Florin's yes for those writes is asked for together with the start."
+        },
+        {
+          "file": "requirements/briefs/W1.475.md",
+          "kind": "remark",
+          "problem": "The eight known P houses must be run and scored before any new house is opened, with the same stop answers. Stop 1 takes each floor's file and page as the measurer names them, but no step says who names them for the known houses. The runner must not get the sealed truth. The diagram also leaves this first step out.",
+          "fix": "Say that the measurer first hands the runner the file and page of each proposed floor of the eight known P houses, with no areas or outlines. Add this known-house run to the diagram, before the new houses are opened."
+        }
+      ],
+      "seconds": 33.5,
+      "tokens": {
+        "input": 103321,
+        "output": 5022
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 33.6,
+  "tokens": {
+    "input": 103321,
+    "output": 5022
+  }
+}
