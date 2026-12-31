@@ -220,9 +220,17 @@ SPACES = 'With "yes" the answer may hold "spaces": by the "space" of each, not i
 
 
 def _right(not_counted: Sequence[str], spaces: Sequence[Mapping]) -> str:
-    """`spaces`: those of them that a person may say more of, each with its letter on the picture."""
-    asked = "Is the scale right, and does the outline follow the walls?"
-    return f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {" ".join(map(_ask, spaces))} And has that floor a ceiling? What you do not speak of stays out.{f" Of the others: {ADD[0].lower()}{ADD[1:]}" if len(not_counted) > len(spaces) else ""}' if spaces and not_counted else f'{asked} Not counted on this floor: {"; ".join(not_counted)}. "yes" goes on without them, and the draft names them. {ADD}' if not_counted else asked
+    """One matter a line. `spaces`: those not counted that a person may say more of, each with its letter on the picture."""
+    asked, others = "Is the scale right, and does the outline follow the walls?", list(not_counted)
+    for x in spaces:
+        if x["called"] in others:                             # said by its letter, once
+            others.remove(x["called"])
+    left = f'{"Also not" if spaces else "Not"} counted on this floor: {"; ".join(others)}. "yes" goes on without them, and the draft names them. {ADD}' if others else ""
+    if not spaces:
+        return f"{asked} {left}".strip()
+    one = len(spaces) == 1
+    lines = [asked, *map(_ask, spaces), f"If some of {'it' if one else 'them'} is floor, does that floor have a ceiling?"]
+    return "\n".join([*(f"{n}. {x}" for n, x in enumerate(lines, 1)), f"If you say nothing of {', '.join(x['letter'] for x in spaces)}, {'it stays' if one else 'they stay'} out, and the draft says so.", *([left] if left else [])])
 
 
 def _ask(x: Mapping) -> str:
@@ -230,7 +238,7 @@ def _ask(x: Mapping) -> str:
     name, _, size = x["called"].rpartition(", ")
     less = f" At most {x['most_m2']:.2f} m2: another room or hole covers the rest." if f"{x['most_m2']:.2f} m2" != size else ""
     stair = f" The stair drawn in it is {x['stair_m2']:.2f} m2." if "stair_m2" in x else ""
-    return f"The grey space {x['letter']} ({name}) is {size}. How much of it is floor: none, all, or how many m2?{less}{stair}"
+    return f"The grey space {x['letter']} ({name}) is {size} and is not counted. How much of it is floor: none, all, or how many m2?{less}{stair}"
 
 
 def _how(f: Floor, got: Read) -> str:

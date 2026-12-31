@@ -57,7 +57,7 @@ flowchart LR
     c -- "not said" --> cq["no ceiling line, and the<br/>ceiling total in doubt"]
 ```
 
-- **Asked as to a person** (W1.472): "The grey space A (Stairs) is 30.00 m2. How much of it is floor: none, all, or how many m2? And has that floor a ceiling?" How to write the answer down stands apart in the question file (`how_to_answer`), for whoever shows the question; it is not read out.
+- **Asked as to a person** (W1.472): one matter a line, numbered: the scale and the outline; "The grey space A (Stairs) is 30.00 m2 and is not counted. How much of it is floor: none, all, or how many m2?"; whether that floor has a ceiling. Then that a space nobody speaks of stays out. How to write the answer down stands apart in the question file (`how_to_answer`), for whoever shows the question; it is not read out.
 - **The letter** is large and stands where the space is widest, so it is not read as the drawn void or stair alone. It is seen through: the name printed under it can still be read. "grey with a letter: not counted" stands once, in the corner.
 - **One answer file a floor, as before**: "yes" may hold `spaces`. The question's `spaces` lists each with its letter, its name, `most_m2`, and `space`: its size and where it lies. The answer names it by `space`, never by the letter, so it cannot move to another space. Any other words there are refused.
 - **The most** is the space less what another room or hole held there covers. More is refused in a plain sentence; so is 0 (that is "none"), and a ceiling with no floor.

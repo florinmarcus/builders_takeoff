@@ -741,7 +741,8 @@ def test_gate_2_asks_of_each_space_how_much_is_floor_and_says_how_to_answer(tmp_
     q = [json.loads((p / "question.json").read_text()) for p in Job(tmp_path, Spaces({F: (with_stair(), tagged(2, 1.5))})).go().folders][0]
     (x,) = q["spaces"]
     assert (x["letter"], x["called"], x["most_m2"]) == ("A", "Stairs, 30.00 m2", 30.0) and x["space"].startswith("30.00 m2 at ")
-    assert "The grey space A (Stairs) is 30.00 m2. How much of it is floor: none, all, or how many m2? And has that floor a ceiling?" in q["text"]
+    assert q["text"].split("\n") == ["1. Is the scale right, and does the outline follow the walls?", "2. The grey space A (Stairs) is 30.00 m2 and is not counted. How much of it is floor: none, all, or how many m2?",
+                                     "3. If some of it is floor, does that floor have a ceiling?", "If you say nothing of A, it stays out, and the draft says so."]
     assert not any(x in q["text"] for x in ('"spaces"', '"space"', "true", "At most")) and '"ceiling": true or false' in q["how_to_answer"]      # how to write it down is not for a person
     assert nc.ADD[1:] not in q["text"]                        # only of a scrap or a refused room, and there is none
 
@@ -793,3 +794,13 @@ def test_a_floor_read_again_does_not_use_what_was_said_of_its_spaces(tmp_path):
     job.say(again, says="yes")
     _, done = job.doubts()
     assert found(done.draft) is None and "Not counted: Stairs, 30.00 m2" in [y.name for y in done.draft.not_measured]
+
+
+def test_what_has_no_letter_is_said_after_the_questions_and_once():
+    from bim.run.run import _right
+    a = {"letter": "A", "called": "Stairs, 30.00 m2", "most_m2": 28.0, "stair_m2": 2.7}
+    got = _right(["Stairs, 30.00 m2", "Larder, 9.00 m2 as read"], [a, {**a, "letter": "B", "called": "Void, 4.00 m2", "most_m2": 4.0}]).split("\n")
+    assert [x[:2] for x in got[:4]] == ["1.", "2.", "3.", "4."] and "At most 28.00 m2" in got[1] and "The stair drawn in it is 2.70 m2." in got[1]
+    assert got[4] == "If you say nothing of A, B, they stay out, and the draft says so." and got[5].startswith("Also not counted on this floor: Larder, 9.00 m2 as read.") and "Stairs" not in got[5]
+    assert _right([], []) == "Is the scale right, and does the outline follow the walls?"
+    assert "Not counted on this floor: Larder" in _right(["Larder, 9.00 m2 as read"], [])

@@ -61,7 +61,7 @@ class Sheet:
     def letter(self, loops: Sequence[Sequence[pymupdf.Point]], text: str) -> None:
         """Large, where the space is widest, and seen through: it marks the whole space, and what is printed under it can still be read."""
         p, room = _widest(loops)
-        size = min(max(1.5 * room, 30), 170) / (1 if len(text) == 1 else 1.6)
+        size = min(max(0.8 * room, 28), 85) / (1 if len(text) == 1 else 1.6)
         self.on.insert_text(p + (-pymupdf.get_text_length(text, "hebo", size) / 2, size * 0.36), text, fontname="hebo", fontsize=size, color=INK, fill_opacity=0.4)
 
     def save(self, to: Path) -> None:
