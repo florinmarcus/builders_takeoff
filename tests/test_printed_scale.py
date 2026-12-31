@@ -1,0 +1,112 @@
+"""The printed scale is used where what the drawing measures lies within 2% of it, and an odd scale is never offered (W1.502; design:
+architecture/design/bim-reader-job.md, "A scale is a drawing's, and is proved on its lines"). Every sheet is drawn by code, its values made up."""
+from __future__ import annotations
+
+import re
+
+import pytest
+
+from tests.test_bim_scale import (
+    A1,
+    OFF,
+    TWELVE,
+    Sheet,
+    dims,
+    many,
+    rule,
+    scale_on,
+    taken,
+)
+
+ASKS_FOR_A_COPY = "Is there a better copy of this sheet, or shall we go on with 1:{}?"
+
+
+def own(true, printed="1:100 @ A3", x=60):
+    """A house with its own four lengths, both true at one scale."""
+    return Sheet().house(x, 70, true, dims=true).words(360, 280, printed)
+
+
+def names_no_odd_scale(got, printed=100):
+    """What a person may choose from: a whole number, and the printed one alone."""
+    assert got.scale is None and got.how.count("?") == 1, got.how
+    assert not re.search(r"1:\d+\.\d|scale_sure|\(\d+(\.\d+)?, or ", got.how) and f"1:{printed}" in got.how, got.how
+
+
+@pytest.mark.parametrize("sheet", [
+    lambda: own(OFF), lambda: many(OFF), lambda: many(OFF, bar=False),
+    lambda: rule(own(OFF), 60, 240, 100)])                                                     # its own bar is right, its lengths are 1.3% off
+def test_a_floor_a_little_off_by_its_own_witness_is_read_at_the_printed_scale(tmp_path, sheet):
+    taken(scale_on(sheet(), tmp_path), 100, 1.3)
+
+
+def test_a_bar_a_little_off_is_said_to_be_the_bar(tmp_path):
+    taken(scale_on(rule(Sheet().house(60, 70, OFF).words(360, 280, "1:100 @ A3"), 60, 240, OFF), tmp_path), 100, 1.3, "Its scale bar is")
+
+
+@pytest.mark.parametrize("printed", [50, 100, 200])
+@pytest.mark.parametrize("off", [-0.019, -0.015, 0.015, 0.019])
+def test_up_to_two_in_a_hundred_the_printed_scale_is_used_either_way(tmp_path, printed, off):
+    taken(scale_on(own(printed * (1 + off), f"1:{printed} @ A3"), tmp_path), printed, abs(off) * 100)
+
+
+@pytest.mark.parametrize("printed", [50, 100, 200])
+@pytest.mark.parametrize("off", [-0.09, -0.03, -0.022, 0.022, 0.03, 0.09])
+def test_further_off_it_asks_for_a_better_copy_and_one_word_goes_on(tmp_path, printed, off):
+    sheet = own(printed * (1 + off), f"1:{printed} @ A3")
+    got = scale_on(sheet, tmp_path)
+    names_no_odd_scale(got, printed)
+    assert ASKS_FOR_A_COPY.format(printed) in got.how, got.how
+    on = scale_on(sheet, tmp_path, told=printed)
+    assert (on.scale, on.known) == (printed, "given") and "?" not in on.how, on.how
+
+
+@pytest.mark.parametrize("true, printed", [(50, 100), (200, 100), (75, 100), (125, 100)])
+def test_half_twice_or_a_quarter_off_stops_as_before(tmp_path, true, printed):
+    got = scale_on(own(true, f"1:{printed} @ A3"), tmp_path)
+    assert got.scale is None and f"4 printed dimensions say 1:{true}. Which one is it?" in got.how and "better copy" not in got.how, got.how
+
+
+def test_two_printed_scales_with_no_title_ask_as_before(tmp_path):
+    got = scale_on(many(OFF, said=("1:100", "1:50")), tmp_path)
+    assert got.scale is None and "1:100" in got.how and "1:50" in got.how and got.how.count("?") == 1, got.how
+
+
+def test_where_no_scale_is_printed_it_asks_and_names_the_usual_one(tmp_path):
+    sheet = Sheet().house(60, 70, OFF, dims=OFF)
+    got = scale_on(sheet, tmp_path)
+    names_no_odd_scale(got)
+    assert "No scale is printed on this sheet. Its written sizes are close to 1:100. What is its scale?" in got.how, got.how
+    assert scale_on(sheet, tmp_path, told=100).scale == 100
+
+
+def test_a_scale_printed_for_another_paper_counts_as_what_it_is_on_this_page(tmp_path):
+    got = scale_on(own(OFF, "1:50 @ A1"), tmp_path)                                             # an A1 sheet printed on A3: 1:100 here
+    taken(got, 100, 1.3)
+    assert "printed for A1 paper" in got.how, got.how
+
+
+@pytest.mark.parametrize("floor", [50, 97, 100, 200])
+@pytest.mark.parametrize("doors", [0, 4])
+@pytest.mark.parametrize("put", [
+    lambda s, x: dims(s, 205, 205, x, TWELVE[0], TWELVE[1][:2]), lambda s, x: dims(s, 200, 172, x, *TWELVE), lambda s, x: dims(s, 500, 60, x, *TWELVE),
+    lambda s, x: s.bar(650, 500, x), lambda s, x: rule(s, 205, 202 + 8600 / 97, x)])
+def test_what_is_a_little_off_never_counts_for_more_than_what_fits_exactly(tmp_path, floor, doors, put):
+    """The mark of this rule: sizes in the box, round it and far off, a bar elsewhere and one under the plan, at 1:98.7 and again at exactly 1:100."""
+    k, answers = 1000 / floor, []
+    for x in (OFF, 100):
+        sheet = put(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, floor, doors=doors), x)
+        answers.append(scale_on(sheet, tmp_path, (195, 195, 205 + 12.4 * k, 205 + 8.6 * k)))
+    near, fits = answers
+    assert near.scale in (fits.scale, None) and near.known != "checked", (near.how, fits.how)
+    assert fits.scale != 100 or near.scale is None or "% off that, so areas" in near.how, near.how
+
+
+def test_a_person_who_gives_the_odd_scale_is_heard(tmp_path):
+    assert scale_on(own(OFF), tmp_path, told=98.7).scale == 98.7
+
+
+def test_doors_of_another_scale_still_stop_a_floor_a_little_off(tmp_path):
+    """Its lengths are those of a detail: at the printed scale its doors would be twice as wide as a door."""
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 50, doors=4), 215, 300, OFF, TWELVE[0], TWELVE[1][:2])
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 380))
+    assert got.scale is None and "4 doors would be twice as wide as a door" in got.how, got.how

@@ -7,6 +7,7 @@ against it written beside it; where that is strong, only after they were asked o
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, replace
 from functools import cache
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
 SAME = 0.01                             # two scales this near are one: a sheet 1.3% off its printed scale is 2.6% wrong in m2
 APART = 0.045                           # and dimensions that say one this far off speak for another; the usual ones lie 20% apart or more
 NEAR = 0.015                            # lengths this near a usual scale are tried at it too
+TAKEN = 0.02                            # so near the printed scale, that one is used and the rest is said: 2% in lengths is 4% in areas
 SHRUNK = 0.10                           # a sheet printed or saved a little off its scale: up to this much
 AGREE, AGREE_MM = 0.01, 0.15            # a dimension fits a scale by this share of its line, or this much paper
 PAIR, PAIR_M, PAIR_MM = 2, 2.0, 20.0     # so many lengths pick among the printed scales alone, each this long in the building and on paper,
@@ -86,7 +88,6 @@ class Proof:
     person: float | None = None         # the scale a person gave: doors are a doubt beside it, never against it
     exact: bool = True                  # measured on drawn marks; a bar read by the middles of its numbers is not
     off: tuple[float, str] | None = None                              # the sheet is a little off the scales it prints: this many times, and what says so
-    lengths: tuple[DimensionMark, ...] = ()                           # those in the box or the drawing's own extent; one may stand here twice, as measured in it and round it
 
     def denies(self, scale: float) -> str:
         """Why the drawing cannot be at this scale, or nothing. A person's scale is denied by a size no house has, never by its doors."""
@@ -103,17 +104,11 @@ class Proof:
         """What a scale the sheet prints is on it, by its dimensions."""
         return round(scale * self.off[0], 1) if self.off else scale
 
-    def fit_only(self, scale: float, other: float) -> str:
-        """Which of the drawing's own lengths fit this scale and not the other one."""
-        fit = [*{m.text.id: m.text.text for m in self.lengths if _fits(m, [scale]) and not _fits(m, [other])}.values()]
-        return f"{len(fit)} of this drawing's own {'fits' if len(fit) == 1 else 'fit'} 1:{scale:g} ({', '.join(fit[:3])})" if fit else ""
-
     def off_says(self, scale: float) -> str:
-        """What the rest of the sheet says against a scale it prints, and which of the drawing's own lengths speak for that scale: too few to prove it."""
+        """What the rest of the sheet says against a scale it prints."""
         if not self.off:
             return ""
-        mine = self.fit_only(scale, self.true(scale))
-        return f"{self.off[1]} 1:{self.true(scale):g}, not 1:{scale:g}{', though ' * bool(mine)}{mine}"
+        return f"{self.off[1]} 1:{self.true(scale):g}, not 1:{scale:g}"
 
     def _size(self, scale: float) -> str:
         if self.long is not None and not HOUSE_M[0] <= self.long * scale / 1000 <= HOUSE_M[1]:
@@ -171,13 +166,8 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
     if (proof.scale is None or not proof.sure) and not proof.against and _pasted(pdf, page, looked or sheet.box):
         proof = Proof(pasted=True)                            # its few lines are not the drawing: neither its size nor its doors
     one = len({p.scale for p in printed}) == 1
-    if not (proof.against or proof.pasted):
-        if not (proof.scale and proof.own and proof.exact):   # nothing in the drawing measures its scale: what the rest of its sheet says of it
-            proof = replace(proof, off=_off(sheet, may_be | ({float(proof.scale)} if proof.scale and proof.exact else set()), one, lambda: groups(pdf, page)))
-        if box and proof.scale and proof.sure and not any(_same(proof.scale, at) for at in may_be):              # a question: it names those just outside the box as well
-            found, as_drawn = _lengths(_round(sheet, box, ROUND_MM))
-            beside = {m.text.id: m for _, m in _beside((*as_drawn, *found), box)}              # between its arrow heads first, as in `proof_of`
-            proof = replace(proof, lengths=(*proof.lengths, *beside.values()))
+    if not (proof.against or proof.pasted or proof.scale and proof.own and proof.exact):       # else what the rest of its sheet says of it
+        proof = replace(proof, off=_off(sheet, may_be | ({float(proof.scale)} if proof.scale and proof.exact else set()), one, lambda: groups(pdf, page)))
     return replace(decide(printed, papers, sheet.box[2:], proof, looked, told, pick, sure), looked=looked)
 
 
@@ -194,6 +184,9 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     """One drawing's scale from every voice, or one question. A person's answer (`told`, `pick`) wins over the doors; what else speaks against
     it, a size no house has with it, is asked once more, and `sure` ends that."""
     person = told or next((_picked(_Voice(p, papers, page_mm), proof) for p in printed if p.id == pick), None)
+    voices = _speak(printed, papers, page_mm, box, pick)[1]
+    if (near := _near(voices, proof)) and (not person or _same(person, near[0])):
+        return _a_little_off(voices, *near, proof, person, lambda fits: decide(printed, papers, page_mm, fits, box, told, pick, sure))
     if not person:
         return _weigh(printed, papers, page_mm, proof, box, told, pick)
     proof = replace(proof, person=person)
@@ -208,6 +201,53 @@ def decide(printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[flo
     against = [proof.against, f"{proof.by} {'say' if proof.sure else 'says'} 1:{proof.scale:g}" if proof.scale else "", f"the sheet has {_said(voices)}" if voices else "",
                *dict.fromkeys(v.other for v in voices), doubt]
     return DrawingScale(int(person) if person == int(person) else person, "given by a person who is sure, not checked; " + "; ".join(a for a in against if a), "given", tuple(printed))
+
+
+def _speak(printed, papers, page_mm, box, pick) -> tuple[list[Printed], list[_Voice]]:
+    """The scales printed for this drawing alone, and every one that may be its own."""
+    own = [p for p in printed if p.id == pick] if pick else _own(printed, box)
+    return own, [_Voice(p, papers, page_mm) for p in own or printed]
+
+
+def _near(voices: Sequence[_Voice], proof: Proof) -> tuple[float, float] | None:
+    """The one scale that may be meant, and how far off it the worst of what was measured is, where that is a little: the printed one, or, where none is
+    printed, the usual one. None: all of it fits, some of it is far off, or two printed scales may be meant."""
+    said = [*proof.either] or [s for s in (proof.scale,) if s]
+    if proof.pasted or len({v.here for v in voices}) > 1:
+        return None
+    if voices:
+        at = min(sorted(voices[0].may_be()), key=lambda a: abs((said[0] if said else voices[0].here or a) / a - 1))
+    else:
+        at = standard(said[0], SHRUNK) if said and proof.exact else None
+    off = max([abs(s / at - 1) for s in said] + ([abs(proof.off[0] - 1)] if proof.off else []), default=0) if at else 0
+    return (at, round(off, 4)) if SAME < off <= SHRUNK else None
+
+
+def _a_little_off(voices: Sequence[_Voice], at: float, off: float, proof: Proof, person: float | None,
+                  decided: Callable[[Proof], DrawingScale]) -> DrawingScale:
+    """The printed scale is used, and the draft says by how much it may be wrong; or one question. What is a little off never counts for more than what
+    fits exactly: so it is `decided` as if it did."""
+    against, by = proof.doubts(at), proof.by or (proof.off or (0, ""))[1]
+    sizes = "Its written sizes are" if "dimensions" in by else "Its scale bar is" if proof.exact else "Its scale bar, read by its numbers alone, is"
+    fits = decided(replace(proof, scale=at if proof.scale or proof.either else None, against="", either=(), off=None))
+    if not person and (not voices or off > TAKEN or against):
+        return replace(fits, scale=None, how=_better_copy(voices, at, off, sizes, against), known="none")
+    if fits.scale is None:
+        return fits
+    how = fits.how.replace(f", checked: 1:{at:g} by {proof.by}", "").replace(f", 1:{at:g} by {proof.by}", "")          # it is not checked by what is off
+    how += f"; the sheet says 1:{at:g}. {sizes} about {off * 100:.1f}% off that, so areas may be up to about {math.ceil(round(off * 200, 1))}% off"
+    return replace(fits, how=how + (f"; but {against}" if against else ""), known="given" if person else "stated")
+
+
+def _better_copy(voices: Sequence[_Voice], at: float, off: float, sizes: str, against: str) -> str:
+    """The question of a sheet a little off its scale, as a builder can answer it: no scale is named that nobody draws at."""
+    if not voices:
+        close = "close to" if off <= TAKEN else f"about {off * 100:.1f}% off"
+        return f"No scale is printed on this sheet. {sizes} {close} 1:{at:g}. What is its scale? Give it as \"scale\" in the settings"
+    paper = f"; {voices[0].other}" if voices[0].other else ""
+    also = f", and {against}" if against else ""
+    return (f"The sheet has {_said(voices)}{paper}. {sizes} about {off * 100:.1f}% off 1:{at:g}{also}. "
+            f"Is there a better copy of this sheet, or shall we go on with 1:{at:g}? To go on, give \"scale\": {at:g} in the settings")
 
 
 def _off_beside(proof: Proof, person: float, printed: Sequence[Printed], papers: Sequence[str], page_mm: tuple[float, float]) -> str:
@@ -228,8 +268,7 @@ def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
 
     if pick is not None and pick not in {p.id for p in printed}:
         return answer(None, f"The settings pick scale {pick}, and the sheet prints {_listed(printed)}. Which one is it?", "none")
-    own = [p for p in printed if p.id == pick] if pick else _own(printed, box)
-    voices = [_Voice(p, papers, page_mm) for p in own or printed]
+    own, voices = _speak(printed, papers, page_mm, box, pick)
     if proof.against:
         if proof.person and any(_same(proof.person, s) for s in proof.either) and not proof.denies(proof.person):
             return answer(proof.person, f"given by the settings; the drawing does not agree with itself, not checked: {proof.against}", "given")
@@ -293,8 +332,7 @@ def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     if told:
         return told, f"given by the settings, {checked}" + (f"; the sheet has {said}" if voices else "") + lone, known
     if voices:
-        mine = next((x for v in voices for at in sorted(v.may_be()) if (x := proof.fit_only(at, s))), "") if proof.sure else ""
-        also = "; ".join(x for x in (f"though {mine}" if mine else "", proof.doubts(s) if proof.sure else "") if x)
+        also = proof.doubts(s) if proof.sure else ""
         near = sorted({float(v.here or v.raw) for v in voices}, key=lambda x: abs(s / x - 1))
         one_word = f" ({s:g}, or {' or '.join(f'{x:g}' for x in near)})"
         stay = ", and to stay with the printed one against them, add \"scale_sure\": true to the settings" if proof.sure else ""
@@ -399,10 +437,9 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
     ends = [p for s in near.segments for p in (s.a, s.b)]
     wide, high = [max(p[i] for p in ends) - min(p[i] for p in ends) for i in (0, 1)] if box and ends else (None, None)
     weak = {"long": max(wide, high) if wide is not None and kind in (FLOOR, ROOF, *UPRIGHT) else None, "high": high if kind in UPRIGHT else None,
-            "leaves": leaves or (lambda scale: (0, 0)), "far": far, "two": _two(found, may_be) if several else "",
-            "lengths": tuple({m.text.id: m for _, m in (*as_drawn, *found)}.values()) if box else ()}
+            "leaves": leaves or (lambda scale: (0, 0)), "far": far, "two": _two(found, may_be) if several else ""}
     if dims and bar and not (_same(dims[0], bar) or not marked and abs(bar / dims[0] - 1) <= BAR_NEAR):
-        return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", either=(dims[0], bar), **weak)
+        return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", either=(dims[0], bar), by=dims[1], **weak)
     if dims:
         return Proof(dims[0], dims[1] + (" and the scale bar" if bar and marked else ""), **weak)
     exact = marked if bar else away_marked

@@ -72,7 +72,7 @@ bim/reader/job/roof_lines.py: 1 wide lines
 bim/reader/job/roof_offer.py: 6 wide lines, _put 36 branches
 bim/reader/job/roof_sides.py: 3 wide lines
 bim/reader/job/room_names.py: 4 wide lines, _as_said 27 branches, _part 29 branches, room_names 34 branches
-bim/reader/job/scale_check.py: 16 wide lines, _not_proved 26 branches, _proved 38 branches, _weigh 36 branches, drawing_scale 34 branches, proof_of 39 branches
+bim/reader/job/scale_check.py: 14 wide lines, _not_proved 26 branches, _proved 33 branches, _weigh 32 branches, drawing_scale 29 branches, proof_of 37 branches
 bim/reader/job/schedule_sheets.py: 20 wide lines, pick 28 branches
 bim/reader/job/second_space.py: 1 wide lines
 bim/reader/job/stair_cut.py: 5 wide lines

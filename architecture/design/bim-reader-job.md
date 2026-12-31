@@ -244,13 +244,16 @@ flowchart TD
     q["no scale: one question,<br/>naming both"]
     ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
-    d -- "yes, and over 1% off<br/>every voice" --> q
+    d -- "yes, over 1% off<br/>every voice" --> far{"how far off the<br/>one printed scale?"}
+    far -- "up to 2%, and no door<br/>or size against it" --> near["used: not checked,<br/>and how far off is said"]
+    far -- "up to 10%" --> copy["one question: a better copy,<br/>or go on with it?"]
+    far -- "more" --> q
     d -- no --> p{"a pasted picture?"}
     p -- yes --> qp["one question: its scale,<br/>given in the settings"]
     p -- no --> b{"a scale bar, measured<br/>on its drawn marks?"}
     b -- "in the drawing<br/>or just under it" --> ok
     b -- "away from it, one scale<br/>on the sheet" --> ok1
-    ok1 -- yes --> q
+    ok1 -- yes --> far
     ok1 -- "no, by the bar" --> bo["used: by the bar only,<br/>said so"]
     b -- "against the voices" --> q
     b -- "only by its numbers" --> bn{"do they say about<br/>the printed scale?"}
@@ -261,7 +264,7 @@ flowchart TD
     n -- "one, and a house's size" --> ok1
     ok1 -- "no, by the print" --> st["used: not checked, said so"]
     n -- "one, no house's size, no person's<br/>doors, or only round furniture" --> q
-    q & qp & id --> a["a person answers:<br/>scale or scale_id"]
+    q & qp & id & copy --> a["a person answers:<br/>scale or scale_id"]
     a -- "nothing against it,<br/>or only its doors" --> g["used: given,<br/>the doubt beside it"]
     a -- "more against it:<br/>the table below" --> o["asked once more"]
     o -- "scale_sure" --> g2["used: given, with all<br/>that speaks against it"]
@@ -277,25 +280,21 @@ flowchart TD
 - **A sheet a little off its printed scale is never taken in silence** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)). Two scales are one within 1%, not 1.5%, and the scale the lengths give is kept as measured: 1:98.7 is not
   rounded to 1:100. A length near a usual scale votes for that scale and for its own; the usual one wins where as many fit it.
 
-| The drawing's own lengths, where the printed scale is over 1% off them | The run |
+| How far what is measured lies from the printed scale | The run (W1.502, [ADR 0238](../../decisions/0238-the-printed-scale-is-used-where-it-nearly-fits.md)) |
 |---|---|
-| 3 or more that agree, of 2 sizes or more, however many; or a bar on its marks | stops and asks, and offers both scales, "(98.7, or 100)", so that one word answers it. It names what says so, and those of the drawing's own lengths, in its box or within 30 mm of it, that fit the printed scale alone |
-| one or two lengths, or none that agree, and no bar | they prove nothing: it goes on at the printed scale, "not checked", as before W1.480 (P1228) |
+| up to 1% | the printed scale: `checked`, where the drawing itself proves it |
+| over 1%, up to 2% | the printed scale, `stated`, and one line on the draft's first page: "the sheet says 1:100. Its written sizes are about 1.3% off that, so areas may be up to about 3% off" |
+| over 2%, up to 10% | asks what a builder can answer: is there a better copy of this sheet, or shall we go on with 1:100? No odd scale is named, and the printed one, given once, is enough |
+| further off, half or twice | asks as before, naming both |
 
-- **A scale the sheet does not print is never used unasked.** Taking it where eight lengths or more and a bar on its marks agree was built, tried and taken out ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)): a detail in the floor's box looks like the
-  floor's own, and doors of 0.6 to 1.0 m fit 1:97 as well as 1:100. The way back: P1229.
+- **Measured by any of them**: the drawing's own lengths, its bar, both where they do not agree, or, where nothing in the drawing proves its scale, the rest of the page. The worst one counts. One or two lengths prove nothing: it goes on at the printed scale, "not checked" (P1228).
+- **What is a little off never counts for more than what fits exactly**: `_a_little_off` decides as if it fitted, and adds the line. So a floor that proves nothing itself says "not checked by any dimension", as it would beside a drawing that fits. Doors, a house's size or round furniture against the printed scale: it asks.
+- **A scale the sheet does not print is never used unasked** ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)); a person may give it. Two printed scales that may both be meant: asked as before. None printed: "Its written sizes are close to 1:100. What is its scale?".
 - **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
   alike does not change. Where that is over 1% off a usual scale, the usual one is not said to be proved: it asks.
 - **Lengths that merely stand within 30 mm of the box** may be the next drawing's: they may prove the printed scale, as before, never another one.
-- **Another drawing may stop a floor, never give it its scale** (the architect, 31 Dec 2026). Code cannot tell "the page is off" from "that drawing is off". So where nothing in a drawing measures its scale:
-
-| The rest of the page | The run |
-|---|---|
-| 3 or more of its lengths, of 2 sizes or more, agree on a scale over 1% off the printed one, all together or in one drawing; or a bar on its marks does | asks, naming both scales, what says so and where, and the drawing's own one or two lengths that fit the printed scale |
-| all of it fits the printed scale, or says nothing | the printed scale, "not checked", as before |
-
+- **Another drawing never gives a floor another scale than the printed one** (the architect, 31 Dec 2026): code cannot tell "the page is off" from "that drawing is off". Where nothing in a drawing measures its scale, the rest of the page speaks by the table above: 3 or more of its lengths that agree, of 2 sizes or more, all together or in one drawing, or a bar on its marks.
   On a page of several printed scales each length is laid beside the one it is nearest, within 10%. A scale off the printed one is never "checked" by what another drawing's lengths say.
-- **The question gives both scales and what says so. One answer ends it**: the scale we measured, or the printed one (against the drawing's own dimensions with `scale_sure`; the question says how).
 - **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
   length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).
 - **A scale bar is measured on its drawn marks** (W1.480), not between the middles of its numbers: 53.8 mm between the numbers and 50.0 on the bar was a false 1:92.9.
@@ -337,7 +336,8 @@ flowchart LR
 |---|---|
 | its doors only | used, the doubt beside it |
 | a size no house has, on a floor, a roof, a section or an elevation | asked once more |
-| printed dimensions | asked once more, whatever else backs it |
+| printed dimensions over 10% off it | asked once more, whatever else backs it |
+| anything measured, up to 10% off it | used, how far off beside it |
 | dimensions and a bar that disagree, one of them for it | used, the disagreement beside it |
 | a bar away from the drawing, on a sheet of several scales | used, the doubt beside it: such a bar is no proof, and may be another drawing's |
 | a lone scale bar that the drawing's size or doors deny, and nothing doubts the person's | used, with why the bar is denied beside it |
