@@ -20,7 +20,7 @@ from bim.run.job import Found, found, no_answer, refused
 from bim.run.papers import Box, Offer, Seen, Text, listed, offer
 from proto.w1232.trace_walls import ask
 
-PROMPT = Path(__file__).parent / "prompts" / "what_is_the_job.v1.md"          # a prompt changed is a new version, never an edit
+PROMPT = Path(__file__).parent / "prompts" / "what_is_the_job.v2.md"          # a prompt changed is a new version, never an edit
 PT = 72 / 25.4
 MODEL, LOOKS = "opus", ("look_1", "look_2")
 SCALE = re.compile(r"\b1\s?:\s?(?:5|10|20|25|50|75|100|125|200|250|500|1000|1250|2500)\b")

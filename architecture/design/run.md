@@ -295,7 +295,7 @@ flowchart LR
 | `bim/run/gates.py` | a question and its answer as files; what an answer may hold |
 | `bim/run/job.py` | what the job is: the facts, the kinds, the question in words, what the draft says of it |
 | `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
-| `proto/w1451/ask_job.py`, `prompts/what_is_the_job.v1.md` | the pages' words out of the PDFs; the two blind looks |
+| `proto/w1451/ask_job.py`, `prompts/what_is_the_job.v2.md` | the pages' words out of the PDFs; the two blind looks |
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |

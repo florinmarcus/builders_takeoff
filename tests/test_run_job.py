@@ -202,7 +202,8 @@ def test_a_look_that_says_anything_but_ids_and_words_of_the_list_is_refused(chan
 
 
 def test_the_prompt_has_every_word_the_answer_may_hold():
-    words = (Path(__file__).resolve().parents[1] / "proto" / "w1451" / "prompts" / "what_is_the_job.v1.md").read_text()
+    words = (Path(__file__).resolve().parents[1] / "proto" / "w1451" / "prompts" / "what_is_the_job.v2.md").read_text()
+    assert "NOT a new outbuilding" in words                     # tried with the AI: a new garden office beside a house that stays was offered as a new house
     assert all(f'"{w}"' in words for w in (*FACTS, *jb.OLD))
 
 
