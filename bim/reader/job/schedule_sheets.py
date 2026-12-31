@@ -226,16 +226,14 @@ def _grids(page: Page) -> list[tuple[tuple[float, ...], list[tuple[float, float,
 
 
 def _bare_amount(page: Page, own: bool) -> bool:
-    """An amount with no word of money beside it: any number with two decimals, or a number alone under a heading that is of no tag, size, count or other word of a schedule.
+    """An amount with no word of money beside it: any number with two decimals, on a quotation one with a comma for its thousands too, or a number alone under a heading that is of no tag, size, count or other word of a schedule.
     `own`: the page calls itself a quotation; else it comes right after one, and only a table with a heading of a size counts: a drawing prints levels and dates. The one column let be there
     is of U-values, which true schedules print."""
     pence = [ds._mid(w) for w in page.words if PENCE.fullmatch(w[0].strip("():*"))]
-    if own and pence:
+    if own and (pence or any(AMOUNT.fullmatch(w[0].strip("():*")) for w in page.words)):
         return True
     for xs, rows in _grids(page):
-        head = _head_row(rows)
-        columns = [ds._column(c) for c in rows[head][2]] if head is not None else []
-        for ya, yb, cells in rows[head + 1:] if head is not None else ():
+        for ya, yb, cells, columns in _under_heads(rows):
             for xa, xb, cell, c in zip(xs, xs[1:], cells, columns, strict=False):
                 if any(xa <= x < xb and ya <= y < yb for x, y in pence) and not _all_of(c.heading, MEASURE):
                     return True
@@ -244,9 +242,19 @@ def _bare_amount(page: Page, own: bool) -> bool:
     return False
 
 
-def _head_row(rows: Sequence[tuple[float, float, list[str]]]) -> int | None:
-    """The first row of a table that heads a column of sizes."""
-    return next((n for n, (_, _, cells) in enumerate(rows) if any((x := ds._column(c)).side or x.kind in ds.SIZED for c in cells) and not any(re.search(r"\d{3}", c) for c in cells)), None)
+def _under_heads(rows: Sequence[tuple[float, float, list[str]]]) -> Iterator[tuple[float, float, list[str], list[ds._Column]]]:
+    """Each row of a table that stands under headings with one of a size, and those headings: the last printed above it, two rows of them one under the other taken as one.
+    A line alone in one cell that only names a leaf or a frame ("Door frame") may be a title, and heads nothing."""
+    columns: list[ds._Column] = []
+    before = False                        # the row above is one of headings
+    for ya, yb, cells in rows:
+        now = [ds._column(c) for c in cells]
+        if not any(re.search(r"\d{3}", c) for c in cells) and (any(c.side for c in now) or any(c.kind in ds.SIZED for c in now) and sum(map(bool, cells)) > 1):
+            columns = [n if n.heading or not before else o for n, o in zip(now, columns or now, strict=True)]
+            before = True
+        elif columns:
+            before = False
+            yield ya, yb, cells, columns
 
 
 def _all_of(heading: str, words: re.Pattern) -> bool:
@@ -342,9 +350,9 @@ def _half_headed(page: Page, before: Page) -> bool:
     """A table on the same uprights as one of the page before, whose headings name a size and no column of tags: "", "Width", "Height" may stand over what the page before calls a price."""
     theirs = [xs for xs, _ in _grids(before)]
     for xs, rows in _grids(page):
-        if any(len(xs) == len(o) and all(abs(a - b) <= 2 * ds.NEAR_MM for a, b in zip(xs, o, strict=True)) for o in theirs) and (n := _head_row(rows)) is not None:
-            if not any(c.kind == "mark" and c.sure for c in map(ds._column, rows[n][2])):
-                return True
+        if any(len(xs) == len(o) and all(abs(a - b) <= 2 * ds.NEAR_MM for a, b in zip(xs, o, strict=True)) for o in theirs) and any(
+                not any(c.kind == "mark" and c.sure for c in columns) for _, _, _, columns in _under_heads(rows)):
+            return True
     return False
 
 

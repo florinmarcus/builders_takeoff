@@ -16,7 +16,7 @@ By ADR 0195 the word "quotation" in a heading on any page shut the whole file. O
 
 ## Decision
 
-1. A page that prints a price written as money is left out, by itself. So is one that calls itself a quotation and prints an amount, whatever word stands by the amount.
+1. A page that prints a price written as money is left out, by itself. So is one that calls itself a quotation and prints an amount: with two decimals or a comma for its thousands, whatever word stands by it; another whole number, by a word of money we know, or alone in a column of a table that has a heading of a size.
 2. A whole file is left out only where its first page has "quotation" for its title. A label "quote", or a note that names one, does nothing on a page with no amount.
 3. A quotation of several pages in a joined set goes out from its title to its first amount, and so does each page right after a quotation that prints an amount, and a page whose table goes on from one left out.
 4. A page left out is not read at all. It is named with why, with our tags that have a letter; its sizes stay a question.
@@ -31,7 +31,8 @@ By ADR 0195 the word "quotation" in a heading on any page shut the whole file. O
 ## Consequences
 
 - On a page that is no quotation and not next to one, a whole number with no money sign and no comma for its thousands ("457") shuts no page, not even under "Price".
+- On a page that calls itself a quotation, "Supply and fit 4500" in no table of sizes shuts nothing by itself: we do not know the words.
 - A true schedule right after a quotation may be left out for a column of numbers under a heading we do not know. The run says so.
-- Counted on 21 known houses, before the exceptions of "Not chosen" went out: no tag and no size lost; on F-005 8 -> 10 sheets, 59 -> 80 tags, 52 -> 73 with a size; 43 pages read that were left out before, none newly left out.
-- 12 of the 13 pages of F-005 still left out are left out wrongly, as before: a legend's note breaks over two lines, and the word for a quotation stands alone on the second (P1281).
+- Counted on 21 known houses on commit 055dfa36, before the exceptions of "Not chosen" went out, so not yet of the final rules: no tag and no size lost; on F-005 8 -> 10 sheets, 59 -> 80 tags, 52 -> 73 with a size; 43 pages read that were left out before, none newly left out.
+- On that same commit 12 of the 13 pages of F-005 still left out are left out wrongly, as before: a legend's note breaks over two lines, and the word for a quotation stands alone on the second (P1281).
 - The rules were made on what one known house showed, so it proves nothing new.

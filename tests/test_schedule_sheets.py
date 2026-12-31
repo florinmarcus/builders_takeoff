@@ -279,6 +279,31 @@ def test_pence_in_a_schedule_right_after_a_quotation_shut_it_whatever_it_says_of
         assert [x.page for x in got.left_out] == [2, 3] and not got.sheets
 
 
+@pytest.mark.parametrize("amount", ["4,500", "4,500.00", "4500.00"])
+def test_an_amount_under_the_table_of_a_quotation_shuts_it_whatever_words_stand_before(amount):
+    sheet = under([["Ref", "Size"], ["Q-01", "1110 x 2130"]], "Quotation 77")
+    more = tuple((t, (10 * n, 300, 10 * n + 9, 303)) for n, t in enumerate(["Supply", "and", "fit", amount]))
+    assert find([page(says="Elevations"), replace(sheet, words=sheet.words + more, number=2)], {"Q01"}).left_out
+
+
+def test_a_title_inside_the_table_is_not_taken_for_its_headings():
+    rows = [["Ref", "Size", "Supply"], ["Q-01", "1110 x 2130", "450"]]
+    for title in (["", "", "Door frame"], ["", "Leaf", ""], ["Frame", "", "Oak"]):
+        assert find([page(says="Elevations"), replace(under([title, *rows], "Quotation 77"), number=2)], {"Q01"}).left_out
+
+
+def test_an_amount_between_two_rows_of_headings_after_a_quotation_shuts_the_page():
+    rows = [["Ref", "Leaf", "Supply"], ["Q-01", "1110 x 2130", "450"], ["Ref", "Size", "Notes"], ["Q-02", "910 x 2130", "Oak"]]
+    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01", "Q02"})
+    assert [x.page for x in got.left_out] == [2, 3]
+
+
+def test_a_schedule_with_two_rows_of_headings_right_after_a_quotation_is_read():
+    rows = [["Ref", "Structural opening", ""], ["", "Width", "Height"], ["Q-01", "1110", "2130"]]
+    got = find([page(says="Elevations"), an_offer("Supply", "450.00", ""), page(rows, number=3)], {"Q01"})
+    assert [x.page for x in got.left_out] == [2]
+
+
 def test_levels_and_dates_after_a_quotation_shut_no_drawing():
     drawing = lines(("Elevations", 0, 0, 3), ("45.30", 0, 60, 3), ("Date 12.03", 40, 60, 3), number=3, rows=ONE)
     assert [s.page for s in find([page(says="Elevations"), an_offer("Supply", "450.00", ""), drawing], {"Q01"}).sheets] == [3]
