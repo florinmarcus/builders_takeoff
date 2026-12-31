@@ -78,6 +78,7 @@ class Going:
     forms: frozenset[str]
     low: float                            # where it ends on its page
     last: tuple[str, ...]                 # the tags of its last row: a line first thing overleaf may be of that row
+    odd: str = ""                         # a line alone in one cell that stands above what goes on, and may be the title of another table
 
 
 def read_page(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | None = None) -> tuple[dict[str, Row], Going | None, bool]:
@@ -179,7 +180,7 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
         on = n_table == 0 and before is not None and ds._goes_on(t, title, before)
         if on:
             columns, mark, title = list(before.columns), before.mark, list(before.title)
-        odd = ""                                                     # overleaf: a line alone in one cell, which may be the title of another table
+        odd, foot, ended = before.odd if on else "", "", ()          # overleaf: such a line above the rows; the same after the last row; and that row's tags
         said = False                                                 # the heading of the tags' column is printed
         last: list[int] = []                                         # the rows the line above gave
         for ya, yb in zip(t.ys, t.ys[1:], strict=False):
@@ -199,18 +200,19 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                 head = False
             alone = sum(bool(c.split()) for c in cells) == 1
             if on and alone and not marks and re.search("[a-z]", text := " ".join(" ".join(cells).split()), re.IGNORECASE) and not (
-                    any(_doubtful(c) for c in cells) or re.search(r"\bschedule\b|\bcontinued\b", text, re.IGNORECASE)) and (not head or cells[mark].split()):
+                    any(_doubtful(c) for c in cells) or not forms and re.search(r"\bschedule\b|\bcontinued\b", text, re.IGNORECASE)) and (not head or cells[mark].split()):
                 if not forms and not odd:                                # it may be of the last row before, too
                     out += [Row(m, (), (f'the schedule prints "{text}" overleaf, under its row, with no tag of its own: it is not read',)) for m in before.last]
-                odd, went_on, last = text, True, []
+                odd, went_on, last = text if _of_another(text) else odd, True, []
                 continue
             if head:
-                odd = ""
+                odd = foot = ""
                 columns, mark, said, last = _paired(now), named[0] if named else None, bool(named), []
                 on, forms = False, set()
                 if mark is None:                     # its heading is not printed, or cut off: the first column that holds tags says it
                     mark = _of_tags(t, words, yb)
             elif marks:
+                foot, ended = "", tuple(marks)
                 last = list(range(len(out), len(out) + len(marks)))
                 out += [_row(m, cells, columns, mark) for m in marks]
                 if on:
@@ -221,6 +223,8 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                         if _form(key(out[i].mark)) not in before.forms:
                             out[i] = replace(out[i], doubts=(*out[i].doubts, "the row stands overleaf, and its tag is not written as those before"))
                 forms |= {_form(key(m)) for m in marks}
+            elif forms and not on and alone and _of_another(text := " ".join(" ".join(cells).split())) and not any(_doubtful(c) for c in cells):
+                foot = text                                              # on the page the table starts on: a doubt only for the page after it
             elif on and not forms and sum(bool(c.split()) for c in cells) == 1 and re.search(r"\bschedule\b|\bcontinued\b", " ".join(cells), re.IGNORECASE) and not any(_doubtful(c) for c in cells):
                 on, mark, columns = False, None, []          # a title printed in the table: headings of its own follow
             elif on and not forms and (text := " ".join(" ".join(cells).split())):        # overleaf, before any tag: of the last row before, or headings of its own that we do not know
@@ -230,8 +234,13 @@ def _overleaf(words: Sequence[ds.Word], rules: Sequence[Line], before: Going | N
                     on, mark, columns = False, None, []
         if t.ys[-1] > low and mark is not None and (forms or on):                 # a table of no tags below it, as a sheet's title block, does not end it
             low = t.ys[-1]
-            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low, tuple(out[i].mark for i in last) or (before.last if on else ()))
+            left = Going(t.xs, tuple(columns), mark, tuple(title), frozenset(forms) | (before.forms if on else frozenset()), low, ended or (before.last if on else ()), odd or foot)
     return out, left, went_on
+
+
+def _of_another(text: str) -> bool:
+    """A line that may be another table's title. "First floor" between the rows is none."""
+    return ds._strange(text) or re.search(r"\bschedule\b", text, re.IGNORECASE) is not None
 
 
 def _form(text: str) -> str:

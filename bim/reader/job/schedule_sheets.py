@@ -48,7 +48,7 @@ NAMED = {HOLE: "structural opening", "frame": "frame", "leaf": "leaf", "clear": 
 NO_MONEY = re.compile(rf"(?<!\w)(?:{'|'.join(WORDS['no_money'])})(?!\w)", re.IGNORECASE)
 PENCE, POUNDS = re.compile(r"\D?(\d[\d,]*\.\d\d)(?!\d)(\D.*)?"), re.compile(r"\d{1,3}(?:,\d{3})+|\d{2,}")          # as an amount is written: "450.00ea", "1,450"
 NOT_QUOTED = "a line with a number, not quoted"
-PLAIN_NO = re.compile(r"\d{1,4} ?[A-Za-z]?|\d{1,2}(?:[./-]\d{1,3}){1,3}[A-Za-z]?")          # a door number with no letter before it: "101", "1.01", "101A"
+PLAIN_NO = re.compile(r"\d{1,4} ?[A-Za-z]?|\d{1,4}(?:[./-]\d{1,3}){1,3}[A-Za-z]?")          # a door number with no letter before it: "101", "1.01", "101A", "101/1"
 LONG = 8                      # a title has no more words than this
 COST, CHARGE, SUM, UNIT = (re.compile("|".join(w for n in names for w in WORDS[n]), re.IGNORECASE) for names in (["cost"], ["cost", "charge"], ["cost", "charge", "sum"], ["unit"]))
 AMOUNT, WHOLE = re.compile(r"\d{1,3}(?:,\d{3})+(?:\.\d\d)?|\d+\.\d\d"), re.compile(r"\d{2,}")
@@ -368,7 +368,7 @@ def _tags_and_sizes(page: Page) -> set[int]:
         for ya, yb, cells in rows:
             mine = [[w for w in page.words if xa <= ds._mid(w)[0] < xb and ya <= ds._mid(w)[1] < yb] for xa, xb in pairwise(xs)]
             now = [ds._column(c) for c in cells]
-            tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or _plain_no(cells[i]) and sum(map(bool, cells)) > 1) and not _of_money_itself(cells[i])]
+            tagged = [i for i in marks if i < len(cells) and (_marks(cells[i]) or _plain_no(cells[i]) and sum(map(bool, cells)) > 1 and not re.fullmatch(r"\d{3,}\.\d\d", cells[i])) and not _of_money_itself(cells[i])]
             if not tagged and not any(PAIR.search(c) or ds.NUMBER.fullmatch(c) for c in cells) and any(c.side or c.kind == HOLE for c in now):
                 columns = [now]
                 marks = {i for i, c in enumerate(now) if c.kind == "mark" and c.sure} or {i for i in range(len(cells)) if any(y >= yb - 1e-6 and MARK.fullmatch(key(r[i])) for y, _, r in rows)}

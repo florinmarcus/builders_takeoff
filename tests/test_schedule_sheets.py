@@ -482,6 +482,12 @@ def test_plain_door_numbers_whose_sizes_are_not_read_yet_are_not_lost(rows):
     assert not got.doors and [(x.page, x.tags) for x in got.left_out] == [(1, ("101", "102")), (2, ("103",))]
 
 
+@pytest.mark.parametrize("sign", [".", "/", "-"])
+def test_a_door_number_after_its_room_s_is_one_too(sign):
+    rows = [PLAIN[0], *([f"10{n}{sign}1", *PLAIN[1][1:]] for n in (1, 2))]
+    assert find([page(rows)], set(), {"1011", "1021"}).numbered == (("a.pdf", 1, (f"101{sign}1", f"102{sign}1")),)
+
+
 def test_two_files_of_one_name_in_two_folders_are_counted_apart():
     for one, two, count in ((ONE, [HEAD, ["Q-03", "700 x 900"]], 2), (PLAIN, [PLAIN[0], *OVER], 2), (ONE, PLAIN, 2)):
         got = find([page(one, "x/a.pdf"), page(two, "y/a.pdf")], {"Q01", "Q03"}, ON_PLAN)
@@ -529,7 +535,7 @@ def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the
     head, price = [*PLAIN[0], "Price"], ("Total \u00a3450", (22, 150))
     book = joined(tmp_path / "set.pdf", ([head, [*PLAIN[1], "451"]], [("Door schedule", (22, 15)), price]), ([[*OVER[0], "452"]], []))
     cfg, out = tmp_path / "floor.json", tmp_path / "found.json"
-    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("101", (60, 60)), ("103", (60, 90)), ("01.02.03", (60, 120)), ("999", (300, 260))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
+    cfg.write_text(json.dumps({"plan": drawn_pdf(tmp_path / "plan.pdf", [((50, 50), (90, 50))], [("101", (60, 60)), ("103", (60, 90)), ("01.02.03", (60, 120)), ("101.1", (60, 150)), ("204/2", (60, 180)), ("999", (300, 260))]), "storey": "ground", "plan_box_mm": [20, 30, 200, 200]}))
     main(out, [cfg], [book])
     got = json.loads(out.read_text())
     assert [(x["page"], x["tags"]) for x in got["left_out"]] == [(1, ["101"]), (2, ["103"])] and got["doors"] == got["numbered"] == []
@@ -537,9 +543,9 @@ def test_the_step_hears_of_the_plain_numbers_on_a_plan_and_a_person_can_open_the
     rows = read_doors(files, {})[0]["set.pdf"]
     assert {m: r.leaves[0][0] for m, r in rows.items()} == {"103": 0.726}
     assert not any(re.search("45[0-2]", w[0]) for words, _ in files["set.pdf"] for w in words)
-    long = joined(tmp_path / "long.pdf", ([PLAIN[0], ["01.02.03", *PLAIN[1][1:]]], []))
+    long = joined(tmp_path / "long.pdf", ([PLAIN[0], *([n, *PLAIN[1][1:]] for n in ("01.02.03", "101.1", "204/2"))], []))
     main(out, [cfg], [long])
-    assert json.loads(out.read_text())["numbered"] == [[long, 1, ["01.02.03"]]]
+    assert json.loads(out.read_text())["numbered"] == [[long, 1, ["01.02.03", "101.1", "204/2"]]]
     clean = joined(tmp_path / "clean.pdf", (PLAIN, []), (OVER, []))
     main(out, [cfg], [clean])
     assert set(read_doors(door_files({"found": str(out)})[0], {})[0]["clean.pdf"]) == {"101", "102", "103", "104"}
@@ -554,6 +560,26 @@ def test_rows_overleaf_under_a_line_of_their_own_are_never_held_without_a_doubt(
         assert rows["Q05"].sizes and any(title in d for d in rows["Q05"].doubts) and not rows["Q01"].doubts
     tbc = find([page(ONE), page([["TBC", ""], ["Q-05", "900 x 900"]], number=2)], {"Q01", "Q02", "Q05"})
     assert not tbc.sheets[1].rows["Q05"].doubts and tbc.sheets[1].rows["Q02"].doubts
+
+
+def test_the_doubt_of_a_line_of_its_own_goes_on_to_the_pages_after_it_till_a_heading():
+    odd, five, six = ["Windows: clear opening", ""], ["Q-05", "900 x 900"], ["Q-06", "600 x 600"]
+    for pages in ([ONE, [odd, five], [six]], [ONE, [five, odd], [six]], [[*ONE, odd], [six]]):
+        got = find([page(rows, number=n) for n, rows in enumerate(pages, 1)], {"Q01", "Q02", "Q05", "Q06"})
+        rows = {k: r for s in got.sheets for k, r in s.rows.items()}
+        assert rows["Q06"].sizes and any("clear opening" in d for d in rows["Q06"].doubts) and not rows["Q01"].doubts, pages
+    clear = find([page(ONE), page([odd, five, HEAD, six], number=2)], {"Q01", "Q05", "Q06"})
+    assert not clear.sheets[1].rows["Q06"].doubts
+    tbc = find([page([*ONE, odd]), page([["TBC", ""], six], number=2)], {"Q01", "Q02", "Q06"})
+    assert any("TBC" in d for d in tbc.sheets[1].rows["Q02"].doubts)
+
+
+def test_another_schedule_s_title_between_the_rows_overleaf_puts_those_under_it_in_doubt_and_a_floor_s_name_does_not():
+    rows = [["Q-06", "600 x 600"], ["Rooflight schedule", ""], ["Q-05", "900 x 900"]]
+    got = find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows
+    assert any("Rooflight schedule" in d for d in got["Q05"].doubts)
+    rows[1][0] = "First floor"
+    assert not find([page(ONE), page(rows, number=2)], {"Q01", "Q05", "Q06"}).sheets[1].rows["Q05"].doubts
 
 
 @pytest.mark.parametrize("rows", [[["103", "726"], ["104", "726"]], [["Kitchen", "103", "726 x 2040"], ["Hall", "104", "726 x 2040"]], [["103", "TBC"], ["104", "TBC"]]])
