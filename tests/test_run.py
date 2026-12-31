@@ -466,9 +466,11 @@ def test_a_reason_in_our_own_words_is_passed_on_whole():
 
 
 def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_drawings_to_the_draft(tmp_path, monkeypatch):
-    """W1.470. The stand-in calls the west room upstairs a stair: 30.00 m2 on no floor line. A person says that 20 m2 of it is floor with a ceiling."""
+    """W1.470. The stand-in calls the west room upstairs a stair: 30.00 m2 on no floor line. A person says that 20 m2 of it is floor with a ceiling.
+    Its name is no word we know, or we would count it ourselves (W1.462)."""
     from bim.run.gates import Floor, Page
     from proto.w1451 import pictures, steps
+    monkeypatch.setitem(h.ROOMS, "First floor", ("Zephyr", "Office"))
     job = Job(tmp_path, ("Ground floor", "First floor"), **{"First floor": {"stair": True}})
     said = json.loads((job.ai / "said.json").read_text())
     (job.ai / "said.json").write_text(json.dumps({**said, "stairs": {"First floor": ["RG1"]}}))
@@ -477,7 +479,7 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     open_ = job.open(2)
     q = json.loads((open_["First floor"] / "question.json").read_text())
     (space,) = q["spaces"]
-    assert (space["letter"], space["called"], space["most_m2"]) == ("A", "Bedroom, 30.00 m2", 30.0) and json.loads((open_["Ground floor"] / "question.json").read_text())["spaces"] == []
+    assert (space["letter"], space["called"], space["most_m2"]) == ("A", "Zephyr, 30.00 m2", 30.0) and json.loads((open_["Ground floor"] / "question.json").read_text())["spaces"] == []
     assert space["stair_m2"] == pytest.approx(2.7, abs=0.02) and "The stair drawn in it is 2.70 m2." in q["text"]          # 0.9 x 3.0 m
     words = []
     monkeypatch.setattr(pictures.Sheet, "words", lambda self, p, text, *a: words.append(text))
@@ -492,9 +494,9 @@ def test_a_space_taken_for_a_stair_is_put_back_by_a_person_at_gate_2_from_the_dr
     n = len(job.asked)
     job.doubts()
     got = job.draft()
-    of = [r for r in got["lines"] if str(r[2]).endswith(": Bedroom")]
+    of = [r for r in got["lines"] if str(r[2]).endswith(": Zephyr")]
     assert len(of) == 2 and all(20 in r and "By your answer" in r and any("iven by a person at gate 2, 2026-03-02T09:02+00:00" in str(c) for c in r) for r in of)
     assert len(job.asked) == n and "did not pass" not in got["first"]
-    assert "not counted" not in str(got["missing"]).lower() and "Skirting and walls: Bedroom, 30.00 m2" in str(got["missing"])
+    assert "not counted" not in str(got["missing"]).lower() and "Skirting and walls: Zephyr, 30.00 m2" in str(got["missing"])
     checks = next((job.run / "list").rglob("checks.txt")).read_text()
-    assert "MISSED" not in checks and "Bedroom" in checks
+    assert "MISSED" not in checks and "Zephyr" in checks
