@@ -55,7 +55,7 @@ All the others: [saved branches](saved-branches.md).
 
 Florin's own labels, 39 rooms by eye and then the whole of F-012, come only after the trial, part 1 before part 2; pictures 3 and 39 are counted apart.
 
-**The roadmap is not on this page: it is the [milestones on GitHub](https://github.com/florinmarcus/builders_takeoff/milestones).** None there: Florin has not said yes to it yet; ask them, and do not take the older "Roadmap to the pilots" in the work plan for it.
+**The roadmap is not on this page: it is the [milestones on GitHub](https://github.com/florinmarcus/builders_takeoff/milestones).** Florin said yes to it on 31 Dec; 7 and 8 are PROPOSED, not gone through with them yet. Do not take the older "Roadmap to the pilots" in the work plan for it.
 
 ## Waiting for Florin
 
