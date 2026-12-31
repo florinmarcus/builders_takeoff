@@ -80,6 +80,7 @@ flowchart LR
 | `tools/index.py` | `architecture/design/gates.md` |
 | `tools/where.py` | `architecture/design/gates.md` |
 | `tools/parking.py` | `architecture/design/loop.md` |
+| `tools/board.py` | `architecture/design/gates.md` |
 | `tools/next_id.py` | `architecture/design/loop.md` |
 | `.claude/settings.json` | `architecture/design/gates.md` |
 | `.github/workflows/` | `architecture/design/gates.md` |
