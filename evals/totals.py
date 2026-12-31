@@ -160,7 +160,7 @@ def to_markdown(res: list[dict]) -> str:
             c = s["levels"][lv]
             out.append(f"| {s['job']} | {s['set']} | {lv} | {c['buckets']} | {_pct(c['within_tol'], c['buckets'])} | "
                        f"{_pct(c['within_25'], c['buckets'])} | "
-                       f"{'-' if c['closeness'] is None else f'{100 * c['closeness']:.0f}%'} | {c['extra']} |")
+                       f"{'-' if c['closeness'] is None else format(100 * c['closeness'], '.0f') + '%'} | {c['extra']} |")
     out += ["", "| Set | Level | Jobs | Mean within tolerance | Mean within 25% | Mean closeness |", "|---|---|---|---|---|---|"]
     for st in sorted({s["set"] for s in res}):
         ss = [s for s in res if s["set"] == st]
