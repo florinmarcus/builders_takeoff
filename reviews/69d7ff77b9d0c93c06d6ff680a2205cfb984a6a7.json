@@ -1,0 +1,55 @@
+{
+  "tree": "69d7ff77b9d0c93c06d6ff680a2205cfb984a6a7",
+  "head": "559c9a5897adcba39430c0b56135bc866a22126d",
+  "base": "9fd59783b6fc606ab7a37b6a26c30cd9df81d114",
+  "branch": "claude/bim-w1.504",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T22:29:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.504.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.504.md",
+      "kind": "remark",
+      "problem": "Mark (b) says PR B needs all 47 known floors, right after saying 11 of them have no saved reading. It does not say how those 11 get a reading, who makes it (old code on main, before the split), or what to do if it cannot be made. A fresh developer cannot tell how to meet B's mark without guessing. The section's first bullet of mark (b) still says each PR's head runs on the 47 floors, while PR A is in fact held to 36.",
+      "fix": "In mark (b), say how and when the 11 missing readings are made and saved before PR B, and by whom, or say BLOCKED to the manager if they cannot be. Reword the first sentence so it reads: PR A on the 36 floors that can be replayed, PR B on all 47. State that the other 11 are unchecked for PR A until B's run."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.504.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.504.md",
+          "kind": "remark",
+          "problem": "Mark (b) says PR B needs all 47 known floors, right after saying 11 of them have no saved reading. It does not say how those 11 get a reading, who makes it (old code on main, before the split), or what to do if it cannot be made. A fresh developer cannot tell how to meet B's mark without guessing. The section's first bullet of mark (b) still says each PR's head runs on the 47 floors, while PR A is in fact held to 36.",
+          "fix": "In mark (b), say how and when the 11 missing readings are made and saved before PR B, and by whom, or say BLOCKED to the manager if they cannot be. Reword the first sentence so it reads: PR A on the 36 floors that can be replayed, PR B on all 47. State that the other 11 are unchecked for PR A until B's run."
+        }
+      ],
+      "seconds": 12.9,
+      "tokens": {
+        "input": 57596,
+        "output": 1519
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 13.0,
+  "tokens": {
+    "input": 57596,
+    "output": 1519
+  }
+}
