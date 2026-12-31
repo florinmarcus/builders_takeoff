@@ -240,16 +240,20 @@ flowchart TD
     tw -- yes --> id
     tw -- no --> ex["the box; where it proves nothing,<br/>the drawing's own extent"]
     ex -. "two scales in the extent" .-> id
-    ok1{"does the rest of the sheet<br/>say that it is a little<br/>off its printed scale?"}
+    ok1{"do the page's lengths,<br/>or a bar on its marks, say<br/>that the page is off its<br/>printed scale?"}
+    many{"do many of them agree,<br/>by the table below?"}
+    many -- yes --> took["used as measured,<br/>and said"]
+    many -- no --> q["no scale: one question,<br/>naming both"]
     ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
-    d -- "yes, against the voices,<br/>1.3% off them too" --> q["no scale: one question,<br/>naming both"]
+    d -- "yes, a little off<br/>the printed scale" --> many
+    d -- "yes, against the voices" --> q
     d -- no --> p{"a pasted picture?"}
     p -- yes --> qp["one question: its scale,<br/>given in the settings"]
     p -- no --> b{"a scale bar, measured<br/>on its drawn marks?"}
     b -- "in the drawing<br/>or just under it" --> ok
     b -- "away from it, one scale<br/>on the sheet" --> ok1
-    ok1 -- yes --> q
+    ok1 -- yes --> many
     ok1 -- "no, by the bar" --> bo["used: by the bar only,<br/>said so"]
     b -- "against the voices" --> q
     b -- "only by its numbers" --> bn{"do they say about<br/>the printed scale?"}
@@ -273,10 +277,19 @@ flowchart TD
   A length written "10.5m" counts too, within its rounding, from 2 m on; and a line with an arrow head at both ends is measured between the heads' tips, whatever crosses it, such as a gate's swing;
   where three so measured prove nothing, the lines are measured as they are drawn, as before.
   The level finders do neither (W1.360).
-- **A sheet a little off its printed scale asks** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-stops.md)). Two scales are one within 1%, not 1.5%, and the scale the lengths give is kept as measured: 1:98.7 is not
+- **A sheet a little off its printed scale is never taken in silence** (W1.480, [ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)). Two scales are one within 1%, not 1.5%, and the scale the lengths give is kept as measured: 1:98.7 is not
   rounded to 1:100. A length near a usual scale votes for that scale and for its own; the usual one wins where as many fit it.
-- **It holds for the whole sheet.** A page saved a little too big is so all over. So where nothing in a drawing measures its scale (no dimensions, no bar on its marks), all the sheet's dimensions are asked, each beside the printed scale it lies nearest, within 10%:
-  a plan at 1:50 and one at 1:100 speak together. Where they say nothing, a bar measured on its marks does. If they say the sheet is off, that floor asks too. A sheet with nothing on it to measure goes through "not checked", as before.
+
+| The lengths, where the printed scale is over 1% off them | The run |
+|---|---|
+| 8 or more fit one scale within 1%, of 4 sizes or more, some each way, the same both ways; they are 8 of 10 of all those read; within 5% of the printed scale; no bar on its own marks against it; and not short by one piece, their arrow heads | takes the scale they measure, and says so: "the sheet prints 1:100. 19 printed sizes say 1:98.7, so we measure at 1:98.7" |
+| anything less | stops and asks, naming both |
+
+- **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks alike does not
+  change. The two have to say the same within 1%. With 8 lengths or more the same test holds a usual scale back too.
+- **It holds for the whole page**, as a page is made smaller as a whole. Where a drawing's own lengths do not settle it, the page's are taken together: on a page that prints one scale they pass by the same table, unless the drawing's size, its doors, its round corners or a bar speak against it.
+  Less than that can only stop it. On a page of several scales each length is laid beside the printed scale it is nearest, within 10%, and they can only stop. Where the lengths say nothing, a bar measured on its marks may stop it. Page lengths that agree with the printed scale prove nothing of a drawing
+  that has none: it stays "not checked". A page with nothing on it to measure goes through "not checked", as before.
 - **The question gives both scales and what says so. One answer ends it**: the scale we measured, or the printed one (against the drawing's own dimensions with `scale_sure`; the question says how).
 - **Two lengths** are enough only to pick among the scales the sheet prints, where it prints several: each 2 m or more and 20 mm or more of paper, of different lengths, both fitting one printed scale, and no
   length, short ones too, fitting another alone. One never picks. The drawing's own box speaks first. Up to 15 mm outside it a length may be the next drawing's, so there the two must run one each way. It says "by 2 printed dimensions alone" (ADR 0165).

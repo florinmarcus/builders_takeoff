@@ -34,3 +34,33 @@ def test_a_sheet_a_little_off_its_scale_stops_at_gate_2_and_one_answer_reads_it(
     job.doubts()
     kitchen = next(r for r in job.draft()["lines"] if r[2] == "Floor, area to finish: Kitchen")
     assert kitchen[3] == pytest.approx(area, abs=0.05)
+
+
+def test_many_sizes_that_agree_are_measured_at_and_the_draft_and_the_question_say_so(tmp_path):
+    import pymupdf
+
+    from tests.run_house import PT
+    job = Job(tmp_path, **{G: {"scale": 98.69, "printed": "1:100"}})
+    job.ai = tmp_path / "as drawn"
+    job.env = stand_in(job.ai, {G: traced(98.69)}, list(ROOMS[G]))
+    pdf = pymupdf.open(tmp_path / "in" / "ground.pdf")
+    for i, n in enumerate((2100, 2650, 3150, 2400, 3300, 2050, 2950, 3600, 1750, 2250)):         # sizes in the white beside the house, six along and four up
+        long = n / 98.69
+        ends = [(185 + 45 * (i % 2), 60 + 10 * (i // 2))] if i < 6 else [(190 + 15 * (i - 6), 110)]
+        x, y = ends[0]
+        a, b = ((x, y), (x + long, y)) if i < 6 else ((x, y), (x, y + long))
+        for p, q in ((a, b), *(((px - 1, py + 1), (px + 1, py - 1)) for px, py in (a, b))):
+            pdf[0].draw_line([v * PT for v in p], [v * PT for v in q], width=0.3)
+        at = (x + long / 2 - 3, y - 1) if i < 6 else (x + 1, y + long / 2)
+        pdf[0].insert_text([v * PT for v in at], str(n), fontsize=6)
+    pdf.saveIncr()
+    job.sheets()
+    job.go()
+    asked = json.loads((job.open(2)[G] / "question.json").read_text())
+    said = "13 printed sizes say 1:98.7, so we measure at 1:98.7"
+    assert asked["scale"] == 98.7 and said in asked["scale_how"], asked["scale_how"]
+    job.yes()
+    job.doubts()
+    draft = job.draft()
+    assert said in draft["first"]
+    assert next(r for r in draft["lines"] if r[2] == "Floor, area to finish: Kitchen")[3] == pytest.approx(30.0, abs=0.05)
