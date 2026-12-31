@@ -139,9 +139,11 @@ def of_floor(run: str, r, held: h.Held, settled: list, lowest: bool, top: bool) 
             end = OWN if on(s.outline, own) > SPECK else NOWHERE
         elif sr.in_its_own(cut, listed, own):
             end = OWN
-        else:
+        elif off > SPECK:
             end = OTHER if left <= max(SPECK, sr.SPILL * s.area) else PART
             why = [SHARES] if end == PART else []
+        else:                                                 # nothing covers it and the rule passed it over, as where only the part past its break line lies in a room
+            end, why = IN if left else OTHER, [UNKNOWN] if left else []
         out.append(Row(run, st, f"S{n}", end, round(s.area, 2), s.measured, round(on_floor, 2), round(off, 2), round(left, 2), tuple(why)))
     return out or [Row(run, st, "-", NONE, 0, False, 0, 0, 0)]
 

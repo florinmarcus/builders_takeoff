@@ -85,6 +85,13 @@ def test_only_the_steps_up_to_the_break_line_came_off():
     assert (x.end, x.found, x.off, x.left) == (w.PART, 3.6, 1.8, 1.8) and "up to its break line" in x.reasons[0]
 
 
+def test_a_cut_stair_whose_steps_lie_in_no_room_is_not_said_to_be_off_with_a_hole():
+    """Its steps up to the break line lie past the outside wall, and 1.8 m2 beyond it in the hall."""
+    s = Seen(box(3, -2.0, 0.9, 4.0), True, True, cuts=(((3, 0), (3.9, 0)),), up_to=box(3, -2.0, 0.9, 1.7))
+    x = low(s)
+    assert (x.end, x.off, x.left, x.reasons) == (w.IN, 0.0, 1.8, (w.UNKNOWN,)), x
+
+
 def by_eye(monkeypatch, shape):
     monkeypatch.setattr(h.eye, "outline", lambda x, loop: shape)
     return the(counted((STRAIGHT,), seen=(eye.Hole("Landing", (1.0, 1.0), Source("S-1", 1, "read by eye: drawn by the test"), (0.0, 0.0)),)))
