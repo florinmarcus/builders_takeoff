@@ -1,0 +1,99 @@
+"""A space between walls that is in no room is on the list of what we did not count, for the second stop and for the draft (W1.491; design:
+architecture/design/quantities.md, "Spaces left out"). The house is drawn in `joblist_house.py`, every size invented: downstairs 25.59, 4.00 and 17.40 m2."""
+from __future__ import annotations
+
+import pytest
+
+from bim.joblist import answers as an
+from bim.joblist import held as h
+from bim.joblist import lines as li
+from bim.joblist import not_counted as nc
+from bim.run import listing
+from tests import joblist_house as d
+from tests.test_joblist_not_counted import F, G, as_stair, gaps, read, total
+
+GARAGE = "an empty space of 17.40 m2 at (6.50, 3.00) is no room: a room or a shaft not held?"
+CALLED = "about 17.4 m2 between walls, in no room"
+
+
+def missing(cause=GARAGE, **more):
+    """The ground floor whose garage nobody held: the floor check asks about the empty space between its walls."""
+    a = d.ground()
+    del a["rooms"]["R3"]
+    a["names_read"] = [x for x in a["names_read"] if x["name"] != "Garage"]
+    a["questions"] = [{"id": "Q1", "cause": cause, "elements": ["S", "E", "N", "P"]}]
+    return {**a, **more}
+
+
+def drafted(ground, said=None, up=None):
+    of = [listing.Storey(r.storey, r) for r in read(up or d.upper(), ground)]
+    return listing.draft(of, listing.works(of, said or {}))
+
+
+def spaces(ground, up=None):
+    return nc.not_counted(h.hold(read(up or d.upper(), ground)))
+
+
+def test_it_is_named_for_the_second_stop_with_its_rough_size_and_its_place():
+    one, = spaces(missing())
+    assert nc.named([one]) == [CALLED] == [nc.added_up([one])]
+    assert (one.storey, one.at, one.place, one.add) == (G, (6.5, 3.0), "", nc.ADD) and nc.asked(h.hold(read(d.upper(), missing()))) == []
+
+
+def test_the_draft_says_it_once_at_the_total_and_once_under_not_measured_and_no_number_moves():
+    got = drafted(missing())
+    for st in (G, li.HOUSE):
+        x = total(got, st=st)
+        assert x.how.count("17.4 m2") == 1 and f"ot in it: {CALLED}, named under 'Not measured'" in x.how and x.state == "In doubt"
+    entry, = gaps(got)
+    assert (entry.name, entry.storey) == (f"Not counted: {CALLED}", G) and entry.why == "" and len(entry.words) == 1             # the question says it in full, once
+    assert [c.text.count("in no room") for c in got.causes if "in no room" in c.text] == [1]
+    assert total(got, st=G).line.quantity == pytest.approx(29.59)
+
+
+@pytest.mark.parametrize(("key", "named"), [("out", False), ("shaft", False), ("room", True), ("unknown", True)])
+def test_one_that_a_person_settled_is_not_named(key, named):
+    pair = (read(d.upper(), missing()),) * 2
+    place, = (s.place for q in an.work(pair).open if q.id == "space" for s in q.spots)
+    assert [x.called for x in nc.not_counted(an.work(pair, said={place: key}).both[0])] == [CALLED] * named
+
+
+def test_a_floor_with_nothing_missing_says_nothing():
+    assert spaces(d.ground()) == [] and not gaps(drafted(d.ground())) and "ot in it" not in total(drafted(d.ground()), st=G).how
+
+
+@pytest.mark.parametrize(("cause", "why"), [
+    ("an empty space of 0.20 m2 at (6.50, 3.00) is no room: a room or a shaft not held?", "too small to name"),
+    ("an empty space of 3.20 m2 at (2.00, 2.00) is no room: a room or a shaft not held?", "the kitchen is held there")])
+def test_a_scrap_and_a_place_where_a_room_is_held_are_not_named(cause, why):
+    assert spaces(missing(cause)) == [], why
+
+
+def test_a_measured_size_and_a_rough_one_are_never_one_sum():
+    a = as_stair(missing(), "R2", ["Stairs"])
+    of = spaces(a)
+    assert nc.named(of) == [CALLED, "Stairs, 4.00 m2"] and nc.added_up(of) == f"1 space, 4.00 m2, and {CALLED}"
+    whole = total(drafted(a, up=as_stair(d.upper(), names=["Riser"])), st=li.HOUSE).how
+    assert f"ot in it: 2 spaces, 34.00 m2, and {CALLED}, named" in whole and "51.4" not in whole
+    two = [*of, nc.Space(F, "x", "about 3.0 m2 between walls, in no room", 3.0, "", at=(1.0, 1.0))]
+    assert nc.added_up(two) == "1 space, 4.00 m2, and about 17.4 m2 and about 3.0 m2 between walls, in no room"
+
+
+@pytest.mark.parametrize(("at", "called"), [((7.0, 1.0), ["Garage, 17.40 m2 as read"]), ((1.0, 5.0), [CALLED, "Garage, 17.40 m2 as read"])])
+def test_a_refused_room_in_the_same_empty_space_is_named_and_the_rough_one_is_not(at, called):
+    """In the same space, another corner of it; and one refused elsewhere, which leaves both."""
+    a = missing(not_held=[{"id": "RG9", "what": "room", "names": ["Garage"], "outline_m2": 17.4, "rule": "room-closed", "message": "", "at": list(at)}])
+    assert sorted(x.called for x in spaces(a)) == sorted(called)
+
+
+def test_a_small_refused_room_does_not_hide_a_large_space_it_lies_in():
+    a = missing(not_held=[{"id": "RG9", "what": "room", "names": ["Cupboard"], "outline_m2": 2.0, "rule": "room-closed", "message": "", "at": [7.0, 1.0]}])
+    assert sorted(x.called for x in spaces(a)) == ["Cupboard, 2.00 m2 as read", CALLED]
+
+
+def test_the_refused_room_wins_where_the_space_is_open_on_one_side_too():
+    a = missing("about 17.4 m2 at (6.50, 3.00) is held as no room; it is open by 1.0 m: is a wall missed there?",
+                not_held=[{"id": "RG9", "what": "room", "names": ["Garage"], "outline_m2": 17.4, "rule": "room-closed", "message": "", "at": [7.0, 1.0]}])
+    a["walls"]["P"]["face_a"][0][1] = a["walls"]["P"]["face_b"][0][1] = 1.0             # a gap of 1 m from the south wall
+    held = h.hold([h.Reading(G, a, d.doors(), 50, "P-1")])
+    assert "Garage, 17.40 m2 as read" in nc.named(nc.not_counted(held)) and CALLED not in nc.named(nc.not_counted(held))
