@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 import threading
@@ -25,8 +26,10 @@ from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
 from bim.run.money import Asked
+from bim.run.proposed import Search, Shown
 from bim.run.run import Read, slug
 from bim.run.status import DONE, FAILED, STARTED
+from proto.w1232.schedules import NEVER, closed
 from proto.w1272 import house
 from proto.w1451 import pictures
 
@@ -67,6 +70,7 @@ class Scripts:
 
     def __init__(self, folder: Path, model: str | None = None, command: Callable[[str], str] = lambda _: "") -> None:
         self.folder, self.model, self.command = folder, model, command
+        self.found: dict = {}                                 # what the search for schedules saved, its files as `Page` names them
         self.failed: dict[str, str] = {}                      # "First floor is", or "The stairs of First floor are" (not read): why, and what to type, for the terminal
 
     def pages(self) -> list[Page]:
@@ -79,11 +83,73 @@ class Scripts:
     def show_pages(self, to: Path) -> None:
         pictures.pages(self.folder, self.pages(), to)
 
+    # ---- the schedules nobody listed ---------------------------------------------------------------------------------------------------------
+
+    def search_key(self, floors: Sequence[Floor]) -> str:
+        """The mark of all the search stands on: every PDF by its name, the names nobody may open, the plans and their boxes."""
+        files = sorted(p for p in self.folder.rglob("*") if p.is_file() and (p.suffix.lower() == ".pdf" or p.name == NEVER))
+        on = [[[p.relative_to(self.folder).as_posix(), "" if closed(str(p)) else hashlib.sha256(p.read_bytes()).hexdigest()] for p in files], [[f.plan.file, f.plan.page, f.box_mm, f.name] for f in floors]]
+        return hashlib.sha256(json.dumps(on).encode()).hexdigest()[:10]
+
+    def schedules(self, floors: Sequence[Floor], at: Path) -> Search:
+        out, failed = at / "found.json", at / "failed.json"
+        if not (out.exists() or failed.exists()):
+            print("The search for door and window schedules", flush=True)
+            with PDF:
+                plans = [self._one(f.plan, at / f"plan {n}.pdf") for n, f in enumerate(floors, 1)]
+            for n, (f, plan) in enumerate(zip(floors, plans, strict=True), 1):
+                _save(at / f"floor {n}.json", {"plan": str(plan), "storey": f.name, "plan_box_mm": list(f.box_mm)})
+            files = dict.fromkeys(str(self.folder.absolute() / p.file) for p in self.pages())
+            r = subprocess.run([sys.executable, str(READER / "schedules.py"), str(new := at / "found.new"), "--floors", *(str(at / f"floor {n}.json") for n in range(1, len(floors) + 1)), "--files", *files], capture_output=True, text=True, check=False)
+            (at / "log.txt").write_text(r.stdout + "\n--ERR--\n" + r.stderr)
+            if r.returncode:
+                _save(failed, f"the search: {FAULT if 'Traceback' in r.stderr else ''}{(r.stderr.strip().splitlines() or ['it gave no reason'])[-1]}")
+            else:
+                new.replace(out)
+        if failed.exists():
+            why = json.loads(failed.read_text())
+            self.failed["The schedules nobody listed are"] = f"{why.rstrip('.')}. To search again, remove the folder {at} and start the run again"
+            return Search(failed=shared(why).rstrip("."))
+        got = json.loads(out.read_text())
+
+        def name(file: str) -> str:
+            return Path(file).relative_to(self.folder.absolute()).as_posix()
+        self.found = {k: [{**x, "file": name(x["file"]), "copies": [[name(f), n] for f, n in x["copies"]]} for x in got[k]] for k in ("sheets", "doubted")} | {"doors": [name(f) for f in got["doors"]]}
+        return Search(tuple(Shown(Page(x["file"], x["page"]), tuple(x["tags"]), tuple(Page(*c) for c in x["copies"]), k == "sheets") for k in ("sheets", "doubted") for x in self.found[k]), tuple(got["said"]))
+
+    def show_some(self, pages: Sequence[Page], to: Path) -> None:
+        pictures.pages(self.folder, pages or self.pages(), to)
+
+    def _found(self, f: Floor, at: Path) -> Path:
+        """The search's list with only the pages a person said yes to, each file copied. In a copy a page they took off is an empty one, so that every other keeps its number."""
+        def places(x: Mapping) -> list[Page]:
+            return [Page(x["file"], x["page"]), *(Page(*c) for c in x["copies"])]
+        use = {k: [x for x in self.found[k] if places(x)[0] in f.found] for k in ("sheets", "doubted")}
+        off = {p for k in use for x in self.found[k] if x not in use[k] for p in places(x)}
+        copy: dict[str, str] = {}
+        (at / "found").mkdir(exist_ok=True)
+        for file in dict.fromkeys(p.file for of in use.values() for x in of for p in places(x)):
+            to = at / "found" / file.replace("/", " - ")                       # a question names the file, so its name says where it lies
+            while str(to) in copy.values():
+                to = to.with_name(f"_{to.name}")
+            if gone := sorted(p.page - 1 for p in off if p.file == file):
+                with pymupdf.open(self.folder / file) as pdf:
+                    for n in gone:
+                        r = pdf[n].rect
+                        pdf.delete_page(n)
+                        pdf.new_page(n, width=r.width, height=r.height)
+                    pdf.save(to, garbage=3)
+            else:
+                shutil.copyfile(self.folder / file, to)
+            copy[file] = str(to)
+        _save(at / "found.json", {**{k: [{**x, "file": copy[x["file"]], "copies": [[copy[c], n] for c, n in x["copies"]]} for x in of] for k, of in use.items()}, "doors": [copy[x] for x in self.found["doors"] if x in copy]})
+        return at / "found.json"
+
     def key(self, f: Floor) -> str:
         """The mark of all a reading stands on."""
         def sheet(p: Page | None) -> list | None:
             return [hashlib.sha256((self.folder / p.file).read_bytes()).hexdigest(), p.page] if p else None
-        on = [sheet(f.plan), f.box_mm, f.name, f.number, f.scale, f.sure, sheet(f.ceilings), *([sheet(p) for p in of] for of in (f.schedules, f.plans))]
+        on = [sheet(f.plan), f.box_mm, f.name, f.number, f.scale, f.sure, sheet(f.ceilings), *([sheet(p) for p in of] for of in (f.schedules, f.plans, *([f.found] if f.found else [])))]          # with none found, the mark is the one of a run made before the search was
         return hashlib.sha256(json.dumps(on).encode()).hexdigest()[:10]
 
     # ---- one floor ---------------------------------------------------------------------------------------------------------------------------
@@ -164,7 +230,7 @@ class Scripts:
                 pdf.new_page()
                 pdf.save(blank)
             _save(at / "new_walls.json", {"types": {}, "walls": {}})
-            _save(at / "sheets.json", {k: [str(self._one(p, at / f"{k} {n}.pdf")) for n, p in enumerate(of, 1)] for k, of in (("schedules", f.schedules), ("plans", f.plans))})
+            _save(at / "sheets.json", {**{k: [str(self._one(p, at / f"{k} {n}.pdf")) for n, p in enumerate(of, 1)] for k, of in (("schedules", f.schedules), ("plans", f.plans))}, **({"found": str(self._found(f, at))} if f.found else {})})
             _save(at / "config.json", {"plan": str(plan), "ceilings": str(self._one(f.ceilings, at / "ceilings.pdf") if f.ceilings else blank), "new_walls": str(at / "new_walls.json"), "plan_number": f.number,
                                        "ceilings_number": "given at gate 1" if f.ceilings else "none", "storey": f.name, "plan_box_mm": list(f.box_mm), "not_covered": [],
                                        **({"scale": f.scale, "scale_sure": f.sure} if f.scale else {})})

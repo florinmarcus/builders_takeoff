@@ -17,6 +17,7 @@ from bim.joblist.held import Reading
 from bim.run import clock, gates, listing, money, work
 from bim.run.gates import Page, Refused
 from bim.run.listing import Storey
+from bim.run.proposed import Search, Shown
 from bim.run.run import ONCE, Done, Read, Stop, go
 from bim.run.status import Status
 from tests import joblist_house as h
@@ -38,17 +39,30 @@ def house(**changed):
 class Fake:
     """The steps as a test makes them up. `fails`: floors no one can read; `scales`: those the code finds."""
 
-    def __init__(self, floors, fails=(), scales=None):
-        self.floors, self.fails, self.scales, self.log = floors, dict(fails), scales or {}, []
+    def __init__(self, floors, fails=(), scales=None, finds=Search()):
+        self.floors, self.fails, self.scales, self.log, self.finds, self.searched, self.shown = floors, dict(fails), scales or {}, [], finds, [], []
 
     def pages(self):
-        return [Page(f"{n}.pdf", 1) for n in (*self.floors, "Site")]
+        return [Page(f"{n}.pdf", 1) for n in (*self.floors, "Site", *(("Doors", "More") if self.finds != Search() else ()))]
+
+    def search_key(self, floors):
+        return "-".join(f"{f.plan.page}{f.box_mm[0]:g}" for f in floors)
+
+    def schedules(self, floors, at):
+        if not at.exists():
+            at.mkdir(parents=True)
+            self.searched.append(at.name)
+        return self.finds
+
+    def show_some(self, pages, to):
+        self.shown.append(list(pages))
+        to.write_bytes(b"picture")
 
     def show_pages(self, to):
         to.write_bytes(b"picture")
 
     def key(self, f):
-        return f"{f.scale}-{f.sure}"
+        return "-".join(map(str, (f.scale, f.sure, *(p.file for p in (*f.schedules, *f.found)))))
 
     def read(self, f, at, tell):
         if f.name in self.fails:
@@ -84,7 +98,12 @@ class Job:
     def __init__(self, home: Path, steps: Fake, not_yours=(), **more):
         self.home, self.steps = home, steps
         (home / "gate1").mkdir()
-        self.say(home / "gate1", floors=[{"name": n, "file": f"{n}.pdf", "box_mm": [0, 0, 100, 100], "number": f"P-{k}"} for k, n in enumerate(steps.floors, 1)], not_yours=list(not_yours), set_up=SHOWN, **more)
+        self.sheets(not_yours, **more)
+
+    def sheets(self, not_yours=(), schedules=(), left=0, **more):
+        """Gate 1. `schedules`: the files listed on every floor; None: nobody says a word of them. `left`: of the plans' boxes."""
+        of = {} if schedules is None else {"schedules": [{"file": f, "page": 1} for f in schedules]}
+        self.say(self.home / "gate1", floors=[{"name": n, "file": f"{n}.pdf", "box_mm": [left, 0, 100, 100], "number": f"P-{k}", **of} for k, n in enumerate(self.steps.floors, 1)], not_yours=list(not_yours), set_up=SHOWN, **more)
 
     def say(self, folder, **said):
         (folder / "answer.json").write_text(json.dumps({**SHOWN, **said}))
@@ -109,6 +128,110 @@ class Job:
 
 def get(d, storey, item, what=None):
     return [x.line for x in d.lines if (x.line.storey, x.line.item) == (storey, item) and what in (None, x.line.what)]
+
+
+# ---- the schedules nobody listed (W1.469) ------------------------------------------------------------------------------------------------------
+
+DOORS, MORE = Page("Doors.pdf", 1), Page("More.pdf", 1)
+BOTH = Search((Shown(DOORS, ("D1",)), Shown(MORE, ("D2",))), ("2 schedule sheets found on 5 pages", "Site.pdf, page 1: left out"))
+
+
+def second(job):
+    """The second question of gate 1, and its folder."""
+    got = job.go()
+    assert isinstance(got, Stop) and got.gate == 1 and got.folders != (job.home / "gate1",), got
+    return got.folders[0], json.loads((got.folders[0] / "question.json").read_text())
+
+
+def read_with(job):
+    """The pages each floor was read with, as listed and as found: from the marks of the readings."""
+    assert job.go().gate == 2
+    return {json.loads((f / "question.json").read_text())["floor"]: f.name.split("False")[-1].strip("-").split("-") for f in job.go().folders}
+
+
+@pytest.mark.parametrize(("listed", "asks"), [(None, ["Doors.pdf", "More.pdf"]), ([], ["Doors.pdf", "More.pdf"]), (["Doors.pdf"], ["More.pdf"]), (["Doors.pdf", "More.pdf"], None)])
+def test_only_the_schedules_nobody_listed_are_proposed(tmp_path, listed, asks):
+    job = Job(tmp_path, Fake(house(), finds=BOTH), schedules=listed)
+    if asks is None:
+        assert job.go().gate == 2 and not job.steps.shown
+        return
+    folder, q = second(job)
+    assert [p["file"] for p in q["pages"]] == asks and [p.file for p in job.steps.shown[0]] == asks and "D2" in q["pages"][-1]["tags"]
+    assert q["says"] == ["yes", "no", "changed"] and any("left out" in x for x in q["search"]) and not job.steps.log                 # no floor is read before the answer
+    second(job)
+    assert len(job.steps.searched) == len(job.steps.shown) == 1                             # started again: no second search, the same question
+
+
+@pytest.mark.parametrize(("listed", "said", "files"), [
+    (None, {"says": "yes"}, ["Doors.pdf", "More.pdf"]), (["Doors.pdf"], {"says": "yes"}, ["Doors.pdf", "More.pdf"]),
+    (["Doors.pdf"], {"says": "no"}, ["Doors.pdf"]), ([], {"says": "no"}, [""]),
+    (None, {"says": "changed", "take_off": [{"file": "More.pdf", "page": 1}]}, ["Doors.pdf"]),
+    ([], {"says": "changed", "take_off": [{"file": "More.pdf", "page": 1}], "add": [{"file": "Site.pdf", "page": 1}]}, ["Site.pdf", "Doors.pdf"])])
+def test_the_floors_are_read_with_the_schedules_a_person_said(tmp_path, listed, said, files):
+    job = Job(tmp_path, Fake(house(), finds=BOTH), schedules=listed)
+    folder, _ = second(job)
+    job.say(folder, **said)
+    assert list(read_with(job).values()) == [files] * 3
+    assert {r["gate"]: r["minutes"] for r in json.loads((tmp_path / "clock.json").read_text())["rows"]}["gate 1, sheets and scope"] == 2                 # a minute for each question
+    job.sheets(schedules=listed, left=5)                                                    # other boxes: another search, and the question again
+    second(job)
+    assert len(job.steps.searched) == 2
+
+
+def test_an_answer_changed_reads_the_floors_again_and_put_back_finds_the_old_ones(tmp_path):
+    job = Job(tmp_path, Fake(house(), finds=BOTH), schedules=None)
+    folder, _ = second(job)
+    for said, read in (("yes", 3), ("no", 6), ("yes", 6)):
+        job.say(folder, says=said)
+        assert job.go().gate == 2 and len(job.steps.log) == read
+
+
+def test_a_list_given_after_the_answer_asks_only_when_other_pages_are_left_to_show(tmp_path):
+    job = Job(tmp_path, Fake(house(), finds=BOTH), schedules=None)
+    folder, _ = second(job)
+    job.say(folder, says="no")
+    job.sheets(schedules=[])                                                                # the same pages are left to show: answered already
+    assert job.go().gate == 2
+    job.sheets(schedules=["Doors.pdf"])
+    assert second(job)[0] != folder and len(job.steps.searched) == 1
+
+
+@pytest.mark.parametrize("listed", [None, [], ["Doors.pdf"]])
+def test_none_found_is_said_only_where_nobody_said_a_word_of_schedules(tmp_path, listed):
+    job = Job(tmp_path, Fake(house(), finds=Search((), ("no schedule found on 5 pages",))), schedules=listed)
+    if listed is not None:
+        assert job.go().gate == 2
+        return
+    folder, q = second(job)
+    assert "no schedule found on 5 pages" in q["text"].lower() and q["pages"] == [] and q["says"] == ["no", "changed"]
+    job.say(folder, says="changed", add=[{"file": "More.pdf", "page": 1}])
+    assert list(read_with(job).values()) == [["More.pdf"]] * 3
+
+
+def test_a_copy_of_a_listed_page_is_no_new_page(tmp_path):
+    job = Job(tmp_path, Fake(house(), finds=Search((Shown(MORE, ("D1",), (DOORS,)),))), schedules=["Doors.pdf"])
+    assert job.go().gate == 2
+
+
+@pytest.mark.parametrize("listed", [None, ["Doors.pdf"]])
+def test_a_search_that_fails_leaves_the_lists_as_given_and_says_so_in_the_draft(tmp_path, listed):
+    job = Job(tmp_path, Fake(house(), finds=Search(failed="a fault in the program")), schedules=listed)
+    job.look()
+    _, got = job.doubts()
+    assert len([n for n in got.notes if "schedules" in n and "a fault in the program" in n]) == 1
+    told = [json.loads(x) for x in (tmp_path / "status.jsonl").read_text().splitlines()]
+    assert [x["state"] for x in told if x["step"] == "schedules"][-1] == "failed"
+
+
+@pytest.mark.parametrize(("said", "why"), [
+    ({"says": "perhaps"}, "it is one of"), ({"says": "yes", "add": []}, "may not hold 'add'"), ({"says": "changed"}, "adds nothing and takes nothing off"),
+    ({"says": "changed", "add": [{"file": "Lost.pdf", "page": 1}]}, "no page of the folder"), ({"says": "changed", "take_off": [{"file": "Site.pdf", "page": 1}]}, "is not proposed")])
+def test_an_answer_on_schedules_that_cannot_be_used_is_refused_with_the_reason(tmp_path, said, why):
+    job = Job(tmp_path, Fake(house(), finds=BOTH), schedules=None)
+    folder, _ = second(job)
+    job.say(folder, **said)
+    with pytest.raises(gates.Refused, match=why):
+        job.go()
 
 
 # ---- the clock -------------------------------------------------------------------------------------------------------------------------------

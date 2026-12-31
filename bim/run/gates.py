@@ -10,7 +10,7 @@ from pathlib import Path
 from bim.run.clock import TIMES
 
 QUESTION, ANSWER, PICTURE = "question.json", "answer.json", "picture.png"
-YES, SCALE, WRONG, OUT = "yes", "another scale", "outline wrong", "leave it out"
+YES, SCALE, WRONG, OUT, NO, CHANGED = "yes", "another scale", "outline wrong", "leave it out", "no", "changed"
 
 
 class Refused(ValueError):
@@ -26,7 +26,8 @@ class Page:
 
 @dataclass(frozen=True)
 class Floor:
-    """One floor plan, as gate 1 gave it. `scale`: a person's, with the gate it came from; none: code finds it."""
+    """One floor plan, as gate 1 gave it. `scale`: a person's, with the gate it came from; none: code finds it. `schedules`: those a person listed, `listed` true
+    also where the list is empty; `found`: those code found, with a person's yes."""
     name: str
     plan: Page
     box_mm: tuple[float, float, float, float]
@@ -37,13 +38,15 @@ class Floor:
     ceilings: Page | None = None
     schedules: tuple[Page, ...] = ()
     plans: tuple[Page, ...] = ()
+    listed: bool = False
+    found: tuple[Page, ...] = ()
 
     def at(self, scale: float, sure: bool, gate: int) -> Floor:
         return replace(self, scale=scale, sure=sure, scale_gate=gate)
 
     @property
     def pages(self) -> tuple[Page, ...]:
-        return self.plan, *((self.ceilings,) if self.ceilings else ()), *self.schedules, *self.plans
+        return self.plan, *((self.ceilings,) if self.ceilings else ()), *self.schedules, *self.plans, *self.found
 
 
 def ask(folder: Path, question: Mapping, picture: Callable[[Path], None]) -> None:
@@ -103,7 +106,39 @@ def _floor(x: Mapping, pages: Collection[Page]) -> Floor:
     scale = _scale(x["scale"], f"gate 1, {name}") if x.get("scale") is not None else None
     return Floor(name, page({"file": x.get("file"), "page": x.get("page", 1)}, "plan"), tuple(box), _words(x.get("number"), f"gate 1, {name}: the sheet's own number"), scale, _sure(x, f"gate 1, {name}"),
                  1 if scale else None, page(x["ceilings"], "ceiling plan") if x.get("ceilings") else None, *(tuple(page(p, what) for p in _list(x.get(k) or [], f"gate 1, {name}, {k}"))
-                                                                                                               for k, what in (("schedules", "schedule"), ("plans", "plan"))))
+                                                                                                               for k, what in (("schedules", "schedule"), ("plans", "plan"))),
+                 listed=x.get("schedules") is not None)
+
+
+@dataclass(frozen=True)
+class Schedules:
+    """What a person said of the schedules code found."""
+    says: str
+    add: tuple[Page, ...] = ()
+    take_off: tuple[Page, ...] = ()
+
+
+def schedules(got: Mapping, says: Sequence[str], proposed: Mapping[Page, Page], pages: Collection[Page]) -> Schedules:
+    """Gate 1, the second question. `proposed`: each page shown, and each that prints the same, with the one it is shown as."""
+    at, word = "gate 1, schedules", got.get("says")
+    if word not in says:
+        raise Refused(f"{at}: says {word!r}; it is one of {', '.join(says)}")
+    _known(got, ("says", *(("add", "take_off") if word == CHANGED else ())), at)
+
+    def those(k: str) -> list[Page]:
+        out = []
+        for p in _list(got.get(k) or [], f"{at}, {k}"):
+            _known(p, ("file", "page"), f"{at}, {k}", timed=False)
+            if (page := Page(p.get("file"), p.get("page", 1))) not in pages:
+                raise Refused(f"{at}, {k}: {p!r} is no page of the folder")
+            out.append(page)
+        return out
+    add, off = those("add"), those("take_off")
+    if lost := [p for p in off if p not in proposed]:
+        raise Refused(f"{at}, take_off: {lost[0].file} page {lost[0].page} is not proposed; a page listed in the first answer is taken out there")
+    if word == CHANGED and not (add or off):
+        raise Refused(f"{at}: \"{CHANGED}\" adds nothing and takes nothing off")
+    return Schedules(word, tuple(add), tuple(proposed[p] for p in off))
 
 
 @dataclass(frozen=True)
@@ -177,4 +212,4 @@ def _sure(x: Mapping, at: str) -> bool:
     return x.get("sure", False)
 
 
-__all__ = ["ANSWER", "OUT", "PICTURE", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "answered", "ask", "doubt", "look", "sheets"]
+__all__ = ["ANSWER", "CHANGED", "NO", "OUT", "PICTURE", "QUESTION", "SCALE", "TIMES", "WRONG", "YES", "Floor", "Look", "Page", "Refused", "Schedules", "answered", "ask", "doubt", "look", "schedules", "sheets"]

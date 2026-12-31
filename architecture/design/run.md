@@ -6,7 +6,7 @@
 
 ```mermaid
 flowchart LR
-    pdf[("the job's PDFs")] --> g1{"GATE 1<br/>right sheets?<br/>which work is yours?"}
+    pdf[("the job's PDFs")] --> g1{"GATE 1<br/>right sheets?<br/>which work is yours?<br/>right schedules?"}
     g1 --> sc["code proves the scale,<br/>finds walls and rooms"] --> g2{"GATE 2, a floor at a time<br/>right scale?<br/>right outline?"}
     g2 --> bim[("BIM model,<br/>quantities")] --> g3{"GATE 3<br/>the biggest doubts,<br/>ten a job at most"}
     g3 --> out["draft take-off,<br/>the rest marked on it"] --> est(["the estimator<br/>checks it"])
@@ -18,10 +18,36 @@ flowchart LR
 | Gate | A person sees | A person answers | With no answer |
 |---|---|---|---|
 | 1. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
+| 1, a second question, only when [the search](#the-schedules-the-run-proposes-w1469) has something to say | the pages that print the sizes of doors and windows and that nobody listed, on one picture, with their tags; and what was left out, and why | yes; no; or changed: pages added, pages taken off | the run waits |
 | 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes; another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
 
 A file name too long for its page at gate 1 loses first the words that all of the job's files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
+
+### The schedules the run proposes (W1.469)
+
+A schedule prints the true size of each door. One that nobody lists is a size guessed, and 2 of 5 known jobs had one (W1.415). So code looks for them, also when a person has listed some.
+
+```mermaid
+flowchart TD
+    a["the floors are named,<br/>schedules listed or not"] --> s["the finder searches<br/>every PDF of the job, once"]
+    s -- "it fails" --> h["the lists as given,<br/>and one line that says so"]
+    s --> m{"a page that<br/>nobody listed?"}
+    m -- yes --> q{"GATE 1, second question:<br/>'these pages print the sizes;<br/>use them?'"}
+    m -- "no, and a person<br/>gave a list" --> h2["the lists as given,<br/>no question"]
+    m -- "no, and nobody<br/>said a word of schedules" --> none{"GATE 1, second question:<br/>'none was found;<br/>is there one?'"}
+    q -- "no" --> h2
+    q -- "yes, or changed" --> f["read by the<br/>finder's rules"]
+    none --> f2["those added,<br/>as if listed"]
+```
+
+- **Why after the floors are named**: a page counts as a schedule when its tags stand on a plan of the job ([which sheets print the sizes](bim-reader-job.md#which-sheets-print-the-sizes)). So the finder must know the plans.
+- **Whoever lists and agrees with the finder is asked nothing**, and gets the draft that the list alone gives. An empty list means "there are none", and is a list.
+- **A copy of a listed page is no new page.** A page that prints only a doubt on a tag ("D1: to be confirmed") is one: it is shown, with that said.
+- **"Yes" brings the finder's rules** for every page it found, the listed ones among them: which of two sizes holds, what is asked. A page it did not find, listed or added, stands beside them.
+- **Searched once.** The search is kept under a mark of every PDF, the plans and their boxes; changed floors are another search. One that failed is not tried again by itself: the terminal says which folder to remove.
+- The time a person takes on it is gate 1's.
+- **Not proposed**: a door schedule that prints no size and no doubt for our tags, only a fire mark or a room. It is listed by hand, as before.
 
 ### What the picture of gate 2 may claim
 
@@ -60,7 +86,9 @@ The estimator's check of the draft is not a gate of the run: the draft is the en
 flowchart TD
     start["the command, each time"] --> q1{"gate 1<br/>answered?"}
     q1 -- no --> stop["writes question.json and<br/>picture.png, and stops"]
-    q1 -- yes --> f["each floor: is this sheet, box<br/>and scale read already?"]
+    q1 -- yes --> sch{"schedules found that<br/>nobody listed, and<br/>no answer on them?"}
+    sch -- yes --> stop
+    sch -- no --> f["each floor: is this sheet, box<br/>and scale read already?"]
     f -- "no" --> read["read it, step by step;<br/>a step done is not done again"]
     f -- "yes: 0 AI calls" --> q2
     read -- "a step refused twice,<br/>but not the stairs" --> out["not measured,<br/>with the reason"]
@@ -124,7 +152,7 @@ flowchart LR
 |---|---|
 | `time` | when it was written, with its offset. The program's time, never a person's minutes: those are the clock's |
 | `floor` | the floor's name; empty for the whole job |
-| `step` | "run", "reading" (a whole floor), a step of the reading ("01 find"), a gate, or "draft" |
+| `step` | "run", "reading" (a whole floor), a step of the reading ("01 find"), "schedules" (the search for them), a gate, or "draft" |
 | `state` | "started", "done", "failed" or "waiting" (at a gate; a reading with no known scale waits for gate 2) |
 | `at` | where its result stands in the run's folder: a reading, a gate's question, the draft |
 | `why` | why it failed, or waits |
@@ -142,7 +170,8 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 | Gate | It holds |
 |---|---|
-| 1 | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 1 | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules` (an empty list: there are none; left out: nothing said of them), `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 1, on schedules | `says`: "yes", "no", or "changed" with `add` and `take_off`, each a list of pages (`[{"file", "page"}]`) |
 | 2 | `says`: "yes", "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each |
 
@@ -182,13 +211,14 @@ flowchart LR
 ## The first version
 
 - Covers floors, ceilings, inside walls and inside doors ([ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md)). Windows, outside walls, outside doors, skirting, roofs, stairs and heights: "not measured". The list still works some of them out (`list/`), and the draft leaves them out by name. A stair has no line of its own, but [its step runs](#the-stairs-step-w1463): the area of a sure one comes off the floor of its room, assumed and asked.
-- Sheet, plan box and scale may be given by hand at gate 1, in one file; the time counts as a person's. The [front door](discovery.md#what-exists-and-how-it-is-tested) that finds them is on a saved branch and comes later.
+- Sheet, plan box and scale may be given by hand at gate 1, in one file; the time counts as a person's. The schedules [are found](#the-schedules-the-run-proposes-w1469). The [front door](discovery.md#what-exists-and-how-it-is-tested) that finds them is on a saved branch and comes later.
 - The gates are files and pictures, shown to the person by a Claude session. There is no screen yet; [the status file](#the-status-file) is there for one.
 - It runs the rooms reading of today (`proto/w1232/`), one reading a floor, as it is. It changes nothing in what is found.
 
 ## Tests
 
 `tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
+`tests/test_run_schedules.py`: the schedules found, proposed, taken off, added; a search that fails. Drawn houses, through the command.
 `tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
 
 **To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; about half a minute, no AI is asked). It takes two drawn floors through all the gates and names each picture, question and the draft. Its answers and their times are made up.
@@ -199,10 +229,11 @@ flowchart LR
 |---|---|
 | `bim/run/run.py` | the order of the steps, what is read already, the stops |
 | `bim/run/gates.py` | a question and its answer as files; what an answer may hold |
+| `bim/run/proposed.py` | the schedules found: what is asked of them, and what the answer gives each floor |
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/listing.py` | the floors to the list, and the list to the draft |
 | `proto/w1451/run.py` | the command: `python proto/w1451/run.py FOLDER RUN [--no-answer] [--read-again FLOOR]` |
-| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` and `proto/w1272/` handed in; the pictures of the gates |
+| `proto/w1451/steps.py`, `pictures.py` | today's scripts of `proto/w1232/` (the search for schedules among them) and `proto/w1272/` handed in; the pictures of the gates |

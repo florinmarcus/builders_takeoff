@@ -18,7 +18,7 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
-from bim.run import gates, listing, money, work
+from bim.run import gates, listing, money, proposed, work
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
 from bim.run.listing import Storey
@@ -26,7 +26,7 @@ from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
 AT_ONCE = 2                               # floors read at the same time
-STATUS, RUN, READING = "status.jsonl", "run", "reading"
+STATUS, RUN, READING, SCHEDULES = "status.jsonl", "run", "reading", "schedules"
 ONCE = "Each floor was read once. No second reading was laid beside it, so nothing here says that two readings agree."
 
 
@@ -44,6 +44,9 @@ class Steps(Protocol):
     """The pieces that do the work (`proto/w1451/steps.py`). `at`: the folder of one floor's reading."""
     def pages(self) -> Sequence[Page]: ...
     def show_pages(self, to: Path) -> None: ...
+    def search_key(self, floors: Sequence[Floor]) -> str: ...                # all a search for schedules stands on
+    def schedules(self, floors: Sequence[Floor], at: Path) -> proposed.Search: ...             # once in this folder: done, or failed, it is not done again
+    def show_some(self, pages: Sequence[Page], to: Path) -> None: ...        # none: the job's pages, to pick from
     def key(self, f: Floor) -> str: ...                       # all a reading stands on
     def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read: ...              # goes on where it stopped; what is done is not done again. `tell(step, state)`: for each step it does
     def reading(self, f: Floor, at: Path) -> Reading: ...
@@ -101,6 +104,10 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     floors, not_yours = gates.sheets(got, pages, work.NAMES)
     clock.add(GATES[0], "", "gate1", {k: v for k, v in got.items() if k != "set_up"})
     clock.add(SET_UP, "", "gate1", {"floors": got["floors"]}, got.get("set_up") or {})
+    got = _schedules(steps, home, floors, pages, clock, status)
+    if isinstance(got, Path):
+        return Stop(1, (got,))
+    floors, of_schedules = got
 
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
         list(pool.map(lambda f: _read(steps, home, f, steps.key(f), status), floors))
@@ -124,9 +131,20 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         faults += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
     used = {p for f in floors for p in f.pages}
     gone = [s.name for s in storeys if s.reading is None]
-    notes = [ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+    notes = [ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *of_schedules, *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+
+
+def _schedules(steps: Steps, home: Path, floors: Sequence[Floor], pages: Sequence[Page], clock: Clock, status: Status) -> Path | tuple[tuple[Floor, ...], list[str]]:
+    """The search for the schedules nobody listed, told, and what a person says of it."""
+    key = steps.search_key(floors)
+    at = home / SCHEDULES / key
+    where = at.relative_to(home).as_posix()
+    status.tell(SCHEDULES, STARTED, at=where)
+    found = steps.schedules(floors, at)
+    status.tell(SCHEDULES, FAILED if found.failed else DONE, at=where, **({"why": found.failed} if found.failed else {}))
+    return proposed.agreed(found, floors, pages, home / "gate1", key, steps.show_some, lambda folder, got: clock.add(GATES[0], "", folder, got))
 
 
 def _aside(home: Path) -> None:
