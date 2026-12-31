@@ -94,20 +94,17 @@ def _stair_somewhere(w: an.Work, s: Storey, lines: list[li.Line]) -> list[li.Lin
     return li.doubted(lines, lambda x: [d for d in new if x.item in li.ROOM and (x.room in d.about if d.about else x.what == li.TOTAL)])
 
 
-def _spoken_for(w: an.Work) -> set[tuple[str, str, str]]:
-    """The lines that no stair can make too big any more, by a person's word: storey, room and item. The floor, where a person gave it; and the ceiling too,
-    of a space given at gate 2 and of a room said to hold no stair. How many m2 of a floor are stair says nothing of the ceiling."""
-    h, both = w.both[0], (li.FLOOR, li.CEILING)
-    out = {(h.model.rooms[i].storey, i, item) for i in h.model.floor_said for item in (both[:1] if h.is_listed(i) else both)}
-    for d in (d for d in h.doubts if d.settled and d.answer and d.kind != "no_floor" and d.asks in ("stair_in", "stair_beside", "walked", "no_stair")):
-        out |= {(d.storey, i, item) for i, r in h.model.rooms.items() if r.storey == d.storey and (i in d.about or d.asks == "no_stair") for item in both}
-    return out
+def _given(w: an.Work) -> set[tuple[str, str, str]]:
+    """The lines whose floor a person gave, by storey, room and item. Of a space given at gate 2 the ceiling too; of a room of the list the floor alone, as how
+    many m2 of it are stair says nothing of the ceiling."""
+    h = w.both[0]
+    return {(h.model.rooms[i].storey, i, item) for i in h.model.floor_said for item in ((li.FLOOR,) if h.is_listed(i) else (li.FLOOR, li.CEILING))}
 
 
 def _stairs_unread(lines: list[li.Line], of: Collection[str], done: Sequence[an.Work]) -> list[li.Line]:
     """The stairs step failed on these floors, so a stair may still be in their floor and ceiling: one mark on each room and on the totals (W1.512), which no answer
-    at gate 3 settles. Not on a line that a person spoke for."""
-    but = {x for w in done for x in _spoken_for(w)}
+    at gate 3 settles. Not on a floor that a person gave."""
+    but = {x for w in done for x in _given(w)}
     asks = f"{UNREAD[0].upper()}{UNREAD[1:]}, so its floor and ceiling may be too big. Is a stair drawn in one of its rooms?"
     return li.doubted(lines, lambda x: [db.Doubt("reader", x.storey, asks, (x.storey,), found=UNREAD)]
                       if x.storey in of and x.item in (li.FLOOR, li.CEILING) and (x.storey, x.room, x.item) not in but else [])

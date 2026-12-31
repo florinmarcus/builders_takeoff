@@ -13,7 +13,7 @@ import pytest
 from bim.joblist import answers, needs
 from bim.joblist import lines as li
 from bim.joblist import questions as qs
-from bim.joblist.doubts import KINDS, US
+from bim.joblist.doubts import KINDS, US, Doubt, told
 from bim.joblist import not_counted as nc
 from bim.joblist.floor_said import FloorAnswer
 from bim.joblist.held import Reading, hold
@@ -616,26 +616,19 @@ def test_one_doubt_says_it_of_all_rooms_and_the_sheet_of_questions_says_it_once(
     assert len(of) == 1 and len([c for c in d.causes if "stairs could not be read" in c.text.lower()]) == 1
 
 
-@pytest.mark.parametrize(("printed", "said"), [("STAIR", {"stair_in": "none"}), (None, {"no_stair": "none"})])
-def test_a_room_that_a_person_said_holds_no_stair_does_not_get_it(printed, said):
+def test_a_room_that_a_person_said_holds_no_stair_keeps_it():
+    """A little too careful, and never silent (P1352)."""
     a = h.upper()
-    if not printed:
-        a["rooms"]["R1"] |= {"names": ["Bedroom"], "is": "room"}                    # no hall, so the whole floor is asked about
-    else:
-        a["unsure_texts"].append({"text": printed, "box": [*h.at(2.9, 2.1), *h.at(3.1, 1.9)]})
-    marked, _ = unread(a, said)
-    rooms = {"Bathroom"} if printed else set()                # asked of the landing alone, or of the whole floor
-    assert marked == {(i, what) for i in (li.FLOOR, li.CEILING) for what in (*rooms, li.TOTAL)}
+    a["unsure_texts"].append({"text": "STAIR", "box": [*h.at(2.9, 2.1), *h.at(3.1, 1.9)]})
+    assert unread(a, {"stair_in": "none"})[0] == unread(a)[0] and len(unread(a)[0]) == 6
 
 
-def test_so_does_one_that_the_other_two_questions_settle():
-    """Is there floor all over the space we took for a stair: yes. Does the stair beside take up some of this one: no."""
-    from tests.test_joblist_walked_into import upper as east_as
-    from tests.test_no_floor_there import beside
-    marked, _ = unread(east_as("stair", "Bathroom"), {"walked": "yes"})
-    assert marked == {(i, what) for i in (li.FLOOR, li.CEILING) for what in ("Landing", li.TOTAL)}
-    before, after = unread(beside())[0], unread(beside(), {"stair_beside": "none"})[0]
-    assert before - after == {(li.FLOOR, "Landing"), (li.CEILING, "Landing")} and (li.FLOOR, "Bathroom") in after
+def test_an_answer_that_is_not_used_any_more_takes_it_off_no_room():
+    of = [Storey(n, Reading(n, a, tagged(k, 1.5), 50, "P"), no_stairs=why) for n, a, k, why in ((G, h.ground(), 1, ""), (F, h.upper(), 11, "made up"))]
+    done = listing.works(of, {})
+    done[0].both[0].doubts.append(told(Doubt("no_effect", F, "Is it in one of the rooms?", of="no_stair"), "yes, one of them holds it", True, answers.NEEDLESS))
+    marked = {(x.line.item, x.line.what) for x in listing.draft(of, done).lines if x.line.storey == F and listing.UNREAD in x.line.how}
+    assert marked == {(i, what) for i in (li.FLOOR, li.CEILING) for what in ("Landing", "Bathroom", li.TOTAL)}
 
 
 def test_a_room_with_the_m2_of_its_stair_said_keeps_it_on_its_ceiling():
