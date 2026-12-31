@@ -22,12 +22,12 @@ flowchart LR
 
 ## The one prompt
 
-Open one new cloud session on this repository, name it `takeoff: technical manager`, and paste:
+Open one new cloud session on this repository, name it `builder takeoff: technical manager`, and paste:
 
 ```
 I am Florin. You are the technical manager of builders_takeoff on this account. The team on my other account has stopped.
 Read requirements/start.md on main and follow "What the manager does first".
-It is my word that you start two more sessions on this repository, "takeoff: product owner" and "takeoff: architect", and give each its role as that page says.
+It is my word that you start two more sessions on this repository, "builder takeoff: product owner" and "builder takeoff: architect", and give each its role as that page says.
 Start no other work, merge nothing and write nothing to S3 before I say yes.
 ```
 
