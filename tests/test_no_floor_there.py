@@ -13,16 +13,19 @@ from bim.draft import takeoff as dr
 from bim.joblist import answers as an
 from bim.joblist import asks as ak
 from bim.joblist import by_eye as eye
+from bim.joblist import floor_said as fs
 from bim.joblist import held as h
 from bim.joblist import lines as li
 from bim.joblist import needs, nrm
 from bim.joblist import no_floor as nf
+from bim.joblist import not_counted as nc
 from bim.joblist import places as pl
 from bim.joblist import questions as qs
 from bim.joblist.stairs import Seen
 from bim.run import listing
 from tests import joblist_house as d
 from tests.test_answers_change_the_draft import parted
+from tests.test_joblist_not_counted import as_stair
 from tests.test_joblist_walked_into import upper as east_as
 
 G, F = "Ground floor", "First floor"
@@ -370,6 +373,22 @@ def test_where_the_floors_do_not_line_up_every_ceiling_below_may_be_open(kind, m
     assert marks == ([] if asked_there else [()])
     a, b = (line(w, li.CEILING, li.TOTAL, G) for w in (before, now))
     assert b.quantity == pytest.approx(a.quantity) and b.basis is Basis.ASSUMED
+
+
+@pytest.mark.parametrize(("kind", "below", "size", "up"), [("stair_beside", "R1", "25.59 m2", beside), ("walked", "R3", "17.40 m2", lambda: east_as("stair", "Bathroom"))])
+def test_a_ceiling_that_a_person_gave_below_may_be_open_too(kind, below, size, up):
+    """A space downstairs is read as a stair, and a person says at gate 2 that it is all floor, with a ceiling. Of the room over it 4.20 m2 have no floor."""
+    low, high = h.Reading(G, as_stair(d.ground(), below, ("Riser",)), d.doors(), 50, "P-1", stairs=()), h.Reading(F, up(), d.doors(), 50, "P-2", stairs=())
+    space = next(x["space"] for x in nc.asked(h.hold([low, high])) if size in x["space"])
+    r = [replace(low, floor_said=(fs.FloorAnswer(space, None, True, "2026-03-02T09:02:00+00:00"),)), high]
+    place = asked(r, kind).place
+    said = {asked(r, "joined").place: "yes"} if kind == "stair_beside" else {}
+    held = an.work((r, r), said={place: "some", **said}, m2={place: 4.2}).both[0]
+    given, = (i for i in held.model.floor_said if fs.has_ceiling(held, i))
+    assert [x for x in held.doubts if x.kind == "open_above" and given in x.about]    # asked already, by the stair itself; and with no such question:
+    held.doubts = [x for x in held.doubts if x.kind not in ("open_above", "under_it")]
+    nf.under(held, r)
+    assert given in {i for x in held.doubts if x.kind == "under_it" for i in x.about}
 
 
 def test_m2_beside_a_choice_that_takes_none_change_nothing():

@@ -168,7 +168,7 @@ def under(h: Held, done: Sequence[Reading]) -> None:
             continue
         shift = pl.shift_down(h.model, r.storey, low.storey)
         for i in (i for i, (asks, m2) in h.less.items() if h.model.rooms[i].storey == r.storey and (m2 or asks == "all_hole")):
-            below = [k for k in pl.under(h.model, shift, low.storey, h.model.rooms[i]) if h.is_listed(k)]
+            below = pl.under(h.model, shift, low.storey, h.model.rooms[i])
             h.note_below(low.storey, "under_it", [k for k in below if not any(k in d.about for d in asked)], shift is not None)
 
 
