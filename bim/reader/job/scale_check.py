@@ -248,7 +248,8 @@ def _a_little_off(voices: Sequence[_Voice], at: float, times: float, sizes: str,
     areas = math.ceil(round(abs(1 / times ** 2 - 1) * 100, 1))         # more than twice the lengths, where the sheet measures below its scale
     how = (f"{'given by the settings' if person else 'as printed'}; {says}, and by what we could measure {sizes} about {off * 100:.1f}% off "
            f"{'that' if voices else f'1:{at:g}'}, so areas may be up to about {areas}% off")
-    return replace(fits, how=how + (f"; but {against}" if against else ""), known="given" if person else "stated")
+    also = "".join(f"; but {x}" for x in (against, proof.far_says(at) if person else "") if x)
+    return replace(fits, how=how + also, known="given" if person else "stated")
 
 
 def _better_copy(voices: Sequence[_Voice], at: float, off: float, sizes: str, against: str) -> str:

@@ -139,6 +139,16 @@ def test_what_is_a_little_off_never_counts_for_more_than_what_fits_exactly(tmp_p
     assert fits.scale != 100 or near.scale is None or near.how.count("% off that, so areas") == 1, near.how
 
 
+def test_what_else_speaks_against_a_persons_answer_stands_beside_the_sentence(tmp_path):
+    """A sheet of two scales, a bar elsewhere that says 1:50, and sizes elsewhere 1.3% off: the person says 1:100. And doors that say another scale."""
+    sheet = elsewhere(bare().words(200, 310, "Ground floor plan 1:100", 9).words(650, 540, "1:50"), OFF).bar(650, 500, 50)
+    got = scale_on(sheet, tmp_path, FLOOR, told=100)
+    assert got.scale == 100 and "about 1.3% off that" in got.how and got.how.endswith("; but a scale bar away from the drawing says 1:50"), got.how
+    sheet = dims(Sheet(A1).words(760, 560, "1:100 @ A1").house(200, 200, 50, doors=4), 215, 300, OFF, TWELVE[0], TWELVE[1][:2])
+    got = scale_on(sheet, tmp_path, (190, 190, 460, 380), told=100)
+    assert got.scale == 100 and "about 1.3% off that" in got.how and "; but at 1:100 its 4 doors would be twice as wide as a door" in got.how, got.how
+
+
 def test_a_person_who_gives_the_odd_scale_is_heard(tmp_path):
     assert scale_on(own(OFF), tmp_path, told=98.7).scale == 98.7
 
