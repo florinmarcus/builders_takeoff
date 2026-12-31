@@ -604,7 +604,9 @@ def play(pair: Sequence[Sequence[Reading]], asks: Sequence[ak.Ask], seen: Sequen
     for n, a in enumerate(answers, 1):
         words = in_words(a, works, n)
         at = {s.place: s for w in works for q in w.questions if q.id == a.question for s in q.spots} if a.m2 else {}
-        if why := next((y for p, x in a.m2.items() if p in at and (y := nf.refused(at[p], a.spots.get(p, ""), x))), ""):
+        if other := sorted(set(a.m2) - set(a.spots)):
+            raise ValueError(f"answer {n}: m2 for a place it gives no answer at: {', '.join(other)}")
+        if why := next((y for p, x in a.m2.items() if p in at and (y := nf.refused(at[p], a.spots[p], x))), ""):
             raise ValueError(f"answer {n}: {why}")
         said, m2 = said | dict(a.spots), {p: x for p, x in m2.items() if p not in a.spots} | dict(a.m2)
         was, now = works[-1], work(pair, asks, seen, said, m2)

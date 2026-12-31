@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -362,6 +363,8 @@ def test_an_answer_carries_its_m2_by_place_through_the_play_and_the_answers_file
     a, = given(file)[0]
     first, (step,) = an.play((r, r), (), (), [a])
     assert a.spots == {place: "some"} and a.m2 == {place: 4.2} and line(step.work, what="Landing").quantity == pytest.approx(25.8)
+    with pytest.raises(ValueError, match="answer 1: m2 for a place it gives no answer at: stair_in|elsewhere"):
+        an.play((r, r), (), (), [an.Answer("stair_in", {place: "some"}, m2={"stair_in|elsewhere": 4.2})])
     with pytest.raises(ValueError, match="takes no m2"):
         an.play((r, r), (), (), [an.Answer("stair_in", {place: "none"}, m2={place: 4.2})])
 
@@ -392,6 +395,14 @@ def test_a_room_with_a_floor_of_its_own_holds_what_a_person_says_is_floor_and_it
     was = qty.ceiling_area(m, x.room)
     assert m.say_floor(FloorSaidIn(x.room, Value(m2, Basis.SAID, x.floor.question), x.source)).accepted
     assert qty.floor_area(m, x.room) == Value(m2, Basis.SAID, x.floor.question) and qty.ceiling_area(m, x.room) == was
+
+
+@pytest.mark.parametrize("weak", [Basis.ASSUMED, Basis.BY_EYE])
+def test_what_a_person_says_of_the_hole_does_not_make_a_guessed_outline_sure(weak):
+    m, x = model()
+    m._rooms[x.room] = replace(m._rooms[x.room], outline_basis=weak, outline_question=x.floor.question)
+    assert m.say_floor(x).accepted
+    assert (qty.floor_area(m, x.room).number, qty.floor_area(m, x.room).basis) == (pytest.approx(23.1), weak)
 
 
 @pytest.mark.parametrize("bad", ["more than is free", "a ceiling", "twice"])

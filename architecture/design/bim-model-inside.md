@@ -270,7 +270,7 @@ flowchart LR
 - **The room does not change**: its outline, the floor check and its "no floor" stay. `rooms_by_storey` leaves it out as before; the list adds it, as said.
 - **A hole that the space cut by its own outline does not count against it**: it says "no floor here", which is what the person judges.
 - **Also in a room with a floor of its own** (W1.498): a person says how much of it has none, and the BIM model holds how much is floor, from 0 to what no hole or other room covers.
-  Then `floor_area` is that number; the room's ceiling is not touched, and nothing is said of one here. Where the holes held leave less than 0.25 m2 of floor, the answer is about them, so they do not count against it ([ADR 0233](../../decisions/0233-a-person-says-how-much-of-a-room-has-no-floor.md)).
+  Then `floor_area` is that number, no surer than the outline it is a part of: assumed or read by eye where that is. The room's ceiling is not touched, and nothing is said of one here. Where the holes held leave less than 0.25 m2 of floor, the answer is about them, so they do not count against it ([ADR 0233](../../decisions/0233-a-person-says-how-much-of-a-room-has-no-floor.md)).
 - In code: `bim/bimmodel/floor_said.py`. Not in the IFC file.
 
 | Id | Rule | Tolerance | Must refuse |

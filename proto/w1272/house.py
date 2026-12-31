@@ -4,7 +4,8 @@
 
 ANSWERS.json: {"answers": [{"question", "spots": {place: choice}, "seconds", "date"}, ..]}, in the order they were given, as the page of questions saves it;
 a choice may be "unknown". Never who.
-"m2" may stand beside "spots" (W1.498): {place: how many m2 have no floor, or {room: m2} where the place is of several rooms}. The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
+"m2" may stand beside "spots" (W1.498): {place: how many m2 have no floor, or {room: m2} where the place is of several rooms}.
+The first shape, {"3": {"answer": "apart", "date": "2026-12-27"}}, still reads.
 
 HOUSE.json (outside git): {"job", "sheet", "page", "storeys": [{"name", "plan", "box_mm", "scale", "readings": [[answers.json, doors.json, openings.json], [..]],
 "stairs": [stairs.json, one a reading; left out where the stairs step did not run],

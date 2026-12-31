@@ -338,9 +338,10 @@ class RoomTotals:
 def floor_area(model: BimModel, rid: str) -> Value:
     """The room's floor, m2: the area inside its outline less the holes cut in it. Assumed, with the question, when the outline or a wall
     it runs along is assumed, whatever the sheet prints; the printed area, assumed too, only where the room has no outline
-    (bim-model-inside.md, "A print beside its space"). Where a person said how much of a room is floor, that."""
+    (bim-model-inside.md, "A print beside its space"). Where a person said how much of a room is floor,
+    that, and no surer than the outline."""
     if rid in model.floor_said and has_own_floor(model.rooms[rid]):
-        return model.floor_said[rid].floor
+        return _of([_outline(model, rid), said := model.floor_said[rid].floor], lambda: said.number)
     return _area_less(model, rid, holes_in_floor(model, rid))
 
 
