@@ -628,6 +628,17 @@ def test_a_room_that_a_person_said_holds_no_stair_does_not_get_it(printed, said)
     assert marked == {(i, what) for i in (li.FLOOR, li.CEILING) for what in (*rooms, li.TOTAL)}
 
 
+def test_a_room_with_the_m2_of_its_stair_said_keeps_it_on_its_ceiling():
+    """The person spoke of the floor alone."""
+    a = h.upper()
+    a["unsure_texts"].append({"text": "STAIR", "box": [*h.at(2.9, 2.1), *h.at(3.1, 1.9)]})
+    of = [Storey(G, Reading(G, h.ground(), tagged(1, 1.5), 50, "P-1")), Storey(F, Reading(F, a, tagged(11, 1.5), 50, "P-2"), no_stairs="made up")]
+    place, = (s.place for w in listing.works(of, {}) for q in w.questions if q.id == "stair_in" for s in q.spots if s.storey == F)
+    lines = listing.draft(of, listing.works(of, {place: "some"}, {place: 4.2})).lines
+    says = {x.line.item: listing.UNREAD in x.line.how for x in lines if (x.line.storey, x.line.what) == (F, "Landing")}
+    assert (says[li.FLOOR], says[li.CEILING]) == (False, True)
+
+
 def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():
     a = h.upper()
     a["rooms"]["R1"] |= {"is": "stair", "names": ["Riser"], "ceiling": "none"}
@@ -635,7 +646,7 @@ def test_a_space_that_a_person_gave_as_floor_at_gate_2_does_not_get_it():
     space = nc.asked(hold([low, high]))[0]["space"]
     for m2, has in ((None, False), (10.0, False)):
         marked, _ = unread(a, floor_said=(FloorAnswer(space, m2, True, "2026-03-02T09:02:00+00:00"),))
-        assert ((li.FLOOR, "Riser") in marked) is has and (li.FLOOR, "Bathroom") in marked
+        assert {(i, "Riser") in marked for i in (li.FLOOR, li.CEILING)} == {has} and (li.FLOOR, "Bathroom") in marked
 
 
 def test_a_floor_that_cannot_be_read_and_one_left_out_are_in_the_draft_by_name(tmp_path):
