@@ -214,7 +214,7 @@ flowchart TD
 - **What comes off** goes by [the rule for any room](#stair-opening): a stair we are sure of, once. One we are not sure of stays in, asked: over and asked is better than under. So a landing whose stair fills over three quarters of it is listed whole (P1199).
 - **The question** (`walked`) names the label and the sign. The word of that same label printed in the space asks nothing more; another one does: "Void" on a landing labelled a stair.
 - **Gate 2** asks how much is floor only of [a space left out](#floor-that-a-person-gave), so not of one that this rule counts. An answer given before it was counted is not used, and said: never both.
-- **The ceiling below** loses nothing for such a space, as we do not know which part is open: it is asked about (`open_above`). Before, a space with its word printed took all of it off.
+- **The ceiling below** loses nothing for such a space, as we do not know which part is open: it is asked about (`open_above`).
 - **Limits.** With the stairs step not run, only a name brings a space back. The single run does that step (W1.463); a list made by hand must be given its `stairs.json`. A label "shaft" stays out whatever is printed in it (P1201). The ceiling over a stair or a void that stays out is still on no line (P1198). The reader saves no crossed box for a space with no name that the AI labelled a void: a door on it makes it a room, asked about (P1200).
 
 <a id="floor-that-a-person-gave"></a>
@@ -331,7 +331,7 @@ flowchart TD
 
 ## A stair drawn in a room (W1.372, W1.393)
 
-A hall or landing with a stair in it was counted as all floor. Now the stair comes off **the room it is drawn in, on the plan where it is drawn**, on any storey: [its space is in no floor](measuring.md#what-we-measure). At its foot the steps stand on that floor; above, the floor is open. [ADR 0169](../../decisions/0169-a-stair-comes-off-the-floor-it-is-drawn-on-assumed-and-asked.md).
+The stair comes off **the room it is drawn in, on the plan where it is drawn**, on any storey: [its space is in no floor](measuring.md#what-we-measure). At its foot the steps stand on that floor; above, the floor is open. [ADR 0169](../../decisions/0169-a-stair-comes-off-the-floor-it-is-drawn-on-assumed-and-asked.md).
 
 ```mermaid
 flowchart TD
@@ -370,6 +370,8 @@ flowchart TD
 - **A void beside the stair, inside its balustrade, is not in the outline** (P431): the question says so. On F-005's first floor that is about 8 m2, by a rough look.
 
 **The area said to be off** is the stair as drawn, a sliver in a wall too, less what lies in a space of its own: that was in no floor (W1.452).
+
+**A person may say how many m2 more have no floor**: [no floor there](questions.md#no-floor-there) (W1.498).
 
 **Who is asked what.** Rooms and stairs that touch are **one group** (`stairs.groups`), and a group gets **one question that names every area**. No room is ever in two.
 
@@ -527,6 +529,7 @@ The lines go on, by NRM 2 work section, to the [draft take-off](draft.md). They 
 | `bim/joblist/floor_said.py` | [floor that a person gave](#floor-that-a-person-gave) |
 | `bim/joblist/openings.py` | windows, from `openings.json` |
 | `bim/joblist/stairs.py` | [a stair drawn in a room](#stair-opening) |
+| `bim/joblist/no_floor.py` | [no floor there: how many m2](questions.md#no-floor-there) |
 | `bim/joblist/by_eye.py`, `asks.py`, `nrm.py` | read by eye; questions; NRM 1 sections and NRM 2's rule on holes |
 | `bim/joblist/questions.py`, `answers.py`, `no_wall.py` | [questions.md](questions.md) |
 | `proto/w1272/` | scratch: run, checks, workbook, marked plans |

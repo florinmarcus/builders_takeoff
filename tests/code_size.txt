@@ -20,7 +20,7 @@ bim/draft/causes.py: 30 wide lines, causes 31 branches
 bim/draft/sections.py: 2 wide lines
 bim/draft/takeoff.py: 13 wide lines, draft 35 branches
 bim/draft/workbook.py: 14 wide lines
-bim/joblist/answers.py: 30 wide lines, work 53 branches, work 61 lines
+bim/joblist/answers.py: 28 wide lines, work 45 branches
 bim/joblist/asks.py: 2 wide lines
 bim/joblist/by_eye.py: 3 wide lines
 bim/joblist/compare.py: 16 wide lines, compare 33 branches
@@ -34,7 +34,7 @@ bim/joblist/not_counted.py: 12 wide lines, _in_no_room 26 branches
 bim/joblist/nrm.py: 2 wide lines
 bim/joblist/openings.py: 13 wide lines, hold 26 branches
 bim/joblist/places.py: 1 wide lines
-bim/joblist/questions.py: 44 wide lines
+bim/joblist/questions.py: 39 wide lines
 bim/joblist/stairs.py: 7 wide lines
 bim/joblist/walked_into.py: 5 wide lines
 bim/reader/expert.py: apply_answers 31 branches, apply_answers 67 lines, prepare_sheet 62 lines
