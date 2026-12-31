@@ -294,7 +294,7 @@ def test_what_a_person_puts_right_is_by_their_answer_and_changes_when_they_chang
     job.say(job.at, says="put right", kind="extension", old=[{"file": "Site.pdf", "page": 1}])
     got = job.end()
     assert got.notes[0].startswith("The job: an extension to a house that stays, by your answer (") and "bungalow" not in "".join(got.notes)
-    assert "Pages that by their titles show the house as it stands today, only to compare, not measured: Site.pdf, page 1." in got.notes
+    assert "Pages that by your answer show the house as it stands today, only to compare, not measured: Site.pdf, page 1." in got.notes
     read = list(job.steps.log)
     job.say(job.at, says="put right", kind="in place of old", old=[])             # the kind the papers gave: it still stands on them
     got = job.end()
