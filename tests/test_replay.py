@@ -35,51 +35,29 @@ def test_an_answer_goes_with_the_thing_and_not_with_its_number():
     assert ai.answer(trace, said, same, now, {})["H"] == {"H1": "not a wall", "H2": "outside wall"}
 
 
-@pytest.mark.parametrize("gap", [0.0, 0.03])
-def test_two_things_at_one_place_before_and_after_keep_each_its_own_word(gap):
-    """Two finders give one hatched wall twice, or a thin wall has two strips 3 cm apart. With as many there as before, nothing is lost."""
-    same = {"H1": strip(1), "H2": strip(1 + gap), "H3": strip(5)}
-    assert ai.carried(same, same) == {"H1": "H1", "H2": "H2", "H3": "H3"}
-    assert ai.carried({"H4": strip(1), "H7": strip(1 + gap)}, same) == {"H4": "H1", "H7": "H2"}
+def turned(x):
+    """The same strip as another finder gives it: from its other end."""
+    p = strip(x)["points"]
+    return {"points": [p[1], p[0], p[3], p[2]]}
 
 
-WALL, NONE = "inside wall", "not a wall"
-
-
-def by(x, finder):
-    return {**strip(x), "finder": finder}
-
-
-@pytest.mark.parametrize("now, then, said, same", [
-    # at the very same place, listed the other way round now: the finder tells them apart
-    ({"H1": by(1, "two-line"), "H2": by(1, "hatch")}, {"H1": by(1, "hatch"), "H2": by(1, "two-line")}, {"H1": WALL, "H2": NONE}, {"H1": "H2", "H2": "H1"}),
-    # nothing tells them apart, and the AI said two things of them: never a swap unseen
-    ({"L1": strip(1), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1)}, {"L1": "tread", "L2": "side"}, {}),
-    # nothing tells them apart, and it said the same of both, for another reason
-    ({"L1": strip(1), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1)}, {"L1": {"what": "tread", "why": "a"}, "L2": {"what": "tread", "why": "b"}},
-     {"L1": "L1", "L2": "L2"}),
-    # 3 cm apart and other words: each stands where it stood, in whatever order
-    ({"L1": strip(1.03), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1.03)}, {"L1": "tread", "L2": "side"}, {"L1": "L2", "L2": "L1"}),
-    # both moved by 1.5 cm: which is which is not known, unless the words are the same
-    ({"L1": strip(1.015), "L2": strip(1.045)}, {"L1": strip(1), "L2": strip(1.03)}, {"L1": "tread", "L2": "side"}, {}),
-    ({"L1": strip(1.015), "L2": strip(1.045)}, {"L1": strip(1), "L2": strip(1.03)}, {"L1": "tread", "L2": "tread"}, {"L1": "L1", "L2": "L2"})])
-def test_of_two_things_close_together_each_gets_its_own_word_or_none(now, then, said, same):
-    assert ai.carried(now, then, said) == same
-
-
-def test_a_strip_the_second_look_speaks_of_is_told_where_its_twin_cannot_be_told_from_it():
-    """The look drops one of two strips at one place: which of the two, nobody can say."""
-    twins = {"H1": strip(1), "H2": strip(1), "H3": strip(5)}
-    assert ai.unsure_strips(twins, twins, {"H": {}, "drop": ["H1"]}) == ({"H3": "H3"}, [strip(1), strip(1)])
-    assert ai.unsure_strips(twins, twins, {"H": {"H3": WALL}, "drop": ["H1", "H2"]}) == ({"H1": "H1", "H2": "H2", "H3": "H3"}, [])
-    f = rp._floor(G, Path("none"), "g", [{"floor": "g", "call": "run/look", "failed": "", "items": {}, "unsure": [strip(1)]}], True)
-    assert {x.result for x in moved([A], [A], never_shown=f.never_shown)} == {rp.NOT}
-
-
-@pytest.mark.parametrize("then, now", [((1, 1.02), (1,)), ((1, 1.02), (1, 1.02, 1.03))])
-def test_where_there_are_more_or_fewer_than_before_none_is_known(then, now):
-    a, b = ({f"H{n}": strip(x) for n, x in enumerate(of, 1)} for of in (then, now))
-    assert ai.carried(b, a) == {}
+@pytest.mark.parametrize("now, then, same", [
+    # two strips 3 cm apart, both unmoved, numbered the other way round
+    ({"H1": strip(1.03), "H2": strip(1)}, {"H1": strip(1), "H2": strip(1.03)}, {"H1": "H2", "H2": "H1"}),
+    # one of them moved nearly onto the other: the unmoved one keeps its word, the moved one is not guessed
+    ({"H1": strip(1), "H2": strip(1.002)}, {"H1": strip(1), "H2": strip(1.03)}, {"H1": "H1"}),
+    # two finders give one wall, each from its own end, listed the other way round now
+    ({"H1": turned(1), "H2": strip(1)}, {"H1": strip(1), "H2": turned(1)}, {"H1": "H2", "H2": "H1"}),
+    # two that are equal point for point: nothing tells them apart, their numbers least of all
+    ({"L1": strip(1), "L2": strip(1)}, {"L1": strip(1), "L2": strip(1)}, {}),
+    # one more than before, close by: only that one was never shown
+    ({"H1": strip(1), "H2": strip(1.02), "H3": strip(1.03)}, {"H1": strip(1), "H2": strip(1.02)}, {"H1": "H1", "H2": "H2"}),
+    # both moved by 1.5 cm: which is which is not known
+    ({"H1": strip(1.015), "H2": strip(1.045)}, {"H1": strip(1), "H2": strip(1.03)}, {}),
+    # alone, a strip may move by 1.5 cm, or be drawn from its other end
+    ({"H1": turned(1.015)}, {"H4": strip(1)}, {"H1": "H4"})])
+def test_of_things_close_together_each_gets_the_word_of_the_one_at_its_very_points_or_none(now, then, same):
+    assert ai.carried(now, then) == same
 
 
 @pytest.mark.parametrize("now", [{"H1": strip(1.2)}, {"H1": strip(1), "H2": strip(1.02)}])               # it moved; or two stand where one stood
@@ -378,12 +356,13 @@ def hatch(pdf: Path) -> None:
 def test_a_hatched_wall_that_code_finds_twice_leaves_its_rooms_comparable(tmp_path, capsys, other_numbers):
     """The same code twice, or code that numbers its strips the other way round: 0 moved, 0 not comparable. Two finders see the wall, so two or three
     strips stand within 5 cm; the AI said of the one that has its two lines that it is a wall, and of all the others that they are none."""
+    pytest.importorskip("pymupdf")
     pytest.importorskip("openpyxl")
     from tests.run_house import Job
     job = Job(tmp_path)
     hatch(tmp_path / "in" / "ground.pdf")
     said = json.loads((job.ai / "said.json").read_text())
-    said["trace"][G]["H"] = {f"H{n}": WALL if n == 9 else NONE for n in range(1, 11)}
+    said["trace"][G]["H"] = {f"H{n}": "inside wall" if n == 9 else "not a wall" for n in range(1, 11)}
     (job.ai / "said.json").write_text(json.dumps(said))
     job.sheets()
     job.go()
