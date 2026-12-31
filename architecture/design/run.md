@@ -1,6 +1,6 @@
 # The single run: from a job's drawings to a draft, stopping only where a person decides (W1.451)
 
-**What this page is for:** the one command that joins the pieces, and its three human gates. **Built (W1.451) and run on houses drawn by code only**, no real one yet. Why: [ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md).
+**What this page is for:** the one command that joins the pieces, and its three human gates. **Built (W1.451), run on houses drawn by code and on two real ones** (P-011, P-012). Why: [ADR 0212](../../decisions/0212-one-run-with-human-gates-before-more-reading-rules.md).
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [the route](bim.md) → **this page**. The first gate's scope: [discovery](discovery.md). The questions: [questions](questions.md). The end: [the draft](draft.md).
 
