@@ -1,0 +1,95 @@
+"""Which words of a job's pages the AI is given, to say what the job is (design: architecture/design/run.md, "What the job is"). It chooses and numbers; it says nothing of what the job is."""
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass
+from pathlib import Path
+
+from bim.run.gates import Page
+
+WORDS = {k: [re.compile(w, re.IGNORECASE) for w in v] for k, v in json.loads((Path(__file__).parent / "job_words.json").read_text()).items() if k != "_doc"}
+MOST_LETTERS = 60_000                     # a guess: of papers, what one look takes in; the rest is counted and told
+MOST_DRAWN = 150                          # a guess: different words on drawings; as above
+END = re.compile(r"(?<=[.;!?])(?<!\bNo\.)(?<!\bSt\.)(?<!\bMr\.)(?<!\bDr\.)\s+(?=[A-Z0-9\"“(])")
+
+
+@dataclass(frozen=True)
+class Text:
+    """Words that stand together on a page, and the box round them, in points of the page as it is shown."""
+    words: str
+    box: tuple[float, float, float, float]
+
+
+@dataclass(frozen=True)
+class Seen:
+    """One page as code reads it. A page with no words is a picture."""
+    page: Page
+    texts: tuple[Text, ...]
+    is_drawing: bool
+
+
+@dataclass(frozen=True)
+class Line:
+    """One numbered piece of words, copied off a page: S1 on a paper, D1 on a drawing. `at`: each page that prints it, with its box; the first is the one shown."""
+    id: str
+    words: str
+    at: tuple[tuple[Page, tuple[float, float, float, float] | None], ...]
+
+    @property
+    def is_drawn(self) -> bool:
+        return self.id.startswith("D")
+
+
+@dataclass(frozen=True)
+class Offer:
+    """What the AI is given. `unread`: the pages that speak of the job and did not fit; `blank`: those with no words, a scan."""
+    lines: tuple[Line, ...] = ()
+    unread: int = 0
+    blank: int = 0
+
+
+def sentences(texts: Sequence[Text]) -> list[Text]:
+    return [Text(s, t.box) for t in texts for s in END.split(" ".join(t.words.split())) if s]
+
+
+def speaks(words: str, of: str) -> bool:
+    return any(w.search(words) for w in WORDS[of])
+
+
+def offer(pages: Sequence[Seen]) -> Offer:
+    papers = [x for x in pages if not x.is_drawing and any(speaks(t.words, "job") for t in x.texts)]
+    nth = {id(x): sum(y.page.file == x.page.file for y in papers[:n]) for n, x in enumerate(papers)}
+    kept, long = set(), 0
+    for x in sorted(papers, key=lambda x: nth[id(x)]):        # the first such page of each file, then the second: what a job is stands at the front
+        long += sum(len(t.words) for t in x.texts)
+        if long > MOST_LETTERS:
+            break
+        kept.add(x.page)
+    said = [(s.words, ((x.page, s.box),)) for x in papers if x.page in kept for s in sentences(x.texts)]
+    drawn: dict[str, list] = {}
+    for x in (x for x in pages if x.is_drawing):
+        name = x.page.file.rsplit("/", 1)[-1].rsplit(".", 1)[0].replace("_", " ")
+        for words, box in [*([(f"(its file is called) {name}", None)] if speaks(name, "old") else []), *((s.words, s.box) for s in sentences(x.texts) if speaks(s.words, "old") or speaks(s.words, "job"))]:
+            drawn.setdefault(words, []).append((x.page, box))
+    shown = list(drawn.items())[:MOST_DRAWN]
+    return Offer((*(Line(f"S{n}", w, at) for n, (w, at) in enumerate(said, 1)), *(Line(f"D{n}", w, tuple(at)) for n, (w, at) in enumerate(shown, 1))),
+                 len(papers) - len(kept) + len({p for _, at in list(drawn.items())[MOST_DRAWN:] for p, _ in at}), sum(not x.texts for x in pages))
+
+
+def listed(lines: Sequence[Line]) -> str:
+    """The numbered lines as the AI reads them: the papers page by page, in full, then the words on the drawings."""
+    out, last = [], None
+    for x in lines:
+        page = x.at[0][0]
+        if x.is_drawn:
+            if last != "drawings":
+                out, last = [*out, "", "== WORDS ON THE DRAWINGS"], "drawings"
+        elif page != last:
+            out, last = [*out, "", f"== PAPER: {page.file}, page {page.page}"], page
+        out.append(f"{x.id} {x.words}")
+    return "\n".join(out).strip() + "\n"
+
+
+__all__ = ["Line", "Offer", "Seen", "Text", "listed", "offer", "sentences", "speaks"]

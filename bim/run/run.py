@@ -19,6 +19,7 @@ from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
 from bim.run import gates, listing, money, work
+from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
 from bim.run.listing import Storey
@@ -26,7 +27,7 @@ from bim.run.status import DONE, FAILED, STARTED, WAITING, Status
 
 GATES = ("gate 1, sheets and scope", "gate 2, scale and outline", "gate 3, the biggest doubts")
 AT_ONCE = 2                               # floors read at the same time
-STATUS, RUN, READING = "status.jsonl", "run", "reading"
+STATUS, RUN, READING, PAPERS = "status.jsonl", "run", "reading", "papers"
 ONCE = "Each floor was read once. No second reading was laid beside it, so nothing here says that two readings agree."
 
 
@@ -44,6 +45,9 @@ class Steps(Protocol):
     """The pieces that do the work (`proto/w1451/steps.py`). `at`: the folder of one floor's reading."""
     def pages(self) -> Sequence[Page]: ...
     def show_pages(self, to: Path) -> None: ...
+    def mark(self) -> str: ...                                # stands on the bytes of all the job's PDFs
+    def what_job(self, at: Path) -> jb.Found: ...             # what the papers say the job is; what is saved in `at` is not asked again
+    def show_job(self, x: jb.Found, to: Path) -> None: ...
     def key(self, f: Floor) -> str: ...                       # all a reading stands on
     def read(self, f: Floor, at: Path, tell: Callable[..., None]) -> Read: ...              # goes on where it stopped; what is done is not done again. `tell(step, state)`: for each step it does
     def reading(self, f: Floor, at: Path) -> Reading: ...
@@ -68,7 +72,7 @@ class Done:
 
 
 def go(steps: Steps, home: Path, no_answer: bool = False, status: Status | None = None) -> Stop | Done:
-    """From where it stands to the next question, or to the draft. `no_answer`: gates 2 and 3 are not waited for, and the draft says so."""
+    """From where it stands to the next question, or to the draft. `no_answer`: what the job is, and gates 2 and 3, are not waited for, and the draft says so."""
     clock, status = Clock(home / "clock.json"), status or Status(home / STATUS)
     status.tell(RUN, STARTED)
     try:
@@ -93,6 +97,9 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
     pages = steps.pages()
     if not pages:
         raise Refused("there is no PDF page in the folder")
+    seems, job, wait = _job(steps, home, pages, clock, status)
+    if wait and not no_answer:
+        return Stop(1, (wait,))
     first = home / "gate1"
     gates.ask(first, {"gate": 1, "text": "Which page is which floor, and which of this work is yours?", "pages": [{**vars(p), "larger": f"pages/{n:02}.png"} for n, p in enumerate(pages, 1)], "kinds of work": list(work.NAMES),
                       "covered by the run": [w.name for w in work.WORKS if w.items]}, steps.show_pages)
@@ -124,9 +131,30 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
         faults += steps.check(of, answers[n - 1], home / "list" / str(n) if len(blocks) > 1 else home / "list")
     used = {p for f in floors for p in f.pages}
     gone = [s.name for s in storeys if s.reading is None]
-    notes = [ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
+    notes = [*jb.notes(job, seems, {s.name: f.plan for s, f in ((x.storey, x.floor) for x in looked) if s.reading}), ONCE, *([f"NOT MEASURED: {', '.join(gone)}. A total of the whole house is without {'it' if len(gone) == 1 else 'them'}. Why: the sheet 'Not measured'."] if gone else []), *(x.note for x in looked if x.note), *_scope(not_yours), *notes, *(f"A check of the list did not pass: {x}." for x in dict.fromkeys(faults)),
              *([f"Pages of the folder that were not used: {', '.join(f'{p.file} page {p.page}' for p in left)}."] if (left := [p for p in pages if p not in used]) else [])]
     return Done(steps.write(d, notes, home / "draft"), d, tuple(notes))
+
+
+# ---- gate 1, first: what the job is ------------------------------------------------------------------------------------------------------------
+
+def _job(steps: Steps, home: Path, pages: Sequence[Page], clock: Clock, status: Status) -> tuple[jb.Found, jb.Job | None, Path | None]:
+    """What the papers say, what a person made of it, and the question's folder while nobody answered. Once answered, what was shown then is what was answered: the papers are not read again."""
+    folder = home / "job" / steps.mark()
+    where, asked = folder.relative_to(home).as_posix(), folder / gates.QUESTION
+    said = gates.answered(folder)
+    if said is None or not asked.exists():
+        status.tell(PAPERS, STARTED, at=where)
+        seems = steps.what_job(folder)
+        gates.ask(folder, {"gate": 1, "text": jb.text(seems), "says": list(jb.says(seems)), "how_to_answer": jb.HOW, "kinds": jb.KINDS, "found": jb.saved(seems)}, lambda to: steps.show_job(seems, to))
+        status.tell(PAPERS, DONE, at=where)
+    else:
+        seems = jb.read(json.loads(asked.read_text())["found"])
+    if said is None:
+        return seems, None, folder
+    a = gates.what_job(said, jb.says(seems), tuple(jb.KINDS), pages)
+    clock.add(GATES[0], "", where, said)
+    return seems, jb.confirmed(seems, a), None
 
 
 def _aside(home: Path) -> None:

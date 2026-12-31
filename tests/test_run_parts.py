@@ -18,6 +18,7 @@ from bim.joblist import not_counted as nc
 from bim.joblist.held import Reading, hold
 from bim.run import clock, gates, listing, money, work
 from bim.run.gates import Page, Refused
+from bim.run.job import Found
 from bim.run.listing import Storey
 from bim.run.run import ONCE, Done, Read, Stop, go
 from bim.run.status import Status
@@ -47,6 +48,15 @@ class Fake:
         return [Page(f"{n}.pdf", 1) for n in (*self.floors, "Site")]
 
     def show_pages(self, to):
+        to.write_bytes(b"picture")
+
+    def mark(self):
+        return "all"
+
+    def what_job(self, at):
+        return Found(None, why="The papers are not looked at here.")
+
+    def show_job(self, x, to):
         to.write_bytes(b"picture")
 
     def key(self, f):
@@ -86,6 +96,8 @@ class Job:
     def __init__(self, home: Path, steps: Fake, not_yours=(), **more):
         self.home, self.steps = home, steps
         (home / "gate1").mkdir()
+        (home / "job" / "all").mkdir(parents=True)
+        self.say(home / "job" / "all", says="put right", kind="mix")
         self.say(home / "gate1", floors=[{"name": n, "file": f"{n}.pdf", "box_mm": [0, 0, 100, 100], "number": f"P-{k}"} for k, n in enumerate(steps.floors, 1)], not_yours=list(not_yours), set_up=SHOWN, **more)
 
     def say(self, folder, **said):
@@ -277,7 +289,7 @@ def test_a_run_that_stops_with_a_fault_says_so_and_a_line_cut_short_spoils_no_ot
     with pytest.raises(Refused):
         job.go()
     lines = (tmp_path / "status.jsonl").read_text().splitlines()
-    assert [json.loads(x)["state"] for x in lines[1:]] == ["started", "failed"] and "may not hold" in json.loads(lines[-1])["why"]
+    assert [x["state"] for x in map(json.loads, lines[1:]) if x["step"] == "run"] == ["started", "failed"] and "may not hold" in json.loads(lines[-1])["why"]
 
 
 # ---- the kinds of work, and which doubt --------------------------------------------------------------------------------------------------------

@@ -202,6 +202,7 @@ def test_the_command_refuses_to_keep_a_firms_drawings_in_the_repo_or_in_the_jobs
 
 def test_an_answer_the_run_cannot_use_stops_it_with_the_reason(tmp_path):
     job = Job(tmp_path)
+    job.what_job()
     job.go()
     job.answer(job.run / "gate1", floors=[], not_yours=[], answered_by="somebody")
     assert "may not hold 'answered_by'" in job.go() and job.code == 1

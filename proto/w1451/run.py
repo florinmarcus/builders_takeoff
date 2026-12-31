@@ -31,7 +31,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="A job's drawings to a draft take-off.")
     ap.add_argument("folder", type=Path)
     ap.add_argument("run", type=Path)
-    ap.add_argument("--no-answer", action="store_true", help="do not wait at gates 2 and 3: a floor nobody looked at is not measured, a doubt stays a mark")
+    ap.add_argument("--no-answer", action="store_true", help="do not wait for what the job is, nor at gates 2 and 3: the draft says that nobody confirmed the job, a floor nobody looked at is not measured, a doubt stays a mark")
     ap.add_argument("--read-again", metavar="FLOOR", help="a floor that could not be read, or its stairs: go on from the step that failed")
     ap.add_argument("--model", help="which AI the reading asks")
     a = ap.parse_args()

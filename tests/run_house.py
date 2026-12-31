@@ -20,6 +20,7 @@ AT, PT = (80, 200), 72 / 25.4                                         # where th
 BOX = [50, 45, 270, 235]
 STAIR = (0.9, 1.5, 4.5)                                               # metres: its width, and its first and last line along the wall
 ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT)]                                            # run by itself too
 ROOMS = {"Ground floor": ("Kitchen", "Study"), "First floor": ("Bedroom", "Office"), "Second floor": ("Playroom", "Store")}
 FILES = {"Ground floor": "ground.pdf", "First floor": "first.pdf", "Second floor": "second.pdf"}
 TIMES = {"shown": "2026-03-02T09:00:00+00:00", "answered": "2026-03-02T09:02:00+00:00", "pauses": []}
@@ -96,11 +97,34 @@ def traced(scale: int = 50) -> dict:
     return {"H": {}, "walls": [{"id": f"T{n}", "side": side, "face_a": face(*a), "face_b": face(*b), "where": ""} for n, (side, a, b) in enumerate(walls, 1)], "piers": [], "doubts": []}
 
 
+def paper(path: Path, *pages: tuple[str, ...]) -> None:
+    """A paper of the planning file: a page of A4 for each of these, a paragraph for each of its sentences. All words are made up."""
+    import pymupdf
+    pdf = pymupdf.open()
+    for lines in pages:
+        page = pdf.new_page(width=210 * PT, height=297 * PT)
+        for n, words in enumerate(lines):
+            page.insert_textbox(pymupdf.Rect(60, 70 + 60 * n, 530, 120 + 60 * n), words, fontsize=11)
+    pdf.save(path)
+
+
 STAND_IN = """#!{python}
 import json, os, re, sys
 from pathlib import Path
 here, prompt = Path(os.environ["RUN_HOUSE_AI"]), sys.argv[-1]
 said = json.loads((here / "said.json").read_text())
+if prompt.startswith("An estimator is about to measure"):      # what the job is: by the words of each line, as said.json has them for this look or for both
+    look = Path.cwd().name
+    with (here / "asked.jsonl").open("a") as f:
+        f.write(json.dumps({{"floor": look, "step": "job"}}) + "\\n")
+    if "job" not in said:
+        sys.exit("no answer")
+    known = {{**said["job"], **said.get(look, {{}})}}
+    lines = dict(re.findall(r"^([SD]\\d+) (.*)$", Path("lines.txt").read_text(), re.MULTILINE))
+    none = {{"facts": [], "old": "no"}}
+    got = {{"S": {{i: known[w] for i, w in lines.items() if i[0] == "S" and w in known}}, "D": {{i: known.get(w, none) for i, w in lines.items() if i[0] == "D"}}}}
+    print(json.dumps({{"result": json.dumps(got)}}))
+    sys.exit()
 STEPS = {{"You trace the walls": "trace", "You read the words": "names", "You label a building plan": None, "You look once more": "look", "You look at one floor plan of a building, in": "doors", "You look at one small part of a floor plan": "stairs"}}
 step = next((s for k, s in STEPS.items() if prompt.startswith(k)), "unknown")
 if step is None:
@@ -171,8 +195,16 @@ class Job:
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "answer.json").write_text(json.dumps({**TIMES, **said}))
 
+    def what_job(self, **said) -> Path:
+        """Gate 1, first: what the job is. A mix, unless a test says another thing: then all is asked as if nobody had said what is new."""
+        from proto.w1451.steps import Scripts
+        self.answer(folder := self.run / "job" / Scripts(self.home / "in").mark(), **(said or {"says": "put right", "kind": "mix"}))
+        return folder
+
     def sheets(self, not_yours=(), **changed) -> None:
-        """Gate 1, with what differs on a floor under its name."""
+        """Gate 1, with what differs on a floor under its name; and what the job is, where a test has not said it."""
+        if not any((self.run / "job").glob("*/answer.json")):
+            self.what_job()
         floors = [{"name": f, "file": FILES[f], "page": 1, "box_mm": BOX, "number": f"P-10{n}", "schedules": [{"file": "doors.pdf", "page": 1}], **changed.get(f, {})} for n, f in enumerate(self.floors, 1)]
         self.answer(self.run / "gate1", floors=floors, not_yours=list(not_yours), set_up=TIMES)
 

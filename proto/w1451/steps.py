@@ -24,11 +24,12 @@ from bim.joblist.not_counted import asked, named, not_counted
 from bim.reader.job.scale_check import drawing_scale
 from bim.reader.not_supported import NotSupported, check
 from bim.run.gates import Floor, Page, Refused
+from bim.run.job import Found
 from bim.run.money import Asked
 from bim.run.run import Read, slug
 from bim.run.status import DONE, FAILED, STARTED
 from proto.w1272 import house
-from proto.w1451 import pictures
+from proto.w1451 import ask_job, pictures
 
 READER = ROOT / "proto" / "w1232"
 PDF = threading.Lock()                    # two floors are read at once, and PyMuPDF is for one thread at a time: only the scripts run side by side
@@ -78,6 +79,17 @@ class Scripts:
 
     def show_pages(self, to: Path) -> None:
         pictures.pages(self.folder, self.pages(), to)
+
+    def mark(self) -> str:
+        """The mark of all the job's PDFs: another file, or another name of one, is another job to say."""
+        files = dict.fromkeys(p.file for p in self.pages())
+        return hashlib.sha256(json.dumps([(f, hashlib.sha256((self.folder / f).read_bytes()).hexdigest()) for f in files]).encode()).hexdigest()[:10]
+
+    def what_job(self, at: Path) -> Found:
+        return ask_job.what_job(self.folder, self.pages(), at, self.model)
+
+    def show_job(self, x: Found, to: Path) -> None:
+        pictures.job(self.folder, x, to)
 
     def key(self, f: Floor) -> str:
         """The mark of all a reading stands on."""

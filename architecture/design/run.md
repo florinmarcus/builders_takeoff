@@ -6,22 +6,59 @@
 
 ```mermaid
 flowchart LR
-    pdf[("the job's PDFs")] --> g1{"GATE 1<br/>right sheets?<br/>which work is yours?"}
+    pdf[("the job's PDFs")] --> g0{"GATE 1, first<br/>is this the job?"} --> g1{"GATE 1, then<br/>right sheets?<br/>which work is yours?"}
     g1 --> sc["code proves the scale,<br/>finds walls and rooms"] --> g2{"GATE 2, a floor at a time<br/>right scale?<br/>right outline?"}
     g2 --> bim[("BIM model,<br/>quantities")] --> g3{"GATE 3<br/>the biggest doubts,<br/>ten a job at most"}
     g3 --> out["draft take-off,<br/>the rest marked on it"] --> est(["the estimator<br/>checks it"])
-    g1 & g2 & g3 -.-> clock[("minutes a person<br/>spent, by gate")]
+    g0 & g1 & g2 & g3 -.-> clock[("minutes a person<br/>spent, by gate")]
 ```
 
 ## What each gate shows and takes
 
 | Gate | A person sees | A person answers | With no answer |
 |---|---|---|---|
-| 1. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
+| 1, first. [What the job is](#what-the-job-is-w1479) | the kind of job in a sentence, with the words of the papers, their file and page; which pages show the old house; what is not in the draft. The picture: those pages, the words boxed | yes; or "put right", with the kind, and the old pages where they are wrong | the run waits; with `--no-answer` it goes on, and the draft's first sheet says "not confirmed" |
+| 1, then. Sheets and scope | every page of the folder on one picture, numbered; each page large by itself, under a grid of its mm of paper (`pages/01.png`), to read a box off; the kinds of work | which page is which floor, lowest first, and the box round its plan; which work is **not** theirs | the run waits |
 | 2. Scale and outline | one picture a floor: the outline over the plan, a space that is not counted in grey, named in the question with its m2, and the longest printed size [that proves the scale](#what-the-picture-of-gate-2-may-claim) beside what we measure for it. Where no scale is known: the plan alone | yes, and with it [how much of each space not counted is floor](#a-space-that-is-not-counted-w1470); another scale; "outline wrong", with the place; or leave the floor out | the run waits; with `--no-answer` that floor is not measured, and the draft says so |
 | 3. Biggest doubts | one doubt at a time, on a picture, the most money first; big and medium ones only, never a small one to fill up the ten | one of its choices, or "I don't know" | the run waits; with `--no-answer` it stays a mark on its line |
 
 A file name too long for its page at gate 1 loses first the words that all of the job's files share, then those that most share, till it fits. So "existing", "proposed" and the floor stay where they tell two sheets apart.
+
+### What the job is (W1.479)
+
+In the trial nobody said what the job was: a new house in place of an old one. The papers said it on their first page. So the run says it first, before any floor ([ADR 0223](../../decisions/0223-the-run-says-what-the-job-is-first.md)).
+
+```mermaid
+flowchart TD
+    pdf[("all pages")] --> w["code finds the pages that speak of the<br/>job, and numbers their sentences;<br/>on drawings: the words that may"]
+    w -- "none" --> ask
+    w --> ai["two blind looks: the AI gives ids<br/>what they say, from a closed list"]
+    ai -- "no answer, twice" --> ask
+    ai --> k{"do the papers' facts<br/>make one kind?"}
+    k -- "no: nothing, a part,<br/>or two things" --> ask["no kind is offered:<br/>what was found is shown,<br/>and a person says it"]
+    k -- "yes" --> r{"does a drawing, or a sentence<br/>the looks differ on,<br/>say another thing?"}
+    r -- yes --> ask
+    r -- no --> say["the kind is offered,<br/>with its sentences"]
+    say & ask --> p{"a person: yes,<br/>or put right"} --> j[("the job")] --> d["the draft's first sheet"]
+```
+
+| The facts of the papers | The kind |
+|---|---|
+| a new house is built; nothing stands on the plot | a new house on a clear plot |
+| a new house is built; the old house is pulled down | a new house in place of an old one |
+| a house that stays is made larger | an extension |
+| a house that stays is altered or done up | a refurbishment |
+| both of the last two | a mix |
+| anything else, such as a new house and not a word of what stands there now | none: asked |
+
+A part or an outbuilding that is pulled down changes no kind, but it speaks against a clear plot; the question and the draft say that it is not in the draft.
+
+- **The AI gives no word of its own**: it points at ids. Code copies the sentence, its file and its page ([principle 3](../ARCHITECTURE.md#principles)), and the table above gives the kind.
+- **A drawing may raise the question, never answer it.** What it says never makes the kind; where it speaks against the papers, nothing is offered. An old house on a drawing speaks against a clear plot. A page is a drawing where it prints a scale or holds much line work, or has no words at all (a scan): [rules register](rules-register.md#the-single-run). So a paper that is a scan is not read, and the question says how many pages have no words.
+- **The old lines**: the words on a drawing, or its file name, may say that it shows the old house, alone or as an outline. Sure in both looks: the page is named, "only to compare: we do not measure it". Not sure: "may show". A floor that is then read off such a page is told on the draft's first sheet.
+- **Not in the draft**: demolition. For a new house the site is taken as cleared. Said here, and on the first sheet.
+- **How much is read**: the pages of papers that speak of a house or of building work, the first such page of each file before the second, up to a length that one look takes in. More than that: the question says how many pages were not read.
+- **It is asked for these files.** Its folder, `job/<mark>/`, stands on the bytes of all PDFs: a new paper asks again. Answered, it is not worked out again, and what was shown stays what was answered. It is in no floor's mark: a changed answer reads no floor again. A run begun before this is asked once more, and keeps its readings.
 
 ### What the picture of gate 2 may claim
 
@@ -84,7 +121,9 @@ The estimator's check of the draft is not a gate of the run: the draft is the en
 
 ```mermaid
 flowchart TD
-    start["the command, each time"] --> q1{"gate 1<br/>answered?"}
+    start["the command, each time"] --> q0{"gate 1: is the kind<br/>of job answered?"}
+    q0 -- "no" --> stop
+    q0 -- "yes, or --no-answer" --> q1{"gate 1: are the<br/>sheets answered?"}
     q1 -- no --> stop["writes question.json and<br/>picture.png, and stops"]
     q1 -- yes --> f["each floor: is this sheet, box<br/>and scale read already?"]
     f -- "no" --> read["read it, step by step;<br/>a step done is not done again"]
@@ -150,7 +189,7 @@ flowchart LR
 |---|---|
 | `time` | when it was written, with its offset. The program's time, never a person's minutes: those are the clock's |
 | `floor` | the floor's name; empty for the whole job |
-| `step` | "run", "reading" (a whole floor), a step of the reading ("01 find"), a gate, or "draft" |
+| `step` | "run", "papers" (what the job is), "reading" (a whole floor), a step of the reading ("01 find"), a gate, or "draft" |
 | `state` | "started", "done", "failed" or "waiting" (at a gate; a reading with no known scale waits for gate 2) |
 | `at` | where its result stands in the run's folder: a reading, a gate's question, the draft |
 | `why` | why it failed, or waits |
@@ -168,7 +207,8 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 
 | Gate | It holds |
 |---|---|
-| 1 | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
+| 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
+| 1, the sheets | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
 | 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each |
 
@@ -208,17 +248,17 @@ flowchart TD
 
 ## Gate 1 to come (not built)
 
-Florin's two points, 30 Dec 2026 ([ADR 0215](../../decisions/0215-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md), proposed). Until the [front door](discovery.md#what-exists-and-how-it-is-tested) is back, the page and the box given by hand stay as the first version.
+Florin's two points, 30 Dec 2026 ([ADR 0215](../../decisions/0215-a-screen-only-reads-and-gate-1-becomes-the-big-picture.md), proposed). [What the job is](#what-the-job-is-w1479) is built. The rest needs the [front door](discovery.md#what-exists-and-how-it-is-tested); until it is back, the page and the box given by hand stay.
 
 ```mermaid
 flowchart LR
-    pdf[("the job's PDFs")] --> door["the front door finds<br/>the sheets"] --> big["the big picture"] --> g1{"GATE 1, one stop:<br/>is that right, and is<br/>all of it your work?"}
+    pdf[("the job's PDFs")] --> door["the front door finds<br/>the sheets"] --> big["how many floors, what was<br/>found, what is missing"] --> g1{"GATE 1:<br/>is that right, and is<br/>all of it your work?"}
     door --> which{"one sheet<br/>for each floor?"}
     which -- "yes: shown" --> big
     which -- "two fit, or none" --> ask["asked"] --> big
 ```
 
-1. **Gate 1 becomes the big picture.** First the run says what the job is: a new house or an altered one, how many floors, which drawings were found, what is missing, what we can measure. Then one stop: "Is that right, and is all of it your work?".
+1. **The rest of the big picture**: how many floors, which drawings were found, what is missing, what we can measure.
 2. **Which sheet is which floor is shown, not asked.** The run stops for it only when two sheets fit one floor, or none does. A person can correct one at any time; rule 2 covers that: only what stands on that sheet is read again.
 
 ## The first version
@@ -233,6 +273,8 @@ flowchart LR
 `tests/test_run.py`, on houses drawn by code (`tests/run_house.py`), the AI's answers saved: the whole run from a PDF to the draft; a stop at each gate and going on; a changed answer; a refused floor named in the draft; every kind of work and floor in the draft or named; the list equal, line by line, to the same steps run by hand; what the first real run found (W1.460), as drawn cases.
 `tests/test_run_parts.py`, with no PDF, so CI runs it too: every line against the list worked out by hand; the clock; the ten doubts cut by money; a floor out in the middle; the words of a doubt; what an answer may hold; the status file, and the same draft where it cannot be written; no word or colour of the draft that says two readings agree.
 
+`tests/test_run_job.py`: what the job is. The table of facts and kinds, whole; papers that say nothing, a part or two things; two looks that differ; what a drawing may do; what an answer may hold; and from drawn PDFs, one job of each kind, to its question, its answer and the draft.
+
 **To look at a drawn job**: `uv run --group bim python tests/run_house.py FOLDER` (a new folder outside the repo; about half a minute, no AI is asked). It takes two drawn floors through all the gates and names each picture, question and the draft. Its answers and their times are made up.
 
 ## Code map
@@ -241,6 +283,9 @@ flowchart LR
 |---|---|
 | `bim/run/run.py` | the order of the steps, what is read already, the stops |
 | `bim/run/gates.py` | a question and its answer as files; what an answer may hold |
+| `bim/run/job.py` | what the job is: the facts, the kinds, the question in words, what the draft says of it |
+| `bim/run/papers.py`, `job_words.json` | which pages speak of the job, and what of them the AI is given |
+| `proto/w1451/ask_job.py`, `prompts/what_is_the_job.v1.md` | the pages' words out of the PDFs; the two blind looks |
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
