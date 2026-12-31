@@ -2,7 +2,7 @@
 the product changes, and no rule is copied here. The list is made again from the saved readings by the product's own code, which is watched while it does so, and its own
 `why_not` is asked again with each reason it gave put aside, so that the next one shows.
 
-    PYTHONPATH=. uv run python proto/w1484/why_stairs.py RUN [RUN ...] [--json OUT.json]
+    uv run python -m evals.why_stairs RUN [RUN ...] [--json OUT.json]
 
 RUN: a folder as `proto/w1451/run.py` leaves it, with its `list/` and `floors/`. Prints ids, numbers and our own words only: no room's name, no text off a sheet.
 Rules: architecture/design/quantities.md, "A stair drawn in a room". Metres."""
@@ -21,7 +21,7 @@ from bim.bimmodel.hole_rules import bad_hole_geometry, hole_in_storey
 from bim.joblist import held as h
 from bim.joblist import nrm
 from bim.joblist import stairs as sr
-from proto.w1272 import house
+from bim.joblist.floor_said import FloorAnswer
 
 OFF, PART, OTHER, IN = "taken off", "only a part came off", "off already, with another hole", "left in"
 SMALL = "found right, but so small that the standard leaves it in the floor"
@@ -78,7 +78,7 @@ def every_why(s: sr.Seen, rooms: Mapping[str, list], lowest: bool, top: bool) ->
 
 # ---- one floor, as the product holds it -------------------------------------------------------------------------------------------------------------
 
-def held_with(readings: list) -> tuple[h.Held, dict[str, list]]:
+def held_with(read: list) -> tuple[h.Held, dict[str, list]]:
     """The list's own BIM model of these readings, and what its stairs rule settled on each floor: (stair, rooms it stands in, why it stays)."""
     seen: dict[str, list] = {}
     now, rule, grouped = [""], h._stairs, sr.groups
@@ -92,7 +92,7 @@ def held_with(readings: list) -> tuple[h.Held, dict[str, list]]:
         return grouped(seen[now[0]])
     h._stairs, sr.groups = watch, note
     try:
-        return h.hold(readings), seen
+        return h.hold(read), seen
     finally:
         h._stairs, sr.groups = rule, grouped
 
@@ -170,18 +170,21 @@ def moved(path: str, run: Path) -> str:
     return str(run / "floors" / path.replace("\\", "/").split("/floors/", 1)[1])
 
 
+def readings(job: dict, run: Path) -> list[h.Reading]:
+    """The first reading of each storey that the list was made from, lowest first."""
+    def saved(path: str):
+        return json.loads(Path(moved(path, run)).read_text())
+    return [h.Reading(s["name"], *(saved(p) for p in s["readings"][0][:2]), s["scale"], s["sheet"], s["page"], stairs=sr.seen(saved(s["stairs"][0])) if "stairs" in s else None,
+                      floor_said=tuple(FloorAnswer(**x) for x in s.get("floor_said", ()))) for s in job["storeys"]]
+
+
 def rows(run: Path, name: str | None = None) -> list[Row]:
     out = []
     for f in lists(run):
-        job = json.loads(f.read_text())
-        for s in job["storeys"]:
-            s["readings"] = [[moved(p, run) for p in of] for of in s["readings"]]
-            if "stairs" in s:
-                s["stairs"] = [moved(p, run) for p in s["stairs"]]
-        readings = house.reading(job, 0)
-        held, settled = held_with(readings)
-        for n, r in enumerate(readings):
-            out += of_floor(name or f"{run.parent.name}/{run.name}", r, held, settled.get(r.storey, []), n == 0, n == len(readings) - 1)
+        read = readings(json.loads(f.read_text()), run)
+        held, settled = held_with(read)
+        for n, r in enumerate(read):
+            out += of_floor(name or f"{run.parent.name}/{run.name}", r, held, settled.get(r.storey, []), n == 0, n == len(read) - 1)
     return out
 
 

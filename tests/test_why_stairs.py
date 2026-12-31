@@ -1,4 +1,4 @@
-"""The count of why a stair stays in the floor (proto/w1484, issue 421 step 1): one drawn house for each reason and each end. Every size is invented.
+"""The count of why a stair stays in the floor (`evals/why_stairs.py`, issue 421 step 1): one drawn house for each reason and each end. Every size is invented.
 Upstairs: Landing 5.0 x 6.0 m, Bathroom 2.9 x 6.0 m from x = 5.1. The house is `joblist_house.py`'s, as in `test_joblist_stairs.py`."""
 from __future__ import annotations
 
@@ -12,9 +12,7 @@ from bim.bimmodel import Source
 from bim.joblist import by_eye as eye
 from bim.joblist import held as h
 from bim.joblist.stairs import Seen
-
-pytest.importorskip("pymupdf")                               # `proto/w1272/house.py` opens a plan with it
-from proto.w1484 import why_stairs as w
+from evals import why_stairs as w
 
 
 def counted(up, low=(), upper=None, seen=(), one=False):
@@ -128,6 +126,7 @@ def test_counting_leaves_the_products_rules_as_they_were():
 
 
 def test_a_saved_run_is_read_where_it_lies_now(tmp_path):
+    pytest.importorskip("pymupdf")
     pytest.importorskip("openpyxl")
     from tests.run_house import Job
     (tmp_path / "made").mkdir()
