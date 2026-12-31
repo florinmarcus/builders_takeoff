@@ -211,7 +211,7 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. Or many lengths agree on a scale a little off the printed one and pass [the table](#page-scale) (W1.480): used as measured, and said. Any other proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none; measured off the printed scale, the list's first page says so |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
@@ -283,7 +283,8 @@ flowchart TD
 | The lengths, where the printed scale is over 1% off them | The run |
 |---|---|
 | 8 or more fit one scale within 1%, of 4 sizes or more, some each way, the same both ways; they are 8 of 10 of all those read; within 5% of the printed scale; no bar on its own marks against it; and not short by one piece, their arrow heads | takes the scale they measure, and says so: "the sheet prints 1:100. 19 printed sizes say 1:98.7, so we measure at 1:98.7" |
-| anything less | stops and asks, naming both |
+| fewer, but 3 or more that agree, of 2 sizes or more; or a bar on its marks | stops and asks, naming both |
+| one or two lengths, or none that agree, and no bar | they prove nothing: it goes on at the printed scale, "not checked", as before W1.480 (P1228) |
 
 - **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks alike does not
   change. The two have to say the same within 1%. With 8 lengths or more the same test holds a usual scale back too.

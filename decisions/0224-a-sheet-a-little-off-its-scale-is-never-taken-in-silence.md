@@ -13,7 +13,7 @@ Florin: a run that stops is better than one that goes on, presumes, and gives wr
 ## Decision
 
 1. Two scales are one within 1%. What the lines say is kept as measured, never rounded to a usual scale further off than that.
-2. Where many printed lengths agree on one scale near the printed one, the run measures at that scale and says so: at stop 2 and in the draft. Where fewer do, it stops and asks.
+2. Where many printed lengths agree on one scale near the printed one, the run measures at that scale and says so: at stop 2 and in the draft. Where fewer do, but three or more, or where a bar on its marks says so, it stops and asks.
 3. A page is off all over. A floor with nothing of its own to measure is held to what the rest of its page says: measured at it by point 2, else asked about.
 4. A bar is measured on its drawn marks. Where they are not found, the middles of its numbers may stop the run, never prove a scale (the architect, 31 Dec 2026, #420).
 5. A round corner is no door leaf. But where nothing proves the scale, a sheet that asked because of one still asks, and says that nothing proves it (the manager and the architect, 31 Dec 2026).
@@ -26,5 +26,5 @@ their only stop.
 
 - One thing is looser than the first rule of the day: a scale nobody printed is used unasked. It takes eight lengths that also agree on how much longer the longer ones are, as arrow heads alone can make them agree on a wrong scale.
 - No other limit is looser. More sheets may be asked about: known houses must show how many, and could not be run on the day this was written.
-- A sheet that is off, with no dimension and no bar on it, still goes through, "not checked", unless a size, a door or a round corner speaks against it.
+- A sheet that is off, with no bar on its marks and fewer than three lengths that agree, still goes through at its printed scale, "not checked", unless a size, a door or a round corner speaks against it.
 - Fewer scales are "checked": a bar with no marks found is not a proof any more.
