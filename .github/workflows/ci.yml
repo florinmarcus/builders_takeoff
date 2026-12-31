@@ -11,7 +11,11 @@ jobs:
         uses: docker://rhysd/actionlint:1.7.7
         with:
           args: -color
-  test:
+  tests:                     # the two halves run side by side (W1.473)
+    strategy:
+      fail-fast: false       # a red half does not hide what the other finds
+      matrix:
+        half: [1, 2]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +27,21 @@ jobs:
           version: "0.11.32"
       - name: uv.lock matches pyproject.toml
         run: uv lock --check
-      - name: every test, with the drawing reader's tools; one left out for a missing tool fails (W1.473, ADR 0220)
-        run: uv run --locked --group bim pytest -q -n auto --no-missing-tools
+      - name: half of every test, with the drawing reader's tools; one left out for a missing tool fails (W1.473, ADR 0220)
+        run: uv run --locked --group bim pytest -q -n auto --no-missing-tools --half ${{ matrix.half }}
+  test:                      # the check the merge gate wants: green only when both halves are; a red half leaves it skipped
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: uv, pinned (ADR 0014; the same version as [tool.uv] required-version)
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - name: uv.lock matches pyproject.toml
+        run: uv lock --check
       - name: gates (plain-code checks on every commit, review record for the pushed tree)
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

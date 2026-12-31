@@ -47,3 +47,12 @@ def test_no_test_skips_for_a_program_in_words_the_option_does_not_know():
     bad = [f"{p.name}: {m[0]}" for p in sorted(TESTS.glob("test_*.py"))
            for m in re.finditer(r"shutil\.which\([^)]*\)[^\n]*\n\s*pytest\.skip\(f?\"(?!missing tool: )[^\"]*", p.read_text(encoding="utf-8"))]
     assert bad == []
+
+
+def test_the_two_halves_hold_every_test_once(tmp_path):
+    text = "import pytest\n@pytest.mark.parametrize('n', range(40))\ndef test_a(n): pass\n"
+
+    def names(*options):
+        return [l for l in ran(tmp_path, text, "--collect-only", *options).stdout.splitlines() if "::" in l]
+    one, two = names("--half", "1"), names("--half", "2")
+    assert one and two and sorted(one + two) == sorted(names()) and len(names()) == 40

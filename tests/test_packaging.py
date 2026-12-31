@@ -42,12 +42,19 @@ def _uv_version(steps):
 
 def test_ci_uses_pinned_uv():
     pin = _pin()
-    steps = _wf("ci.yml")["jobs"]["test"]["steps"]
+    jobs = _wf("ci.yml")["jobs"]
+    halves, test = jobs["tests"], jobs["test"]
+    assert halves["strategy"]["matrix"]["half"] == [1, 2]
+    assert test["needs"] == "tests" and "if" not in test                # a red half: `test` is skipped, and the merge gate wants it green
+    steps = test["steps"]
+    tested = [st.get("run", "") for st in halves["steps"]]
+    assert "uv run --locked --group bim pytest -q -n auto --no-missing-tools --half ${{ matrix.half }}" in tested
+    assert _uv_version(halves["steps"]) == [pin] and "uv lock --check" in tested
     runs = [st.get("run", "") for st in steps]
     assert _uv_version(steps) == [pin]
-    assert "uv lock --check" in runs and "uv run --locked --group bim pytest -q -n auto --no-missing-tools" in runs
+    assert "uv lock --check" in runs
     assert any("uv run --locked python tools/gates.py ci" in r for r in runs)
-    assert not any("pip install" in r for r in runs)
+    assert not any("pip install" in r for r in runs + tested)
 
 
 
