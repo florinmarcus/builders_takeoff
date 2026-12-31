@@ -46,7 +46,7 @@ AGREE, AGREE_MM = 0.01, 0.15            # a dimension fits a scale by this share
 PAIR, PAIR_M, PAIR_MM = 2, 2.0, 20.0     # so many lengths pick among the printed scales alone, each this long in the building and on paper,
 BESIDE_MM = 15.0                         # and in the drawing's box or this near it
 MARKS, AHEAD = 3, 2.0                   # so many dimensions of two lengths or more, and so many times the next scale's
-MANY, SIZES, MOST, CLOSE = 8, 4, 0.8, 0.05                               # so many lengths, of so many sizes, this part of all those read, this near the printed scale: used as measured
+MANY = 8                                # so many lengths tell a sheet off its scale from lines short by their arrow heads
 HEAD_MM = 5.0                           # an arrow head may hide this much of a dimension's line, the same on every one
 ROUND_MM = 30.0                         # a drawing's dimensions and title stand this near its box
 BAR = 3                                 # numbers on a scale bar, from 0
@@ -86,9 +86,7 @@ class Proof:
     person: float | None = None         # the scale a person gave: doors are a doubt beside it, never against it
     exact: bool = True                  # measured on drawn marks; a bar read by the middles of its numbers is not
     off: tuple[float, str] | None = None                              # the sheet is a little off the scales it prints: this many times, and what says so
-    many: int = 0                       # so many of the drawing's own lengths agree on `scale` that it is used though the sheet prints another near it
-    beside: bool = False                # the lengths that say `scale` stand round the box, not in it: they may be the next drawing's
-    lengths: tuple[DimensionMark, ...] = ()                           # those in the box or the drawing's own extent; one may stand here twice, as measured in each
+    lengths: tuple[DimensionMark, ...] = ()                           # those in the box or the drawing's own extent; one may stand here twice, as measured in it and round it
 
     def denies(self, scale: float) -> str:
         """Why the drawing cannot be at this scale, or nothing. A person's scale is denied by a size no house has, never by its doors."""
@@ -176,27 +174,11 @@ def drawing_scale(pdf: Path | str, page: int = 0, box: Box | None = None, told: 
     if not (proof.against or proof.pasted):
         if not (proof.scale and proof.own and proof.exact):   # nothing in the drawing measures its scale: what the rest of its sheet says of it
             proof = replace(proof, off=_off(sheet, may_be | ({float(proof.scale)} if proof.scale and proof.exact else set()), one, lambda: groups(pdf, page)))
-        if box and proof.beside and not any(_same(proof.scale, at) for at in may_be):              # off the printed scale: is it the drawing's own that say so?
-            whole = extent(pdf, page, box)
-            wide = prove(whole, box)
-            if wide.many and _same(wide.scale, proof.scale):
-                proof, looked = replace(proof, many=wide.many, lengths=wide.lengths), whole
-        if proof.many and box:                                # those just outside the box may be the drawing's own as well: enough to stop, not to prove
+        if box and proof.scale and proof.sure and not any(_same(proof.scale, at) for at in may_be):              # a question: it names those just outside the box as well
             found, as_drawn = _lengths(_round(sheet, box, ROUND_MM))
-            beside = {m.text.id: m for _, m in (*as_drawn, *found)}                            # between its arrow heads first, as in `proof_of`
-            proof = replace(proof, lengths=(*proof.lengths, *beside.values()))                 # one measured in the box and round it: either may stop
-        on_marks = [bar for bar, marked in _bars(sheet) if marked] if proof.many else []
-        if not any(_same(bar, proof.scale) for bar in on_marks) or not all(_bar_allows(bar, proof.scale, may_be) for bar in on_marks):
-            proof = replace(proof, many=0)                    # lengths alone may be those of a detail in the box: a bar measured on its marks has to say the same
+            beside = {m.text.id: m for _, m in _beside((*as_drawn, *found), box)}              # between its arrow heads first, as in `proof_of`
+            proof = replace(proof, lengths=(*proof.lengths, *beside.values()))
     return replace(decide(printed, papers, sheet.box[2:], proof, looked, told, pick, sure), looked=looked)
-
-
-def _bar_allows(bar: float, scale: float, may_be: Collection[float]) -> bool:
-    """Whether a bar measured on its marks lets the sheet be a little off as `scale` says: it is off as much itself, or belongs to no printed scale."""
-    if not may_be:                                            # nothing is printed that the sheet could be off
-        return True
-    said, prints = (min(may_be, key=lambda s: abs(x / s - 1)) for x in (bar, scale))
-    return abs(bar / said - 1) > SHRUNK or _same(bar / said, scale / prints)
 
 
 def proved(vec: SheetVectors, pdf: Path | str, page: int = 0) -> SheetVectors:
@@ -255,8 +237,6 @@ def _weigh(printed, papers, page_mm, proof, box, told, pick) -> DrawingScale:
     if proof.pasted and (box or told):                        # a page read whole may be a scan, its words and its walls one picture
         return answer(*_pasted_in(voices, told or proof.person))
     said = told or proof.person
-    if not said and (measured := _as_measured(voices, proof)):
-        return answer(*measured)
     if proof.off and said and not proof.denies(said) and (at := next((s for v in voices for s in sorted(v.may_be()) if _same(proof.true(s), said)), None)):
         return answer(said, f"given by the settings; the sheet has {_said(voices)}, and {proof.off_says(at)}", "given")
     if proof.scale is None or not proof.exact and any(_same(at, proof.scale) for v in voices for at in v.may_be()):
@@ -322,21 +302,6 @@ def _proved(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
     if standard(s, SAME):
         return s, f"no scale printed, 1:{s:g} by {proof.by}{lone}", known
     return None, f"No scale is printed, and {proof.by} {say} 1:{s:g}, which is no usual scale. Is it? Then give \"scale\": {s:g} in the settings", "none"
-
-
-def _as_measured(voices, proof) -> tuple[float, str, str] | None:
-    """The scale that many of the drawing's own printed lengths and a scale bar on its marks agree on, where the sheet prints one that is a little off
-    it: used, and said. Not where its doors, its size, a bar or one of its own lengths speak against it. Another drawing's lengths never give a scale."""
-    s = proof.scale
-    if not proof.many or proof.doubts(s) or len({v.here for v in voices}) > 1:              # of several printed scales nobody knows which one the drawing is a little off
-        return None
-    for v in voices:
-        for at in sorted(v.may_be()):
-            if not _same(s, at) and abs(s / at - 1) <= CLOSE and not proof.fit_only(at, s):
-                here = f", which is 1:{at:g} on this page" if at != v.raw else ""
-                return s, (f"1:{s:g} by {proof.many} printed dimensions; the sheet prints 1:{v.raw}{here}. {proof.many} printed sizes say 1:{s:g}, so we measure at 1:{s:g}"
-                           "; if another drawing stands in the box, they may be that one's"), "checked"
-    return None
 
 
 def _by_numbers(voices, own, printed, proof, told) -> tuple[float | None, str, str]:
@@ -424,12 +389,9 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
     where `box` is the drawing's own extent: two lengths alone have to run beside it, one each way, as they may still be the next drawing's."""
     near = _cut_to(sheet, box) if box else sheet
     found, as_drawn = _lengths(near)
-    beside = False                                            # those that prove it stand round the box, and may be the next drawing's
     dims = _most(found) or _most(as_drawn) or (_by_two(found, may_be, drawn) if several else None)     # its own first: those round it may be the next drawing's
     if dims is None and box and not drawn:
-        by_round = by_dimensions(_round(sheet, box, ROUND_MM), box)
-        beside = by_round is not None
-        dims = by_round or (_by_two(_lengths(_round(sheet, box, BESIDE_MM))[0], may_be, box) if several else None)
+        dims = by_dimensions(_round(sheet, box, ROUND_MM), box) or (_by_two(_lengths(_round(sheet, box, BESIDE_MM))[0], may_be, box) if several else None)
     under = _cut_to(sheet, (*box[:3], box[3] + ROUND_MM)) if box else None
     bar, marked = _one(_bars(under)) if under else (None, True)
     away, away_marked = (None, True) if bar or dims else _one(_bars(sheet))
@@ -442,8 +404,7 @@ def proof_of(sheet: LevelSheet, box: Box | None, several: bool, leaves: Callable
     if dims and bar and not (_same(dims[0], bar) or not marked and abs(bar / dims[0] - 1) <= BAR_NEAR):
         return Proof(against=f"{dims[1]} say 1:{dims[0]:g}, its scale bar says 1:{bar:g}", either=(dims[0], bar), **weak)
     if dims:
-        many = next((got[1] for of in (found, as_drawn) if (got := _many(of)) and _same(got[0], dims[0])), 0) if box and not beside else 0
-        return Proof(dims[0], dims[1] + (" and the scale bar" if bar and marked else ""), many=many, beside=beside, **weak)
+        return Proof(dims[0], dims[1] + (" and the scale bar" if bar and marked else ""), **weak)
     exact = marked if bar else away_marked
     return Proof(bar or away, "" if not (bar or away) else "the scale bar" if exact else "the scale bar, read by its numbers alone,", sure=False, own=bar is not None, exact=exact, **weak)
 
@@ -503,18 +464,6 @@ def _agreed(read: Sequence[tuple[float, float]], rough: Sequence[float]) -> tupl
         return (best if len(fit) < MANY or not by_line or _same(by_line, best) else by_line), len(fit)
     true = sum(v for v, _ in fit) / sum(n for _, n in fit)      # the long ones weigh most: they are measured best
     return true, len(fit)
-
-
-def _many(found: Sequence[tuple[int, DimensionMark]]) -> tuple[float, int] | None:
-    """The scale that nearly all of many lengths agree on, and how many: enough to measure at it though the sheet prints another. They run both ways,
-    say the same along and up, as a page pulled one way has no one scale, and are not all short by one piece, their arrow heads."""
-    got = _most(found)
-    fit = [(axis, m) for axis, m in found if got and abs(m.metres * 1000 / got[0] - (m.hi - m.lo)) <= AGREE * (m.hi - m.lo)]
-    if len(fit) < MANY or len({m.metres for _, m in fit}) < SIZES or len(fit) < MOST * len(found) or len({axis for axis, _ in fit}) < 2:
-        return None
-    along, up = (sum(m.metres * 1000 for a, m in fit if a == axis) / sum(m.hi - m.lo for a, m in fit if a == axis) for axis in (ACROSS, UP))
-    by_line = _by_line([(m.metres * 1000, m.hi - m.lo) for _, m in fit])
-    return (got[0], len(fit)) if _same(along, up) and by_line and _same(by_line, got[0]) else None
 
 
 def _by_line(read: Sequence[tuple[float, float]]) -> float | None:

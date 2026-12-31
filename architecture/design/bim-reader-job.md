@@ -211,7 +211,7 @@ How a drawing's scale is known is one of six words, kept in its row (built: `che
 
 | How known | When | What is measured on it | The drawing's question |
 |---|---|---|---|
-| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. Or many lengths agree on a scale a little off the printed one and pass [the table](#page-scale) (W1.480): used as measured, and said. Any other proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none; measured off the printed scale, the list's first page says so |
+| `checked` | 3 or more printed dimensions on either axis, or 2 long ones where the sheet prints several scales, or a scale bar in or under the drawing, measured on its marks, agree with a printed or given scale; or none is printed, and the proof is a usual scale. A proof against every voice is `none`: one question naming both, nothing measured | `scaled` | none |
 | `by the bar only` | a scale bar that stands away from the drawing, such as the title block's, agrees; no dimension does (W1.335) | `scaled` | none; the list's first page says so |
 | `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
 | `stated` | one scale is printed, no dimension or scale bar proves it, and nothing speaks against it | `scaled` | none; the list's first page says "not checked" |
@@ -241,13 +241,10 @@ flowchart TD
     tw -- no --> ex["the box; where it proves nothing,<br/>the drawing's own extent"]
     ex -. "two scales in the extent" .-> id
     ok1{"do other lengths on the<br/>page, or a bar on its marks,<br/>say that something is off<br/>its printed scale?"}
-    many{"do many of its own agree,<br/>and a bar on its marks with<br/>them, and nothing of the<br/>floor against them?"}
-    many -- yes --> took["used as measured,<br/>and said"]
-    many -- no --> q["no scale: one question,<br/>naming both"]
+    q["no scale: one question,<br/>naming both"]
     ex --> d{"3 or more printed dimensions<br/>fit one scale, twice as many<br/>as fit the next? Or 2 long ones<br/>one of several printed scales?"}
     d -- "yes, and a voice agrees,<br/>or nobody says" --> ok["used: checked"]
-    d -- "yes, a little off<br/>the printed scale" --> many
-    d -- "yes, against the voices" --> q
+    d -- "yes, and over 1% off<br/>every voice" --> q
     d -- no --> p{"a pasted picture?"}
     p -- yes --> qp["one question: its scale,<br/>given in the settings"]
     p -- no --> b{"a scale bar, measured<br/>on its drawn marks?"}
@@ -282,16 +279,14 @@ flowchart TD
 
 | The drawing's own lengths, where the printed scale is over 1% off them | The run |
 |---|---|
-| 8 or more fit one scale within 1%, of 4 sizes or more, some each way, the same both ways; they are 8 of 10 of all those read; within 5% of the printed scale; no bar on its own marks against it; and not short by one piece, their arrow heads. **A scale bar on its marks, with the drawing or on the sheet, says the same.** Nothing against it: no doors, no size, no other bar, none of its own lengths, in the box or within 30 mm of it, that fits the printed scale alone | takes the scale they measure, and says so: "the sheet prints 1:100. 19 printed sizes say 1:98.7, so we measure at 1:98.7" |
-| fewer, but 3 or more that agree, of 2 sizes or more; or a bar on its marks | stops and asks, with both scales, so that one word answers it, and what says so |
+| 3 or more that agree, of 2 sizes or more, however many; or a bar on its marks | stops and asks, and offers both scales, "(98.7, or 100)", so that one word answers it. It names what says so, and those of the drawing's own lengths, in its box or within 30 mm of it, that fit the printed scale alone |
 | one or two lengths, or none that agree, and no bar | they prove nothing: it goes on at the printed scale, "not checked", as before W1.480 (P1228) |
 
-- **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks alike does not
-  change. The two have to say the same within 1%. With 8 lengths or more the same test holds a usual scale back too.
-- **Why the bar has to say the same** (the manager and the architect, 31 Dec 2026): a detail with many lengths in the box of a floor looks like the floor's own, and doors of 0.6 to 1.0 m fit 1:97 as well as 1:100. Many lengths spread over the whole drawing may one day
-  stand in for the bar (P1229).
-- **Only a drawing's own lengths give it a scale**: those in the box, or in [its own extent](#drawings-extent). They pass over no other witness: with its doors, its size or a bar on its marks against them, or with two printed scales and no title, it asks. Lengths that merely stand
-  within 30 mm of the box may be the next drawing's: they may prove the printed scale, as before, never another one.
+- **A scale the sheet does not print is never used unasked.** Taking it where eight lengths or more and a bar on its marks agree was built, tried and taken out ([ADR 0224](../../decisions/0224-a-sheet-a-little-off-its-scale-is-never-taken-in-silence.md)): a detail in the floor's box looks like the
+  floor's own, and doors of 0.6 to 1.0 m fit 1:97 as well as 1:100. The way back: P1229.
+- **Arrow heads look like a sheet that is off:** 0.6 mm missing on every line of 20 to 36 mm reads as 1:102 for 1:100, and nearly all agree. So with 8 lengths or more the scale is also read from how much longer the longer lengths are drawn (a line fitted through them), which what every line lacks
+  alike does not change. Where that is over 1% off a usual scale, the usual one is not said to be proved: it asks.
+- **Lengths that merely stand within 30 mm of the box** may be the next drawing's: they may prove the printed scale, as before, never another one.
 - **Another drawing may stop a floor, never give it its scale** (the architect, 31 Dec 2026). Code cannot tell "the page is off" from "that drawing is off". So where nothing in a drawing measures its scale:
 
 | The rest of the page | The run |

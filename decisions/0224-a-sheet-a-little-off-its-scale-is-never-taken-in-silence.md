@@ -1,7 +1,6 @@
 # 0224. A sheet a little off its printed scale is never taken in silence
 
-Date: 2026-12-31. Status: **proposed** (Florin set the rule on #420. On 31 Dec 2026 Florin said yes to "where many lengths agree, take that scale and say so". That a bar on its marks must say the same was added after that by the manager and the architect, as stricter, and Florin was told. The
-limits are the architect's and the developer's).
+Date: 2026-12-31. Status: **proposed** (Florin set the rule on #420. Point 2 is the manager's and the architect's, 31 Dec 2026, and takes back a road that Florin had said yes to that day; Florin was told the same day. The limits are the architect's and the developer's).
 Brief: [W1.480](../requirements/briefs/W1.480.md). Design: [the rule](../architecture/design/bim-reader-job.md#page-scale).
 Changes one limit of [ADR 0150](0150-a-drawings-own-lines-prove-its-scale.md) and adds to it; [ADR 0157](0157-a-persons-answer-on-the-scale-wins-over-a-weak-witness.md) stands.
 
@@ -14,22 +13,35 @@ Florin: a run that stops is better than one that goes on, presumes, and gives wr
 ## Decision
 
 1. Two scales are one within 1%. What the lines say is kept as measured, never rounded to a usual scale further off than that.
-2. Where many of a drawing's own printed lengths agree on one scale near the printed one, and a scale bar on its marks says the same, the run measures at that scale and says so: at stop 2 and in the draft. Where the bar is missing, or fewer agree but three or more, or where a bar on its marks says so, it stops and asks.
+2. A scale the sheet does not print is never used unasked, however many of the drawing's lengths and bars agree on it. The run stops and asks, and the question offers both: the measured one, and the printed one near it.
 3. Another drawing may stop a floor, never give it its scale. A floor with nothing of its own to measure is asked about where anything else on its page is off, though the rest fit the printed scale.
 4. A bar is measured on its drawn marks. Where they are not found, the middles of its numbers may stop the run, never prove a scale (the architect, 31 Dec 2026, #420).
 5. A round corner is no door leaf. But where nothing proves the scale, a sheet that asked because of one still asks, and says that nothing proves it (the manager and the architect, 31 Dec 2026).
 6. The question gives both scales and what says so. One word answers it: the measured scale. To stay with the printed one against the drawing's own lengths takes `scale_sure` as well.
 
-Not taken: many lengths with no bar. A detail with many lengths in the box of a floor gave that floor a wrong scale (the fresh reader, 31 Dec 2026). Measuring a bare floor at the scale that the other drawings on its page prove. It was built so first; a fresh reader showed a floor truly at 1:100 taken at 1:97 and called "checked", as the drawing beside it was off (the
-architect took the rule back, 31 Dec 2026). Working at the printed scale with a note in the draft; asking even where 19 lengths agree (the first rule of the day, changed on Florin's yes); leaving round furniture out everywhere: of 1,200 sheets drawn by chance, 9 at a wrong scale would have lost
-their only stop.
+### Tried, and taken out
+
+**Many lengths that agree are used, and it is said.** Florin said yes to it on 31 Dec 2026: "where many lengths agree, take that scale and say so". It was built: eight lengths or more of four sizes, some each way, within 5% of the printed scale. The fresh reader of PR 439, its push review and the developer then found one
+way after another by which a floor got a scale that was not its own:
+
+| What was drawn | What went wrong | What was tried |
+|---|---|---|
+| lengths short by their arrow heads | 59 of 126 scales taken were over 1% wrong | a line fitted through the lengths has to say the same |
+| a floor at 1:100 beside drawings at 1:97 | the floor was measured at 1:97, "checked" | other drawings may only stop a floor |
+| a detail with many lengths at 1:97 in the floor's box | 180 of 300 such sheets took the detail's scale | a scale bar on its marks has to say the same |
+| the same and a loose bar at 1:97, the floor's own lengths just outside its box | they were not heard, and 1:97 was taken | lengths within 30 mm of the box may stop it |
+| one of those lengths between arrow heads, a gate's swing across it | measured short, so not heard | the measure between the heads first |
+| one with most of it past the box's edge | not heard | heard within 30 mm; further out still not |
+
+A detail and a loose bar both at 1:97 would have been taken to the end. None of 47 known floors took the road, and it had cost four rounds of review. So the manager and the architect took it out whole, on 31 Dec 2026, and Florin was told. The way back is P1229.
+
+**Also not taken:** working at the printed scale with a note in the draft; leaving round furniture out everywhere: of 1,200 sheets drawn by chance, 9 at a wrong scale would have lost their only stop.
 
 ## Consequences
 
-- One thing is looser than before: a scale nobody printed is used unasked. It takes a bar on its marks and eight of the drawing's own lengths, nothing in the drawing against them, that also agree on how much longer the longer ones are, as arrow heads alone can make them agree on a wrong scale.
-- Most sheets that are off will still ask, as few have both. On the known houses none does: 47 floors with a saved run, their scale found again by a session that can read them, 31 Dec 2026, at 3fcb05c joined with `main`: only P-020 moves, rightly, to 1:100; P-022 asks and names about 1:98.7; no new question;
-  none took this road. 17 houses replayed: no quantity moves. Known houses only.
-- Accepted: a detail in the floor's box and a bar anywhere on the sheet that are both off by the same, as 1:97 on a sheet at 1:98.7, still give the floor their scale, where nothing of the floor's own speaks against it (P1229).
+- One stop fewer: round furniture raises no doubt on a scale that lengths or a bar prove. No new road to a scale: every one that is used is printed on the sheet, or given by a person, or a usual one where none is printed.
+- Every sheet that its own lengths or a bar show to be off asks one question, and one word answers it. On the known houses: 47 floors with a saved run, their scale found again by a session that can read them, 31 Dec 2026, at 3fcb05c joined with `main`, before the road was taken out: only P-020 moves, rightly, to 1:100; P-022 asks and names about 1:98.7; no new question.
+  17 houses replayed: no quantity moves. Known houses only.
 - More sheets may be asked about: none of those 47, and nobody knows how many on new houses.
 - A sheet that is off, with no bar on its marks and fewer than three lengths that agree, still goes through at its printed scale, "not checked", unless a size, a door or a round corner speaks against it.
 - Fewer scales are "checked": a bar with no marks found is not a proof any more.

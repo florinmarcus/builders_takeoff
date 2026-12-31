@@ -36,7 +36,7 @@ def test_a_sheet_a_little_off_its_scale_stops_at_gate_2_and_one_answer_reads_it(
     assert kitchen[3] == pytest.approx(area, abs=0.05)
 
 
-def test_many_sizes_that_agree_are_measured_at_and_the_draft_and_the_question_say_so(tmp_path):
+def test_many_sizes_that_agree_and_a_bar_ask_and_the_scale_a_person_gives_is_in_the_draft(tmp_path):
     import pymupdf
 
     from tests.run_house import PT
@@ -61,9 +61,14 @@ def test_many_sizes_that_agree_are_measured_at_and_the_draft_and_the_question_sa
     pdf.saveIncr()
     job.sheets()
     job.go()
-    asked = json.loads((job.open(2)[G] / "question.json").read_text())
-    said = "13 printed sizes say 1:98.7, so we measure at 1:98.7"
-    assert asked["scale"] == 98.7 and said in asked["scale_how"], asked["scale_how"]
+    at = job.open(2)[G]
+    asked = json.loads((at / "question.json").read_text())
+    assert asked["scale"] is None and job.asked == [] and "13 printed dimensions" in asked["text"] and "(98.7, or 100)" in asked["text"], asked["text"]
+    job.answer(at, says="another scale", scale=98.7)
+    job.go()
+    said = "the sheet has printed 1:100"
+    read = json.loads((job.open(2)[G] / "question.json").read_text())
+    assert read["scale"] == 98.7 and said in read["scale_how"], read["scale_how"]
     job.yes()
     job.doubts()
     draft = job.draft()
