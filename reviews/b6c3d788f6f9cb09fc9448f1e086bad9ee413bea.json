@@ -1,0 +1,60 @@
+{
+  "tree": "b6c3d788f6f9cb09fc9448f1e086bad9ee413bea",
+  "head": "da0d378939b9b46b2345c70e3cf3546de3d4356f",
+  "base": "a859d39d7f66e51843a0740b836f4487ab65fda3",
+  "branch": "claude/bim-w1.503",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T21:12:51Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.503.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/job.py",
+        "tests/test_run_job.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 44.9,
+      "tokens": {
+        "input": 222516,
+        "output": 6137
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/run.md",
+        "decisions/0239-which-kind-of-new-house-is-no-question.md",
+        "requirements/briefs/W1.503.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 110580,
+        "output": 2877
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 65.6,
+  "tokens": {
+    "input": 333096,
+    "output": 9014
+  }
+}
