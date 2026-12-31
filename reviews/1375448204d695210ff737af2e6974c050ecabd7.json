@@ -1,0 +1,76 @@
+{
+  "tree": "1375448204d695210ff737af2e6974c050ecabd7",
+  "head": "e1bf85a12dc5ec19655de2db0cf63e39e86a188d",
+  "base": "52c861dc4989f068de26d23f8826e6be02db0e32",
+  "branch": "claude/gates-w1.473",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T08:05:00Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.473.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md",
+      "kind": "remark",
+      "problem": "Decision 4 says the two halves mean \"the wait does not grow\". Neither the ADR nor gates.md gives a measured time for the two-half run. They give only the one-job times (8 min 40 s to 12 min 59 s) and the earlier times (6 min 25 s to 9 min 34 s). So a reader cannot tell whether the brief's third mark, a wait no longer than before, was met.",
+      "fix": "Add the measured GitHub wall time of the two-half run (both halves, then `test`) next to the earlier times in ADR 0220 and in gates.md \"Two halves\". If it has not been measured yet, say the two halves are meant to keep the wait from growing."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/conftest.py",
+        "tests/test_missing_tools.py",
+        "tests/test_packaging.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.0,
+      "tokens": {
+        "input": 73467,
+        "output": 2600
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        "architecture/design/gates.md",
+        "decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md",
+        "requirements/briefs/W1.473.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md",
+          "kind": "remark",
+          "problem": "Decision 4 says the two halves mean \"the wait does not grow\". Neither the ADR nor gates.md gives a measured time for the two-half run. They give only the one-job times (8 min 40 s to 12 min 59 s) and the earlier times (6 min 25 s to 9 min 34 s). So a reader cannot tell whether the brief's third mark, a wait no longer than before, was met.",
+          "fix": "Add the measured GitHub wall time of the two-half run (both halves, then `test`) next to the earlier times in ADR 0220 and in gates.md \"Two halves\". If it has not been measured yet, say the two halves are meant to keep the wait from growing."
+        }
+      ],
+      "seconds": 25.8,
+      "tokens": {
+        "input": 93969,
+        "output": 3735
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 43.8,
+  "tokens": {
+    "input": 167436,
+    "output": 6335
+  }
+}

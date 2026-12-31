@@ -1,0 +1,58 @@
+{
+  "tree": "5ce219ab50596191e452491e23fd4ee989b7524a",
+  "head": "b22759370b8483cebe7799d0fc91c5aaece8cb8c",
+  "base": "a8572fa55d2f690fac689d750e459e8c4c2bf59c",
+  "branch": "claude/gates-w1.473",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T08:26:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.473.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.2,
+      "tokens": {
+        "input": 60493,
+        "output": 1552
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/gates.md",
+        "decisions/0220-a-test-left-out-for-a-missing-tool-is-a-failure.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.5,
+      "tokens": {
+        "input": 92815,
+        "output": 2695
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 31.7,
+  "tokens": {
+    "input": 153308,
+    "output": 4247
+  }
+}

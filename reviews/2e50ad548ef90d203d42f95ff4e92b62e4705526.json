@@ -1,0 +1,67 @@
+{
+  "tree": "2e50ad548ef90d203d42f95ff4e92b62e4705526",
+  "head": "50532be91da145663d58b768a265e74be733dba6",
+  "base": "726483660091b384bc1c68f719ffaa1e992e6d01",
+  "branch": "claude/beautiful-noether-llyyjg",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T09:33:34Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/user-journey.md",
+      "kind": "remark",
+      "problem": "The 'How many questions' line says the limit grows with the size of the house (agreed 31 Dec 2026). Accepted ADR 0212 says ten a job at most, and ADR 0219 says ten a job stays the most. No new ADR records the change, and run.md and questions.md still say ten. A session cannot tell whether to keep the cap of ten or scale it.",
+      "fix": "Record the 31 Dec agreement in a new ADR that changes the cap in ADR 0212 and 0219, and link it from this line. Until the size of the increase is decided, say here that ten a job is still the cap to build to."
+    },
+    {
+      "file": "requirements/epics.md",
+      "kind": "remark",
+      "problem": "The new section makes the GitHub milestones the order of work. requirements/workplan.md still has a 'Roadmap to the pilots' section and says 'This page keeps the roadmap'. Only handover.md says not to use it, so a session that opens the work plan could follow the old order.",
+      "fix": "In requirements/workplan.md, mark 'Roadmap to the pilots' as history, link the milestones and the new section in epics.md, and correct the 'This page keeps the roadmap' sentence."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/epics.md",
+        "requirements/morning-31-dec.md",
+        "requirements/user-journey.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/user-journey.md",
+          "kind": "remark",
+          "problem": "The 'How many questions' line says the limit grows with the size of the house (agreed 31 Dec 2026). Accepted ADR 0212 says ten a job at most, and ADR 0219 says ten a job stays the most. No new ADR records the change, and run.md and questions.md still say ten. A session cannot tell whether to keep the cap of ten or scale it.",
+          "fix": "Record the 31 Dec agreement in a new ADR that changes the cap in ADR 0212 and 0219, and link it from this line. Until the size of the increase is decided, say here that ten a job is still the cap to build to."
+        },
+        {
+          "file": "requirements/epics.md",
+          "kind": "remark",
+          "problem": "The new section makes the GitHub milestones the order of work. requirements/workplan.md still has a 'Roadmap to the pilots' section and says 'This page keeps the roadmap'. Only handover.md says not to use it, so a session that opens the work plan could follow the old order.",
+          "fix": "In requirements/workplan.md, mark 'Roadmap to the pilots' as history, link the milestones and the new section in epics.md, and correct the 'This page keeps the roadmap' sentence."
+        }
+      ],
+      "seconds": 18.8,
+      "tokens": {
+        "input": 124985,
+        "output": 2714
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 18.8,
+  "tokens": {
+    "input": 124985,
+    "output": 2714
+  }
+}

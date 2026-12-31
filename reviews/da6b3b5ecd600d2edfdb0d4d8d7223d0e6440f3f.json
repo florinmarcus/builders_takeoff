@@ -1,0 +1,67 @@
+{
+  "tree": "da6b3b5ecd600d2edfdb0d4d8d7223d0e6440f3f",
+  "head": "6b44b5769348d03477bbc843cae0fc99a4ce33be",
+  "base": "726483660091b384bc1c68f719ffaa1e992e6d01",
+  "branch": "claude/docs-handover-after-trial",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T09:40:06Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.473.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "The 'How right it is' bullet gives new houses only as 2.5% net and 3.1% gross on the six that were read. It says two stopped but leaves out 18.3%, the score under the rule fixed before the test. architecture/results/blind-test-2.md says the six-house figure is 'no verdict and no proof'. A session that reads only 'Where we are' could pass on 3.1% as the result on new houses.",
+      "fix": "Add to that bullet: 'With the two stops counted as all missed, as the rule fixed before the test says: 18.3% gross for the eight new houses; verdict \"Not decided\".'"
+    },
+    {
+      "file": "requirements/handover.md",
+      "kind": "remark",
+      "problem": "In 'Next' item 2, '18.3% for the eight' comes just after 'on the eight known ones, 3.5%'. It can be read as the known houses' figure, although it is the eight new houses'.",
+      "fix": "Write '18.3% gross for all eight new houses'."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "The 'How right it is' bullet gives new houses only as 2.5% net and 3.1% gross on the six that were read. It says two stopped but leaves out 18.3%, the score under the rule fixed before the test. architecture/results/blind-test-2.md says the six-house figure is 'no verdict and no proof'. A session that reads only 'Where we are' could pass on 3.1% as the result on new houses.",
+          "fix": "Add to that bullet: 'With the two stops counted as all missed, as the rule fixed before the test says: 18.3% gross for the eight new houses; verdict \"Not decided\".'"
+        },
+        {
+          "file": "requirements/handover.md",
+          "kind": "remark",
+          "problem": "In 'Next' item 2, '18.3% for the eight' comes just after 'on the eight known ones, 3.5%'. It can be read as the known houses' figure, although it is the eight new houses'.",
+          "fix": "Write '18.3% gross for all eight new houses'."
+        }
+      ],
+      "seconds": 26.6,
+      "tokens": {
+        "input": 65040,
+        "output": 4036
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 26.6,
+  "tokens": {
+    "input": 65040,
+    "output": 4036
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "tree": "73bb493e34f261a8ce2c5e9e86f04bbc107df666",
+  "head": "2e4d0a1c6ea23e0c15eea13266ab03754de87191",
+  "base": "c837dbe584b6f22ba85bf50c2bffa16912796144",
+  "branch": "claude/bim-w1.471",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T01:43:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.472.md",
+    "requirements/briefs/W1.471.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/run/money.py",
+      "kind": "remark",
+      "problem": "Brief W1.471, in-scope item 1, says a question whose answers leave the numbers as they are takes none of the ten, and that code decides this, never a list of question names. `ALWAYS = \"status\"` hard-codes one name and asks it first, using one of the ten though it moves no line. ADR 0219 records the exception, but the brief it is judged against still says otherwise.",
+      "fix": "Add the \"Is all of this new work?\" exception to requirements/briefs/W1.471.md (in-scope item 1, and the line that all asked questions can move a number), with the manager's agreement."
+    },
+    {
+      "file": "decisions/0219-ten-questions-that-each-change-something-each-once.md",
+      "kind": "remark",
+      "problem": "The ADR and run.md now say \"is it all new work?\" is always asked, though no line moves by it. The brief for this item, requirements/briefs/W1.471.md, still says otherwise. In scope 1 says a question that moves no number takes none of the ten, decided by code and never by a list of names. Marks says all questions asked on the drawn house can move a number. A session or checker working from the brief would treat the built behaviour as a failure.",
+      "fix": "Add the exception to In scope 1 and to the drawn-house mark in requirements/briefs/W1.471.md, and say who decided it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/run/money.py",
+        "bim/run/run.py",
+        "tests/test_run.py",
+        "tests/test_run_parts.py"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "bim/run/money.py",
+          "kind": "remark",
+          "problem": "Brief W1.471, in-scope item 1, says a question whose answers leave the numbers as they are takes none of the ten, and that code decides this, never a list of question names. `ALWAYS = \"status\"` hard-codes one name and asks it first, using one of the ten though it moves no line. ADR 0219 records the exception, but the brief it is judged against still says otherwise.",
+          "fix": "Add the \"Is all of this new work?\" exception to requirements/briefs/W1.471.md (in-scope item 1, and the line that all asked questions can move a number), with the manager's agreement."
+        }
+      ],
+      "seconds": 86.6,
+      "tokens": {
+        "input": 606492,
+        "output": 12644
+      },
+      "turns": 27
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/quantities.md",
+        "architecture/design/questions.md",
+        "architecture/design/run.md",
+        "decisions/0219-ten-questions-that-each-change-something-each-once.md",
+        "proto/w1451/pictures.py",
+        "requirements/briefs/W1.472.md"
+      ],
+      "verdict": "ship",
+      "findings": [
+        {
+          "file": "decisions/0219-ten-questions-that-each-change-something-each-once.md",
+          "kind": "remark",
+          "problem": "The ADR and run.md now say \"is it all new work?\" is always asked, though no line moves by it. The brief for this item, requirements/briefs/W1.471.md, still says otherwise. In scope 1 says a question that moves no number takes none of the ten, decided by code and never by a list of names. Marks says all questions asked on the drawn house can move a number. A session or checker working from the brief would treat the built behaviour as a failure.",
+          "fix": "Add the exception to In scope 1 and to the drawn-house mark in requirements/briefs/W1.471.md, and say who decided it."
+        }
+      ],
+      "seconds": 52.3,
+      "tokens": {
+        "input": 307513,
+        "output": 7667
+      },
+      "turns": 20
+    }
+  ],
+  "seconds": 139.0,
+  "tokens": {
+    "input": 914005,
+    "output": 20311
+  }
+}

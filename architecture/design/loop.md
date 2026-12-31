@@ -39,7 +39,8 @@ table does not say:
   [ADR 0116](../../decisions/0116-what-functional-means-and-one-loop-for-every-piece.md)): do not ask him for estimator time before that.
   Developers may push finished work to new branches of their own and open a pull request for each (27 Dec). A guess may steer; only facts
   stop work: a wrong number with no flag, a failing test, firm data at risk (27 Dec, his point in the manager's words).
-- **Product owner**: keeps [the one list of tickets](https://github.com/florinmarcus/builders_takeoff/issues), in GitHub issues, sets their order, and closes a ticket once it is proved on `main`: merged is not closed. It tests after the merge, the day's merges in one group, at least once a day ([the life of a ticket](../../requirements/epics.md#the-life-of-a-ticket)). It writes no product code and does not merge. Only Florin makes a session the product owner.
+- **Product owner**: keeps [the one list of tickets](https://github.com/florinmarcus/builders_takeoff/issues), in GitHub issues, sets their order, and closes a ticket once it is proved on `main`: merged is not closed. It tests after the merge, the day's merges in one group, at least once a day ([the life of a ticket](../../requirements/epics.md#the-life-of-a-ticket)). It writes no product code and does not merge. Only Florin makes a session the product owner, in person or by the one prompt that lets the manager start it ([start the team](../../requirements/start.md)).
+- **Architect**: an outside adviser to Florin on direction and design. It writes no code and does not merge. Made as the product owner is; its card, and what it looks for, are on the same page.
 - **Manager**: gives a ticket its number and brief, and reports it done with proof. It keeps the grid in the [work plan](../../requirements/workplan.md). It starts each developer as a separate session,
   with the role and the brief in the first message, and archives that session once its work is merged.
 - **Developer**: a separate session, not a sub-agent of the manager. Its report says what changed, the tests, what is
@@ -124,9 +125,9 @@ the way along; the picture shows the last one.
 
 **Develop.** For a miss on a real plan, the failing small case is a flavour: [testing](testing.md).
 
-**Test.** The drawing reader's PDF tests need the `bim` group (`uv sync --group bim`). Without it they skip and the run is
-still green. The push gate and CI run without it, so the developer's own run is the only one that covers them. Tests
-marked `bim` are left out by default too: `uv run pytest -q -m bim` (about 9 minutes with `-n 4`). They
+**Test.** The drawing reader's PDF tests need the `bim` group (`uv sync --group bim`). Without it they skip and your own run is
+still green; the push gate leaves them out too, and says how many; in CI, which installs it, a test left out for a missing tool [fails](gates.md#no-test-is-left-out-for-a-missing-tool-w1473). Tests
+marked `bim` are left out by default, there too: `uv run pytest -q -m bim` (about 9 minutes with `-n 4`). They
 fetch a public file once, so on a new machine run `tests/test_bim_plans.py` alone first: several workers fetching it together can fail.
 
 **Evaluate.** Tests run on drawings made by code. They cannot say whether real drawings are read better.

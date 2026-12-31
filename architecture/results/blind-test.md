@@ -173,5 +173,5 @@ Known houses only; run by the author on 46 saved readings of ten houses (23 floo
 ## What follows
 
 - The eight are known houses now. After the scale is mended the four are run again, as known.
-- **A second blind test, on eight houses nobody has opened,** by the same rule, once W1.335 to W1.337 are in. Before it: a number for "much thinner", and what is true where a print stops at 1.5 m head
-  height or is rounded to whole metres.
+- **The second blind test is done** (W1.475, 31 Dec 2026), on eight more houses nobody had opened, judged in m2, net and gross, not by this page's rule: **"Not decided"**, by its own rule and by this page's. Gross 18.3% on the new houses, 3.5% on the eight here, run the same way.
+  Two of the new ones stopped for want of a scale. [The results](blind-test-2.md); [the brief](../../requirements/briefs/W1.475.md).

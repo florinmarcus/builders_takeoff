@@ -1,0 +1,78 @@
+{
+  "tree": "b59365596c8efa1a7f0174eef74563fef16faa64",
+  "head": "90d07c39b7db5cfd69d828792623a51810336ee6",
+  "base": "341110ffa02573d2a51365f3633f0ff2af4d049f",
+  "branch": "claude/docs-trial-morning",
+  "reviewer": "review.py v3",
+  "created": "2026-12-31T02:50:33Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "wrong number",
+      "problem": "The stop 3 rule says that if any part of what Florin sees is wrong, they answer that it is not right. It does not say which choice the session writes. Several negative choices remove items. For \"Is this door right?\" the choices are \"yes\", \"size\" and \"no\" (\"No door there\", DROPS). A door that is there but partly wrong, answered as \"not right\" and written as \"no\", comes off the count and the skirting is worked out again. \"not_new\" \"no\" likewise takes the whole wall out of every number. Other questions, such as \"two_parts\", have no \"not right\" choice at all.",
+      "fix": "Say: write a choice only when its own words match what Florin said. Never write one that takes a door, way or wall away unless Florin says it is not there. If no choice fits, write \"unknown\" (I don't know) and put Florin's words in the notes file."
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "wrong number",
+      "problem": "At stop 2 the guide lets Florin, after saying what is wrong with an outline, answer \"yes\" and check those lines in the draft. With \"yes\", the run writes on the draft that a person said at gate 2 that the scale and outline are right (bim/run/run.py:211). Nothing marks the lines that the wrong wall affects. The floor's quantities, known to be wrong, then stand in the draft as confirmed by Florin, and the guide does not tell them this.",
+      "fix": "Have the session say before the choice: \"With yes, the draft will say you called this outline right, and will not mark the wrong lines.\" Require the session to list the affected floor and lines in the notes file and read that list aloud with the draft. Otherwise allow only leaving the floor out."
+    },
+    {
+      "file": "requirements/trial-guide.md",
+      "kind": "remark",
+      "problem": "\"Never in the answer file: it refuses them\" is false for gate 2. \"outline wrong\" requires Florin's words in `where`, and the answer is refused without it (bim/run/gates.py:134; run.md, \"An answer\"). A session following the guide could omit `where`.",
+      "fix": "Say: notes go in the notes file, not the answer file, except that \"outline wrong\" at stop 2 must carry what is wrong in `where`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md",
+        "requirements/trial-guide.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "wrong number",
+          "problem": "The stop 3 rule says that if any part of what Florin sees is wrong, they answer that it is not right. It does not say which choice the session writes. Several negative choices remove items. For \"Is this door right?\" the choices are \"yes\", \"size\" and \"no\" (\"No door there\", DROPS). A door that is there but partly wrong, answered as \"not right\" and written as \"no\", comes off the count and the skirting is worked out again. \"not_new\" \"no\" likewise takes the whole wall out of every number. Other questions, such as \"two_parts\", have no \"not right\" choice at all.",
+          "fix": "Say: write a choice only when its own words match what Florin said. Never write one that takes a door, way or wall away unless Florin says it is not there. If no choice fits, write \"unknown\" (I don't know) and put Florin's words in the notes file."
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "wrong number",
+          "problem": "At stop 2 the guide lets Florin, after saying what is wrong with an outline, answer \"yes\" and check those lines in the draft. With \"yes\", the run writes on the draft that a person said at gate 2 that the scale and outline are right (bim/run/run.py:211). Nothing marks the lines that the wrong wall affects. The floor's quantities, known to be wrong, then stand in the draft as confirmed by Florin, and the guide does not tell them this.",
+          "fix": "Have the session say before the choice: \"With yes, the draft will say you called this outline right, and will not mark the wrong lines.\" Require the session to list the affected floor and lines in the notes file and read that list aloud with the draft. Otherwise allow only leaving the floor out."
+        },
+        {
+          "file": "requirements/trial-guide.md",
+          "kind": "remark",
+          "problem": "\"Never in the answer file: it refuses them\" is false for gate 2. \"outline wrong\" requires Florin's words in `where`, and the answer is refused without it (bim/run/gates.py:134; run.md, \"An answer\"). A session following the guide could omit `where`.",
+          "fix": "Say: notes go in the notes file, not the answer file, except that \"outline wrong\" at stop 2 must carry what is wrong in `where`."
+        }
+      ],
+      "seconds": 27.2,
+      "tokens": {
+        "input": 133165,
+        "output": 4128
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 27.2,
+  "tokens": {
+    "input": 133165,
+    "output": 4128
+  }
+}
