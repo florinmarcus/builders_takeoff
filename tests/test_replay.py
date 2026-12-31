@@ -137,6 +137,56 @@ def test_a_room_beside_what_the_ai_was_never_shown_is_not_comparable_and_never_g
     assert {x.result for x in moved([A, B], [A, B], nowhere=["near"])} == {rp.NOT} == {x.result for x in moved([A, B], [A, B], unsaid=1)}
 
 
+@pytest.mark.parametrize("points", [[[4.1, -20], [4.1, 25], [4.2, -20], [4.2, 25]], [[4.1, -20], [4.1, 25]]])
+def test_a_long_thing_beside_the_middle_of_a_room_counts_too(tmp_path, points):
+    """A strip, or a gap, that the AI was never shown: both its ends stand 20 m away, and it runs along the west room."""
+    call = {"floor": "g", "call": "run/trace", "failed": "", "items": {"H1": {"points": points}}, "never_shown": ["H1"]}
+    f = rp._floor(G, tmp_path, "g", [call], True)
+    assert [(x.before, x.result) for x in moved([A, B], [room("R1", 0, 0, 4, 5, m2=18.0), B], never_shown=f.never_shown)] == [("R1", rp.NOT), ("R2", rp.SAME)]
+
+
+def asked_heights(tmp_path, monkeypatch, then, now):
+    """The spaces of a floor asked about with these printed heights, once and now. RG1 was given V1. What the stand-in answers, and writes down."""
+    monkeypatch.setattr(ai, "items", lambda *a: {i: {"shape": [[[x, 0], [x + 4, 0], [x + 4, 5], [x, 5]]], "points": [[x + 1, 1]]} for i, x in (("RG1", 0), ("RG2", 5))})
+    start = next(k for k in ai.KINDS if k.name == "room_words").starts + ' {"RG" Heights: '
+    at, saved, log = tmp_path / "home" / "floors" / "g" / "k" / "run", tmp_path / "saved" / "run", {}
+    at.mkdir(parents=True)
+    saved.mkdir(parents=True)
+    said = {"RG": {"RG1": {"is": "room", "ceiling": "flat", "height": "V1"}, "RG2": {"is": "room", "ceiling": "flat", "height": ""}}}
+    (saved / "room_words_raw.json").write_text(json.dumps({"result": json.dumps(said)}))
+    settings = {"home": str(tmp_path / "home"), "saved": {"g": str(tmp_path / "saved")}, "first": None}
+    first: dict = {}
+    ai.reply(settings, start + then, at, first)
+    (tmp_path / "first.json").write_text(json.dumps({f"g|{first['call']}": first}))
+    got = json.loads(json.loads(ai.reply({**settings, "first": str(tmp_path / "first.json")}, start + now, at, log))["result"])["RG"]
+    return got["RG1"]["height"], rp._floor(G, tmp_path, "g", [{**log, "failed": ""}], True)
+
+
+@pytest.mark.parametrize("then, now, height, spaces, whole", [
+    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2700 at [50, 20], V2 +2400 at [10, 20]", "V2", False, False),          # other numbers alone
+    ("V1 +2400 at [10, 20], V2 +2400 at [10, 20]", "V1 +2400 at [10, 20], V2 +2400 at [10, 20]", "V1", False, False),          # printed twice at one place: the same height
+    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2700 at [50, 20]", "", True, False),                                   # the one that RG1 was given is gone
+    ("V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1 +2400 at [10, 20]", "V1", False, False),                                # one that nobody was given is gone
+    ("V1 +2400 at [10, 20]", "V1 +2400 at [11, 20]", "", True, True),                                                          # it moved
+    ("V1 +2400 at [10, 20]", "V1 +2400 at [10, 20], V2 +2700 at [50, 20]", "V1", False, True)])                                # one more, that any space might have been given
+def test_a_printed_height_that_the_ai_was_not_shown_is_told(tmp_path, monkeypatch, then, now, height, spaces, whole):
+    got, f = asked_heights(tmp_path, monkeypatch, then, now)
+    assert (got, bool(f.never_shown), f.nowhere) == (height, spaces, ["room_words"] if whole else [])
+
+
+def test_no_replay_where_the_stand_in_would_not_be_found(monkeypatch, tmp_path):
+    """On Windows a script with no ending is not run: the AI itself would be asked."""
+    monkeypatch.setattr(rp.sys, "platform", "win32")
+    with pytest.raises(SystemExit, match="Windows"):
+        rp.main(["P-901=x", "--out", str(tmp_path)])
+
+
+def test_rooms_that_no_call_was_written_down_for_are_a_fault():
+    floors = {"g": rp.Floor(G, [A]), "f": rp.Floor("First floor", [B]), "s": rp.Floor("Second floor", stop="the scale")}
+    assert rp._unheard(floors, [{"floor": "g"}, {"floor": "f"}]) == ""
+    assert rp._unheard(floors, [{"floor": "g"}]) == "1 floors have rooms, and no call to the AI was written down: who answered is not known"
+
+
 # ---- the whole way, on a drawn house ------------------------------------------------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")

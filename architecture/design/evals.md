@@ -311,7 +311,7 @@ flowchart LR
 |---|---|
 | same | nothing below |
 | moved | there or not; split or joined; its outline, its floor line or its ceiling line by more than 0.05 m2; its name; counted or not; sure or in doubt; a warning less or more |
-| not comparable | it stands within 0.3 m of a thing the AI was never shown; or, for its whole floor: the question itself is another one; the AI was called for what it was never asked; it was never shown a thing whose place no file holds, as a door with no wall; or what a person said of a space at stop 2 fits none that is asked about now |
+| not comparable | it stands within 0.3 m of a thing the AI was never shown, anywhere along that thing; the printed height it was given stands there no more; or, for its whole floor: the question itself is another one; the AI was called for what it was never asked; it was never shown a thing whose place no file holds, as a door with no wall; the ceiling plan prints a height that the AI was not shown; or what a person said of a space at stop 2 fits none that is asked about now |
 
 **Two comparisons.** With `main` as it is now: this one decides. With the fixed baseline, `dcd6f546`: how far we have come. The baseline is made by the same tool, and never moves; a newer one may stand beside it.
 
@@ -319,6 +319,7 @@ flowchart LR
 
 - **It needs replaying**: `bim/`, `proto/` that the run uses, prompts. Such changes merge one at a time. Nothing else waits.
 - **What is printed** holds house ids, floors, room ids, counts and m2: that may go on an issue. The rows (`rows.json`) and working folders hold the layout of real drawings: `--out` inside this repo is refused.
+- **Nobody but the stand-in answers.** On Windows it would not be found, so there the tool stops at once. A house with rooms on a floor for which no call was written down is not compared.
 - **On lines of their own**, not in a room's result: where a floor stops, its scale, how many wall strips were found, another question to the AI, other pictures.
 - **It does not cover** new pictures and prompts, a person's answers at stop 3, doors, walls, stairs and windows as items, or the workbook. Pictures are drawn again by each version, so a changed one is only told: the answer is still the one given to the old picture.
 - **Step 1b joins here**: `rows.json` holds each room by place, to be laid beside our own measures by a session that writes no code. Right and wrong, and McNemar, are not in this tool.

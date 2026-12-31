@@ -218,7 +218,14 @@ def reply(settings: dict, prompt: str, at: Path, log: dict) -> str:
     log["never_shown"] = [i for i in now if i not in same]
     if kind.name == "columns" and log["never_shown"]:          # no word is safe for a heading nobody read: it says what every size below it is of
         raise Unasked("a heading of a schedule that the AI was never shown")
-    more = {what: {j: i for i, j in carried(mine, first["others"].get(what, {})).items()} for what, mine in log["others"].items()}
+    then = {what: first["others"].get(what, {}) for what in log["others"]}
+    more = {what: {j: i for i, j in carried(mine, then[what]).items()} for what, mine in log["others"].items() if what != "V"}
+    if kind.name == "room_words":                             # a height printed twice at one place is the same one, whichever number it has
+        ours = {x["words"]: i for i, x in reversed(log["others"]["V"].items())}
+        more["V"] = {j: ours[x["words"]] for j, x in then["V"].items() if x["words"] in ours}
+        lost = [i for i, j in same.items() if (h := said["RG"][j].get("height")) and h not in more["V"]]
+        log["never_shown"] += lost                            # its height stands there no more: what the AI would say of it now is not known
+        log["new_heights"] = len(set(ours) - {x["words"] for x in then["V"].values()})
     return json.dumps({**whole, "result": json.dumps(answer(kind, said, same, now, more))})
 
 

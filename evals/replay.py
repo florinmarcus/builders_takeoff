@@ -185,7 +185,13 @@ def replay(house: str, run: Path, code: Path, version: str, first: Path | None, 
     out = {s: _floor(n, home, s, calls, s in floors) for s, n in names.items()}
     for s, n in names.items():
         out[s].unsaid = unsaid.get(n, 0)
-    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, "" if r.returncode == 0 else "the run itself broke off")
+    return Replay(house, version, answers_hash(floors), round(time.monotonic() - began, 1), out, _unheard(out, calls) if r.returncode == 0 else "the run itself broke off")
+
+
+def _unheard(floors: Mapping[str, Floor], calls: Sequence[Mapping]) -> str:
+    """The fault of a replay whose rooms stand on answers that did not come from the stand-in: every reading asks the AI at least once."""
+    quiet = [s for s, f in floors.items() if f.rooms and s not in {c["floor"] for c in calls}]
+    return f"{len(quiet)} floors have rooms, and no call to the AI was written down: who answered is not known" if quiet else ""
 
 
 def _gate2(run: Path, home: Path) -> dict[str, int]:
@@ -234,13 +240,16 @@ def _floor(name: str, home: Path, folder: str, calls: Sequence[dict], was_read: 
         out.asked = failed["call"].rsplit("/", 1)[-1]
     out.changed = sorted({c["call"].rsplit("/", 1)[-1] for c in mine if c.get("changed")})
     out.pictures = sum(bool(c.get("other_pictures")) for c in mine)
-    out.nowhere = sorted({c["call"].rsplit("/", 1)[-1] for c in mine if any(not _places(c["items"][i]) for i in c.get("never_shown", ()))})
+    out.nowhere = sorted({c["call"].rsplit("/", 1)[-1] for c in mine if c.get("new_heights") or any(not _places(c["items"][i]) for i in c.get("never_shown", ()))})
     out.never_shown = [p for c in mine for i in c.get("never_shown", ()) for p in _places(c["items"][i])]
     return out
 
 
 def _places(x: Mapping) -> list:
-    return [p for loop in x.get("shape", ()) for p in loop] or x["points"]
+    """Where a thing stands: points along its whole length, as a room may lie beside its middle alone. Two points are a line, four the two faces of a strip."""
+    p = x["points"]
+    lines = [(a, b) for loop in x.get("shape", ()) for a, b in zip(loop, [*loop[1:], loop[0]], strict=True)] or list(zip(p[::2], p[1::2], strict=False))
+    return [*p, *([a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n] for a, b in lines for n in [max(1, math.ceil(math.dist(a, b) / (NEAR_M / 2)))] for t in range(n + 1))]
 
 
 def _area(loops: Sequence) -> float:
@@ -420,6 +429,8 @@ def _count(x: Replay) -> int:
 # ---- the command ----------------------------------------------------------------------------------------------------------------------------------
 
 def main(argv: Sequence[str] | None = None) -> int:
+    if sys.platform == "win32":
+        raise SystemExit("Stopped: a replay does not run on Windows. The stand-in for the AI would not be found there, and the AI itself would be asked.")
     ap = argparse.ArgumentParser(description="Which rooms move between two versions of the code, on the same saved answers of the AI.")
     ap.add_argument("houses", nargs="+", metavar="ID=SAVED_RUN")
     ap.add_argument("--out", type=Path, required=True)
