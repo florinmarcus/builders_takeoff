@@ -228,8 +228,32 @@ One JSON file, `answer.json`, beside its question. The question says what it may
 |---|---|
 | 1, what the job is | `says`: "yes", only where a kind is offered; or "put right", with `kind`: "new", "in place of old", "beside one that stays", "new house" (which of the three is not known), "extension", "refurbishment" or "mix", and where they are wrong `old`: the pages that show the old house, `[{"file", "page"}]`. Its date, time and offset are needed: they stand in the draft |
 | 1, the sheets | `floors`, lowest first: `name`, `file`, `page`, `box_mm`, `number` (the sheet's own), and where there is one `scale`, `sure`, `ceilings`, `schedules`, `plans`; `not_yours`: kinds of work; `set_up`: the time spent on boxes and scales, `{"shown", "answered", "pauses"}` |
-| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
+| 2 | `says`: "yes", with `spaces` where there are any (`{"<space>": {"floor": "none", "all" or m2, "ceiling": true or false}}`) and [`height`](#how-high-the-ceiling-is-w1518), "another scale" with `scale` (and `sure`, where the drawing speaks against it), "outline wrong" with `where`, "leave it out" |
 | 3 | `choice`, for all its places; or `places`: a choice for each. Where the question has `m2`, the answer may hold `m2` too: by place a number, or a number for each of its `rooms` ([how many m2 have no floor](#how-many-m2-have-no-floor-w1508)) |
+
+### How high the ceiling is (W1.518)
+
+The areas of the inside walls need a height, and no plan prints one. So the second stop asks, once a floor ([ADR 0247](../../decisions/0247-a-person-gives-the-ceiling-height-once-a-floor.md)):
+"How high is the ceiling on this floor, and do the inside walls stop at it? If some rooms are higher or lower, name them. If you do not know, say so."
+
+```mermaid
+flowchart TD
+    q["the second stop: 'yes',<br/>and the height"] --> h{"a height?"}
+    h -- "none given, or<br/>not known" --> n["no area: 'Not measured'<br/>says what is missing"]
+    h -- "one no room can have" --> r["refused in a plain<br/>sentence"]
+    h -- "2.4, and rooms<br/>that differ" --> m["by_eye.Height, 'said by the<br/>estimator': into the BIM model"]
+    m --> w{"do the inside walls<br/>stop at it?"}
+    w -- yes --> y["their areas,<br/>'By your answer'"]
+    w -- "not known" --> d["their areas,<br/>'In doubt'"]
+    w -- no --> no["no area for them,<br/>and the reason"]
+```
+
+- **The answer file** (`how_high.HOW`): `"height": {"ceiling_m": 2.4, "walls_stop": "yes", "rooms": {"Landing": 3.0, "Store": "unknown"}}`. The question's `height` lists the rooms by name; two of one name, or with none, have their place beside it. A room named with "unknown" gets no
+  height, and no other one stands in for it.
+- **The limits** are the BIM model's own for a room, 1.8 to 6.0 m. "2400" is refused with the words "in metres".
+- **The word on the walls** goes to the list as the answer to its question (`wall_head`): so it is none of the ten, and stands on "Your answers".
+- A sloping ceiling gets no flat area, whatever is given for its floor. Beside one, and beside a door taller than the ceiling, the list asks [as before](quantities.md#wall-areas).
+- It is not asked where the inside walls are not the person's work. It reads no floor again, and goes with the answer it stands in.
 
 ### How many m2 have no floor (W1.508)
 
@@ -329,6 +353,7 @@ flowchart LR
 | `bim/run/clock.py` | the minutes, by gate and floor |
 | `bim/run/status.py` | the facts of the status file |
 | `bim/run/money.py` | which doubt is asked next |
+| `bim/run/how_high.py` | gate 2: how high the ceiling is, asked and taken |
 | `bim/run/how_many.py` | gate 3: how many m2 have no floor, asked and taken |
 | `bim/run/work.py` | the kinds of work: covered, not covered, ruled out |
 | `bim/run/listing.py` | the floors to the list, and the list to the draft |

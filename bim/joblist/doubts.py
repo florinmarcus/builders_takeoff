@@ -96,6 +96,8 @@ KINDS = {
     "not_new": K("This wall is {} m thick, more than a new wall can be. Is it a wall?", (*ROOM, *ANY_WALL, DOORWAY)),
     "wall_head": K("Do the inside walls of this storey stop at the ceiling?", AREAS, who=ESTIMATOR),
     "wall_wait": K("Do the inside walls of this storey stop at the ceiling? Those with a flat ceiling height to go by are taken to it. The others wait, with no area: no such height is read beside them, or only for a part of what stands there, or a door is printed higher than the storey.", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),
+    "walls_go_on": K("You said that the inside walls of this storey do not stop at the ceiling. How high they go nobody has read, so they have no area.",
+                     named_on=(INSIDE_WALL,), who=US),
     "wall_side": K("We read a height on one side of these inside walls only, and take them up to that ceiling: {}. Do they stop there?", AREAS, who=ESTIMATOR),
     "wall_two": K("These inside walls stand beside ceilings of two heights, or beside a slope. We take each up to the highest flat ceiling beside it, so it is at least this high: {}. Where do they stop?", AREAS, who=ESTIMATOR),
     "wall_door": K("A door is printed in these inside walls that is taller than the ceiling beside it: {}. Which is right?", AREAS, named_on=(INSIDE_WALL,), who=ESTIMATOR),

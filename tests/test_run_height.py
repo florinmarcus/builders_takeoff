@@ -1,0 +1,169 @@
+"""A person gives the ceiling height of a floor at the second stop, and the areas of the inside walls follow (W1.518; design: architecture/design/run.md,
+"How high the ceiling is"). The house is `joblist_house.py`, every size invented: downstairs the walls P 6.0 m, U and V 2.0 m each with corners, a door of
+0.9 x 2.1 m in P; numbers by hand."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import replace
+
+import pytest
+
+from bim.joblist import lines as li
+from bim.joblist.height_said import HeightSaid, rooms_of, seen
+from bim.joblist.held import hold
+from bim.run.gates import Refused
+from bim.run.run import Stop
+from tests import joblist_house as d
+from tests.test_joblist_doubts import F, G
+from tests.test_run_parts import Fake
+from tests.test_run_parts import Job as Base
+
+DOOR = d.doors(d.door(1, "P", (5.05, 3.0)))                   # 1.89 m2 off the wall between the kitchen and the garage
+ASKS = "How high is the ceiling on this floor, and do the inside walls stop at it?"
+AREAS = (li.WALL_GROSS, li.WALL_NET)
+
+
+class Rooms(Fake):
+    """As the real steps do: the question names the rooms as they are held, and the reading takes the height."""
+    def read(self, f, at, tell):
+        got = super().read(f, at, tell)
+        return replace(got, seen={**got.seen, "height": {"rooms": rooms_of(hold([super().reading(f, at)]))}})
+
+    def reading(self, f, at):
+        self.asked = [*(x for x in getattr(self, "asked", ()) if x.name != f.name), f]
+        r = super().reading(f, at)
+        return replace(r, seen=seen(f.height, r.sheet, r.page))
+
+
+class Job(Base):
+    def height(self, **by_floor):
+        """Every floor is right; with this height, by its first word."""
+        self.look(**{k: {"says": "yes", "height": v} for k, v in by_floor.items()})
+        return self
+
+    def end(self):
+        self.put = []
+        while isinstance(got := self.go(), Stop):
+            assert got.gate == 3
+            self.put.append(json.loads((got.folders[0] / "question.json").read_text())["question"])
+            self.say(got.folders[0], choice="unknown")
+        return got
+
+
+def job(tmp_path, ground=None, upper=None, not_yours=()):
+    return Job(tmp_path, Rooms({G: (ground or d.ground(), DOOR), F: (upper or d.upper(), d.doors())}), not_yours)
+
+
+def areas(got, st=G):
+    return {x.line.item: (round(x.line.quantity, 2), x.state) for x in got.draft.lines if x.line.storey == st and x.line.item in AREAS}
+
+
+def cells(got):
+    return [(x.ref, x.line, x.state, x.how) for x in got.draft.lines], got.draft.causes, got.draft.replies, got.draft.not_measured, got.notes
+
+
+def long(got, st=G):
+    return sum(x.line.quantity for x in got.draft.lines if x.line.storey == st and x.line.item == li.INSIDE_WALL)
+
+
+def test_the_stop_asks_once_a_floor_and_names_the_rooms(tmp_path):
+    for folder in job(tmp_path).go().folders:
+        q = json.loads((folder / "question.json").read_text())
+        assert q["text"].count(ASKS) == 1 and "If some rooms are higher or lower, name them." in q["text"] and '"height"' not in q["text"]
+        assert '"ceiling_m"' in q["how_to_answer"] and list(q["height"]["rooms"]) == (
+            ["Kitchen + Dining Room", "Utility", "Garage"] if q["floor"] == G else ["Landing", "Bathroom"])
+
+
+def test_the_areas_are_the_length_times_the_height_by_your_answer_and_nobody_is_asked_again(tmp_path):
+    got = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes"}).end()
+    gross = round(long(got) * 2.4, 2)
+    assert areas(got) == {li.WALL_GROSS: (gross, "By your answer"), li.WALL_NET: (round(gross - 1.89, 2), "By your answer")} and areas(got, F) == {}
+    x = next(x for x in got.draft.lines if x.line.item == li.WALL_NET)
+    assert re.search(r"x 2\.400 m high, .*given by a person at gate 2, 2026-", x.how) and "read by eye" not in x.how
+    assert {(r.about, r.said) for r in got.draft.replies} >= {("Do the inside walls stop at the ceiling?", "Yes, at the ceiling")}
+
+
+def test_not_known_whether_they_stop_there_leaves_the_areas_in_doubt_and_takes_none_of_the_ten(tmp_path):
+    j = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "unknown"}, First={"ceiling_m": 2.4})
+    got = j.end()
+    assert {state for st in (G, F) for _, state in areas(got, st).values()} == {"In doubt"} and len(areas(got)) == 2 == len(areas(got, F))
+    assert not [q for q in j.put if q.startswith("wall_")]
+
+
+def test_walls_that_go_on_have_no_area_and_the_draft_says_why(tmp_path):
+    j = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "no"})
+    got = j.end()
+    assert areas(got) == {} and not [q for q in j.put if q.startswith("wall_")]
+    assert any(x.storey == G and "do not stop at the ceiling" in x.why for x in got.draft.not_measured)
+
+
+@pytest.mark.parametrize("height", [None, {"ceiling_m": "unknown"}, {"ceiling_m": "unknown", "walls_stop": "unknown"}, {}])
+def test_with_no_height_the_draft_is_as_it_was(tmp_path, height):
+    (one := tmp_path / "one").mkdir()
+    (two := tmp_path / "two").mkdir()
+    was = Job(one, Fake({G: (d.ground(), DOOR), F: (d.upper(), d.doors())}))
+    was.look()
+    now = job(two).height(**({} if height is None else {"Ground": height, "First": height}))
+    got = now.end()
+    assert cells(got) == cells(was.end()) and any(x.name == "Inside walls, area" for x in got.draft.not_measured)
+
+
+@pytest.mark.parametrize(("height", "says"), [
+    ({"ceiling_m": 24}, "24 m is no ceiling height: from floor to ceiling a room is 1.8 to 6 m. Give it in metres, as 2.4"),
+    ({"ceiling_m": 0.24}, "0.24 m is no ceiling height"), ({"ceiling_m": 2400}, "2400 m is no ceiling height"),
+    ({"ceiling_m": "high"}, "a number of metres, or 'unknown'"), ({"ceiling_m": True}, "a number of metres, or 'unknown'"),
+    ({"ceiling_m": 2.4, "rooms": {"Garage": 9}}, "Garage: 9 m is no ceiling height"), ({"ceiling_m": 2.4, "rooms": {"Attic": 2.2}}, "'Attic' is no room of this floor. They are Kitchen"),
+    ({"ceiling_m": 2.4, "walls_stop": "maybe"}, "walls_stop is 'yes', 'no' or 'unknown'"), ({"ceiling_m": 2.4, "who": "me"}, "may not hold 'who'"), (2.4, "is no answer")])
+def test_what_cannot_be_is_refused_in_a_plain_sentence(tmp_path, height, says):
+    j = job(tmp_path).height(Ground=height)
+    with pytest.raises(Refused, match=re.escape(says)):
+        j.go()
+
+
+def test_a_room_that_differs_has_its_own_height_and_the_wall_beside_two_goes_up_to_the_higher(tmp_path):
+    """The garage is 3.0 m high, the kitchen and the utility 2.4: P stands beside both."""
+    got = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes", "rooms": {"Garage": 3.0}}).end()
+    walls = {x.line.what: x.line.quantity for x in got.draft.lines if x.line.storey == G and x.line.item == li.INSIDE_WALL}
+    p = 6.0
+    assert areas(got)[li.WALL_GROSS] == (round((sum(walls.values()) - p) * 2.4 + p * 3.0, 2), "In doubt")                  # where P stops is asked, as before
+
+
+def test_a_room_named_with_no_height_gets_none_and_no_other_stands_in(tmp_path):
+    """The utility: its two walls take the kitchen's side, in doubt."""
+    j = job(tmp_path).height(Ground={"ceiling_m": 2.4, "walls_stop": "yes", "rooms": {"Utility": "unknown"}})
+    j.end()
+    f = next(x for x in j.steps.asked if x.name == G)
+    m = hold([j.steps.reading(f, tmp_path)]).model
+    assert {r.names: r.height.number for r in m.rooms.values()} == {("Kitchen", "Dining Room"): 2.4, ("Utility",): None, ("Garage",): 2.4}
+
+
+def test_a_sloping_ceiling_gets_no_flat_area(tmp_path):
+    up = d.upper()
+    up["rooms"]["R1"]["ceiling"] = "sloping or stepped"
+    j = job(tmp_path, upper=up).height(First={"ceiling_m": 2.4, "walls_stop": "yes"})
+    j.end()
+    held = hold([j.steps.reading(next(x for x in j.steps.asked if x.name == F), tmp_path)])
+    assert {x.what for x in li.lines(held) if x.item == li.ROOM_WALLS and x.what != li.TOTAL} == {"Bathroom"}
+
+
+def test_two_rooms_of_one_name_are_told_apart_by_their_place(tmp_path):
+    a = d.ground()
+    a["rooms"]["R3"]["names"] = ["Utility"]
+    j = job(tmp_path, ground=a)
+    q = next(q for q in (json.loads((f / "question.json").read_text()) for f in j.go().folders) if q["floor"] == G)
+    names = [x for x in q["height"]["rooms"] if x.startswith("Utility")]
+    assert len(names) == 2 and all(re.fullmatch(r"Utility at \d+\.\d\d;\d+\.\d\d", x) for x in names)
+
+
+def test_it_is_not_asked_where_the_inside_walls_are_not_theirs(tmp_path):
+    for folder in job(tmp_path, not_yours=("Inside walls",)).go().folders:
+        q = json.loads((folder / "question.json").read_text())
+        assert ASKS not in q["text"] and "height" not in q
+
+
+def test_the_real_steps_hand_the_height_on_to_the_list():
+    pytest.importorskip("pymupdf")
+    from proto.w1272 import house
+    x = HeightSaid(2.4, True, "2026-01-02T03:04+00:00", (((6.5, 3.0), None),))
+    assert house.height_of(json.loads(json.dumps(vars(x))), "P-1", 1) == seen(x, "P-1", 1)

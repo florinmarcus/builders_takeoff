@@ -395,9 +395,8 @@ Small holes stay in by [the standard](measuring.md#holes), as any other: the lin
 
 ## Wall areas (W1.293, W1.295, W1.364, W1.380, W1.399)
 
-A wall has an area only where someone read a height on a sheet and gave it. None given: no area, and one question a storey.
-On any house, a storey's or a room's height is read by eye with its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check
-that yet; it is written with the source. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
+A wall has an area only where someone read a height on a sheet, or [a person gave it](run.md#how-high-the-ceiling-is-w1518) (`height_said.py`, W1.518). None given: no area, and one question a storey.
+A height read by eye has its sheet, page and printed words: two blind readings that agree, or marked as one reading. The code does not check that yet. A step of the reader now writes them in this shape, off the numbers the sheets print: [heights.md](heights.md) (W1.332).
 
 ```mermaid
 flowchart TD

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -18,7 +18,7 @@ from bim.joblist import answers as an
 from bim.joblist import questions as qs
 from bim.joblist.held import Reading
 from bim.joblist.not_counted import ADD
-from bim.run import gates, how_many, listing, money, work
+from bim.run import gates, how_high, how_many, listing, money, work
 from bim.run import job as jb
 from bim.run.clock import SET_UP, Clock
 from bim.run.gates import Floor, Page, Refused
@@ -117,7 +117,7 @@ def _go(steps: Steps, home: Path, no_answer: bool, clock: Clock, status: Status)
 
     with ThreadPoolExecutor(AT_ONCE) as pool:                 # only the reading: the gates that follow go floor by floor, and find it done
         list(pool.map(lambda f: _read(steps, home, f, steps.key(f), status), floors))
-    looked = [_floor(steps, home, f, clock, status) for f in floors]
+    looked = [_floor(steps, home, f, clock, status, not_yours) for f in floors]
     for x in looked:
         if x.storey.reading is None and (no_answer or not x.waits):          # whatever its reading came to, the draft has no number of it
             status.tell(READING, FAILED, x.storey.name, at=x.at.relative_to(home).as_posix(), why=x.storey.why)
@@ -220,7 +220,7 @@ def _read(steps: Steps, home: Path, f: Floor, key: str, status: Status) -> Read:
     return got
 
 
-def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> _Looked:
+def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status, not_yours: Collection[str]) -> _Looked:
     """One floor read, looked at, and read again at each other scale a person gives."""
     tried = set()
     while True:
@@ -235,11 +235,11 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         folder = home / "gate2" / f"{slug(f.name)}-{key}"
         known = got.scale is not None
         says = (gates.YES, gates.SCALE, gates.WRONG, gates.OUT) if known else (gates.SCALE, gates.OUT)
-        text = _right(got.seen.get("not_counted", ()), got.seen.get("spaces", ())) if known else f"What is the scale of this drawing? {got.how}"
-        gates.ask(folder, {"gate": 2, "floor": f.name, "text": text, "scale": got.scale, "scale_how": _how(f, got), **got.seen, "says": list(says), **({"how_to_answer": SPACES} if known and got.seen.get("spaces") else {})}, lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
+        high = how_high.asked(got.seen, not_yours) if known else {}
+        gates.ask(folder, _question(f, got, says, high), lambda to, f=f, at=at, got=got: steps.show_floor(f, at, got, to))
         if (said_ := gates.answered(folder)) is None:
             return out("Nobody answered whether its scale and outline are right." if known else f"Nobody knows its scale: {got.how}", waits=folder)
-        a = gates.look(said_, f.name, says, got.seen.get("spaces", ()))
+        a, height = gates.look(said_, f.name, says, got.seen.get("spaces", ())), how_high.taken(said_, f.name, high)
         clock.add(GATES[1], f.name, folder.name, said_)
         if a.says == gates.OUT:
             return out("A person left this floor out at gate 2.")
@@ -248,13 +248,22 @@ def _floor(steps: Steps, home: Path, f: Floor, clock: Clock, status: Status) -> 
         if a.says == gates.YES:
             by = f"scale 1:{f.scale:g} given by a person at gate {f.scale_gate}" if f.scale else ""
             short = " Its stairs could not be read, and no stair is taken off this floor. Why: the sheet 'Not measured'." if got.no_stairs else ""
-            f = replace(f, said=a.said)
+            f = replace(f, said=a.said, height=height)
             short += "".join(f" What was said there of the space of {x} is not used: no space that is left out lies there now." for x in a.lost)
             return _Looked(f, Storey(f.name, steps.reading(f, at), where=here, no_stairs=got.no_stairs, note=by), key, at, f"{f.name} ({here}): scale 1:{got.scale:g}, {_how(f, got)}. A person said at gate 2 that its scale and its outline are right.{short}")
         tried.add((f.scale, f.sure))
         f = f.at(a.scale, a.sure, 2)
         if (f.scale, f.sure) in tried:
             raise Refused(f"gate 2, {f.name}: 1:{f.scale:g} was given before, and another scale after it. Change one of the answers in {home / 'gate2'}")
+
+
+def _question(f: Floor, got: Read, says: Sequence[str], high: Mapping) -> dict:
+    """The question of the second stop, for its file. `high`: what it holds for the height of the ceiling; empty: that is not asked."""
+    known, seen = got.scale is not None, {k: v for k, v in got.seen.items() if k != "height"}
+    text = _right(seen.get("not_counted", ()), seen.get("spaces", ())) if known else f"What is the scale of this drawing? {got.how}"
+    how = [*([SPACES] if known and seen.get("spaces") else []), *([how_high.HOW] if high else [])]
+    return {"gate": 2, "floor": f.name, "text": text + how_high.ASK * bool(high), "scale": got.scale, "scale_how": _how(f, got), **seen, **high,
+            "says": list(says), **({"how_to_answer": " ".join(how)} if how else {})}
 
 
 # for the one who writes the answer file, never read out to a person
@@ -288,6 +297,7 @@ def _doubts(steps: Steps, home: Path, storeys: Sequence[Storey], floors: Mapping
     given, m2 = {p: c for a in first for p, c in a.spots.items()}, {}
     works = listing.works(storeys, given)
     answers: list[list[an.Answer]] = [list(first) for _ in works]
+    works = how_high.on_the_walls(storeys, works, answers, given, floors.values())
     readings = {s.name: (floors[s.name], s.reading) for s in storeys if s.reading}
     for folder in sorted((home / "gate3").glob("*")):
         if (got := gates.answered(folder)) is None:
