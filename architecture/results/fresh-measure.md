@@ -180,7 +180,9 @@ By the tester, the same way: 13 known houses, saved readings with their stairs, 
 - **What is newly counted:** three spaces. F-009's is all floor. F-007's cupboard is about a third floor. F-011's landing is counted with its open stairwell: 27.5 m2, of which 12.4 is no floor.
 - **The marks, fixed before, both met:** gross over all houses not worse; no house worse by more than 1 point (only F-007 is, by 0.1).
 - **Not settled:** Florin's eye judges F-011's landing (W1.466), and this table with it. The question on such a space cannot yet take "how much of it" as an answer (E4.7).
-- **Not run:** the reading steps again, and ceilings, which these three spaces now have too. No fresh house, so nothing here is proven on new ones.
+- **Not run:** the reading steps again. No fresh house, so nothing here is proven on new ones.
+
+**Ceilings**, scored after, on the five F houses only (the P houses have no measure of ceilings, and none of their lists changes): net / gross +0.9 / 9.3 to +2.2 / 8.5%. The same lean to too much. F-011 -4.0 / 18.2 to +2.1 / 12.9; F-007 +2.8 / 4.9 to +3.5 / 5.5; F-009 +1.3 / 5.6 to +1.9 / 5.9; F-005 and F-012 the same. Ceiling on no line: 56.2 to 29.1 m2. The three new ceiling lines carry the same question.
 
 <a id="doubts-30-dec"></a>
 ## Are the doubts well aimed? (30 Dec 2026)
